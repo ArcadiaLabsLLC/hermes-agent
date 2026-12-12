@@ -12,7 +12,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
 from agent_runtime.persona_chat_history.suggestion_context import suggestion_context
-from agent_runtime.console_suggestions.service import ConsoleSuggestions
+from agent_runtime.console import ConsoleSuggestions
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_state import SessionDB
 

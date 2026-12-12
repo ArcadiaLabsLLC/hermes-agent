@@ -1576,7 +1576,7 @@ Active root leases, uncommitted latest input, structured clarification and synth
 origins are ineligible. The existing curation/redaction removes runtime/skill envelopes;
 attachment paths/bodies are not loaded. The configured 2–10 message window uses whole pairs.
 
-`agent_runtime/suggestions/generation.py` owns shared prompt/cleanup/result helpers.
+`agent_runtime/console/drafts/next_message.py` owns shared prompt/cleanup/result helpers.
 The Console adapter binds the existing plugin completion operation; scheduling,
 authorized history, settings and storage stay with their existing owners. The helper
 cannot fetch persona history, select a model or create a second producer. The final

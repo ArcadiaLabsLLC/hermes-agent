@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1592 | 354,210 |
-| ... owned by a feature | 1570 | 350,760 |
-| ... unowned | 22 | 3,450 |
+| Mapped fork files | 1591 | 354,227 |
+| ... owned by a feature | 1569 | 350,757 |
+| ... unowned | 22 | 3,470 |
 | dead | 132 | 23,347 |
 | copy | 2 | 879 |
 | needs rewrite | 127 | 62,882 |
-| good | 1304 | 263,329 |
+| good | 1303 | 263,326 |
 | not sorted yet | 5 | 323 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 455, 368 claimed by a feature.
@@ -49,7 +49,7 @@ Counts are files / lines.
 | <a id="prompt-observability"></a>[What the model was sent](fork_feature_map/prompt-observability.md) `prompt-observability` | L3 | What each turn sent the model, what it cost and where a reader finds it. | `agent_runtime/prompt_observability/`, door `agent_runtime/prompt_observability/__init__.py` (exists) | hermes | 16 / 5,132 | 1 / 364 | 0 / 0 | 3 / 1,693 | 11 / 3,011 | 1 / 64 | part | 5 | `RT-PKG-ETERNIA-LISTS-AN-AGENTS-LOGS-WITH-ONE-CALL` |
 | <a id="observability"></a>[Timing and receipts](fork_feature_map/observability.md) `observability` | L1 | Measures where time and work go: per-turn timing receipts, transport traces, build censuses, latency checks against budgets, and incidents. | `agent_runtime/observability/`, door `agent_runtime/observability/__init__.py` (exists) | hermes | 19 / 3,875 | 1 / 178 | 0 / 0 | 0 / 0 | 18 / 3,697 | 0 / 0 | part | 0 |  |
 | <a id="snapshot"></a>[The snapshot frame](fork_feature_map/snapshot.md) `snapshot` | L3 | Builds the one big snapshot of everything and its patches, the read model Eternia folded before it read each fact by its own call. | `agent_runtime/snapshot/`, door `agent_runtime/snapshot/__init__.py` (exists) | hermes | 54 / 14,880 | 49 / 13,866 | 0 / 0 | 4 / 849 | 1 / 165 | 0 / 0 | part | 0 | `RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL` |
-| <a id="console"></a>[Console helpers](fork_feature_map/console.md) `console` | L2 | The Mission Control runtime strip, draft suggestions, one-shot text summaries, the diagnostics census (the harness doctor) and Eternia's app functions as agent tools. | `agent_runtime/console/`, door `agent_runtime/console/__init__.py` (exists) | none | 31 / 6,080 | 0 / 0 | 0 / 0 | 5 / 898 | 26 / 5,182 | 0 / 0 | no | 1 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="console"></a>[Console helpers](fork_feature_map/console.md) `console` | L2 | The Mission Control runtime strip, draft suggestions, one-shot text summaries, the diagnostics census (the harness doctor) and Eternia's app functions as agent tools. | `agent_runtime/console/`, door `agent_runtime/console/__init__.py` (exists) | none | 30 / 6,077 | 0 / 0 | 0 / 0 | 5 / 898 | 25 / 5,179 | 0 / 0 | no | 1 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="peer-calls"></a>[Calls between your devices](fork_feature_map/peer-calls.md) `peer-calls` | L4 | Keeps the call between two devices' engines and the reverse lanes a computer drives a phone over, and checks the credential each gateway hello carries. | `agent_runtime/peer_calls/`, door `agent_runtime/peer_calls/__init__.py` (exists) | hermes | 16 / 3,324 | 0 / 0 | 0 / 0 | 0 / 0 | 15 / 3,280 | 1 / 44 | no | 16 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="serve"></a>[The serve](fork_feature_map/serve.md) `serve` | L4 | The long-running Hermes process Eternia talks to: its socket, its named calls and pushes, who may call what, which serves are running and its stream to subscribers. | `agent_runtime/serve/`, door `agent_runtime/serve/__init__.py` (exists) | none | 105 / 27,214 | 10 / 4,466 | 0 / 0 | 9 / 3,792 | 86 / 18,956 | 0 / 0 | part | 2 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE`, `RT-PKG-HERMES-RECOVERS-ITS-OWN-SERVE-AFTER-ETERNIA-CLOSES` |
 | <a id="upstream-doors"></a>[Doors onto upstream internals](fork_feature_map/upstream-doors.md) `upstream-doors` | L0 | The one place fork code reaches a private name inside upstream Hermes, so a release merge shows what may break. | `agent_runtime/upstream_doors/`, door `agent_runtime/upstream_doors/__init__.py` (exists) | none | 17 / 1,799 | 0 / 0 | 0 / 0 | 0 / 0 | 17 / 1,799 | 0 / 0 | no | 0 | `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE` |
@@ -272,7 +272,7 @@ flowchart BT
 | harness-cli | L5 | board | L2 | 12 |  |
 | harness-cli | L5 | chat-turn | L2 | 222 |  |
 | harness-cli | L5 | chats | L2 | 113 |  |
-| harness-cli | L5 | console | L2 | 28 |  |
+| harness-cli | L5 | console | L2 | 26 |  |
 | harness-cli | L5 | discussions | L2 | 3 |  |
 | harness-cli | L5 | install-and-update | L5 | 34 |  |
 | harness-cli | L5 | install-roots | L1 | 114 |  |
@@ -293,7 +293,7 @@ flowchart BT
 | harness-cli | L5 | speech | L2 | 2 |  |
 | harness-cli | L5 | store | L1 | 49 |  |
 | harness-cli | L5 | upstream-doors | L0 | 8 |  |
-| harness-cli | L5 | vocabulary | L0 | 422 |  |
+| harness-cli | L5 | vocabulary | L0 | 424 |  |
 | harness-cli | L5 | work | L2 | 46 |  |
 | install-and-update | L5 | chat-tools | L2 | 1 |  |
 | install-and-update | L5 | install-roots | L1 | 5 |  |
@@ -382,7 +382,7 @@ flowchart BT
 | serve | L4 | board | L2 | 10 |  |
 | serve | L4 | chat-turn | L2 | 43 |  |
 | serve | L4 | chats | L2 | 87 |  |
-| serve | L4 | console | L2 | 20 |  |
+| serve | L4 | console | L2 | 13 |  |
 | serve | L4 | discussions | L2 | 1 |  |
 | serve | L4 | harness-cli | L5 | 15 | **up** |
 | serve | L4 | install-and-update | L5 | 1 | **up** |
@@ -400,7 +400,7 @@ flowchart BT
 | serve | L4 | speech | L2 | 1 |  |
 | serve | L4 | store | L1 | 21 |  |
 | serve | L4 | upstream-doors | L0 | 2 |  |
-| serve | L4 | vocabulary | L0 | 356 |  |
+| serve | L4 | vocabulary | L0 | 363 |  |
 | serve | L4 | work | L2 | 38 |  |
 | skills | L2 | install-roots | L1 | 16 |  |
 | skills | L2 | realms | L2 | 7 |  |
@@ -475,7 +475,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 6 | [speech](fork_feature_map/speech.md) | L2 | done | providers, upstream-doors, vocabulary | harness-cli, serve | 13 / 2,285 | 0 | 2 | 3 | 0 (0) | 1 |
 | 7 | [work](fork_feature_map/work.md) | L2 | not started | chat-turn, install-roots, office, providers, skills, store, upstream-doors, vocabulary | agents, chat-tools, chats, console, devices, discussions, harness-cli, messaging, peer-calls, realms, serve, snapshot, workspaces | 115 / 30,832 | 4 | 15 | 13 | 3 (22) | 1 |
 | 8 | [chats](fork_feature_map/chats.md) | L2 | not started | chat-turn, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, work | agents, chat-tools, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, workspaces | 108 / 24,436 | 5 | 16 | 13 | 3 (16) | 1 |
-| 9 | [console](fork_feature_map/console.md) | L2 | in progress | board, chats, install-roots, office, store, upstream-doors, vocabulary, work | agents, chat-tools, discussions, harness-cli, serve | 31 / 6,080 | 1 | 7 | 11 | 3 (7) | 1 |
+| 9 | [console](fork_feature_map/console.md) | L2 | in progress | board, chats, install-roots, office, store, upstream-doors, vocabulary, work | agents, chat-tools, discussions, harness-cli, serve | 30 / 6,077 | 2 | 7 | 11 | 3 (7) | 1 |
 | 9 | [lens](fork_feature_map/lens.md) | L2 | not started | chat-turn, chats, install-roots, store, upstream-doors, vocabulary | harness-cli, realms, serve, snapshot | 55 / 10,518 | 0 | 4 | 8 | 1 (2) | 1 |
 | 9 | [messaging](fork_feature_map/messaging.md) | L2 | not started | chat-turn, chats, install-roots, phone, store, upstream-doors, vocabulary, work | devices, harness-cli, peer-calls, serve | 18 / 3,033 | 0 | 4 | 10 | 2 (10) | 1 |
 | 10 | [chat-tools](fork_feature_map/chat-tools.md) | L2 | done | chat-turn, chats, console, install-roots, mcp, skills, store, upstream-doors, vocabulary, work | install-and-update | 56 / 12,761 | 4 | 1 | 11 | 1 (1) | 1 |
@@ -642,7 +642,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `agent_runtime/agents/identity/roster.py` (37 lines)
 - `agent_runtime/agents/identity/skill_repoint.py` (39 lines)
 - `agent_runtime/chat_tools/__init__.py` (249 lines)
-- `agent_runtime/console/__init__.py` (47 lines)
+- `agent_runtime/console/__init__.py` (67 lines)
 - `agent_runtime/devices/__init__.py` (185 lines)
 - `agent_runtime/install_roots/anchor_config.py` (269 lines)
 - `agent_runtime/install_roots/checkout_probe.py` (178 lines)

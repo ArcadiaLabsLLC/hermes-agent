@@ -2,7 +2,7 @@
 
 One-shot text work through the **user's own model**: the Launcher hands Hermes a window of
 conversation lines and gets bullets back. Registered by `agent_runtime/serve_rpc/text.py`; the
-work is `agent_runtime/text_summary.py`. Frames, error codes and the manifest follow
+work is `agent_runtime/console/drafts/text_summary.py`. Frames, error codes and the manifest follow
 [03 — transport and wire](03-transport-and-wire.md). Plan: launcher
 `docs/messaging/planned/DIGEST_SUMMARIES_ON_LAUNCHER_2026-10-27.md` S0 (hermes row
 `RT-AUX-SUMMARIZE`).
