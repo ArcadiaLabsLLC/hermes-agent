@@ -78,7 +78,7 @@ corrected 2026-08-14) while quoting rule 2 accurately.
 
 Grants are ROOT-config only
 ---------------------------
-Mirrors the ``agent_runtime/mcp_admission.py`` precedent (landed 2026-07-26)
+Mirrors the ``agent_runtime/mcp/admission/`` precedent (landed 2026-07-26)
 in every load-bearing respect. Everything in this section describes the GRANTS
 TABLE door only — see "TWO DOORS" above:
 

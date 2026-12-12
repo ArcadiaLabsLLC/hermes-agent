@@ -22,7 +22,7 @@ from agent_runtime.chat_tools.tool_permissions import (
 )
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 from agent_runtime.chat_tools.toolset_census import undeclared_registered_toolsets
-from agent_runtime.mcp_lane import HARNESS_LANE
+from agent_runtime.mcp import HARNESS_LANE
 from agent_runtime.mission_chat_workdir import mission_chat_workdir_for_persona
 
 __layer__ = "lanes"  # it reads the terminal envelope's explanation (lanes)
@@ -57,7 +57,7 @@ def persona_tool_diff(
     the MCP admission and the terminal envelope this persona's mission-chat lane would get.
     """
 
-    from agent_runtime.mcp_admission import LANE_MISSION_CHAT, resolve_mcp_admission
+    from agent_runtime.mcp import LANE_MISSION_CHAT, resolve_mcp_admission
     from agent_runtime.agents import declared_lane_toolsets
 
     # No mode => the RUNTIME DEFAULT, so the preview describes what a real turn gets.
@@ -107,7 +107,7 @@ def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: 
     and the receipt says so (``contract_source``).
     """
 
-    from agent_runtime.mcp_admission.resolve import admission_strips
+    from agent_runtime.mcp import admission_strips
 
     try:
         # Looked up on their modules per call, so a patched bundle or surface is the one this preview reads.

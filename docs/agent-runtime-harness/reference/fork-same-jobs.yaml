@@ -164,7 +164,7 @@ groups:
     job: Know the MCP servers Hermes offers and what each entry should look like.
     keeps: hermes_cli/mcp_catalog.py (upstream's curated catalog)
     goes:
-      - 'agent_runtime/mcp_server_templates.py: its own server list'
+      - 'agent_runtime/mcp/server_templates.py: its own server list'
     rec: Read the templates from upstream's catalog and keep only the fork's drift check.
   - id: token-estimate
     side: eternia

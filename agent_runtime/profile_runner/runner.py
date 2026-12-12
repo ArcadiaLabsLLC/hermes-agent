@@ -241,7 +241,7 @@ class ProfileAgentRunner:
         admission = request.mcp_admission
         if admission is None or getattr(admission, "is_empty", True):
             return None
-        from ..mcp_admission import admit_mcp_servers
+        from agent_runtime.mcp import admit_mcp_servers
 
         started = time.perf_counter()
         try:
@@ -283,7 +283,7 @@ class ProfileAgentRunner:
         # The honest discriminator is the admitted SET below.
         transport_paths = dict(getattr(outcome, "transport_paths", None) or {})
         if transport_paths:
-            from ..mcp_admission import TRANSPORT_COLD
+            from agent_runtime.mcp import TRANSPORT_COLD
 
             timing["mcp_admission_transport"] = transport_paths
             timing["mcp_admission_cold_servers"] = sum(
@@ -347,7 +347,7 @@ class ProfileAgentRunner:
                 timing["mcp_calls_refused"] = int(snapshot.get("refused") or 0)
             except Exception:  # pragma: no cover - accounting must never fail a turn
                 pass
-        from ..mcp_admission import release_mcp_admission
+        from agent_runtime.mcp import release_mcp_admission
 
         started = time.perf_counter()
         try:

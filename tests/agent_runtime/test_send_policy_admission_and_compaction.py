@@ -29,15 +29,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.store import _mission_chat_config
-from agent_runtime.mcp_admission import (
-    LANE_MISSION_CHAT,
-    TRANSPORT_COLD,
-    TRANSPORT_WARM,
-    McpAdmission,
-    admit_mcp_servers,
-    classify_admission_transport,
-    teardown_mcp_admission,
-)
+from agent_runtime.mcp import LANE_MISSION_CHAT, TRANSPORT_COLD, TRANSPORT_WARM, McpAdmission, admit_mcp_servers, classify_admission_transport, teardown_mcp_admission
 from agent_runtime.profile_runner import _apply_chat_compaction_threshold
 from agent_runtime.prompt_observability.context_budget import (
     COMPACTION_BASIS_LIVE_COMPRESSOR,

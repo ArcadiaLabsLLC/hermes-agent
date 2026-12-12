@@ -36,7 +36,7 @@ ROOT = probe.ROOT
 
 #: site -> ``test file::test name`` driving upstream's caller through the rebound object.
 CONTROLS = {
-    "agent_runtime/guardrail_mcp_names.py::tool_guardrails.IDEMPOTENT_TOOL_NAMES": (
+    "agent_runtime/mcp/guardrail_names.py::tool_guardrails.IDEMPOTENT_TOOL_NAMES": (
         "tests/agent_runtime/test_guardrail_mcp_names_downstream.py"
         "::test_a_replayed_registry_spelled_read_is_blocked_as_no_progress"
     ),

@@ -121,7 +121,7 @@ def _mcp_resolution(instance: Any) -> dict[str, Any]:
     fact as ``mcp_sdk_unavailable``.
     """
 
-    from agent_runtime.mcp_admission import MCP_SDK_UNAVAILABLE, mcp_sdk_available, resolve_mcp_admission
+    from agent_runtime.mcp import MCP_SDK_UNAVAILABLE, mcp_sdk_available, resolve_mcp_admission
     from agent_runtime.agents.identity.agent_store import AgentStore
 
     base = {

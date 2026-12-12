@@ -42,7 +42,7 @@ def _steer_mcp_admission_notice(agent: Any, request: AgentRunRequest, outcome: A
     steer = getattr(agent, "steer", None)
     if not callable(steer):
         return False
-    from ..mcp_admission import render_mcp_admission_line
+    from agent_runtime.mcp import render_mcp_admission_line
 
     # ``admission=None`` on purpose: only the EXECUTION half belongs here. The
     # policy half is already on this turn's envelope, and repeating it in a

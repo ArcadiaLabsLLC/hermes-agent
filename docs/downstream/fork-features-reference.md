@@ -9,7 +9,7 @@ one section per page they came from. Upstream's pages are as upstream ships them
 
 Was: `website/docs/guides/use-mcp-with-hermes.md` and
 `website/docs/reference/mcp-config-reference.md`. Implementation:
-`agent_runtime/mcp_environment.py`, `hermes mcp test --env`.
+`agent_runtime/mcp/environment.py`, `hermes mcp test --env`.
 
 #### Per-run environment overrides (stdio servers)
 

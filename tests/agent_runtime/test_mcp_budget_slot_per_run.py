@@ -14,7 +14,7 @@ from __future__ import annotations
 import contextvars
 import threading
 
-from agent_runtime.mcp_admission.resident import BudgetSlot, run_call_budget_scope
+from agent_runtime.mcp import BudgetSlot, run_call_budget_scope
 
 
 class _Budget:

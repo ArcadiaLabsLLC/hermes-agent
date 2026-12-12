@@ -8,7 +8,7 @@ from hermes_cli.auth import AuthError
 from agent_runtime.providers import missing_runtime_packages, probe_runtime_provider, runtime_package_scope
 
 from agent_runtime.install_roots import contains_path_tokens, path_token_issues
-from agent_runtime.mcp_server_templates import mcp_server_issues
+from agent_runtime.mcp import mcp_server_issues
 from agent_runtime.store import cached_yaml_file
 from agent_runtime.agents.profiles.profile_context import persona_profile_context, resolve_persona_profile
 from agent_runtime.skills import SKILL_HASH_MISMATCH, harness_skill_hash_states, skill_pointers

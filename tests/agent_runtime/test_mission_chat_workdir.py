@@ -39,7 +39,7 @@ from agent_runtime.mission_chat_workdir import (
 )
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.profile_runner import AgentRunResult
-from agent_runtime.mcp_lane import HARNESS_LANE
+from agent_runtime.mcp import HARNESS_LANE
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
 

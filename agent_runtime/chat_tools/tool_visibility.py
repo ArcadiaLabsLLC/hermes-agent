@@ -8,13 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_drop_rows
-from agent_runtime.mcp_admission.resolve import (
-    admission_enabled,
-    admission_requirement_failures,
-    resolve_mcp_admission,
-)
-from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
-from agent_runtime.mcp_lane import current_entry_point_lane, mcp_lane_requirement_failures
+from agent_runtime.mcp import admission_enabled, admission_requirement_failures, resolve_mcp_admission
+from agent_runtime.mcp import LANE_MISSION_CHAT
+from agent_runtime.mcp import current_entry_point_lane, mcp_lane_requirement_failures
 from agent_runtime.mission_chat_workdir import MissionChatWorkdir
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import permission_mode_is_unbounded

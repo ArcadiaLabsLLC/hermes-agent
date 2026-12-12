@@ -16,7 +16,7 @@ from agent_runtime.upstream_doors import (
     mcp_wait_for_session,
 )
 
-from .vocabulary import TRANSPORT_COLD, TRANSPORT_WARM, _PARKED_WAKE_TIMEOUT_SECONDS, logger
+from agent_runtime.mcp.admission.vocabulary import TRANSPORT_COLD, TRANSPORT_WARM, _PARKED_WAKE_TIMEOUT_SECONDS, logger
 
 __layer__ = "stores"
 

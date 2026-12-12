@@ -110,7 +110,7 @@ def admitted_mcp_tools(agent: Any) -> tuple:
 
     from tools.registry import registry
 
-    from agent_runtime.mcp_admission.vocabulary import _MCP_TOOLSET_PREFIX
+    from agent_runtime.mcp import _MCP_TOOLSET_PREFIX
 
     enabled = getattr(agent, "enabled_toolsets", None)
     disabled = set(getattr(agent, "disabled_toolsets", None) or ())

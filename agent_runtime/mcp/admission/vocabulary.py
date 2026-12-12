@@ -17,7 +17,7 @@ MCP_NOT_REGISTERED_ON_LANE = "mcp_not_registered_on_lane"
 __layer__ = "models"
 
 #: The package's one logger, under the name the single file logged as.
-logger = logging.getLogger("agent_runtime.mcp_admission")
+logger = logging.getLogger("agent_runtime.mcp.admission")
 
 
 # ── typed denial codes ──────────────────────────────────────────────────────
