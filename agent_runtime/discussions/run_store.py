@@ -25,7 +25,7 @@ from .definition_store import DefinitionStore
 from .definitions import DefinitionError, ParticipantRef, identifier, revision
 from .run_values import DiscussionError, encode, text, digest, member_id
 from .run_schema import run_schema_ready, initialize_runs
-from .run_records import read_run_record, _advance, _expect_run, _add_member, claim_table_member
+from .run_records import read_run_record, advance_run, expect_run_revision, add_member, claim_table_member
 from .run_admission import admit, table_admission, room_admission
 from .room_definition import RoomSpec, execution_spec
 from .member_schema import member_record
@@ -165,7 +165,7 @@ class RunStore:
             run = read_run_record(conn, run_id)
             if run["phase"] == "initializing":
                 conn.execute("UPDATE mc_discussion_members SET status='active' WHERE run_id=? AND status='joining'", (run_id,))
-                _advance(conn, run, phase="open")
+                advance_run(conn, run, phase="open")
 
     def members(self, run_id: str) -> list[dict[str, Any]]:
         with closing(self.connect()) as conn:
@@ -185,7 +185,7 @@ class RunStore:
                 if old[0] != command_digest:
                     raise DiscussionError("idempotency_conflict")
                 return False
-            _expect_run(run, expect_revision)
+            expect_run_revision(run, expect_revision)
             fence = _PHASE_FENCES.get(run["phase"])
             if fence is not None and operation not in fence.allows:
                 raise DiscussionError(fence.reason, **({"phase": run["phase"]} if fence.names_phase else {}))
@@ -200,7 +200,7 @@ class RunStore:
                     WHERE run_id=? AND state='pending' AND operation IN ('send','invite','answer','retry')""", (run_id,))
             conn.execute("INSERT INTO mc_discussion_commands VALUES(?,?,?,?,?,'pending',?)",
                          (run_id, key, operation, command_digest, encode(body), time.time()))
-            _advance(conn, run, phase=move.phase)
+            advance_run(conn, run, phase=move.phase)
             return True
 
     def pending(self, run_id: str) -> list[dict[str, Any]]:
@@ -218,7 +218,7 @@ class RunStore:
             changed = conn.execute("UPDATE mc_discussion_commands SET state=? WHERE run_id=? AND command_key=? AND state='pending'",
                                    ("failed:" + error if error else "done", run_id, key)).rowcount
             if changed:
-                _advance(conn, run, phase=phase if run["phase"] != "ending" else None)
+                advance_run(conn, run, phase=phase if run["phase"] != "ending" else None)
                 conn.execute("UPDATE mc_discussion_runs SET error=? WHERE run_id=?", (error, run_id))
 
     def join(self, run_id: str, item: Mapping[str, Any]) -> dict[str, Any]:
@@ -246,7 +246,7 @@ class RunStore:
                 free = next((i for i in range(execution_spec(run).capacity) if i not in used), None)
                 if free is None:
                     raise DiscussionError("capacity_exceeded")
-                _add_member(conn, run_id, item, ordinal=len(rows), seat=free)
+                add_member(conn, run_id, item, ordinal=len(rows), seat=free)
             return dict(conn.execute("SELECT * FROM mc_discussion_members WHERE run_id=? AND member_id=?", (run_id, member_id(ref))).fetchone())
 
     def set_member_status(self, run_id: str, mid: str, status: str) -> None:
@@ -262,14 +262,14 @@ class RunStore:
             if status == "removed":
                 conn.execute("DELETE FROM mc_discussion_instance_claims WHERE run_id=? AND install_id=? AND instance_id=?",
                              (run_id, row["install_id"], row["instance_id"]))
-            _advance(conn, read_run_record(conn, run_id))
+            advance_run(conn, read_run_record(conn, run_id))
 
     def report_error(self, run_id: str, reason: str) -> None:
         with transaction(self.connect(), immediate=True) as conn:
             run = read_run_record(conn, run_id)
             if run.get("error") != reason:
                 conn.execute("UPDATE mc_discussion_runs SET error=? WHERE run_id=?", (reason, run_id))
-                _advance(conn, run)
+                advance_run(conn, run)
 
     def with_error(self, phase: str, reason: str) -> list[dict[str, Any]]:
         """Runs in ``phase`` whose error is ``reason`` (a start-up sweep's mark)."""
@@ -284,7 +284,7 @@ class RunStore:
             run = read_run_record(conn, run_id)
             if run.get("error") == old and old != new:
                 conn.execute("UPDATE mc_discussion_runs SET error=? WHERE run_id=?", (new, run_id))
-                _advance(conn, run)
+                advance_run(conn, run)
 
     def commands(self, run_id: str) -> list[dict[str, Any]]:
         with closing(self.connect()) as conn:
@@ -301,4 +301,4 @@ class RunStore:
                 raise DiscussionError("end_not_requested")
             conn.execute("DELETE FROM mc_discussion_table_claims WHERE run_id=?", (run_id,))
             conn.execute("DELETE FROM mc_discussion_instance_claims WHERE run_id=?", (run_id,))
-            _advance(conn, run, phase="ended")
+            advance_run(conn, run, phase="ended")
