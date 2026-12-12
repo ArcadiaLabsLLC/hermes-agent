@@ -2238,17 +2238,17 @@ def _segment(seq):
 
 
 def _count_curations(monkeypatch):
-    from agent_runtime.chats import curation
+    from agent_runtime.chats import _CURATION_MEMO, CurationState
 
-    curation._CURATION_MEMO.clear()
-    real = curation.CurationState.curate
+    _CURATION_MEMO.clear()
+    real = CurationState.curate
     calls = []
 
     def counting(self, index, raw, curator):
         calls.append(index)
         return real(self, index, raw, curator)
 
-    monkeypatch.setattr(curation.CurationState, "curate", counting)
+    monkeypatch.setattr(CurationState, "curate", counting)
     return calls
 
 

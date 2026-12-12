@@ -117,7 +117,7 @@ def _turn_rows_in(messages, client_message_id: str) -> dict[str, object]:
 
 
 def stored_turn_row_ids(messages, client_message_id: str | None) -> dict[str, str]:
-    """The ids the history read gives this turn's stored rows (``curation.stored_row_id``), as
+    """The ids the history read gives this turn's stored rows (``curation_state.stored_row_id``), as
     ``{person_row_id, reply_row_id}``, each absent when its row is not stored
     (RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES): the live frames name the rows a reload draws."""
 
@@ -137,7 +137,7 @@ _STEP_ROW_WINDOW = 16
 
 def stored_step_row_id(session_db, session_id: str | None, tool_call_id: str | None) -> str | None:
     """The id the history read gives the stored assistant row that asked for ``tool_call_id``
-    (``curation.stored_row_id``), else ``None``.
+    (``curation_state.stored_row_id``), else ``None``.
 
     The core flushes a tool-call row before its tools run, so when a tool starts, the words the turn
     said before it are already that row (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID):

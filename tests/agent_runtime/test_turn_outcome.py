@@ -178,8 +178,9 @@ def test_execution_status_carries_left_behind_only_for_a_turn_with_a_block(tmp_p
 # 8. Mutation: drop the ``_carry_turn_outcome`` call at the agent-row site -> the
 #    history row of a settled turn has no block.
 def test_the_history_row_carries_the_block_and_an_older_record_leaves_it_untouched(monkeypatch):
-    from agent_runtime.chats import curation
+    from agent_runtime.chats import CurationState
     from agent_runtime.chats import _carry_turn_outcome
+    from agent_runtime.chats.sessions.persona_chat_history.role_curators import ROLE_CURATORS, RowContext
     from agent_runtime.chats import MessageRole
 
     older: dict = {"id": "r0"}
@@ -187,15 +188,14 @@ def test_the_history_row_carries_the_block_and_an_older_record_leaves_it_untouch
     _carry_turn_outcome(older, None)
     assert older == {"id": "r0"}
 
-    monkeypatch.setattr(curation, "mission_chat_turn_elements", lambda **_kw: [])
-    state = curation.CurationState(
+    state = CurationState(
         session_id="s", turn_records=[],
         turn_records_by_message={"cm-1": {"client_message_id": "cm-1", "turn_outcome": dict(_STORED)}},
     )
-    ctx = curation.RowContext(index=0, raw={}, role=MessageRole.AGENT, client_message_id="cm-1",
-                              logical_client_message_id="cm-1", turn_id="cm-1")
+    ctx = RowContext(index=0, raw={}, role=MessageRole.AGENT, client_message_id="cm-1",
+                     logical_client_message_id="cm-1", turn_id="cm-1")
     row: dict = {"id": "r1"}
-    curation.ROLE_CURATORS[MessageRole.AGENT].after_row(state, row, ctx)
+    ROLE_CURATORS[MessageRole.AGENT].after_row(state, row, ctx)
     assert row["turn_outcome"] == _STORED
     row["turn_outcome"]["tests"].clear()  # a copy: the record is not aliased
     assert state.turn_records_by_message["cm-1"]["turn_outcome"]["tests"]

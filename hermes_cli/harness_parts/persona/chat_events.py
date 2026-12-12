@@ -550,7 +550,7 @@ class _ChatProtocolV2Emitter:
 
     def end_segment(self, *, state: str = "settled", row_id: object = None) -> None:
         """Close the open segment. ``row_id`` is the id the history read gives the stored row
-        these words became (``curation.stored_row_id``), when it is stored by now: the tool-call
+        these words became (``curation_state.stored_row_id``), when it is stored by now: the tool-call
         row a tool start names, or the reply row at ``finish``
         (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID). Absent when not stored."""
 

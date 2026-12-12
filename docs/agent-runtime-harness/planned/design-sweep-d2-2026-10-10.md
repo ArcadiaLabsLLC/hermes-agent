@@ -380,7 +380,7 @@ Rules:
 | S3 queue | busy-root queue entry replays `retry_of` | strip it from the persisted params → red |
 
 **Build (lane build-1011-B3):** S1 BUILT `e09b0e15e2`, S2 BUILT `052c76306d` (operator row is
-`curation._OperatorCurator`, and `operator_channels/history_messages.py` carries both keys),
+`role_curators._OperatorCurator`, and `operator_channels/history_messages.py` carries both keys),
 S3 BUILT `f1d1affc66`. Launcher half filed as a launcher queue row.
 
 ### Risks

@@ -1,7 +1,7 @@
 """RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES: a live turn names the stored rows a reload draws.
 
 The live frames carried the turn id and element ids, but not the id ``runtime.persona.chat.history`` gives the
-turn's stored rows (``curation.stored_row_id``: the row's ``message_uid``), so Eternia matched a live reply to
+turn's stored rows (``curation_state.stored_row_id``: the row's ``message_uid``), so Eternia matched a live reply to
 its stored copy by words or time. Once the reply is durable the settle reads the turn's stored rows
 (``chat_history_writes.stored_turn_row_ids``) and ``turn.end``, ``chat.final`` and the ``turn_settled`` push
 carry ``person_row_id`` and ``reply_row_id``.

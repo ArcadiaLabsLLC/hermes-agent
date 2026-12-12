@@ -924,11 +924,6 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chats
   - paths:
-      - agent_runtime/chats/sessions/persona_chat_history/curation.py
-    kind: needs rewrite
-    why: A 943-line file holding the curation memo, two role curators and the curation state, several jobs in one over the ~700-line limit.
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/chats/sessions/persona_chat_continuity/runtime_registry.py
     kind: good
     why: 'The resident-chat registry lives in one _RegistrySlot owner; per-root actors are keyed inside it.'

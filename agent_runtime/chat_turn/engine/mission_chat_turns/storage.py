@@ -339,7 +339,7 @@ def session_journal_bytes(session_key: str) -> bytes:
     """One session's journal file as stored (migrate first), ``b""`` when absent or unreadable.
 
     What :func:`_read_session` parses, for a reader that keys a memo on the journal's
-    exact content (``persona_chat_history.curation``'s per-chat memo, w1122f-agentlist).
+    exact content (``persona_chat_history.curation_memo``'s per-chat memo, w1122f-agentlist).
     """
     _migrate_legacy_if_present()
     try:

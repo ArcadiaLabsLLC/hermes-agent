@@ -242,7 +242,7 @@ never deleted — that file is still on disk live. Retention is
 `:800-806` inside the per-session lock), which must stay comfortably above the
 projection's displayable tail — `MAX_PERSONA_CHAT_MESSAGE_TAIL = 40` in
 `agent_runtime/chats/sessions/persona_chat_history/vocabulary.py` — or a displayable agent row loses its
-`turn_elements` (`agent_runtime/chats/sessions/persona_chat_history/curation.py`, which joins them through
+`turn_elements` (`agent_runtime/chats/sessions/persona_chat_history/curation_state.py`, which joins them through
 `mission_chat_turn_elements` once per logical turn and attaches the list only to that turn's LAST
 visible agent row — its earlier `:assistant:<n>` step rows carry text only); plus an opportunistic session-file GC under
 `mission_chat_turns.gc.lock`. `_MAX_ELEMENTS = 80` (`:65`) is a DIFFERENT bound:

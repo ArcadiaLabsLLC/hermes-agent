@@ -28,7 +28,6 @@ import pytest
 
 from agent.turn_failure_copy import FAILED_TURN_DISPLAY_KIND, FAILED_TURN_NOTICE
 from agent_runtime.chats import _conversation_contract
-from agent_runtime.chats import curation
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_call, operator_params, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
@@ -137,7 +136,9 @@ def test_an_ordinary_reply_row_is_read_as_stored_never_from_the_journal(placed_a
 
 
 def test_the_boundary_rows_kind_is_spelled_as_the_core_spells_it():
-    assert curation._FAILED_TURN_DISPLAY_KIND == FAILED_TURN_DISPLAY_KIND
+    from agent_runtime.chats.sessions.persona_chat_history.curation_state import _FAILED_TURN_DISPLAY_KIND
+
+    assert _FAILED_TURN_DISPLAY_KIND == FAILED_TURN_DISPLAY_KIND
     from agent_runtime.chats import PERSONA_FAILED_TURN_KIND
 
     assert PERSONA_FAILED_TURN_KIND == FAILED_TURN_DISPLAY_KIND
