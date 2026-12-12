@@ -221,8 +221,9 @@ def _peer_agent_chat_execute(
         peer_install_id=peer_install_id,
     )
     if outcome.refusal is not None:
-        refusal = outcome.refusal
-        return err(rid, refusal.code, refusal.message, refusal.data)
+        from agent_runtime.serve_rpc.chat import chat_turn_refused
+
+        return chat_turn_refused(rid, outcome.refusal)
     result = dict(outcome.result or {})
     result["peer"] = peer_install_id
     return ok(rid, result)

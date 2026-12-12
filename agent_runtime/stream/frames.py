@@ -24,7 +24,6 @@ from ..running_work.process_presence import PROCESS_PRESENCE_EVENT_TYPES
 from agent_runtime.vocabulary import optional_text, section_rows, to_jsonable
 from ..snapshot.build import build_snapshot
 from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
-from agent_runtime.chat_turn import read_turn_sections
 
 from .build_policy import _log_snapshot_build
 from .vocabulary import EVENT_RUN_PROGRESS, EVENT_STATE_RECONCILED, FRAME_DELTA, FRAME_HEARTBEAT, FRAME_HYDRATE, FRAME_PATCH, FRAME_PERSONA_CHAT_TURN, FRAME_RUNNING_WORK, STREAM_PERSONA_CHAT_TURN_SCHEMA_VERSION, logger, DEFAULT_STREAM_CALLER, STREAM_PATCH_SCHEMA_VERSION, STREAM_SCHEMA_VERSION, first_text, _redaction_safe_json
@@ -576,9 +575,8 @@ def _read_turn_sections_standing_aside(
 
     from .. import turn_section_reuse
     from ..parity import events_position
-    from ..snapshot.build_log import EXECUTOR_IN_PROCESS
     from ..snapshot_turn_yield import build_yield_scope, log_build_yield, snapshot_yield_point
-    from ..snapshot_worker.executor import bound_binding, execute_turn_section
+    from ..snapshot_worker.executor import bound_binding, execute_turn_section, read_turn_section_in_process
     from agent_runtime.chat_turn import named_instance_ids
 
     def bound_worker() -> bool:
@@ -616,10 +614,9 @@ def _read_turn_sections_standing_aside(
                     snapshot_yield_point()
                     position = events_position().get("event_offset")
                     turn_section_reuse.started(key, position)
-                    sections, timings = read_turn_sections(root, named=named, evict=evict)
+                    sections, timings = read_turn_section_in_process(root, named=named, evict=evict)
                 log_build_yield(standing_aside, caller=caller, generation="turn_section")
                 timings["yielded_ms"] = standing_aside.waited_ms if standing_aside is not None else 0
-                timings["executor"] = EXECUTOR_IN_PROCESS
             sections = _with_running_work(sections, _redaction_safe_json(build_running_work()))
         except Exception:
             logger.debug("persona_chat_turn: section read failed root=%s", root, exc_info=True)

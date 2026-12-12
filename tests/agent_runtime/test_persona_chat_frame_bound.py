@@ -119,6 +119,8 @@ def test_the_core_and_the_overlay_keep_the_same_chats(isolate_agent_runtime_root
     from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.chat_turn import read_turn_sections
+    from agent_runtime.snapshot.details import persona_session_db_scope
+    from agent_runtime.snapshot_turn_yield import snapshot_yield_point
 
     db = default_persona_session_db()
     roots = [f"persona_chat_{INSTANCE}_{index:012d}" for index in range(FRAME_RECENT_CHATS + 4)]
@@ -140,7 +142,7 @@ def test_the_core_and_the_overlay_keep_the_same_chats(isolate_agent_runtime_root
 
     assert len(in_core) == FRAME_RECENT_CHATS + 1  # the bound chat is a pin beside ten
     for root in roots:
-        sections, _timings = read_turn_sections(root, named=(INSTANCE,))
+        sections, _timings = read_turn_sections(root, session_db_scope=persona_session_db_scope, yield_point=snapshot_yield_point, named=(INSTANCE,))
         assert sections["omitted"] is (root not in in_core), root
         if root == bound_root:
             assert sections["operator_channel"]["history"] == sections["persona_chat_history"]

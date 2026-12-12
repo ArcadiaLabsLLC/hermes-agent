@@ -189,6 +189,8 @@ def handle_turn_section(params: dict) -> dict:
 
     from agent_runtime.persona_chat_continuity.runtime_registry import recorded_runtime_registry
     from agent_runtime.chat_turn import read_turn_sections
+    from agent_runtime.snapshot.details import persona_session_db_scope
+    from agent_runtime.snapshot_turn_yield import snapshot_yield_point
 
     capture = _ReceiptCapture(only_thread=threading.get_ident())
     root = logging.getLogger()
@@ -198,6 +200,8 @@ def handle_turn_section(params: dict) -> dict:
             with _resolution_scope(params.get("resolution")), recorded_runtime_registry(params.get("runtime")):
                 sections, timings = read_turn_sections(
                     str(params.get("root") or ""),
+                    session_db_scope=persona_session_db_scope,
+                    yield_point=snapshot_yield_point,
                     named=tuple(str(item) for item in params.get("named") or ()),
                     evict=int(params.get("evict") or 0),
                 )

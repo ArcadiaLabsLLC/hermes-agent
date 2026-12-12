@@ -16,7 +16,7 @@ request, :func:`agent_runtime.persona_chat_continuity.runtime_registry.recorded_
 from __future__ import annotations
 
 import time
-from typing import Any, Iterable, Sequence
+from typing import Any, Callable, ContextManager, Iterable, Sequence
 
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
@@ -88,9 +88,18 @@ def channel_for_instance(channels: list[dict[str, Any]], instance_id: str) -> di
 
 
 def read_turn_sections(
-    root: str, *, named: Sequence[str] = (), evict: int = 0
+    root: str,
+    *,
+    session_db_scope: Callable[[], ContextManager[Any]],
+    yield_point: Callable[[], None],
+    named: Sequence[str] = (),
+    evict: int = 0,
 ) -> tuple[dict[str, Any], dict[str, int]]:
     """One root's turn sections (no ``running_work``), read NOW, and the read's timings.
+
+    The snapshot read model hands in its two hooks: ``session_db_scope`` opens the persona session
+    database, and ``yield_point`` lets a waiting snapshot build go first between the read's steps.
+    The turn engine sits below the snapshot and never imports it.
 
     The FULL instance list goes in everywhere attribution or ranking needs it —
     the history bound ranks every candidate exactly as the core does and only
@@ -113,15 +122,13 @@ def read_turn_sections(
     from agent_runtime.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
     from agent_runtime.agents import is_runtime_persona
     from agent_runtime.install_roots import runtime_resolution_scope
-    from agent_runtime.snapshot.details import persona_session_db_scope
     from agent_runtime.operator_channels.listing import operator_channel_rows
     from agent_runtime.persona_chat_history.chat_list import chat_list_rows
-    from agent_runtime.snapshot_turn_yield import snapshot_yield_point
     from agent_runtime.agents import AgentStore
 
     timings: dict[str, int] = {}
-    snapshot_yield_point()
-    with runtime_resolution_scope(), persona_session_db_scope() as session_db:
+    yield_point()
+    with runtime_resolution_scope(), session_db_scope() as session_db:
         event_log = EventLog()
         instances = PersonaInstanceStore(event_log=event_log).list_all()
         instance = turn_instance(root, named, instances)
@@ -142,7 +149,7 @@ def read_turn_sections(
             only_session_ids=frozenset({root}),
         )
         timings["history_ms"] = int((time.perf_counter() - started) * 1000)
-        snapshot_yield_point()
+        yield_point()
         started = time.perf_counter()
         trace = persona_chat_trace_summary(
             persona_instances=[instance],
@@ -150,7 +157,7 @@ def read_turn_sections(
             message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
         )
         timings["trace_ms"] = int((time.perf_counter() - started) * 1000)
-        snapshot_yield_point()
+        yield_point()
         channels = operator_channel_summary(
             persona_instances=instances,
             persona_chat_history=history,
@@ -166,7 +173,7 @@ def read_turn_sections(
         if is_runtime_persona(agent)
     }
     history_rows = chat_list_rows(history)
-    snapshot_yield_point()
+    yield_point()
     sections: dict[str, Any] = {
         "persona_instance_id": str(instance.id),
         "persona_chat_history": to_jsonable(history_rows[0]) if history_rows else None,

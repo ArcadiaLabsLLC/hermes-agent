@@ -241,9 +241,16 @@ class ChatTurnSpawnRefused(Exception):
         self.message = message
 
 
+#: What kind of refusal a chat turn answered with. The transport turns the kind into its own
+#: error code (``serve_rpc`` maps it at its methods), so the turn never imports the dispatcher.
+REFUSED_INVALID = "invalid"
+REFUSED_CONFLICT = "conflict"
+REFUSED_UNAVAILABLE = "unavailable"
+
+
 @dataclass(frozen=True)
 class ChatTurnRefusal:
-    code: int
+    kind: str
     message: str
     data: dict[str, Any]
 
@@ -397,7 +404,7 @@ def _refuse_door_conflicts(
         # turn that dies as a handler failure — a client that already holds an
         # ack, a receipt keyed on its ``turn_request_id``, and no answer. The
         # boundary is where a request that cannot be honoured should be refused,
-        # and ``ERR_INVALID_PARAMS`` with a reason is what the client branches
+        # and an invalid-params refusal with a reason is what the client branches
         # on.
         raise ChatTurnInvalid(
             "model_override_conflict",
@@ -827,10 +834,8 @@ def normalize_chat_steer(params: dict) -> ChatTurnRequest:
 
 # ── the accept ───────────────────────────────────────────────────────────────
 
-#: Refusal codes, spelled where both the service and its tests can name them.
-#: The numbers are ``serve_rpc``'s and are imported at the door rather than here
-#: so this module stays free of the dispatcher (the ``call_authorization``
-#: import direction, applied to a service).
+#: Refusal reasons, spelled where both the service and its tests can name them. The error
+#: numbers are ``serve_rpc``'s: a refusal carries its kind (``REFUSED_*``) and the method maps it.
 REASON_LANE_UNAVAILABLE = "chat_turn_lane_unavailable"
 
 #: Prefix on every server-minted chat-turn request id. Serve request ids are
@@ -870,7 +875,6 @@ def perform_chat_turn(
     lose.
     """
 
-    from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS
     from agent_runtime.conversation_access import validate_conversation_access
     from agent_runtime.conversation_owner import ConversationOwnerError
 
@@ -894,12 +898,12 @@ def perform_chat_turn(
                                          "new_session": params.get("new_session") is True})
     except ConversationOwnerError as exc:
         return ChatTurnOutcome(refusal=ChatTurnRefusal(
-            code=ERR_CONFLICT, message="This conversation is unavailable for this account.",
+            kind=REFUSED_CONFLICT, message="This conversation is unavailable for this account.",
             data={"reason": exc.reason}))
     except ChatTurnInvalid as exc:
         return ChatTurnOutcome(
             refusal=ChatTurnRefusal(
-                code=ERR_INVALID_PARAMS,
+                kind=REFUSED_INVALID,
                 message=exc.message,
                 data={"reason": exc.reason},
             )
@@ -912,7 +916,7 @@ def perform_chat_turn(
         # can tell "this runtime will not" from "this runtime cannot here".
         return ChatTurnOutcome(
             refusal=ChatTurnRefusal(
-                code=ERR_HANDLER_FAILED,
+                kind=REFUSED_UNAVAILABLE,
                 message=(
                     "this transport has no chat-turn worker lane; chat turns are "
                     "accepted on a serve loop"
@@ -967,7 +971,7 @@ def perform_chat_turn(
                 _forget(request.turn_request_id)
                 return ChatTurnOutcome(
                     refusal=ChatTurnRefusal(
-                        code=ERR_CONFLICT,
+                        kind=REFUSED_CONFLICT,
                         message=exc.message,
                         data={"reason": exc.reason},
                     )
@@ -978,7 +982,7 @@ def perform_chat_turn(
     except ChatTurnReservationError as exc:
         return ChatTurnOutcome(
             refusal=ChatTurnRefusal(
-                code=ERR_CONFLICT,
+                kind=REFUSED_CONFLICT,
                 message=str(exc),
                 data={"reason": exc.code},
             )

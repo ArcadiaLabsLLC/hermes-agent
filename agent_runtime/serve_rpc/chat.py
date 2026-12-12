@@ -16,6 +16,17 @@ logger = logging.getLogger(__name__)
 
 __layer__ = "lanes"
 
+
+def chat_turn_refused(rid: Any, refusal: Any) -> dict:
+    """A chat turn's refusal on the wire: the turn names its kind, the serve picks the error code."""
+
+    from agent_runtime.chat_turn import REFUSED_CONFLICT, REFUSED_INVALID, REFUSED_UNAVAILABLE
+    from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS
+
+    code = {REFUSED_INVALID: ERR_INVALID_PARAMS, REFUSED_CONFLICT: ERR_CONFLICT,
+            REFUSED_UNAVAILABLE: ERR_HANDLER_FAILED}[refusal.kind]
+    return err(rid, code, refusal.message, refusal.data)
+
 __all__ = [
     "_runtime_agent_conversation_create",
     "_runtime_chat_message",
@@ -277,8 +288,7 @@ def _runtime_chat_message(
         spawn=None if context is None else context.spawn_chat_turn,
     )
     if outcome.refusal is not None:
-        refusal = outcome.refusal
-        return err(rid, refusal.code, refusal.message, refusal.data)
+        return chat_turn_refused(rid, outcome.refusal)
     _ready_on_first_message(params)
     return ok(rid, outcome.result)
 
@@ -335,6 +345,5 @@ def _runtime_chat_steer(
         spawn=None if context is None else context.spawn_chat_turn,
     )
     if outcome.refusal is not None:
-        refusal = outcome.refusal
-        return err(rid, refusal.code, refusal.message, refusal.data)
+        return chat_turn_refused(rid, outcome.refusal)
     return ok(rid, outcome.result)

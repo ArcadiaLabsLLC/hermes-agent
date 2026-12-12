@@ -297,10 +297,11 @@ def test_the_second_subscriber_of_one_batch_reads_nothing(isolate_agent_runtime_
     roots = batch_turn_roots(batch)
     first = persona_chat_turn_frames(batch, roots, base_offset=start, caller="hub")
     reads = []
-    real = frames_module.read_turn_sections
+    from agent_runtime.snapshot_worker import executor as turn_section_executor
+    real = turn_section_executor.read_turn_section_in_process
     monkeypatch.setattr(
-        frames_module,
-        "read_turn_sections",
+        turn_section_executor,
+        "read_turn_section_in_process",
         lambda *a, **k: reads.append(a) or real(*a, **k),
     )
     second = persona_chat_turn_frames(batch, roots, base_offset=start, caller="cli")

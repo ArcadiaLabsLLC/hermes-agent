@@ -31,7 +31,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, CHAT_MESSAGE_PARAMS, CHAT_STEER_METHOD, CHAT_TURN_METHOD_PARAMS, ChatTurnInvalid, normalize_chat_message, normalize_chat_steer, perform_chat_turn
+from agent_runtime.chat_turn import REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_MESSAGE_PARAMS, CHAT_STEER_METHOD, CHAT_TURN_METHOD_PARAMS, ChatTurnInvalid, normalize_chat_message, normalize_chat_steer, perform_chat_turn
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 
 
@@ -223,7 +223,7 @@ def test_use_agent_default_with_an_override_is_refused_at_the_door(override):
         params, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None
     )
     assert outcome.result is None
-    assert outcome.refusal.code == serve_rpc.ERR_INVALID_PARAMS
+    assert outcome.refusal.kind == REFUSED_INVALID
     assert outcome.refusal.data["reason"] == "model_override_conflict"
 
 
@@ -243,7 +243,7 @@ def test_a_malformed_new_key_is_refused_with_a_machine_readable_reason(params, r
     body.update(params)
     outcome = perform_chat_turn(body, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)
     assert outcome.result is None
-    assert outcome.refusal.code == serve_rpc.ERR_INVALID_PARAMS
+    assert outcome.refusal.kind == REFUSED_INVALID
     assert outcome.refusal.data["reason"] == reason
 
 
@@ -265,7 +265,7 @@ def test_retry_of_without_a_session_is_refused_at_the_door():
         normalize_chat_message(body)
     assert caught.value.reason == "retry_of_requires_session"
     outcome = perform_chat_turn(body, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)
-    assert outcome.refusal.code == serve_rpc.ERR_INVALID_PARAMS
+    assert outcome.refusal.kind == REFUSED_INVALID
     assert outcome.refusal.data["reason"] == "retry_of_requires_session"
     bad = dict(body, session_id="root-1", retry_of=7)
     outcome = perform_chat_turn(bad, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)

@@ -41,8 +41,9 @@ def message(rid, params: dict, context: RpcContext | None = None) -> dict:
     outcome = perform_chat_turn(params, verb=CHAT_MESSAGE_METHOD,
                                 spawn=None if context is None else context.spawn_chat_turn)
     if outcome.refusal is not None:
-        refusal = outcome.refusal
-        return err(rid, refusal.code, refusal.message, refusal.data)
+        from agent_runtime.serve_rpc.chat import chat_turn_refused
+
+        return chat_turn_refused(rid, outcome.refusal)
     return ok(rid, outcome.result)
 
 
