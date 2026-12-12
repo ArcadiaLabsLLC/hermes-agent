@@ -17,6 +17,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from agent_runtime.conversation_owner import owner_admits
 from agent_runtime.vocabulary import PersonaInstance
 from .summary import persona_chat_frame_history
 from .vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
@@ -92,6 +93,7 @@ def read_persona_chat_list(
     persona_instance_id: str | None = None,
     persona_instances: Iterable[PersonaInstance] | None = None,
     session_db: Any | None = None,
+    client_scope: str | None = None,
 ) -> list[dict[str, Any]]:
     """The chat list one screen shows: lean rows (:func:`chat_list_row`), newest first.
 
@@ -103,6 +105,11 @@ def read_persona_chat_list(
     frame row's for that chat (one builder). *persona_instances* defaults to the
     roster the frame offers; the full roster always goes in, because attribution
     needs it (``persona_chat_history_summary``'s ``only_instance_ids``).
+
+    With *client_scope* (the account a paired device acts as): only the chats the one owner rule
+    (``conversation_owner.owner_admits``) opens to it, its account's and the untagged ones, left out
+    before the unscoped cut, so the five are five of its own (row
+    ``RT-PKG-A-PAIRED-DEVICES-CHAT-AND-AGENT-LISTS-SHOW-ONLY-ITS-ACCOUNTS-CHATS``).
     """
 
     if persona_instances is None:
@@ -120,7 +127,8 @@ def read_persona_chat_list(
                 message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
                 **narrow,
             )
-            if isinstance(row, dict)
+            # MUTATION: drop the owner_admits arm and test_a_device_lists_none_of_another_accounts_chats reddens.
+            if isinstance(row, dict) and owner_admits(row.get("client_scope"), client_scope)
         ]
     rows.sort(key=lambda row: (str(row.get("updated_at") or ""), str(row.get("session_id") or "")), reverse=True)
     if persona_instance_id is None:

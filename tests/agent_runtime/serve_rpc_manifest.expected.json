@@ -1067,7 +1067,8 @@
       "session_id"
     ],
     "runtime.persona.chat.list": [
-      "persona_instance_id"
+      "persona_instance_id",
+      "client_scope"
     ],
     "runtime.persona.chat.rename": [
       "client_scope",
@@ -1077,7 +1078,8 @@
       "title"
     ],
     "runtime.persona.chat.trace": [
-      "persona_instance_id"
+      "persona_instance_id",
+      "client_scope"
     ],
     "runtime.persona.chat.unarchive": [
       "client_scope",

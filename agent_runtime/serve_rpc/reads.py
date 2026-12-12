@@ -69,15 +69,18 @@ runtime.board.list               ``{boards: [{board_id, workspace_id, title,  ``
 runtime.board.get                ``{board}`` — the frame's board row          ``board_store.summary.read_board``
 (``board_id``)                   (columns, masked card rows, flags)
 runtime.persona.chat.list        ``{chats: [{session_id, persona_instance_id, ``persona_chat_history.chat_list.
-(``persona_instance_id?``)       title, state, updated_at, clarify_token}]}`` read_persona_chat_list``
-                                 newest first — the agent's chats;
+(``persona_instance_id?``,       title, state, updated_at, clarify_token}]}`` read_persona_chat_list``
+``client_scope?``)               newest first — the agent's chats;
                                  unscoped, the 5 newest; one chat's turns
-                                 are ``runtime.persona.chat.history``
+                                 are ``runtime.persona.chat.history``; an
+                                 account's: its own and untagged chats only
 runtime.persona.chat.trace       ``{trace: {persona_instance_id, persona_id,  ``persona_chat_history.trace.
-(``persona_instance_id``)        session_id, entries}}`` — the frame's        read_persona_chat_trace``
-                                 ``persona_chat_trace`` row for that agent's
+(``persona_instance_id``,        session_id, entries}}`` — the frame's        read_persona_chat_trace``
+``client_scope?``)               ``persona_chat_trace`` row for that agent's
                                  chat (its recent turns' tool and progress
-                                 entries); none yet: ``entries: []``
+                                 entries); none yet: ``entries: []``;
+                                 another account's chat: 4090
+                                 ``conversation_owner_changed``
 runtime.operator.channel.list    ``{channels: [{channel_id,                   ``operator_channels.listing.
                                  persona_instance_id, persona_id, session_id, read_operator_channel_list``
                                  display_name, state, conversation_status}]}``
@@ -133,6 +136,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_READ
 from agent_runtime.serve_rpc.protocol import (
+    ERR_CONFLICT,
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     ERR_NOT_FOUND,
@@ -388,8 +392,8 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.realm.get": ("realm_id",),
     "runtime.board.list": ("workspace_id",),
     "runtime.board.get": ("board_id",),
-    "runtime.persona.chat.list": ("persona_instance_id",),
-    "runtime.persona.chat.trace": ("persona_instance_id",),
+    "runtime.persona.chat.list": ("persona_instance_id", "client_scope"),
+    "runtime.persona.chat.trace": ("persona_instance_id", "client_scope"),
     "runtime.operator.channel.get": ("channel_id",),
     "runtime.operator.channel.deliveries.subscribe": ("watch",),
     "runtime.lists.subscribe": ("watch",),
@@ -450,6 +454,26 @@ def _id_param(params: dict, key: str, *, required: bool) -> tuple[bool, str | No
     if not isinstance(value, str) or not value.strip() or len(value) > _ID_LIMIT:
         return (False, None)
     return (True, value)
+
+
+def _client_scope_param(params: dict) -> tuple[bool, str | None]:
+    """``(ok, value)``: the account the caller acts as (the dispatcher's checked one for a paired
+    device), absent, or a well-formed scope (``conversation_owner.request_client_scope``)."""
+
+    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+
+    try:
+        return (True, request_client_scope(params))
+    except ConversationOwnerError:
+        return (False, None)
+
+
+class _Refused(Exception):
+    """A read's own refusal frame, answered as is by :func:`_detail_read`."""
+
+    def __init__(self, frame: dict):
+        super().__init__(frame["error"]["data"]["reason"])
+        self.frame = frame
 
 
 def _params_refused(rid: Any, method_name: str, params: dict) -> dict | None:
@@ -519,11 +543,14 @@ def _runtime_persona_chat_list(rid: Any, params: dict, context: RpcContext | Non
     good, instance_id = _id_param(params, "persona_instance_id", required=False)
     if not good:
         return _bad_param(rid, "persona_instance_id")
+    good, asker = _client_scope_param(params)
+    if not good:
+        return _bad_param(rid, "client_scope")
 
     def read() -> dict:
         from agent_runtime.persona_chat_history.chat_list import read_persona_chat_list
 
-        return {"chats": read_persona_chat_list(persona_instance_id=instance_id)}
+        return {"chats": read_persona_chat_list(persona_instance_id=instance_id, client_scope=asker)}
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -539,12 +566,23 @@ def _runtime_persona_chat_trace(rid: Any, params: dict, context: RpcContext | No
     good, instance_id = _id_param(params, "persona_instance_id", required=True)
     if not good:
         return _bad_param(rid, "persona_instance_id")
+    good, asker = _client_scope_param(params)
+    if not good:
+        return _bad_param(rid, "client_scope")
 
     def read() -> dict | None:
+        from agent_runtime.persona_chat_history.messages import chat_owner_refusal
         from agent_runtime.persona_chat_history.trace import read_persona_chat_trace
 
         # MUTATION: answer ``{"entries": []}`` here and test_a_chats_trace_is_the_frames_trace_row reddens.
-        return read_persona_chat_trace(instance_id)
+        trace = read_persona_chat_trace(instance_id)
+        session_id = (trace or {}).get("session_id")
+        # MUTATION: skip this check and test_a_device_cannot_read_another_accounts_chat_trace reddens.
+        if session_id and (refused := chat_owner_refusal(session_id, asker)) is not None:
+            reason = str(refused["error_kind"])
+            raise _Refused(err(rid, ERR_CONFLICT if reason == "conversation_owner_changed" else ERR_HANDLER_FAILED,
+                               refused["error"], {"reason": reason}))
+        return trace
 
     return _detail_read(rid, context, method_name, "trace", "persona_instance_id", instance_id, read)
 
@@ -721,6 +759,8 @@ def _detail_read(rid: Any, context: RpcContext | None, method_name: str, field: 
         try:
             with runtime_resolution_scope():
                 row = read()
+        except _Refused as refused:
+            return refused.frame
         except Exception as exc:  # class name only, never the message (a store path rides it)
             return err(
                 rid,
