@@ -113,16 +113,15 @@ def caller_client_scope(params: dict, caller: Any) -> str | None:
     """The account ``caller`` may act as for this request (``conversation_owner.checked_client_scope``).
 
     A paired device is held to the scope its pairing bound, read here off the device store
-    (:func:`_device_identity`), never off the request (a person's device with none bound is refused); every other caller kind holds this install's
+    (:func:`_device_identity`), never off the request (one with none bound is refused); every other caller kind holds this install's
     own credential and acts as the scope it names. Raises ``ConversationOwnerError``."""
 
     from agent_runtime.conversation_owner import checked_client_scope
-    from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_CHANNEL
+    from agent_runtime.vocabulary import CALLER_DEVICE
 
     if getattr(caller, "kind", None) != CALLER_DEVICE:
         return checked_client_scope(params, None, device=False)
-    return checked_client_scope(params, _device_identity(caller.device_id)[1], device=True,
-                                channel=caller.device_kind == DEVICE_KIND_CHANNEL)
+    return checked_client_scope(params, _device_identity(caller.device_id)[1], device=True)
 
 
 def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str) -> dict:

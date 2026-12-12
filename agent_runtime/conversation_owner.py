@@ -60,8 +60,7 @@ def request_client_scope(params: Mapping[str, Any]) -> str | None:
     return owner
 
 
-def checked_client_scope(params: Mapping[str, Any], bound_scope: str | None, *, device: bool,
-                         channel: bool = False) -> str | None:
+def checked_client_scope(params: Mapping[str, Any], bound_scope: str | None, *, device: bool) -> str | None:
     """THE account a request may act as, or :class:`ConversationOwnerError`.
 
     The request's own ``client_scope`` is format-checked (:func:`request_client_scope`). A caller that
@@ -69,12 +68,12 @@ def checked_client_scope(params: Mapping[str, Any], bound_scope: str | None, *, 
     ``device`` is held to ``bound_scope``, the account its pairing bound, read by the transport's
     caller off the device store and never off the request: naming any other scope is refused
     (``device_account_mismatch``, never a chat's ``conversation_owner_changed``, so a client can tell
-    "pair this device again" from "not your chat") and naming none acts as the bound scope. A person's device whose
-    pairing bound no account is refused every call (``device_account_unbound``): it never acts as the
-    unscoped native operator (owner 2026-12-12, "refused, safe security practice, in practice thats
-    not a state that should even occur"). A ``channel`` credential (the owner's own bot gateway,
-    narrowed to its bound instances) paired without a scope may name none and stays unscoped, as
-    ``RT-EXTERNAL-GATEWAY-CHANNEL-CLIENT-SCOPE`` ruled. Lens seals and every chat verb are answered by
+    "pair this device again" from "not your chat") and naming none acts as the bound scope. A device
+    whose pairing bound no account, a person's or a ``channel`` credential alike, is refused every call
+    (``device_account_unbound``): it never acts as the unscoped native operator (owner 2026-12-12,
+    "refused, safe security practice, in practice thats not a state that should even occur"; for
+    channels, "for ours we should also require it to go through the accounts namespace or originate
+    from it"). Lens seals and every chat verb are answered by
     this one rule (the serve dispatcher hands every device request's checked scope down in its
     ``params``).
     """
@@ -82,7 +81,7 @@ def checked_client_scope(params: Mapping[str, Any], bound_scope: str | None, *, 
     requested = request_client_scope(params)
     if not device:
         return requested
-    if bound_scope is None and not channel:
+    if bound_scope is None:
         raise ConversationOwnerError("device_account_unbound")
     if requested is not None and requested != bound_scope:
         raise ConversationOwnerError("device_account_mismatch")

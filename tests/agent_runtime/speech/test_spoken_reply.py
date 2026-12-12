@@ -36,6 +36,13 @@ def test_the_sentences_arrive_on_the_accepted_turn_before_it_finishes(paired, mo
     params = {"persona_id": "dev", "persona_instance_id": "personainst_dev_agent_1",
               "session_id": "persona_chat_personainst_dev_agent_1", "turn_request_id": "call1",
               "message": "Hi", "prepare_spoken_reply": True, "stream": True}
+    if paired:
+        # A paired device sends as its bound account, so its chat's owner is checked; this test is about
+        # the spoken reply, so the check reads the chat as its own.
+        from agent_runtime import conversation_access
+
+        monkeypatch.setattr(conversation_access, "existing_persona_chat_messages", lambda **kw: {"ok": True})
+
     def send(args):
         return serve_rpc.handle_request({"jsonrpc": "2.0", "method": "runtime.chat.message",
                                          "id": 1, "params": args}, context)

@@ -69,7 +69,7 @@ def switch(tmp_path, monkeypatch):
 
 
 def _channel_credential() -> DeviceCredential:
-    code = mint_pairing_code(_store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[BOUND])
+    code = mint_pairing_code(_store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[BOUND], client_scope="d" * 64)
     assert isinstance(code, PairingCode)
     credential = redeem_pairing_code(_store_root(), code.code, **hello_fields())
     assert isinstance(credential, DeviceCredential)
@@ -111,7 +111,7 @@ def test_a_channel_hello_is_refused_while_the_record_names_another_namespace(gat
 
 
 def test_a_plain_device_ignores_the_switch(gateway_on, switch):
-    code = mint_pairing_code(_store_root(), name="phone")
+    code = mint_pairing_code(_store_root(), name="phone", client_scope="d" * 64)
     credential = redeem_pairing_code(_store_root(), code.code, **hello_fields())
     _record(switch, None)
     with running_serve() as handle:
@@ -121,7 +121,7 @@ def test_a_plain_device_ignores_the_switch(gateway_on, switch):
 
 def test_a_channel_code_redeemed_while_the_switch_is_off_leaves_no_live_row(gateway_on, switch):
     _record(switch, NAMESPACE)
-    code = mint_pairing_code(_store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[BOUND])
+    code = mint_pairing_code(_store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[BOUND], client_scope="d" * 64)
     _record(switch, None)
     with running_serve() as handle:
         connection = ServeSocketClient("127.0.0.1", handle.gateway_port, timeout_seconds=WAIT,
@@ -141,7 +141,7 @@ def test_a_channel_code_redeemed_while_the_switch_is_off_leaves_no_live_row(gate
 
 def test_a_channel_code_redeemed_while_the_switch_is_on_learns_its_binding(gateway_on, switch):
     _record(switch, NAMESPACE)
-    code = mint_pairing_code(_store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[BOUND])
+    code = mint_pairing_code(_store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[BOUND], client_scope="d" * 64)
     with running_serve() as handle:
         connection = ServeSocketClient("127.0.0.1", handle.gateway_port, timeout_seconds=WAIT,
                                        cert_fingerprint=handle.fingerprint)

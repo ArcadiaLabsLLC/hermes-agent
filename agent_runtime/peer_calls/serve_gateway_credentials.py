@@ -132,6 +132,13 @@ def _external_access_off() -> Any:
     return HelloAuthOutcome(ok=False, reject_reason=REJECT_EXTERNAL_ACCESS_OFF)
 
 
+def _device_account_unbound() -> Any:
+    from agent_runtime.serve_socket.hello import HelloAuthOutcome
+    from agent_runtime.serve_socket.vocabulary import REJECT_DEVICE_ACCOUNT_UNBOUND
+
+    return HelloAuthOutcome(ok=False, reject_reason=REJECT_DEVICE_ACCOUNT_UNBOUND)
+
+
 def _redeem_device_pairing_code(store_root: Any, message: dict[str, Any], nonce: str, port: int) -> Any:
     """A phone that has just been shown eight characters on the operator's terminal.
 
@@ -315,6 +322,10 @@ def _verify_device_proof(store_root: Any, message: dict[str, Any], nonce: str, p
     # of the credential learns the switch is off.
     if _channel_switch_off(auth.record.kind):
         return _external_access_off()
+    # After the proof too: a device (or channel) whose pairing bound no account is told so, and only it
+    # (``conversation_owner.checked_client_scope`` refuses its every call the same reason).
+    if auth.record.client_scope is None:
+        return _device_account_unbound()
     note_device_seen(store_root, auth.record.device_id)
     return HelloAuthOutcome(
         ok=True,

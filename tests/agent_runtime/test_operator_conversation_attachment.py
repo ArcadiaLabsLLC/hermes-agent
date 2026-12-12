@@ -112,8 +112,10 @@ def test_a_computer_reads_like_a_paired_console_device_and_a_retired_level_reads
 
     assert as_computer("account", owners)["result"]["messages"][0]["text"].startswith("Owner")
     assert call("read", owners)["result"]["messages"][0]["text"].startswith("Owner")
-    other = as_computer("account", {**owners, "client_scope": "a" * 64})
-    assert other["error"]["data"]["reason"] == "conversation_owner_changed", other
+    # The owner's chat is untagged, so a scoped read is answered too (hermes row
+    # RT-PKG-A-MESSAGE-SENT-FROM-ETERNIA-INTO-A-CHAT-MADE-FROM-THE-COMMAND-LINE-GOES-THROUGH).
+    scoped = as_computer("account", {**owners, "client_scope": "a" * 64})
+    assert scoped["result"]["messages"][0]["text"].startswith("Owner"), scoped
     for retired in ("look", "chat"):
         assert as_computer(retired, owners)["error"]["data"]["reason"] == "scope_denied", retired
 

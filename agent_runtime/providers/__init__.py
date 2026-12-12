@@ -65,6 +65,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ChatModelUnsetError": "agent_runtime.providers.dependency_error",
     "DefaultModelRefused": "agent_runtime.providers.default_model",
     "LOCAL_LLAMA_PROVIDER_ID": "agent_runtime.providers.local_llama:PROVIDER_ID",
+    "LOCAL_LLAMA_METHOD_PARAMS": "agent_runtime.providers.local_llama.rpc:METHOD_PARAMS",
     "LOGIN_EXPIRED_REASON": "agent_runtime.providers.login_expiry",
     "LocalInferenceRefused": "agent_runtime.providers.local_inference.models",
     "MODEL_ROUTE": "agent_runtime.providers.model_route",

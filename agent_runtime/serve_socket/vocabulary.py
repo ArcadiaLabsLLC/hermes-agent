@@ -45,6 +45,7 @@ __all__ = [
     "OWNER_STATE_SELF",
     "OWNER_STATE_UNREADABLE",
     "REJECT_BAD_PROOF",
+    "REJECT_DEVICE_ACCOUNT_UNBOUND",
     "REJECT_DRAINING",
     "REJECT_EXTERNAL_ACCESS_OFF",
     "REJECT_HANDSHAKE_THROTTLED",
@@ -184,6 +185,13 @@ class RejectReason(StrEnum):
     #: is right about its credential and backs off until the owner turns the switch on.
     EXTERNAL_ACCESS_OFF = "external_access_off"
 
+    #: A device (a person's or a channel credential) whose proof VERIFIED, refused because its pairing bound no account
+    #: (hermes row ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``,
+    #: owner 2026-12-12). Said only to a holder of the credential, like ``external_access_off``, and not
+    #: an auth failure: the device is right about its credential and must be paired again through the
+    #: account. Every call it could send is refused the same reason (the serve dispatcher).
+    DEVICE_ACCOUNT_UNBOUND = "device_account_unbound"
+
     #: A hello that asked for a reverse lane (``reverse_lane`` / ``reverse_attach``,
     #: ``agent_runtime.peer_calls.reverse_lane``) from a caller or door that may not have one: a
     #: park asked off the gateway or by anything but a paired device, an attach asked
@@ -209,6 +217,7 @@ REJECT_HELLO_TOO_LONG = RejectReason.HELLO_TOO_LONG
 REJECT_BAD_PROOF = RejectReason.BAD_PROOF
 REJECT_TLS_HANDSHAKE_FAILED = RejectReason.TLS_HANDSHAKE_FAILED
 REJECT_EXTERNAL_ACCESS_OFF = RejectReason.EXTERNAL_ACCESS_OFF
+REJECT_DEVICE_ACCOUNT_UNBOUND = RejectReason.DEVICE_ACCOUNT_UNBOUND
 REJECT_REVERSE_LANE_REFUSED = RejectReason.REVERSE_LANE_REFUSED
 REJECT_REVERSE_LANE_ABSENT = RejectReason.REVERSE_LANE_ABSENT
 

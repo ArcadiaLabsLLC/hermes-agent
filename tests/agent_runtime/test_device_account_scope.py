@@ -16,6 +16,7 @@ from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, RpcContext
 from agent_runtime.serve_rpc.registry import _METHODS, ensure_lazy_families
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
 from tests.agent_runtime.test_chat_verbs_rpc import OTHER_SCOPE, OWNER_SCOPE, _scoped_chat, chat_db  # noqa: F401
+from tests.agent_runtime.test_serve_gateway_lane import gateway_on  # noqa: F401
 
 CHAT_VERBS = (
     "runtime.chat.message",
@@ -80,3 +81,33 @@ def test_a_same_install_caller_acts_as_the_account_it_names(chat_db):
     others = _scoped_chat(chat_db, OTHER_SCOPE)
     assert _delete(others, console, client_scope=OTHER_SCOPE)["result"]["deleted_session"] is True
 
+
+
+def test_a_device_whose_pairing_bound_no_account_is_told_so_at_hello(gateway_on):
+    """Kill-mutation: drop the ``client_scope is None`` arm in ``serve_gateway_credentials._verify_device_proof``
+    -> hello_ok, red."""
+    from agent_runtime.devices.hello_address import hello_fields
+    from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
+    from agent_runtime.install_roots import paths
+    from tests.agent_runtime.test_serve_gateway_lane import device_client, running_serve
+
+    root = paths.store_root()
+    unbound = redeem_pairing_code(root, mint_pairing_code(root, name="old phone").code, **hello_fields())
+    bound = redeem_pairing_code(root, mint_pairing_code(root, name="phone", client_scope=OWNER_SCOPE).code,
+                                **hello_fields())
+    with running_serve() as handle:
+        with device_client(handle, unbound) as (_connection, reply):
+            assert (reply["event"], reply["reason"]) == ("hello_rejected", "device_account_unbound"), reply
+        with device_client(handle, bound) as (_connection, reply):
+            assert reply["event"] == "hello_ok", reply
+
+
+def test_a_channel_credential_is_minted_only_for_an_account(isolate_agent_runtime_root):
+    """Owner 2026-12-12: "for ours we should also require it to go through the accounts namespace or
+    originate from it". Kill-mutation: drop ``_channel_scope_refusal`` from ``mint_pairing_code`` -> red."""
+    from agent_runtime.devices.serve_gateway_auth import mint_pairing_code
+    from agent_runtime.install_roots import paths
+    from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
+
+    refused = mint_pairing_code(paths.store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=["personainst_x"])
+    assert refused.reason == "client_scope_required"

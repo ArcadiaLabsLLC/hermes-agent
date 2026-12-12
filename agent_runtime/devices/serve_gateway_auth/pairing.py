@@ -65,7 +65,8 @@ def mint_pairing_code(
     """
 
     bound = clean_bound_instances(list(bound_instances or ()))
-    refusal = _channel_mint_refusal(kind, bound) or _client_scope_refusal(kind, client_scope)
+    refusal = (_channel_mint_refusal(kind, bound) or _client_scope_refusal(kind, client_scope)
+               or _channel_scope_refusal(kind, client_scope))
     if refusal is not None:
         return refusal
     stamp = now if now is not None else time.time()
@@ -213,6 +214,15 @@ def _channel_mint_refusal(kind: str, bound: tuple[str, ...]) -> StoreRefusal | N
             "invalid_bound_instances", "only a channel credential is bound to persona instances")
     if not bound:
         return StoreRefusal("bound_instances_required", "a channel credential must be bound to a persona instance")
+    return None
+
+
+def _channel_scope_refusal(kind: str, value: str | None) -> StoreRefusal | None:
+    """A channel code binds an account (owner 2026-12-12: "for ours we should also require it to go
+    through the accounts namespace or originate from it")."""
+
+    if kind == DEVICE_KIND_CHANNEL and value is None:
+        return StoreRefusal("client_scope_required", "a channel credential must be bound to an account's client scope")
     return None
 
 

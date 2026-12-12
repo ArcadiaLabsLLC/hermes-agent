@@ -98,7 +98,7 @@ class _Computer:
                               RpcContext(reverse_lanes=lambda: self.lanes))
 
     def pair_phone(self) -> DeviceCredential:
-        code = mint_pairing_code(self.root, name="phone")
+        code = mint_pairing_code(self.root, name="phone", client_scope="d" * 64)
         assert isinstance(code, PairingCode)
         credential = redeem_pairing_code(self.root, code.code, **hello_fields())
         assert isinstance(credential, DeviceCredential)
