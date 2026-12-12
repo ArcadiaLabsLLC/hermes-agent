@@ -14,10 +14,15 @@
 sorts:
   - paths:
       - agent_runtime/running_work/dispatch/__init__.py
-      - agent_runtime/work/boards/__init__.py
-      - agent_runtime/work/course/__init__.py
       - agent_runtime/running_work/dispatch/delivery_feed.py
       - agent_runtime/vocabulary/workspace_feeds.py
+      - agent_runtime/work/boards/__init__.py
+      - agent_runtime/work/boards/assignee.py
+      - agent_runtime/work/boards/listing.py
+      - agent_runtime/work/boards/store.py
+      - agent_runtime/work/boards/sync.py
+      - agent_runtime/work/boards/wire.py
+      - agent_runtime/work/course/__init__.py
     kind: good
     why: "One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it."
     by: w1127m-hmdoors-work (S5c)
@@ -1637,16 +1642,6 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # work
   - paths:
-      - agent_runtime/work/boards/store.py
-    kind: needs rewrite
-    why: "869 lines and 50 functions mixing board sync, assignee resolution, wire projection and listing in one file."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/work/boards/work_store/grammar.py
-    kind: needs rewrite
-    why: "898 lines and 54 definitions holding the row parser, outcome, claim, blocked-reason and waits grammar together."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/work/boards/work_store/writer.py
     kind: needs rewrite
     why: "923 lines holding the write path plus worktree management, and a module-level _COMMITTED_AT dict keyed per repository in the process."
@@ -1749,6 +1744,12 @@ sorts:
       - agent_runtime/work/boards/work_store/engine.py
       - agent_runtime/work/boards/work_store/executor.py
       - agent_runtime/work/boards/work_store/goal_turns.py
+      - agent_runtime/work/boards/work_store/grammar/__init__.py
+      - agent_runtime/work/boards/work_store/grammar/defects.py
+      - agent_runtime/work/boards/work_store/grammar/edits.py
+      - agent_runtime/work/boards/work_store/grammar/notes.py
+      - agent_runtime/work/boards/work_store/grammar/rows.py
+      - agent_runtime/work/boards/work_store/grammar/waits.py
       - agent_runtime/work/boards/work_store/models.py
       - agent_runtime/work/boards/work_store/note_history.py
       - agent_runtime/work/boards/work_store/persona_turn.py

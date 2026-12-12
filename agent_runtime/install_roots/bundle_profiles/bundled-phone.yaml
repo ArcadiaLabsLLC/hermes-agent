@@ -385,6 +385,10 @@ packaging:
     - agent_runtime.work.boards.model
     - agent_runtime.work.boards.service
     - agent_runtime.work.boards.store
+    - agent_runtime.work.boards.sync
+    - agent_runtime.work.boards.assignee
+    - agent_runtime.work.boards.wire
+    - agent_runtime.work.boards.listing
     - agent_runtime.work.boards.batch
     - agent_runtime.serve_rpc.work_tasks   # the Task and batch RPC methods over Work, off with it
     - agent_runtime.serve_rpc.batch

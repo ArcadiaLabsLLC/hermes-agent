@@ -311,7 +311,7 @@ class BrainManifestStore:
 
     def _writer(self, board: Board) -> Any:
         if self._writer_of is None:
-            from agent_runtime.work.boards.store import writer_for
+            from agent_runtime.work.boards.sync import writer_for
 
             self._writer_of = writer_for
         return self._writer_of(board)

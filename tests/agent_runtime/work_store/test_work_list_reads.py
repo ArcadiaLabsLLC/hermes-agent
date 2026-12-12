@@ -13,7 +13,9 @@ import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
+from agent_runtime.work import listing as work_listing
 from agent_runtime.work import store as work_store
+from agent_runtime.work import sync as work_sync
 from agent_runtime.workspaces import bind, declare
 
 T0 = "2026-11-02T10:00:00+00:00"
@@ -66,7 +68,7 @@ def test_a_brain_create_brain_made_lists_at_once(tmp_path, workspace):
     assert made["receipt"]["pushed"] is True
     # The operator's checkout never holds the brain: it lives in hermes's worktree and at the origin's tip.
     assert not (repo.clone / "Work_Brain").exists()
-    (board,) = work_store.list_work(scope, {})["boards"]
+    (board,) = work_listing.list_work(scope, {})["boards"]
     assert (board["brain_dir"], board["readable"]) == ("Work_Brain/20 — Active Initiatives", True)
     assert [queue["note"] for queue in board["queues"]] == ["Work_Brain/20 — Active Initiatives/work-queue.md"]
     # A second create answers the brain it already made, writing nothing.
@@ -78,7 +80,7 @@ def _two(tmp_path: Path, workspace: str) -> SimpleNamespace:
     alpha, beta = _repo(tmp_path, "alpha", "AL-1"), _repo(tmp_path, "beta", "BE-1")
     _slots(workspace, alpha=alpha, beta=beta)
     scope = SimpleNamespace(workspace_id=workspace)
-    worktree = work_store.synced(workspace).writers["beta"].worktree
+    worktree = work_sync.synced(workspace).writers["beta"].worktree
     lock = Path(git("rev-parse", "--path-format=absolute", "--git-path", "index.lock", cwd=worktree).strip())
     lock.write_bytes(b"")  # a git that crashed (or still runs) holding beta's worktree index
     return SimpleNamespace(scope=scope, lock=lock)
@@ -87,13 +89,13 @@ def _two(tmp_path: Path, workspace: str) -> SimpleNamespace:
 def test_one_boards_refusal_is_that_boards_answer_and_every_other_board_lists(tmp_path, workspace):
     """Mutation: re-raise in ``synced``'s per-board ``except`` -> the whole list refuses."""
     two = _two(tmp_path, workspace)
-    alpha, beta = work_store.list_work(two.scope, {})["boards"]
+    alpha, beta = work_listing.list_work(two.scope, {})["boards"]
     assert (alpha["slot"], _rows(alpha), alpha["refused"]) == ("alpha", ["AL-1"], None)
     assert (beta["slot"], beta["readable"], beta["queues"]) == ("beta", False, [])
     assert beta["refused"]["reason"] == "index_locked" and "index.lock" in beta["refused"]["detail"]
     # A write naming the refused board answers its refusal, not ``no_brain``.
     try:
-        work_store.inspect(two.scope, {"slot": "beta", "task_id": "BE-1"})
+        work_listing.inspect(two.scope, {"slot": "beta", "task_id": "BE-1"})
     except work_store.WorkRefused as refused:
         assert refused.reason.value == "index_locked"
     else:
@@ -103,10 +105,10 @@ def test_one_boards_refusal_is_that_boards_answer_and_every_other_board_lists(tm
 def test_a_held_lock_is_index_locked_and_a_stale_one_is_moved_aside(tmp_path, workspace):
     """Mutation: drop the ``_INDEX_LOCKED`` arm of ``_must`` -> ``branch_missing``; drop the heal -> beta refused."""
     two = _two(tmp_path, workspace)
-    assert work_store.list_work(two.scope, {})["boards"][1]["refused"]["reason"] == "index_locked"
+    assert work_listing.list_work(two.scope, {})["boards"][1]["refused"]["reason"] == "index_locked"
     old = two.lock.stat().st_mtime - 3600
     os.utime(two.lock, (old, old))
-    alpha, beta = work_store.list_work(two.scope, {})["boards"]
+    alpha, beta = work_listing.list_work(two.scope, {})["boards"]
     assert (_rows(alpha), _rows(beta), beta["refused"]) == (["AL-1"], ["BE-1"], None)
     assert not two.lock.exists() and list(two.lock.parent.glob("index.lock.stale-*"))
 
@@ -143,7 +145,7 @@ def test_a_start_passes_a_refused_board_to_the_next(tmp_path, workspace):
     """Mutation: return the first candidate whatever its sync answered -> the start refuses ``no_brain``, red."""
     alpha, beta = _repo(tmp_path, "alpha", "AL-1"), _repo(tmp_path, "beta", "BE-1")
     _slots(workspace, alpha=alpha, beta=beta)
-    worktree = work_store.synced(workspace).writers["alpha"].worktree
+    worktree = work_sync.synced(workspace).writers["alpha"].worktree
     lock = Path(git("rev-parse", "--path-format=absolute", "--git-path", "index.lock", cwd=worktree).strip())
     lock.write_bytes(b"")
     made = work_store.start(SimpleNamespace(workspace_id=workspace), {"request_id": "s1", "title": "One"}, "operator")

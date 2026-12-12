@@ -4425,7 +4425,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "store.WorkspaceStore.update_project_connections",
         "realm_sync.families.SyncFamily.PROJECT",
         "work.boards.work_store.board.Board.project_id",
-        "work.boards.work_store.grammar.RowRef.project_id",
+        "work.boards.work_store.grammar.rows.RowRef.project_id",
         "work.boards.work_store.reasons.Reason.SLOT_AMBIGUOUS",
         "install_roots.machine_roots.MachineRoots.project_roots",
         scope=_AR,

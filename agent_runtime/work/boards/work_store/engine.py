@@ -172,7 +172,7 @@ _RESULT_DETAIL: dict[Verdict, Callable[[RowEnding], str]] = {
 
 
 def _default_sync(workspace_id: str) -> Any:
-    from agent_runtime.work.boards.store import synced
+    from agent_runtime.work.boards.sync import synced
 
     return synced(workspace_id)
 
@@ -207,7 +207,7 @@ def default_cap(workspace_id: str) -> int:
 
 
 def _brief_text(row: Row, writer: Any) -> str:
-    from agent_runtime.work.boards.store import brief_text
+    from agent_runtime.work.boards.wire import brief_text
 
     return brief_text(row, getattr(writer, "worktree", None))
 

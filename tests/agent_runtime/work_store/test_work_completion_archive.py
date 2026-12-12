@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.work import BoardSource
-from agent_runtime.work import store
+from agent_runtime.work import listing, store
 from agent_runtime.work import Synced
 from agent_runtime.work import archive_notes, board_rows
 from agent_runtime.work import Outcome, Verdict
@@ -34,7 +34,7 @@ def test_native_completion_survives_reopen_with_result_and_commit(repo):
     assert not rows[0].defects
     reopened = Writer(repo.board, machine_id="m1")
     reopened.sync()
-    ending = store.archived_ending(replace(repo.board, read_root=reopened.worktree), reopened, ref.id)
+    ending = listing.archived_ending(replace(repo.board, read_root=reopened.worktree), reopened, ref.id)
     assert ending["outcome"] == "DONE" and ending["commit"] == "abcdef012345"
     assert ending["archive_note"].endswith(".md") and result.strip() in ending["body"]
     assert receipt.commit

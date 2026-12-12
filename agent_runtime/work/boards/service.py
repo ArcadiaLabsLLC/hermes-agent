@@ -17,12 +17,13 @@ from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, T
 from agent_runtime.devices import read_install_identity
 from agent_runtime.install_roots import store_root
 
-from agent_runtime.work.boards import store
+from agent_runtime.work.boards import assignee, listing, store, wire
 from agent_runtime.chat_turn import MAX_PASSES
 from agent_runtime.vocabulary import NotFound
 
 from agent_runtime.work.boards.model import BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, text
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work.boards.work_store.writer import OPERATOR
 
 __layer__ = "lanes"
 VERSION = 2
@@ -41,7 +42,7 @@ def _lend_skills(scope, params, actor, *, context=None):
 _WRITES = {"start": store.start, "edit": store.edit, "assign": store.assign, "claim": store.claim, "release": store.release,
            "set_status": store.set_status, "move": store.move, "answer": store.answer, "pull": store.pull, "done": store.done,
            "close": store.close, "create_brain": store.create_brain, "lend_skills": _lend_skills}
-_READS = {"list": store.list_work, "inspect": store.inspect}
+_READS = {"list": listing.list_work, "inspect": listing.inspect}
 #: The operations that take ``observe: true`` — a read with no provisioning, promotion,
 #: worktree sync or row write (RT-WORK-OBSERVATION-READ); advertised as ``capabilities.observe``.
 OBSERVE_OPERATIONS = ("capabilities", "list", "inspect")
@@ -125,7 +126,7 @@ def _default_brain_state(workspace_id):
     from agent_runtime.work.boards.work_store.board import default_board
     from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain, remote_state
 
-    issued = store._now().isoformat(timespec="seconds")
+    issued = wire._now().isoformat(timespec="seconds")
     try:
         if default_board(workspace_id) is not None:
             if git_shipped():
@@ -169,7 +170,7 @@ def _personal_board_state(*, observe):
         if observe:
             return {"state": "missing"}
         _require_git()
-        ensure_default_brain(PERSONAL_BOARD_ID, issued_at=store._now().isoformat(timespec="seconds"))
+        ensure_default_brain(PERSONAL_BOARD_ID, issued_at=wire._now().isoformat(timespec="seconds"))
         return _worded(remote_state(PERSONAL_BOARD_ID), "created")
     except WorkRefused as refusal:
         return {"state": "unavailable", "reason": refusal.reason.value}
@@ -213,7 +214,7 @@ def _work_capabilities(install, *, observe=False):
 
 def _actor(caller):
     if caller.kind in (CALLER_STDIO_OWNER, CALLER_LOCAL_CONSOLE):
-        return store.OPERATOR
+        return OPERATOR
     return f"device:{caller.device_id or caller.kind}"
 
 
@@ -269,7 +270,7 @@ def _agent_reach(install, token):
     except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):
         instance = None
     if instance is None:
-        return frozenset({store.resolve_assignee(token).token}), scopes(install)
+        return frozenset({assignee.resolve_assignee(token).token}), scopes(install)
     tokens = frozenset({instance.id, *([instance.persona_id] if instance.persona_id else [])})
     workspace = effective_workspace_id(instance, active_workspace_id=None)
     # MUTATION: let ``workspace is None`` see every owner again and
@@ -282,7 +283,7 @@ def _agent_reach(install, token):
 def _agent_view(params, context, install):
     """``runtime.work.list`` with ``kind: agent``: one persona instance's rows across the boards it can see.
 
-    A VIEW, never a note: each owner is read through the same ``store.list_work`` (``observe`` and
+    A VIEW, never a note: each owner is read through the same ``listing.list_work`` (``observe`` and
     ``stale_ok`` honoured), filtered to the rows assigned to the agent. The assignee is
     ``params.assignee`` or, from an operator conversation, the instance it talks to. One owner that
     cannot be read is reported with its refusal reason, never dropped and never fatal to the rest.
@@ -291,7 +292,7 @@ def _agent_view(params, context, install):
     assigned = params.get("assignee") or (context.assignee if context is not None else None)
     if not assigned:
         raise WorkRefused(Reason.INVALID, "an agent view names assignee: persona:<instance_id>")
-    token = store._assignee_token(assigned)
+    token = assignee._assignee_token(assigned)
     tokens, visible = _agent_reach(install, token)
     read = {key: value for key, value in params.items() if key not in ("assignee", "kind", "owner", "slot")}
     owners = []
@@ -299,11 +300,11 @@ def _agent_view(params, context, install):
         entry = {"owner": scope.owner, "workspace_id": scope.workspace_id, "kind": scope.kind,
                  "label": _label(scope)}
         try:
-            owners.append({**entry, **store.list_work(scope, read, context=context, assignees=tokens)})
+            owners.append({**entry, **listing.list_work(scope, read, context=context, assignees=tokens)})
         except WorkRefused as refusal:
             owners.append({**entry, "boards": [], "refused": refusal.reason.value})
     return {"kind": KIND_AGENT, "assignee": f"persona:{token}", "assignees": sorted(tokens), "owners": owners,
-            "read_at": store._now().isoformat(timespec="seconds"),
+            "read_at": wire._now().isoformat(timespec="seconds"),
             "stale": any(owner.get("stale") or "refused" in owner for owner in owners)}
 
 

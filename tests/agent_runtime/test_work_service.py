@@ -165,7 +165,7 @@ def _owner_decision(work, request_id="q0"):
 
 
 def test_answer_rules_an_owner_decision_and_readies_the_row(work):
-    """RT-WORK-ANSWER-VERB. Mutations: drop the RULED segment in ``grammar._answer`` -> no ruling on the row, red;
+    """RT-WORK-ANSWER-VERB. Mutations: drop the RULED segment in ``grammar.edits._answer_line`` -> no ruling on the row, red;
     drop the owner-decision check -> answering a READY row writes, red; drop the gate in ``store._guarded_write``
     -> the stale-line answer writes, red."""
     asked, where = _owner_decision(work)

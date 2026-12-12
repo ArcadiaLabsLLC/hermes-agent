@@ -83,7 +83,7 @@ CODE_SPAN = re.compile(r"`([^`]+)`")
 WORK_ID = re.compile(r"^WORK-[A-Z2-7]{6}$")
 RETIRED = re.compile(r"^(VERDICT|DESIGN|OWNER|PLAN|VERIFY)\b")
 #: A handoff that says something; a LIVE CHECK row carries one (RT-QUEUE-LIVE-CHECK-NEEDS-HANDOFF; the twin's
-#: ``agent_runtime/work/boards/work_store/grammar.py::HANDOFF`` and the launcher parser's ``_handoff`` are the same pattern).
+#: ``agent_runtime/work/boards/work_store/grammar/rows.py::HANDOFF`` and the launcher parser's ``_handoff`` are the same pattern).
 HANDOFF = re.compile(r"^handoff \d{4}-\d{2}-\d{2}\b[^:]*:\s*\S")
 LIVE_CHECK_NEEDS_HANDOFF = ("LIVE CHECK NEEDS HANDOFF: add ` · handoff <date>: <why the lane that built it could not "
                             "read it live>`")
