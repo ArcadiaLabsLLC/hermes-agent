@@ -339,6 +339,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_persona_instance_list": "agent_runtime.agents.identity.persona_assignments.roster",
     "read_persona_instance_steering": "agent_runtime.agents.identity.persona_assignments.roster",
     "read_persona_list": "agent_runtime.agents.identity.persona_templates.listing",
+    "read_persona_list_with_new_profiles": "agent_runtime.agents.identity.persona_templates.listing",
     "read_persona_template": "agent_runtime.agents.identity.persona_templates.listing",
     "read_profile_avatar": "agent_runtime.agents.profiles.profile_avatar",
     "read_public_tail": "agent_runtime.agents.subagents.output",

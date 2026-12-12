@@ -33,6 +33,7 @@ from agent_runtime.agents.identity.persona_assignments import active_persona_ins
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instances_by_identity
 from agent_runtime.agents.identity.persona_assignments.roster import offered_persona_instances, runtime_personas_by_id
 from agent_runtime.agents.identity.persona_templates import rows
+from agent_runtime.agents.profiles.profile_persona_discovery import admit_new_profile_personas
 from agent_runtime.readiness_demand import home_agent_persona_id, not_checked_readiness, readied_persona_ids
 
 __layer__ = "lanes"
@@ -43,6 +44,7 @@ __all__ = [
     "persona_template_rows",
     "profile_placements",
     "read_persona_list",
+    "read_persona_list_with_new_profiles",
     "read_persona_template",
 ]
 
@@ -162,8 +164,8 @@ def read_persona_list(*, skill_resolver: Any) -> dict[str, Any]:
 
     ``agents`` are the runtime personas (no tool resolution, no placed instances — those
     are ``runtime.persona.instance.list``'s); ``available_personas`` the profile templates
-    it can place. Readiness follows the demand rule, as a frame build's. A pure read: the
-    ``runtime.persona.list`` method admits new local profiles first, as a frame build does
+    it can place. Readiness follows the demand rule, as a frame build's. A pure read:
+    :func:`read_persona_list_with_new_profiles` admits new local profiles first, as a frame build does
     (``admit_new_profile_personas``). Each row of either list also carries its
     ``placements``, and the answer ``unlisted_instances`` (:func:`profile_placements`). *skill_resolver*
     is the caller's (the serve passes prompt observability's), as the frame build's is."""
@@ -189,6 +191,16 @@ def read_persona_list(*, skill_resolver: Any) -> dict[str, Any]:
         "available_personas": [{**row, "placements": placed.get(row["persona_id"], [])} for row in templates],
         "unlisted_instances": unlisted,
     }
+
+
+def read_persona_list_with_new_profiles(*, skill_resolver: Any) -> dict[str, Any]:
+    """``runtime.persona.list``'s answer: new local profiles admitted as personas first (at most once per
+    discovery window, as a frame build does), so the list names a profile made since the last frame; then
+    :func:`read_persona_list`."""
+
+    # MUTATION: drop this call and test_the_persona_list_call_admits_a_new_profile_before_any_frame reddens.
+    admit_new_profile_personas()
+    return read_persona_list(skill_resolver=skill_resolver)
 
 
 def read_persona_template(persona_id: str, *, skill_resolver: Any) -> dict[str, Any] | None:

@@ -38,7 +38,7 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
                                  ``{instance_id}``'s ``persona_instance`` (the
                                  canonical id or an alias of it)
 runtime.persona.list             ``{agents: [{persona_id, display_name,       ``persona_templates.listing.
-                                 profile_readiness, home_agent, placements}], read_persona_list``
+                                 profile_readiness, home_agent, placements}], read_persona_list_with_new_profiles``
                                  available_personas: [{persona_id,
                                  display_name, profile_readiness,
                                  placements}], unlisted_instances}`` — few
@@ -284,11 +284,10 @@ def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = N
     build does, so the list names a profile made since the last frame."""
 
     def read() -> dict:
-        from agent_runtime.agents import admit_new_profile_personas, read_persona_list
+        from agent_runtime.agents import read_persona_list_with_new_profiles
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        admit_new_profile_personas()
-        return read_persona_list(skill_resolver=_SkillObservabilityResolver(root_registries=None))
+        return read_persona_list_with_new_profiles(skill_resolver=_SkillObservabilityResolver(root_registries=None))
 
     return _list_read(rid, params, context, "runtime.persona.list", read)
 
