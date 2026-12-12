@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 4 / 3,076; good 131 / 27,310; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 3 / 2,757; good 132 / 27,645; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -135,7 +135,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/profile_runner/workdir.py` | engine | 378 | good | move whole | w1127m-hmdoors-chat-turn: no hermes_cli import is left (only upstream's hermes_constants), and the in-flight run count is declared process state (the process-wide question the demote deferral and the prewarm yield ask) |  |  |
 | `agent_runtime/chat_turn/engine/prompt_guidance.py` | engine | 177 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/engine/prompt_sources.py` | engine | 46 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/provider_refusal_verdict.py` | engine | 319 | needs rewrite | rewrite | Store and policy code routes on operation or outcome strings with if-ladders and re-spelled vocabulary members instead of a table over the shared vocabulary. |  |  |
+| `agent_runtime/chat_turn/engine/provider_refusal_verdict.py` | engine | 335 | good | move whole | The provider's reset marker is read through one typed dispatch per shape (rebuilt from the isinstance ladder), and the unsent remedies are one table keyed by failure reason. |  |  |
 | `agent_runtime/chat_turn/engine/qa_turn_overrides.py` | engine | 120 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/reply_cut_off.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/repo_context.py` | engine | 421 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

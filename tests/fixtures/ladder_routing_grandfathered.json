@@ -15,10 +15,6 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/chat_turn/engine/provider_refusal_verdict.py|_reset_delta_seconds|isinstance|value"
-  },
-  {
-   "arms": 3,
    "site": "agent_runtime/observability/health.py|_safe_event_payload|isinstance|value"
   },
   {
