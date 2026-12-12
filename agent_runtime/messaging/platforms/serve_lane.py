@@ -49,11 +49,11 @@ from urllib.parse import urlsplit
 
 from agent_runtime.store import harness_setting
 from agent_runtime.work import emit
-from . import credentials
-from .models import MessagingRefused, Platform, Reason
-from .status_feed import LaneMark, Sink, StatusFeed, lane_wire
-from .transport import Transport, Update
-from .upstream_adapter_transport import INTAKE_GATED, has_own_intake_gate
+from agent_runtime.messaging.platforms import credentials
+from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason
+from agent_runtime.messaging.platforms.status_feed import LaneMark, Sink, StatusFeed, lane_wire
+from agent_runtime.messaging.platforms.transport import Transport, Update
+from agent_runtime.messaging.platforms.upstream_adapter_transport import INTAKE_GATED, has_own_intake_gate
 
 __layer__ = "lanes"
 __all__ = [
@@ -131,8 +131,8 @@ def telegram_api_base() -> str | None:
 
 def _refused_at_intake(platform: Platform) -> Callable[[str, str, str], None]:
     """What the bridge's ``_refuse`` does for a stranger, for a transport that refuses before the bridge."""
-    from .models import Reason
-    from .refused import RefusedSenders
+    from agent_runtime.messaging.platforms.models import Reason
+    from agent_runtime.messaging.platforms.refused import RefusedSenders
 
     def record(user_id: str, chat_id: str, display: str) -> None:
         emit("messaging.refused", platform=platform.value, update_id=None, chat_id=chat_id, user_id=user_id,
@@ -159,9 +159,9 @@ def _telegram_upstream(token: str, scope: Callable[[], Any]) -> Transport:
     from gateway.platform_registry import platform_registry
     from hermes_cli.plugins import discover_plugins
 
-    from .approvals import CALLBACK_PREFIX
-    from .operators import OperatorStore
-    from .upstream_adapter_transport import TelegramUpstreamAdapterTransport
+    from agent_runtime.messaging.platforms.approvals import CALLBACK_PREFIX
+    from agent_runtime.messaging.platforms.operators import OperatorStore
+    from agent_runtime.messaging.platforms.upstream_adapter_transport import TelegramUpstreamAdapterTransport
 
     base = telegram_api_base()
     discover_plugins()  # idempotent: the Telegram platform plugin registers its entry
@@ -265,8 +265,8 @@ class MessagingLane:
                 running.bridge.approvals.refresh()
 
     def _start(self, platform: Platform, token: str, fingerprint: bytes) -> None:
-        from .approvals import ApprovalCards
-        from .bridge import MessagingBridge
+        from agent_runtime.messaging.platforms.approvals import ApprovalCards
+        from agent_runtime.messaging.platforms.bridge import MessagingBridge
 
         from agent_runtime.work import home_scope
 

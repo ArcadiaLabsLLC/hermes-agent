@@ -857,7 +857,7 @@ writes the traceback into the service stderr log itself. A NON-service child sti
 that is unchanged behaviour, not a regression, and its parent still has the exit code and the pipe.
 
 **The messaging lane on the way down (p10-messaging M5).** The bridge
-(`agent_runtime/messaging/serve_lane.py::MessagingLane`) watches the drain between ticks: the moment
+(`agent_runtime/messaging/platforms/serve_lane.py::MessagingLane`) watches the drain between ticks: the moment
 `drain_state` is set it stops POLLING — an update its long poll still holds is dropped unhandled and
 unacknowledged, so the next serve receives it — while the settle listener stays registered, so a turn
 already queued still sends its reply. `liveness_stop` closes the bridge (listener and approval notifiers

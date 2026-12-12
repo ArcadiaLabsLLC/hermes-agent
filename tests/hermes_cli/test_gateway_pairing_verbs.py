@@ -259,7 +259,7 @@ def test_a_channel_pairing_is_bound_and_refused_while_the_external_switch_is_off
     """RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL / -SWITCH-GATE: ``--kind channel --instance`` mints a
     bound code only while the switch names this namespace (D5); off, it refuses before minting."""
 
-    from agent_runtime import gateway_channel
+    from agent_runtime.messaging import gateway_channel
     from agent_runtime.devices.gateway_pairing_codes import pending_codes
     from agent_runtime.devices.serve_gateway_auth import read_pairing
 
@@ -281,7 +281,7 @@ def test_a_channel_pairing_carries_its_account_client_scope_to_the_device_row(ca
     redeemed row, and a malformed digest refuses before minting. Killing mutation: drop the
     ``client_scope`` copy in ``serve_gateway_auth._kind_fields`` → the redeemed row reads ``None``."""
 
-    from agent_runtime import gateway_channel
+    from agent_runtime.messaging import gateway_channel
     from agent_runtime.devices.gateway_pairing_codes import pending_codes
     from agent_runtime.devices.serve_gateway_auth import lookup_device, read_pairing, redeem_pairing_code
 

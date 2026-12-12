@@ -16,7 +16,7 @@ owns the runtime side, as two existing doors and nothing new:
 The root is stamped in its session meta with ``channel_source: "channel:<device name>"`` and
 ``channel_key``, and titled with both, so Mission Control lists it among the instance's chats and
 says where it came from. Admission is the dispatcher's: a channel credential only, bound to the
-named instance, while the external-access switch is on (``agent_runtime.gateway_channel``).
+named instance, while the external-access switch is on (``agent_runtime.messaging.upstream_gateway.gateway_channel``).
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ def _runtime_channel_message(rid: Any, params: dict, context: RpcContext | None 
     ``client_scope`` when the channel was paired with one (its conversations list under that account).
     """
 
-    from agent_runtime.gateway_channel import is_channel_caller
+    from agent_runtime.messaging import is_channel_caller
 
     caller = None if context is None else context.caller
     if not is_channel_caller(caller):
@@ -127,7 +127,7 @@ def caller_client_scope(params: dict, caller: Any) -> str | None:
 def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str) -> dict:
     """Mint-or-replay the (device, channel_key) root through the chats door's channel open."""
 
-    from agent_runtime.gateway_channel import channel_session_key
+    from agent_runtime.messaging import channel_session_key
     from agent_runtime.chats import ChannelChatInstanceMissing, open_channel_chat
 
     name, client_scope = _device_identity(caller.device_id)

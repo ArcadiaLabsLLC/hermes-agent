@@ -2606,8 +2606,8 @@ The persona tool is `schedule_manage`, in the opt-in `schedule` toolset (never `
 
 ### Messaging methods — the headless persona gateway (p10-messaging)
 
-`runtime.messaging.*` (`agent_runtime/messaging/rpc.py::register`, registered lazily by
-`serve_rpc/registry.py::_ensure_messaging_methods` only where `agent_runtime.messaging` ships — both bundle
+`runtime.messaging.*` (`agent_runtime/messaging/platforms/rpc.py::register`, registered lazily by
+`serve_rpc/registry.py::_ensure_messaging_methods` only where `agent_runtime.messaging.platforms` ships — both bundle
 manifests switch it off). `status` (read) answers `{enabled, default_persona, platforms: {telegram:
 {credential: present|absent, bindings, operators, lane: {state: running|off|draining, reason}}}}`; the token
 itself is never on a reply, a receipt or a log. Console: `binding.set|clear|list` (a platform chat POINTS AT a
@@ -2632,7 +2632,7 @@ with the same lane shape as the baseline. A later transition may reach the wire 
 Each connection has a bounded queue. Disconnect, a failed write or a full queue releases the
 subscription. A new subscribe gets a fresh baseline.
 
-The bridge is a serve lane (`agent_runtime/messaging/serve_lane.py::start_messaging_bridge`, started by
+The bridge is a serve lane (`agent_runtime/messaging/platforms/serve_lane.py::start_messaging_bridge`, started by
 `queued_turns.start_serve_work_engine` after the scheduler, on the same executor): a platform runs while the
 setting is true, its token is present and no drain has begun, else it is `off` with a typed `LaneReason`
 (`disabled`, `credential_absent`, `start_failed`, `not_serving`) — a missing token is reported, never raised.

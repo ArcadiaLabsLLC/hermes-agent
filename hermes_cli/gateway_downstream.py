@@ -107,7 +107,7 @@ def _emit_gateway_home_receipt(emit_diag) -> dict:
     """
     from hermes_constants import get_default_hermes_root, get_hermes_home
 
-    from hermes_cli.gateway_home_receipt import (
+    from agent_runtime.messaging.upstream_gateway.gateway_home_receipt import (
         RESOLUTION_DEFAULT,
         RESOLUTION_ENV_VAR,
         build_gateway_home_receipt,

@@ -10,7 +10,7 @@ from contextvars import copy_context
 from dataclasses import dataclass, field
 from typing import Any
 
-from .models import Platform
+from agent_runtime.messaging.platforms.models import Platform
 
 __layer__ = "lanes"
 

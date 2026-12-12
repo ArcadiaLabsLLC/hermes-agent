@@ -6,8 +6,8 @@ from collections import Counter
 from queue import Queue
 from threading import Event, current_thread
 
-from agent_runtime.messaging.models import Platform
-from agent_runtime.messaging.status_feed import StatusFeed
+from agent_runtime.messaging import Platform
+from agent_runtime.messaging import StatusFeed
 from hermes_cli.harness_parts.serve.frames import _SafeSink
 
 TG = Platform.TELEGRAM

@@ -32,7 +32,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli.gateway_home_receipt import (
+from agent_runtime.messaging import (
     RESOLUTION_ACTIVE_PROFILE_MARKER,
     RESOLUTION_DEFAULT,
     RESOLUTION_ENV_PROFILE_DIR,
@@ -446,7 +446,7 @@ def _preparse_source() -> str:
     ],
 )
 def test_the_rung_vocabulary_is_exactly_the_five_named_rungs(constant):
-    from hermes_cli import gateway_home_receipt
+    from agent_runtime.messaging import gateway_home_receipt
 
     assert getattr(gateway_home_receipt, constant) in RESOLUTION_RUNGS
     assert len(RESOLUTION_RUNGS) == len(set(RESOLUTION_RUNGS)) == 5
@@ -463,7 +463,7 @@ def test_the_rung_vocabulary_is_exactly_the_five_named_rungs(constant):
     ],
 )
 def test_each_resolution_rung_is_the_literal_the_preparse_writes(constant):
-    from hermes_cli import gateway_home_receipt
+    from agent_runtime.messaging import gateway_home_receipt
 
     value = getattr(gateway_home_receipt, constant)
     source = _preparse_source()
@@ -477,7 +477,7 @@ def test_each_resolution_rung_is_the_literal_the_preparse_writes(constant):
 
 
 def test_the_preparse_writes_the_resolution_env_var_this_module_names():
-    from hermes_cli import gateway_home_receipt
+    from agent_runtime.messaging import gateway_home_receipt
 
     assert gateway_home_receipt.RESOLUTION_ENV_VAR in _preparse_source(), (
         "the pre-parse no longer writes the env var this module reads the rung "

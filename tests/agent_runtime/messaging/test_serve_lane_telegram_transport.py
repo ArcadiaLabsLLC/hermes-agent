@@ -21,13 +21,15 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import paths
 from agent_runtime.store import PLUGIN_ID
-from agent_runtime.messaging import credentials, rpc, serve_lane
-from agent_runtime.messaging.bindings import Binding, BindingStore
-from agent_runtime.messaging.models import Platform
-from agent_runtime.messaging.operators import Operator, OperatorStore
-from agent_runtime.messaging.refused import RefusedSenders
-from agent_runtime.messaging.serve_lane import MessagingLane
-from agent_runtime.messaging.transport import MessageRef, SendResult
+from agent_runtime.messaging import credentials
+from agent_runtime.messaging import rpc
+from agent_runtime.messaging import serve_lane
+from agent_runtime.messaging import Binding, BindingStore
+from agent_runtime.messaging import Platform
+from agent_runtime.messaging import Operator, OperatorStore
+from agent_runtime.messaging import RefusedSenders
+from agent_runtime.messaging import MessagingLane
+from agent_runtime.messaging import MessageRef, SendResult
 from agent_runtime.work import PersonaTurnExecutor
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
 from tests.agent_runtime.messaging.test_upstream_telegram_end_to_end import GATE_ENV, _wait
@@ -116,7 +118,7 @@ def test_the_plugin_manifest_no_longer_offers_the_transport_choice():
     """Killing mutation: put the ``messaging_telegram_transport`` entry back in plugin.yaml → red."""
     from hermes_cli.plugins_manifest import parse_manifest_file
 
-    plugin_dir = Path(serve_lane.__file__).resolve().parents[2] / "plugins" / "eternia-harness"
+    plugin_dir = Path(serve_lane.__file__).resolve().parents[3] / "plugins" / "eternia-harness"
     schema = parse_manifest_file(plugin_dir / "plugin.yaml", plugin_dir, "bundled", "").config_schema
     assert RETIRED_SETTING not in schema and "messaging_enabled" in schema
 
@@ -151,7 +153,7 @@ API_BASE = serve_lane.API_BASE_SETTING
 def test_the_plugin_manifest_declares_the_api_base_setting_with_no_default():
     from hermes_cli.plugins_manifest import parse_manifest_file
 
-    plugin_dir = Path(serve_lane.__file__).resolve().parents[2] / "plugins" / "eternia-harness"
+    plugin_dir = Path(serve_lane.__file__).resolve().parents[3] / "plugins" / "eternia-harness"
     schema = parse_manifest_file(plugin_dir / "plugin.yaml", plugin_dir, "bundled", "").config_schema
     assert schema[API_BASE]["type"] == "str" and "default" not in schema[API_BASE]
 
@@ -170,7 +172,7 @@ def test_a_loopback_origin_is_the_api_base(fakes, value):
                                    "http://127.0.0.1:notaport", "http://[::ffff:8.8.8.8]:1"])
 def test_a_host_that_is_not_loopback_is_refused_naming_the_setting_not_its_value(fakes, value):
     """Killing mutation: ``_loopback_api_host`` returns True for any host → no refusal → red."""
-    from agent_runtime.messaging.models import MessagingRefused
+    from agent_runtime.messaging import MessagingRefused
 
     _set(API_BASE, value)
     with pytest.raises(MessagingRefused) as refused:

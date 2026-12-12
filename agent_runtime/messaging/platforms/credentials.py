@@ -27,7 +27,7 @@ from typing import Any
 from agent_runtime.store import secret_files
 from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.vocabulary import write_json_atomic
-from .models import MessagingRefused, Platform, Reason
+from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason
 
 __layer__ = "stores"
 __all__ = ["bot_token", "clear_token", "credential_state", "credentials_path", "env_key", "set_token",

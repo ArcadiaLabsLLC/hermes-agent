@@ -17,12 +17,12 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
-from agent_runtime.messaging.bindings import Binding, BindingStore
-from agent_runtime.messaging.bridge import MessagingBridge
-from agent_runtime.messaging.models import Platform
-from agent_runtime.messaging.operators import Operator, OperatorStore
-from agent_runtime.messaging.approvals import CALLBACK_PREFIX
-from agent_runtime.messaging.upstream_adapter_transport import TelegramUpstreamAdapterTransport
+from agent_runtime.messaging import Binding, BindingStore
+from agent_runtime.messaging import MessagingBridge
+from agent_runtime.messaging import Platform
+from agent_runtime.messaging import Operator, OperatorStore
+from agent_runtime.messaging import CALLBACK_PREFIX
+from agent_runtime.messaging import TelegramUpstreamAdapterTransport
 from agent_runtime.work import PersonaTurnExecutor
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
 from tests.agent_runtime.messaging.test_upstream_telegram_end_to_end import GATE_ENV, ROOT, TOKEN, _wait

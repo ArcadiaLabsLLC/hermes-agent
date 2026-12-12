@@ -57,8 +57,8 @@ def main() -> int:
         os.environ.pop(name, None)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
 
-    from agent_runtime.messaging.transport import Button, CallbackPress, InboundMessage
-    from agent_runtime.messaging.upstream_adapter_transport import TelegramUpstreamAdapterTransport
+    from agent_runtime.messaging import Button, CallbackPress, InboundMessage
+    from agent_runtime.messaging import TelegramUpstreamAdapterTransport
     from gateway.config import PlatformConfig
     from plugins.platforms.telegram.adapter import TelegramAdapter
 

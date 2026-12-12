@@ -18,10 +18,10 @@ from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import outcome_from_payload, record_settle
 from agent_runtime.messaging import bridge as bridge_module
 from agent_runtime.messaging import rpc
-from agent_runtime.messaging.bindings import Binding, BindingStore
-from agent_runtime.messaging.bridge import QUEUED_NOTICE, MessagingBridge
-from agent_runtime.messaging.models import Platform
-from agent_runtime.messaging.operators import Operator, OperatorStore
+from agent_runtime.messaging import Binding, BindingStore
+from agent_runtime.messaging import QUEUED_NOTICE, MessagingBridge
+from agent_runtime.messaging import Platform
+from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.work import ORIGIN_KIND_KEY, PersonaTurnExecutor
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
 
@@ -224,7 +224,7 @@ def test_a_refused_stranger_is_listed_for_the_console_newest_first_once(rig):
 def test_an_operator_refused_for_another_reason_is_not_listed(rig):
     """The reason filter: operator 42 is refused (``unknown_persona``) and is never STORED — read the store,
     because the read's allowed-operator filter would hide 42 anyway."""
-    from agent_runtime.messaging.refused import RefusedSenders
+    from agent_runtime.messaging import RefusedSenders
 
     rig.api.push_message("/persona nobody")
     rig.api.push_message("who", user_id=99)  # positive control: a stranger in the same poll is stored
@@ -233,7 +233,7 @@ def test_an_operator_refused_for_another_reason_is_not_listed(rig):
 
 
 def test_the_list_is_bounded_and_drops_a_user_allowed_since(rig):
-    from agent_runtime.messaging.refused import RECENT_MAX
+    from agent_runtime.messaging import RECENT_MAX
 
     for user in range(100, 100 + RECENT_MAX + 3):
         rig.api.push_message("hi", user_id=user)

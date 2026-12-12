@@ -16,7 +16,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
-from agent_runtime.messaging.upstream_adapter_transport import UpstreamAdapterTransport
+from agent_runtime.messaging import UpstreamAdapterTransport
 
 
 class _Adapter:

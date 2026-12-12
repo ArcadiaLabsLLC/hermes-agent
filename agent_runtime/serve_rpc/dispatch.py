@@ -9,7 +9,7 @@ import functools
 from typing import Any
 
 from agent_runtime.chat_tools import authorize_call
-from agent_runtime.gateway_channel import channel_target_refusal
+from agent_runtime.messaging import channel_target_refusal
 from agent_runtime.install_roots import execution_identity
 from agent_runtime.vocabulary import CALLER_DEVICE
 

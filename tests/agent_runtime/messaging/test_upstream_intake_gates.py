@@ -19,7 +19,7 @@ import pytest
 from agent_runtime.messaging import serve_lane
 from agent_runtime.messaging import upstream_adapter_transport as shim
 
-REPO = Path(shim.__file__).resolve().parents[2]
+REPO = Path(shim.__file__).resolve().parents[3]
 
 
 def test_every_platform_the_serve_can_run_on_upstream_has_its_own_intake_gate_and_a_test_of_it():

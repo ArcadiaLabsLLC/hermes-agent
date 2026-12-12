@@ -35,6 +35,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Iterable, Sequence
 
+__layer__ = "models"
+
 # Which rung of main.py's ladder answered.
 #
 # CORRECTED 2026-08-19. This used to say the constants existed "so main.py and

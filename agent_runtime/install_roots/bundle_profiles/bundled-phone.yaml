@@ -395,7 +395,7 @@ packaging:
     - agent_runtime.work.boards.batch
     - agent_runtime.serve_rpc.work_tasks   # the Task and batch RPC methods over Work, off with it
     - agent_runtime.serve_rpc.batch
-    - agent_runtime.messaging     # p10-messaging: the headless gateway is never a phone feature
+    - agent_runtime.messaging.platforms   # p10-messaging: the bridge part; the headless gateway is never a phone feature
     - agent_runtime.providers.local_llama
     - agent_runtime.speech.service
     - speech.synthesis.local

@@ -19,7 +19,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import write_json_atomic
-from .models import Platform
+from agent_runtime.messaging.platforms.models import Platform
 
 __layer__ = "stores"
 __all__ = ["RECENT_MAX", "RefusedSenders"]

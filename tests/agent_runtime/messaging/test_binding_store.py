@@ -11,9 +11,9 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.messaging.bindings import FIELDS, Binding, BindingStore
-from agent_runtime.messaging.models import MessagingRefused, Platform, Reason
-from agent_runtime.messaging.operators import Operator, OperatorStore
+from agent_runtime.messaging import FIELDS, Binding, BindingStore
+from agent_runtime.messaging import MessagingRefused, Platform, Reason
+from agent_runtime.messaging import Operator, OperatorStore
 
 TG = Platform.TELEGRAM
 

@@ -16,11 +16,13 @@ import httpx
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.messaging import credentials, rpc, serve_lane
-from agent_runtime.messaging.models import Platform
-from agent_runtime.messaging.operators import Operator, OperatorStore
-from agent_runtime.messaging.serve_lane import LaneReason, LaneState, MessagingLane, start_messaging_bridge
-from agent_runtime.messaging.transport import InboundMessage, MessageRef, SendResult
+from agent_runtime.messaging import credentials
+from agent_runtime.messaging import rpc
+from agent_runtime.messaging import serve_lane
+from agent_runtime.messaging import Platform
+from agent_runtime.messaging import Operator, OperatorStore
+from agent_runtime.messaging import LaneReason, LaneState, MessagingLane, start_messaging_bridge
+from agent_runtime.messaging import InboundMessage, MessageRef, SendResult
 from agent_runtime.work import OriginKind, PersonaTurnExecutor
 from tests.waiting import wait_until
 
@@ -217,7 +219,7 @@ def test_a_service_serve_runs_the_lane_and_a_socket_drain_stops_it(built):
 def test_the_tick_follows_a_root_the_launcher_moved(built):
     """A launcher ``/new`` re-points the instance's chat root; no platform message arrives. Killing mutation:
     drop the ``approvals.refresh()`` arm from ``_reconcile`` → the notifier stays on the old root → red."""
-    from agent_runtime.messaging.bindings import Binding, BindingStore
+    from agent_runtime.messaging import Binding, BindingStore
     from agent_runtime.chats import approval_notifiers
 
     credentials.set_token(TG, TOKEN)

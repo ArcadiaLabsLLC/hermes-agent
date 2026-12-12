@@ -22,13 +22,13 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
 from agent_runtime.messaging import rpc
-from agent_runtime.messaging.bindings import Binding, BindingStore
-from agent_runtime.messaging.bridge import QUEUED_NOTICE, MessagingBridge
-from agent_runtime.messaging.models import Platform
-from agent_runtime.messaging.operators import Operator, OperatorStore
-from agent_runtime.messaging.refused import RefusedSenders
-from agent_runtime.messaging.transport import Transport
-from agent_runtime.messaging.upstream_adapter_transport import UpstreamAdapterTransport, update_id_of
+from agent_runtime.messaging import Binding, BindingStore
+from agent_runtime.messaging import QUEUED_NOTICE, MessagingBridge
+from agent_runtime.messaging import Platform
+from agent_runtime.messaging import Operator, OperatorStore
+from agent_runtime.messaging import RefusedSenders
+from agent_runtime.messaging import Transport
+from agent_runtime.messaging import UpstreamAdapterTransport, update_id_of
 from agent_runtime.work import ORIGIN_KIND_KEY, PersonaTurnExecutor
 
 ROOT = "persona_chat_root_trial"
