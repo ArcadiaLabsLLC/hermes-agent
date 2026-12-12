@@ -495,12 +495,17 @@ sorts:
   - paths:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
-      - agent_runtime/chat_turn/engine/provider_refusal_verdict.py
       - agent_runtime/realm_revert.py
     kind: needs rewrite
     why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
       vocabulary members instead of a table over the shared vocabulary.
     by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/chat_turn/engine/provider_refusal_verdict.py
+    kind: good
+    why: The provider's reset marker is read through one typed dispatch per shape (rebuilt from the isinstance
+      ladder), and the unsent remedies are one table keyed by failure reason.
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/batch/rpc.py
       - agent_runtime/messaging/rpc.py

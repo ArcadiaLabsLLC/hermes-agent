@@ -238,31 +238,47 @@ class ProviderRefusal:
 def _reset_delta_seconds(value: object, *, now: float | None = None) -> float | None:
     """Seconds from ``now`` to ``value``, for the three shapes providers send."""
 
-    if value is None or isinstance(value, bool):
+    if value is None:
         return None
-    moment = time.time() if now is None else now
-    number: float | None = None
-    if isinstance(value, (int, float)):
-        number = float(value)
-    elif isinstance(value, str):
-        text = value.strip()
-        if not text:
-            return None
-        try:
-            number = float(text)
-        except ValueError:
-            from datetime import datetime
+    return _reset_delta(value, time.time() if now is None else now)
 
-            try:
-                parsed = datetime.fromisoformat(text)
-            except ValueError:
-                return None
-            return parsed.timestamp() - moment
-    if number is None:
-        return None
+
+@functools.singledispatch
+def _reset_delta(value: object, moment: float) -> float | None:
+    """A shape no provider sends (and ``bool``, below) has no reset."""
+
+    return None
+
+
+@_reset_delta.register
+def _(value: bool, moment: float) -> float | None:
+    return None
+
+
+@_reset_delta.register(int)
+@_reset_delta.register(float)
+def _(value: int | float, moment: float) -> float | None:
+    number = float(value)
     if number >= _RESET_AT_EPOCH_MS_FLOOR:
         number /= 1000.0
     return number - moment if number >= _RESET_AT_EPOCH_FLOOR else number
+
+
+@_reset_delta.register
+def _(value: str, moment: float) -> float | None:
+    text = value.strip()
+    if not text:
+        return None
+    try:
+        return _reset_delta(float(text), moment)
+    except ValueError:
+        pass
+    from datetime import datetime
+
+    try:
+        return datetime.fromisoformat(text).timestamp() - moment
+    except ValueError:
+        return None
 
 
 def provider_refusal(exc: BaseException) -> ProviderRefusal | None:
