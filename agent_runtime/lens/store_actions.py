@@ -29,10 +29,12 @@ from __future__ import annotations
 import json
 import secrets
 import sqlite3
+from enum import Enum
 from typing import Any
 
 from .store import _IN_WORKSPACE, LensStore
-from .wire_value import canonical_digest
+from .store_scope import workspace_param
+from .wire_value import bounded_int, canonical_digest, checked_object, digest_value, enum_value, opaque_id, optional
 
 __layer__ = "stores"
 
@@ -49,12 +51,19 @@ CREATE TABLE IF NOT EXISTS lens_actions (
   decided_by TEXT, result TEXT NOT NULL, why TEXT, undoable INTEGER NOT NULL, undo_handle TEXT,
   created_ms INTEGER NOT NULL, finished_ms INTEGER, answered_ms INTEGER, follow_up_turn_id TEXT, undone_by TEXT,
   after_digest TEXT);
+CREATE INDEX IF NOT EXISTS lens_actions_by_result ON lens_actions (result, created_ms);
 CREATE INDEX IF NOT EXISTS lens_actions_by_episode ON lens_actions (episode_id, created_ms);
 CREATE INDEX IF NOT EXISTS lens_actions_by_monitor ON lens_actions (monitor_id, created_ms);
 """
 _COLUMNS = ("action_id", "episode_id", "monitor_id", "turn_id", "tool_call_id", "tool", "arguments_digest",
             "arguments", "verdict", "decided_by", "result", "why", "undoable", "undo_handle", "created_ms",
             "finished_ms", "answered_ms", "follow_up_turn_id", "undone_by", "after_digest")
+
+
+class ActionFilter(str, Enum):
+    ALL = "all"
+    PENDING = "pending_proposals"
+    HISTORY = "proposal_history"
 
 
 class ActionResult:
@@ -96,6 +105,10 @@ def arguments_digest(arguments: Any) -> str:
         return hashlib.sha256(json.dumps(arguments, sort_keys=True, default=str).encode()).hexdigest()
 
 
+def new_action_id() -> str:
+    return f"lens-action-{secrets.token_hex(8)}"
+
+
 def record_action(store: LensStore, *, episode_id: str, monitor_id: str, turn_id: str, tool: str, arguments: Any,
                   verdict: str | None, decided_by: str | None, result: str, why: str | None, undoable: bool,
                   created_ms: int, tool_call_id: str | None = None,
@@ -105,7 +118,7 @@ def record_action(store: LensStore, *, episode_id: str, monitor_id: str, turn_id
         text = json.dumps(arguments, sort_keys=True, default=str)
         kept = text if len(text.encode("utf-8")) <= MAXIMUM_PROPOSAL_ARGUMENT_BYTES else None
     settled = result != ActionResult.RUNNING
-    row = (f"lens-action-{secrets.token_hex(8)}", episode_id, monitor_id, turn_id, tool_call_id, tool,
+    row = (new_action_id(), episode_id, monitor_id, turn_id, tool_call_id, tool,
            arguments_digest(arguments), kept, verdict, decided_by, result, why, 1 if undoable else 0,
            None if undo_handle is None else json.dumps(undo_handle, sort_keys=True),
            int(created_ms), int(created_ms) if settled else None, None, None, None, None)
@@ -152,27 +165,47 @@ def own_text_digest(store: LensStore, *, monitor_id: str, path: str) -> str | No
     return row[3]
 
 
-def actions(store: LensStore, *, episode_id: str | None = None, monitor_id: str | None = None,
-            limit: int = 32, workspace_id: str | None = None) -> list[dict[str, Any]]:
-    """Newest first, for one Episode, one monitor, or all; only ``workspace_id``'s monitors when it is given
-    (RT-LENS-ACTIONS-TAKE-A-WORKSPACE: the page is filled from that workspace alone, so another workspace's
-    newer actions never push one of its proposals off the page)."""
+# Shared by the list verdict, pending selection and the conditional answer write.
+_OPEN_PROPOSAL = "result = 'proposed' AND created_ms > ?"
 
-    if not store.exists():
-        return []
-    where, params = [], []
-    for column, value in (("episode_id", episode_id), ("monitor_id", monitor_id)):
+
+def action_page(store: LensStore, params: dict) -> dict[str, Any]:
+    """Newest matching receipts first. The last returned action anchors the next page even
+    if its proposal has since settled or newer receipts have arrived at the same timestamp."""
+    m = checked_object(params, (), {"episode_id", "monitor_id", "workspace_id", "limit", "filter", "cursor"})
+    selection = enum_value(m.get("filter", "all"), ActionFilter)
+    limit = bounded_int(m.get("limit", 32), minimum=1, maximum=MAXIMUM_ACTIONS_PAGE)
+    cursor = optional(m.get("cursor"), opaque_id)
+    where, args = [], []
+    for clause, value in (("episode_id = ?", optional(m.get("episode_id"), digest_value)),
+                          ("monitor_id = ?", optional(m.get("monitor_id"), opaque_id)),
+                          (_IN_WORKSPACE, workspace_param(m))):
         if value is not None:
-            where.append(f"{column} = ?")
-            params.append(value)
-    if workspace_id is not None:
-        where.append(_IN_WORKSPACE)
-        params.append(workspace_id)
+            where.append(clause)
+            args.append(value)
+    cutoff = wall_ms() - PROPOSAL_TTL_MS
+    if selection is ActionFilter.PENDING:
+        where.append(_OPEN_PROPOSAL)
+        args.append(cutoff)
+    elif selection is ActionFilter.HISTORY:
+        where.append(f"result IN ({', '.join('?' for _ in PROPOSAL_RESULTS)})")
+        args.extend(PROPOSAL_RESULTS)
+    if cursor is not None:
+        where.append("(created_ms, rowid) < (SELECT created_ms, rowid FROM lens_actions WHERE action_id = ?)")
+        args.append(cursor)
     clause = f" WHERE {' AND '.join(where)}" if where else ""
-    with store.connection() as conn:
-        rows = conn.execute(f"SELECT {', '.join(_COLUMNS)} FROM lens_actions{clause} "
-                            "ORDER BY created_ms DESC, rowid DESC LIMIT ?", (*params, int(limit))).fetchall()
-    return [_json(row) for row in rows]
+    rows = []
+    if store.exists():
+        with store.connection() as conn:
+            rows = conn.execute(f"SELECT {', '.join(_COLUMNS)}, ({_OPEN_PROPOSAL}) FROM lens_actions{clause} "
+                                "ORDER BY created_ms DESC, rowid DESC LIMIT ?", (cutoff, *args, limit + 1)).fetchall()
+    page = []
+    for row in rows[:limit]:
+        item = _json(row[:-1])
+        if item["result"] in PROPOSAL_RESULTS:
+            item["answerable"] = bool(row[-1])
+        page.append(item)
+    return {"actions": page, "next_cursor": page[-1]["action_id"] if len(rows) > limit else None}
 
 
 def action(store: LensStore, action_id: str) -> dict[str, Any] | None:
@@ -194,12 +227,6 @@ def wall_ms() -> int:
     return to_ms(datetime.now(UTC))
 
 
-def set_undone_by(store: LensStore, action_id: str, receipt_id: str) -> None:
-    with store.connection() as conn:
-        conn.execute("UPDATE lens_actions SET undone_by = ? WHERE action_id = ? AND undone_by IS NULL",
-                     (receipt_id, action_id))
-
-
 def answer_proposal(store: LensStore, action_id: str, *, approve: bool, now_ms: int) -> dict[str, Any]:
     """The owner's answer: ``approved`` or ``denied``, once, while the proposal is open."""
 
@@ -208,15 +235,14 @@ def answer_proposal(store: LensStore, action_id: str, *, approve: bool, now_ms: 
     found = action(store, action_id)
     if found is None or found["result"] not in PROPOSAL_RESULTS:
         raise LensStoreError(StoreRefusal.PROPOSAL_NOT_FOUND)
-    if found["result"] != ActionResult.PROPOSED or now_ms >= found["created_ms"] + PROPOSAL_TTL_MS:
-        raise LensStoreError(StoreRefusal.PROPOSAL_SETTLED)
     result = ActionResult.APPROVED if approve else ActionResult.DENIED
     with store.connection() as conn:
         changed = conn.execute("UPDATE lens_actions SET result = ?, answered_ms = ?, finished_ms = ? "
-                               "WHERE action_id = ? AND result = ?",
-                               (result, int(now_ms), int(now_ms), action_id, ActionResult.PROPOSED)).rowcount
+                               f"WHERE action_id = ? AND {_OPEN_PROPOSAL}",
+                               (result, int(now_ms), int(now_ms), action_id, now_ms - PROPOSAL_TTL_MS)).rowcount
     if not changed:
         raise LensStoreError(StoreRefusal.PROPOSAL_SETTLED)
+    store.announce_change("action", found["monitor_id"])
     return action(store, action_id)
 
 

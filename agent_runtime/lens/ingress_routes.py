@@ -211,6 +211,7 @@ def register_route(monitor_id: str, kind: Any, mapping: Any = None, *, auth: Any
         _forget(route["secret_ref"])
         raise
     _sync_listener(store)
+    store.announce_change("ingress", route["monitor_id"])
     return {**public_route(route), "secret": secret}
 
 
@@ -247,4 +248,5 @@ def revoke_route(route_id: str, *, store: LensStore | None = None) -> dict[str, 
     route = store.delete_route(opaque_id(route_id))
     _forget(route["secret_ref"])
     _sync_listener(store)
+    store.announce_change("ingress", route["monitor_id"])
     return {**public_route(route), "revoked": True}

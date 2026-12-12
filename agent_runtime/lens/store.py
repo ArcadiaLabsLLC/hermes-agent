@@ -297,8 +297,6 @@ class LensStore:
         from agent_runtime.store import EventLog
         from agent_runtime.store import emit_store_event
 
-        from .changes import lens_changed
-
         if self._event_log is None:
             self._event_log = EventLog()
         revision = self.store_revision()
@@ -306,16 +304,21 @@ class LensStore:
         # The push to subscribed connections (``runtime.lens.changed``): ids and the revision, no Lens data,
         # heard only by the accounts that may read the monitor.
         monitor_id = payload.get("monitor_id")
-        lens_changed(event_type.split(".")[1], revision, monitor_id, self._monitor_owner(monitor_id))
+        self.announce_change(event_type.split(".")[1], monitor_id, revision=revision)
 
     def announce_reading(self, monitor_id: str) -> None:
         """Push ``runtime.lens.changed`` kind ``reading`` for readings already written for ``monitor_id``.
 
         No event: observations land every poll, so the writer calls this once per pass, never per row."""
 
+        self.announce_change("reading", monitor_id)
+
+    def announce_change(self, kind: str, monitor_id: str | None, *, revision: int | None = None) -> None:
+        """Invalidate subscribers entitled to read this committed change."""
         from .changes import lens_changed
 
-        lens_changed("reading", self.store_revision(), monitor_id, self._monitor_owner(monitor_id))
+        lens_changed(kind, self.store_revision() if revision is None else revision,
+                     monitor_id, self._monitor_owner(monitor_id))
 
     def _monitor_owner(self, monitor_id: str | None) -> str | None:
         """The account that sealed ``monitor_id`` (``None`` for none or no monitor), or

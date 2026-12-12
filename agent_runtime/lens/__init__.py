@@ -17,4 +17,10 @@ evidence        policy  the bounded half-open evidence window
 
 from __future__ import annotations
 
+from agent_runtime.vocabulary.lazy_door import lazy_door
+
 __layer__ = "models"
+
+__all__ = ["action_page"]
+
+__getattr__ = lazy_door(__name__, {"action_page": f"{__name__}.store_actions"})
