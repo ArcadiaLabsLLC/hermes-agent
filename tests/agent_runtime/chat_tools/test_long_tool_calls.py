@@ -14,7 +14,7 @@ import time
 
 import pytest
 
-from agent_runtime import live_turns
+from agent_runtime.chat_turn import live_turns
 from agent_runtime.chat_tools import fork_completion_events
 from tools import context as _interrupt
 from agent_runtime.chat_tools import long_tool_calls

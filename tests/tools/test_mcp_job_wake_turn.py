@@ -149,7 +149,7 @@ def test_a_busy_chat_gets_the_wake_pushed_into_its_turn_not_a_new_one(registry, 
         steered.append(kwargs)
         return {"ok": True, "execution_state": "accepted"}
 
-    import agent_runtime.mission_chat_steer as steer_mod
+    from agent_runtime.chat_turn import mission_chat_steer as steer_mod
     monkeypatch.setattr(steer_mod, "submit_mission_chat_steer", _accept)
     _call_qa_tool(MagicMock(), _rebuilding_envelope())
     _notify(_finished())                                 # the build finishes while the turn still runs

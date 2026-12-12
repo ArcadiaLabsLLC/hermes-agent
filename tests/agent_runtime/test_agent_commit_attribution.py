@@ -11,8 +11,8 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime.agent_commit_attribution import with_commit_trailers
-from agent_runtime.live_turns import live_turn
+from agent_runtime.chat_turn import with_commit_trailers
+from agent_runtime.chat_turn import live_turn
 from agent_runtime.vocabulary import bind_persona_turn_agent
 
 _IDS = {"persona_instance_id": "personainst_neko_1", "turn_id": "agent-chat-send-abc"}

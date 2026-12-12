@@ -38,7 +38,7 @@ from hermes_cli.harness_parts.serve.request_pool import (
     turn_claim_key,
 )
 from agent_runtime.serve_rpc.protocol import READ_LANE
-from agent_runtime.turn_activity import accepted_turn_scope
+from agent_runtime.chat_turn import accepted_turn_scope
 
 __layer__ = "lanes"
 
@@ -61,16 +61,16 @@ def _is_open_chat_argv(argv: Any) -> bool:
 def accept_chat_turn(request: _ArgvRequest) -> Any:
     """A chat turn's accepted-not-anchored hold, taken before its pool submit (h-prewarm-order)."""
 
-    from agent_runtime.turn_activity import AcceptedTurn
+    from agent_runtime.chat_turn import AcceptedTurn
 
     return AcceptedTurn(request.rid)
 
 
 def _run_with_turn_secrets(run: Any, turn_request_id: str, request: _ArgvRequest) -> Any:
     """``run(request)`` with the turn's secrets bound as CURRENT, and dropped however it ends
-    (RT-COURSE-TURN-SECRETS; ``agent_runtime.turn_secrets``)."""
+    (RT-COURSE-TURN-SECRETS; ``agent_runtime.chat_turn.engine.turn_secrets``)."""
 
-    from agent_runtime import turn_secrets
+    from agent_runtime.chat_turn import turn_secrets
 
     with turn_secrets.bound(turn_request_id):
         try:
@@ -202,13 +202,13 @@ class ArgvLanes:
             if accepted is not None:
                 accepted.link_bound = time.monotonic()
             if claim_key is not None:
-                from agent_runtime.chat_turn_settles import RESULT_TAIL_LINES
+                from agent_runtime.chat_turn import RESULT_TAIL_LINES
 
                 self.stdout_proxy.begin_capture(request.rid, keep_last=RESULT_TAIL_LINES)
                 state.settle_capturing = True
             try:
                 if claim_key is not None:
-                    from agent_runtime.chat_turn_settles import capture_turn_payload
+                    from agent_runtime.chat_turn import capture_turn_payload
 
                     with capture_turn_payload() as payloads:
                         state.turn_payload = payloads
@@ -461,7 +461,7 @@ class ArgvLanes:
             # REPLAY answer does not depend on the exit code, and a
             # bookkeeping failure must never take the place of a turn's own
             # exit frame.
-            from agent_runtime.chat_turn_reservations import settle_chat_turn
+            from agent_runtime.chat_turn import settle_chat_turn
             from agent_runtime.install_roots import process_home_scope
 
             with process_home_scope(self.serve_request_home, head_home=getattr(self, "serve_head_home", None)):

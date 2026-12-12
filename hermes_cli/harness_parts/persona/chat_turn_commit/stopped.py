@@ -20,13 +20,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.mission_chat_outcome import ExecutionState, FinalizationWarningKind
-from agent_runtime.mission_chat_phases import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
-from agent_runtime.mission_chat_turns.journal import stop_mission_chat_turn
-from agent_runtime.mission_chat_turns.states import (
-    MissionChatTurnPersistOutcome,
-    TURN_STATE_INTERRUPTED,
-)
+from agent_runtime.chat_turn import ExecutionState, FinalizationWarningKind
+from agent_runtime.chat_turn import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
+from agent_runtime.chat_turn import stop_mission_chat_turn
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_INTERRUPTED
 from agent_runtime.persona_chat_session import (
     _persona_chat_native_read,
     _persona_chat_native_revision_of_read,

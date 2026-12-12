@@ -392,7 +392,7 @@ sorts:
       channel/queue/home-receipt code with live callers; one job each.
     by: full sort
   - paths:
-      - agent_runtime/chat_turn.py
+      - agent_runtime/chat_turn/engine/chat_turn.py
     kind: needs rewrite
     why: A domain module that imports the serve_rpc transport and state_patches upward and routes the chat 
       verb through an if-ladder instead of a table.
@@ -416,7 +416,7 @@ sorts:
       counters) written from scattered sites, so two profiles in one process share it.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/turn_activity.py
+      - agent_runtime/chat_turn/engine/turn_activity.py
     kind: needs rewrite
     why: Admitted, hot, presence and entry counters are separate module-level mutables with no single state 
       owner, shared across profiles.
@@ -433,7 +433,7 @@ sorts:
     by: lane w1127m-hmdoors-store
   - paths:
       - agent_runtime/snapshot_build_ledger.py
-      - agent_runtime/mission_chat_door.py
+      - agent_runtime/chat_turn/engine/mission_chat_door.py
     kind: needs rewrite
     why: Each keeps several process-wide mutable globals that the census lists with the reason still owed, so 
       profiles in one process share state.
@@ -445,7 +445,7 @@ sorts:
       transport envelope, hub registration and office derivation in one file.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/default_scope.py
+      - agent_runtime/chat_turn/engine/default_scope.py
     kind: needs rewrite
     why: God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, 
       archiving and event emission in single bodies.
@@ -499,7 +499,7 @@ sorts:
   - paths:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
-      - agent_runtime/mission_chat_outcome.py
+      - agent_runtime/chat_turn/engine/mission_chat_outcome.py
       - agent_runtime/realm_revert.py
     kind: needs rewrite
     why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
@@ -553,14 +553,14 @@ sorts:
       - agent_runtime/snapshot_worker/child.py
       - agent_runtime/snapshot_worker/executor.py
       - agent_runtime/status.py
-      - agent_runtime/turn_section_read.py
+      - agent_runtime/chat_turn/engine/turn_section_read.py
     kind: needs rewrite
     why: Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot 
       already holds.
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/operator_session_models.py
-      - agent_runtime/profile_runner/workdir.py
+      - agent_runtime/chat_turn/engine/profile_runner/workdir.py
       - agent_runtime/serve_rpc/characters.py
       - agent_runtime/serve_rpc/console_operations.py
       - agent_runtime/serve_rpc/gateway_actions.py
@@ -573,7 +573,7 @@ sorts:
       - agent_runtime/serve_registry.py
       - agent_runtime/serve_stream_hub.py
       - agent_runtime/chat_session_scope.py
-      - agent_runtime/operator_turn_policy.py
+      - agent_runtime/chat_turn/engine/operator_turn_policy.py
     kind: needs rewrite
     why: Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties 
       together as god files.
@@ -1004,7 +1004,7 @@ sorts:
       - agent_runtime/operator_channels/vocabulary.py
       - agent_runtime/operator_checkpoints.py
       - agent_runtime/operator_conversation.py
-      - agent_runtime/operator_execution.py
+      - agent_runtime/chat_turn/engine/operator_execution.py
       - agent_runtime/operator_history_recovery.py
       - agent_runtime/operator_redo.py
       - agent_runtime/operator_session_controls.py
@@ -1057,7 +1057,7 @@ sorts:
     why: "Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/live_turns.py
+      - agent_runtime/chat_turn/engine/live_turns.py
     kind: needs rewrite
     why: "Module-level _turns registry is a process global holding per-chat turn state (allowlisted, reason owed)."
     by: design sweep (w1127m-hmsort1)
@@ -1072,110 +1072,110 @@ sorts:
     why: "Module-level _entries and _inflight are process globals holding per-chat prompt-section state (allowlisted, reason owed)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/operator_turn_runtime.py
+      - agent_runtime/chat_turn/engine/operator_turn_runtime.py
     kind: needs rewrite
     why: "Module-level _RUNTIME_RESOLVE_CACHE is a process global keyed by per-profile runtime state (allowlisted, reason owed)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/mission_chat_phases.py
+      - agent_runtime/chat_turn/engine/mission_chat_phases.py
     kind: needs rewrite
     why: "839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/mission_chat_turn_context.py
+      - agent_runtime/chat_turn/engine/mission_chat_turn_context.py
     kind: needs rewrite
     why: "946 lines holding budget, skills, AGENTS.md, runtime signature, capability account, HUD and volatile tail assembly: several jobs in one file."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/operator_gateway_turn.py
+      - agent_runtime/chat_turn/engine/operator_gateway_turn.py
     kind: needs rewrite
     why: "817 lines and 37 top-level defs mixing turn construction, policy seams and run handling: several jobs in one file."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/profile_runner/model_input_observability.py
+      - agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py
     kind: needs rewrite
     why: "714 lines holding compaction receipt, model-input record, section receipts, cache routing, skills accounting and prompt redaction: several jobs in one file."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/mission_chat_steer.py
+      - agent_runtime/chat_turn/engine/mission_chat_steer.py
     kind: needs rewrite
     why: "_read_json body duplicated with serve_registry.py (grandfathered duplicate body) in a 530-line file."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agent_commit_attribution.py
-      - agent_runtime/background_completion.py
-      - agent_runtime/chat_goal.py
-      - agent_runtime/chat_goal_loop.py
-      - agent_runtime/chat_observation_policy.py
-      - agent_runtime/chat_root_send_queue.py
-      - agent_runtime/chat_root_send_runner.py
-      - agent_runtime/chat_turn_presence.py
-      - agent_runtime/chat_turn_redo.py
-      - agent_runtime/chat_turn_reservations.py
-      - agent_runtime/chat_turn_settles.py
-      - agent_runtime/clarify_waiting.py
+      - agent_runtime/chat_turn/engine/agent_commit_attribution.py
+      - agent_runtime/chat_turn/engine/background_completion.py
+      - agent_runtime/chat_turn/engine/chat_goal.py
+      - agent_runtime/chat_turn/engine/chat_goal_loop.py
+      - agent_runtime/chat_turn/engine/chat_observation_policy.py
+      - agent_runtime/chat_turn/engine/chat_root_send_queue.py
+      - agent_runtime/chat_turn/engine/chat_root_send_runner.py
+      - agent_runtime/chat_turn/engine/chat_turn_presence.py
+      - agent_runtime/chat_turn/engine/chat_turn_redo.py
+      - agent_runtime/chat_turn/engine/chat_turn_reservations.py
+      - agent_runtime/chat_turn/engine/chat_turn_settles.py
+      - agent_runtime/chat_turn/engine/clarify_waiting.py
       - agent_runtime/first_turn_warmup.py
       - agent_runtime/launcher_link_prewarm.py
-      - agent_runtime/mission_chat_clarify.py
-      - agent_runtime/mission_chat_persona.py
-      - agent_runtime/mission_chat_prompts.py
-      - agent_runtime/mission_chat_turn_resolvers.py
-      - agent_runtime/mission_chat_turns/__init__.py
-      - agent_runtime/mission_chat_turns/journal.py
-      - agent_runtime/mission_chat_turns/reads.py
-      - agent_runtime/mission_chat_turns/records.py
-      - agent_runtime/mission_chat_turns/states.py
-      - agent_runtime/mission_chat_turns/storage.py
-      - agent_runtime/mission_chat_workdir.py
-      - agent_runtime/mission_chat_workdir_words.py
-      - agent_runtime/operator_files.py
-      - agent_runtime/operator_images.py
-      - agent_runtime/operator_message.py
+      - agent_runtime/chat_turn/engine/mission_chat_clarify.py
+      - agent_runtime/chat_turn/engine/mission_chat_persona.py
+      - agent_runtime/chat_turn/engine/mission_chat_prompts.py
+      - agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py
+      - agent_runtime/chat_turn/engine/mission_chat_turns/__init__.py
+      - agent_runtime/chat_turn/engine/mission_chat_turns/journal.py
+      - agent_runtime/chat_turn/engine/mission_chat_turns/reads.py
+      - agent_runtime/chat_turn/engine/mission_chat_turns/records.py
+      - agent_runtime/chat_turn/engine/mission_chat_turns/states.py
+      - agent_runtime/chat_turn/engine/mission_chat_turns/storage.py
+      - agent_runtime/chat_turn/engine/mission_chat_workdir.py
+      - agent_runtime/chat_turn/engine/mission_chat_workdir_words.py
+      - agent_runtime/chat_turn/engine/operator_files.py
+      - agent_runtime/chat_turn/engine/operator_images.py
+      - agent_runtime/chat_turn/engine/operator_message.py
       - agent_runtime/patch_diff_artifacts.py
-      - agent_runtime/persona_turn_binding.py
+      - agent_runtime/chat_turn/engine/persona_turn_binding.py
       - agent_runtime/plugin_uses.json
       - agent_runtime/plugin_uses.py
-      - agent_runtime/preparation_reads.py
+      - agent_runtime/chat_turn/engine/preparation_reads.py
       - agent_runtime/prewarmed_system_prompt.py
-      - agent_runtime/profile_runner/__init__.py
-      - agent_runtime/profile_runner/budget.py
-      - agent_runtime/profile_runner/dispatch_payloads.py
-      - agent_runtime/profile_runner/errors.py
-      - agent_runtime/profile_runner/mcp_lane.py
-      - agent_runtime/profile_runner/models.py
-      - agent_runtime/profile_runner/operator_redaction.py
-      - agent_runtime/profile_runner/progress.py
-      - agent_runtime/profile_runner/runner.py
-      - agent_runtime/profile_runner/status.py
-      - agent_runtime/profile_runner/tool_payloads.py
-      - agent_runtime/prompt_guidance.py
-      - agent_runtime/prompt_sources.py
-      - agent_runtime/qa_turn_overrides.py
+      - agent_runtime/chat_turn/engine/profile_runner/__init__.py
+      - agent_runtime/chat_turn/engine/profile_runner/budget.py
+      - agent_runtime/chat_turn/engine/profile_runner/dispatch_payloads.py
+      - agent_runtime/chat_turn/engine/profile_runner/errors.py
+      - agent_runtime/chat_turn/engine/profile_runner/mcp_lane.py
+      - agent_runtime/chat_turn/engine/profile_runner/models.py
+      - agent_runtime/chat_turn/engine/profile_runner/operator_redaction.py
+      - agent_runtime/chat_turn/engine/profile_runner/progress.py
+      - agent_runtime/chat_turn/engine/profile_runner/runner.py
+      - agent_runtime/chat_turn/engine/profile_runner/status.py
+      - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py
+      - agent_runtime/chat_turn/engine/prompt_guidance.py
+      - agent_runtime/chat_turn/engine/prompt_sources.py
+      - agent_runtime/chat_turn/engine/qa_turn_overrides.py
       - agent_runtime/readiness_demand.py
       - agent_runtime/observability/receipt_sink.py
-      - agent_runtime/reply_cut_off.py
-      - agent_runtime/repo_context.py
-      - agent_runtime/run_budget.py
-      - agent_runtime/run_context.py
+      - agent_runtime/chat_turn/engine/reply_cut_off.py
+      - agent_runtime/chat_turn/engine/repo_context.py
+      - agent_runtime/chat_turn/engine/run_budget.py
+      - agent_runtime/chat_turn/engine/run_context.py
       - agent_runtime/summary_call_usage.py
-      - agent_runtime/surface_prompt_note.py
-      - agent_runtime/thinking_echo.py
-      - agent_runtime/title_upgrade_defer.py
-      - agent_runtime/tool_call_outcome.py
+      - agent_runtime/chat_turn/engine/surface_prompt_note.py
+      - agent_runtime/chat_turn/engine/thinking_echo.py
+      - agent_runtime/chat_turn/engine/title_upgrade_defer.py
+      - agent_runtime/chat_turn/engine/tool_call_outcome.py
       - agent_runtime/tool_turn_history.py
-      - agent_runtime/turn_attendance.py
-      - agent_runtime/turn_budget.py
-      - agent_runtime/turn_interruption_note.py
-      - agent_runtime/turn_lock_wait.py
+      - agent_runtime/chat_turn/engine/turn_attendance.py
+      - agent_runtime/chat_turn/engine/turn_budget.py
+      - agent_runtime/chat_turn/engine/turn_interruption_note.py
+      - agent_runtime/chat_turn/engine/turn_lock_wait.py
       - agent_runtime/turn_outcome.py
-      - agent_runtime/turn_secrets.py
-      - agent_runtime/turn_stop.py
-      - agent_runtime/turn_token_budget.py
+      - agent_runtime/chat_turn/engine/turn_secrets.py
+      - agent_runtime/chat_turn/engine/turn_stop.py
+      - agent_runtime/chat_turn/engine/turn_token_budget.py
       - agent_runtime/turn_usage.py
       - agent_runtime/turn_visibility.py
       - agent_runtime/usage_ledger.py
-      - agent_runtime/voice_call_rules.py
-      - agent_runtime/volatile_tail.py
+      - agent_runtime/chat_turn/engine/voice_call_rules.py
+      - agent_runtime/chat_turn/engine/volatile_tail.py
     kind: good
     why: Used by the running serve, no same-job copy found, no design signal beyond the files listed separately.
     by: sort sweep (w1127m-hmsort1)
@@ -1807,8 +1807,8 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   # devices
   - paths:
-      - agent_runtime/gateway/recovery_history.py
-      - agent_runtime/gateway/session_execution.py
+      - agent_runtime/chat_turn/engine/gateway/recovery_history.py
+      - agent_runtime/chat_turn/engine/gateway/session_execution.py
     kind: needs rewrite
     why: "Both import upstream tui_gateway private names (event_replay buffers and locks, server._session_db and _interrupt_session_turn) upward, listed in the import-layers baseline, so the gateway domain cannot run or be tested without upstream's server internals."
     by: design sweep (w1127m-hmsort1)
@@ -1832,20 +1832,20 @@ sorts:
     by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/gateway/__init__.py
-      - agent_runtime/gateway/answer_receipts.py
-      - agent_runtime/gateway/compute_model_selection.py
+      - agent_runtime/chat_turn/engine/gateway/answer_receipts.py
+      - agent_runtime/chat_turn/engine/gateway/compute_model_selection.py
       - agent_runtime/gateway/contract_catalog.py
       - agent_runtime/gateway/contract_catalog_data.py
       - agent_runtime/gateway/contract_seam.py
-      - agent_runtime/gateway/contracts_recovery.py
-      - agent_runtime/gateway/execution_result.py
-      - agent_runtime/gateway/inflight_recovery.py
-      - agent_runtime/gateway/recovery_history_delivery.py
-      - agent_runtime/gateway/session_attachments.py
-      - agent_runtime/gateway/session_info_scope.py
-      - agent_runtime/gateway/session_recovery.py
-      - agent_runtime/gateway/session_retirement.py
-      - agent_runtime/gateway/ssh_remote_cwd.py
+      - agent_runtime/chat_turn/engine/gateway/contracts_recovery.py
+      - agent_runtime/chat_turn/engine/gateway/execution_result.py
+      - agent_runtime/chat_turn/engine/gateway/inflight_recovery.py
+      - agent_runtime/chat_turn/engine/gateway/recovery_history_delivery.py
+      - agent_runtime/chat_turn/engine/gateway/session_attachments.py
+      - agent_runtime/chat_turn/engine/gateway/session_info_scope.py
+      - agent_runtime/chat_turn/engine/gateway/session_recovery.py
+      - agent_runtime/chat_turn/engine/gateway/session_retirement.py
+      - agent_runtime/chat_turn/engine/gateway/ssh_remote_cwd.py
       - agent_runtime/devices/gateway_access.py
       - agent_runtime/devices/gateway_capabilities.py
       - agent_runtime/devices/gateway_endpoints/__init__.py
@@ -2337,7 +2337,7 @@ sorts:
       owns (fork-same-jobs.yaml realm-baselines).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/profile_runner/model_input_observability.py
+      - agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py
       - agent_runtime/prompt_observability/safe_views.py
     kind: needs rewrite
     why: Both carry the same prompt-secret pattern list and loop byte for byte; one redact_prompt_text in
@@ -2363,7 +2363,7 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/chat_session_scope.py
-      - agent_runtime/mission_chat_steer.py
+      - agent_runtime/chat_turn/engine/mission_chat_steer.py
       - agent_runtime/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work_store/writer.py
     kind: needs rewrite

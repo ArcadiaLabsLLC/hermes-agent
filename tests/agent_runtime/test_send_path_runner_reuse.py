@@ -19,8 +19,8 @@ import time
 import pytest
 
 from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
-from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
-from agent_runtime.operator_turn_runtime import RUNTIME_RESOLVE_CACHE_TTL_SECONDS, _runtime_resolve_cache_key
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
+from agent_runtime.chat_turn import RUNTIME_RESOLVE_CACHE_TTL_SECONDS, _runtime_resolve_cache_key
 from tests._downstream._seams import reset_runtime_resolve_cache
 
 
@@ -115,7 +115,7 @@ def stub_runtime(monkeypatch):
         }
 
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider", _resolve
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider", _resolve
     )
     return calls
 
@@ -366,7 +366,7 @@ def test_a_run_with_no_chat_registry_REPORTS_that_it_constructed(stub_runtime):
 
     assert result.profile_timing["resident_actor_reused"] == 0
     # ...and why nothing was reused, in a key the durable record admits.
-    from agent_runtime.mission_chat_turns import safe_turn_profile_timing
+    from agent_runtime.chat_turn import safe_turn_profile_timing
 
     assert result.profile_timing["resident_registry_absent"] == 1
     assert safe_turn_profile_timing(result.profile_timing)["resident_registry_absent"] == 1
@@ -386,7 +386,7 @@ def test_a_signature_rebuild_names_the_components_on_the_turn_record(stub_runtim
     free text by construction.
     """
 
-    from agent_runtime.mission_chat_turns import safe_turn_profile_timing
+    from agent_runtime.chat_turn import safe_turn_profile_timing
 
     registry = PersonaChatRuntimeRegistry()
     runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
@@ -531,16 +531,16 @@ def test_an_expired_memo_re_resolves(stub_runtime, monkeypatch):
 
     clock = time.monotonic() + RUNTIME_RESOLVE_CACHE_TTL_SECONDS + 1
     monkeypatch.setattr(
-        "agent_runtime.profile_runner.budget.time.monotonic", lambda: clock
+        "agent_runtime.chat_turn.engine.profile_runner.budget.time.monotonic", lambda: clock
     )
     monkeypatch.setattr(
-        "agent_runtime.profile_runner.runner.time.monotonic", lambda: clock
+        "agent_runtime.chat_turn.engine.profile_runner.runner.time.monotonic", lambda: clock
     )
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.time.monotonic", lambda: clock
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.time.monotonic", lambda: clock
     )
     monkeypatch.setattr(
-        "agent_runtime.profile_runner.status.time.monotonic", lambda: clock
+        "agent_runtime.chat_turn.engine.profile_runner.status.time.monotonic", lambda: clock
     )
 
     result = runner.run(_request())

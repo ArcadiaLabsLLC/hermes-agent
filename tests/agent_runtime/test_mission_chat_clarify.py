@@ -1,6 +1,6 @@
 import json
 
-from agent_runtime.mission_chat_clarify import MAX_CHOICES, OUTCOME_ROUTED, MissionChatClarifyCapture
+from agent_runtime.chat_turn import MAX_CHOICES, OUTCOME_ROUTED, MissionChatClarifyCapture
 from hermes_cli.harness_parts.persona import chat_tickets_commands
 from tools.clarify_tool import clarify_tool
 

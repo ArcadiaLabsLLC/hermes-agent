@@ -85,8 +85,8 @@ def _pin_names_owner(owner_instance: PersonaInstance, requested_instance: str | 
 def _cmd_persona_chat_delete(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
+    from agent_runtime.chat_turn import ChatErrorKind
     session_id = safe_assignment_text(getattr(args, "session_id", None), limit=200)
     if not session_id:
         data = {"ok": False, "error": "session_id is required"}

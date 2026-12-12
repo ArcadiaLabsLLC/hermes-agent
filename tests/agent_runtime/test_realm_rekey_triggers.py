@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import realm_rekey_triggers as triggers
-from agent_runtime import turn_activity
-from agent_runtime.profile_runner import workdir
+from agent_runtime.chat_turn import turn_activity
+from agent_runtime.chat_turn import workdir
 from agent_runtime.realm_rekey import RekeyState, owe_rekey, read_rekey_journal
 from agent_runtime.realm_rekey_triggers import RekeyBusy, RekeyTrigger
 from agent_runtime.realm_sync import RealmSyncError

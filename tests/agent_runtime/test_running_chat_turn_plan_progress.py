@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import live_turns
-from agent_runtime.profile_runner.tool_payloads import _TODO_STATE_MAX_CONTENT
+from agent_runtime.chat_turn import live_turns
+from agent_runtime.chat_turn import _TODO_STATE_MAX_CONTENT
 from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat, lanes_process, ownership
 from tools.todo_tool import TodoStore
 
@@ -23,7 +23,7 @@ INSTANCE = "personainst_dev_agent_plan"
 
 @pytest.fixture
 def journal(tmp_path, monkeypatch, isolate_agent_runtime_root):
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     head = tmp_path / "home"
     head.mkdir()

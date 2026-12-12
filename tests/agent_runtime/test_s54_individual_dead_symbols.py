@@ -185,7 +185,7 @@ def test_the_repo_context_worktree_lane_is_a_test_seam():
     """The run-worktree creator lane lives in the test seam, not in production.
 
     INVERTED 2026-09-25 (owner ruling, lane SEAM). This used to pin the lane
-    PRESENT in ``agent_runtime.repo_context`` (the scout's cut claim that died
+    PRESENT in ``agent_runtime.chat_turn.engine.repo_context`` (the scout's cut claim that died
     at S54). The owner ruled it a TEST SEAM as one unit: no production caller
     since S5/S8, kept only as the constructor the worktree suites build real
     worktrees with. Both halves are pinned — gone from production, whole in the
@@ -193,7 +193,7 @@ def test_the_repo_context_worktree_lane_is_a_test_seam():
     The reaper the janitor calls stays in production.
     """
 
-    from agent_runtime import repo_context
+    from agent_runtime.chat_turn import repo_context
     from tests._downstream import _seams
 
     lane = (

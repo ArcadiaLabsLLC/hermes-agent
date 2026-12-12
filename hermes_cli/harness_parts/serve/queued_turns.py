@@ -4,7 +4,7 @@ A directly sent turn streams on its own request: every line the handler prints �
 the protocol-v2 chat frames, then ``chat.final`` — reaches the requester as
 ``{"id": <rid>, "event": "line", "line": ...}``, and the request ends with
 ``{"id": <rid>, "event": "exit", "code": ...}``. A queued turn
-(``agent_runtime.chat_root_send_runner``) has no request left: its own ended with
+(``agent_runtime.chat_turn.engine.chat_root_send_runner``) has no request left: its own ended with
 the "queued" answer. So it runs under a request id of its own,
 ``queued:<client_message_id>``, and its frames — the same frames, through the
 same stdout proxy — go out on the CONTROL channel the settle push uses (the stdio
@@ -67,7 +67,7 @@ class QueuedTurnStream:
 
 @contextlib.contextmanager
 def _queued_turn_stream(session: Any, entry: Any) -> Iterator[QueuedTurnStream]:
-    from agent_runtime.chat_root_send_runner import queued_request_id
+    from agent_runtime.chat_turn import queued_request_id
     from agent_runtime.console import bind_launcher_link, reset_launcher_link
     from hermes_cli.harness_parts.serve.queued_turn_origin import queued_turn_link, queued_turn_peer
 
@@ -97,7 +97,7 @@ def queued_turn_runner_policy(session: Any) -> Any:
     (:func:`start_serve_work_engine`); it reads ``session.work_executor`` at settle time.
     """
 
-    from agent_runtime.chat_root_send_runner import RunnerPolicy
+    from agent_runtime.chat_turn import RunnerPolicy
 
     return RunnerPolicy(
         stream=lambda entry: _queued_turn_stream(session, entry),

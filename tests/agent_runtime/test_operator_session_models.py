@@ -7,8 +7,8 @@ import urllib.error
 import pytest
 
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-from agent_runtime.chat_turn_reservations import reserve_chat_turn
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+from agent_runtime.chat_turn import reserve_chat_turn
+from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
@@ -286,8 +286,8 @@ def next_request_effort(params, model="gpt-5.6-luna"):
     runner resolves it (in the persona's profile), through the codex transport's resolver."""
     from agent.transports.codex import _resolve_reasoning
     from agent_runtime.operator_session_models import _model_profile
-    from agent_runtime.profile_runner.models import AgentRunRequest
-    from agent_runtime.operator_turn_policy import log_turn_effort, turn_reasoning_config
+    from agent_runtime.chat_turn import AgentRunRequest
+    from agent_runtime.chat_turn import log_turn_effort, turn_reasoning_config
     from types import SimpleNamespace
 
     instance = PersonaInstanceStore().get(params["persona_instance_id"])

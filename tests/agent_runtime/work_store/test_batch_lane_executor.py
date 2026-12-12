@@ -36,7 +36,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import paths
 from agent_runtime.batch.gate import GATE_NONE, GATES_BY_TOOLCHAIN_KIND, GateRunner, require_green
 from agent_runtime.batch.lane_executor import BatchLaneExecutor, render_lane_brief
@@ -45,9 +45,7 @@ from agent_runtime.batch.lander import GitLander
 from agent_runtime.batch.machine import BatchState, LaneState
 from agent_runtime.batch.planner import LANDING_GATE, Member
 from agent_runtime.store.locks import batch_landing_lock
-from agent_runtime.mission_chat_workdir import (
-    RUN_WORKDIR_ARG, WORKDIR_SOURCE_RUN_OVERRIDE, MissionChatWorkdir, RunWorkdirRefused, with_run_override,
-)
+from agent_runtime.chat_turn import RUN_WORKDIR_ARG, WORKDIR_SOURCE_RUN_OVERRIDE, MissionChatWorkdir, RunWorkdirRefused, with_run_override
 from agent_runtime.work_store.executor import Assignment, Outcome, Verdict
 from agent_runtime.work_store.grammar import RowRef
 from agent_runtime.work_store.models import Brief

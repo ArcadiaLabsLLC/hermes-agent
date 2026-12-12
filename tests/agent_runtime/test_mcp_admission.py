@@ -713,7 +713,7 @@ def test_an_admitted_manual_loads_on_demand_not_in_the_preload(qa_profile, monke
     """
 
     from agent_runtime.chat_tools import chat_lane_bundle
-    from agent_runtime import mission_chat_turn_context as turn_context
+    from agent_runtime.chat_turn import mission_chat_turn_context as turn_context
 
     _enable_root_admission(monkeypatch)
     resolvers = dataclasses.replace(
@@ -1231,7 +1231,7 @@ class _CapturingAgent:
 
 
 def _run_capturing(**request_kwargs):
-    from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 
     ProfileAgentRunner(agent_factory=_CapturingAgent).run(
         AgentRunRequest(profile=None, user_message="hi", **{"root_chat_session_id": "chat-mcp", **request_kwargs})
@@ -1248,7 +1248,7 @@ def test_a_run_without_admission_gets_no_mcp_toolset(fake_registered_launcher_qa
 
 
 def test_an_admitted_run_carries_its_toolset_and_blocks(qa_profile, monkeypatch):
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
 
     admission = resolve_mcp_admission(
         _persona("qa"), permission_mode="read_only", cfg=_cfg(enabled=True)
@@ -1272,7 +1272,7 @@ def test_an_admitted_run_carries_its_toolset_and_blocks(qa_profile, monkeypatch)
 def test_a_failed_admission_does_not_leave_the_toolset_on_the_run(qa_profile, monkeypatch):
     # The registration timed out / never landed: the run must not advertise a
     # toolset that resolves to nothing.
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
 
     admission = resolve_mcp_admission(
         _persona("qa"), cfg=_cfg(enabled=True)
@@ -1290,7 +1290,7 @@ def test_a_failed_admission_does_not_leave_the_toolset_on_the_run(qa_profile, mo
 
 def test_registry_hygiene_still_applies_alongside_admission(qa_profile, monkeypatch):
     from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
 
     admission = resolve_mcp_admission(
         _persona("qa"), permission_mode="read_only", cfg=_cfg(enabled=True)

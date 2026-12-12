@@ -7,7 +7,7 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/chat_turn.py|perform_chat_turn|ladder|verb"
+   "site": "agent_runtime/chat_turn/engine/chat_turn.py|perform_chat_turn|ladder|verb"
   },
   {
    "arms": 1,
@@ -19,7 +19,7 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/mission_chat_outcome.py|_reset_delta_seconds|isinstance|value"
+   "site": "agent_runtime/chat_turn/engine/mission_chat_outcome.py|_reset_delta_seconds|isinstance|value"
   },
   {
    "arms": 3,

@@ -7,7 +7,7 @@ from __future__ import annotations
 import copy
 
 from agent_runtime import snapshot_build_ledger
-from agent_runtime.turn_activity import turn_overlap_watch
+from agent_runtime.chat_turn import turn_overlap_watch
 from agent_runtime.core_cache import decision as cache_decision
 from agent_runtime.core_cache import lane as cache_lane
 from agent_runtime.core_cache import persist as cache_persist

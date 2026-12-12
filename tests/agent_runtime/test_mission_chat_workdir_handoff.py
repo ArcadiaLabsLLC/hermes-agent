@@ -15,15 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import mission_chat_workdir as workdir_module
+from agent_runtime.chat_turn import mission_chat_workdir as workdir_module
 from agent_runtime.agents import persona_runtime
-from agent_runtime.mission_chat_workdir import (
-    WORKDIR_SOURCE_PERSONA_CONFIG,
-    WORKDIR_SOURCE_PRIMARY_SLOT,
-    WORKDIR_SOURCE_WORKSPACE_AGENTS,
-)
+from agent_runtime.chat_turn import WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_PRIMARY_SLOT, WORKDIR_SOURCE_WORKSPACE_AGENTS
 from agent_runtime.workspaces import SlotContext
-from agent_runtime.profile_runner import AgentRunResult
+from agent_runtime.chat_turn import AgentRunResult
 from tests.agent_runtime.test_mission_chat_turn_context import _build, _resolvers
 from tests.agent_runtime.test_mission_chat_workdir import _persona
 
@@ -64,7 +60,7 @@ def _rung(tmp_path, monkeypatch, rung):
         return {}, repo, WORKDIR_SOURCE_PERSONA_CONFIG
     if rung == "agents_file":
         (repo / "AGENTS.md").write_text("# rules", encoding="utf-8")
-        from agent_runtime.mission_chat_turn_resolvers import _default_load_workspace_agents
+        from agent_runtime.chat_turn import _default_load_workspace_agents
 
         return ({"agents_file": str(repo / "AGENTS.md"),
                  "resolvers": _resolvers(load_workspace_agents=_default_load_workspace_agents)},

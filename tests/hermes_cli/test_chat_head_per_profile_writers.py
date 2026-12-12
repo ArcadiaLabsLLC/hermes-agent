@@ -117,7 +117,7 @@ def test_positive_control_a_send_to_a_process_instance_writes_base(heads, capsys
 def test_a_writer_for_a_per_profile_home_that_is_gone_refuses_and_writes_nothing(heads, capsys):
     import shutil
 
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     instance = _stamp(CHAT_HEAD_KIND_PER_PROFILE, heads["alice"])
     shutil.rmtree(heads["alice"])
@@ -158,7 +158,7 @@ def test_no_writer_calls_the_process_acquisition_bare():
 def test_the_resident_actor_signature_names_the_head_so_a_flip_rebuilds_it(heads):
     """Flipping the record moves the reuse key — through the DEFAULT head resolver."""
 
-    from agent_runtime.mission_chat_turn_context import mission_chat_runtime_signature_from_components
+    from agent_runtime.chat_turn import mission_chat_runtime_signature_from_components
 
     instance = _stamp(CHAT_HEAD_KIND_PROCESS, heads["alice"])
     process = _components(instance)
@@ -177,10 +177,7 @@ def _components(instance) -> dict:
 
     import dataclasses
 
-    from agent_runtime.mission_chat_turn_context import (
-        DEFAULT_RESOLVERS,
-        mission_chat_runtime_signature_components,
-    )
+    from agent_runtime.chat_turn import DEFAULT_RESOLVERS, mission_chat_runtime_signature_components
 
     resolvers = dataclasses.replace(
         DEFAULT_RESOLVERS, tool_contract=lambda *a, **k: {},

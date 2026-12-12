@@ -95,8 +95,8 @@ def test_caps_bound_the_rows_and_mark_truncated():
 # S2 binding. Mutation: drop ``raw_result["turn_outcome"] = outcome.block()`` -> the
 # key is missing; drop the runner copy -> AgentRunResult.turn_outcome stays None.
 def test_the_persona_runner_binds_the_fold_around_the_turn_and_carries_the_block():
-    from agent_runtime.operator_turn_runtime import _run_conversation_with_usage_ledger
-    from agent_runtime.profile_runner.runner import _normalize_result
+    from agent_runtime.chat_turn import _run_conversation_with_usage_ledger
+    from agent_runtime.chat_turn import _normalize_result
 
     class _Agent:
         def run_conversation(self, **kwargs):
@@ -117,7 +117,7 @@ def test_the_persona_runner_binds_the_fold_around_the_turn_and_carries_the_block
 
 # 5. Mutation: coerce instead of drop -> "0" becomes a passed test.
 def test_safe_turn_outcome_drops_what_it_cannot_read():
-    from agent_runtime.mission_chat_turns.records import safe_turn_outcome
+    from agent_runtime.chat_turn import safe_turn_outcome
 
     assert safe_turn_outcome(None) is None
     assert safe_turn_outcome(["schema", 1]) is None
@@ -161,8 +161,8 @@ _STORED = {
 
 # 7. Mutation: default ``left_behind`` to {} -> the key appears, empty, on a turn with no block.
 def test_execution_status_carries_left_behind_only_for_a_turn_with_a_block(tmp_path, monkeypatch):
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
-    from agent_runtime.operator_execution import execution_status
+    from agent_runtime.chat_turn import persist_mission_chat_turn
+    from agent_runtime.chat_turn import execution_status
     from tests.agent_runtime.operator_lane_fixture import OperatorLane
     from tests.agent_runtime.test_operator_conversation_attachment import fixture
 

@@ -363,7 +363,7 @@ def _propose_as(persona: str | None, monitor_id: str, store: LensStore) -> dict:
 
     import httpx
 
-    from agent_runtime.live_turns import live_turn
+    from agent_runtime.chat_turn import live_turn
     from agent_runtime.vocabulary import bind_persona_turn_agent
     from agent_runtime.lens.tool import propose_monitor
 

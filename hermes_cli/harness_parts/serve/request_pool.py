@@ -181,7 +181,7 @@ class RequestPool:
         submitted = time.monotonic()
         with self._shared_lock:
             busy = self._running[name]
-        from agent_runtime.turn_activity import inside_admitted_turn
+        from agent_runtime.chat_turn import inside_admitted_turn
 
         own_turn = inside_admitted_turn()
 
@@ -258,7 +258,7 @@ def _hold_for_turn_prep(lane: str, label: str, origin: str = "-") -> int:
     """
 
     from agent_runtime.idle_turn_keeper import turn_window_open
-    from agent_runtime.turn_activity import chat_turns_accepted
+    from agent_runtime.chat_turn import chat_turns_accepted
 
     started = time.monotonic()
     deadline = started + TURN_PREP_HOLD_MAX_S

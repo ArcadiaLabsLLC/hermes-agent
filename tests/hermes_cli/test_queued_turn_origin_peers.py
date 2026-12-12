@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from types import SimpleNamespace
 
-from agent_runtime.chat_root_send_queue import ORIGIN_ARG
+from agent_runtime.chat_turn import ORIGIN_ARG
 from hermes_cli.harness_parts.serve import queued_turn_origin as origin
 
 

@@ -223,7 +223,7 @@ def test_every_source_symbol_the_bindings_pointed_at_is_untouched():
 
     from agent_runtime.vocabulary import cli_format, states
     from agent_runtime.chat_tools import terminal_envelope
-    from agent_runtime.profile_runner import RunBudgetExceeded
+    from agent_runtime.chat_turn import RunBudgetExceeded
 
     assert callable(cli_format.emit_json)
     assert not hasattr(cli_format, "human_task_line")

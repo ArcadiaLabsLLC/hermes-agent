@@ -131,7 +131,7 @@ def test_moving_the_active_workspace_keeps_the_realm_and_falls_to_its_next_works
 def test_move_refuses_a_default_workspace_an_unconfirmed_shared_source_and_dead_ends_and_writes_nothing():
     """Mutations: drop the confirm refusal -> the shared workspace leaves its realm (KeyError 'error'), red;
     drop the realm-default refusal -> the default workspace leaves, red; drop the archived-target refusal -> red."""
-    from agent_runtime.default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
+    from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
 
     realms, workspaces = RealmStore(), WorkspaceStore()
     ensure_default_scope()
@@ -190,7 +190,7 @@ def test_the_move_argv_verb_reaches_the_same_implementation(monkeypatch):
 def test_move_never_homes_a_realmless_reserved_default_workspace_in_another_realm():
     """Mutation: drop the reserved-id refusal -> ``ws_default`` is homed in Team and the next boot's
     ``ensure_default_scope`` raises StoreCorrupt, red (KeyError 'error')."""
-    from agent_runtime.default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
+    from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 
     team = RealmStore().create(name="Team")
     WorkspaceStore().create(name="Default", workspace_id=DEFAULT_WORKSPACE_ID)

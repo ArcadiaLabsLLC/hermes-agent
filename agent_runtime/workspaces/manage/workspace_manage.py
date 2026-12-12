@@ -14,7 +14,7 @@ import shutil
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
+from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound, Realm, WorkspaceDeleteBlocked
 from agent_runtime.store import (

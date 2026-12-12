@@ -16,7 +16,7 @@ import json
 
 from hermes_cli.harness_parts.persona import chat_turn_message
 
-from agent_runtime.mission_chat_outcome import ChatErrorKind, ExecutionState, classify_turn_failure
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, classify_turn_failure
 from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.providers.dependency_error import MODEL_UNSET_REASON, ChatModelUnsetError
 

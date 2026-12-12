@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import chat_root_send_queue
-from agent_runtime.mission_chat_outcome import ChatErrorKind, ExecutionState
-from agent_runtime.mission_chat_turns import mission_chat_turn_record
-from agent_runtime.mission_chat_turns.journal import persist_mission_chat_turn
+from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn import mission_chat_turn_record
+from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.persona_chat_continuity import persona_chat_root_lease
 from tests._downstream._seams import run_queued_sends_once
 from tests.agent_runtime.test_busy_root_send_queue import _count_provider_calls, _door

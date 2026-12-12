@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from agent_runtime.repo_context import safe_affected_repo_labels
+from agent_runtime.chat_turn import safe_affected_repo_labels
 from tests._downstream._seams import repo_execution_context_for_task
 from types import SimpleNamespace
 

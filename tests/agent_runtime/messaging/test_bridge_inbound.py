@@ -12,10 +12,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import mission_chat_door
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
-from agent_runtime.chat_turn_settles import outcome_from_payload, record_settle
+from agent_runtime.chat_turn import outcome_from_payload, record_settle
 from agent_runtime.messaging import bridge as bridge_module
 from agent_runtime.messaging import rpc
 from agent_runtime.messaging.bindings import Binding, BindingStore

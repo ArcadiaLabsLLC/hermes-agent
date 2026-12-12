@@ -63,8 +63,8 @@ import time
 import weakref
 from typing import Any
 
-from agent_runtime import live_turns
-from agent_runtime.profile_runner.operator_redaction import _safe_operator_output
+from agent_runtime.chat_turn import live_turns
+from agent_runtime.chat_turn import _safe_operator_output
 
 __layer__ = "stores"
 __all__ = [

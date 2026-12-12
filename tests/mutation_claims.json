@@ -3315,7 +3315,7 @@
     },
     {
       "id": "ctr-a-settled-replay-reports-the-records-state",
-      "path": "agent_runtime/chat_turn_reservations.py",
+      "path": "agent_runtime/chat_turn/engine/chat_turn_reservations.py",
       "symbol": "ChatTurnReservation.replay_ack",
       "operator": "freeze-the-state-at-accepted",
       "find": "            payload[\"state\"] = self.record.state",
@@ -4672,7 +4672,7 @@
     },
     {
       "id": "llama-h-runner-bypasses-cloud",
-      "path": "agent_runtime/operator_turn_runtime.py",
+      "path": "agent_runtime/chat_turn/engine/operator_turn_runtime.py",
       "symbol": "_resolve_request_runtime",
       "operator": "weaken-runner",
       "find": "    if is_local_llama_provider(request.provider):\n            from agent_runtime.providers import resolve_local_llama as resolve",

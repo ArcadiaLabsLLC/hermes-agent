@@ -207,7 +207,7 @@ class InProcessPeer(PeerCore):
             return False
         from tui_gateway import server
 
-        from agent_runtime.gateway.session_attachments import any_session_open
+        from agent_runtime.chat_turn import any_session_open
 
         return any_session_open(server, observed)
 
@@ -247,7 +247,7 @@ class InProcessPeer(PeerCore):
             self._transport.write(response)
 
     def _dispatch_scoped(self, request: dict):
-        from agent_runtime.gateway.recovery_history import serving_worker
+        from agent_runtime.chat_turn import serving_worker
         from agent_runtime.install_roots import reset_hermes_auth_home_override, set_hermes_auth_home_override
         token = set_hermes_auth_home_override(self.auth_home)
         try:
@@ -279,7 +279,7 @@ class InProcessPeer(PeerCore):
         """Release this transport's attachments through the gateway's disconnect decision."""
         from tui_gateway import server
 
-        from agent_runtime.gateway.session_attachments import release_transport
+        from agent_runtime.chat_turn import release_transport
 
         try:
             release_transport(server, self._transport, session_id=session_id, end_reason="tui_close")

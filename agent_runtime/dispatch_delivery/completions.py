@@ -119,7 +119,7 @@ def _chat_root_of_completion(
 
 
 def _engine_session_open(root: str) -> bool:
-    from agent_runtime.operator_gateway_turn import has_open_session
+    from agent_runtime.chat_turn import has_open_session
 
     return has_open_session(root)
 
@@ -172,7 +172,7 @@ def _steer_into_busy_turn(
     if str(evt.get("type") or "") not in _PROCESS_LIKE_EVENTS:
         return False
     try:
-        from ..mission_chat_steer import submit_mission_chat_steer
+        from agent_runtime.chat_turn import submit_mission_chat_steer
         from agent_runtime.install_roots import store_root
 
         result = submit_mission_chat_steer(

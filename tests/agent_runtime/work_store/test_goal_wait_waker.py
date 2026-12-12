@@ -13,8 +13,9 @@ from __future__ import annotations
 import threading
 from types import SimpleNamespace
 
-from agent_runtime import chat_goal, chat_goal_loop
-from agent_runtime import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_goal
+from agent_runtime.chat_turn import chat_goal_loop
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work_store import engine as work_engine
 from agent_runtime.work_store import goal_turns
 from agent_runtime.work_store.persona_turn import PersonaTurnExecutor

@@ -148,7 +148,7 @@ def test_a_scheduled_turn_on_the_send_queue_holds_the_idle_drain(rig):
     # RT-SCHEDULE-TURN-RUNNING-WORK: a scheduler fire runs on the queued-send runner, outside every
     # turn table, so only its send-queue entry says it exists.
     # MUTATION: drop `_queued_turn_hold()` from `claim_idle_drain` and the first request drains.
-    from agent_runtime import chat_root_send_queue as send_queue
+    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 
     session, _ = rig
     origin = {send_queue.SCHEDULE_ORIGIN_KEY: "standup", "owner": None}
@@ -164,7 +164,7 @@ def test_a_messaging_turn_on_the_send_queue_holds_the_idle_drain(rig):
     # p10-messaging: a platform message is a queued send on the bound instance's root, run by the
     # queued-send runner outside every turn table; a stale-code restart must not drain under it.
     # MUTATION: drop the MESSAGING_ORIGIN_KEY row from `_QUEUED_TURN_HOLDS` and the first request drains.
-    from agent_runtime import chat_root_send_queue as send_queue
+    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 
     session, _ = rig
     origin = {"kind": "messaging", send_queue.MESSAGING_ORIGIN_KEY: {"platform": "telegram", "chat_id": "-1001"}}

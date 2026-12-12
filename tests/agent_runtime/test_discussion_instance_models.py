@@ -10,7 +10,7 @@ from agent_runtime.discussions.rpc import execute
 from agent_runtime.discussions.run_values import DiscussionError
 from agent_runtime.discussions.service import DiscussionService
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.persona_chat_session import _chat_model_override_from_config, _session_model_config

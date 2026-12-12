@@ -103,7 +103,7 @@ def test_separate_pre_api_drains_preserve_arrival_order():
 def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, isolate_agent_runtime_root):
     from agent.agent_init_session import stand_in_interface
     from agent.session_persistence import SessionPersistenceMixin
-    from agent_runtime.mission_chat_steer import start_active_mission_chat_turn, submit_mission_chat_steer
+    from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer
     from agent_runtime.persona_chat_history.curation import _safe_curated_messages
     from agent_runtime.operator_channels.history_messages import _conversation_history_message
     from agent_runtime.persona_chat_history.markers import _ordered_message_rows

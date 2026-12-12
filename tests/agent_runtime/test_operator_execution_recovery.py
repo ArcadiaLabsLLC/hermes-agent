@@ -3,11 +3,11 @@ from types import SimpleNamespace
 import pytest
 
 from agent.interrupt_scope import track_in_interrupt_scope
-from agent_runtime.chat_turn_reservations import read_chat_turn_receipt
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn
-from agent_runtime.mission_chat_turns.journal import transition_mission_chat_turn
-from agent_runtime.mission_chat_turns.states import MissionChatTurnPersistOutcome
-from agent_runtime.operator_execution import execution_status
+from agent_runtime.chat_turn import read_chat_turn_receipt
+from agent_runtime.chat_turn import persist_mission_chat_turn
+from agent_runtime.chat_turn import transition_mission_chat_turn
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome
+from agent_runtime.chat_turn import execution_status
 from tests.agent_runtime.operator_lane_fixture import OperatorLane
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 
@@ -18,7 +18,7 @@ def _handler(target, key):
     """The turn handler's stop handle, which every real turn registers (RT-STOP-REACHES-EVERY-RUNNING-REPLY-
     THROUGH-ONE-SEAM): Stop reaches a reply through it, not through the serve's in-flight table."""
 
-    from agent_runtime.live_turns import turn_stop_handle
+    from agent_runtime.chat_turn import turn_stop_handle
 
     return turn_stop_handle(SimpleNamespace(client_message_id=key, session_id=target["session_id"]))
 STOP = "runtime.operator.conversation.stop"

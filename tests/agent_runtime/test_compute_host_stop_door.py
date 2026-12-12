@@ -104,7 +104,7 @@ def _settled_session():
 
 
 def test_retirement_observes_through_the_existing_supervisor():
-    from agent_runtime.gateway import session_retirement
+    from agent_runtime.chat_turn import session_retirement
 
     observer = _Observer()
     server = _RetireServer(observer)
@@ -115,7 +115,7 @@ def test_retirement_observes_through_the_existing_supervisor():
 
 
 def test_retirement_without_a_supervisor_refuses_instead_of_making_one():
-    from agent_runtime.gateway import session_retirement
+    from agent_runtime.chat_turn import session_retirement
 
     server = _RetireServer(None)
     session = server._sessions["sid-1"] = _settled_session()

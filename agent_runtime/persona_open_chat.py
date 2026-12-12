@@ -131,7 +131,7 @@ def refusal_codes_by_kind() -> dict[str, int]:
     module scope would make the dispatcher unimportable without the service.
     """
 
-    from .mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
     from .serve_rpc import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
     codes = {
@@ -325,7 +325,7 @@ def perform_persona_instance_open_chat(
     # Through the mission-chat door's open-chat slot (lane W3-B), never the
     # CLI namespace: the door installs ``args.payload_sink`` and hands back the
     # last row. Unbound is a typed refusal on the wire, not an import.
-    from .mission_chat_door import MissionChatDoorUnbound, run_open_chat
+    from agent_runtime.chat_turn import MissionChatDoorUnbound, run_open_chat
     from .serve_rpc import ERR_HANDLER_FAILED
 
     try:

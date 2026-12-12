@@ -25,8 +25,8 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from .. import chat_root_send_queue as send_queue
-from ..chat_turn_settles import outcome_from_payload
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import outcome_from_payload
 from ..persona_chat_continuity.lease import chat_root_is_busy
 from ..work_store.persona_turn import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, runs_here
 from ..work_store.reasons import WorkRefused

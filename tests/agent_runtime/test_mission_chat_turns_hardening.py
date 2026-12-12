@@ -18,15 +18,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import mission_chat_turns
+from agent_runtime.chat_turn import mission_chat_turns
 from agent_runtime.vocabulary import file_locks
-from agent_runtime.mission_chat_turns import (
-    MissionChatTurnPersistOutcome,
-    mark_stale_inflight_turns_interrupted,
-    mission_chat_turn_record,
-    next_turn_state,
-    persist_mission_chat_turn,
-)
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mark_stale_inflight_turns_interrupted, mission_chat_turn_record, next_turn_state, persist_mission_chat_turn
 from hermes_cli.harness_parts.persona import chat_events
 
 _SEGMENT = {
@@ -117,7 +111,7 @@ def test_repair_flips_journal_inflight_states_not_terminal_ones():
     repair must cover every in-flight journal state while settled journal
     records stay untouched."""
 
-    from agent_runtime.mission_chat_turns import transition_mission_chat_turn
+    from agent_runtime.chat_turn import transition_mission_chat_turn
 
     for message_key, states in (
         ("m_pending", ("pending",)),
@@ -147,10 +141,7 @@ def test_repair_flips_journal_inflight_states_not_terminal_ones():
 
 
 def test_inflight_session_roots_come_from_record_metadata():
-    from agent_runtime.mission_chat_turns import (
-        inflight_chat_session_roots,
-        transition_mission_chat_turn,
-    )
+    from agent_runtime.chat_turn import inflight_chat_session_roots, transition_mission_chat_turn
 
     transition_mission_chat_turn(
         session_id="root_chat_a",
@@ -293,7 +284,7 @@ _WORKER_SCRIPT = """
 import os, sys
 sys.path.insert(0, {repo_root!r})
 os.environ["HERMES_AGENT_RUNTIME_ROOT"] = {runtime_root!r}
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn, MissionChatTurnPersistOutcome
+from agent_runtime.chat_turn.engine.mission_chat_turns import persist_mission_chat_turn, MissionChatTurnPersistOutcome
 session = sys.argv[1]
 for index in range(25):
     outcome = persist_mission_chat_turn(
@@ -595,7 +586,7 @@ def test_an_empty_stored_reply_survives_the_metadata_filter():
     converges on one turn; for silent turns it could not.
     """
 
-    from agent_runtime.mission_chat_turns import transition_mission_chat_turn
+    from agent_runtime.chat_turn import transition_mission_chat_turn
 
     transition_mission_chat_turn(
         session_id="root_silent",
@@ -625,7 +616,7 @@ def test_an_unwritten_reply_stays_absent():
     tell a reader the turn was answered with silence when nobody ever said so.
     """
 
-    from agent_runtime.mission_chat_turns import transition_mission_chat_turn
+    from agent_runtime.chat_turn import transition_mission_chat_turn
 
     transition_mission_chat_turn(
         session_id="root_unwritten",
@@ -644,7 +635,7 @@ def test_an_unwritten_reply_stays_absent():
 def test_an_explicit_none_reply_is_still_an_absence():
     """`None` is how a caller says "I have no reply", not "the reply is empty"."""
 
-    from agent_runtime.mission_chat_turns import transition_mission_chat_turn
+    from agent_runtime.chat_turn import transition_mission_chat_turn
 
     transition_mission_chat_turn(
         session_id="root_none",
@@ -666,7 +657,7 @@ def test_no_other_text_field_grew_an_empty_value():
     same family.
     """
 
-    from agent_runtime.mission_chat_turns import transition_mission_chat_turn
+    from agent_runtime.chat_turn import transition_mission_chat_turn
 
     transition_mission_chat_turn(
         session_id="root_blanks",
@@ -691,7 +682,7 @@ def test_safe_provider_refusal_keeps_a_numeric_reset_at_bounds_text_and_drops_a_
     ``reset_at`` arms in ONE fixture, so a coercion that answers ``None`` for a
     number — or admits a bool as one — cannot stay green."""
 
-    from agent_runtime.mission_chat_turns import safe_provider_refusal
+    from agent_runtime.chat_turn import safe_provider_refusal
 
     as_number = safe_provider_refusal({"status_code": 429, "reset_at": 1_900_000_000.5})
     as_text = safe_provider_refusal({"status_code": 429, "reset_at": "2030-01-01T00:00:00Z" + "x" * 200})

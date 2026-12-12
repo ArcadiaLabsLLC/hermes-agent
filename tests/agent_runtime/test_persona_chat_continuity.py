@@ -6,12 +6,7 @@ import time
 
 import pytest
 
-from agent_runtime.mission_chat_turns import (
-    MissionChatTurnPersistOutcome,
-    resolve_mission_chat_turn,
-    mission_chat_turn_record,
-    transition_mission_chat_turn,
-)
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, resolve_mission_chat_turn, mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity import (
@@ -30,7 +25,7 @@ from agent_runtime.persona_chat_continuity import (
     tool_execution_scope,
 )
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.operator_turn_policy import _finish_resident_persona_chat_agent
+from agent_runtime.chat_turn import _finish_resident_persona_chat_agent
 from hermes_state import SessionDB
 from hermes_cli.harness_parts.persona import chat_history_writes
 

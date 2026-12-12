@@ -51,7 +51,7 @@ def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
 def test_request_sent_runs_the_turns_held_persist_then_its_held_title_upgrade():
     from agent_runtime.observability import SendWindow, phase_trace_for
     from agent_runtime.prewarmed_system_prompt import defer_prewarmed_turn_persist
-    from agent_runtime.title_upgrade_defer import TRACED_API_MODE, hold_title_upgrade
+    from agent_runtime.chat_turn import TRACED_API_MODE, hold_title_upgrade
 
     ran: list[str] = []
     agent = SimpleNamespace(session_id="s-door")

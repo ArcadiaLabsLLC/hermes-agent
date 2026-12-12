@@ -434,7 +434,7 @@ would be inherited by every subprocess a handler spawns, which is a different qu
 ## Stage 5 — the hygiene sweeps
 
 **Default scope** (`default_scope_ms`, `hermes_cli/harness_parts/serve/boot_phases.py` →
-`agent_runtime/default_scope.py::ensure_default_scope`). The Default realm and workspace
+`agent_runtime/chat_turn/engine/default_scope.py::ensure_default_scope`). The Default realm and workspace
 (`realm_default` / `ws_default`) for the namespace being served. `harness init` runs once against
 the base root, so a namespace created later had none until this phase; it is idempotent and
 fail-open (a store that needs reconciliation is left to the operator), it writes no active pointer
@@ -891,7 +891,7 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
     run; another root runs alongside, including while one waits on an operator approval.
     That is sound because a turn writes no process state: the profile home, auth home and
     runtime root are bound in ContextVars (`persona_profile_context`,
-    `agent_runtime/run_context.py`, which also bridges them into every factory-built child
+    `agent_runtime/chat_turn/engine/run_context.py`, which also bridges them into every factory-built child
     env), and the workdir is bound in the run's terminal scope, never `os.chdir`
     (`tests/agent_runtime/test_serve_cwd_serialization_invariant.py` reds on a `chdir`).
     The one process write left is POSIX `HOME` (a profile's `home/`, where one exists), passed

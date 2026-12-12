@@ -31,16 +31,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.chat_turn import (
-    CHAT_MESSAGE_METHOD,
-    CHAT_MESSAGE_PARAMS,
-    CHAT_STEER_METHOD,
-    CHAT_TURN_METHOD_PARAMS,
-    ChatTurnInvalid,
-    normalize_chat_message,
-    normalize_chat_steer,
-    perform_chat_turn,
-)
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, CHAT_MESSAGE_PARAMS, CHAT_STEER_METHOD, CHAT_TURN_METHOD_PARAMS, ChatTurnInvalid, normalize_chat_message, normalize_chat_steer, perform_chat_turn
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 
 
@@ -396,10 +387,7 @@ def test_the_manifest_advertises_the_operator_text_admission_its_doors_enforce()
     advertised number and unit are the ones ``normalize_operator_message`` refuses on:
     a body of exactly ``max_length`` code points is admitted, one more is refused."""
 
-    from agent_runtime.operator_message import (
-        OperatorMessageInvalid,
-        normalize_operator_message,
-    )
+    from agent_runtime.chat_turn import OperatorMessageInvalid, normalize_operator_message
 
     admission = serve_rpc.manifest()["limits"]["operator_text"]
     assert admission["unit"] == "unicode_code_point"
@@ -418,7 +406,7 @@ def test_one_file_lowers_to_a_stored_reference_and_the_manifest_lists_files(isol
 
     import base64
 
-    from agent_runtime.operator_files import FILE_FLAG, resolve_refs
+    from agent_runtime.chat_turn import FILE_FLAG, resolve_file_refs as resolve_refs
 
     data = base64.b64encode(b"line one\n").decode("ascii")
     argv = _message(files=[{"name": "notes.txt", "media_type": "text/plain", "data": data}])

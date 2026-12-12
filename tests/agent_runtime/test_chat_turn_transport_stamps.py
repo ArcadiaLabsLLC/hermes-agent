@@ -27,13 +27,7 @@ import httpx
 import pytest
 
 from agent_runtime.observability import CONVERSATION_MARKER_STEPS
-from agent_runtime.mission_chat_phases import (
-    PHASE_ORDER,
-    TURN_TIMING_ORDER,
-    TurnPhaseMarks,
-    mark_from_trace_payload,
-    turn_timing_block,
-)
+from agent_runtime.chat_turn import PHASE_ORDER, TURN_TIMING_ORDER, TurnPhaseMarks, mark_from_trace_payload, turn_timing_block
 from agent_runtime.observability import install_transport_phase_trace
 from agent_runtime.observability import ReceiptSink
 

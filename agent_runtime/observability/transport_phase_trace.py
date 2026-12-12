@@ -14,7 +14,7 @@ transport sees the request, so it can put that callable there. The callable maps
 three httpcore events onto three phase marks and announces each through the
 same timing-marker payload the conversation loop already uses
 (``conversation_observability._emit_phase_marker``), because this layer cannot
-hold the turn's :class:`~agent_runtime.mission_chat_phases.TurnPhaseMarks`.
+hold the turn's :class:`~agent_runtime.chat_turn.engine.mission_chat_phases.TurnPhaseMarks`.
 
 * ``connection.start_tls.complete`` -> ``tls_done``. A request that rode a
   pooled connection never does a handshake, so its turn has NO ``tls_done`` --

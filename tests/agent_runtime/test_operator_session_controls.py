@@ -10,7 +10,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.persona_chat_durability import default_persona_session_db
-from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from agent_runtime.session_control_store import SessionControlStore
 from agent_runtime.session_controls import apply_session_speed, resolved_session_controls, speed_options
 from agent_runtime.agents import AgentStore
@@ -113,7 +113,7 @@ def test_speed_is_route_and_transport_specific_and_normal_clears_paid_overrides(
 
 @pytest.mark.parametrize("choice,approved", [("once", True), ("deny", False)])
 def test_real_runner_waits_for_exact_owner_approval_then_honors_the_answer(chat, monkeypatch, choice, approved):
-    from agent_runtime import operator_turn_runtime as execute
+    from agent_runtime.chat_turn import operator_turn_runtime as execute
     from approval.gate import check_all_command_guards, unregister_gateway_notify
 
     SessionControlStore().update(chat["session_id"], "approval_mode", "manual")

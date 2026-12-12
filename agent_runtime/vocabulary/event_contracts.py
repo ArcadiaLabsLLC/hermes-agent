@@ -211,7 +211,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # running a model appends nothing of its own between its write-ahead record
     # and its projection commit. No new FRAME kind rides with them — the
     # running_work delta the existing pipeline already builds IS the frame.
-    # Emitter: ``agent_runtime.chat_turn_presence.ChatTurnPresence``, called from
+    # Emitter: ``agent_runtime.chat_turn.engine.chat_turn_presence.ChatTurnPresence``, called from
     # the chat-turn core that the method lane (``runtime.chat.message``) and the
     # CLI lane (``harness mission-chat message``) share. ``state`` on the end row
     # is the journal's own word, read at publish time, so it cannot drift from

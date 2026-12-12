@@ -18,7 +18,7 @@ from agent_runtime.agents import account_name
 from agent_runtime.agents import ACCOUNT_PROFILE_FILENAME, DISPLAY_NAME_KEY, account_display_name, account_profile_path, fill_user
 from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.agents import reference_record
-from agent_runtime.mission_chat_prompts import _mission_chat_soul_overlay
+from agent_runtime.chat_turn import _mission_chat_soul_overlay
 from agent_runtime.agents import mission_chat_surface_message
 from hermes_cli import backup
 

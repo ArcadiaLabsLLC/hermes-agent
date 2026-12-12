@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Callable
 
-from ..mission_chat_door import run_mission_chat_turn
+from agent_runtime.chat_turn import run_mission_chat_turn
 from .accounting import IdleProbe, _LAST_IDLE_PROBE
 from .vocabulary import (
     IDLE_JOURNAL_INFLIGHT,
@@ -258,8 +258,8 @@ def _probe_sender_idle(root_session_id: str) -> IdleProbe:
     * ``lease_probe_error`` — anything else the probe raised.
     """
 
-    from ..mission_chat_turns.reads import mission_chat_turn_records
-    from ..mission_chat_turns.states import INFLIGHT_TURN_STATES
+    from agent_runtime.chat_turn import mission_chat_turn_records
+    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
     from ..persona_chat_continuity.lease import chat_root_lease_holder
 
     try:
@@ -419,7 +419,7 @@ def forge_delivery_turn(**fields: Any) -> tuple[bool, dict[str, Any] | None]:
     """Run one delivery as a real mission-chat turn. Returns ``(ok, payload)``.
 
     *fields* are :func:`delivery_turn_args`'s. Goes through the mission-chat turn door
-    (:mod:`agent_runtime.mission_chat_door`), which the CLI binds to the canonical handler at
+    (:mod:`agent_runtime.chat_turn.engine.mission_chat_door`), which the CLI binds to the canonical handler at
     plugin registration and at serve boot; the door takes the payload off the handler's
     ``payload_sink`` seam, so nothing is printed into the serve frame protocol. An unbound door
     raises ``MissionChatDoorUnbound`` — a forge exception, which the caller records as

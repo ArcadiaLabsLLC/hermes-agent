@@ -285,7 +285,7 @@ class _OpenChat:
 
 @pytest.fixture
 def door():
-    from agent_runtime import mission_chat_door
+    from agent_runtime.chat_turn import mission_chat_door
 
     bound, opener = _Door(), _OpenChat()
     bound.opener = opener
@@ -363,7 +363,7 @@ def test_the_forged_turn_runs_on_a_chat_already_held_read_only(door):
 
 
 def test_a_refused_open_forges_no_turn(door):
-    from agent_runtime import mission_chat_door
+    from agent_runtime.chat_turn import mission_chat_door
 
     store = _armed(_monitor())
 
@@ -475,7 +475,7 @@ def test_a_paused_monitors_episode_stays_owed_until_enabled(door):
 
 
 def test_a_failed_turn_is_a_typed_receipt_and_is_not_retried(door):
-    from agent_runtime import mission_chat_door
+    from agent_runtime.chat_turn import mission_chat_door
 
     store = _armed(_monitor())
 

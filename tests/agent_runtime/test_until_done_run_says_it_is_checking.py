@@ -23,8 +23,9 @@ import threading
 
 import pytest
 
-from agent_runtime import chat_goal, chat_root_send_runner
-from agent_runtime import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_goal
+from agent_runtime.chat_turn import chat_root_send_runner
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.running_work import build_running_work, cancel_work
 from agent_runtime.running_work.vocabulary import KIND_CHAT_TURN, PHASE_CHECKING
 from agent_runtime.work_store.executor import Assignment, Brief, GoalMode

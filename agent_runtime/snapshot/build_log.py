@@ -118,7 +118,7 @@ def _log_snapshot_build_core(
     **The accounting fields (h-snap-worker, owner ask 2026-10-06)**, all BEFORE
     ``pid``: ``reason`` (with ``caller``, the build's trigger), ``executor``
     (``worker`` / ``in_process`` -- which interpreter's GIL paid), ``turns`` (the
-    admitted chat turns the build overlapped, ``agent_runtime.turn_activity``'s
+    admitted chat turns the build overlapped, ``agent_runtime.chat_turn.engine.turn_activity``'s
     watch; ``-`` for none) and ``worker_pid`` (``-`` in process).
     ``hermes harness observe snapshot-builds`` derives its summary from these.
     """

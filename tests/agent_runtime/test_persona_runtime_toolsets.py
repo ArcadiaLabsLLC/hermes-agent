@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.chat_tools import bundled_toolsets as bt
 from agent_runtime.chat_tools.chat_lane_bundle import invalidate_chat_lane_bundles
-from agent_runtime.profile_runner import AgentRunResult
+from agent_runtime.chat_turn import AgentRunResult
 from tests.agent_runtime.persona_samples import sample_personas
 
 SHELL = {"terminal", "code_execution", "browser", "browser-use"}

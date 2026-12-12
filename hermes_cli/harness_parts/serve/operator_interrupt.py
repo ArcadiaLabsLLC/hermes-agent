@@ -2,9 +2,7 @@
 from contextlib import contextmanager
 
 from agent.interrupt_scope import bind_interrupt_scope
-from agent_runtime.chat_turn_reservations import (
-    STATE_ACCEPTED, read_chat_turn_receipt,
-)
+from agent_runtime.chat_turn import STATE_ACCEPTED, read_chat_turn_receipt
 
 __layer__ = "lanes"
 

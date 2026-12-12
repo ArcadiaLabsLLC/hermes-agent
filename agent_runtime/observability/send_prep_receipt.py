@@ -4,7 +4,7 @@
 0.55-1.0 s from the handler's anchor to the request leaving hermes; at 14:34 the same span read
 0.38-0.71 s, and nothing on ``agent.log`` could say which phase grew (the turn record carries the
 marks, the log did not). One line per turn, written the instant ``request_sent`` is marked, splits
-the window into the turn's own phase marks (:data:`agent_runtime.mission_chat_phases.PHASE_ORDER`):
+the window into the turn's own phase marks (:data:`agent_runtime.chat_turn.engine.mission_chat_phases.PHASE_ORDER`):
 each ``<mark>_ms`` is that mark minus the previous mark the turn took, so a phase the turn skipped
 (``tls_done`` on a pooled connection) folds into the next one rather than reading as ``0``.
 

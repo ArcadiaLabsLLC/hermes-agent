@@ -5,7 +5,7 @@ of a turn and hands what is left back as ``result["pending_steer"]`` — input t
 arrived after the final tool batch, so no tool result carried it. Every upstream
 consumer delivers it as the next user turn (``gateway/run_turn.py``,
 ``cli_chat_turn_mixin``, ``tui_gateway/prompt_turn.py``). The Mission Control lane
-acknowledged that input as ACCEPTED (``agent_runtime.mission_chat_steer``) and,
+acknowledged that input as ACCEPTED (``agent_runtime.chat_turn.engine.mission_chat_steer``) and,
 before this module, dropped it.
 
 Owner ruling 2026-10-15: pass it to the next turn, as upstream does; never drop
@@ -13,7 +13,7 @@ what the operator typed. That hand-back only exists when the run RETURNS: a turn
 raises, or that the hard wall ends (the runner discards the interrupted result), took the
 agent's steer buffer with it. ``requeue_undelivered_steers`` closes that from the steer
 watcher's own on-disk ledger of what it accepted (RT-STEER-LOST-WHEN-TURN-FAILS). The next turn rides the busy-root send queue
-(``agent_runtime.chat_root_send_queue``), the one door that already runs a send
+(``agent_runtime.chat_turn.engine.chat_root_send_queue``), the one door that already runs a send
 after the turn holding the root, in arrival order, with the sender's origin.
 
 Owner ruling 2026-11-12 (RT-LATE-STEER-TURN-RUNS-AS-THE-WORK-REQUEST-IT-WAS-TYPED-AT): "it should be an
@@ -27,11 +27,11 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from agent_runtime.chat_root_send_queue import ORIGIN_ARG
+from agent_runtime.chat_turn import ORIGIN_ARG
 from agent_runtime.chat_turn import INTENT_HINT_DEFAULT, OPERATOR_REQUESTED_BY, SURFACE_PROMPT_DEFAULT
-from agent_runtime.mission_chat_turns.records import STEER_OF_FIELD
+from agent_runtime.chat_turn import STEER_OF_FIELD
 from agent_runtime.persona_chat_history.vocabulary import PERSONA_RUNTIME_NOTICE_KIND
-from agent_runtime.turn_attendance import is_work_requester
+from agent_runtime.chat_turn import is_work_requester
 
 __layer__ = "lanes"
 __all__ = ["leftover_steer_client_message_id", "queue_leftover_steer", "requeue_dead_turn_steers",
@@ -146,7 +146,7 @@ def _steer_sender(session_id: str, ids: list[str]) -> dict | None:
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.mission_chat_steer import accepted_steer_origin
+    from agent_runtime.chat_turn import accepted_steer_origin
 
     for steer_id in ids[:1]:
         return accepted_steer_origin(runtime_root=paths.store_root(), session_id=session_id,
@@ -196,7 +196,7 @@ def queue_leftover_steer(args: Any, *, session_id: str, client_message_id: str, 
     the chat-root lease, so the entry is on disk before the root frees; the lease release wakes the runner.
     """
 
-    from agent_runtime import chat_root_send_queue
+    from agent_runtime.chat_turn import chat_root_send_queue
 
     pending = raw.get("pending_steer") if isinstance(raw, dict) else None
     text = _next_turn_text(pending)
@@ -228,7 +228,7 @@ def requeue_undelivered_steers(
     Called under the chat-root lease, like ``queue_leftover_steer``.
     """
 
-    from agent_runtime import chat_root_send_queue
+    from agent_runtime.chat_turn import chat_root_send_queue
 
     if not session_id:
         return []
@@ -255,9 +255,9 @@ def _requeue_from_ledger(
 ) -> list[str]:
     """Take the root's ledger and queue what is owed, each as ``send_args`` with the steer's text."""
 
-    from agent_runtime import chat_root_send_queue
+    from agent_runtime.chat_turn import chat_root_send_queue
     from agent_runtime.install_roots import paths
-    from agent_runtime.mission_chat_steer import take_accepted_steers
+    from agent_runtime.chat_turn import take_accepted_steers
 
     from ..chat_history_writes import _persona_chat_existing_turn
 
@@ -298,7 +298,7 @@ def requeue_dead_turn_steers() -> list[str]:
 
     from agent_runtime.install_roots import paths
     from agent_runtime.chat_heads import resolve_conversation_chat_scope
-    from agent_runtime.mission_chat_steer import roots_owing_steers
+    from agent_runtime.chat_turn import roots_owing_steers
     from agent_runtime.persona_chat_continuity import persona_chat_root_lease
     from agent_runtime.persona_chat_durability import persona_session_db_for
 

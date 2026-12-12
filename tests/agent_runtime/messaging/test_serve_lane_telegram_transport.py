@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import paths
 from agent_runtime.store import PLUGIN_ID
 from agent_runtime.messaging import credentials, rpc, serve_lane

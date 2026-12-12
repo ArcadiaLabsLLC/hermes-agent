@@ -12,16 +12,10 @@ from enum import Enum, auto
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
 
-from agent_runtime.chat_observation_policy import BUSY_RETRY_AFTER_MS, chat_observation_guidance
-from agent_runtime.mission_chat_outcome import ChatErrorKind, ExecutionState
-from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record
-from agent_runtime.mission_chat_turns.states import (
-    RESEND_BLOCKING_TURN_STATES,
-    TURN_STATE_EXECUTING,
-    TURN_STATE_NATIVE_COMMITTED,
-    TURN_STATE_PENDING,
-    TURN_STATE_PROJECTED,
-)
+from agent_runtime.chat_turn import BUSY_RETRY_AFTER_MS, chat_observation_guidance
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn import mission_chat_turn_record
+from agent_runtime.chat_turn import RESEND_BLOCKING_TURN_STATES, TURN_STATE_EXECUTING, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED
 from agent_runtime.vocabulary import safe_assignment_token
 from .chat_events import _mission_chat_emit, _publish_persona_chat_send_refused_event
 from .chat_history_writes import (
@@ -520,20 +514,20 @@ def _within_admitted_turn(handler):
     is what the AST/source gates over this handler read.
 
     Nothing decides on the counter in Stage 6 — see
-    ``agent_runtime.turn_activity``.
+    ``agent_runtime.chat_turn.engine.turn_activity``.
     """
 
     @functools.wraps(handler)
     def _admitted(args) -> int:
         # Function-local, like every other import in this file.
-        from agent_runtime.live_turns import turn_stop_handle
-        from agent_runtime.turn_activity import admitted_turn
+        from agent_runtime.chat_turn import turn_stop_handle
+        from agent_runtime.chat_turn import admitted_turn
 
         # The turn's id, read when a build receipt names the turns it overlapped
         # (``turn_overlap_watch``): the handler writes a minted id back to ``args``.
         # Every reply's ONE stop handle, whoever started it (RT-STOP-REACHES-EVERY-
         # RUNNING-REPLY-THROUGH-ONE-SEAM): a Stop reaches it from the first line on.
-        from agent_runtime.operator_gateway_turn import release_turn
+        from agent_runtime.chat_turn import release_turn
 
         try:
             with admitted_turn(turn_id=lambda: getattr(args, "client_message_id", None)), turn_stop_handle(args):

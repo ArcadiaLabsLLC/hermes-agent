@@ -334,7 +334,7 @@ def _probe_frames(tmp_path, *, preimport: bool) -> list[dict]:
     """Two consecutive builds from a FRESH interpreter and a fresh home.
 
     A subprocess is not ceremony here, it is the whole test. Inside this pytest
-    process `agent_runtime.mission_chat_turns` is imported before the first
+    process `agent_runtime.chat_turn.engine.mission_chat_turns` is imported before the first
     assertion runs, so the divergence being pinned — build 1 vs build 2 of a cold
     process — is unreachable in-process. Reproducing it requires a cold
     interpreter, which is precisely why the defect survived to be found on a
@@ -1060,7 +1060,7 @@ def test_staleness_maps_a_frozen_progress_token_to_stalled(record, expected):
 
 
 def test_inflight_chat_turns_are_listed_with_their_owner(home, isolate_agent_runtime_root):
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     persist_mission_chat_turn(
         session_id="chat-sess-1",
@@ -1089,7 +1089,7 @@ def test_inflight_chat_turns_are_listed_with_their_owner(home, isolate_agent_run
     # (the projection as it was) -> red.
     from types import SimpleNamespace
 
-    from agent_runtime.live_turns import turn_stop_handle
+    from agent_runtime.chat_turn import turn_stop_handle
 
     with turn_stop_handle(SimpleNamespace(client_message_id="turn-1", session_id="chat-sess-1")):
         [live] = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
@@ -1097,7 +1097,7 @@ def test_inflight_chat_turns_are_listed_with_their_owner(home, isolate_agent_run
 
 
 def test_a_settled_chat_turn_is_not_running_work(home, isolate_agent_runtime_root):
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     persist_mission_chat_turn(
         session_id="chat-sess-2",
@@ -1123,7 +1123,7 @@ def test_a_settled_chat_turn_is_not_running_work(home, isolate_agent_runtime_roo
 def test_an_outcome_unknown_turn_reports_unknown_not_running(
     home, isolate_agent_runtime_root
 ):
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     persist_mission_chat_turn(
         session_id="chat-sess-3",
@@ -1163,7 +1163,7 @@ def test_a_chat_turn_ages_from_its_journal_stamp(home, monkeypatch):
 
     started = (datetime.now(UTC) - timedelta(seconds=90)).strftime("%Y-%m-%dT%H:%M:%SZ")
     monkeypatch.setattr(
-        "agent_runtime.mission_chat_turns.reads.running_work_turn_rows",
+        "agent_runtime.chat_turn.engine.mission_chat_turns.reads.running_work_turn_rows",
         lambda **_kw: ([{"turn_id": "turn-aged", "state": "executing", "started_at": started}], []),
     )
 
@@ -1195,7 +1195,7 @@ def test_a_lane_ships_its_rows_oldest_first(home):
 def test_chat_turn_rows_never_carry_message_content(home, isolate_agent_runtime_root):
     """The HUD needs identity + timing; chat text has no reader on this wire."""
 
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     persist_mission_chat_turn(
         session_id="chat-sess-4",
@@ -1661,8 +1661,8 @@ def test_peek_never_marks_output_consumed(home):
 
 
 def _until_done_pass(turn_id="turn-goal", cmid="work-run-1"):
-    from agent_runtime import chat_goal
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import chat_goal
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     persist_mission_chat_turn(session_id="chat-sess-goal", client_message_id=cmid, turn_id=turn_id, elements=None,
                               state="executing", write_ahead=True,
@@ -1686,8 +1686,8 @@ def test_stop_on_an_until_done_pass_marks_the_whole_run_stopping_and_interrupts_
     """Killing mutation: ``goal_turns.stop_from_conversation`` never binds ``stopping`` → the pass's settle asks
     the judge and the run goes on, red."""
 
-    from agent_runtime import chat_goal
-    from agent_runtime.live_turns import live_turn
+    from agent_runtime.chat_turn import chat_goal
+    from agent_runtime.chat_turn import live_turn
 
     _until_done_pass()
     elsewhere = cancel_work("chat_turn:turn-goal")
@@ -1706,7 +1706,7 @@ def test_cancel_of_a_reply_this_process_does_not_run_is_refused_as_owned_elsewhe
     """RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM: a chat turn's cancel is the conversation's Stop,
     so a reply with no stop handle here answers ``cancel_unavailable`` (owned elsewhere), not ``cancel_unsupported``."""
 
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     persist_mission_chat_turn(
         session_id="chat-sess-cancel",
@@ -2675,8 +2675,8 @@ def test_a_settled_turn_stays_listed_with_its_outcome_then_leaves(home, isolate_
     row, red; ``mark_ended`` writing ``completed`` for every outcome -> the stopped turn reads done, red;
     ``running_work_turn_rows`` ignoring ``settled_since`` -> the row outlives the window, red."""
 
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
-    from agent_runtime.mission_chat_turns.journal import stop_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
+    from agent_runtime.chat_turn import stop_mission_chat_turn
 
     for cmid, final in (("cmid-done", "projected"), ("cmid-stop", "interrupted"), ("cmid-fail", "provider_refused")):
         persist_mission_chat_turn(session_id="chat-sess-e", client_message_id=cmid, turn_id=cmid, elements=None,
@@ -2785,7 +2785,7 @@ def test_the_turn_an_agent_runs_for_a_request_names_that_request(home, isolate_a
     """
 
     from agent_runtime.dispatch_store.models import dispatch_turn_request_id
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     request_turn = dispatch_turn_request_id("dispatch-2b1a0ea3f539")
     for cmid in (request_turn, "cmid-operator"):

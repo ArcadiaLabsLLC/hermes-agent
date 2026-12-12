@@ -11,41 +11,21 @@ import logging
 from collections import Counter
 from typing import Any
 
-from agent_runtime import turn_budget as _turn_budget
+from agent_runtime.chat_turn import turn_budget as _turn_budget
 from agent_runtime.auxiliary_chat import auxiliary_result_metadata, is_auxiliary_chat
-from agent_runtime.mission_chat_outcome import (
-    ChatErrorKind,
-    ExecutionState,
-    FinalizationWarningKind,
-    classify_turn_failure,
-    refusal_never_left_hermes,
-)
-from agent_runtime.operator_images import with_media_lines
-from agent_runtime.mission_chat_phases import (
-    TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY,
-    TURN_TIMING_KEY as MISSION_CHAT_TURN_TIMING_KEY,
-    turn_timing_block,
-)
-from agent_runtime.mission_chat_turns.journal import transition_mission_chat_turn
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, FinalizationWarningKind, classify_turn_failure, refusal_never_left_hermes
+from agent_runtime.chat_turn import with_media_lines
+from agent_runtime.chat_turn import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY, TURN_TIMING_KEY as MISSION_CHAT_TURN_TIMING_KEY, turn_timing_block
+from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.providers import MODEL_ROUTE
-from agent_runtime.mission_chat_turns.records import (
-    TURN_OUTCOME_KEY as MISSION_CHAT_TURN_OUTCOME_KEY,
-    TURN_PROFILE_TIMING_KEY as MISSION_CHAT_TURN_PROFILE_TIMING_KEY,
-)
-from agent_runtime.mission_chat_workdir_words import TURN_WORKDIR_KEY as MISSION_CHAT_TURN_WORKDIR_KEY
-from agent_runtime.mission_chat_turns.states import (
-    MissionChatTurnPersistOutcome,
-    TURN_STATE_BUDGET_EXHAUSTED,
-    TURN_STATE_NATIVE_COMMITTED,
-    TURN_STATE_OUTCOME_UNKNOWN,
-    TURN_STATE_PROJECTED,
-    TURN_STATE_PROVIDER_REFUSED,
-)
+from agent_runtime.chat_turn import TURN_OUTCOME_KEY as MISSION_CHAT_TURN_OUTCOME_KEY, TURN_PROFILE_TIMING_KEY as MISSION_CHAT_TURN_PROFILE_TIMING_KEY
+from agent_runtime.chat_turn import TURN_WORKDIR_KEY as MISSION_CHAT_TURN_WORKDIR_KEY
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_OUTCOME_UNKNOWN, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
 from agent_runtime.prompt_observability import slim_chat_final_observability
-from agent_runtime.reply_cut_off import CUT_OFF_KEY, reply_cut_off
-from agent_runtime.run_budget import turn_run_budget_metadata
+from agent_runtime.chat_turn import CUT_OFF_KEY, reply_cut_off
+from agent_runtime.chat_turn import turn_run_budget_metadata
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.turn_outcome import VERDICT_FAILED
 from agent_runtime.turn_visibility import TurnVisibility, printable_reply_text
@@ -434,7 +414,7 @@ class _SettlePhases:
         return {MISSION_CHAT_TURN_WORKDIR_KEY: receipt} if receipt else {}
 
     def _cut_off_block(self) -> dict[str, str]:
-        """``{cut_off: <cause>}`` when the run stopped its reply short (``agent_runtime.reply_cut_off``), else {}."""
+        """``{cut_off: <cause>}`` when the run stopped its reply short (``agent_runtime.chat_turn.engine.reply_cut_off``), else {}."""
 
         cause = reply_cut_off(getattr(self.chat_result, "raw", None))
         return {CUT_OFF_KEY: cause} if cause else {}
@@ -577,7 +557,7 @@ class _SettlePhases:
             "surface_prompt": safe_assignment_text(getattr(args, "surface_prompt", ""), limit=4000) or "",
             "limiting_wrapper_active": False,
             "reply": self.reply_text,
-            # The reply stopped short and says nothing of it in words (``agent_runtime.reply_cut_off``):
+            # The reply stopped short and says nothing of it in words (``agent_runtime.chat_turn.engine.reply_cut_off``):
             # the typed cause a client renders beside it. Absent on every other reply.
             **self._cut_off_block(),
             # Structured clarify-back (non-blocking clarify tool on this lane):

@@ -14,24 +14,9 @@ from datetime import timedelta
 
 import pytest
 
-from agent_runtime import chat_turn_settles as settles
+from agent_runtime.chat_turn import chat_turn_settles as settles
 from agent_runtime.install_roots import paths
-from agent_runtime.chat_turn_settles import (
-    STATE_ACKED,
-    STATE_PENDING,
-    STATE_UNDELIVERED,
-    RearmResult,
-    TurnOutcome,
-    ack_settle,
-    due_settles,
-    note_push,
-    read_settle,
-    rearm_settle,
-    record_settle,
-    resolve_settle_id,
-    settle_id_for,
-    settles_listing,
-)
+from agent_runtime.chat_turn import STATE_ACKED, STATE_PENDING, STATE_UNDELIVERED, RearmResult, SettledTurnOutcome as TurnOutcome, ack_settle, due_settles, note_push, read_settle, rearm_settle, record_settle, resolve_settle_id, settle_id_for, settles_listing
 from hermes_time import now
 from tests.agent_runtime.test_serve_settle_push import _settled_frames, _wait
 from tests.agent_runtime.test_serve_stream_lane_parity import _stdio_serve

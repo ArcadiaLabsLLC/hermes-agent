@@ -17,13 +17,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue
+from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.install_roots import paths
-from agent_runtime.mission_chat_steer import (
-    start_active_mission_chat_turn,
-    submit_mission_chat_steer,
-    take_accepted_steers,
-)
+from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer, take_accepted_steers
 from hermes_cli.harness_parts.persona import chat_history_writes
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _install_chat_lane

@@ -27,9 +27,9 @@ from agent_runtime.chat_tools.chat_lane_skill_index import (
     chat_lane_index_skills,
     compact_skill_categories,
 )
-from agent_runtime.mission_chat_prompts import LEAN_OPERATIVE_RULES, _mission_chat_operative_rules
+from agent_runtime.chat_turn import LEAN_OPERATIVE_RULES, _mission_chat_operative_rules
 from agent_runtime.agents import GPTPersonaRuntime
-from agent_runtime.profile_runner import AgentRunResult
+from agent_runtime.chat_turn import AgentRunResult
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.persona_samples import sample_personas
 

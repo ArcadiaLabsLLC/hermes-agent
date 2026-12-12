@@ -129,8 +129,8 @@ def _another_serve_is_live(_workspaces: set[str]) -> bool:
 
 
 def _a_turn_is_running(_workspaces: set[str]) -> bool:
-    from .profile_runner.workdir import agent_runs_in_flight
-    from .turn_activity import chat_turns_accepted, chat_turns_admitted
+    from agent_runtime.chat_turn import agent_runs_in_flight
+    from agent_runtime.chat_turn import chat_turns_accepted, chat_turns_admitted
 
     return bool(agent_runs_in_flight() or chat_turns_admitted() or chat_turns_accepted())
 
@@ -173,7 +173,7 @@ def busy_fact(mapping: dict[str, Any]) -> RekeyBusy | None:
 def try_rekey(realm_id: str) -> RekeyAttempt:
     """Run, or finish, the owed re-key of ``realm_id`` (its id BEFORE the re-key) if nothing is running.
     A realm that owes none answers at once; a busy one answers why and is left as it was."""
-    from .profile_runner.workdir import _WORKDIR_LOCK
+    from agent_runtime.chat_turn import _WORKDIR_LOCK
     from .realm_rekey import rekey_realm
     from .realm_rekey_agents import RekeyAgentBusy
 
@@ -280,7 +280,7 @@ def _on_turn_idle() -> None:
 def start_rekey_ticker(*, stop_event: threading.Event, interval_s: float = TICK_SECONDS, home: Any = None) -> threading.Thread:
     """The serve's idle trigger: the turn-idle boundary, and a tick every ``interval_s`` until ``stop_event``
     (a Work run or a build ending is no turn boundary). ``home`` is the serve's request home."""
-    from .turn_activity import register_turn_idle_listener
+    from agent_runtime.chat_turn import register_turn_idle_listener
 
     _SERVE_HOME[0] = home
     register_turn_idle_listener(_on_turn_idle)

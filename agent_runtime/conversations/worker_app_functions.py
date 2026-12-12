@@ -198,7 +198,7 @@ class TurnScopes:
 
 
 def bind(sid, session):
-    from agent_runtime import operator_gateway_turn
+    from agent_runtime.chat_turn import operator_gateway_turn
 
     from . import worker_permissions
 
@@ -229,9 +229,9 @@ def reset(token):
 
 
 def operator_agent(sid, source):
-    """A Mission Control chat's agent, built by its own lane (``agent_runtime.operator_gateway_turn``),
+    """A Mission Control chat's agent, built by its own lane (``agent_runtime.chat_turn.engine.operator_gateway_turn``),
     or None: ``tui_gateway.agent_factory._make_agent`` asks before it resolves a model of its own."""
-    from agent_runtime import operator_gateway_turn
+    from agent_runtime.chat_turn import operator_gateway_turn
 
     if not operator_gateway_turn.is_operator({"source": source}):
         return None

@@ -28,7 +28,7 @@ from tests.agent_runtime.test_native_revision_of_read import (  # lineage_home i
 
 
 def _run_build_context(monkeypatch, builder_sleep_s: float, home):
-    import agent_runtime.mission_chat_turn_context as turn_context_module
+    from agent_runtime.chat_turn import mission_chat_turn_context as turn_context_module
     from hermes_cli.harness_parts.persona.chat_turn_commit import run as run_module
 
     monkeypatch.setattr(run_module, "abandoned_mission_chat_message_ids", lambda session_id: set())

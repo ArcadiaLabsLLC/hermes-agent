@@ -19,7 +19,7 @@ import os
 import threading
 from pathlib import Path
 
-from agent_runtime.profile_runner.workdir import _agent_workdir
+from agent_runtime.chat_turn import _agent_workdir
 
 
 def test_two_grounded_runs_each_resolve_and_write_in_their_own_workdir(tmp_path, monkeypatch):

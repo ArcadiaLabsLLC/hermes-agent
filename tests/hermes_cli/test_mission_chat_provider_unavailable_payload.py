@@ -24,7 +24,7 @@ import pytest
 
 from hermes_cli.harness_parts.persona import chat_turn_message
 
-from agent_runtime.mission_chat_outcome import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 
 from .test_mission_chat_budget_payload import (
     _NEGATIONS,
@@ -86,12 +86,7 @@ def test_a_turn_with_no_provider_settles_the_typed_unavailable_pair(unavailable_
 
 
 def test_the_record_is_terminal_and_carries_the_harness_block(unavailable_envelope):
-    from agent_runtime.mission_chat_turns import (
-        INFLIGHT_TURN_STATES,
-        OPERATOR_RESOLVABLE_TURN_STATES,
-        TERMINAL_TURN_STATES,
-        mission_chat_turn_record,
-    )
+    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, OPERATOR_RESOLVABLE_TURN_STATES, TERMINAL_TURN_STATES, mission_chat_turn_record
 
     record = mission_chat_turn_record(
         session_id=_SESSION_ID, client_message_id="no_provider_turn"
@@ -138,7 +133,7 @@ def test_the_same_error_after_the_request_started_stays_ambiguous(
     """The phase decides, not the exception type: once the request left the
     process its answer can be lost, and that is still ``outcome_unknown``."""
 
-    from agent_runtime.mission_chat_turns import mission_chat_turn_record
+    from agent_runtime.chat_turn import mission_chat_turn_record
 
     _seed(monkeypatch, _unconfigured_provider(request_started=True, generic_failure=True))
     code = chat_turn_message._cmd_mission_chat_message(_args("started_turn"))

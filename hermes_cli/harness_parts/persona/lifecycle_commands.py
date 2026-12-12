@@ -186,11 +186,11 @@ def _owner_refusal_reason(exc: BaseException) -> str | None:
 def _cmd_persona_instance_create(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.mission_chat_outcome; nothing re-spells its values.
+    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
     from agent_runtime.agents import require_known_persona
     from agent_runtime.agents import AGENT_CREATE_REFUSED_REASON
     from agent_runtime.conversation_owner import ConversationOwnerError, client_scope as _valid_client_scope
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
     # RT-INSTANCE-CREATE-MAKES-A-CHAT-WITH-NO-ACCOUNT: the account the new chat
     # belongs to, validated before anything is written; ``None`` keeps the
     # operator (unscoped) behaviour for local callers.
@@ -351,7 +351,7 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
     """
 
     from agent_runtime.agents import perform_agent_create, perform_agent_place
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     if safe_assignment_text(getattr(args, "session_id", None), limit=200):
         _emit_persona_verb_payload(args, {

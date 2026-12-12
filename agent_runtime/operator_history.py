@@ -9,16 +9,16 @@ import re
 import uuid
 
 from . import chat_session_scope, history_controls
-from .chat_turn_reservations import unsettled_chat_receipts
+from agent_runtime.chat_turn import unsettled_chat_receipts
 from .conversation_owner import require_session_owner
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
 from .operator_conversation import OperatorConversationRefused
 from .operator_session_inspection import inspection_identity, operator_session_read
-from .clarify_waiting import waiting_clarify_ticket
+from agent_runtime.chat_turn import waiting_clarify_ticket
 from .persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
-from .mission_chat_turns.reads import mission_chat_turn_records
-from .mission_chat_turns.states import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
+from agent_runtime.chat_turn import mission_chat_turn_records
+from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
 from .history_cancellation import require_not_cancelled
 
 __layer__ = "lanes"

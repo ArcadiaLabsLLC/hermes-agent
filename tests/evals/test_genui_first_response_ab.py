@@ -45,7 +45,7 @@ PLANTED = [
 
 def _write_turn(home: Path, session_id: str, elements: list[dict], *, state: str = "completed",
                 instance_id: str = "instance_amelia", message_id: str = "cm1", turn_id: str = "turn1") -> None:
-    from agent_runtime.mission_chat_turns.journal import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     with ab._home_scope(home, None):
         persist_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=turn_id,

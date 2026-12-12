@@ -5,8 +5,8 @@ import socket
 import threading
 import time
 
-from agent_runtime.operator_files import MAX_FILE_COUNT, MAX_FILES_TOTAL_BYTES
-from agent_runtime.operator_images import MAX_IMAGE_BYTES, MAX_IMAGES
+from agent_runtime.chat_turn import MAX_FILE_COUNT, MAX_FILES_TOTAL_BYTES
+from agent_runtime.chat_turn import MAX_IMAGE_BYTES, MAX_IMAGES
 from agent_runtime.serve_socket.vocabulary import MAX_LINE_BYTES
 from agent_runtime.serve_socket.wire import ParsedRequestLine, _LineReader, _LineTooLong
 

@@ -15,11 +15,11 @@ from unittest.mock import MagicMock
 
 from agent.agent_init_session import stand_in_interface
 from agent.conversation_loop import _restore_or_build_system_prompt
-from agent_runtime import operator_gateway_turn
+from agent_runtime.chat_turn import operator_gateway_turn
 from agent_runtime.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.persona_chat_durability import ensure_persona_chat_session
 from agent_runtime.persona_chat_history.history_rows import _infer_persona_id
-from agent_runtime.profile_runner.model_input_observability import _system_prompt_reuse
+from agent_runtime.chat_turn import _system_prompt_reuse
 from agent_runtime.prompt_observability.turn_results import (
     NOT_IN_REUSED_PROMPT,
     attach_prompt_observability_turn_results,

@@ -7,18 +7,18 @@ from types import SimpleNamespace
 
 from . import chat_session_scope
 from agent_runtime.install_roots import paths
-from .chat_turn_reservations import unsettled_chat_receipts
+from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.store import load_agent_runtime_config
 from .conversation_owner import require_session_owner
 from agent_runtime.providers import credential_pool_snapshot
-from .mission_chat_turns.reads import mission_chat_turn_records
-from .mission_chat_turns.states import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
+from agent_runtime.chat_turn import mission_chat_turn_records
+from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
 from .operator_conversation import OperatorConversationRefused
 from .operator_session_inspection import (
     _inspection_persona, inspect_operator_settings, operator_session_read,
 )
 from agent_runtime.agents import PersonaInstanceStore
-from .clarify_waiting import waiting_clarify_ticket
+from agent_runtime.chat_turn import waiting_clarify_ticket
 from .persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from .persona_chat_session import (
     _chat_model_override_from_config, _persist_chat_model_override, _session_model_config,

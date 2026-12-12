@@ -72,7 +72,7 @@ map is ``lanes`` because the highest layer it re-exports is ``lanes``.
       forge.py          lanes    format_dispatch_delivery, idle gating, DrainPolicy
                                  (_probe_sender_idle, _sender_is_idle, _sender_persona),
                                  delivery_turn_args, forge_delivery_turn (through
-                                 agent_runtime.mission_chat_door), announce_delivery
+                                 agent_runtime.chat_turn.engine.mission_chat_door), announce_delivery
       completions.py    lanes    the background-completion lane: ownership (_chat_root_of_
                                  completion, _orphaned_persona_root), the durable claim/settle,
                                  the steer, drain_background_completions = BackgroundDrain

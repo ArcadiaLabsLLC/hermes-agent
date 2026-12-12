@@ -39,7 +39,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (
 def _provider(final_response: str, messages=None, raw=None):
     """A provider returning one real `AgentRunResult`, as the live lane does."""
 
-    from agent_runtime.profile_runner import AgentRunResult
+    from agent_runtime.chat_turn import AgentRunResult
 
     class _Provider:
         def __init__(self, *args, **kwargs):

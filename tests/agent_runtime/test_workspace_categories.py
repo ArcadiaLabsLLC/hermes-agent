@@ -82,7 +82,7 @@ def test_an_unassigned_instance_gets_the_workspaces_guidance_and_keeps_its_agent
 
     Positive control: the same instance, assigned, carries the same block after its slot sections.
     """
-    from agent_runtime.mission_chat_turn_context import DEFAULT_RESOLVERS, _turn_workspace, workspace_content
+    from agent_runtime.chat_turn import DEFAULT_RESOLVERS, _turn_workspace, workspace_content
 
     workspace = _setup(tmp_path, "launcher")
     set_category(workspace, "guidance", slot=None, subpath=None, shared=True, issued_at=T0)

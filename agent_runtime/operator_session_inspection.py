@@ -139,9 +139,9 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
 
 
 def _operator_skill_history(db: Any, session_id: str) -> dict[str, Any]:
-    from .chat_turn_reservations import unsettled_chat_receipts
-    from .mission_chat_turns.reads import mission_chat_turn_records
-    from .mission_chat_turns.states import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
+    from agent_runtime.chat_turn import unsettled_chat_receipts
+    from agent_runtime.chat_turn import mission_chat_turn_records
+    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
     from agent_runtime.skills import skill_load_history
 
     tip = _persona_chat_native_tip(db, session_id)

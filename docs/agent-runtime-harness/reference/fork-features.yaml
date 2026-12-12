@@ -354,7 +354,7 @@ features:
           - agent_runtime/operator_channels/
           - agent_runtime/operator_conversation.py
           - agent_runtime/operator_session_*.py
-          - agent_runtime/operator_execution.py
+          # operator_execution.py moved to chat-turn's engine (RT-PKG-OPERATOR-EXECUTION-MOVES-TO-THE-CHAT-TURN).
           - agent_runtime/session_controls.py
           - agent_runtime/session_control_store.py
       - id: chats.workspace-shared
@@ -381,6 +381,7 @@ features:
     home: agent_runtime/chat_turn/
     door: agent_runtime/chat_turn/__init__.py
     truth: hermes
+    extraction: RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: chat-turn.engine
@@ -392,51 +393,10 @@ features:
           - runtime.chat.*
           - runtime.settles.*
         paths:
-          - agent_runtime/chat_turn.py
-          - agent_runtime/chat_turn_*.py
-          - agent_runtime/mission_chat_turns/
-          - agent_runtime/mission_chat_*.py
-          - agent_runtime/operator_gateway_turn.py
-          - agent_runtime/operator_turn_policy.py
-          - agent_runtime/operator_turn_runtime.py
-          - agent_runtime/operator_message.py
-          - agent_runtime/operator_files.py
-          - agent_runtime/operator_images.py
-          - agent_runtime/profile_runner/
-          - agent_runtime/live_turns.py
-          - agent_runtime/run_context.py
-          - agent_runtime/run_budget.py
-          - agent_runtime/turn_budget.py
-          - agent_runtime/turn_token_budget.py
-          - agent_runtime/turn_stop.py
-          - agent_runtime/turn_activity.py
-          - agent_runtime/turn_attendance.py
-          - agent_runtime/turn_interruption_note.py
-          - agent_runtime/turn_lock_wait.py
-          - agent_runtime/turn_secrets.py
-          - agent_runtime/turn_section_*.py
-          - agent_runtime/reply_cut_off.py
-          - agent_runtime/thinking_echo.py
-          - agent_runtime/volatile_tail.py
-          - agent_runtime/surface_prompt_note.py
-          - agent_runtime/prompt_guidance.py
-          - agent_runtime/prompt_sources.py
-          - agent_runtime/chat_goal.py
-          - agent_runtime/chat_goal_loop.py
-          - agent_runtime/clarify_waiting.py
-          - agent_runtime/chat_root_send_*.py
-          - agent_runtime/chat_observation_policy.py
-          - agent_runtime/qa_turn_overrides.py
-          - agent_runtime/persona_turn_binding.py
-          - agent_runtime/tool_call_outcome.py
-          - agent_runtime/title_upgrade_defer.py
-          - agent_runtime/preparation_reads.py
-          - agent_runtime/repo_context.py
-          - agent_runtime/default_scope.py
-          - agent_runtime/agent_commit_attribution.py
-          - agent_runtime/background_completion.py
-          - agent_runtime/voice_call_rules.py
-          - agent_runtime/gateway/
+          - agent_runtime/chat_turn/__init__.py
+          - agent_runtime/chat_turn/engine/
+          # turn_section_reuse.py stays flat: dead legacy waiting on the whole-frame row.
+          - agent_runtime/turn_section_reuse.py
       - id: chat-turn.warmup
         name: Warming a chat before it starts
         does: >-
@@ -1144,6 +1104,9 @@ features:
         does: The registry of named calls and one handler file per area.
         paths:
           - agent_runtime/serve_rpc/
+          # gateway/__init__.py stays with these four when chat-turn's gateway modules moved to its engine
+          # (RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR).
+          - agent_runtime/gateway/__init__.py
           - agent_runtime/gateway/contract_catalog.py
           - agent_runtime/gateway/contract_catalog_data.py
           - agent_runtime/gateway/contract_seam.py

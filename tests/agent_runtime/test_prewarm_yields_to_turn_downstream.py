@@ -36,12 +36,13 @@ from tests.agent_runtime.test_persona_chat_actor_prewarm import (  # fixture
 )
 
 from agent_runtime import persona_chat_actor_prewarm as prewarm_module
-from agent_runtime import persona_chat_continuity, turn_activity
+from agent_runtime import persona_chat_continuity
+from agent_runtime.chat_turn import turn_activity
 import agent_runtime.mcp.admission.registration as registration
 from agent_runtime.mcp.admission.outcomes import McpAdmission
 from agent_runtime.persona_chat_actor_prewarm import OUTCOME_SKIPPED_TURN_ACTIVE, prewarm_chat_actor
 from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
-from agent_runtime.profile_runner import ProfileAgentRunner
+from agent_runtime.chat_turn import ProfileAgentRunner
 
 #: The slow admission the prewarm sits in (live: 20 s). Long enough that a turn waiting it
 #: out reads far past the budget below.

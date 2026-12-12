@@ -28,7 +28,7 @@ from agent_runtime.chat_tools.chat_lane_bundle import ChatLaneBundle
 from agent_runtime.console import launcher_invocation
 from agent_runtime.launcher_link_prewarm import launcher_link_prewarm_scope
 from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
-from agent_runtime.profile_runner import ProfileAgentRunner
+from agent_runtime.chat_turn import ProfileAgentRunner
 from tools.registry import registry
 
 _CREATE = {

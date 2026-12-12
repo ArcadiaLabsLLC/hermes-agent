@@ -99,7 +99,7 @@ def _cmd_mission_chat_dispatch_redeliver(args) -> int:
     # re-spelled — the admission kind is the enum member, and the queue's own
     # refusals are read off ``dispatch_store``, which owns them.
     from agent_runtime import dispatch_store
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     dispatch_id = safe_assignment_text(getattr(args, "dispatch_id", None), limit=200)
     if not dispatch_id:

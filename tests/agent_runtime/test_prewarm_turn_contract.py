@@ -43,7 +43,7 @@ from agent_runtime.console import launcher_app_functions as app
 from agent_runtime import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime import persona_chat_continuity
 from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
-from agent_runtime.profile_runner import ProfileAgentRunner
+from agent_runtime.chat_turn import ProfileAgentRunner
 
 
 @pytest.fixture(autouse=True)

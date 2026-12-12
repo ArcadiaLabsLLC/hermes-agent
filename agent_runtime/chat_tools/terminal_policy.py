@@ -34,7 +34,7 @@ _HERMES_INTERACTIVE_SUBCOMMAND_RE = re.compile(
 def _harness_safety_block(command: str) -> str | None:
     """The ungoverned lanes' refusal reason for ``command``, or ``None``; inert outside a harness run."""
 
-    from agent_runtime.run_context import runtime_root_signal
+    from agent_runtime.chat_turn import runtime_root_signal
 
     if not runtime_root_signal():  # the run's bound root, else the process env (run-serialization S3)
         return None

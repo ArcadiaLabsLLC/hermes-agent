@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from agent_runtime.install_roots import PersonaProfileBinding
     from agent_runtime.agents.identity.progress import ChatProgressSink
     from agent_runtime.chat_tools import ChatLaneBundle, TerminalEnvelopeScope
-    from agent_runtime.mission_chat_clarify import MissionChatClarifyCapture
-    from agent_runtime.mission_chat_workdir import MissionChatWorkdir
+    from agent_runtime.chat_turn import MissionChatClarifyCapture
+    from agent_runtime.chat_turn import MissionChatWorkdir
     from agent_runtime.vocabulary import AgentPersona
 
 __layer__ = "lanes"
@@ -90,7 +90,7 @@ class MissionChatTurn:
     compression_threshold_tokens_override: int | None = None
     compression_protect_first_n_override: int | None = None
     compression_protect_last_n_override: int | None = None
-    #: QA-only limit overrides (``agent_runtime.qa_turn_overrides``), already admitted by the caller;
+    #: QA-only limit overrides (``agent_runtime.chat_turn.engine.qa_turn_overrides``), already admitted by the caller;
     #: ``None`` on every real turn.
     qa_turn_overrides: object = None
 

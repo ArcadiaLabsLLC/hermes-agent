@@ -23,8 +23,9 @@ import pytest
 
 from hermes_cli.harness_parts.persona import chat_turn_message
 
-from agent_runtime import mission_chat_phases, snapshot_build_ledger
-from agent_runtime.mission_chat_phases import TURN_PHASES_KEY, TurnPhaseMarks
+from agent_runtime import snapshot_build_ledger
+from agent_runtime.chat_turn import mission_chat_phases
+from agent_runtime.chat_turn import TURN_PHASES_KEY, TurnPhaseMarks
 
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _seed,

@@ -28,15 +28,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.mission_chat_turns import (
-    MissionChatTurnPersistOutcome,
-    resolve_mission_chat_turn,
-    inflight_chat_session_roots,
-    mark_stale_inflight_turns_interrupted,
-    mission_chat_turn_record,
-    persist_mission_chat_turn,
-    transition_mission_chat_turn,
-)
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, resolve_mission_chat_turn, inflight_chat_session_roots, mark_stale_inflight_turns_interrupted, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 
 # ---------------------------------------------------------------------------
 # The known universe, and what each state means to the repair sweep.
@@ -223,7 +215,7 @@ def test_abandon_accepts_only_the_genuinely_ambiguous_state(state, _lifecycle, _
 def test_retention_evicts_everything_except_the_inflight_bucket(state, lifecycle, _journal, monkeypatch):
     """A live turn must never lose its write-ahead marker to the turn cap."""
 
-    from agent_runtime import mission_chat_turns
+    from agent_runtime.chat_turn import mission_chat_turns
 
     monkeypatch.setattr(mission_chat_turns.storage, "_RETENTION_MAX_TURNS_PER_SESSION", 1)
     _seed("s_cap", "m_old", state)
@@ -320,7 +312,7 @@ def test_the_runtime_table_agrees_with_this_files_classification():
     conversation the wall-budget incident never got to have.
     """
 
-    from agent_runtime import mission_chat_turns as store
+    from agent_runtime.chat_turn import mission_chat_turns as store
 
     buckets = {
         "inflight": store.INFLIGHT_TURN_STATES,
@@ -357,7 +349,7 @@ def test_the_runtime_table_agrees_with_this_files_classification():
 def test_the_import_guards_reject_every_way_the_table_can_rot(monkeypatch, mutation):
     """A guard nothing can trip is decoration. Trip each one."""
 
-    from agent_runtime.mission_chat_turns import states as store
+    from agent_runtime.chat_turn import states as store
 
     for name, value in mutation.items():
         monkeypatch.setattr(store, name, value)

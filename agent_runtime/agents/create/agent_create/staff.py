@@ -94,7 +94,7 @@ def _chat_root_busy(root: str | None) -> bool:
 
     if not root:
         return False
-    from agent_runtime.chat_root_send_queue import has_entries
+    from agent_runtime.chat_turn import has_entries
     from agent_runtime.persona_chat_continuity import chat_root_is_busy
 
     return has_entries(root) or chat_root_is_busy(root, probe_owner=_IDLE_PROBE_OWNER)
@@ -131,7 +131,7 @@ def idle_instances(
 
     from agent_runtime.install_roots import paths
     from agent_runtime.devices import read_install_identity
-    from agent_runtime.mission_chat_turns import last_turn_started_by_instance
+    from agent_runtime.chat_turn import last_turn_started_by_instance
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     store = PersonaInstanceStore()
@@ -165,7 +165,7 @@ def reuse_or_place(
     ("the turn places one"). Only an operator door calls this; an agent's send never places.
     """
 
-    from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID
+    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
 
     idle = idle_instances(persona_id, DEFAULT_WORKSPACE_ID, seated=seated)
     # MUTATION: drop the reuse and test_an_operator_send_from_another_workspace_reuses_the_idle_default_instance reddens.

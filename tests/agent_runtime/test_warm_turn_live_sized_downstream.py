@@ -82,7 +82,7 @@ class _Windows:
     def __init__(self, monkeypatch) -> None:
         from agent_runtime.skills import inventory as skills_inventory
         from agent_runtime.skills import root_registry
-        from agent_runtime.mission_chat_phases import TurnPhaseMarks
+        from agent_runtime.chat_turn import TurnPhaseMarks
         from agent_runtime.skills import REVALIDATE_THREAD_NAME
 
         self.windows: list[list[float | None]] = []
@@ -132,7 +132,7 @@ def test_warm_turns_over_live_sized_skill_roots_walk_nothing_before_request_sent
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,
     )
-    from agent_runtime import operator_turn_runtime as execute
+    from agent_runtime.chat_turn import operator_turn_runtime as execute
 
     root_logger = logging.getLogger()
     log = guard._Log()

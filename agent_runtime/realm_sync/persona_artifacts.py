@@ -145,7 +145,7 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
         classify_destination,
         published_relative_path,
     )
-    from ..prompt_sources import resolve_persona_system_prompt_path
+    from agent_runtime.chat_turn import resolve_persona_system_prompt_path
 
     binding = resolve_persona_profile(persona)
     profile_home = binding.profile_home or get_hermes_home()

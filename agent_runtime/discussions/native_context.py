@@ -176,7 +176,7 @@ class NativeContext:
                 db.close()
 
     def journal(self, session_id: str, native_id: str, *, read_only: bool = False) -> dict[str, Any] | None:
-        from agent_runtime.mission_chat_turns import mission_chat_turn_record
+        from agent_runtime.chat_turn import mission_chat_turn_record
         with self.scope():
             return mission_chat_turn_record(session_id=session_id, client_message_id=native_id, read_only=read_only)
 
@@ -185,7 +185,7 @@ def _invoke_native(args: Any) -> int:
     """One turn through the mission-chat door (ruling Q10) — never the CLI
     namespace. The door installs its own sink, so the last payload is handed
     on to the worker's; an unbound door raises ``MissionChatDoorUnbound``."""
-    from agent_runtime.mission_chat_door import run_mission_chat_turn
+    from agent_runtime.chat_turn import run_mission_chat_turn
     sink = args.payload_sink
     code, payload = run_mission_chat_turn(args)
     if payload is not None:

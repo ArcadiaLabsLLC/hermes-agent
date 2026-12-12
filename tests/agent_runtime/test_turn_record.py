@@ -25,10 +25,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue
+from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.install_roots import paths
-from agent_runtime.mission_chat_steer import roots_owing_steers, submit_mission_chat_steer
-from agent_runtime.mission_chat_turns import mission_chat_turn_record
+from agent_runtime.chat_turn import roots_owing_steers, submit_mission_chat_steer
+from agent_runtime.chat_turn import mission_chat_turn_record
 from hermes_cli.harness_parts.persona.chat_turn_commit import TurnCommit, run as commit_run
 from hermes_cli.harness_parts.persona.chat_turn_commit.turn_record import admit_turn_record
 from hermes_cli.harness_parts.serve import queued_turn_origin

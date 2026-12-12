@@ -47,7 +47,7 @@ from agent_runtime.vocabulary import (
     UNKNOWN_CALLER,
     RpcCaller,
 )
-from agent_runtime.mission_chat_outcome import ChatErrorKind
+from agent_runtime.chat_turn import ChatErrorKind
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_open_chat import (
     OPEN_CHAT_METHOD,

@@ -101,7 +101,7 @@ def test_an_approval_runs_the_call_once_in_a_follow_up_turn_of_the_same_chat(doo
 
 
 def test_a_follow_ups_spend_adds_to_the_episodes(door, hooks, monkeypatch, guardian):
-    import agent_runtime.turn_token_budget as ttb
+    from agent_runtime.chat_turn import turn_token_budget as ttb
 
     store = _armed(_act(("write_file",)))
     _script(door, hooks, monkeypatch, first=[("terminal", RESTART)])

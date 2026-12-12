@@ -144,14 +144,14 @@ See `agent_runtime/discussions/service.py::DiscussionService.announce` and
 ## Operator text admission
 
 The method-lane manifest (`ready` / `hello_ok` / `version`, `rpc.limits`) carries
-`operator_text: {max_length, unit}` from `agent_runtime/operator_message.py`
+`operator_text: {max_length, unit}` from `agent_runtime/chat_turn/engine/operator_message.py`
 (`operator_text_admission`): the length every operator-text door admits and the unit
 it counts (`unicode_code_point`, Python `len`). A composer resolves its own limit
 from that value and product entitlements and refuses before send; the server refusal
 (`message_invalid`) stays final. No client copies the number.
 
 `rpc.limits.files` (RT-MISSION-CHAT-MESSAGE-TAKES) is
-`agent_runtime/operator_files.py::files_limits()` = the native conversation lane's
+`agent_runtime/chat_turn/engine/operator_files.py::files_limits()` = the native conversation lane's
 `conversations/prompt.py::files_capability()` — `{max_count, max_file_bytes,
 max_total_bytes, media_types}`, one owner of the number (D2.01). It bounds the `files`
 param of `runtime.chat.message` below; the console reads it the way the native lane reads
@@ -1158,14 +1158,14 @@ it knew — rather than as "no params".
 made the message; any other word refuses `input_mode_invalid` at the door. Absent means typed and lowers to no flag;
 given, it lowers to `--input-mode <mode>`, the write-ahead turn record stores `input_mode`, and the operator's row in
 `persona chat history` and the operator conversation history carries it, so a spoken turn stays spoken across a
-restart (`agent_runtime/chat_turn.py::_input_mode`).
+restart (`agent_runtime/chat_turn/engine/chat_turn.py::_input_mode`).
 
 **`interrupted` on `runtime.chat.message` (RT-FU-ETERNIAS-AGENT-CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES, 2026-11-27).**
 A boolean: this message cut off the agent's previous spoken reply (a voice call's talk-over). Anything but a
 boolean refuses `interrupted_invalid`; absent or `false` lowers to no flag. `true` lowers to `--interrupted`, and the
 turn stages hermes's own `SPEECH_INTERRUPTED_NOTE` (`tools/tts_streaming.py`) on the one-shot note channel, ahead of
 any surface note, so the model reads it on that turn only and the operator's visible row stays their words
-(`agent_runtime/turn_interruption_note.py`). It is the serve's form of the gateway's per-turn `prompt.submit`
+(`agent_runtime/chat_turn/engine/turn_interruption_note.py`). It is the serve's form of the gateway's per-turn `prompt.submit`
 `interrupted`; the CLI's process-wide `mark_speech_interrupted` is never used by a serve turn, which shares its
 process with other chats. The flag tells the model; it stops nothing: a client that talks over a running turn
 stops that turn itself first (`runtime.operator.conversation.stop`, what a Stop button sends), else the send queues behind the chat and runs once the
@@ -1211,7 +1211,7 @@ upstream's `agent.image_routing.decide_image_input_mode` answers `text` for the
 model it runs on; otherwise the provider gets upstream's
 `build_native_content_parts` and the transcript row carries one `MEDIA:<path>`
 line per image (the bubble, and `runtime.media.get`'s derived scope). Module:
-`agent_runtime/operator_images.py`.
+`agent_runtime/chat_turn/engine/operator_images.py`.
 
 **`files` on `runtime.chat.message` (RT-MISSION-CHAT-MESSAGE-TAKES, 2026-10-19).**
 `[{name ≤200, media_type, data (base64)}]` — the native lane's `prompt.files` item shape —
@@ -1225,7 +1225,7 @@ user row gain one guidance sentence and one `FILE:<path>` line per file, before 
 `MEDIA:` lines, and the agent reads what it needs with `read_file`. A `FILE:` line joins
 `runtime.media.get`'s derived scope only when its path sits directly in that store
 (`media_handles.declarations.DECLARATION_ADMITS`). `RPC_CONTRACT_VERSION` does not move. Module:
-`agent_runtime/operator_files.py`.
+`agent_runtime/chat_turn/engine/operator_files.py`.
 
 **A paired device has full control** (Stage A5, landed with the gateway's
 Stage 1; the view-only level was removed 2026-11-23, owner "No, remove it",
@@ -2340,7 +2340,7 @@ unloadable skill refuses the run `skills_not_loadable`); an `UNTIL_DONE` continu
 ### Chat goal methods and `UNTIL_DONE` Work runs
 
 `runtime.chat.goal.set | status | pause | resume | clear` (`agent_runtime/serve_rpc/chat_goal.py` over
-`agent_runtime/chat_goal.py::OPS`) drive upstream's goal engine, `hermes_cli/goals.py::GoalManager`, on a
+`agent_runtime/chat_turn/engine/chat_goal.py::OPS`) drive upstream's goal engine, `hermes_cli/goals.py::GoalManager`, on a
 chat root named by `session_id` (dispatcher plan
 [dispatcher-and-libraries-2026-10-18.md](archive/dispatcher-and-libraries-2026-10-18.md) §5). `set` takes
 `goal`, `max_turns?`, `contract?` (`outcome`, `verification`, `constraints`, `boundaries`, `stop_when`) and
@@ -2414,7 +2414,7 @@ is removed, so the chat stays held) is listed as a running `chat_turn` row of th
 over `chat_goal.GoalBinding.checking_since`; RT-CHAT-HELD-BETWEEN-UNTIL-DONE-PASSES-LISTS-NOTHING-RUNNING,
 2026-11-12). A turn's row carries no `phase`; a client that does not read it shows the run's pass as running.
 The row and `runtime.chat.steer` read ONE record
-(`agent_runtime/mission_chat_steer.py::steer_taking_turn`), so a steer sent while the row says true is
+(`agent_runtime/chat_turn/engine/mission_chat_steer.py::steer_taking_turn`), so a steer sent while the row says true is
 admitted and one sent while every row of the conversation says false is refused `no_active_turn`; a client
 never infers it from the turn's kind or its id. A turn can still end between the read and the steer: the
 refusal is then `no_active_turn` and the client's fall-back to a new message stands.

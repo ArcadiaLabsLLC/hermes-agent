@@ -18,15 +18,15 @@ from __future__ import annotations
 import pytest
 
 from agent.conversation_loop import INTERRUPT_WAITING_FOR_MODEL_PREFIX
-from agent_runtime import chat_root_send_queue
-from agent_runtime.mission_chat_turns import mission_chat_turn_record
+from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.persona_chat_history.markers import _terminal_turn_marker_rows
 from agent_runtime.persona_chat_history.vocabulary import (
     PERSONA_TURN_INTERRUPTED_KIND,
     STOPPED_TURN_MARKER_TEXT,
     TERMINAL_TURN_MARKERS,
 )
-from agent_runtime.profile_runner.runner import _normalize_result
+from agent_runtime.chat_turn import _normalize_result
 from agent_runtime.turn_visibility import classify_persisted_turn_row, classify_turn_visibility
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _install_chat_lane
@@ -106,10 +106,7 @@ def test_a_stopped_turn_keeps_the_text_already_written(monkeypatch, isolate_agen
 def test_a_crashed_turns_marker_is_not_called_stopped(monkeypatch, isolate_agent_runtime_root):
     """The twin: an ``interrupted`` record with no ``stopped`` keeps the crash sentence."""
 
-    from agent_runtime.mission_chat_turns import (
-        mark_stale_inflight_turns_interrupted,
-        transition_mission_chat_turn,
-    )
+    from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, transition_mission_chat_turn
 
     transition_mission_chat_turn(
         session_id=ROOT, client_message_id="cm-crashed", turn_id="cm-crashed", state="pending")

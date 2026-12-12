@@ -6,7 +6,7 @@ Each test names the mutation that kills it (recorded in the landing commit).
 from __future__ import annotations
 
 from agent_runtime.chat_verbs.turn_audit import _git_changes, turn_audit
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn, transition_mission_chat_turn
+from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.turn_usage import safe_turn_usage
 
 

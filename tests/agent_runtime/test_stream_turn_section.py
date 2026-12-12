@@ -18,7 +18,7 @@ import pytest
 
 import agent_runtime.stream as stream_mod
 from agent_runtime import running_work, turn_section_reuse
-from agent_runtime.chat_turn_presence import ChatTurnPresence
+from agent_runtime.chat_turn import ChatTurnPresence
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, PERSONA_CHAT_TURN_CAPABILITY
@@ -714,7 +714,7 @@ def test_the_overlay_read_stands_aside_for_a_hot_turn_window(isolate_agent_runti
 
     import logging
 
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     _seed_chat()
     start = _log_end()

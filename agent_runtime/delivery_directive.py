@@ -29,10 +29,7 @@ from hermes_time import now
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
-from .repo_context import (
-    worktree_patch_size_estimate,
-    worktree_patch_text,
-)
+from agent_runtime.chat_turn import worktree_patch_size_estimate, worktree_patch_text
 
 __layer__ = "stores"
 
@@ -54,13 +51,7 @@ def reap_orphan_worktrees(
 
     import time as _time
 
-    from .repo_context import (
-        harness_worktree_inventory,
-        current_harness_worktree_base_dir,
-        legacy_harness_worktree_base_dir,
-        remove_orphan_worktree,
-        worktree_source_root,
-    )
+    from agent_runtime.chat_turn import harness_worktree_inventory, current_harness_worktree_base_dir, legacy_harness_worktree_base_dir, remove_orphan_worktree, worktree_source_root
     candidate_bases = [current_harness_worktree_base_dir()]
     if include_legacy_temp:
         candidate_bases.append(legacy_harness_worktree_base_dir())

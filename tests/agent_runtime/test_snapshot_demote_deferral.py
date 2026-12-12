@@ -159,8 +159,8 @@ def test_a_landed_turn_publish_is_counted_and_a_lost_one_is_not(monkeypatch):
     """The release above reads the counter a landed START/END bumps."""
 
     from agent_runtime.store import events as events_module
-    from agent_runtime import turn_activity
-    from agent_runtime.chat_turn_presence import ChatTurnPresence
+    from agent_runtime.chat_turn import turn_activity
+    from agent_runtime.chat_turn import ChatTurnPresence
 
     before = turn_activity.turn_presence_publishes()
     monkeypatch.setattr(events_module.EventLog, "append", lambda self, event, *a, **k: None)
@@ -183,7 +183,7 @@ def test_a_landed_turn_publish_is_counted_and_a_lost_one_is_not(monkeypatch):
 def test_the_demote_lane_says_whether_its_batch_moves_running_work(monkeypatch):
     """The call site hands the policy the batch's fact, not a constant."""
 
-    from agent_runtime.chat_turn_presence import EVENT_TURN_STARTED
+    from agent_runtime.chat_turn import EVENT_TURN_STARTED
 
     seen: list[bool] = []
 
@@ -382,7 +382,7 @@ def test_an_admitted_turn_is_counted_from_the_anchor_and_released_by_ANY_exit():
     through an exception and not only through a clean exit.
     """
 
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     assert turn_activity.chat_turns_admitted() == 0
     with turn_activity.admitted_turn():
@@ -405,7 +405,8 @@ def test_the_admitted_counter_is_its_OWN_authority_and_not_the_runners():
     because they are different facts about different spans — collapsing them
     here would delete the distinction the whole stage turns on."""
 
-    from agent_runtime import profile_runner, turn_activity
+    from agent_runtime.chat_turn import profile_runner
+    from agent_runtime.chat_turn import turn_activity
 
     with turn_activity.admitted_turn():
         assert turn_activity.chat_turns_admitted() == 1
@@ -431,7 +432,7 @@ def test_the_deferral_receipt_says_how_many_turns_were_ADMITTED_at_exit(
     numbers agree on every line, which is the state this key exists to end.
     """
 
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     _in_flight(monkeypatch, [1])
     clock = _FakeClock()
@@ -537,7 +538,7 @@ def test_admission_release_exception_and_refusal_do_not_leak(monkeypatch):
     an ordinary early refusal — and then proves the next build is free.
     """
 
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     assert turn_activity.chat_turns_admitted() == 0
 
@@ -702,7 +703,7 @@ def test_a_prewarm_that_stood_DOWN_recorded_no_construction(monkeypatch):
     # reaches the yield (the earlier patch named a helper that no longer exists, so
     # this test passed on ``registry_off`` without exercising the stand-down).
     patch_where_bound(monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: object())
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
 
     patch_where_bound(monkeypatch, profile_runner, "agent_runs_in_flight", lambda: 1)
     prewarm.reset_construction_spans_for_tests()
@@ -723,7 +724,7 @@ def test_the_signal_is_the_runners_counter_and_not_a_second_authority():
     read 0 while the runner reads 1.
     """
 
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
 
     assert stream_mod._agent_runs_in_flight() == profile_runner.agent_runs_in_flight()
     with profile_runner._counted_agent_run():

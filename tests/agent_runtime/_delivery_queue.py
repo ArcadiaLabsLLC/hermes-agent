@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from agent_runtime import chat_root_send_runner
-from agent_runtime.chat_root_send_queue import DISPATCH_ORIGIN_KEY
-from agent_runtime.chat_root_send_runner import RunnerPolicy
+from agent_runtime.chat_turn import chat_root_send_runner
+from agent_runtime.chat_turn import DISPATCH_ORIGIN_KEY
+from agent_runtime.chat_turn import RunnerPolicy
 from agent_runtime.dispatch_delivery import DispatchDeliveryLane, DrainPolicy, parse_delivery_requested_by
 from tests._downstream._seams import run_queued_sends_once
 

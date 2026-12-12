@@ -35,7 +35,7 @@ reintroduce its shape.)
 Three rules follow, and they explain every awkward-looking import below:
 
 1. **The signature is COMPUTED by the turn's own code, never re-derived.**
-   :func:`agent_runtime.mission_chat_turn_context.mission_chat_runtime_signature`
+   :func:`agent_runtime.chat_turn.engine.mission_chat_turn_context.mission_chat_runtime_signature`
    is the single authority, called here with the same arguments
    ``build_mission_chat_turn_context`` passes it. This module's job is to
    reproduce the INPUTS, and it reproduces each of them through the turn's own
@@ -449,7 +449,7 @@ def prewarm_chat_actor(root_session_id: str, *, instance: Any = None) -> str:
         # `agent_ready` waited 18.5 s on `_WORKDIR_LOCK` while this prewarm sat in a
         # 20 s MCP admission. The run asks the same gauge at every phase boundary
         # inside the lock (and while admission waits) and unwinds when it answers.
-        from .profile_runner.errors import PrewarmYielded
+        from agent_runtime.chat_turn import PrewarmYielded
 
         request.prewarm_yield = _stand_down_outcome
         try:
@@ -503,8 +503,8 @@ def _stand_down_outcome() -> str | None:
     chat the operator has opened since it started (``_open_waiting``).
     """
 
-    from .profile_runner import agent_runs_in_flight
-    from .turn_activity import chat_turns_accepted, chat_turns_admitted
+    from agent_runtime.chat_turn import agent_runs_in_flight
+    from agent_runtime.chat_turn import chat_turns_accepted, chat_turns_admitted
 
     if chat_turns_accepted() > 0 or chat_turns_admitted() > 0 or agent_runs_in_flight() > 0:
         return OUTCOME_SKIPPED_TURN_ACTIVE
@@ -546,18 +546,14 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
     from agent_runtime.install_roots import paths
     from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
     from agent_runtime.store import load_agent_runtime_config
-    from .mission_chat_turn_context import (
-        mission_chat_runtime_signature_components,
-        mission_chat_runtime_signature_digests,
-        mission_chat_runtime_signature_from_components,
-    )
+    from agent_runtime.chat_turn import mission_chat_runtime_signature_components, mission_chat_runtime_signature_digests, mission_chat_runtime_signature_from_components
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from .chat_session_scope import resolve_instance_chat_scope
     from .persona_chat_durability import persona_session_db_for
     from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
     from .persona_chat_continuity import persona_chat_runtime_registry
     from agent_runtime.agents import resolve_persona_profile
-    from .profile_runner import AgentRunRequest, ProfileAgentRunner
+    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
     from agent_runtime.providers import assert_provider_health_for_persona
 
     if instance is None:
@@ -874,7 +870,7 @@ def _open_waiting_locked() -> bool:
     return any(priority == PRIORITY_OPEN for priority in _pending.values())
 
 
-from .turn_activity import register_turn_idle_listener
+from agent_runtime.chat_turn import register_turn_idle_listener
 register_turn_idle_listener(_resume_after_turn)
 
 
@@ -1075,7 +1071,7 @@ def _first_turn_workspace(persona: Any, instance: Any, *, chat_session_id: str |
     own folder (``chat_session_id``, chat-folder rung 4) included, or the prewarmed prompt
     names a cwd the turn does not run in and is discarded as ``runtime_identity_changed``."""
 
-    from .mission_chat_turn_context import DEFAULT_RESOLVERS, _turn_workspace, workspace_content
+    from agent_runtime.chat_turn import DEFAULT_RESOLVERS, _turn_workspace, workspace_content
 
     slot_context, _agents, receipt, workdir, category_context = _turn_workspace(
         DEFAULT_RESOLVERS, persona, instance, None, chat_session_id=chat_session_id)

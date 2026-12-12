@@ -26,7 +26,7 @@ from agent_runtime.mcp import render_mcp_admission_line, render_stale_manual_cla
 from agent_runtime.mcp import admission_enabled, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.mcp import mission_chat_mcp_lane_line
-from agent_runtime.mission_chat_workdir import mission_chat_workdir_for_persona
+from agent_runtime.chat_turn import mission_chat_workdir_for_persona
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import effective_toolsets
 from agent_runtime.agents import PERSONA_ROOT_NODE_MODE, PERSONA_SKILL_SURFACE

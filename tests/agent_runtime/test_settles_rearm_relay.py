@@ -33,13 +33,13 @@ def local_writes(monkeypatch):
     calls: list[str] = []
 
     def rearm_settle(settle_id):
-        from agent_runtime.chat_turn_settles import RearmResult
+        from agent_runtime.chat_turn import RearmResult
 
         calls.append(settle_id)
         return RearmResult.NOT_FOUND, None
 
-    monkeypatch.setattr("agent_runtime.chat_turn_settles.rearm_settle", rearm_settle)
-    monkeypatch.setattr("agent_runtime.chat_turn_settles.resolve_settle_ref",
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.chat_turn_settles.rearm_settle", rearm_settle)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.chat_turn_settles.resolve_settle_ref",
                         lambda ref, session_id=None: ref)
     monkeypatch.setattr(cli_route, "_this_pid", lambda: -1)
     return calls

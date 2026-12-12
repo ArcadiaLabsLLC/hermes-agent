@@ -17,13 +17,10 @@ from types import MappingProxyType
 from typing import Any, Mapping, Protocol
 
 from agent_runtime.vocabulary import iso_timestamp
-from ..turn_budget import CHECKPOINT_TRIGGER_TIMER, CHECKPOINT_TRIGGER_TOOL_GATE
-from ..mission_chat_turns.reads import (
-    mission_chat_turn_records,
-    session_turn_elements,
-)
-from ..mission_chat_turns.records import STEER_OF_FIELD, safe_steer_of
-from ..mission_chat_turns.states import TERMINAL_TURN_STATES
+from agent_runtime.chat_turn import CHECKPOINT_TRIGGER_TIMER, CHECKPOINT_TRIGGER_TOOL_GATE
+from agent_runtime.chat_turn import mission_chat_turn_records, session_turn_elements
+from agent_runtime.chat_turn import STEER_OF_FIELD, safe_steer_of
+from agent_runtime.chat_turn import TERMINAL_TURN_STATES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from ..relay_policy import parse_harness_delivery_marker, parse_lens_episode_marker, parse_relay_sender_marker
 from ..dispatch_delivery.vocabulary import delivery_reader_parts
@@ -211,7 +208,7 @@ _CURATION_MEMO = _CurationMemo(_CURATION_MEMO_CHATS)
 def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, preview: bool) -> tuple[bytes, bool] | None:
     """``(digest, preview)`` over everything :func:`_safe_curated_messages` reads, or ``None`` (no memo)."""
 
-    from ..mission_chat_turns.storage import _session_journal_bytes
+    from agent_runtime.chat_turn import _session_journal_bytes
     from agent_runtime.store import redaction_observe_enabled
     from .history_evidence import history_source_sessions
     from agent_runtime.install_roots import runs_here
@@ -543,9 +540,9 @@ class _AgentCurator:
 
 
 def _carry_cut_off(row: dict[str, Any], record: Mapping[str, Any] | None) -> None:
-    """The turn's cut-off cause, off its journal record, on its reply row (``agent_runtime.reply_cut_off``)."""
+    """The turn's cut-off cause, off its journal record, on its reply row (``agent_runtime.chat_turn.engine.reply_cut_off``)."""
 
-    from ..reply_cut_off import CUT_OFF_KEY, safe_cut_off
+    from agent_runtime.chat_turn import CUT_OFF_KEY, safe_cut_off
 
     # MUTATION: return here and test_reply_cut_off's reload assertion reddens.
     if cut_off := safe_cut_off((record or {}).get(CUT_OFF_KEY)):
@@ -556,7 +553,7 @@ def _carry_redo(state: CurationState, row: dict[str, Any], record: Mapping[str, 
     """RT-CHAT-TURN-MODEL-AND-REDO, on a turn's reply row: the model a redo ran on, and ``retried_as``
     on the delivered reply a redo replaced (a reply-less turn's marker carries it already)."""
 
-    from ..chat_turn_redo import TURN_MODEL_FIELDS
+    from agent_runtime.chat_turn import TURN_MODEL_FIELDS
     from .markers import _retried_as_by_origin
 
     for key in TURN_MODEL_FIELDS:

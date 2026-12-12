@@ -48,7 +48,7 @@ class ChatTurnRecord:
 
 
 def _admitted_origin(args: Any) -> dict[str, Any]:
-    from agent_runtime.chat_root_send_queue import ORIGIN_ARG
+    from agent_runtime.chat_turn import ORIGIN_ARG
     from hermes_cli.harness_parts.serve.queued_turn_origin import send_origin
 
     carried = getattr(args, ORIGIN_ARG, None)

@@ -1,6 +1,6 @@
 """Reviewed files on the operator chat send (RT-MISSION-CHAT-MESSAGE-TAKES).
 
-Fork module ``agent_runtime/operator_files.py``: the native lane's ``prompt.files`` item shape and
+Fork module ``agent_runtime/chat_turn/engine/operator_files.py``: the native lane's ``prompt.files`` item shape and
 limits on ``runtime.chat.message``, stored content-addressed with a name sidecar, named on argv by
 reference, and staged for the agent as ``FILE:<path>`` lines (plan
 ``docs/agent-runtime-harness/archive/p10-turn-2026-10-19.md`` §3.5).
@@ -12,7 +12,7 @@ import base64
 
 import pytest
 
-from agent_runtime import operator_files as of
+from agent_runtime.chat_turn import operator_files as of
 from agent_runtime.conversations import prompt
 
 

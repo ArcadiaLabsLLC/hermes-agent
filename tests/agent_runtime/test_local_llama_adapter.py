@@ -15,7 +15,8 @@ import uuid
 
 import pytest
 
-from agent_runtime import operator_turn_runtime, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.chat_turn import operator_turn_runtime
 from agent_runtime.vocabulary import CALLER_PEER, UNKNOWN_CALLER, RpcCaller
 from agent_runtime.providers.local_llama import (
     FLOOR_EXEMPTION_REQUESTED_PROVIDER,
@@ -372,7 +373,7 @@ def test_generation_parameters_ride_the_factory_and_bust_the_resident_actor():
 
 
 def test_the_runner_resolves_a_local_persona_through_the_adapter_never_the_cloud(monkeypatch):
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
     monkeypatch.setattr(operator_turn_runtime, "resolve_runtime_provider", lambda **kw: pytest.fail("reached the cloud resolver"))
     calls = []
     monkeypatch.setattr(provider, "resolve", lambda model, *, root=None: calls.append(model) or runtime_row())
@@ -639,7 +640,7 @@ def test_a_row_still_naming_the_retired_id_is_refused_and_routes_to_no_provider(
     MUTATION (red recorded 2026-12-04, w1127m-hmstart): ``_resolve_request_runtime`` resolves ``auto`` when the
     named provider is refused -> the stale row's turn resolves to ``openrouter``.
     """
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
     from hermes_cli.auth_constants import AuthError
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-not-a-real-key")
@@ -685,7 +686,7 @@ def test_a_cloud_provider_takes_no_lease(monkeypatch):
 
 @pytest.mark.parametrize("provider_id", [PROVIDER_ID])
 def test_either_provider_id_resolves_through_the_adapter(provider_id, monkeypatch):
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
     monkeypatch.setattr(operator_turn_runtime, "resolve_runtime_provider", lambda **kw: pytest.fail("reached the cloud resolver"))
     calls = []
     monkeypatch.setattr("agent_runtime.providers.resolve_local_llama", lambda model, *, root=None: calls.append(model) or runtime_row())
@@ -732,7 +733,7 @@ def test_a_turn_on_a_local_model_with_llama_off_is_refused_naming_llama(tmp_path
     Mutation (2026-11-12): drop ``provider = PROVIDER_ID`` from ``LocalLlamaError`` -> no provider, red."""
     from agent_runtime.providers.local_llama import binding
     from agent_runtime.providers.local_llama.provider import turn_scope
-    from agent_runtime.mission_chat_outcome import ChatErrorKind, classify_turn_failure
+    from agent_runtime.chat_turn import ChatErrorKind, classify_turn_failure
 
     binding.bind(tmp_path, tmp_path / "config.yaml")  # the serve owns the root; nobody turned llama on
     request = SimpleNamespace(provider="llamacpp", runtime_root=tmp_path, model=str(uuid.uuid4()), turn_id="turn-1",

@@ -121,7 +121,7 @@ def move_chat(
     running in the chat) or ``RetiredPersonaInstanceError`` (the target retired).
     """
 
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.persona_chat_continuity import persona_chat_root_lease
 
     store = store or PersonaInstanceStore()

@@ -150,7 +150,7 @@ def test_prune_drops_the_names_from_tools_and_valid_tool_names():
 
 def test_the_default_factory_prunes_and_never_hands_the_kwarg_to_upstream(monkeypatch):
     import run_agent
-    from agent_runtime.operator_turn_policy import build_agent as _default_agent_factory
+    from agent_runtime.chat_turn import build_agent as _default_agent_factory
 
     seen: dict = {}
 
@@ -167,7 +167,7 @@ def test_the_default_factory_prunes_and_never_hands_the_kwarg_to_upstream(monkey
 
 
 def test_the_runner_binds_the_block_for_the_run(monkeypatch):
-    from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 
     observed: dict = {}
 
@@ -182,7 +182,7 @@ def test_the_runner_binds_the_block_for_the_run(monkeypatch):
             return {"final_response": "ok", "session_id": self.session_id, "messages": []}
 
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "chat_completions"},
     )
     ProfileAgentRunner(agent_factory=_RunAgent).run(

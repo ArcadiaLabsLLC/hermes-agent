@@ -33,7 +33,8 @@ from tests._downstream.split_package_source import patch_where_bound
 
 from agent_runtime import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime.store import config as runtime_config
-from agent_runtime import persona_chat_continuity, profile_runner
+from agent_runtime import persona_chat_continuity
+from agent_runtime.chat_turn import profile_runner
 from agent_runtime.agents import persona_assignments
 from agent_runtime.persona_chat_actor_prewarm import (
     OUTCOME_ALREADY_RESIDENT,
@@ -47,12 +48,7 @@ from agent_runtime.persona_chat_actor_prewarm import (
     request_chat_actor_prewarm,
 )
 from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
-from agent_runtime.profile_runner import (
-    AgentRunRequest,
-    ProfileAgentRunner,
-    ProfileRunnerError,
-    agent_runs_in_flight,
-)
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, agent_runs_in_flight
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 
@@ -125,7 +121,7 @@ def stub_runtime(monkeypatch):
         }
 
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider", _resolve
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider", _resolve
     )
 
 
@@ -243,7 +239,7 @@ class _Config:
 
 
 def _parity_resolvers():
-    from agent_runtime.mission_chat_turn_context import MissionChatTurnResolvers
+    from agent_runtime.chat_turn import MissionChatTurnResolvers
 
     return MissionChatTurnResolvers(
         consume_queued_skills=lambda **_kw: [],
@@ -270,10 +266,7 @@ def test_the_prewarms_signature_helper_is_the_builders_own(monkeypatch):
     equality of the two digests.
     """
 
-    from agent_runtime.mission_chat_turn_context import (
-        build_mission_chat_turn_context,
-        mission_chat_runtime_signature,
-    )
+    from agent_runtime.chat_turn import build_mission_chat_turn_context, mission_chat_runtime_signature
 
     resolvers = _parity_resolvers()
     shared = dict(
@@ -362,7 +355,7 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
     """
 
     from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.mission_chat_turn_context import build_mission_chat_turn_context
+    from agent_runtime.chat_turn import build_mission_chat_turn_context
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_chat_session import (
         _chat_effective_model_payload,
@@ -443,7 +436,7 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
     """
 
     from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.mission_chat_turn_context import build_mission_chat_turn_context
+    from agent_runtime.chat_turn import build_mission_chat_turn_context
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
     from agent_runtime.persona_chat_session import (
@@ -563,10 +556,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
     carries ``resident_rebuild_component_workspace_agents`` and says which.
     """
 
-    from agent_runtime.mission_chat_turn_context import (
-        mission_chat_runtime_signature_components,
-        mission_chat_runtime_signature_digests,
-    )
+    from agent_runtime.chat_turn import mission_chat_runtime_signature_components, mission_chat_runtime_signature_digests
     from agent_runtime.persona_chat_continuity import _signature_component_diff
 
     root, instance, session_db = _live_chat_root(persona_id="dev")
@@ -887,7 +877,7 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
     """
 
     from agent_runtime import persona_chat_actor_prewarm as prewarm
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     registry = PersonaChatRuntimeRegistry()
     patch_where_bound(
@@ -943,7 +933,7 @@ def test_admission_during_prepare_skips_before_construction(stub_runtime, monkey
     """
 
     from agent_runtime import persona_chat_actor_prewarm as prewarm
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     registry = PersonaChatRuntimeRegistry()
     patch_where_bound(
@@ -1623,7 +1613,7 @@ def test_one_prepare_resolves_the_turn_workspace_once(
 
     import dataclasses
 
-    from agent_runtime import mission_chat_turn_context as turn_context
+    from agent_runtime.chat_turn import mission_chat_turn_context as turn_context
 
     loads: list[object] = []
     real = turn_context.DEFAULT_RESOLVERS.load_slot_context

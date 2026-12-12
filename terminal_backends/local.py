@@ -278,7 +278,7 @@ def _apply_profile_home(env: dict) -> None:
             env["HERMES_PROFILE_PINNED"] = "1"  # fork: a BOUND home, not an ambient root (RT-PERSONA-BINDING-ENV-REPLAN)
     except Exception:
         pass
-    from agent_runtime.run_context import apply_run_context_child_env  # fork seam: the run's root + auth home (run-serialization S2)
+    from agent_runtime.chat_turn import apply_run_context_child_env  # fork seam: the run's root + auth home (run-serialization S2)
     apply_run_context_child_env(env)
     apply_subprocess_home_env(env)
 

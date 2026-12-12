@@ -4,7 +4,7 @@ Row RT-FU-A-CHATS-STATUS-READ-OUTSIDE-ITS-TURN-RUNS-UNDER-NO-PROFILE-SCOPE: upst
 ``tui_gateway/server.py::_session_info`` has ~30 callers and the RPC dispatcher binds no profile scope for
 them, so on a multiplexed serve a second profile's chat had its status built against the LAUNCH home (its
 reasoning catalog missed; any secret read raised ``UnscopedSecretError``). Covers the fork seam
-``agent_runtime/gateway/session_info_scope.py::register`` (installed by ``agent_runtime.gateway_extensions``)
+``agent_runtime/chat_turn/engine/gateway/session_info_scope.py::register`` (installed by ``agent_runtime.gateway_extensions``)
 through the real RPC path (``server.handle_request`` -> ``session.cwd.set`` -> ``_cwd_info`` -> ``_session_info``).
 
 Killing mutations, reds recorded 2026-11-23 (see the commit body):

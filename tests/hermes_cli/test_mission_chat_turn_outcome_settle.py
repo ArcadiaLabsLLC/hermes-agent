@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 from hermes_cli.harness_parts.persona import chat_turn_message
 
-from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record
+from agent_runtime.chat_turn import mission_chat_turn_record
 from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     _SESSION_ID,
     _args,

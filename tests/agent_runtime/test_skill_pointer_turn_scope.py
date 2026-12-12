@@ -28,7 +28,7 @@ def _skill(folder: Path, name: str, body: str, *, required: bool = False) -> Pat
 def test_a_realm_pointed_skill_loads_from_the_realm_folder_in_a_turn():
     # Mutation: operator_turn_policy binds skill_pointer_scope(()) -> the turn's skill_view lookup finds no
     # skill named "review" in the search roots and this goes red.
-    from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 
     realm = RealmStore().create(name="Team")
     shared = _skill(realm_skills_dir(realm), "review", "the realm's")
@@ -107,7 +107,7 @@ def test_a_realm_skill_loaded_mid_chat_resolves_on_the_chat_turn(persisted_perso
     from dataclasses import replace
 
     from agent_runtime.agents import AgentStore, GPTPersonaRuntime
-    from agent_runtime.profile_runner import ProfileAgentRunner
+    from agent_runtime.chat_turn import ProfileAgentRunner
 
     realm = RealmStore().create(name="Team")
     shared = _skill(realm_skills_dir(realm), "review", "the realm's")

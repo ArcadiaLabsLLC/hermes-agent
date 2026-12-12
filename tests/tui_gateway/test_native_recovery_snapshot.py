@@ -9,8 +9,10 @@ from agent.agent_init_session import stand_in_interface
 from agent_runtime.upstream_doors import session_store_holder
 from hermes_state import SessionDB
 from tui_gateway import event_replay, server, server_requests
-from agent_runtime.gateway import recovery_history, session_execution, session_recovery
-from agent_runtime.gateway.contracts_recovery import RecoveryHistoryPage, RecoverySnapshot
+from agent_runtime.chat_turn import recovery_history
+from agent_runtime.chat_turn import session_execution
+from agent_runtime.chat_turn import session_recovery
+from agent_runtime.chat_turn import RecoveryHistoryPage, RecoverySnapshot
 
 
 @pytest.fixture

@@ -15,12 +15,7 @@ from hermes_time import now
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.projection_accountant import ProjectionAccountant
-from agent_runtime.mission_chat_turns import (
-    mark_stale_inflight_turns_interrupted,
-    mission_chat_turn_elements,
-    mission_chat_turn_record,
-    persist_mission_chat_turn,
-)
+from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, mission_chat_turn_elements, mission_chat_turn_record, persist_mission_chat_turn
 from agent_runtime.persona_chat_history import (
     persona_chat_history_summary,
     persona_chat_trace_summary,
@@ -1043,7 +1038,7 @@ def test_untimestamped_row_holds_position_when_interrupted_marker_is_merged(isol
 def test_recent_interrupted_marker_survives_retention_churn_and_synthesizes(
     isolate_agent_runtime_root, monkeypatch
 ):
-    from agent_runtime import mission_chat_turns
+    from agent_runtime.chat_turn import mission_chat_turns
 
     monkeypatch.setattr(mission_chat_turns.storage, "_RETENTION_MAX_TURNS_PER_SESSION", 10)
     # Old settled turns that retention will churn through.
@@ -2159,7 +2154,7 @@ def test_curation_reads_each_chats_turn_journal_once(isolate_agent_runtime_root,
     (the per-turn read back) -> 4 journal reads, not 1.
     """
 
-    from agent_runtime.mission_chat_turns import reads
+    from agent_runtime.chat_turn import reads
 
     db = _three_turn_chat()
     expected = {

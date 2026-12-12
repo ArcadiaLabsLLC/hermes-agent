@@ -78,8 +78,8 @@ def test_connector_internal_import_failure_retains_existing_optional_semantics(m
 def test_live_handlers_keep_server_namespace_and_native_owner_handles():
     from tui_gateway import server
     assert server._methods["pdf.attach"].__globals__ is vars(server)
-    assert server._session_recovery.__name__ == "agent_runtime.gateway.session_recovery"
-    assert server._session_retirement.__name__ == "agent_runtime.gateway.session_retirement"
+    assert server._session_recovery.__name__ == "agent_runtime.chat_turn.engine.gateway.session_recovery"
+    assert server._session_retirement.__name__ == "agent_runtime.chat_turn.engine.gateway.session_retirement"
     for name in ("session.recover", "session.recovery.history", "session.recovery.inflight", "session.retire"):
         assert callable(server._methods[name])
     response = server._methods["session.retire"]("job2", {"session_id": "job2-missing"})

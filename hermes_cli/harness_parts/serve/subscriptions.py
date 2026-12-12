@@ -542,7 +542,7 @@ class SubscriptionLanes:
             if future is None or not future.cancel():
                 continue  # Already-running mutations and chat turns remain owned.
             if request.turn_request_id:
-                from agent_runtime.chat_turn_reservations import settle_chat_turn
+                from agent_runtime.chat_turn import settle_chat_turn
                 from agent_runtime.install_roots import process_home_scope
                 with process_home_scope(self.serve_request_home, head_home=getattr(self, "serve_head_home", None)):
                     settle_chat_turn(turn_request_id=request.turn_request_id, exit_code=130)

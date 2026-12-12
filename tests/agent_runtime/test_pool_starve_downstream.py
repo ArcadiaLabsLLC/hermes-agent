@@ -23,7 +23,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import turn_activity
+from agent_runtime.chat_turn import turn_activity
 from agent_runtime.snapshot_worker import child as child_mod
 from agent_runtime.snapshot_worker import executor as executor_mod
 from agent_runtime.snapshot_worker import peer as peer_mod

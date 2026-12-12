@@ -2,7 +2,7 @@
 
 Row ``RT-A-CHATS-STANDING-GOAL-IS-ITS-OWN-THING-AND-UNTIL-DONE-IS-ONE-USER-OF-IT`` (owner 2026-11-21: "yea
 that logic should be decoupled from tasks so it could be a slash command"). One loop
-(``agent_runtime.chat_goal_loop.step``) takes every continuation, for a plain chat and for a Work run;
+(``agent_runtime.chat_turn.engine.chat_goal_loop.step``) takes every continuation, for a plain chat and for a Work run;
 the chat's goal verbs drive the run that uses it.
 
 Killing mutations, each seen red:
@@ -20,8 +20,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_goal, chat_goal_loop
-from agent_runtime import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_goal
+from agent_runtime.chat_turn import chat_goal_loop
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.serve_rpc import _METHODS
 from agent_runtime.work_store.executor import Verdict
 from agent_runtime.work_store.persona_turn import PersonaTurnExecutor

@@ -127,7 +127,7 @@ def admit_send(
     :data:`~agent_runtime.mission_chat_door.TURN_TARGET_VERB`) with the very fields the turn will be
     handed, so the two cannot disagree, and a refused send is never queued. No rule is restated here.
     """
-    from agent_runtime.mission_chat_door import TURN_TARGET_VERB, MissionChatDoorUnbound, run_chat_verb
+    from agent_runtime.chat_turn import TURN_TARGET_VERB, MissionChatDoorUnbound, run_chat_verb
 
     args = SimpleNamespace(
         persona_id=persona_id,

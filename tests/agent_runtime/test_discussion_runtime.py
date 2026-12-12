@@ -18,7 +18,7 @@ from agent_runtime.discussions.run_store import DiscussionError
 from agent_runtime.discussions.service import DiscussionService
 from agent_runtime.discussions.definitions import DefinitionError, ParticipantRef
 from agent_runtime.discussions.rpc import execute
-from agent_runtime.mission_chat_turns import transition_mission_chat_turn, MissionChatTurnPersistOutcome
+from agent_runtime.chat_turn import transition_mission_chat_turn, MissionChatTurnPersistOutcome
 from gateway import hosted_rooms
 from agent_runtime.install_roots import get_hermes_head_home
 from tests._downstream.load_wait import wait_for

@@ -223,7 +223,7 @@ def turn_audit(
     record's root or active chat session id.
     """
 
-    from agent_runtime.mission_chat_turns import all_mission_chat_turn_records
+    from agent_runtime.chat_turn import all_mission_chat_turn_records
 
     wanted = {key: str(value).strip() for key, value in (
         ("persona_instance_id", persona_instance_id), ("session_id", session_id), ("turn_id", turn_id),

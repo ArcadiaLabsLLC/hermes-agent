@@ -10,20 +10,7 @@ import json
 
 from agent_runtime.install_roots import paths
 from agent_runtime.agents import _safe_progress_payload
-from agent_runtime.profile_runner import (
-    AgentRunRequest,
-    ProfileAgentRunner,
-    ProfileRunnerError,
-    RunBudgetExceeded,
-    _agent_chat_target_label,
-    _progress_adapter,
-    _tool_finished_payload,
-    _tool_started_payload,
-    _todo_items_from,
-    _todo_state_payload,
-    _TODO_STATE_MAX_CONTENT,
-    _TODO_STATE_MAX_ITEMS,
-)
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, RunBudgetExceeded, _agent_chat_target_label, _progress_adapter, _tool_finished_payload, _tool_started_payload, _todo_items_from, _todo_state_payload, _TODO_STATE_MAX_CONTENT, _TODO_STATE_MAX_ITEMS
 
 
 class FakeAgent:
@@ -99,7 +86,7 @@ def reset_fake_agent_response():
 
 
 def test_runner_passes_toolsets_and_blocked_tools_to_ai_agent(monkeypatch):
-    monkeypatch.setattr("agent_runtime.operator_turn_runtime.resolve_runtime_provider", lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "codex_responses"})
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider", lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "codex_responses"})
     runner = ProfileAgentRunner(agent_factory=FakeAgent)
     progress_events = []
 
@@ -294,7 +281,7 @@ def test_persona_chat_runner_applies_one_turn_compression_proof_overrides():
 
 def test_runner_attaches_redaction_safe_model_input(monkeypatch):
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {
             "provider": requested,
             "model": target_model,
@@ -330,7 +317,7 @@ def test_runner_attaches_redaction_safe_model_input(monkeypatch):
 def test_system_prompt_section_receipts_address_exact_three_tiers(monkeypatch):
     from types import SimpleNamespace
 
-    from agent_runtime.profile_runner import _system_prompt_section_receipts
+    from agent_runtime.chat_turn import _system_prompt_section_receipts
     import agent.system_prompt as system_prompt_module
 
     parts = {
@@ -369,7 +356,7 @@ def test_system_prompt_section_receipts_fail_closed_on_cached_prompt_drift(
 ):
     from types import SimpleNamespace
 
-    from agent_runtime.profile_runner import _system_prompt_section_receipts
+    from agent_runtime.chat_turn import _system_prompt_section_receipts
     import agent.system_prompt as system_prompt_module
 
     monkeypatch.setattr(
@@ -395,7 +382,7 @@ def test_system_prompt_section_receipts_fail_closed_on_cached_prompt_drift(
 
 def test_runner_attaches_agent_owned_final_cache_routing_observability(monkeypatch):
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {
             "provider": requested,
             "model": target_model,
@@ -512,7 +499,7 @@ def test_runner_persists_provider_conversation_timing_from_agent_status_callback
 
 def test_runner_resolves_runtime_credentials_for_explicit_provider(monkeypatch):
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {
             "provider": requested,
             "model": target_model,
@@ -531,7 +518,7 @@ def test_runner_resolves_runtime_credentials_for_explicit_provider(monkeypatch):
 
 
 def test_runner_reports_missing_profile_before_agent_construction(monkeypatch):
-    monkeypatch.setattr("agent_runtime.profile_runner.status.profile_exists", lambda name: False)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.profile_exists", lambda name: False)
     constructed = False
 
     class ShouldNotConstruct(FakeAgent):
@@ -550,7 +537,7 @@ def test_runner_reports_missing_profile_before_agent_construction(monkeypatch):
 
 @pytest.mark.parametrize("evidence", [None, {"status_code": 401, "failure_reason": "auth_permanent"}])
 def test_runner_raises_failed_agent_results_before_decision_parsing(monkeypatch, evidence):
-    monkeypatch.setattr("agent_runtime.operator_turn_runtime.resolve_runtime_provider", lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "codex_responses"})
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider", lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "codex_responses"})
     FakeAgent.response = {
         "final_response": None,
         "messages": [],
@@ -1264,7 +1251,7 @@ def test_normalize_result_carries_canonical_cache_and_reasoning():
     # normalizer must carry the cache/reasoning buckets through so downstream
     # accounting (persona-chat bound session, Launcher cache indicator) reads a
     # complete record rather than a lossy input/output-only subset.
-    from agent_runtime.profile_runner import AgentRunResult, _normalize_result
+    from agent_runtime.chat_turn import AgentRunResult, _normalize_result
 
     class _Agent:
         session_id = "scratch_1"
@@ -1382,7 +1369,7 @@ def test_todo_state_payload_collapses_whitespace_matching_persist_lane():
     # lane (which re-bounds via `mission_chat_turns._safe_todo_state`). The
     # producer now collapses whitespace to the persisted `safe_assignment_text`
     # shape, so the persist re-run is a no-op and the two lanes match.
-    from agent_runtime.mission_chat_turns import _safe_todo_state
+    from agent_runtime.chat_turn import _safe_todo_state
 
     items = [
         {"id": "1", "content": "line one\nline two\n\n  trailing", "status": "in_progress"},
@@ -1402,7 +1389,7 @@ def test_todo_state_payload_ellipsis_survives_persist_rerun():
     # The over-cap `…` marker must also be lane-stable: the persist re-bound
     # runs safe_assignment_text over the producer's already-collapsed,
     # ellipsis-terminated content and leaves it byte-identical.
-    from agent_runtime.mission_chat_turns import _safe_todo_state
+    from agent_runtime.chat_turn import _safe_todo_state
 
     items = [{"id": "1", "content": "word " * 100, "status": "pending"}]
     live = _todo_state_payload("todo", _todo_result(items), None)
@@ -1665,7 +1652,7 @@ def test_tool_result_bounded_head_with_marker():
 
 def test_rendered_skills_prompt_chars_guards_and_measures(monkeypatch):
     from types import SimpleNamespace
-    from agent_runtime.profile_runner import _rendered_skills_prompt_chars
+    from agent_runtime.chat_turn import _rendered_skills_prompt_chars
     import run_agent
 
     # No tool set at all -> None (never fabricated).
@@ -1694,7 +1681,7 @@ def test_rendered_skills_prompt_chars_guards_and_measures(monkeypatch):
 
 def test_rendered_skills_prompt_chars_swallows_render_failure(monkeypatch):
     from types import SimpleNamespace
-    from agent_runtime.profile_runner import _rendered_skills_prompt_chars
+    from agent_runtime.chat_turn import _rendered_skills_prompt_chars
     import run_agent
 
     monkeypatch.setattr(run_agent, "get_toolset_for_tool", lambda name: "skills")
@@ -1714,7 +1701,7 @@ def test_runner_threads_cache_scope_id_to_agent_factory(monkeypatch):
     kwarg while session_id is left None (persona-chat shape). It must not be
     conflated with session_id — the transcript-load key stays untouched."""
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "codex_responses"},
     )
     runner = ProfileAgentRunner(agent_factory=FakeAgent)
@@ -1742,7 +1729,7 @@ def test_runner_defaults_cache_scope_id_none_for_worker_lanes(monkeypatch):
     """Lanes that don't set cache_scope_id thread None — the codex transport
     then falls back to session_id, so worker/mission-run behavior is unchanged."""
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "codex_responses"},
     )
     runner = ProfileAgentRunner(agent_factory=FakeAgent)
@@ -1766,7 +1753,7 @@ def test_default_agent_factory_applies_cache_scope_without_ctor_kwarg(monkeypatc
     """The operator chat's one builder (``operator_turn_policy.build_agent``) pops cache_scope_id and
     sets it on the constructed agent — it is NEVER forwarded to the (upstream) AIAgent constructor, and
     it never touches the session_id the agent loads its transcript from."""
-    from agent_runtime import operator_turn_policy
+    from agent_runtime.chat_turn import operator_turn_policy
 
     seen_kwargs = {}
 
@@ -1796,7 +1783,7 @@ def test_default_agent_factory_applies_cache_scope_without_ctor_kwarg(monkeypatc
 # Status honesty: the ok:false harness envelope must project as failed.
 # --------------------------------------------------------------------------- #
 def test_tool_finished_status_fails_on_ok_false_envelope_dict():
-    from agent_runtime.profile_runner import _is_error_result
+    from agent_runtime.chat_turn import _is_error_result
 
     assert _is_error_result({"ok": False, "target_persona": "@personainst_dev"})
     assert not _is_error_result({"ok": True, "reply": "done"})
@@ -1807,7 +1794,7 @@ def test_tool_finished_status_fails_on_serialized_ok_false_envelope():
     # {"ok": false, ...} envelope. _is_error_result missed it, so the turn
     # store recorded status="passed" and the operator console rendered green
     # OK chips for dispatches that never reached their target.
-    from agent_runtime.profile_runner import _is_error_result
+    from agent_runtime.chat_turn import _is_error_result
 
     failed_send = json.dumps(
         {"ok": False, "target_persona": "@personainst_dev", "reply": ""}
@@ -1824,7 +1811,7 @@ def test_tool_finished_status_fails_on_serialized_ok_false_envelope():
 def test_tool_result_merely_containing_ok_false_text_is_not_a_failure():
     # A read_file of a JSON fixture may CONTAIN '"ok": false' — only a
     # top-level envelope counts, parse-confirmed.
-    from agent_runtime.profile_runner import _is_error_result
+    from agent_runtime.chat_turn import _is_error_result
 
     assert not _is_error_result('The fixture body was: {"data": {"ok": false}} etc.')
     assert not _is_error_result(json.dumps({"content": '{"ok": false}', "path": "x.json"}))
@@ -1836,7 +1823,7 @@ def test_a_failing_agent_ready_callback_is_a_typed_warning_not_a_failed_run():
     or on cleanup surfaces as one ``run.progress`` warning naming the phase and the
     exception class, and never fails the run."""
 
-    from agent_runtime import operator_turn_runtime as execute
+    from agent_runtime.chat_turn import operator_turn_runtime as execute
 
     seen: list[dict] = []
     request = AgentRunRequest(root_chat_session_id="chat-run-2101",
@@ -1859,7 +1846,7 @@ def test_runner_opencode_persisted_api_mode_does_not_split_url_from_transport(mo
     # must build the Anthropic client against /zen, not a chat/completions client against /zen
     # (POST /zen/chat/completions -> 404, owner serve 2026-10-15).
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {
             "provider": requested,
             "model": target_model,
@@ -1880,7 +1867,7 @@ def test_runner_opencode_persisted_api_mode_does_not_split_url_from_transport(mo
 def test_runner_opencode_chat_model_keeps_v1_for_chat_completions(monkeypatch):
     # Positive control: a chat/completions Zen model under the same persisted mode keeps /v1.
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {
             "provider": requested, "model": target_model, "api_mode": "chat_completions",
             "api_key": "zen-key", "base_url": "https://opencode.ai/zen/v1",

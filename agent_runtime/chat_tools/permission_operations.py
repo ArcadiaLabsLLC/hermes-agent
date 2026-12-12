@@ -23,7 +23,7 @@ from agent_runtime.chat_tools.tool_permissions import (
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 from agent_runtime.chat_tools.toolset_census import undeclared_registered_toolsets
 from agent_runtime.mcp import HARNESS_LANE
-from agent_runtime.mission_chat_workdir import mission_chat_workdir_for_persona
+from agent_runtime.chat_turn import mission_chat_workdir_for_persona
 
 __layer__ = "lanes"  # it reads the terminal envelope's explanation (lanes)
 

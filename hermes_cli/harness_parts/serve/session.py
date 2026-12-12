@@ -786,7 +786,7 @@ class ServeSession(
             "settle_pusher_thread", "delivery_drain_thread", "default_model_reconcile_thread")]
         runner = getattr(self, "queued_send_runner", None)
         if runner is not None:
-            from agent_runtime.chat_root_send_runner import wake_queued_send_runner
+            from agent_runtime.chat_turn import wake_queued_send_runner
 
             wake_queued_send_runner()
             threads.append(getattr(runner, "thread", None))
@@ -855,7 +855,7 @@ class ServeSession(
                 "work engine did not start; claimed rows wait for the next serve", exc_info=True)
         # Same owner as the drain: one serve runs the busy-root send queue.
         try:
-            from agent_runtime.chat_root_send_runner import start_queued_send_runner
+            from agent_runtime.chat_turn import start_queued_send_runner
             from hermes_cli.harness_parts.serve.queued_turns import queued_turn_runner_policy
 
             self.queued_send_runner = start_queued_send_runner(

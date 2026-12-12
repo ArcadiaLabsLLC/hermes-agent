@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 import agent.turn_response_intake as intake
-from agent_runtime.profile_runner.progress import _progress_adapter
+from agent_runtime.chat_turn import _progress_adapter
 
 
 class _Stop(Exception):
@@ -60,7 +60,7 @@ def test_native_reasoning_still_publishes_its_row(monkeypatch):
 
 
 def test_the_echo_marker_is_scoped_to_the_relay():
-    from agent_runtime.thinking_echo import begin_reply_echo, end_reply_echo, is_reply_echo
+    from agent_runtime.chat_turn import begin_reply_echo, end_reply_echo, is_reply_echo
 
     assert not is_reply_echo()
     token = begin_reply_echo()

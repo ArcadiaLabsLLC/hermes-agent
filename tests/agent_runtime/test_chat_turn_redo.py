@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.mission_chat_outcome import ChatErrorKind
-from agent_runtime.mission_chat_turns import mission_chat_turn_record
+from agent_runtime.chat_turn import ChatErrorKind
+from agent_runtime.chat_turn import mission_chat_turn_record
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _envelopes, _install_chat_lane
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -126,7 +126,7 @@ def test_a_turn_model_beside_a_chat_model_change_is_refused(lane, capsys, isolat
 def test_the_redone_reply_names_its_redo_and_the_redo_reply_names_its_model(isolate_agent_runtime_root):
     """Mutation: drop ``_carry_redo`` from ``_AgentCurator.after_row`` -> neither key is on a reply row."""
 
-    from agent_runtime.mission_chat_turns.journal import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
     from agent_runtime.operator_channels import _conversation_history_message
     from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
     from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB

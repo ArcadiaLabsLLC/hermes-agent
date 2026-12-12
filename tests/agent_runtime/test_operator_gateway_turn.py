@@ -8,8 +8,8 @@ import traceback
 
 import pytest
 
-from agent_runtime import operator_gateway_turn
-from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+from agent_runtime.chat_turn import operator_gateway_turn
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from tests.agent_runtime.test_profile_runner import FakeAgent
 
 
@@ -183,7 +183,7 @@ def _judged_turn(before, after, monkeypatch):
     class _Goal:
         state = None
 
-    from agent_runtime import chat_goal
+    from agent_runtime.chat_turn import chat_goal
 
     monkeypatch.setattr(chat_goal, "manager", lambda root: _Goal())
     return operator_gateway_turn.EngineJudgedGoal("root-j").evaluate_after_turn("reply")
@@ -241,7 +241,7 @@ def test_a_run_that_is_no_chat_is_refused_and_leaves_no_session_row():
     from hermes_constants import get_hermes_home
     from hermes_state import SessionDB
 
-    from agent_runtime.profile_runner import ProfileRunnerError
+    from agent_runtime.chat_turn import ProfileRunnerError
 
     _StackAgent.stacks.clear()
     with pytest.raises(ProfileRunnerError, match="names no chat root"):
@@ -405,7 +405,7 @@ def test_the_gateway_is_imported_under_the_process_home_not_the_turns_profile(mo
 def _secret_probe(monkeypatch):
     """Record what ``get_secret`` answers inside the run's scopes, wherever the run is."""
     from agent.secret_scope import get_secret
-    from agent_runtime import operator_turn_policy
+    from agent_runtime.chat_turn import operator_turn_policy
 
     reads = []
 
@@ -482,7 +482,7 @@ def test_an_agent_whose_transport_this_build_lacks_is_refused_before_a_token(mon
     from agent import transports
     import pytest
 
-    from agent_runtime.operator_gateway_turn import refuse_an_unshipped_transport
+    from agent_runtime.chat_turn import refuse_an_unshipped_transport
     from agent_runtime.providers.dependency_error import ProviderDependencyError
 
     claude = SimpleNamespace(api_mode="anthropic_messages", provider="anthropic", model="claude-opus-5-5")

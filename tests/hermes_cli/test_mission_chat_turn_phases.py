@@ -45,18 +45,11 @@ _TRANSPORT_STAMP_STEPS = (
     TRANSPORT_REQUEST_SENT_STEP,
     TRANSPORT_RESPONSE_HEADERS_STEP,
 )
-from agent_runtime import mission_chat_phases
-from agent_runtime.mission_chat_phases import (
-    PHASE_ORDER,
-    TURN_PHASES_KEY,
-    TURN_RECORD_SCHEMA_VERSION,
-    TurnPhaseMarks,
-    mark_from_trace_payload,
-    safe_turn_phases,
-)
-from agent_runtime.mission_chat_turns import TURN_PROFILE_TIMING_KEY
+from agent_runtime.chat_turn import mission_chat_phases
+from agent_runtime.chat_turn import PHASE_ORDER, TURN_PHASES_KEY, TURN_RECORD_SCHEMA_VERSION, TurnPhaseMarks, mark_from_trace_payload, safe_turn_phases
+from agent_runtime.chat_turn import TURN_PROFILE_TIMING_KEY
 from agent_runtime.agents import _chat_trace_sink
-from agent_runtime.profile_runner import AgentRunRequest, _profile_status_callback
+from agent_runtime.chat_turn import AgentRunRequest, _profile_status_callback
 from agent_runtime.observability import CONVERSATION_REQUEST_ASSEMBLED_STEP
 
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
@@ -820,7 +813,7 @@ def test_a_plan_that_measured_nothing_leaves_session_db_open_ms_ABSENT(
     measurement must produce no key.
     """
 
-    from agent_runtime import mission_chat_outcome
+    from agent_runtime.chat_turn import mission_chat_outcome
 
     real_plan = mission_chat_outcome.MissionChatTurnPlan
 
@@ -982,7 +975,7 @@ def test_the_sanitizer_admits_the_handlers_census_and_the_rebuild_flags():
     a record that never carried it.
     """
 
-    from agent_runtime.mission_chat_turns import safe_turn_profile_timing
+    from agent_runtime.chat_turn import safe_turn_profile_timing
 
     block = safe_turn_profile_timing(
         {
@@ -1019,7 +1012,7 @@ def test_the_sanitizer_admits_the_handlers_census_and_the_rebuild_flags():
     ],
 )
 def test_the_timing_sanitizer_drops_what_it_cannot_read(value):
-    from agent_runtime.mission_chat_turns import safe_turn_profile_timing
+    from agent_runtime.chat_turn import safe_turn_profile_timing
 
     assert safe_turn_profile_timing(value) is None
 
@@ -1036,7 +1029,7 @@ def _seed_session_file(tmp_path, monkeypatch, session_id: str, session: dict) ->
     """
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    from agent_runtime.mission_chat_turns import storage as store_module
+    from agent_runtime.chat_turn import storage as store_module
 
     path = store_module._session_file_path(session_id)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1050,7 +1043,7 @@ def test_a_v2_record_with_no_phases_key_reads_back_unchanged(tmp_path, monkeypat
     paper over it with an empty or defaulted block.
     """
 
-    from agent_runtime.mission_chat_turns import mission_chat_turn_records
+    from agent_runtime.chat_turn import mission_chat_turn_records
 
     _seed_session_file(
         tmp_path,
@@ -1075,7 +1068,7 @@ def test_a_v2_record_with_no_phases_key_reads_back_unchanged(tmp_path, monkeypat
 def test_a_v3_records_phase_block_survives_the_READ_boundary(tmp_path, monkeypatch):
     """The consumer reads through ``mission_chat_turn_records``, not the file."""
 
-    from agent_runtime.mission_chat_turns import mission_chat_turn_records
+    from agent_runtime.chat_turn import mission_chat_turn_records
 
     _seed_session_file(
         tmp_path,

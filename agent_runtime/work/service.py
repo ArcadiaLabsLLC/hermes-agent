@@ -18,7 +18,7 @@ from agent_runtime.devices import read_install_identity
 from agent_runtime.install_roots import store_root
 
 from . import store
-from agent_runtime.chat_goal import MAX_PASSES
+from agent_runtime.chat_turn import MAX_PASSES
 from agent_runtime.vocabulary import NotFound
 
 from .model import BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, Reason, WorkRefused, WorkScope, text
@@ -73,7 +73,7 @@ def _require_git():
 
 
 def workspace_ids():
-    from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID
+    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
     from agent_runtime.office import OfficeStore
 
     return sorted({*OfficeStore().list_workspaces(), DEFAULT_WORKSPACE_ID})

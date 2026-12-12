@@ -11,11 +11,11 @@ import pytest
 from persistence.sqlite import _registry as writers
 from agent_runtime.upstream_doors import session_store_holder
 from agent_runtime.chat_session_writer import ChatSessionWriterLease, chat_session_writer_owner
-from agent_runtime.mission_chat_outcome import MissionChatDeferredFinalization
+from agent_runtime.chat_turn import MissionChatDeferredFinalization
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.persona_chat_continuity import runtime_registry as residents
-from agent_runtime.operator_turn_policy import OperatorTurn
-from agent_runtime.profile_runner.models import AgentRunRequest
+from agent_runtime.chat_turn import OperatorTurn
+from agent_runtime.chat_turn import AgentRunRequest
 from tests.agent_runtime.test_chat_session_writer import (
     assert_closed, assert_open, canonical_scope, closes, live_writers_at,
 )
@@ -176,7 +176,7 @@ def test_failed_construction_or_publication_releases_pin(canonical_scope, monkey
 @pytest.mark.parametrize("mode", ["warmed", "refused", "yield", "yield-after-pin", "failed", "registry-off"])
 def test_prewarm_request_owner_releases_or_transfers_to_resident(canonical_scope, monkeypatch, mode):
     from agent_runtime import persona_chat_actor_prewarm as prewarm
-    from agent_runtime.profile_runner.errors import PrewarmYielded
+    from agent_runtime.chat_turn import PrewarmYielded
     actors = residents.initialize_persona_chat_runtime_registry(enabled=mode != "registry-off")
     opened = []
     monkeypatch.setattr(prewarm, "_stand_down_outcome", lambda: None)
@@ -263,7 +263,7 @@ def test_resident_refuses_unowned_writer_before_constructor(canonical_scope):
 
 def test_actual_prewarm_runner_and_first_run_keep_constructor_writer(canonical_scope, monkeypatch):
     from agent_runtime import persona_chat_actor_prewarm as prewarm
-    from agent_runtime.profile_runner import ProfileAgentRunner
+    from agent_runtime.chat_turn import ProfileAgentRunner
     from tests.agent_runtime.test_persona_chat_actor_prewarm import _Agent, _request
     import agent_runtime.chat_session_scope as scopes
     from hermes_cli.profiles import get_profile_dir
@@ -279,7 +279,7 @@ def test_actual_prewarm_runner_and_first_run_keep_constructor_writer(canonical_s
     def factory(**kwargs):
         agent = _Agent(**kwargs); agent.db = kwargs["session_db"]
         agents.append(agent); return agent
-    monkeypatch.setattr("agent_runtime.operator_turn_runtime.resolve_runtime_provider", lambda provider, model: dict(provider=provider, model=model, api_mode="chat_completions"))
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider", lambda provider, model: dict(provider=provider, model=model, api_mode="chat_completions"))
     monkeypatch.setattr(prewarm, "_stand_down_outcome", lambda: None)
     def prepare(root, instance):
         db = default_persona_session_db()

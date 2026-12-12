@@ -23,22 +23,9 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.store import load_agent_runtime_config, mission_chat_workdir
-from agent_runtime.mission_chat_workdir import (
-    MISSION_CHAT_WORKDIR_UNRESOLVED,
-    WORKDIR_REASON_MISSING,
-    WORKDIR_REASON_NOT_ABSOLUTE,
-    WORKDIR_REASON_NOT_A_DIRECTORY,
-    WORKDIR_SOURCE_PERSONA_CONFIG,
-    WORKDIR_SOURCE_PERSONA_REPO_SCOPE,
-    WORKDIR_SOURCE_PROCESS_CWD,
-    WORKDIR_SOURCE_USER_HOME,
-    WORKDIR_SOURCE_WORKSPACE_AGENTS,
-    mission_chat_workdir_for_persona,
-    persona_workdir_config_key,
-    resolve_mission_chat_workdir,
-)
+from agent_runtime.chat_turn import MISSION_CHAT_WORKDIR_UNRESOLVED, WORKDIR_REASON_MISSING, WORKDIR_REASON_NOT_ABSOLUTE, WORKDIR_REASON_NOT_A_DIRECTORY, WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_PERSONA_REPO_SCOPE, WORKDIR_SOURCE_PROCESS_CWD, WORKDIR_SOURCE_USER_HOME, WORKDIR_SOURCE_WORKSPACE_AGENTS, mission_chat_workdir_for_persona, persona_workdir_config_key, resolve_mission_chat_workdir
 from tests.agent_runtime.persona_samples import sample_personas
-from agent_runtime.profile_runner import AgentRunResult
+from agent_runtime.chat_turn import AgentRunResult
 from agent_runtime.mcp import HARNESS_LANE
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 

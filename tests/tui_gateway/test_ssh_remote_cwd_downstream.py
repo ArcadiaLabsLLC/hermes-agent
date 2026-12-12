@@ -2,13 +2,13 @@
 
 Row RT-SSH-PROFILE-REMOTE-CWD: upstream's ``_is_remote_cwd_shape`` uses the host's ``os.path.isabs``, and on Windows
 under Python >= 3.13 ``ntpath.isabs("/home/kali")`` is False. The fork wraps the bound name in
-``agent_runtime.gateway.ssh_remote_cwd`` (installed by ``agent_runtime.gateway_extensions.register``).
+``agent_runtime.chat_turn.engine.gateway.ssh_remote_cwd`` (installed by ``agent_runtime.gateway_extensions.register``).
 """
 from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.gateway import ssh_remote_cwd
+from agent_runtime.chat_turn import ssh_remote_cwd
 
 
 def _wrapped(upstream_verdict: bool):

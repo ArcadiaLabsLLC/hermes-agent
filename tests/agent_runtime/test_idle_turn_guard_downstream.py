@@ -68,7 +68,7 @@ class _Windows:
     """Each turn's anchor -> ``request_sent`` interval, and what happened inside it."""
 
     def __init__(self, monkeypatch) -> None:
-        from agent_runtime.mission_chat_phases import TurnPhaseMarks
+        from agent_runtime.chat_turn import TurnPhaseMarks
 
         self.windows: list[tuple[float, float]] = []
         self.events: list[tuple[float, str]] = []
@@ -117,7 +117,7 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,
     )
-    from agent_runtime import operator_turn_runtime as execute
+    from agent_runtime.chat_turn import operator_turn_runtime as execute
     from agent_runtime.snapshot_worker import executor as executor_mod
     from hermes_constants import get_hermes_home
     from tools import skills_tool

@@ -1,7 +1,7 @@
 """Wave-3 — the serve-cwd serialization invariant, made structural.
 
 **The invariant.** Mission-chat workdir grounding
-(``agent_runtime/mission_chat_workdir.py`` → ``AgentRunRequest.workdir`` →
+(``agent_runtime/chat_turn/engine/mission_chat_workdir.py`` → ``AgentRunRequest.workdir`` →
 ``agent_runtime/profile_runner.py::_agent_workdir``) grounds a turn by calling
 ``os.chdir`` — which mutates **process-global** state. A ``hermes harness
 serve`` process handles every request in one process, so one turn's grounding
@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import ast
 
-from agent_runtime import profile_runner
+from agent_runtime.chat_turn import profile_runner
 from tests._downstream.split_package_source import package_tree
 
 def _module_tree() -> ast.Module:

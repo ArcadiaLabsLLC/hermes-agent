@@ -562,7 +562,7 @@ def _default_session_cwd() -> str:
 
 
 def write_json(obj: dict) -> bool:
-    from agent_runtime.gateway.session_execution import publish
+    from agent_runtime.chat_turn import publish
     return publish(_sessions, obj, _write_json_frame)
 
 

@@ -2,7 +2,7 @@
 
 ``runtime.speech.call_settings`` (read tier) answers ``voice.barge_in``, the grace, the multiplier and
 the stop phrases, and the rules revision a client port must match. The fork may not import upstream's
-private readers, so ``agent_runtime.voice_call_rules`` reads the same settings once more; these tests
+private readers, so ``agent_runtime.chat_turn.engine.voice_call_rules`` reads the same settings once more; these tests
 hold it equal to upstream's two readers (``tui_gateway/methods_voice.py`` ``_fd_barge_params`` and the
 ``barge_in`` arm check, ``tools/voice_mode_transcript.py`` ``_load_voice_stop_phrases``) over every
 shape they handle, and drive the method through the real dispatcher.
@@ -23,7 +23,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.serve_rpc import RpcContext, handle_request
-from agent_runtime.voice_call_rules import RULE_VECTORS_REVISION, call_settings
+from agent_runtime.chat_turn import RULE_VECTORS_REVISION, call_settings
 
 #: Every ``voice`` block shape the upstream readers handle: valid, missing, empty, malformed, wrong-typed.
 VOICE_BLOCKS = [

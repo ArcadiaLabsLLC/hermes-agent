@@ -6,7 +6,7 @@ Killing mutation: drop the lane's row from ``running_work.surface._COLLECTORS`` 
 
 from __future__ import annotations
 
-from agent_runtime import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.running_work import KIND_MESSAGING_TURN, RUNNING_WORK_SOURCES, build_running_work, split_work_id
 
 ROOT = "persona_chat_root_rw_msg"

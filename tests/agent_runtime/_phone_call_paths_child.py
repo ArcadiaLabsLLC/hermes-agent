@@ -141,7 +141,7 @@ def _work_engine_tick():
     """One tick of the serve's Work engine, with its default board sync and workspace list."""
     from types import SimpleNamespace
 
-    from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID
+    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
     from agent_runtime.work_store.engine import WorkEngine
     from agent_runtime.workspaces import bind, declare
 

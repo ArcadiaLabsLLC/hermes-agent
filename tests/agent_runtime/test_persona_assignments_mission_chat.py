@@ -14,11 +14,7 @@ import pytest
 
 from agent_runtime import persona_chat_session as chat_session
 from agent_runtime.store import EventLog
-from agent_runtime.mission_chat_turns import (
-    mission_chat_turn_record,
-    persist_mission_chat_turn,
-    transition_mission_chat_turn,
-)
+from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary, persona_instance_tool_detail
 from agent_runtime.persona_chat_history import persona_chat_history_summary
@@ -1265,7 +1261,7 @@ def test_mission_chat_pre_trace_ack_is_presentation_only(
     marker-suppressed launcher-side; that inject-then-hide seam is retired.)
     """
 
-    from agent_runtime.mission_chat_turns import mission_chat_turn_elements
+    from agent_runtime.chat_turn import mission_chat_turn_elements
 
     cfg = _assignment_config()
     db = _TranscriptDB()

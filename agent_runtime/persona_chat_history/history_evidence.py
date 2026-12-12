@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from .. import history_controls
-from ..mission_chat_turns.reads import mission_chat_turn_records
+from agent_runtime.chat_turn import mission_chat_turn_records
 from .vocabulary import logical_persona_chat_client_message_id
 
 __layer__ = "stores"

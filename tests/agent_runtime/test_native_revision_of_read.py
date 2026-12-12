@@ -140,7 +140,7 @@ def test_a_store_without_the_native_readers_takes_the_fresh_read_path():
 def test_build_context_reads_the_lineage_once_and_keeps_the_revision(
     monkeypatch, journal_abandoned, fed, safe_passes, lineage_home
 ):
-    import agent_runtime.mission_chat_turn_context as turn_context_module
+    from agent_runtime.chat_turn import mission_chat_turn_context as turn_context_module
     from agent_runtime.persona_chat_continuity import wire as wire_module
     from hermes_cli.harness_parts.persona.chat_turn_commit import run as run_module
 

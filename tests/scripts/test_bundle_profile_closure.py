@@ -243,7 +243,7 @@ def test_every_facade_is_read_from_its_own_table():
     assert facades["gateway"]["SessionStore"] == "gateway.session"  # a relative value
     assert facades["hermes_cli.local_runtime"]["resolve_llamacpp_endpoint"] == "hermes_cli.local_runtime.endpoint"
     assert facades["agent_runtime.serve_socket"]["ServeSocketClient"] == "agent_runtime.serve_socket.client"
-    assert facades["agent_runtime.plugin_doors.harness"]["WORK_SUBMIT_TOOLS"] == "agent_runtime.prompt_guidance"
+    assert facades["agent_runtime.plugin_doors.harness"]["WORK_SUBMIT_TOOLS"] == "agent_runtime.chat_turn.engine.prompt_guidance"
     unknown = {(f, name, m) for f, table in facades.items() for name, m in table.items() if m not in index}
     assert unknown == set()
 

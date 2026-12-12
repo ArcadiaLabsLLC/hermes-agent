@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.mission_chat_outcome import ChatErrorKind, refusal_never_left_hermes
+from agent_runtime.chat_turn import ChatErrorKind, refusal_never_left_hermes
 from agent_runtime.persona_chat_history.markers import _terminal_turn_marker_rows
 from hermes_cli.harness_parts.persona.chat_turn_commit.admit import _provider_refused_payload
 

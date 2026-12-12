@@ -33,7 +33,7 @@ turn journal) and an optional LIVE enrichment.
 
 Residency is not ownership — this cost a design iteration and is worth stating
 plainly. The obvious liveness test, "is ``terminal_backends.process_registry`` in
-``sys.modules``?", is WRONG here: ``agent_runtime.mission_chat_turns`` already
+``sys.modules``?", is WRONG here: ``agent_runtime.chat_turn.engine.mission_chat_turns`` already
 drags ``terminal_backends.process_registry``, ``agent.subagents.background`` and
 ``cron.scheduler`` into any process that reads the turn journal, so residency is
 true almost everywhere and proves nothing about who owns the work. What each

@@ -135,7 +135,7 @@ def _restore_files(params, plan):
 
 @contextmanager
 def _workspace_writer():
-    from .profile_runner.workdir import _WORKDIR_LOCK, agent_runs_in_flight
+    from agent_runtime.chat_turn import _WORKDIR_LOCK, agent_runs_in_flight
     if not _WORKDIR_LOCK.acquire(blocking=False):
         raise OperatorConversationRefused("workspace_busy")
     try:

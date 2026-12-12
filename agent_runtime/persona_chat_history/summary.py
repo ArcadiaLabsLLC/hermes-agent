@@ -97,14 +97,14 @@ def live_chats() -> LiveChats:
     roots: set[str] = set()
     waiting: dict[str, tuple[float, str]] = {}
     try:
-        from ..mission_chat_turns.reads import inflight_chat_session_roots
+        from agent_runtime.chat_turn import inflight_chat_session_roots
 
         # MUTATION: drop this update and test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame reddens.
         roots.update(inflight_chat_session_roots())
     except Exception:
         pass
     try:
-        from ..clarify_waiting import clarify_question_moved_past
+        from agent_runtime.chat_turn import clarify_question_moved_past
         from ..persona_chat_continuity.clarify_tickets import CLARIFY_TICKET_OPEN, PersonaChatClarifyTicketStore
 
         records, _unreadable = PersonaChatClarifyTicketStore().scan_records()

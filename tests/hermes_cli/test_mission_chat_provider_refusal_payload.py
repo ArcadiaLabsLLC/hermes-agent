@@ -26,7 +26,7 @@ import pytest
 
 from hermes_cli.harness_parts.persona import chat_turn_message
 
-from agent_runtime.mission_chat_outcome import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 
 from .test_mission_chat_budget_payload import (
     _NEGATIONS,
@@ -45,7 +45,7 @@ LIVE_SUMMARY = "HTTP 429: The usage limit has been reached"
 
 
 def _refusing_provider(**provider_error):
-    from agent_runtime.profile_runner import ProfileRunnerError
+    from agent_runtime.chat_turn import ProfileRunnerError
 
     class _Provider:
         def __init__(self, *args, **kwargs):
@@ -131,12 +131,7 @@ def test_the_refusal_settles_a_terminal_journal_state_not_outcome_unknown(
     incident: it is in-flight, so the console keeps a spinner, the repair sweep
     owns the row, and a resend is refused until an operator resolves it."""
 
-    from agent_runtime.mission_chat_turns import (
-        INFLIGHT_TURN_STATES,
-        OPERATOR_RESOLVABLE_TURN_STATES,
-        TERMINAL_TURN_STATES,
-        mission_chat_turn_record,
-    )
+    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, OPERATOR_RESOLVABLE_TURN_STATES, TERMINAL_TURN_STATES, mission_chat_turn_record
 
     record = mission_chat_turn_record(
         session_id=_SESSION_ID, client_message_id="refused_turn"
@@ -202,7 +197,7 @@ def test_a_server_error_after_the_boundary_stays_genuinely_ambiguous(
     becomes the next incident.
     """
 
-    from agent_runtime.mission_chat_turns import mission_chat_turn_record
+    from agent_runtime.chat_turn import mission_chat_turn_record
 
     _seed(
         monkeypatch, _refusing_provider(status_code=503, reason="overloaded")
@@ -228,7 +223,7 @@ def test_a_failure_carrying_no_typed_block_stays_ambiguous(
     death — must NOT be read as a refusal. This is what makes the fix a typed
     verdict rather than a prose match on ``HTTP 429``."""
 
-    from agent_runtime.mission_chat_turns import mission_chat_turn_record
+    from agent_runtime.chat_turn import mission_chat_turn_record
 
     _seed(monkeypatch, _refusing_provider())
     code = chat_turn_message._cmd_mission_chat_message(_args("untyped_turn"))

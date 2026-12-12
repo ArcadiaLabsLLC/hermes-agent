@@ -13,7 +13,7 @@ from agent.codex_runtime import run_codex_app_server_turn
 from agent.turn_api_call import perform_api_call
 from agent.turn_recovery import activate_codex_app_server_fallback
 from agent.turn_response_intake import normalize_model_response
-from agent_runtime.chat_turn_presence import EVENT_TURN_MODEL_ROUTE_CHANGED
+from agent_runtime.chat_turn import EVENT_TURN_MODEL_ROUTE_CHANGED
 from agent_runtime.store import EventLog
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, RUNNING_WORK_SECTION_CAPABILITY
 from agent_runtime.vocabulary import bind_persona_turn_agent

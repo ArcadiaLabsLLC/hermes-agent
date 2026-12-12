@@ -26,12 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn_presence import (
-    EVENT_TURN_ENDED,
-    EVENT_TURN_STARTED,
-    STATE_ABSENT,
-    ChatTurnPresence,
-)
+from agent_runtime.chat_turn import EVENT_TURN_ENDED, EVENT_TURN_STARTED, STATE_ABSENT, ChatTurnPresence
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.store import EventLog
 from tests._downstream.persona_source import package_source, turn_body
@@ -153,7 +148,7 @@ def test_an_end_without_a_start_publishes_nothing(isolate_agent_runtime_root):
 
 
 def test_the_end_publish_carries_the_journal_state(isolate_agent_runtime_root):
-    from agent_runtime.mission_chat_turns import transition_mission_chat_turn
+    from agent_runtime.chat_turn import transition_mission_chat_turn
 
     presence = _presence()
     assert _start(presence) is True
@@ -227,7 +222,7 @@ def test_the_publishes_live_in_the_chat_turn_core(function_name, attr):
     """Both entry points publish because the publish is in the core they SHARE.
 
     ``runtime.chat.message`` lowers to argv and runs the same argparse tree
-    ``harness mission-chat message`` runs (``agent_runtime/chat_turn.py``), so a
+    ``harness mission-chat message`` runs (``agent_runtime/chat_turn/engine/chat_turn.py``), so a
     publish in the method shim would leave every locally-typed turn — the lane
     the local launcher still uses — silent on the stream lane. This asserts the
     call sites are in the shared handler, which is the property that makes that
@@ -272,7 +267,7 @@ def test_a_turn_typed_at_the_cli_publishes_both_frames(
     assert ended[0].payload["client_message_id"] == "cm-presence-1"
     # The row's disappearance is the end frame's whole content, so the state it
     # reports must be one the ``running_work`` chat-turn lane no longer counts.
-    from agent_runtime.mission_chat_turns import INFLIGHT_TURN_STATES
+    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
 
     assert ended[0].payload["state"] not in INFLIGHT_TURN_STATES, ended[0].payload
     # Order, off the log itself: a turn cannot end before it starts.

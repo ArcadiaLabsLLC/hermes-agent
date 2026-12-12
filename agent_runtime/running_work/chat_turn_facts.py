@@ -40,7 +40,7 @@ def _plan_progress(items: Any) -> dict[str, Any] | None:
     """The live turn's plan summary, counted by the ``todo_state`` producer's own bounds; fail-safe."""
 
     try:
-        from ..profile_runner.tool_payloads import _todo_plan_progress
+        from agent_runtime.chat_turn import _todo_plan_progress
 
         return _todo_plan_progress(items)
     except Exception:  # a cosmetic summary never breaks the row
@@ -52,7 +52,7 @@ def _takes_steer(session_id: str, client_message_id: Any) -> bool:
 
     try:
         from agent_runtime.install_roots import paths
-        from ..mission_chat_steer import turn_takes_steer
+        from agent_runtime.chat_turn import turn_takes_steer
 
         return turn_takes_steer(runtime_root=paths.store_root(), session_id=session_id,
                                 client_message_id=client_message_id)
@@ -64,7 +64,7 @@ def _checking_runs() -> list[Any]:
     """``chat_goal.bindings`` that are checking a pass (``checking_since``), fail-safe: unreadable is none."""
 
     try:
-        from ..chat_goal import bindings
+        from agent_runtime.chat_turn import bindings
 
         return [bound for bound in bindings() if bound.checking_since]
     except Exception:
@@ -75,7 +75,7 @@ def _run_pass(session_id: str, client_message_id: Any) -> dict[str, Any]:
     """``chat_goal.run_pass``, fail-safe: a binding that cannot be read leaves the row a plain chat turn."""
 
     try:
-        from ..chat_goal import run_pass
+        from agent_runtime.chat_turn import run_pass
 
         return run_pass(session_id, client_message_id)
     except Exception:

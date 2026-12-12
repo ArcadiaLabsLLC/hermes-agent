@@ -96,7 +96,7 @@ def _emit_request_assembled_marker(agent: Any, **extra: Any) -> None:
     duration, so it carries no ``duration_ms``/``timing_key`` (which also keeps
     it out of the profile-timing dict, whose collector only reads ``*_ms``
     keys). The mission-chat handler converts it into the ``request_assembled``
-    phase mark (``agent_runtime/mission_chat_phases.py:mark_from_trace_payload``)
+    phase mark (``agent_runtime/chat_turn/engine/mission_chat_phases.py:mark_from_trace_payload``)
     that splits the turn record's "provider" span into hermes assembly vs
     genuine client-init + network + provider wait.
 

@@ -241,7 +241,7 @@ REMOVED_EVENT_TYPES = frozenset(
 # red on that commit and was moved deliberately — which is the counter working.
 # C1h-bis registered ``persona_chat.turn_started`` / ``persona_chat.turn_ended``
 # (64 -> 66) in the SAME commit as their emitter
-# (``agent_runtime.chat_turn_presence.ChatTurnPresence``, called from the
+# (``agent_runtime.chat_turn.engine.chat_turn_presence.ChatTurnPresence``, called from the
 # chat-turn core both the method lane and the CLI lane share), per S55. They
 # exist because the stream hub publishes only when the event log moves and a
 # chat turn running a model appended nothing of its own between its write-ahead

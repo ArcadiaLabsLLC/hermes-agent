@@ -203,9 +203,9 @@ def test_the_engaged_checkpoint_and_the_mcp_notice_steer_their_codes(monkeypatch
     (recorded red 2026-11-09); drop the ``code=`` read in ``PendingSteer.from_text`` and it reddens too."""
 
     import agent_runtime.mcp.admission as mcp_admission
-    from agent_runtime.profile_runner.budget import WallBudgetCheckpoint
-    from agent_runtime.profile_runner.mcp_lane import _steer_mcp_admission_notice
-    from agent_runtime.turn_budget import TurnWallBudget
+    from agent_runtime.chat_turn import WallBudgetCheckpoint
+    from agent_runtime.chat_turn import _steer_mcp_admission_notice
+    from agent_runtime.chat_turn import TurnWallBudget
 
     steered = []
     agent = SimpleNamespace(steer=steered.append)

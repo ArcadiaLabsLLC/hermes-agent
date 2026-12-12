@@ -272,7 +272,7 @@ def placed_instance_for(persona_id: str | None, instances: Any = None) -> Any:
     *instances* is the roster already read (any iterable of rows); ``None`` reads the store.
     """
 
-    from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID
+    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
     from agent_runtime.agents.identity.persona_assignments.identity import persona_instance_id_for
 
     persona = normalize_persona_id(str(persona_id or ""))

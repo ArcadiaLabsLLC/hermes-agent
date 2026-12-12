@@ -7,12 +7,8 @@ import pytest
 
 from agent_runtime.vocabulary import address as addr
 from agent_runtime.install_roots import run_provenance
-from agent_runtime.mission_chat_turns import (
-    MissionChatTurnPersistOutcome,
-    mission_chat_turn_record,
-    transition_mission_chat_turn,
-)
-from agent_runtime.mission_chat_turns.records import safe_ran_by
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, transition_mission_chat_turn
+from agent_runtime.chat_turn import safe_ran_by
 
 TURN = "machine:mach_ab12/namespace:acct-0123456789abcdef/persona-instance:personainst_neko/chat:20261025_x:1/turn:t_9"
 

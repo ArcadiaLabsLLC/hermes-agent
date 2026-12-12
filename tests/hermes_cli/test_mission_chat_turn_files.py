@@ -2,7 +2,7 @@
 plan ``archive/p10-turn-2026-10-19.md`` §3.5 test 6).
 
 Drives the real ``mission-chat message`` handler over the turn-phases fixture with ``--file``
-references stored by ``agent_runtime.operator_files``. The request text the runtime is handed and
+references stored by ``agent_runtime.chat_turn.engine.operator_files``. The request text the runtime is handed and
 the user row this lane mirrors are compared: both carry the ``FILE:`` lines, and the write-ahead
 record keeps ``pending_user_files``.
 
@@ -21,8 +21,8 @@ import pytest
 from hermes_cli.harness_parts.persona import chat_turn_message
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 
-from agent_runtime import operator_files as of
-from agent_runtime.mission_chat_outcome import ChatErrorKind
+from agent_runtime.chat_turn import operator_files as of
+from agent_runtime.chat_turn import ChatErrorKind
 from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     _args,
     _record_on_disk,
@@ -103,7 +103,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 24
 
 
 def _refuse_then_reply(seen: list, calls: list):
-    from agent_runtime.profile_runner import ProfileRunnerError
+    from agent_runtime.chat_turn import ProfileRunnerError
 
     class _Provider:
         def __init__(self, *args, **kwargs):
@@ -175,7 +175,7 @@ def test_a_retry_whose_file_is_gone_refuses_attachment_missing(monkeypatch, caps
 
 
 def _stored_image():
-    from agent_runtime import operator_images as oi
+    from agent_runtime.chat_turn import operator_images as oi
 
     [image] = oi.normalize_images([{"media_type": "image/png",
                                     "data_b64": base64.b64encode(PNG).decode("ascii")}])
@@ -183,7 +183,7 @@ def _stored_image():
 
 
 def test_a_retry_without_images_reattaches_the_retried_turns_images(monkeypatch, capsys, isolate_agent_runtime_root):
-    from agent_runtime import operator_images as oi
+    from agent_runtime.chat_turn import operator_images as oi
 
     monkeypatch.setattr(oi, "vision_supported", lambda *a, **k: True)
     refs = _stored_image()
@@ -203,7 +203,7 @@ def test_a_retry_without_images_reattaches_the_retried_turns_images(monkeypatch,
 
 
 def test_a_retry_whose_image_is_gone_refuses_attachment_missing(monkeypatch, capsys, isolate_agent_runtime_root):
-    from agent_runtime import operator_images as oi
+    from agent_runtime.chat_turn import operator_images as oi
 
     monkeypatch.setattr(oi, "vision_supported", lambda *a, **k: True)
     refs = _stored_image()

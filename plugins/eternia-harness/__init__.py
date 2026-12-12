@@ -44,7 +44,7 @@ def _work_clause_gate() -> tuple[str, ...]:
     return ("delegate_task", "agent_chat_send", *sorted(WORK_SUBMIT_TOOLS))
 
 
-# (gate, guidance attribute, read through the plugin's door from ``agent_runtime.prompt_guidance``), in render order. A gate
+# (gate, guidance attribute, read through the plugin's door from ``agent_runtime.chat_turn.engine.prompt_guidance``), in render order. A gate
 # is one tool name or a tuple of them; the line renders when EVERY name is present.
 _TOOL_GUIDANCE = (
     ("tool_describe", "TOOL_DESCRIBE_GUIDANCE"),
@@ -189,7 +189,7 @@ def _check_skill_search() -> bool:
 def brief_tool_descriptions(request=None, **_context):
     """``llm_request`` middleware: the run's blocked tools off the wire, the fork's short tool
     descriptions on it, the fork's execution-guidance Safety sentence in the system text
-    (``agent_runtime.prompt_guidance.rewrite_request_safety_sentence``), then the persona
+    (``agent_runtime.chat_turn.engine.prompt_guidance.rewrite_request_safety_sentence``), then the persona
     prompt-cache routing (``agent_runtime.providers.cache_routing.route_persona_cache``).
 
     The block is the one the run bound for this session (``agent_runtime.chat_tools``).
@@ -313,7 +313,7 @@ def default_background_notify(tool_name=None, args=None, **_context):
        completion is decided once, at spawn, through upstream's own ``notify`` parameter; an
        explicit ``notify`` (``false`` included) is left alone.
     2. A persona turn's ``git commit`` gains ``Agent-Instance`` / ``Agent-Turn`` trailers
-       (RT-AGENT-COMMIT-ATTRIBUTION, ``agent_runtime.agent_commit_attribution``).
+       (RT-AGENT-COMMIT-ATTRIBUTION, ``agent_runtime.chat_turn.engine.agent_commit_attribution``).
 
     One callback, because upstream's chain hands every ``tool_request`` middleware the ORIGINAL
     args (``hermes_cli.middleware._apply_request_chain``): a second rewriter would silently

@@ -68,7 +68,7 @@ def test_a_waiting_question_puts_its_token_on_its_chats_row(isolate_agent_runtim
 def test_the_overlay_row_carries_the_token_and_an_answer_clears_it(isolate_agent_runtime_root, home):
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
-    from agent_runtime.turn_section_read import read_turn_sections
+    from agent_runtime.chat_turn import read_turn_sections
 
     db = default_persona_session_db()
     root = f"persona_chat_{INSTANCE}_000000000001"
@@ -167,7 +167,7 @@ def test_an_approval_only_batch_ships_the_running_work_section_and_rides_a_turn_
     assert batch_is_running_work_only(alone)
     assert batch_turn_roots(alone) is None  # no root named: the section frame carries it
 
-    from agent_runtime.chat_turn_presence import EVENT_TURN_STARTED
+    from agent_runtime.chat_turn import EVENT_TURN_STARTED
     from agent_runtime.vocabulary import Event
     from hermes_time import now
 

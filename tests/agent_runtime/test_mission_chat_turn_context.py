@@ -9,7 +9,7 @@ the SHAPE of the code and say nothing about the BYTES the agent receives: a
 refactor that kept the shape and broke the output passed, and a refactor that
 changed the shape and kept the output failed.
 
-``agent_runtime.mission_chat_turn_context`` extracts the whole assembly into an
+``agent_runtime.chat_turn.engine.mission_chat_turn_context`` extracts the whole assembly into an
 importable builder, so these tests replace those guards with the assertions that
 actually matter — on the composed context. The CLI body keeps only composition,
 and the few AST guards that survive next door pin properties that genuinely live
@@ -26,20 +26,11 @@ from dataclasses import dataclass
 import pytest
 
 from agent_runtime.workspaces import LaneWorkspace
-from agent_runtime.mission_chat_turn_context import (
-    DEFAULT_RESOLVERS,
-    TAIL_BUDGET_BYTES,
-    TAIL_CAPABILITY,
-    TAIL_CLARIFY_DISMISSED,
-    TAIL_MCP_ADMISSION,
-    TAIL_TURN_BUDGET,
-    MissionChatTurnResolvers,
-    build_mission_chat_turn_context,
-)
+from agent_runtime.chat_turn import DEFAULT_RESOLVERS, TAIL_BUDGET_BYTES, TAIL_CAPABILITY, TAIL_CLARIFY_DISMISSED, TAIL_MCP_ADMISSION, TAIL_TURN_BUDGET, MissionChatTurnResolvers, build_mission_chat_turn_context
 from agent_runtime.console import CAPABILITY_HUD_KEY, HUD_FIELDS, render_capability_block, render_situational_hud_block
 from agent_runtime.vocabulary import RUNTIME_CONTEXT_DELIVERY_SNAPSHOT, extract_runtime_context_envelope
-from agent_runtime.turn_budget import render_turn_budget_line
-from agent_runtime.volatile_tail import STATUS_EMITTED, STATUS_EMPTY, STATUS_TRUNCATED
+from agent_runtime.chat_turn import render_turn_budget_line
+from agent_runtime.chat_turn import STATUS_EMITTED, STATUS_EMPTY, STATUS_TRUNCATED
 from datetime import UTC
 
 
@@ -630,7 +621,7 @@ def _resolver_default_source(name: str) -> str:
     import ast
     from pathlib import Path
 
-    from agent_runtime import mission_chat_turn_resolvers
+    from agent_runtime.chat_turn import mission_chat_turn_resolvers
 
     text = Path(mission_chat_turn_resolvers.__file__).read_text(encoding="utf-8")
     for node in ast.walk(ast.parse(text)):
@@ -699,7 +690,7 @@ def test_the_default_resolvers_bind_the_canonical_authorities():
 
     import inspect
 
-    from agent_runtime import mission_chat_turn_resolvers
+    from agent_runtime.chat_turn import mission_chat_turn_resolvers
     from agent_runtime import console as runtime_hud
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.prompt_observability import load_workspace_agents_context
@@ -769,11 +760,7 @@ def test_the_signature_is_folded_from_the_components_it_publishes():
     composition they could name a component the key was never built from -- and
     a receipt that names the wrong input is worse than none."""
 
-    from agent_runtime.mission_chat_turn_context import (
-        mission_chat_runtime_signature_components,
-        mission_chat_runtime_signature_digests,
-        mission_chat_runtime_signature_from_components,
-    )
+    from agent_runtime.chat_turn import mission_chat_runtime_signature_components, mission_chat_runtime_signature_digests, mission_chat_runtime_signature_from_components
 
     context = _build()
     components = mission_chat_runtime_signature_components(
@@ -1536,7 +1523,7 @@ def _slot_instance(workspace, slots, primary=None):
 
 
 def _slot_build(instance, **overrides):
-    from agent_runtime.mission_chat_turn_resolvers import _default_load_slot_context
+    from agent_runtime.chat_turn import _default_load_slot_context
 
     resolvers = _resolvers()
     assert resolvers.load_slot_context is _default_load_slot_context  # the REAL loader, never a fake
@@ -1612,7 +1599,7 @@ def test_two_slots_load_four_sections_and_only_the_primary_grounds_the_workdir(t
     assert context.workspace_agents_content.count("## ") == 4
     assert context.primary_slot_path == roots["launcher"]
     assert context.workspace_agents_receipt["primary_source"] == "explicit"
-    from agent_runtime.mission_chat_workdir import WORKDIR_SOURCE_PRIMARY_SLOT, resolve_mission_chat_workdir
+    from agent_runtime.chat_turn import WORKDIR_SOURCE_PRIMARY_SLOT, resolve_mission_chat_workdir
 
     workdir = resolve_mission_chat_workdir(primary_slot_path=context.primary_slot_path, repo_scope=roots["backend"])
     assert workdir.source == WORKDIR_SOURCE_PRIMARY_SLOT and os.path.samefile(workdir.path, roots["launcher"])

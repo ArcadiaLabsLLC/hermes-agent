@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from ..projection_accountant import ProjectionAccountant
 
 from .lanes_schedule import _epoch

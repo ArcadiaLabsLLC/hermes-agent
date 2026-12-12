@@ -6,8 +6,8 @@ same ``todo_state``) must not show the rejected input in its place.
 """
 from __future__ import annotations
 
-from agent_runtime.mission_chat_turns import _safe_todo_state
-from agent_runtime.profile_runner.tool_payloads import _tool_finished_payload
+from agent_runtime.chat_turn import _safe_todo_state
+from agent_runtime.chat_turn import _tool_finished_payload
 from tools.todo_tool import TodoStore, todo_tool
 
 

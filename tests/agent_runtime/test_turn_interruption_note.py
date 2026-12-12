@@ -22,8 +22,8 @@ import pytest
 
 from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
 from agent_runtime.agents import GPTPersonaRuntime
-from agent_runtime.surface_prompt_note import NOTE_OPEN
-from agent_runtime.turn_interruption_note import with_interruption_note
+from agent_runtime.chat_turn import NOTE_OPEN
+from agent_runtime.chat_turn import with_interruption_note
 from tests.agent_runtime.persona_samples import sample_personas
 from tests.agent_runtime.test_chat_turn_redo import _send, lane
 from tests.agent_runtime.test_surface_prompt_note import SESSION, UpstreamShapedRunner, db
@@ -74,8 +74,8 @@ def test_a_send_queued_behind_a_busy_chat_keeps_the_flag():
     import json
     from types import SimpleNamespace
 
-    from agent_runtime.chat_root_send_queue import persistable_args
-    from agent_runtime.chat_root_send_runner import _turn_args
+    from agent_runtime.chat_turn import persistable_args
+    from agent_runtime.chat_turn import _turn_args
 
     stored = json.loads(json.dumps(persistable_args(SimpleNamespace(message="wait", interrupted=True))))
     entry = SimpleNamespace(args=stored, root_session_id="root-1", client_message_id="cm-1")

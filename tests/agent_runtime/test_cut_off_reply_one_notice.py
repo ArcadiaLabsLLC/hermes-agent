@@ -221,7 +221,7 @@ def test_a_refused_turns_resend_keeps_its_refusal(placed_agent, model):
     ``stored_reply``; the resend was answered that sentence, and the stored chat's row read as that reply with no
     kind and no ``error_surface``. Now the boundary row is no reply: the resend gets the turn's refusal and the
     row keeps its kind and surface. KILLING MUTATION: ``_is_failed_turn_boundary`` returns ``False`` -> red."""
-    from agent_runtime.mission_chat_turns import mission_chat_turn_record
+    from agent_runtime.chat_turn import mission_chat_turn_record
     from agent_runtime.persona_chat_history.vocabulary import PERSONA_FAILED_TURN_KIND
 
     instance, root = _new_chat(placed_agent)

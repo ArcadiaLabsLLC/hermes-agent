@@ -22,7 +22,7 @@ from agent_runtime.chat_session_scope import (
 from agent_runtime.chat_session_writer import (
     ChatSessionWriterLease, chat_session_writer_owner,
 )
-from agent_runtime.mission_chat_outcome import MissionChatDeferredFinalization
+from agent_runtime.chat_turn import MissionChatDeferredFinalization
 from agent_runtime.persona_chat_durability import (
     PersonaChatPersistenceError, default_persona_session_db,
 )

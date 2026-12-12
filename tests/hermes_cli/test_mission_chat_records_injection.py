@@ -56,7 +56,7 @@ def test_chat_turn_records_situational_hud_on_its_observability_row():
 
 def test_chat_turn_renders_the_same_dict_it_records():
     # The fed block and the recorded row must come from ONE resolved object.
-    # Since the assembly moved into `agent_runtime.mission_chat_turn_context`,
+    # Since the assembly moved into `agent_runtime.chat_turn.engine.mission_chat_turn_context`,
     # that object is `turn_context`: the observability row records
     # `turn_context.situational_hud`, and the fed envelope is rendered by
     # `turn_context.runtime_context_envelope(...)` off the SAME instance. This

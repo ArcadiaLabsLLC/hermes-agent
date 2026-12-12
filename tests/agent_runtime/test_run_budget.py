@@ -37,26 +37,13 @@ import time
 
 import pytest
 
-from agent_runtime import turn_budget
+from agent_runtime.chat_turn import turn_budget
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpCallBudget
-from agent_runtime.profile_runner import (
-    AgentRunRequest,
-    ProfileAgentRunner,
-    RunBudgetExceeded,
-    WallBudgetCheckpoint,
-)
-from agent_runtime.run_budget import (
-    UNIT_CALLS,
-    UNIT_SECONDS,
-    UNIT_TOKENS,
-    RunBudgetEnforcement,
-    RunBudgetKind,
-    RunBudgetLedger,
-    RunBudgetTripReason,
-)
-from agent_runtime.turn_budget import TurnWallBudget
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, RunBudgetExceeded, WallBudgetCheckpoint
+from agent_runtime.chat_turn import UNIT_CALLS, UNIT_SECONDS, UNIT_TOKENS, RunBudgetEnforcement, RunBudgetKind, RunBudgetLedger, RunBudgetTripReason
+from agent_runtime.chat_turn import TurnWallBudget
 from tests._downstream.split_package_source import patch_where_bound
 
 

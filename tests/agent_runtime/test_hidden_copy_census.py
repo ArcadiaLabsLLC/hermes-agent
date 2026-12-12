@@ -15,7 +15,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID, ensure_default_scope
+from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
 from agent_runtime.agents import adopt_global_rows, hold_unstamped_hidden_copies, unstamped_hidden_copies

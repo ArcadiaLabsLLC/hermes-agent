@@ -1,6 +1,6 @@
 """Pasted images on the operator chat send (RT-OPERATOR-CHAT-SEND-PERSONA).
 
-Fork module ``agent_runtime/operator_images.py``: bounded PNG/JPEG parts on ``runtime.chat.message``,
+Fork module ``agent_runtime/chat_turn/engine/operator_images.py``: bounded PNG/JPEG parts on ``runtime.chat.message``,
 stored content-addressed and named on argv by reference, refused ``vision_unsupported`` for a model
 upstream's ``decide_image_input_mode`` answers ``text`` for, sent as image parts otherwise.
 """
@@ -12,11 +12,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import operator_images as oi
+from agent_runtime.chat_turn import operator_images as oi
 from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
-from agent_runtime.mission_chat_outcome import ChatErrorKind
-from agent_runtime.operator_turn_policy import OperatorTurn
-from agent_runtime.profile_runner.models import AgentRunRequest
+from agent_runtime.chat_turn import ChatErrorKind
+from agent_runtime.chat_turn import OperatorTurn
+from agent_runtime.chat_turn import AgentRunRequest
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32

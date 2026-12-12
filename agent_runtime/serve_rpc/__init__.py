@@ -73,7 +73,7 @@ health                   lanes   ``runtime.health`` (the ``harness health`` bloc
 chat_verbs               lanes   the chat-family argv twins (history, instance
                                  create, turn resolve, queue skill, delete)
 chat_goal                lanes   ``runtime.chat.goal.*`` (upstream's goal engine on a
-                                 chat root; ``agent_runtime/chat_goal.py``)
+                                 chat root; ``agent_runtime/chat_turn/engine/chat_goal.py``)
 schedule                 lanes   ``runtime.schedule.arm/disarm/list`` (the serve's
                                  scheduler; ``work_store/serve_scheduler.py``)
 realm                    lanes   ``runtime.realm.sync.*`` / ``.skills.*`` /

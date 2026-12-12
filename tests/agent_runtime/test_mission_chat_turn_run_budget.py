@@ -40,25 +40,12 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import turn_budget
-from agent_runtime.mission_chat_turns import (
-    MissionChatTurnPersistOutcome,
-    mission_chat_turn_record,
-    persist_mission_chat_turn,
-    transition_mission_chat_turn,
-)
+from agent_runtime.chat_turn import turn_budget
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.persona_chat_history.markers import _terminal_turn_marker_rows
-from agent_runtime.profile_runner import (
-    AgentRunRequest,
-    ProfileAgentRunner,
-    RunBudgetExceeded,
-)
-from agent_runtime.run_budget import (
-    ACCOUNTING_KEY,
-    safe_accounting_block,
-    turn_run_budget_metadata,
-)
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, RunBudgetExceeded
+from agent_runtime.chat_turn import ACCOUNTING_KEY, safe_accounting_block, turn_run_budget_metadata
 from tests._downstream.persona_source import package_source, turn_body
 
 
@@ -578,9 +565,9 @@ def test_the_turn_commit_binds_the_adapter_it_calls():
     """The trap this file's lane kept re-learning was an exec'd part resolving
     names against harness.py's globals. The turn commit is a real module now
     (lanes H1/H3), so the guarantee is read from the RUNTIME: every phase module
-    that calls the adapter binds the one ``agent_runtime.run_budget`` owns."""
+    that calls the adapter binds the one ``agent_runtime.chat_turn.engine.run_budget`` owns."""
 
-    from agent_runtime import run_budget
+    from agent_runtime.chat_turn import run_budget
     from hermes_cli.harness_parts.persona.chat_turn_commit import settle
 
     assert settle.turn_run_budget_metadata is run_budget.turn_run_budget_metadata

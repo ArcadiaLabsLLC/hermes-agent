@@ -753,7 +753,7 @@ def test_boot_gives_a_fresh_namespace_its_default_scope(tmp_path, monkeypatch):
 
 
 def test_a_default_scope_that_cannot_be_written_does_not_fail_the_boot(monkeypatch):
-    from agent_runtime import default_scope
+    from agent_runtime.chat_turn import default_scope
 
     def boom(**kwargs):
         raise OSError("read-only store")

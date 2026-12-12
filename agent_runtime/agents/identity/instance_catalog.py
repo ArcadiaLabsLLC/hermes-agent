@@ -17,7 +17,7 @@ from agent_runtime.agents.create.bundled_agents import directory_fields, sync_sh
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.devices import read_install_identity
-from agent_runtime.mission_chat_turns import last_turn_started_by_instance
+from agent_runtime.chat_turn import last_turn_started_by_instance
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_mission_fields
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona

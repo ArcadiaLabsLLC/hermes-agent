@@ -47,11 +47,7 @@ def terminal_forge_rejections() -> frozenset[str]:
     out of the forge — keeps the existing cap/refund semantics.
     """
 
-    from ..mission_chat_outcome import (
-        ADMISSION_ERROR_KINDS,
-        CHAT_ROOT_ERROR_KINDS,
-        ChatErrorKind,
-    )
+    from agent_runtime.chat_turn import ADMISSION_ERROR_KINDS, CHAT_ROOT_ERROR_KINDS, ChatErrorKind
 
     kinds = (set(ADMISSION_ERROR_KINDS) | set(CHAT_ROOT_ERROR_KINDS)) - {
         ChatErrorKind.CHAT_BUSY
@@ -73,7 +69,7 @@ def transient_forge_refusals() -> frozenset[str]:
     completion toward ``dropped`` for the crime of being answered right now.
     """
 
-    from ..mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     return frozenset(
         {
@@ -295,7 +291,7 @@ DELIVERY_STATE_NOT_DELIVERED = "not_delivered"
 def never_ran_error_kinds() -> frozenset[str]:
     """``error_kind`` values on an ``error`` row that mean the message never ran."""
 
-    from ..mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     return frozenset({str(ChatErrorKind.CHAT_BUSY)})
 

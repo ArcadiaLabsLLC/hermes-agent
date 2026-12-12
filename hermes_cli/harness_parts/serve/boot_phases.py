@@ -750,7 +750,7 @@ class BootPhases:
         # fail-open — a scope that needs operator reconciliation stays theirs.
         default_scope_created = False
         try:
-            from agent_runtime.default_scope import ensure_default_scope
+            from agent_runtime.chat_turn import ensure_default_scope
 
             scope = ensure_default_scope(seed_active_pointers=False)
             default_scope_created = scope.created_realm or scope.created_workspace
@@ -775,7 +775,7 @@ class BootPhases:
         # is listed first, so a boot with no ledger imports nothing of the chat lane.
         try:
             from agent_runtime.install_roots import paths as _paths
-            from agent_runtime.mission_chat_steer import roots_owing_steers
+            from agent_runtime.chat_turn import roots_owing_steers
 
             if roots_owing_steers(runtime_root=_paths.store_root()):
                 from hermes_cli.harness_parts.persona.chat_turn_commit.leftover_steer import requeue_dead_turn_steers

@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from agent_runtime.chat_turn_settles import outcome_from_result_lines, record_settle
+from agent_runtime.chat_turn import outcome_from_result_lines, record_settle
 from agent_runtime.persona_chat_history import persona_chat_session_messages
 from hermes_cli.harness_parts.persona import chat_turn_message
 

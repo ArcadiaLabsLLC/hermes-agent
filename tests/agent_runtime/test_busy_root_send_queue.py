@@ -14,8 +14,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue, chat_turn_settles
-from agent_runtime.chat_root_send_runner import RunnerPolicy
+from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.chat_turn import chat_turn_settles
+from agent_runtime.chat_turn import RunnerPolicy
 from agent_runtime.persona_chat_continuity import persona_chat_root_lease
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests._downstream._seams import run_queued_sends_once
@@ -458,7 +459,7 @@ def test_a_blocked_turn_on_one_root_does_not_hold_a_queued_send_on_another(
 ):
     import threading
 
-    from agent_runtime.chat_root_send_runner import QueuedSendRunner
+    from agent_runtime.chat_turn import QueuedSendRunner
 
     root_a, root_b = "persona_chat_root_a", "persona_chat_root_b"
     chat_root_send_queue.enqueue(root_a, "cm-a1", {})
@@ -540,7 +541,7 @@ def test_an_in_process_door_caller_with_no_sender_root_is_refused_not_queued(
 def test_the_runner_reports_a_running_queued_turn_until_it_ends(isolate_agent_runtime_root):
     import threading
 
-    from agent_runtime.chat_root_send_runner import QueuedSendRunner
+    from agent_runtime.chat_turn import QueuedSendRunner
 
     chat_root_send_queue.enqueue("persona_chat_root_d", "cm-d1", {})
     started, release = threading.Event(), threading.Event()
@@ -574,7 +575,7 @@ def test_a_drain_waits_for_a_running_queued_turn(monkeypatch, isolate_agent_runt
 
     import threading
 
-    from agent_runtime import chat_root_send_runner
+    from agent_runtime.chat_turn import chat_root_send_runner
     from tests.agent_runtime.test_serve_drain_accounting import _Pipe, _Sink, _run_serve
 
     release = threading.Event()
@@ -667,7 +668,7 @@ def test_a_queued_turn_refused_before_sending_settles_with_its_refusal_block(iso
     same terminal payload, so its settle carries the block too. Killing mutation (run 2026-11-21): ``_outcome_from``
     not reading the block -> this test red."""
 
-    from agent_runtime.mission_chat_outcome import ProviderRefusal
+    from agent_runtime.chat_turn import ProviderRefusal
 
     root = "persona_chat_root_refused"
     block = ProviderRefusal(status_code=0, failure_reason="api_key_control_character",

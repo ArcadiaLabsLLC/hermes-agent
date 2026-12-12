@@ -31,7 +31,7 @@ def _turn(at: datetime, n: int, *, accept=27, prep=260, conn="reused", wait=800,
     turn, request = f"agent-chat-send-{n:04d}", f"{CHAT}:req-{n}:abc:api:1"
     anchored = at.astimezone(UTC).isoformat().replace("+00:00", "Z")
     return [
-        f"{_stamp(at)} INFO [{CHAT}] agent_runtime.turn_activity: chat_turn_accept_to_anchor request=chat-{n} "
+        f"{_stamp(at)} INFO [{CHAT}] agent_runtime.chat_turn.engine.turn_activity: chat_turn_accept_to_anchor request=chat-{n} "
         f"queue_ms=0 link_ms=0 dispatch_ms={accept} total_ms={accept} turn={turn}",
         f"{_stamp(at + timedelta(milliseconds=prep))} INFO agent_runtime.observability.send_prep_receipt: send_prep_receipt "
         f"turn={turn} anchored_at={anchored} total_ms={prep} cpu_ms=400",

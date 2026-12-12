@@ -31,7 +31,7 @@ from agent_runtime.snapshot_worker import executor as executor_mod
 from agent_runtime.snapshot_worker.peer import WorkerLoss, WorkerLost
 from agent_runtime.stream import batch_turn_roots, persona_chat_turn_frames
 from agent_runtime.stream.frames import _append_state_reconciled
-from agent_runtime.turn_section_read import read_turn_sections
+from agent_runtime.chat_turn import read_turn_sections
 from tests.agent_runtime.test_stream_turn_section import (  # (``home`` is a fixture)
     INSTANCE,
     PERSONA,
@@ -320,7 +320,7 @@ def test_a_worker_read_does_not_stand_aside_for_a_hot_window(isolate_agent_runti
     point → the hot window is polled and the read waits → red.
     """
 
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     _seed_chat()
     start = _log_end()
@@ -356,7 +356,7 @@ def test_the_second_lanes_start_section_is_the_first_lanes_read(isolate_agent_ru
     """
 
     import agent_runtime.stream.frames as frames_module
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
     from agent_runtime import turn_section_reuse
 
     _seed_chat()

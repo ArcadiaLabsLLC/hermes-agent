@@ -23,8 +23,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import chat_root_send_runner
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.dispatch_delivery.forge import forge_delivery_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_token
@@ -157,7 +157,7 @@ def test_stop_on_an_admitted_send_that_ran_from_the_queue_reaches_the_turn(chat,
     the serve's in-flight table (``interrupt_operator`` answers False) does not hold it, the live table does."""
 
     from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-    from agent_runtime.chat_turn_reservations import reserve_chat_turn
+    from agent_runtime.chat_turn import reserve_chat_turn
 
     cmid = "client-send-0042"
     with reserve_chat_turn(turn_request_id=cmid, verb=CHAT_MESSAGE_METHOD, session_scope=chat.root) as reservation:

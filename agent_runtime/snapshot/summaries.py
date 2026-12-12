@@ -8,7 +8,7 @@ The workspace and realm rows live in ``agent_runtime.workspaces.manage.workspace
 from __future__ import annotations
 
 from agent_runtime.agents import safe_repo_scope_label
-from agent_runtime.repo_context import resolve_affected_repo_workdir
+from agent_runtime.chat_turn import resolve_affected_repo_workdir
 
 __layer__ = "stores"
 

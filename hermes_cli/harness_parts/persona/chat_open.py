@@ -56,8 +56,8 @@ def _conversation_session_db(args):
 def _cmd_persona_instance_open_chat(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
+    from agent_runtime.chat_turn import ChatErrorKind
     persona_id = _normalize_cli_persona_or_template_id(args.persona_id)
     if bool(getattr(args, "add_instance", False)):
         # RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT (review w1118a.74): opening a
@@ -342,7 +342,7 @@ def _bind_for_open(args, session_db, move_to, persona_id, target_instance_id):
 def _move_chat_for_open(args, session_db, move_to: str, persona_id: str):
     """``--move``: the move lane's answer, or the exit code of the refusal it printed."""
 
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.persona_chat_continuity import PersonaChatBusyError
     from agent_runtime.persona_chat_move import ChatMoveRefused, move_chat
 
@@ -465,8 +465,8 @@ def _cmd_persona_instance_open_new_chat(args, *, persona_id: str, coordinator_sc
     """Mint one exact-instance chat root with durable retry semantics."""
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
+    from agent_runtime.chat_turn import ChatErrorKind
     if bool(getattr(args, "add_instance", False)):
         return _emit_persona_open_chat_error(
             args,
@@ -576,7 +576,7 @@ def _cmd_persona_instance_open_new_chat(args, *, persona_id: str, coordinator_sc
 def _new_chat_target(args, persona_id: str) -> tuple[str | None, str, int | None]:
     """``(target instance id, persona id, None)`` for a new chat's open, or ``(None, persona id,
     exit code)`` when the open was refused and its error emitted."""
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     requested_instance_id = safe_assignment_token(
         getattr(args, "persona_instance_id", None)

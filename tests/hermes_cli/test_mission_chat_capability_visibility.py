@@ -2,7 +2,7 @@
 
 What this file used to be
 -------------------------
-Before ``agent_runtime.mission_chat_turn_context``, the entire per-turn assembly
+Before ``agent_runtime.chat_turn.engine.mission_chat_turn_context``, the entire per-turn assembly
 (wall budget, capability account, situational HUD, volatile tail) lived inside
 ``_cmd_mission_chat_message``. That function was in an ``exec``-loaded command
 part until lane H1, not an importable module, so the only
@@ -106,7 +106,7 @@ def test_the_cli_body_resolves_no_per_turn_policy_of_its_own(name):
     """The extraction's load-bearing invariant.
 
     Everything in ``_POLICY_CALLS`` is per-turn policy that now belongs to
-    ``agent_runtime.mission_chat_turn_context``, where it is unit-testable. A
+    ``agent_runtime.chat_turn.engine.mission_chat_turn_context``, where it is unit-testable. A
     call reappearing here means the assembly leaked back into the CLI body —
     and with it, the AST-guards-only regime this refactor retired.
     """
@@ -115,7 +115,7 @@ def test_the_cli_body_resolves_no_per_turn_policy_of_its_own(name):
     assert not _calls_named(func, name), (
         f"{name}() is per-turn policy: call it through "
         "build_mission_chat_turn_context, not inside the CLI body "
-        "(see agent_runtime/mission_chat_turn_context.py)"
+        "(see agent_runtime/chat_turn/engine/mission_chat_turn_context.py)"
     )
 
 

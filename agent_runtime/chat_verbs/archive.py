@@ -40,7 +40,7 @@ def set_persona_chat_archived(params: dict, *, archived: bool, caller: Any | Non
     now), ``changed`` (whether this call moved it)."""
 
     from ..conversation_owner import ConversationOwnerError, request_client_scope
-    from ..mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
     from .door import caller_requester
 
@@ -73,7 +73,7 @@ def apply_persona_chat_archived(session_id: str, *, archived: bool, asker_scope:
 
 
 def _write_archive(chat: SavedChat, session_id: str, *, archived: bool, requester: str | None) -> dict:
-    from ..mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
     from ..persona_chat_continuity import PersonaChatBusyError, persona_chat_root_lease
 
     owner = chat.instance

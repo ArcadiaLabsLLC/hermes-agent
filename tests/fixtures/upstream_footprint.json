@@ -109,7 +109,7 @@
       "grandfathered": true,
       "files": "175 -> 176: agent/title_generator.py (3 added, 0 deleted: one import, a guarded early return in maybe_auto_title, `# fork seam: h-title-defer`)",
       "deleted_lines": "883 -> 883: the seam is additive; heavy unchanged at 4",
-      "reason": "No fork door: maybe_auto_title creates AND starts the upgrade thread in one call, and upstream holds it unstarted only for a self-hosted endpoint (title_upgrade_must_wait_for_turn). The seam asks agent_runtime.title_upgrade_defer.hold_title_upgrade, which holds it on the codex_responses path (the one whose request_sent the fork observes); turn_context's existing _deferred_title_upgrade carries it, the transport trace starts it at request_sent, finalize_turn is upstream's fallback. Held PR row in upstream-footprint-ledger.md."
+      "reason": "No fork door: maybe_auto_title creates AND starts the upgrade thread in one call, and upstream holds it unstarted only for a self-hosted endpoint (title_upgrade_must_wait_for_turn). The seam asks agent_runtime.chat_turn.engine.title_upgrade_defer.hold_title_upgrade, which holds it on the codex_responses path (the one whose request_sent the fork observes); turn_context's existing _deferred_title_upgrade carries it, the transport trace starts it at request_sent, finalize_turn is upstream's fallback. Held PR row in upstream-footprint-ledger.md."
     },
     {
       "change": "lane h-turn1-conn (runtime-queue row: turn 0 still ~110 ms behind warm): a turn that adopted a prewarmed system prompt writes the prompt and its tools pin after request_sent",
@@ -1328,7 +1328,7 @@
         "deleted_lines": 1052,
         "heavy": 1
       },
-      "reason": "RT-MC-TURN-READS-UNATTENDED: an additive 3-line # fork seam in is_attended reads agent_runtime.turn_attendance.attended_override() (after the subagent and finite-turn checks), so a Mission Control chat turn a person asked for reads as attended and free_tier_cooldown_ends_turn fires on the watched console. Upstream PR candidate: an attendance hook beside ATTENDED_SOURCES. Control: tests/agent_runtime/test_turn_attendance.py",
+      "reason": "RT-MC-TURN-READS-UNATTENDED: an additive 3-line # fork seam in is_attended reads agent_runtime.chat_turn.engine.turn_attendance.attended_override() (after the subagent and finite-turn checks), so a Mission Control chat turn a person asked for reads as attended and free_tier_cooldown_ends_turn fires on the watched console. Upstream PR candidate: an attendance hook beside ATTENDED_SOURCES. Control: tests/agent_runtime/test_turn_attendance.py",
       "owner_ruling": "2026-11-02 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-MC-TURN-READS-UNATTENDED RULED (owner: approved raising the upstream footprint 244 -> 245 for the 3-line attendance hook)"
     },
     {

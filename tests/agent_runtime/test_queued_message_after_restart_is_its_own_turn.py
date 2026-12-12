@@ -14,7 +14,7 @@ transcript with upstream's own hidden interrupt row; upstream's alternation repa
 from __future__ import annotations
 
 from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
-from agent_runtime.mission_chat_turns import mission_chat_turn_record, transition_mission_chat_turn
+from agent_runtime.chat_turn import mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
 from agent_runtime.persona_chat_session import _persona_chat_native_history, _persona_chat_native_tip
 

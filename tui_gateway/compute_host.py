@@ -27,7 +27,7 @@ from typing import Any, Callable, Collection
 from hermes_cli.config_backend import ConfigBackendUnavailable
 from tui_gateway.host_supervisor import MUTATOR_ROUTE_TABLE, _build_sha
 from agent_runtime.conversations.worker_app_functions import session_construction
-from agent_runtime.gateway.session_execution import control, host_interrupted, host_turn_adopted, host_turn_persisted
+from agent_runtime.chat_turn import control, host_interrupted, host_turn_adopted, host_turn_persisted
 
 
 def now_ns() -> int:
@@ -237,7 +237,7 @@ class ComputeHost:
         self._guarded(frame, "respond.error", body)
 
     def _handle_observe(self, frame: dict[str, Any]) -> None:
-        from agent_runtime.gateway.session_recovery import handle_observe
+        from agent_runtime.chat_turn import handle_observe
         handle_observe(self, frame)
 
     def _run_real_turn(self, frame: dict[str, Any]) -> None:
@@ -507,7 +507,7 @@ class ComputeHost:
         route_name = str(frame.get("route_name") or "")
         command = str(frame.get("command") or "")
         if route_name == "config.set.model":
-            from agent_runtime.gateway.compute_model_selection import apply
+            from agent_runtime.chat_turn import apply
             return apply(server, frame, session)
         if route_name in {"session.save", "session.compress"}:
             params = {"session_id": sid}

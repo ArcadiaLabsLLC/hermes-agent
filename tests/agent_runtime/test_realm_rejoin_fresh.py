@@ -11,7 +11,8 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime import realm_membership, serve_rpc, turn_activity
+from agent_runtime import realm_membership, serve_rpc
+from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
 from agent_runtime.agents import PersonaInstanceStore

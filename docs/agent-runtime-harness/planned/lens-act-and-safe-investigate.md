@@ -87,7 +87,7 @@ Read-only tool calls in either level pay no check — the budget (§3) bounds th
   totals on the monitor card; a price is shown when `turn_audit` can price it, else tokens only.
 
 **Built 2026-11-14 (RT-LENS-INVESTIGATE-TOKEN-BUDGET, lane w1114a-hlens-budget).** The ceiling is
-`agent_runtime/turn_token_budget.py`: armed by the exit door for the forged turn's client message id,
+`agent_runtime/chat_turn/engine/turn_token_budget.py`: armed by the exit door for the forged turn's client message id,
 charged from every provider call's own usage (`usage_ledger.record_usage`, i.e. the `post_api_request`
 hook), nudging at 80 % and landing while the landing reply still fits (one more working call plus the
 landing, each about the size of the last call, would pass the token limit; or the landing would be the

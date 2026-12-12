@@ -12,37 +12,22 @@ import logging
 import time
 from typing import Any
 
-from agent_runtime.operator_files import with_file_lines
-from agent_runtime.operator_images import with_media_lines
+from agent_runtime.chat_turn import with_file_lines
+from agent_runtime.chat_turn import with_media_lines
 from agent_runtime import relay_policy
 from agent_runtime.install_roots import paths
 from agent_runtime.auxiliary_chat import is_auxiliary_chat
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import resolve_mission_chat_turn_seconds
 from agent_runtime.observability import ContextBuildLaps
-from agent_runtime.mission_chat_phases import (
-    TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY,
-    mark_from_trace_payload as _mark_turn_phase_from_trace_payload,
-    on_request_sent,
-    phase_timing_marker_step,
-)
-from agent_runtime.mission_chat_steer import start_active_mission_chat_turn
-from agent_runtime.mission_chat_workdir import RUN_WORKDIR_ARG
-from agent_runtime.chat_turn_redo import TURN_MODEL_FIELDS, redone_message_ids
-from agent_runtime.mission_chat_turns.records import STEER_OF_FIELD, safe_steer_of
-from agent_runtime.mission_chat_turns.journal import (
-    mark_stale_inflight_turns_interrupted,
-    persist_mission_chat_turn,
-    transition_mission_chat_turn,
-)
-from agent_runtime.mission_chat_turns.reads import (
-    abandoned_mission_chat_message_ids, is_abandoned_mission_chat_message, mission_chat_turn_records,
-)
-from agent_runtime.mission_chat_turns.states import (
-    MissionChatTurnPersistOutcome,
-    TURN_STATE_EXECUTING,
-    TURN_STATE_PENDING,
-)
+from agent_runtime.chat_turn import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY, mark_from_trace_payload as _mark_turn_phase_from_trace_payload, on_request_sent, phase_timing_marker_step
+from agent_runtime.chat_turn import start_active_mission_chat_turn
+from agent_runtime.chat_turn import RUN_WORKDIR_ARG
+from agent_runtime.chat_turn import TURN_MODEL_FIELDS, redone_message_ids
+from agent_runtime.chat_turn import STEER_OF_FIELD, safe_steer_of
+from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, persist_mission_chat_turn, transition_mission_chat_turn
+from agent_runtime.chat_turn import abandoned_mission_chat_message_ids, is_abandoned_mission_chat_message, mission_chat_turn_records
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_EXECUTING, TURN_STATE_PENDING
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry, safe_native_history
 from agent_runtime.agents import GPTPersonaRuntime
@@ -58,7 +43,7 @@ from agent_runtime.tool_turn_history import persist_tool_turn_actual
 from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.observability import begin_turn_attempts
 from agent_runtime.providers import execution_model_route
-from agent_runtime.turn_attendance import attended_for_requester, is_work_requester
+from agent_runtime.chat_turn import attended_for_requester, is_work_requester
 from ..chat_admission import (
     _prewarm_constructions_overlapped,
     _registry_probe_rounds,
@@ -146,7 +131,7 @@ class _RunPhases:
         """Native history, the relay marker and the WHOLE per-turn context. Marks ``context_built``."""
 
         # Function-local: the builder's module is not on the harness import path.
-        from agent_runtime.mission_chat_turn_context import build_mission_chat_turn_context
+        from agent_runtime.chat_turn import build_mission_chat_turn_context
 
         args = self.args
         session_db = self.session_db
@@ -225,7 +210,7 @@ class _RunPhases:
         # The WHOLE per-turn context — wall budget, capability account, situational
         # HUD + delivery, skill preload envelope, workspace AGENTS.md, runtime
         # signature, volatile tail — is assembled by one unit-testable builder
-        # (`agent_runtime.mission_chat_turn_context`). Assembled there, it is
+        # (`agent_runtime.chat_turn.engine.mission_chat_turn_context`). Assembled there, it is
         # guarded by tests that assert the composed bytes. What remains here is
         # composition: gather the turn's inputs, call the builder, send.
         #
@@ -451,7 +436,7 @@ class _RunPhases:
         try:
             if not getattr(self.args, "stream", False) and not _is_work_turn(self.turn_record.requested_by):
                 return None
-            from agent_runtime import chat_root_send_queue
+            from agent_runtime.chat_turn import chat_root_send_queue
 
             handle = start_active_mission_chat_turn(
                 runtime_root=paths.store_root(),
@@ -542,7 +527,7 @@ class _RunPhases:
         self.worktree_watch = start_turn_observation(
             getattr(self.instance, "workspace_id", None), persona_instance_id=self.instance.id,
             chat_id=session_id, turn_id=stream_emitter.turn_id)
-        from agent_runtime.turn_activity import current_hot_window
+        from agent_runtime.chat_turn import current_hot_window
 
         self.hot_window = current_hot_window()
         if self.hot_window is not None:

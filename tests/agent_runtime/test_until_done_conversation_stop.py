@@ -30,11 +30,12 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import chat_goal, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.chat_turn import chat_goal
 from agent_runtime.install_roots import paths
-from agent_runtime import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.live_turns import live_turn
+from agent_runtime.chat_turn import live_turn
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.work_store.executor import Assignment, Brief, GoalMode, Verdict
 from agent_runtime.work_store.grammar import RowRef

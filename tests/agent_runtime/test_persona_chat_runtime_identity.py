@@ -9,8 +9,8 @@ import pytest
 from agent_runtime.persona_chat_continuity.runtime_registry import (
     PersonaChatRuntimeRegistry,
 )
-from agent_runtime.operator_turn_policy import OperatorTurn
-from agent_runtime.profile_runner.models import AgentRunRequest
+from agent_runtime.chat_turn import OperatorTurn
+from agent_runtime.chat_turn import AgentRunRequest
 
 
 def _execution(registry, runtime, factory):

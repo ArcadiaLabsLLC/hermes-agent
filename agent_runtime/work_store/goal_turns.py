@@ -29,9 +29,10 @@ import time
 from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 
-from .. import chat_goal, chat_goal_loop
-from .. import chat_root_send_queue as send_queue
-from ..chat_turn_settles import outcome_from_payload
+from agent_runtime.chat_turn import chat_goal
+from agent_runtime.chat_turn import chat_goal_loop
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import outcome_from_payload
 from . import receipts
 from .executor import CAUSE_OUT_OF_TIME, OPERATOR_STOP_REASON, Assignment, RowEnding, RunStatus, Verdict
 from .reasons import Reason, WorkRefused
@@ -260,7 +261,7 @@ def out_of_time_ending(payload: dict | None) -> RowEnding | None:
     of a report: it ran out of time, and the ending says so (:data:`executor.CAUSE_OUT_OF_TIME`).
     """
 
-    from ..mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     data = payload if isinstance(payload, dict) else {}
     hard_wall = outcome_from_payload(data).refusal_class == ChatErrorKind.CHAT_TURN_BUDGET_EXHAUSTED.value

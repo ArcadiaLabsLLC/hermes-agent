@@ -15,13 +15,7 @@ quietly changes the shape of the state everybody already renders is a
 regression wearing a fix's clothes.
 """
 
-from agent_runtime.mission_chat_turns import (
-    TERMINAL_TURN_STATES,
-    MissionChatTurnPersistOutcome,
-    mission_chat_turn_record,
-    persist_mission_chat_turn,
-    transition_mission_chat_turn,
-)
+from agent_runtime.chat_turn import TERMINAL_TURN_STATES, MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.operator_channels import (
     _SETTLED_TOOL_CALL_STATUS,

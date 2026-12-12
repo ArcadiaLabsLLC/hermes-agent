@@ -31,7 +31,7 @@ def create_persona_instance(params: dict, *, caller: Any | None = None) -> dict:
     ``placing_door_moved``."""
     from agent_runtime.agents import PLACING_DOORS, placing_door_moved
     from ..conversation_owner import ConversationOwnerError, request_client_scope
-    from ..mission_chat_door import INSTANCE_CREATE_VERB
+    from agent_runtime.chat_turn import INSTANCE_CREATE_VERB
     from ..persona_open_chat import KILL_ACTIVE_RETIRED, KILL_ACTIVE_RETIRED_MESSAGE, _first_text
     from .door import COORDINATOR_ARGS_CLOSED, caller_requester, run_cli_chat_verb
 

@@ -20,7 +20,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import live_turns, mission_chat_door
+from agent_runtime.chat_turn import live_turns
+from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import process_home_scope
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.session_control_store import SessionControlStore
@@ -303,7 +304,7 @@ def test_the_turns_hard_wall_waits_out_a_person_wait(lead, monkeypatch):
     the budget trips while the person is still answering)."""
     from threading import Event
 
-    from agent_runtime.operator_turn_policy import OperatorTurn
+    from agent_runtime.chat_turn import OperatorTurn
     from approval.human_wait import human_wait_window
 
     turn = OperatorTurn.__new__(OperatorTurn)

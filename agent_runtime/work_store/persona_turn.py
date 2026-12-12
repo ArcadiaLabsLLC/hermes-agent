@@ -38,11 +38,12 @@ from enum import StrEnum
 from types import SimpleNamespace
 from typing import Any, NamedTuple
 
-from .. import chat_goal, chat_goal_loop
-from .. import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_goal
+from agent_runtime.chat_turn import chat_goal_loop
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import paths
-from ..chat_turn_settles import outcome_from_payload, read_settle, settle_id_for
-from ..mission_chat_workdir import RUN_WORKDIR_ARG
+from agent_runtime.chat_turn import outcome_from_payload, read_settle, settle_id_for
+from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from . import goal_turns, receipts
 from .executor import (
     OPERATOR_STOP_REASON, Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason,
@@ -164,7 +165,7 @@ def runs_here(runtime_root: str) -> bool:
 
 
 def _engine_judged_goals(root: str) -> Any:
-    from ..operator_gateway_turn import engine_judged_goals
+    from agent_runtime.chat_turn import engine_judged_goals
 
     return engine_judged_goals(root)
 
@@ -234,7 +235,7 @@ class PersonaTurnExecutor:
         return None if instance is None else self._root(instance)
 
     def _open(self, instance: Any, request_id: str) -> str:
-        from ..mission_chat_door import MissionChatDoorUnbound, run_open_chat
+        from agent_runtime.chat_turn import MissionChatDoorUnbound, run_open_chat
 
         # No chat root yet (an agent that has never chatted): MINT the instance's own root and select it as its
         # default. ``new_session=False`` without a ``session_id`` is refused by the verb ("session_id is required
@@ -517,13 +518,13 @@ def outcome_of(exit_code: int, payload: dict | None, rows: tuple[RowRef, ...]) -
 def _persona_workdir(instance: Any) -> str | None:
     """Where the instance's persona works — the cwd its goal gates run in."""
 
-    from ..mission_chat_workdir import mission_chat_workdir_for_persona
+    from agent_runtime.chat_turn import mission_chat_workdir_for_persona
 
     return mission_chat_workdir_for_persona(SimpleNamespace(id=instance.persona_id)).path
 
 
 def _wake_runner() -> None:
-    from ..chat_root_send_runner import wake_queued_send_runner
+    from agent_runtime.chat_turn import wake_queued_send_runner
 
     wake_queued_send_runner()
 

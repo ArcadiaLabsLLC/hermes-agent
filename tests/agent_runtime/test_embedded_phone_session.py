@@ -267,7 +267,7 @@ def _absent_features(wheel: str) -> dict:
     after the turn: D3 the secrets vault (``vault.*``), D5 typed slash commands (``slash.exec``: the
     worker it would start is a stand-in), D4 DuckDuckGo search (``plugins.web.ddgs``)."""
     from agent.web_search_registry import list_providers
-    from agent_runtime import operator_gateway_turn
+    from agent_runtime.chat_turn import operator_gateway_turn
 
     out = {"web_providers": sorted(p.name for p in list_providers()),
            "ddgs_loaded": sorted(m for m in sys.modules if m.startswith("plugins.web.ddgs"))}

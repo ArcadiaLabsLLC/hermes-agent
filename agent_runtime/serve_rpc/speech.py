@@ -111,10 +111,10 @@ def _runtime_speech_status(rid: Any, params: dict, context: RpcContext | None = 
 @method("runtime.speech.call_settings", tier=TIER_READ)
 def _runtime_speech_call_settings(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The user's talk-over-the-agent settings for a voice-call client that owns its own microphone, and
-    the revision of the shared rule vectors its port must match (:mod:`agent_runtime.voice_call_rules`).
+    the revision of the shared rule vectors its port must match (:mod:`agent_runtime.chat_turn.engine.voice_call_rules`).
     No params. Answered here, never through the speech service: a phone switches that service off
     (``bundled-phone.yaml``) and still serves its calls."""
-    from agent_runtime.voice_call_rules import call_settings
+    from agent_runtime.chat_turn import call_settings
 
     try:
         return ok(rid, call_settings())

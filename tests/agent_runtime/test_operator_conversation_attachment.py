@@ -7,7 +7,7 @@ from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_state import SessionDB
 

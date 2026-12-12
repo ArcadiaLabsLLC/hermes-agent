@@ -45,13 +45,13 @@ class _Turn:
     """One chat turn of an agent through the real journal and presence publishes."""
 
     def __init__(self, instance_id: str) -> None:
-        from agent_runtime.chat_turn_presence import ChatTurnPresence
+        from agent_runtime.chat_turn import ChatTurnPresence
 
         self.instance_id, self.presence = instance_id, ChatTurnPresence()
         self.keys = {"session_id": f"persona_chat_{instance_id}_root", "client_message_id": "m1", "turn_id": "m1"}
 
     def _journal(self, state: str) -> None:
-        from agent_runtime.mission_chat_turns import MissionChatTurnPersistOutcome, transition_mission_chat_turn
+        from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, transition_mission_chat_turn
 
         assert transition_mission_chat_turn(**self.keys, state=state, metadata={
             "persona_instance_id": self.instance_id, "root_chat_session_id": self.keys["session_id"]},

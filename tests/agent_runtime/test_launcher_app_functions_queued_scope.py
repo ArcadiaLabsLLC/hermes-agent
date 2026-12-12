@@ -63,7 +63,7 @@ def _two_launchers():
 
 
 def _queued_by(owner: str):
-    from agent_runtime.chat_root_send_queue import ORIGIN_ARG
+    from agent_runtime.chat_turn import ORIGIN_ARG
 
     return SimpleNamespace(args={ORIGIN_ARG: {"owner": owner, "gateway": False}})
 

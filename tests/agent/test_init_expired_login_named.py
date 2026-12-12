@@ -64,7 +64,7 @@ def test_no_credential_at_all_still_names_the_configured_provider(monkeypatch):
 
 
 def test_the_turn_refusal_block_carries_the_provider_and_the_expiry():
-    from agent_runtime.mission_chat_outcome import ChatErrorKind, classify_turn_failure
+    from agent_runtime.chat_turn import ChatErrorKind, classify_turn_failure
     from agent_runtime.providers.login_expiry import LOGIN_EXPIRED_REASON, NamedProviderNotConfiguredError
 
     exc = NamedProviderNotConfiguredError("expired", provider="anthropic", credentials_reason=LOGIN_EXPIRED_REASON)
@@ -79,7 +79,7 @@ def test_the_turn_refusal_block_carries_the_provider_and_the_expiry():
 
 def test_an_unconfigured_profile_still_names_no_provider():
     from agent.auxiliary_unavailable import ProviderNotConfiguredError
-    from agent_runtime.mission_chat_outcome import classify_turn_failure
+    from agent_runtime.chat_turn import classify_turn_failure
 
     outcome = classify_turn_failure(ProviderNotConfiguredError("No LLM provider configured."),
                                     provider_submitted=True, request_started=False)

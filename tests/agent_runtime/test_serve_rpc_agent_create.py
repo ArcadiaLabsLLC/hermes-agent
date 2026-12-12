@@ -470,7 +470,7 @@ def test_explicit_profile_creation_gets_its_own_identity_over_rpc(qa_persona):
     second = create("second-profile-copy", display_name="Another new agent")
     # The operator chat opens on a placed instance (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT),
     # so the Default workspace the serve boot makes has to exist.
-    from agent_runtime.default_scope import ensure_default_scope
+    from agent_runtime.chat_turn import ensure_default_scope
 
     ensure_default_scope(seed_active_pointers=False)
     chat_reply = serve_rpc.handle_request({

@@ -313,7 +313,7 @@ BUSY_TARGET_PROBE_OWNER = "dispatch-busy-target-probe"
 def _busy_target_root(payload: dict[str, Any] | None) -> str | None:
     """The chat root that refused this turn ``chat_busy`` (``""`` when unnamed); ``None`` for any other answer."""
 
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     payload = payload or {}
     if payload.get("ok") or str(payload.get("error_kind") or "") != ChatErrorKind.CHAT_BUSY:

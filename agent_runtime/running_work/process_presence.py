@@ -7,7 +7,7 @@ Row ``RT-EMIT-RUNNING-WORK-CHAT``, plan ``docs/agent-runtime-harness/archive/p10
 EventLog event when a process spawned or exited — so the stream hub learned of it
 only from the freshness backstop or an unrelated write, and then as a FULL core.
 
-This is :mod:`agent_runtime.chat_turn_presence` one lane over: the registry's
+This is :mod:`agent_runtime.chat_turn.engine.chat_turn_presence` one lane over: the registry's
 two chokepoints (``ProcessRegistry._track_started`` and the first
 ``_publish_finished``) call :func:`_on_lifecycle` through the additive upstream
 seam ``ProcessRegistry.add_lifecycle_listener`` (a held PR row in

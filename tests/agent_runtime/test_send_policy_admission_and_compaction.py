@@ -34,7 +34,7 @@ from agent_runtime.mcp.admission.vocabulary import TRANSPORT_WARM
 from agent_runtime.mcp.admission.outcomes import McpAdmission
 from agent_runtime.mcp.admission.transport import classify_admission_transport
 from agent_runtime.mcp.admission.registration import teardown_mcp_admission
-from agent_runtime.profile_runner import _apply_chat_compaction_threshold
+from agent_runtime.chat_turn import _apply_chat_compaction_threshold
 from agent_runtime.prompt_observability.context_budget import (
     COMPACTION_BASIS_LIVE_COMPRESSOR,
     COMPACTION_BASIS_MODEL_RATIO,

@@ -162,7 +162,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
     from agent_runtime.vocabulary import safe_assignment_text
     from agent_runtime.persona_chat_history import persona_chat_history_summary
     from agent_runtime.workspaces import addressable_roster
-    from agent_runtime.mission_chat_persona import resolve_mission_chat_persona_id
+    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
 
     store = PersonaInstanceStore()
     instances = [

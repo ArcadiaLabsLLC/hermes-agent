@@ -175,7 +175,7 @@ def read_turn(
 ) -> TurnOutcome | None:
     """The turn's outcome from the QA home's journal, or ``None`` when it has no record."""
 
-    from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record
+    from agent_runtime.chat_turn import mission_chat_turn_record
 
     with _home_scope(home, runtime_root):
         record = mission_chat_turn_record(session_id=session_id, client_message_id=client_message_id)
@@ -549,7 +549,7 @@ def _settled_turn(
     wait_seconds: float,
     poll_seconds: float = 2.0,
 ) -> tuple[TurnOutcome | None, str | None]:
-    from agent_runtime.mission_chat_turns.reads import mission_chat_turn_records
+    from agent_runtime.chat_turn import mission_chat_turn_records
 
     deadline = time.monotonic() + wait_seconds
     while True:

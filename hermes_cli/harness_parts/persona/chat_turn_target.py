@@ -5,7 +5,7 @@ ONE target resolver for a turn, asked by two callers:
 - the turn's front door (``chat_turn_message._cmd_mission_chat_message``), which runs the three steps
   below in its own order, with its session handling between them;
 - ``agent_chat_send``'s admission (``tools/agent_chat/addressing.py``), through the door's
-  :data:`agent_runtime.mission_chat_door.TURN_TARGET_VERB` and :func:`admit_turn_target`, which runs
+  :data:`agent_runtime.chat_turn.engine.mission_chat_door.TURN_TARGET_VERB` and :func:`admit_turn_target`, which runs
   the same three steps synchronously in the sender's turn, so a send the turn would refuse is refused
   there, with ``ok: false``, and is never queued.
 
@@ -75,7 +75,7 @@ class TurnPersona:
 
 
 def _rejected(error_kind: str, error: str, **fields) -> dict[str, Any]:
-    from agent_runtime.mission_chat_outcome import ExecutionState
+    from agent_runtime.chat_turn import ExecutionState
 
     return {
         "ok": False,
@@ -156,7 +156,7 @@ def caller_instance_pin(args, normalized_persona: str) -> str | None:
 def resolve_turn_persona(args, cfg) -> tuple[TurnPersona | None, dict[str, Any] | None]:
     """Step 1: ``(TurnPersona, None)``, or ``(None, the handler's refusal payload)``."""
     from agent_runtime import relay_policy
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     try:
         normalized_persona = _resolve_mission_chat_persona_id(

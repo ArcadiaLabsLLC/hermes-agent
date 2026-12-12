@@ -431,7 +431,7 @@ def _persona_instance_is_active_lane(instance: PersonaInstance) -> bool:
 def instances_in_turn() -> frozenset[str]:
     """The agents with a chat turn in flight now: one turn-journal walk, whatever the number of agents."""
 
-    from agent_runtime.mission_chat_turns.reads import inflight_turn_rows
+    from agent_runtime.chat_turn import inflight_turn_rows
 
     return frozenset(str(row.get("persona_instance_id") or "") for row in inflight_turn_rows()) - {""}
 

@@ -27,7 +27,7 @@ def _call(params: dict | None = None, context: RpcContext | None = None) -> dict
 
 
 def _turn(instance: str, session: str, turn: str) -> None:
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     persist_mission_chat_turn(session_id=session, client_message_id=turn, turn_id=turn, elements=None,
                               state="executing", write_ahead=True,
@@ -35,7 +35,7 @@ def _turn(instance: str, session: str, turn: str) -> None:
 
 
 def _end(session: str, turn: str) -> None:
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     for state in ("native_committed", "projected"):
         persist_mission_chat_turn(session_id=session, client_message_id=turn, turn_id=turn, elements=None,

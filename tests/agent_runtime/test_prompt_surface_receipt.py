@@ -12,11 +12,8 @@ import logging
 import math
 from types import SimpleNamespace
 
-from agent_runtime.profile_runner.model_input_observability import (
-    _model_input_observability,
-    _prompt_block_receipts,
-)
-from agent_runtime.profile_runner.models import AgentRunRequest
+from agent_runtime.chat_turn import _model_input_observability, _prompt_block_receipts
+from agent_runtime.chat_turn import AgentRunRequest
 from tests.tools.test_tool_search import _td
 
 _PROMOTED = "mcp__launcher_qa__mcp_launcher_qa_open_app_tab"
@@ -88,7 +85,7 @@ def test_the_surface_sums_the_parts():
 
 
 def test_the_log_line_fires_on_the_first_turn_only(caplog):
-    logger = "agent_runtime.profile_runner.model_input_observability"
+    logger = "agent_runtime.chat_turn.engine.profile_runner.model_input_observability"
     with caplog.at_level(logging.INFO, logger=logger):
         _record(_agent(_tools()))
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("prompt_surface ")]
@@ -160,7 +157,7 @@ def _factory_agent(lane):
 
 def test_the_wire_names_are_the_surface_eager_set_plus_bridge(harness_lane):
     from agent_runtime.vocabulary import bind_persona_turn_agent
-    from agent_runtime.persona_turn_binding import capture_final_request_tools
+    from agent_runtime.chat_turn import capture_final_request_tools
     from agent_runtime.chat_tools.tool_surface import receipt_names, unaliased_wire_names
 
     agent = _factory_agent(harness_lane)

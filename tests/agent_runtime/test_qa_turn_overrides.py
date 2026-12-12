@@ -1,6 +1,6 @@
 """RT-QA-TURN-LIMIT-OVERRIDES: QA-only per-turn limit overrides, honoured only under a QA provider pool.
 
-The policy (``agent_runtime.qa_turn_overrides``), its three effects (an early wall-budget checkpoint,
+The policy (``agent_runtime.chat_turn.engine.qa_turn_overrides``), its three effects (an early wall-budget checkpoint,
 a tool-iteration limit, a silence before the first provider call), and the mission-chat admission
 that refuses any of them outside a QA namespace under a QA pool before anything runs.
 """
@@ -13,46 +13,54 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import qa_turn_overrides as qa
-from agent_runtime.mission_chat_outcome import ChatErrorKind, ExecutionState
-from agent_runtime.mission_chat_turns import mission_chat_turn_record
+from agent_runtime.chat_turn import (
+    INVALID,
+    QA_POOL_ENV,
+    QA_PREFIX,
+    REFUSED,
+    QaTurnOverrides,
+    QaTurnOverridesRefused,
+    qa_turn_overrides,
+)
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import _qa_request_fields
-from agent_runtime.operator_turn_runtime import _qa_silence
-from agent_runtime.profile_runner.models import AgentRunRequest
-from agent_runtime.turn_budget import TurnBudgetPhase, TurnWallBudget
+from agent_runtime.chat_turn import _qa_silence
+from agent_runtime.chat_turn import AgentRunRequest
+from agent_runtime.chat_turn import TurnBudgetPhase, TurnWallBudget
 from hermes_cli import _namespace_bootstrap as bootstrap
 from hermes_cli.harness_parts.persona import chat_turn_commit as commit
 from hermes_cli.harness_parts.persona.chat_serve_route import send_argv
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _envelopes, _install_chat_lane
 
-QA_POOL = {"HERMES_NAMESPACE": "stagec-lane-a", qa.QA_POOL_ENV: "stagec-pool"}
+QA_POOL = {"HERMES_NAMESPACE": "stagec-lane-a", QA_POOL_ENV: "stagec-pool"}
 
 
 def test_the_spelled_constants_are_the_bootstraps():
-    assert qa.QA_POOL_ENV == bootstrap.QA_POOL_ENV
-    assert qa.QA_PREFIX == bootstrap.QA_PREFIX
+    assert QA_POOL_ENV == bootstrap.QA_POOL_ENV
+    assert QA_PREFIX == bootstrap.QA_PREFIX
 
 
 @pytest.mark.parametrize("env", [
     {},                                                    # the owner's base home
     {"HERMES_NAMESPACE": "account-owner"},                 # an account namespace
     {"HERMES_NAMESPACE": "stagec-lane-a"},                 # QA, but no provider pool
-    {"HERMES_NAMESPACE": "neko", qa.QA_POOL_ENV: "stagec-pool"},  # a pool env outside QA
+    {"HERMES_NAMESPACE": "neko", QA_POOL_ENV: "stagec-pool"},  # a pool env outside QA
 ])
 def test_outside_a_qa_pool_is_refused(env):
-    with pytest.raises(qa.QaTurnOverridesRefused) as caught:
-        qa.qa_turn_overrides(max_iterations=1, env=env)
-    assert caught.value.error_kind == qa.REFUSED
+    with pytest.raises(QaTurnOverridesRefused) as caught:
+        qa_turn_overrides(max_iterations=1, env=env)
+    assert caught.value.error_kind == REFUSED
 
 
 def test_no_override_is_none_anywhere():
-    assert qa.qa_turn_overrides(env={}) is None
-    assert qa.qa_turn_overrides(env=QA_POOL) is None
+    assert qa_turn_overrides(env={}) is None
+    assert qa_turn_overrides(env=QA_POOL) is None
 
 
 def test_a_qa_pool_admits_bounded_overrides():
-    got = qa.qa_turn_overrides(checkpoint_after_seconds=2, max_iterations=1, silence_seconds=70, env=QA_POOL)
-    assert got == qa.QaTurnOverrides(2.0, 1, 70.0)
+    got = qa_turn_overrides(checkpoint_after_seconds=2, max_iterations=1, silence_seconds=70, env=QA_POOL)
+    assert got == QaTurnOverrides(2.0, 1, 70.0)
     assert got.as_dict() == {"checkpoint_after_seconds": 2.0, "max_iterations": 1, "silence_seconds": 70.0}
 
 
@@ -62,9 +70,9 @@ def test_a_qa_pool_admits_bounded_overrides():
     {"silence_seconds": -1}, {"silence_seconds": 301}, {"silence_seconds": float("nan")},
 ])
 def test_an_out_of_bounds_override_is_invalid(kwargs):
-    with pytest.raises(qa.QaTurnOverridesRefused) as caught:
-        qa.qa_turn_overrides(env=QA_POOL, **kwargs)
-    assert caught.value.error_kind == qa.INVALID
+    with pytest.raises(QaTurnOverridesRefused) as caught:
+        qa_turn_overrides(env=QA_POOL, **kwargs)
+    assert caught.value.error_kind == INVALID
 
 
 def test_the_early_checkpoint_opens_where_asked_and_the_hard_wall_keeps_the_budget():
@@ -83,11 +91,11 @@ def test_the_early_checkpoint_opens_where_asked_and_the_hard_wall_keeps_the_budg
 
 
 def test_the_overrides_reach_the_runner_request():
-    fields = _qa_request_fields(qa.QaTurnOverrides(2.0, 1, 70.0))
+    fields = _qa_request_fields(QaTurnOverrides(2.0, 1, 70.0))
     request = AgentRunRequest(profile="p", **fields)
     assert (request.max_iterations, request.qa_checkpoint_after_seconds, request.qa_silence_seconds) == (1, 2.0, 70.0)
     assert _qa_request_fields(None) == {}
-    plain = AgentRunRequest(profile="p", **_qa_request_fields(qa.QaTurnOverrides(silence_seconds=1.0)))
+    plain = AgentRunRequest(profile="p", **_qa_request_fields(QaTurnOverrides(silence_seconds=1.0)))
     assert plain.max_iterations == 90
 
 
@@ -138,7 +146,7 @@ def _capture_replies(monkeypatch) -> list[dict]:
 @pytest.mark.usefixtures("persisted_persona_samples")
 def test_a_send_outside_a_qa_pool_is_refused_before_the_write_ahead(monkeypatch, capsys, isolate_agent_runtime_root):
     monkeypatch.delenv("HERMES_NAMESPACE", raising=False)
-    monkeypatch.delenv(qa.QA_POOL_ENV, raising=False)
+    monkeypatch.delenv(QA_POOL_ENV, raising=False)
     handler = _install_chat_lane(monkeypatch)
     seen = _capture_replies(monkeypatch)
 
@@ -156,12 +164,14 @@ def test_a_qa_pool_send_carries_its_overrides_to_the_reply(monkeypatch, capsys, 
     handler = _install_chat_lane(monkeypatch)
     seen = _capture_replies(monkeypatch)
     # A real QA namespace re-roots the store (namespace isolation); the admission is proved above on env.
-    monkeypatch.setattr(qa, "qa_turn_overrides_admitted", lambda env=None: True)
+    monkeypatch.setattr(
+        "agent_runtime.chat_turn.engine.qa_turn_overrides.qa_turn_overrides_admitted", lambda env=None: True
+    )
 
     code, answer = _send(handler, capsys, qa_max_iterations=1, qa_checkpoint_after_seconds=2.0)
 
     assert code == 0, answer
-    assert seen[-1]["qa_turn_overrides"] == qa.QaTurnOverrides(2.0, 1, None)
+    assert seen[-1]["qa_turn_overrides"] == QaTurnOverrides(2.0, 1, None)
 
 
 @pytest.mark.usefixtures("persisted_persona_samples")

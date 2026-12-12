@@ -1097,7 +1097,7 @@ def _mission_chat_door_bound():
     ``chat_turn_message._cmd_mission_chat_message`` still reaches it. A test
     that needs the door UNBOUND says so with ``bind_mission_chat_turn(None)``
     under monkeypatch."""
-    from agent_runtime import mission_chat_door
+    from agent_runtime.chat_turn import mission_chat_door
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 
     previous = mission_chat_door._turn, mission_chat_door._open_chat

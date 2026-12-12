@@ -19,13 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import mission_chat_turns
-from agent_runtime.mission_chat_turns import (
-    MissionChatTurnPersistOutcome,
-    mission_chat_turn_record,
-    mission_chat_turn_records,
-    persist_mission_chat_turn,
-)
+from agent_runtime.chat_turn import mission_chat_turns
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, mission_chat_turn_records, persist_mission_chat_turn
 
 
 def _persist_completed(session_id: str, client_message_id: str) -> None:

@@ -13,7 +13,7 @@ session and adopt its timeouts, tee the session's ``message_handler``; ``tools/r
 The join, end to end, with no name matching:
 
 1. ``registry.dispatch`` runs an MCP handler on the tool's worker thread — the
-   thread :mod:`agent_runtime.live_turns` recorded at ``tool_started``.
+   thread :mod:`agent_runtime.chat_turn.engine.live_turns` recorded at ``tool_started``.
    :func:`enter_dispatch` opens a record keyed by THAT thread and by the identity
    of the ``args`` dict it hands the handler.
 2. The handler awaits ``session.call_tool(name, arguments=args)`` on the MCP

@@ -160,7 +160,7 @@ when it has one (`RpcContext.spawn_reply`); the reply arrives on the same `id`.
 
 **call_settings** — `{barge_in, grace_ms, threshold_multiplier, stop_phrases, rules_revision}`: what a voice-call
 client that owns its own microphone (Eternia's agent call) needs to let the user talk over the agent the way
-hermes's own voice mode does (`agent_runtime/voice_call_rules.py`). Read from this runtime's `voice` config on
+hermes's own voice mode does (`agent_runtime/chat_turn/engine/voice_call_rules.py`). Read from this runtime's `voice` config on
 every call, with upstream's meaning: `barge_in` (default true), `grace_ms` from `barge_in_grace_seconds` (whole ms,
 never negative; malformed means 500), `threshold_multiplier` (0 when unset or malformed, meaning the rule's
 default), `stop_phrases` lowercased (`[]` turns stopping off). `rules_revision` names the shared rule vectors

@@ -6,7 +6,7 @@ at the output limit on every call; hermes asked three continuations and ended th
 stitched, drawn as an ordinary finished reply. Reproduced whole here on the real loop (``held_model_turn``):
 the model answers every call with text and ``finish_reason: length``.
 
-The fact rides three places (``agent_runtime.reply_cut_off``): the terminal frame, the journal record, and the
+The fact rides three places (``agent_runtime.chat_turn.engine.reply_cut_off``): the terminal frame, the journal record, and the
 agent's reply row on reload (persona history and the operator conversation). Killing mutations (reds in the
 commit body): ``settle._cut_off_block`` answers {} -> the frame and the record red; ``_carry_cut_off`` returns
 early -> the reload reds; ``reply_cut_off`` drops its error match -> the window-filled control reds.
@@ -20,13 +20,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.operator_channels.conversation import _conversation_contract
-from agent_runtime.reply_cut_off import (
-    CONTINUATION_LIMIT_ERROR,
-    CUT_OFF_CAUSES,
-    CUT_OFF_CONTINUATION_LIMIT,
-    CUT_OFF_KEY,
-    reply_cut_off,
-)
+from agent_runtime.chat_turn import CONTINUATION_LIMIT_ERROR, CUT_OFF_CAUSES, CUT_OFF_CONTINUATION_LIMIT, CUT_OFF_KEY, reply_cut_off
 from tests.agent_runtime.held_model_turn import HeldModel, operator_call, operator_params, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
@@ -75,7 +69,7 @@ def _reloaded_agent_rows(instance: str, root: str) -> tuple[dict, dict]:
 
 
 def _record(root: str, cmid: str) -> dict:
-    from agent_runtime.mission_chat_turns import mission_chat_turn_records
+    from agent_runtime.chat_turn import mission_chat_turn_records
 
     [record] = [r for r in mission_chat_turn_records(session_id=root) if r.get("client_message_id") == cmid]
     return record

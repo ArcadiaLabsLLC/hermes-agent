@@ -14,11 +14,7 @@ from __future__ import annotations
 
 import itertools
 
-from agent_runtime.mission_chat_turns import (
-    MissionChatTurnPersistOutcome,
-    mission_chat_turn_record,
-    persist_mission_chat_turn,
-)
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn
 from hermes_cli.harness_parts.persona import chat_events
 
 

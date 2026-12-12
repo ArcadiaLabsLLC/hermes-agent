@@ -39,7 +39,7 @@ contract, not a style choice:
   one declaration (:func:`stable_hud_fields`), so a cached body cannot show a
   stale countdown or a stale capability claim.
 
-The tail itself is composed by ``agent_runtime.volatile_tail``: contributors
+The tail itself is composed by ``agent_runtime.chat_turn.engine.volatile_tail``: contributors
 register by name with a byte budget, and an over-budget contribution is
 truncated or dropped WITH an in-band note plus a typed accounting row — never
 silently.

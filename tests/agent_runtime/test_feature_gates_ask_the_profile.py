@@ -202,10 +202,10 @@ def test_a_phone_asks_no_git_program(phone):
 def test_a_phone_has_no_local_engine(monkeypatch, phone):
     import contextlib
 
-    from agent_runtime import operator_turn_runtime
+    from agent_runtime.chat_turn import operator_turn_runtime
     from agent_runtime.providers import managed_local_floor
     from agent_runtime.persona_chat_history import markers
-    from agent_runtime.profile_runner import runner
+    from agent_runtime.chat_turn import runner
 
     assert operator_turn_runtime._local_engine_shipped() is False
     assert managed_local_floor.managed_local_marker() is None

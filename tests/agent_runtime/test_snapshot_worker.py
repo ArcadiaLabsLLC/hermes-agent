@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import snapshot as snapshot_mod
-from agent_runtime import turn_activity
+from agent_runtime.chat_turn import turn_activity
 from agent_runtime.core_cache.shadow import compare_cores
 from agent_runtime.install_roots import resolve_runtime, runtime_resolution_scope
 from agent_runtime.vocabulary import to_jsonable

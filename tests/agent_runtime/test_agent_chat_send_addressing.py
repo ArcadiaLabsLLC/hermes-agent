@@ -236,7 +236,7 @@ def test_admission_and_the_turn_refuse_with_the_same_words(on_chain):
 
     from types import SimpleNamespace
 
-    from agent_runtime.mission_chat_door import TURN_TARGET_VERB, run_chat_verb, run_mission_chat_turn
+    from agent_runtime.chat_turn import TURN_TARGET_VERB, run_chat_verb, run_mission_chat_turn
 
     fields = dict(persona_id="dev", persona_instance_id=None, session_id=None,
                   clarify_token=None, requested_by_session=None, relay_chain=[DEV])

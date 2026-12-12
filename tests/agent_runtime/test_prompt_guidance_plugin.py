@@ -15,8 +15,8 @@ from pathlib import Path
 import pytest
 
 from agent.prompt_builder import execution_guidance_text
-from agent_runtime import prompt_guidance
-from agent_runtime.prompt_guidance import SAFETY_SENTENCE, UPSTREAM_SAFETY_SENTENCE, WINDOWS_NATIVE_TOOLING_HINT
+from agent_runtime.chat_turn import prompt_guidance
+from agent_runtime.chat_turn import SAFETY_SENTENCE, UPSTREAM_SAFETY_SENTENCE, WINDOWS_NATIVE_TOOLING_HINT
 
 _UPSTREAM_PHRASE = "if the next step has side effects"
 

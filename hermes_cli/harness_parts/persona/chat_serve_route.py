@@ -12,7 +12,7 @@ stdout until the ``exit`` frame, and return its code. The serve runs the very
 handler this process would have run, inside its own home.
 
 Only a send that came off the parser routes. The in-process door
-(``agent_runtime.mission_chat_door``) calls ``_cmd_mission_chat_message`` itself
+(``agent_runtime.chat_turn.engine.mission_chat_door``) calls ``_cmd_mission_chat_message`` itself
 and never reaches this function; inside a serve request (``current_serve_request_id``
 bound) the serve IS the runtime; ``--in-process`` forces the old path (the
 detached dispatch child passes it, since its spawner chose the process). With no

@@ -1,5 +1,5 @@
 """Differential proof for abandoned IDs and the public latest-eight read."""
-from agent_runtime.mission_chat_turns import reads
+from agent_runtime.chat_turn import reads
 from agent_runtime.prompt_observability.safe_views import _chat_history_context
 from hermes_state import SessionDB
 

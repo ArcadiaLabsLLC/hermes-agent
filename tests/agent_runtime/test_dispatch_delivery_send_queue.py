@@ -12,9 +12,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import chat_root_send_runner, dispatch_store
-from agent_runtime.chat_root_send_runner import RunnerPolicy
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime import dispatch_store
+from agent_runtime.chat_turn import chat_root_send_runner
+from agent_runtime.chat_turn import RunnerPolicy
 from agent_runtime.dispatch_delivery import DispatchDeliveryLane, DrainPolicy, terminal_forge_rejections
 from hermes_cli.harness_parts.persona.chat_tickets_commands import _cmd_mission_chat_dispatch_redeliver
 from tests._downstream._seams import run_queued_sends_once

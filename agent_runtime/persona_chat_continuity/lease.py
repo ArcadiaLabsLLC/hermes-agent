@@ -251,9 +251,9 @@ def repair_orphaned_chat_turns() -> list[str]:
     not patch-covered). Best-effort per session; the next boot retries.
     """
 
-    from ..mission_chat_turns.journal import mark_stale_inflight_turns_interrupted
-    from ..mission_chat_turns.reads import inflight_chat_session_roots
-    from ..chat_turn_reservations import repair_orphaned_chat_receipts
+    from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted
+    from agent_runtime.chat_turn import inflight_chat_session_roots
+    from agent_runtime.chat_turn import repair_orphaned_chat_receipts
 
     repaired: list[str] = repair_orphaned_chat_receipts()
     for root in inflight_chat_session_roots():

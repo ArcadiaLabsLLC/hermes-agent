@@ -77,7 +77,7 @@ def send_origin() -> dict[str, Any]:
 
 
 def _origin(entry: Any) -> dict[str, Any]:
-    from agent_runtime.chat_root_send_queue import ORIGIN_ARG
+    from agent_runtime.chat_turn import ORIGIN_ARG
 
     value = (getattr(entry, "args", None) or {}).get(ORIGIN_ARG)
     return value if isinstance(value, dict) else {}

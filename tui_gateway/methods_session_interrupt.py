@@ -80,7 +80,7 @@ def _recover_unreachable_compute_host_turn(sid: str, session: dict, inflight_at_
 
 @method("session.interrupt")
 def _(rid, params: dict) -> dict:
-    from agent_runtime.gateway.session_execution import exact_interrupt_reply
+    from agent_runtime.chat_turn import exact_interrupt_reply
     if (reply := exact_interrupt_reply(params, rid, _sess_nowait, _ok)) is not None: return reply
     _tts_stream_stop()  # keypress barge-in also silences streaming TTS (voice is process-global)
     resume_wake = True

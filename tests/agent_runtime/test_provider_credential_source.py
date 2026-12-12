@@ -263,7 +263,7 @@ def test_a_turn_on_an_exhausted_chosen_sign_in_is_refused_typed(home, monkeypatc
     from types import SimpleNamespace
 
     from agent.credential_pool import load_pool
-    from agent_runtime.mission_chat_outcome import ChatErrorKind, classify_turn_failure
+    from agent_runtime.chat_turn import ChatErrorKind, classify_turn_failure
     from agent_runtime.providers.credential_source import refuse_an_unusable_chosen_credential
     from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError
 

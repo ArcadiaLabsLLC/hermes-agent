@@ -10,7 +10,7 @@ import time
 from typing import Any
 
 from .. import dispatch_store
-from ..chat_root_send_queue import DISPATCH_ORIGIN_KEY, ORIGIN_ARG
+from agent_runtime.chat_turn import DISPATCH_ORIGIN_KEY, ORIGIN_ARG
 from .accounting import (
     _delivery_outcome,
     _drain_state_path,

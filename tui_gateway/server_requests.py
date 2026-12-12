@@ -108,7 +108,7 @@ class ServerRequest:
 
 _lock = threading.Lock()
 _open: dict[str, ServerRequest] = {}
-from agent_runtime.gateway.answer_receipts import AnswerReceipts
+from agent_runtime.chat_turn import AnswerReceipts
 
 _answer_receipts = AnswerReceipts()  # Guarded by the pending-request owner's lock.
 

@@ -172,7 +172,7 @@ def idle_box(*, cpu_max: float = 50.0, python_max: int = 20) -> bool:
 
 
 def _all_turn_records() -> list[dict[str, Any]]:
-    from ..mission_chat_turns import all_mission_chat_turn_records
+    from agent_runtime.chat_turn import all_mission_chat_turn_records
 
     return all_mission_chat_turn_records()
 

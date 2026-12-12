@@ -150,7 +150,7 @@ def test_an_inflight_journal_record_is_named_and_identified(store_home):
     record from a stale lock.
     """
 
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     persist_mission_chat_turn(
         session_id=SENDER_ROOT,
@@ -172,7 +172,7 @@ def test_an_unreadable_journal_is_named_rather_than_read_as_busy(store_home, mon
     """Fail-closed is right; fail-closed and SILENT is what this retires."""
 
     monkeypatch.setattr(
-        "agent_runtime.mission_chat_turns.reads.mission_chat_turn_records",
+        "agent_runtime.chat_turn.engine.mission_chat_turns.reads.mission_chat_turn_records",
         lambda *, session_id: (_ for _ in ()).throw(RuntimeError("journal gone")),
     )
 
@@ -630,10 +630,7 @@ def test_a_bound_spawn_becomes_a_delivered_turn_in_the_senders_own_thread(
     from types import SimpleNamespace
 
 
-    from agent_runtime.mission_chat_turns import (
-        TERMINAL_TURN_STATES,
-        mission_chat_turn_records,
-    )
+    from agent_runtime.chat_turn import TERMINAL_TURN_STATES, mission_chat_turn_records
     from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
     from agent_runtime.agents import AgentStore
     from tests.agent_runtime.test_persona_assignments import (

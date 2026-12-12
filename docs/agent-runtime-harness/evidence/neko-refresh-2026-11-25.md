@@ -21,7 +21,7 @@ In all six cases the QA persona was still at the model at the observation point,
 
 ## Where to fix it
 
-Upstream resume can return a session already held by another client. Two fork-owned paths currently treat that return as permission to close it. In `agent_runtime/operator_gateway_turn.py`, `open_actor` closes the returned ID when its own build did not supply that agent. In `agent_runtime/conversations/in_process_peer.py`, `InProcessPeer._route` records a successful resume like a newly owned session and `close` later sends a global close for it. The observer case reaches the latter path without an operator send.
+Upstream resume can return a session already held by another client. Two fork-owned paths currently treat that return as permission to close it. In `agent_runtime/chat_turn/engine/operator_gateway_turn.py`, `open_actor` closes the returned ID when its own build did not supply that agent. In `agent_runtime/conversations/in_process_peer.py`, `InProcessPeer._route` records a successful resume like a newly owned session and `close` later sends a global close for it. The observer case reaches the latter path without an operator send.
 
 Use the gateway's existing serialized create-or-reuse decision and transport attachments as the authority. Carry the actual acquisition result to the fork's operator and peer cleanup paths. Releasing a borrowed attachment should detach only that client. Closing or replacing an actor requires ownership at the point of release. A separate lookup followed by unconditional close leaves a race. If the gateway needs to expose its acquisition result, extend that existing operation. Keep the resident registry's chat, runtime signature, native revision and writer checks as the authority for reusing an operator actor.
 

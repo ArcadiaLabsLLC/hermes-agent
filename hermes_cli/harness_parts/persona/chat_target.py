@@ -13,9 +13,7 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, AutonomyLevel
 from agent_runtime.agents import PersonaInstanceStore, normalize_persona_id as _normalize_cli_persona_id
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
-from agent_runtime.mission_chat_persona import (
-    resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id,
-)
+from agent_runtime.chat_turn import resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id
 from agent_runtime.agents import profile_persona_resolution
 
 __layer__ = "stores"
@@ -259,7 +257,7 @@ def _mission_chat_bare_persona_target(
 
 
 # ``_resolve_mission_chat_persona_id`` is the runtime's
-# ``agent_runtime.mission_chat_persona.resolve_mission_chat_persona_id``, bound
+# ``agent_runtime.chat_turn.engine.mission_chat_persona.resolve_mission_chat_persona_id``, bound
 # to its historical name in the import header (lane W3-B moved it down so the
 # runtime's peer roster stops reaching into this part).
 

@@ -73,7 +73,7 @@ def _audit_root(scope: TerminalEnvelopeScope | None) -> Path | None:
         root = str(scope.runtime_root or "").strip()
     if not root:
         # The run's bound root first, the process env second (run-serialization S3).
-        from agent_runtime.run_context import runtime_root_signal
+        from agent_runtime.chat_turn import runtime_root_signal
 
         root = runtime_root_signal()
     if not root:
@@ -100,7 +100,7 @@ def audit_root_source(scope: TerminalEnvelopeScope | None) -> str:
 
     if scope is not None and str(scope.runtime_root or "").strip():
         return AUDIT_ROOT_SOURCE_SCOPE
-    from agent_runtime.run_context import runtime_root_signal
+    from agent_runtime.chat_turn import runtime_root_signal
 
     if runtime_root_signal():
         return AUDIT_ROOT_SOURCE_ENV

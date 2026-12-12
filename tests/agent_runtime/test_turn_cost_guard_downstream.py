@@ -339,7 +339,7 @@ class _SendPathImports:
     """
 
     def __init__(self, monkeypatch) -> None:
-        from agent_runtime.mission_chat_phases import TurnPhaseMarks
+        from agent_runtime.chat_turn import TurnPhaseMarks
 
         self.turns: dict[int, list[str]] = {}
         self._open: dict[int, set[str]] = {}
@@ -400,7 +400,7 @@ class _Readers:
 
     def __init__(self, offset: int) -> None:
         import agent_runtime.snapshot_turn_yield  # (the readers' lazy imports)
-        import agent_runtime.turn_section_read
+        import agent_runtime.chat_turn.engine.turn_section_read
         from agent_runtime.running_work import build_running_work
 
         build_running_work()  # live readers were attached long before the chat; their imports are paid
@@ -491,7 +491,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,
     )
-    from agent_runtime import operator_turn_runtime as execute
+    from agent_runtime.chat_turn import operator_turn_runtime as execute
     from agent_runtime.prompt_observability import skills_resolver
     from agent_runtime.snapshot_worker import executor as executor_mod
     from hermes_constants import get_hermes_home

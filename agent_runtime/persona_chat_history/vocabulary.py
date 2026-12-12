@@ -14,7 +14,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, Mapping
 
-from ..mission_chat_turns.states import TERMINAL_TURN_STATES
+from agent_runtime.chat_turn import TERMINAL_TURN_STATES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 from ..turn_visibility import SILENT_REASONS, VisibilityReason
@@ -143,7 +143,7 @@ RUNTIME_NOTICE_WALL_CHECKPOINT = "wall_checkpoint"
 RUNTIME_NOTICE_TOOL_AVAILABILITY = "tool_availability"
 #: The tool-calling loop hit its iteration limit (typed on read, ``curation.py``).
 RUNTIME_NOTICE_ITERATION_LIMIT = "iteration_limit"
-#: The turn's armed token ceiling nudged or landed it (``agent_runtime/turn_token_budget.py``).
+#: The turn's armed token ceiling nudged or landed it (``agent_runtime/chat_turn/engine/turn_token_budget.py``).
 RUNTIME_NOTICE_TOKEN_BUDGET = "token_budget"
 RUNTIME_NOTICE_CODES = frozenset({
     RUNTIME_NOTICE_WALL_CHECKPOINT, RUNTIME_NOTICE_TOOL_AVAILABILITY, RUNTIME_NOTICE_ITERATION_LIMIT,

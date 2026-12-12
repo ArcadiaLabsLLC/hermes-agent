@@ -54,7 +54,7 @@ def test_has_secret_value_reads_values_not_words():
 def test_a_tool_target_is_shortened_once_and_a_generated_tree_path_is_a_label():
     """RT-TOOL-TARGET-DOUBLE-SHORTENED: the operator target and the progress sink no longer
     each cut the path — the transcript read ``……/web-counter`` for ``/ref/examples/web-counter/``."""
-    from agent_runtime.profile_runner.operator_redaction import _safe_operator_target
+    from agent_runtime.chat_turn import _safe_operator_target
     from agent_runtime.agents import _safe_progress_payload
 
     def shown(path):

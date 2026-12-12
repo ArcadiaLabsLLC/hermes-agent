@@ -3,7 +3,7 @@
 The chat lane's agent runs with ``platform="tool"`` and no session source, so upstream's
 ``is_attended`` answered False for every console turn and the free tier's
 ``free_tier_cooldown_ends_turn`` never fired there. The lane now binds the turn's attendance from
-``requested_by`` (``agent_runtime.turn_attendance``) and ``is_attended`` reads it through one seam.
+``requested_by`` (``agent_runtime.chat_turn.engine.turn_attendance``) and ``is_attended`` reads it through one seam.
 
 KILLING MUTATION: drop the ``attended_override()`` seam from ``agent.session_source.is_attended``
 -> ``test_a_console_turn_is_attended_and_ends_a_long_free_tier_cooldown`` red.
@@ -17,7 +17,7 @@ import pytest
 
 from agent.session_source import is_attended
 from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE
-from agent_runtime.turn_attendance import attended_for_requester, attended_override, attended_turn
+from agent_runtime.chat_turn import attended_for_requester, attended_override, attended_turn
 from tests.hermes_cli.test_mission_chat_turn_phases import isolate_agent_runtime_root
 
 

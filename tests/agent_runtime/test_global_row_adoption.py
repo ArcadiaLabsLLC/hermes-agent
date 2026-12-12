@@ -14,7 +14,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
+from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
@@ -60,7 +60,7 @@ def _fates(report: list[dict]) -> dict[str, tuple]:
 def chatted_today(monkeypatch):
     """The copy's chat saw a turn today: in live use, so the reconciler's chat-only cleanup keeps it
     (RT-OLD-HIDDEN-COPIES-THAT-ONLY-HOLD-SAVED-CHATS-ARE-CLEANED-UP-AND-THEIR-CHATS-STAY-WITH-THE-AGENT)."""
-    import agent_runtime.mission_chat_turns.reads as turn_reads
+    from agent_runtime.chat_turn import reads as turn_reads
     from hermes_time import now
 
     monkeypatch.setattr(turn_reads, "last_turn_started_by_instance", lambda: {CANONICAL: now().isoformat()})
@@ -165,7 +165,7 @@ def test_a_gateway_bound_row_is_adopted():
 def test_a_row_whose_chat_runs_a_goal_is_skipped_until_the_next_run(monkeypatch):
     from types import SimpleNamespace
 
-    from agent_runtime import chat_goal
+    from agent_runtime.chat_turn import chat_goal
 
     ensure_default_scope(seed_active_pointers=False)
     _seed(default_chat_session_id=CHAT)

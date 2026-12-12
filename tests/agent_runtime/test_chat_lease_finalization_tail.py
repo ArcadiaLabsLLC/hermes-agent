@@ -32,7 +32,7 @@ import json
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.mission_chat_outcome import MissionChatDeferredFinalization
+from agent_runtime.chat_turn import MissionChatDeferredFinalization
 from agent_runtime.persona_chat_continuity import (
     PersonaChatBusyError,
     persona_chat_root_lease,
@@ -345,7 +345,7 @@ def test_the_refusal_record_satisfies_its_registered_contract(
 def _journal_bytes() -> dict[str, bytes]:
     """Every turn-journal file, verbatim. The read-only fence's evidence."""
 
-    from agent_runtime.mission_chat_turns import _store_dir
+    from agent_runtime.chat_turn import _store_dir
 
     root = _store_dir()
     if not root.exists():
@@ -356,14 +356,7 @@ def _journal_bytes() -> dict[str, bytes]:
 def _seed_journal(client_message_id: str, state: str, *, stored_reply=None) -> None:
     """Walk a journal record to ``state`` through the real transition table."""
 
-    from agent_runtime.mission_chat_turns import (
-        TURN_STATE_EXECUTING,
-        TURN_STATE_NATIVE_COMMITTED,
-        TURN_STATE_PENDING,
-        TURN_STATE_PROJECTED,
-        MissionChatTurnPersistOutcome,
-        transition_mission_chat_turn,
-    )
+    from agent_runtime.chat_turn import TURN_STATE_EXECUTING, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, MissionChatTurnPersistOutcome, transition_mission_chat_turn
 
     walk = [TURN_STATE_PENDING, TURN_STATE_EXECUTING, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED]
     for step in walk[: walk.index(state) + 1]:
@@ -504,7 +497,7 @@ def test_a_duplicate_of_an_unprovable_turn_still_routes_to_turn_resolve(
 ):
     _install_chat_lane(monkeypatch)
     _seed_journal("cm-unknown", "executing")
-    from agent_runtime.mission_chat_turns import transition_mission_chat_turn
+    from agent_runtime.chat_turn import transition_mission_chat_turn
 
     transition_mission_chat_turn(
         session_id=ROOT,
@@ -540,7 +533,7 @@ def test_an_UNLEASED_resend_of_an_executing_turn_keeps_todays_path(
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     assert frames[-1]["error_kind"] == "chat_turn_outcome_unknown"
 
-    from agent_runtime.mission_chat_turns import mission_chat_turn_record
+    from agent_runtime.chat_turn import mission_chat_turn_record
 
     record = mission_chat_turn_record(session_id=ROOT, client_message_id="cm-orphan")
     assert record["state"] == "outcome_unknown", (

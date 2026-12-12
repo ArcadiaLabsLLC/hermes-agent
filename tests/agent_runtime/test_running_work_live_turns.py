@@ -25,7 +25,7 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
-from agent_runtime import live_turns
+from agent_runtime.chat_turn import live_turns
 from agent_runtime.agents import persona_assignments
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
@@ -50,7 +50,7 @@ MARKER = "RW2-LIVE-MARKER"
 
 @pytest.fixture
 def journal(tmp_path, monkeypatch, isolate_agent_runtime_root):
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
 
     head = tmp_path / "home"
     head.mkdir()

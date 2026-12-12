@@ -17,7 +17,7 @@ receipts that carry a ``pid=`` print the serve's (``build_log.receipt_pid``) so
 they join the serve's ``snapshot_build_core`` exactly as an in-process build's do.
 
 **Turn sections (lane h-overlay-worker).** ``snapshot.turn_section`` answers one
-chat root's ``persona_chat_turn`` sections (:func:`agent_runtime.turn_section_read.read_turn_sections`).
+chat root's ``persona_chat_turn`` sections (:func:`agent_runtime.chat_turn.engine.turn_section_read.read_turn_sections`).
 Each request runs on its own thread: builds take one lock and turn sections
 another, so an overlay never queues behind a 2-16 s core (they share THIS
 process's interpreter, never the serve's). Both kinds read history rows through
@@ -188,7 +188,7 @@ def handle_turn_section(params: dict) -> dict:
     """One chat root's ``persona_chat_turn`` sections (no ``running_work``) and the read's timings."""
 
     from agent_runtime.persona_chat_continuity.runtime_registry import recorded_runtime_registry
-    from agent_runtime.turn_section_read import read_turn_sections
+    from agent_runtime.chat_turn import read_turn_sections
 
     capture = _ReceiptCapture(only_thread=threading.get_ident())
     root = logging.getLogger()

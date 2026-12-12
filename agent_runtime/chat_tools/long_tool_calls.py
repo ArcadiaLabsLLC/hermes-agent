@@ -7,7 +7,7 @@ The join, end to end:
 
 1. **Armed only inside a live serve turn.** ``tools/registry.py::dispatch`` asks :func:`armed`;
    it answers yes only when the calling thread is a tool call the serve's live-turn registry
-   (``agent_runtime.live_turns``) recorded — so a CLI, gateway or TUI turn never pays a thread.
+   (``agent_runtime.chat_turn.engine.live_turns``) recorded — so a CLI, gateway or TUI turn never pays a thread.
    :data:`NEVER_PROMOTE` tools are never bracketed (their result must land in-turn, or they own
    their own background door: ``terminal(background=True)``, ``delegate_task``).
 2. **The bracket.** :func:`bracket` runs the call on a worker thread (the caller's contextvars
@@ -86,7 +86,7 @@ _LABEL_CHARS = 160
 #: reader also proves the writer pid) and how long a finished row lingers unsettled.
 _RUNNING_TTL_S = 24 * 3600.0
 _FINISHED_TTL_S = 30 * 60.0
-_LIVE_TURNS = "agent_runtime.live_turns"
+_LIVE_TURNS = "agent_runtime.chat_turn.engine.live_turns"
 
 _declared: set[str] = set()
 

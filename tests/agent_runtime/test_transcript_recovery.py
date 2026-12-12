@@ -4,8 +4,8 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_verbs import turn_resolve
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn, transition_mission_chat_turn
-from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record
+from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
+from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.operator_channels.history_messages import _conversation_history_message
 from agent_runtime.persona_chat_history.curation import _safe_curated_messages
 

@@ -29,13 +29,8 @@ import pytest
 from hermes_cli.harness_parts.persona import chat_turn_message
 
 from agent_runtime import snapshot_build_ledger
-from agent_runtime.mission_chat_phases import (
-    TURN_PHASES_KEY,
-    TURN_TIMING_KEY,
-    TURN_TIMING_ORDER,
-    turn_timing_block,
-)
-from agent_runtime.mission_chat_turns import TURN_PROFILE_TIMING_KEY
+from agent_runtime.chat_turn import TURN_PHASES_KEY, TURN_TIMING_KEY, TURN_TIMING_ORDER, turn_timing_block
+from agent_runtime.chat_turn import TURN_PROFILE_TIMING_KEY
 
 from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     _args,
@@ -527,7 +522,7 @@ def test_the_provider_span_rides_from_the_dispatch_middleware_to_the_block():
 
     import agent_runtime.observability.conversation as conversation_observability
     from agent_runtime.vocabulary import bind_persona_turn_agent
-    from agent_runtime.profile_runner.status import StatusEmitter
+    from agent_runtime.chat_turn import StatusEmitter
 
     timing: dict = {}
     emitter = StatusEmitter(SimpleNamespace(progress_callback=None), timing)

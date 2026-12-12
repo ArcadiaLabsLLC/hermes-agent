@@ -20,14 +20,9 @@ from unittest.mock import patch
 
 import pytest
 
-from agent_runtime.profile_runner.model_input_observability import _model_input_observability
-from agent_runtime.profile_runner.models import AgentRunRequest
-from agent_runtime.prompt_guidance import (
-    DELEGATION_HANDOFF_GUIDANCE,
-    DELEGATION_HANDOFF_WORK_CLAUSE,
-    TOOL_DESCRIBE_GUIDANCE,
-    WORK_SUBMIT_TOOLS,
-)
+from agent_runtime.chat_turn import _model_input_observability
+from agent_runtime.chat_turn import AgentRunRequest
+from agent_runtime.chat_turn import DELEGATION_HANDOFF_GUIDANCE, DELEGATION_HANDOFF_WORK_CLAUSE, TOOL_DESCRIBE_GUIDANCE, WORK_SUBMIT_TOOLS
 from tests.agent.test_system_prompt import _make_agent
 
 _SECTION = "eternia-harness.tool-guidance"

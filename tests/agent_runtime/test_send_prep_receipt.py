@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from agent_runtime.mission_chat_phases import PHASE_ORDER, TurnPhaseMarks
+from agent_runtime.chat_turn import PHASE_ORDER, TurnPhaseMarks
 from agent_runtime.observability import prep_segments, send_prep_line
 
 

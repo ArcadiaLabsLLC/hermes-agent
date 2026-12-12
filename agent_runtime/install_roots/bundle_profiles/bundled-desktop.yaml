@@ -112,7 +112,7 @@ refused_routes:
 # state and voice mode gained their switches in lane w2-hslim, above.)
 unswitched:
   - area: Checkout-bound repo context
-    gap: agent_runtime.repo_context (affected-repo resolution for delivery directives, harness worktree inventory) still consults git; harness worktrees are only created with worktree isolation, which is off
+    gap: agent_runtime.chat_turn.engine.repo_context (affected-repo resolution for delivery directives, harness worktree inventory) still consults git; harness worktrees are only created with worktree isolation, which is off
 
 # Packaging: the import-closure walk (scripts/bundle_profile_closure.py).
 packaging:

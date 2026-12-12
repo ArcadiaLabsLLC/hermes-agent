@@ -5,8 +5,8 @@ from agent_runtime.operator_conversation import (
     OperatorConversationRefused, read_operator_conversation,
     validate_operator_conversation,
 )
-from agent_runtime.operator_execution import execution_status, stop_operator_execution
-from agent_runtime.chat_turn_reservations import ChatTurnReservationError
+from agent_runtime.chat_turn import execution_status, stop_operator_execution
+from agent_runtime.chat_turn import ChatTurnReservationError
 from .protocol import RpcContext, defer_read, err, ok
 from .registry import method
 

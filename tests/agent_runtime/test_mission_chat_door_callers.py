@@ -1,8 +1,8 @@
 """The runtime's three remaining reaches UP into the CLI take the door (lane W3-B).
 
 ``discussions/native_context.py`` (a turn), ``persona_open_chat.py`` (open-chat) run
-their CLI handler through ``agent_runtime.mission_chat_door``; ``peer_directory``
-resolves a target through ``agent_runtime.mission_chat_persona``, the resolver
+their CLI handler through ``agent_runtime.chat_turn.engine.mission_chat_door``; ``peer_directory``
+resolves a target through ``agent_runtime.chat_turn.engine.mission_chat_persona``, the resolver
 moved down out of ``chat_target``. Each door caller is driven UNBOUND (the typed
 refusal, not an import) and BOUND (the positive control: the same call, the
 handler set, and the payload arrives).
@@ -16,9 +16,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import mission_chat_door
+from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.discussions import native_context
-from agent_runtime.mission_chat_door import MissionChatDoorUnbound
+from agent_runtime.chat_turn import MissionChatDoorUnbound
 from agent_runtime.persona_open_chat import perform_persona_instance_open_chat
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,7 +27,7 @@ CALLERS = (
     "agent_runtime/discussions/native_context.py",
     "agent_runtime/devices/peer_directory.py",
     "agent_runtime/persona_open_chat.py",
-    "agent_runtime/mission_chat_persona.py",
+    "agent_runtime/chat_turn/engine/mission_chat_persona.py",
 )
 
 
@@ -84,7 +84,7 @@ def test_open_chat_bound_answers_with_the_handler_row(monkeypatch):
 
 
 def test_the_cli_resolves_a_target_through_the_runtime_resolver():
-    from agent_runtime.mission_chat_persona import resolve_mission_chat_persona_id
+    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
     from hermes_cli.harness_parts.persona import chat_target
 
     assert chat_target._resolve_mission_chat_persona_id is resolve_mission_chat_persona_id

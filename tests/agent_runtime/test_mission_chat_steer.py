@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import time
 
-from agent_runtime.mission_chat_steer import start_active_mission_chat_turn, submit_mission_chat_steer
+from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer
 
 
 class FakeSteerAgent:

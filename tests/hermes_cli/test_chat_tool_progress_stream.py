@@ -17,8 +17,8 @@ import time
 
 import pytest
 
-from agent_runtime import live_turns
-from agent_runtime.mission_chat_turns.records import _safe_elements
+from agent_runtime.chat_turn import live_turns
+from agent_runtime.chat_turn import _safe_elements
 from hermes_cli.harness_parts.persona import chat_events
 from agent_runtime.chat_tools import foreground_watch
 
@@ -294,7 +294,7 @@ def test_upstream_compaction_status_reaches_the_stream_as_context_compaction_fra
         _emit_compaction_done,
     )
     from agent_runtime.store import EventLog
-    from agent_runtime.profile_runner.status import StatusEmitter
+    from agent_runtime.chat_turn import StatusEmitter
     from agent_runtime.agents import ChatProgressSink
 
     log = EventLog()

@@ -21,7 +21,7 @@ section) still carries the batch. :func:`pending_approvals` is the section's
 answers it (``session_controls.pending_session_approvals``, redacted), with its ``session_id``.
 ``conversation.approvals`` stays as the one-shot read.
 
-Process-local, like :mod:`agent_runtime.live_turns`: only the serve that runs a chat's turns
+Process-local, like :mod:`agent_runtime.chat_turn.engine.live_turns`: only the serve that runs a chat's turns
 holds its queue, so a section read in any other process lists none. Every append is fail-safe:
 a notice is not the approval, and a raising notify would make upstream deny it for every surface.
 """

@@ -62,14 +62,14 @@ rest), and BEFORE any turn runs, so a second admission — another tick, a resta
 a reentrant pass — finds the receipt and forges nothing.
 
 **Token budget** (RT-LENS-INVESTIGATE-TOKEN-BUDGET, design ``planned/lens-act-and-safe-investigate.md``
-§3): the turn runs with a :class:`~agent_runtime.turn_token_budget.TurnTokenBudget` armed for its
+§3): the turn runs with a :class:`~agent_runtime.chat_turn.engine.turn_token_budget.TurnTokenBudget` armed for its
 client message id — the Episode's token and call limits (``lens/budget.py``), never more tokens than
 the monitor and all Lens have left today. At 80 % the model is told to write what it has; when the
 next call would pass a limit the turn lands (receipt ``budget_spent``). What it spent is the
 receipt's ``budget`` block and counts toward the day.
 
 The turn goes through the one mission-chat door
-(:func:`agent_runtime.mission_chat_door.run_mission_chat_turn`), as a dispatch
+(:func:`agent_runtime.chat_turn.engine.mission_chat_door.run_mission_chat_turn`), as a dispatch
 delivery's does (``dispatch_delivery/forge.py::forge_delivery_turn``): a NEW chat
 titled ``<monitor> · <rule> · #<n>``, under the manifest's ``persona_id``, with
 Lens provenance (``lens/provenance.py``) and the Episode's idempotency key.
@@ -219,7 +219,7 @@ def forge_episode_turn(*, manifest: dict[str, Any], episode: Episode, message: s
     ``client_message_id``, instead of minting one."""
 
     from agent_runtime.store import mission_chat_default_max_seconds
-    from ..mission_chat_door import run_mission_chat_turn
+    from agent_runtime.chat_turn import run_mission_chat_turn
 
     # One new chat per Episode: a storm never splices into an operator's conversation.
     key = turn_key or episode.id
@@ -384,7 +384,7 @@ class LensForge:
         """ONE turn in the Episode's chat with the approved call pre-admitted (design §4); the rest of the
         turn is judged like any act turn. Its spend adds to the Episode's."""
 
-        from ..turn_token_budget import TurnTokenBudget, armed_turn_budget
+        from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
         from .act import ActTurn, armed_act_turn
         from .budget import add_spend, episode_limits
         from .guidance import effective_guidance
@@ -590,7 +590,7 @@ class LensForge:
         turn: dict[str, Any] = {} if digest is None else {"turn_key": digest}
         if acts:
             turn["permission_mode"] = TOOL_ADMISSION_BOUNDED
-        from ..turn_token_budget import TurnTokenBudget, armed_turn_budget
+        from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
         from .budget import episode_limits, record_spend
 
         token_limit, call_limit = episode_limits(store, leader.monitor_id, now)

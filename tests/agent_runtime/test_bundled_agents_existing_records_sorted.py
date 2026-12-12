@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.agents.create.bundled_agents import catalog
-from agent_runtime.mission_chat_prompts import _mission_chat_soul_overlay
+from agent_runtime.chat_turn import _mission_chat_soul_overlay
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import AgentStore

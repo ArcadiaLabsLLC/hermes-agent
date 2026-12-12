@@ -7,7 +7,7 @@ answer" from); no serve or provider process. Killing mutations (recorded in the 
 moved-on case reds; drop the ``_RUNTIME_DELIVERED`` test -> the delivered-turn control reds.
 """
 
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.operator_conversation import OperatorConversationRefused
 from agent_runtime.operator_session_models import _require_idle
 from agent_runtime.agents import PersonaInstanceStore

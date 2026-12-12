@@ -60,7 +60,7 @@ groups:
     job: Mask secrets in a prompt before it is shown (one pattern list, byte for byte twice).
     keeps: agent_runtime/vocabulary/redaction.py (one redact_prompt_text beside TEXT_SECRET_VALUE_ASSIGNMENT_RE)
     goes:
-      - 'agent_runtime/profile_runner/model_input_observability.py: _PROMPT_SECRET_PATTERNS, _redact_prompt_text'
+      - 'agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py: _PROMPT_SECRET_PATTERNS, _redact_prompt_text'
       - 'agent_runtime/prompt_observability/safe_views.py: _OBSERVABILITY_PROMPT_SECRET_PATTERNS and its loop'
     rec: One redact_prompt_text in redaction.py; both callers use it.
   - id: turn-log-parsers
@@ -102,7 +102,7 @@ groups:
     keeps: agent_runtime/vocabulary/serde.py (write_json_atomic; LF-pinned, which is why it is not upstream's utils.atomic_json_write)
     goes:
       - 'agent_runtime/chat_session_scope.py: _atomic_write_json'
-      - 'agent_runtime/mission_chat_steer.py: _write_json_atomic'
+      - 'agent_runtime/chat_turn/engine/mission_chat_steer.py: _write_json_atomic'
       - 'agent_runtime/persona_chat_continuity/mint_receipts.py: _atomic_json'
       - 'agent_runtime/work_store/writer.py: _write_atomic'
     rec: Fold the rest into serde (its text variant write_text_atomic is in, and root_anchor's copy folded into it, lane
@@ -132,7 +132,7 @@ groups:
     side: fork
     sort: overlap
     job: Hold a message for a busy chat and deliver it when the chat is idle.
-    keeps: agent_runtime/chat_root_send_queue.py (with chat_root_send_runner.py)
+    keeps: agent_runtime/chat_turn/engine/chat_root_send_queue.py (with chat_root_send_runner.py)
     goes:
       - 'agent_runtime/dispatch_delivery/: its own durable store and idle poll'
     rec: A dispatch answer for a busy sender is queued on the chat-root send queue; a design move for the owner, not a fold.
@@ -217,7 +217,7 @@ groups:
       - 'agent_runtime/serve_stream_hub.py'
       - 'agent_runtime/stream_resume.py'
       - 'agent_runtime/turn_section_reuse.py'
-      - 'agent_runtime/turn_section_read.py: the frame half (persona_chat_history/summary.py keeps what it reads)'
+      - 'agent_runtime/chat_turn/engine/turn_section_read.py: the frame half (persona_chat_history/summary.py keeps what it reads)'
       - 'agent_runtime/serve_office_subscriptions.py: the patch-batch re-envelope (check serve_rpc/office_read.py first)'
     rec: Marked dead (legacy) with the rest of the frame pipeline; office subscribe moves off the hub first.
     waits: RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL (Eternia's Mission Control still reads the frame)

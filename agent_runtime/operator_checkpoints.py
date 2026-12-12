@@ -73,7 +73,7 @@ def preview_operator_checkpoint(params):
 
 
 def restore_operator_checkpoint(params):
-    from .profile_runner.workdir import _WORKDIR_LOCK, agent_runs_in_flight
+    from agent_runtime.chat_turn import _WORKDIR_LOCK, agent_runs_in_flight
 
     operation = params.get("operation_id")
     selected = params.get("selected_paths")

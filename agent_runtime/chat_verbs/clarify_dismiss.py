@@ -4,7 +4,7 @@ An agent-chat ``clarify`` ends its turn and leaves an open ticket; until this ve
 operator turn in that chat settled it, so a question the operator did not want to answer kept its
 chat "waiting for your answer". Dismissing settles the ticket ``dismissed`` through the ticket
 store (the one writer of ticket state), so every reader of "is a question waiting"
-(:mod:`agent_runtime.clarify_waiting`) stops naming it, and the agent's next turn in that chat reads
+(:mod:`agent_runtime.chat_turn.engine.clarify_waiting`) stops naming it, and the agent's next turn in that chat reads
 one line saying so (the store's dismissal note, on the turn's volatile tail).
 
 Idempotent: a ticket already dismissed, already answered or unknown answers ``ok`` with its
@@ -74,7 +74,7 @@ def dismiss_clarify_question(*, session_id: Any, clarify_token: Any, client_scop
     ``already_dismissed``, ``already_answered`` or ``unknown_ticket``."""
     from ..conversation_access import validate_conversation_access
     from ..conversation_owner import ConversationOwnerError
-    from ..mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.vocabulary import safe_assignment_text
     from ..persona_chat_continuity.clarify_tickets import DISMISS_FOREIGN_CHAT, PersonaChatClarifyTicketStore
 

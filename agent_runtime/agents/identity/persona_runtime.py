@@ -11,30 +11,21 @@ from agent_runtime.skills import agent_skill_pointers
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.providers import turn_api_mode
 from agent_runtime.console import launcher_invocation
-from agent_runtime.turn_attendance import attended_turn
+from agent_runtime.chat_turn import attended_turn
 from agent_runtime.agents.identity.account_name import fill_user
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.mission_chat_clarify import MissionChatClarifyCapture
-from agent_runtime.mission_chat_prompts import (
-    MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE,
-    _mission_chat_identity_prompt,
-    _mission_chat_operative_rules,
-    _mission_chat_soul_overlay,
-)
-from agent_runtime.mission_chat_workdir import MissionChatWorkdir, chat_folder_path_for, mission_chat_workdir_for_persona
-from agent_runtime.mission_chat_workdir_words import TURN_WORKDIR_KEY
+from agent_runtime.chat_turn import MissionChatClarifyCapture
+from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, _mission_chat_identity_prompt, _mission_chat_operative_rules, _mission_chat_soul_overlay
+from agent_runtime.chat_turn import MissionChatWorkdir, chat_folder_path_for, mission_chat_workdir_for_persona
+from agent_runtime.chat_turn import TURN_WORKDIR_KEY
 from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
 from agent_runtime.providers import assert_provider_health_for_persona
 from agent_runtime.chat_tools import TerminalEnvelopeScope, terminal_envelope_scope_for_persona
-from agent_runtime.profile_runner import (
-    AgentRunRequest,
-    AgentRunResult,
-    ProfileAgentRunner,
-)
+from agent_runtime.chat_turn import AgentRunRequest, AgentRunResult, ProfileAgentRunner
 from agent_runtime.agents.identity.progress import ChatProgressSink
 from agent_runtime.agents.identity.mission_chat_turn_inputs import MissionChatLane, MissionChatPrompt, MissionChatTurn
-from agent_runtime.surface_prompt_note import with_surface_prompt_note
-from agent_runtime.turn_interruption_note import with_interruption_note
+from agent_runtime.chat_turn import with_surface_prompt_note
+from agent_runtime.chat_turn import with_interruption_note
 from agent_runtime.chat_tools import ChatToolPermissionStore
 
 __layer__ = "lanes"
@@ -317,8 +308,8 @@ def _prompt_fields(turn: MissionChatTurn, lane: MissionChatLane, prompt: Mission
         "system_message": prompt.system_message,
         "stream_callback": turn.stream_callback,
         # On a continuing chat the stored first-turn prompt is reused, so a changed
-        # surface prompt rides this turn's tail instead (agent_runtime.surface_prompt_note).
-        # An interrupting message's note is staged first (agent_runtime.turn_interruption_note).
+        # surface prompt rides this turn's tail instead (agent_runtime.chat_turn.engine.surface_prompt_note).
+        # An interrupting message's note is staged first (agent_runtime.chat_turn.engine.turn_interruption_note).
         "agent_ready_callback": with_interruption_note(
             with_surface_prompt_note(
                 turn.agent_ready_callback,
@@ -441,7 +432,7 @@ def mission_chat_surface_message(
     actually changes. A continuing chat does not rebuild for that: upstream
     reuses the prompt stored on its first turn, and a changed surface prompt
     reaches the model on the turn's tail instead
-    (:mod:`agent_runtime.surface_prompt_note`).
+    (:mod:`agent_runtime.chat_turn.engine.surface_prompt_note`).
     The Runtime Situation HUD — whose roster/scope/mission state rotated every
     turn — is deliberately NOT here anymore: it rides the operator's user turn
     instead (see ``_mission_chat_user_message``). Do NOT reintroduce per-turn

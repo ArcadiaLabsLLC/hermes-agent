@@ -189,7 +189,7 @@ def test_profile_switch_rejects_old_install_and_can_return_to_original(tmp_path,
 
 
 def test_archived_marker_is_hidden_and_branch_keeps_inherited_trace(tmp_path, monkeypatch):
-    from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+    from agent_runtime.chat_turn import persist_mission_chat_turn
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     root = target["session_id"]
     with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:

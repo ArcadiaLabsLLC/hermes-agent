@@ -605,7 +605,7 @@ class _Agent:
 
 
 def _request(**kwargs):
-    from agent_runtime.profile_runner import AgentRunRequest
+    from agent_runtime.chat_turn import AgentRunRequest
 
     kwargs.setdefault("root_chat_session_id", "chat-mcp-budget")
     return AgentRunRequest(
@@ -617,9 +617,9 @@ def test_the_runner_records_the_run_s_call_accounting(monkeypatch):
     """The meter dies with the scope, so end-of-run is the last honest read."""
 
     import agent_runtime.mcp.admission as mcp_admission
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
     from agent_runtime.mcp.admission.outcomes import McpTeardownOutcome
-    from agent_runtime.profile_runner import ProfileAgentRunner
+    from agent_runtime.chat_turn import ProfileAgentRunner
 
     budget = McpCallBudget(9)
     budget.consume("launcher_qa", "get_buttons")
@@ -648,7 +648,7 @@ def test_the_runner_records_the_run_s_call_accounting(monkeypatch):
 
 
 def test_the_runner_reports_the_bound_it_armed(monkeypatch, clean_registry):
-    from agent_runtime.profile_runner import ProfileAgentRunner
+    from agent_runtime.chat_turn import ProfileAgentRunner
 
     stub = _StubTools(clean_registry)
     import agent_runtime.mcp.admission as mcp_admission
@@ -663,7 +663,7 @@ def test_the_runner_reports_the_bound_it_armed(monkeypatch, clean_registry):
 
 def test_the_runner_emits_one_operator_row_when_the_budget_trips(monkeypatch, clean_registry):
     import agent_runtime.mcp.admission as mcp_admission
-    from agent_runtime.profile_runner import ProfileAgentRunner
+    from agent_runtime.chat_turn import ProfileAgentRunner
 
     stub = _StubTools(clean_registry)
     patch_where_bound(monkeypatch, mcp_admission, "_default_registrar", stub.register)

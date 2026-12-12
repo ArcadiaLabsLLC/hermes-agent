@@ -65,7 +65,7 @@ MEDIA_TYPES: dict[str, str] = {
 MEDIA_DECLARATION_PREFIX = "MEDIA:"
 
 #: RT-MISSION-CHAT-MESSAGE-TAKES: an operator's reviewed file, staged by
-#: ``agent_runtime.operator_files`` and named on the user row as ``FILE:<path>``.
+#: ``agent_runtime.chat_turn.engine.operator_files`` and named on the user row as ``FILE:<path>``.
 #: Owned HERE (the stores layer) so the lanes-layer writer imports it rather than
 #: this module importing upward. A ``FILE:`` line is in scope ONLY when its path
 #: sits directly in ``<store root>/operator_files/`` with an extension below: the

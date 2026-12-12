@@ -32,21 +32,8 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
-from agent_runtime.chat_turn import (
-    CHAT_MESSAGE_METHOD,
-    CHAT_STEER_METHOD,
-    CHAT_TURN_METHODS,
-    ChatTurnSpawnRefused,
-    normalize_chat_message,
-    normalize_chat_steer,
-    perform_chat_turn,
-)
-from agent_runtime.chat_turn_reservations import (
-    STATE_ACCEPTED,
-    STATE_SETTLED,
-    reserve_chat_turn,
-    turn_request_digest,
-)
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CHAT_TURN_METHODS, ChatTurnSpawnRefused, normalize_chat_message, normalize_chat_steer, perform_chat_turn
+from agent_runtime.chat_turn import STATE_ACCEPTED, STATE_SETTLED, reserve_chat_turn, turn_request_digest
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.test_serve_socket_lane import (
     WAIT,
@@ -692,7 +679,7 @@ def test_the_receipt_is_KEYED_by_digest_and_the_ack_it_replays_is_verbatim():
 
 
 def test_settling_a_receipt_records_the_exit_and_never_raises():
-    from agent_runtime.chat_turn_reservations import settle_chat_turn
+    from agent_runtime.chat_turn import settle_chat_turn
 
     with reserve_chat_turn(
         turn_request_id="settle-me",
@@ -729,7 +716,7 @@ def test_a_settled_replay_does_not_report_state_accepted():
     stays so; ``state`` now reports what the RECORD says.
     """
 
-    from agent_runtime.chat_turn_reservations import settle_chat_turn
+    from agent_runtime.chat_turn import settle_chat_turn
 
     with reserve_chat_turn(
         turn_request_id="state-honesty",

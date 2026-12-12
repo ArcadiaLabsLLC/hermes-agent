@@ -244,7 +244,7 @@ def resolve_mission_chat_turn_seconds(
     """The wall budget one mission-chat turn runs under, or ``None`` for no wall clock.
 
     Owner ruling 2026-11-12 (``RT-CHAT-TURN-FOUR-MINUTE-CLOCK``): a turn a person sent and is
-    watching (``attended`` — :func:`agent_runtime.turn_attendance.attended_for_requester`) runs with
+    watching (``attended`` — :func:`agent_runtime.chat_turn.engine.turn_attendance.attended_for_requester`) runs with
     no wall clock unless its caller states one; the step cap, the stream-stall retries and the
     operator's Stop are its backstops, as on upstream's CLI. A number the caller states is honoured
     on every turn, and an unattended turn (a relay, a dispatch, a schedule, a Work pass) that states
@@ -322,7 +322,7 @@ def mission_chat_workdir(persona_id: str, cfg: AgentRuntimeConfig | None = None)
     Honors the legacy ``alice_supervisor`` ⇄ ``neko_supervisor`` alias.
     Absent / blank → ``None`` (the lane keeps the process cwd, unchanged).
     Resolution of the whole ladder (config → workspace pointer → repo_scope →
-    cwd) lives in :mod:`agent_runtime.mission_chat_workdir`; this only reads the
+    cwd) lives in :mod:`agent_runtime.chat_turn.engine.mission_chat_workdir`; this only reads the
     key."""
 
     persona_id = str(persona_id or "").strip()

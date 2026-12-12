@@ -638,7 +638,7 @@ def test_a_warm_queued_during_an_admitted_turn_waits_for_the_turn_to_end(caplog)
 
     import logging
 
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     started: list[float] = []
     with pytest.MonkeyPatch.context() as patch:
@@ -659,7 +659,7 @@ def test_a_warm_waits_for_an_accepted_turn_that_has_not_anchored_yet():
     """MUTATION: ``_live_turn`` reads only ``chat_turns_admitted()`` -> red (the accept-to-anchor
     window, where the serve has the turn but no handler yet, is unguarded). Recorded red 2026-11-22."""
 
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     started: list[float] = []
     with pytest.MonkeyPatch.context() as patch:
@@ -679,7 +679,7 @@ def test_the_turn_s_idle_boundary_wakes_a_deferred_warm_without_the_recheck():
     """MUTATION: drop ``register_turn_idle_listener(_turns_idle.set)`` -> red (the warm sleeps the
     whole 30 s recheck and ``_drained`` gives up at 5 s). Recorded red 2026-11-22."""
 
-    from agent_runtime import turn_activity
+    from agent_runtime.chat_turn import turn_activity
 
     started: list[float] = []
     with pytest.MonkeyPatch.context() as patch:

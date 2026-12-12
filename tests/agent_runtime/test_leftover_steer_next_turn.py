@@ -14,8 +14,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.upstream_doors import PendingSteer, join_pending_steer
-from agent_runtime import chat_root_send_queue
-from agent_runtime.chat_root_send_runner import RunnerPolicy
+from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.chat_turn import RunnerPolicy
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from hermes_cli.harness_parts.persona.chat_turn_commit.leftover_steer import (
     leftover_steer_client_message_id,

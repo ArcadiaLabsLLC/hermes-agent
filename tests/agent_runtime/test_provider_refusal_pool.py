@@ -12,7 +12,7 @@ import time
 import pytest
 
 from agent.credential_pool import CredentialPool, PooledCredential, load_pool
-from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError
 from agent_runtime.providers.refusal_pool import record_provider_refusal, refused_entry
 from hermes_cli.auth import write_credential_pool
 from agent_runtime.providers.visibility import _credential_health
@@ -76,7 +76,7 @@ class _RefusingAgent:
 @pytest.fixture
 def runner(monkeypatch):
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "chat_completions"},
     )
     _RefusingAgent.block = LIVE_BLOCK

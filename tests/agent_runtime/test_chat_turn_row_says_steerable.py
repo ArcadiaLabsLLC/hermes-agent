@@ -27,14 +27,15 @@ import threading
 
 import pytest
 
-from agent_runtime import chat_goal, mission_chat_steer
+from agent_runtime.chat_turn import chat_goal
+from agent_runtime.chat_turn import mission_chat_steer
 from agent_runtime.install_roots import paths
-from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import chat_root_send_runner
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.dispatch_delivery.forge import forge_delivery_turn
-from agent_runtime.mission_chat_door import run_mission_chat_turn
-from agent_runtime.mission_chat_steer import submit_mission_chat_steer
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+from agent_runtime.chat_turn import run_mission_chat_turn
+from agent_runtime.chat_turn import submit_mission_chat_steer
+from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.running_work import build_running_work
 from agent_runtime.running_work.vocabulary import KIND_CHAT_TURN

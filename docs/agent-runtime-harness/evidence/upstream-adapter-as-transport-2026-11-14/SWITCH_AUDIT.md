@@ -104,8 +104,8 @@ build. There the adapter's library is the `messaging` extra of `pyproject.toml`
 ## Streaming
 
 Not available from the fork side today as far as was read: no partial-text hook was found in
-`agent_runtime/work_store/persona_turn.py`, `agent_runtime/chat_root_send_queue.py` or
-`agent_runtime/mission_chat_door.py`; the settle carries the whole reply. The adapter can
+`agent_runtime/work_store/persona_turn.py`, `agent_runtime/chat_turn/engine/chat_root_send_queue.py` or
+`agent_runtime/chat_turn/engine/mission_chat_door.py`; the settle carries the whole reply. The adapter can
 edit a sent message, so streaming is a fork-side feature to add, not something the switch
 brings on its own. Read in code, not run.
 

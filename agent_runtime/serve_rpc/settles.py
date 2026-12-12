@@ -1,7 +1,7 @@
 """``runtime.settles.list`` / ``runtime.settles.rearm`` — the settle outbox's operator verbs (D2.05).
 
 The serve PUSHES every chat-turn settle and re-sends it until the launcher acks it
-(``agent_runtime.chat_turn_settles``); a record whose budget ran out ends
+(``agent_runtime.chat_turn.engine.chat_turn_settles``); a record whose budget ran out ends
 ``undelivered`` with a typed reason and, before this, nothing could read or revive
 it. These two methods are that operator surface; ``harness serve settles`` is the
 argv fallback over the SAME store functions.
@@ -40,7 +40,7 @@ def _runtime_settles_list(rid: Any, params: dict, context: RpcContext | None = N
     the stored settle row (``state``, ``attempts``, ``undelivered_reason``,
     ``rearm_count``, ``next_attempt_at`` and the frame's own fields)."""
 
-    from agent_runtime.chat_turn_settles import SettleRefusal, settles_listing
+    from agent_runtime.chat_turn import SettleRefusal, settles_listing
 
     params = params or {}
     state = params.get("state")
@@ -59,12 +59,7 @@ def _runtime_settles_rearm(rid: Any, params: dict, context: RpcContext | None = 
     is False for a record already ``pending`` (a no-op). An ``acked`` record is
     refused: the launcher already took it."""
 
-    from agent_runtime.chat_turn_settles import (
-        RearmResult,
-        SettleRefusal,
-        rearm_settle,
-        resolve_settle_id,
-    )
+    from agent_runtime.chat_turn import RearmResult, SettleRefusal, rearm_settle, resolve_settle_id
 
     params = params or {}
     settle_id = resolve_settle_id(

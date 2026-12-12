@@ -6,7 +6,7 @@ from the request alone plus the clarify-ticket store.
 
 from __future__ import annotations
 
-from agent_runtime.operator_message import OperatorMessageInvalid, normalize_operator_message
+from agent_runtime.chat_turn import OperatorMessageInvalid, normalize_operator_message
 
 from datetime import datetime, timezone, UTC
 from agent_runtime.install_roots import paths
@@ -64,8 +64,8 @@ def _retired_persona_instance_refusal(
     two contracts."""
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.mission_chat_outcome import ExecutionState
+    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
+    from agent_runtime.chat_turn import ExecutionState
 
     return {
         "ok": False,
@@ -150,8 +150,8 @@ def _invalid_chat_model_override_payload(
     and one envelope with two spellings is how ``error_kind`` drifts."""
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
+    from agent_runtime.chat_turn import ChatErrorKind
 
     return {
         "ok": False,
@@ -434,7 +434,7 @@ def _emit_persona_verb_payload(args, data: dict, *, plain: str | None = None) ->
 
 
 def _invalid_operator_message_payload(exc: OperatorMessageInvalid) -> dict[str, object]:
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     if exc.reason == "message_required":
         return _missing_chat_message_payload()

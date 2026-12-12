@@ -21,7 +21,7 @@ def _agent_runs_in_flight() -> int | None:
     """Real agent runs this process is inside right now, or ``None`` if unaskable.
 
     Deliberately NOT a second "a turn is running" authority: this forwards to
-    ``agent_runtime.profile_runner.agent_runs_in_flight``, the signal the Stage-2
+    ``agent_runtime.chat_turn.engine.profile_runner.agent_runs_in_flight``, the signal the Stage-2
     prewarm yield rule already takes its decision on. Minting a second counter
     here is how two answers to one question drift.
 
@@ -33,7 +33,7 @@ def _agent_runs_in_flight() -> int | None:
     """
 
     try:
-        from ..profile_runner.workdir import agent_runs_in_flight
+        from agent_runtime.chat_turn import agent_runs_in_flight
 
         return int(agent_runs_in_flight())
     except Exception:
@@ -43,7 +43,7 @@ def _agent_runs_in_flight() -> int | None:
 def _chat_turns_admitted() -> int | None:
     """Mission-chat turns this process is inside right now, or ``None``.
 
-    chat-turn-prep CP-2's counter (``agent_runtime.turn_activity``), forwarded
+    chat-turn-prep CP-2's counter (``agent_runtime.chat_turn.engine.turn_activity``), forwarded
     the same way and under the same "``None`` is unaskable" rule as
     :func:`_agent_runs_in_flight` above — and, like it, NOT a second authority:
     the counter lives in one module and this is a read of it.
@@ -57,7 +57,7 @@ def _chat_turns_admitted() -> int | None:
     """
 
     try:
-        from ..turn_activity import chat_turns_admitted
+        from agent_runtime.chat_turn import chat_turns_admitted
 
         return int(chat_turns_admitted())
     except Exception:
@@ -67,12 +67,12 @@ def _chat_turns_admitted() -> int | None:
 def _turn_presence_publishes() -> int | None:
     """Turn START/END publishes landed in this process, or ``None`` if unaskable.
 
-    Forwarded from ``agent_runtime.turn_activity`` under the same rule as the
+    Forwarded from ``agent_runtime.chat_turn.engine.turn_activity`` under the same rule as the
     two counters above: a read, not a second authority.
     """
 
     try:
-        from ..turn_activity import turn_presence_publishes
+        from agent_runtime.chat_turn import turn_presence_publishes
 
         return int(turn_presence_publishes())
     except Exception:

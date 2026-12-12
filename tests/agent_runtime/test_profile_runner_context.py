@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from tests.agent_runtime.test_profile_runner import FakeAgent
 
 
@@ -28,14 +28,14 @@ def test_runner_binds_the_profile_in_context_and_leaves_the_process_env_alone(tm
     monkeypatch.setenv("HERMES_HOME", "before_home")
     monkeypatch.setenv("HOME", "before_user_home")
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", "before_runtime")
-    monkeypatch.setattr("agent_runtime.profile_runner.status.profile_exists", lambda name: True)
-    monkeypatch.setattr("agent_runtime.profile_runner.status.get_profile_dir", lambda name: profile_home)
-    monkeypatch.setattr("agent_runtime.profile_runner.status.normalize_profile_name", lambda name: name)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.profile_exists", lambda name: True)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.get_profile_dir", lambda name: profile_home)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.normalize_profile_name", lambda name: name)
     seen = {}
 
     class EnvAgent(FakeAgent):
         def run_conversation(self, user_message, system_message=None, task_id=None):
-            from agent_runtime.run_context import runtime_root_signal
+            from agent_runtime.chat_turn import runtime_root_signal
             from hermes_constants import get_hermes_home
 
             seen["hermes_home"] = get_hermes_home()
@@ -99,9 +99,9 @@ def test_runner_asks_the_chosen_credential_check_in_the_profile_before_any_agent
 
     profile_home = tmp_path / "profiles" / "pm"
     (profile_home / "home").mkdir(parents=True)
-    monkeypatch.setattr("agent_runtime.profile_runner.status.profile_exists", lambda name: True)
-    monkeypatch.setattr("agent_runtime.profile_runner.status.get_profile_dir", lambda name: profile_home)
-    monkeypatch.setattr("agent_runtime.profile_runner.status.normalize_profile_name", lambda name: name)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.profile_exists", lambda name: True)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.get_profile_dir", lambda name: profile_home)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.normalize_profile_name", lambda name: name)
     seen = {}
 
     def refuse(request):
@@ -115,7 +115,7 @@ def test_runner_asks_the_chosen_credential_check_in_the_profile_before_any_agent
         def __init__(self, *args, **kwargs):
             raise AssertionError("an agent was built for a refused run")
 
-    monkeypatch.setattr("agent_runtime.operator_turn_policy.refuse_an_unusable_chosen_credential", refuse)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_policy.refuse_an_unusable_chosen_credential", refuse)
     with pytest.raises(NamedProviderNotConfiguredError):
         ProfileAgentRunner(agent_factory=MustNotRun).run(AgentRunRequest(root_chat_session_id="chat-run-115", 
             profile="pm", runtime_root=tmp_path / "runtime", user_message="hi", provider="anthropic"))

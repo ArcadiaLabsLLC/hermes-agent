@@ -28,7 +28,7 @@ def _emit(payload: dict[str, Any]) -> None:
 def _cmd_serve_settles(args) -> int:
     """List the settle outbox: counts per state, then each record."""
 
-    from agent_runtime.chat_turn_settles import SettleRefusal, settles_listing
+    from agent_runtime.chat_turn import SettleRefusal, settles_listing
 
     try:
         listing = settles_listing(state=getattr(args, "state", None))
@@ -115,12 +115,7 @@ def _cmd_serve_settles_rearm(args) -> int:
         if code is not None:
             return code
 
-    from agent_runtime.chat_turn_settles import (
-        RearmResult,
-        SettleRefusal,
-        rearm_settle,
-        resolve_settle_ref,
-    )
+    from agent_runtime.chat_turn import RearmResult, SettleRefusal, rearm_settle, resolve_settle_ref
 
     settle_id = resolve_settle_ref(getattr(args, "ref", None), session_id=getattr(args, "session_id", None))
     if settle_id is None:

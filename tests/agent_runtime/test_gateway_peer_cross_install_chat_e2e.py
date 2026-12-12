@@ -201,9 +201,9 @@ from agent_runtime import dispatch_store
 from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
 from agent_runtime.delivery_capability import declare_async_delivery_channel
-from agent_runtime import chat_root_send_queue, chat_root_send_runner
-from agent_runtime.chat_root_send_queue import DISPATCH_ORIGIN_KEY
-from agent_runtime.chat_root_send_runner import QueuedSendRunner, RunnerPolicy
+from agent_runtime.chat_turn import chat_root_send_queue, chat_root_send_runner
+from agent_runtime.chat_turn.engine.chat_root_send_queue import DISPATCH_ORIGIN_KEY
+from agent_runtime.chat_turn.engine.chat_root_send_runner import QueuedSendRunner, RunnerPolicy
 from agent_runtime.dispatch_delivery import DispatchDeliveryLane, DrainPolicy, parse_delivery_requested_by
 from tools.agent_chat_tool import agent_chat_send
 

@@ -288,7 +288,7 @@ def _peek_build(payload: dict[str, Any], row: dict[str, Any], stable: str) -> di
 def _live_tool_call(row: dict[str, Any]) -> Any:
     """The ``LiveToolCall`` a ``tool_call`` row names, or None when not live here."""
 
-    from ..live_turns import live_turn_view
+    from agent_runtime.chat_turn import live_turn_view
 
     parent = str(row.get("parent_work_id") or "")
     turn_id = parent.partition(":")[2]
@@ -509,7 +509,7 @@ def _cancel_delegation(work_id: str, kind: str, stable: str, row: dict[str, Any]
 
 
 def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
-    """A reply's row: the conversation's own Stop, ONE function (``agent_runtime.turn_stop.stop_turn``).
+    """A reply's row: the conversation's own Stop, ONE function (``agent_runtime.chat_turn.engine.turn_stop.stop_turn``).
 
     ``RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM``: whoever started the reply, the Activity cancel
     and the chat's Stop reach it the same way and answer the same block (``outcome``, ``owner_observed``,
@@ -520,7 +520,7 @@ def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any],
     other kind of work owned by another process.
     """
 
-    from ..turn_stop import stop_turn
+    from agent_runtime.chat_turn import stop_turn
 
     session = str((row.get("owner") or {}).get("session_id") or "")
     stop = stop_turn(session, stable, reason=reason)
@@ -558,7 +558,7 @@ def _cancel_tool_call(work_id: str, row: dict[str, Any], *, reason: str) -> dict
     ``stopped`` / ``turn_continues`` say so to the client; stopping the reply is the turn's own Stop.
     """
 
-    from ..live_turns import interrupt_tool_call
+    from agent_runtime.chat_turn import interrupt_tool_call
 
     parent = str(row.get("parent_work_id") or "")
     if not interrupt_tool_call(parent.partition(":")[2], row.get("tool_call_id"), reason=reason):

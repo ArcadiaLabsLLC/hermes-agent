@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.providers import health as provider_health
-from agent_runtime.mission_chat_outcome import classify_turn_failure
-from agent_runtime.mission_chat_turns import safe_provider_refusal
+from agent_runtime.chat_turn import classify_turn_failure
+from agent_runtime.chat_turn import safe_provider_refusal
 
 
 def test_dependency_preflight_maps_to_typed_terminal_refusal(monkeypatch):

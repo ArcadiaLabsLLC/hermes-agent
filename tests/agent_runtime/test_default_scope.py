@@ -3,13 +3,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.board import BoardStore
-from agent_runtime.default_scope import (
-    DEFAULT_REALM_ID,
-    DEFAULT_WORKSPACE_ID,
-    ensure_default_scope,
-    preview_default_scope_migration,
-    reconcile_default_scope_to_legacy,
-)
+from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope, preview_default_scope_migration, reconcile_default_scope_to_legacy
 from agent_runtime.vocabulary import DefaultScopeReconciliationRequired, StoreCorrupt
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office import OfficeStore

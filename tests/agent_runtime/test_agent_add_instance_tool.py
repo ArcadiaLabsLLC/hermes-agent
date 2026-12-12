@@ -221,7 +221,7 @@ def test_the_verb_answers_the_tools_order(lead, monkeypatch):
     # Row RT-ETERNIA-ASKS-THE-RUNTIME-WHICH-IDLE-INSTANCE-A-NEW-CHAT-REUSES: Eternia reads the order
     # the tool reuses in, from the one owner. Mutation: answer ``idle_instances(...)[::-1]`` in
     # ``_runtime_agent_idle_instances`` -> the verb names the older seat first and the first assert reds.
-    from agent_runtime import mission_chat_turns
+    from agent_runtime.chat_turn import mission_chat_turns
     from agent_runtime.agents import perform_agent_place
     from agent_runtime.agents.create.agent_create import staff
 

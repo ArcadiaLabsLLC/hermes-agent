@@ -18,7 +18,7 @@ from agent.error_classifier import classify_api_error
 from agent.turn_api_error import settle_unrecovered_error
 from agent.turn_retry_state import TurnRetryState
 from agent_runtime.store import EventLog
-from agent_runtime.profile_runner.status import StatusEmitter
+from agent_runtime.chat_turn import StatusEmitter
 from agent_runtime.agents import ChatProgressSink
 from agent_runtime.providers.retry_wait import (
     PROVIDER_RETRY_WAIT_PHASE,
@@ -200,7 +200,7 @@ def _settle_exhaustible(agent, err, *, retry_count=1):
 
 
 def test_a_week_limit_429_ends_the_cycle_with_a_typed_refusal_naming_the_reset(stream, frames):
-    from agent_runtime.mission_chat_outcome import provider_refusal_from_block
+    from agent_runtime.chat_turn import provider_refusal_from_block
 
     agent, _, _ = stream
     agent.__class__ = _FallbackAgent
@@ -261,7 +261,7 @@ def test_only_a_reset_beyond_the_remaining_capped_waits_ends_the_cycle(retry_aft
 def test_a_millisecond_epoch_reset_is_not_read_as_millennia():
     import time
 
-    from agent_runtime.mission_chat_outcome import ProviderRefusal
+    from agent_runtime.chat_turn import ProviderRefusal
 
     in_two_minutes_ms = int((time.time() + 120) * 1000)
     assert 100 <= ProviderRefusal(status_code=429, reset_at=in_two_minutes_ms).resets_in_seconds() <= 120

@@ -27,18 +27,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.mission_chat_outcome import (
-    ChatErrorKind,
-    DELEGATED_ERROR_KIND_SOURCES,
-    ExecutionState,
-    FAILURE_EXECUTION_STATES,
-    MISSION_CHAT_EXIT_FAILURE,
-    MISSION_CHAT_EXIT_OK,
-    OK_EXECUTION_STATES,
-    PROVIDER_UNAVAILABLE_OUTCOME,
-    TurnOutcome,
-    classify_turn_failure,
-)
+from agent_runtime.chat_turn import ChatErrorKind, DELEGATED_ERROR_KIND_SOURCES, ExecutionState, FAILURE_EXECUTION_STATES, MISSION_CHAT_EXIT_FAILURE, MISSION_CHAT_EXIT_OK, OK_EXECUTION_STATES, PROVIDER_UNAVAILABLE_OUTCOME, TurnOutcome, classify_turn_failure
 from tests._downstream.persona_source import package_source
 
 # ---------------------------------------------------------------------------
@@ -144,7 +133,7 @@ class _WallBudgetTrip(Exception):
 
 
 def _budget_error(*, wall_budget):
-    from agent_runtime.profile_runner import RunBudgetExceeded
+    from agent_runtime.chat_turn import RunBudgetExceeded
 
     return RunBudgetExceeded("budget exhausted", wall_budget=wall_budget)
 
@@ -154,7 +143,7 @@ def _refusal_error(**provider_error):
     the way ``ProfileAgentRunner._run`` builds it — a formatted one-liner plus
     the typed block. Nothing else in the chain survives to the chat lane."""
 
-    from agent_runtime.profile_runner import ProfileRunnerError
+    from agent_runtime.chat_turn import ProfileRunnerError
 
     return ProfileRunnerError(
         "HTTP 429: The usage limit has been reached",
@@ -366,13 +355,13 @@ def test_turn_outcome_is_immutable():
 # import-time guards
 # ---------------------------------------------------------------------------
 def test_the_import_time_guard_runs_and_passes():
-    from agent_runtime import mission_chat_outcome
+    from agent_runtime.chat_turn import mission_chat_outcome
 
     mission_chat_outcome._guard_turn_outcome_vocabulary()
 
 
 def test_an_unclassified_execution_state_is_rejected(monkeypatch):
-    from agent_runtime import mission_chat_outcome as module
+    from agent_runtime.chat_turn import mission_chat_outcome as module
 
     # Empty the OK bucket so COMPLETED is left in no bucket at all — the guard
     # must reject the unclassified state. (S70 removed QUEUED, the member this
@@ -383,7 +372,7 @@ def test_an_unclassified_execution_state_is_rejected(monkeypatch):
 
 
 def test_an_error_kind_with_no_family_is_rejected(monkeypatch):
-    from agent_runtime import mission_chat_outcome as module
+    from agent_runtime.chat_turn import mission_chat_outcome as module
 
     monkeypatch.setitem(
         module._ERROR_KIND_FAMILIES,
@@ -395,7 +384,7 @@ def test_an_error_kind_with_no_family_is_rejected(monkeypatch):
 
 
 def test_a_state_in_two_buckets_is_rejected(monkeypatch):
-    from agent_runtime import mission_chat_outcome as module
+    from agent_runtime.chat_turn import mission_chat_outcome as module
 
     monkeypatch.setattr(
         module,
@@ -416,11 +405,7 @@ def test_duplicate_in_flight_is_a_turn_lifecycle_kind_and_not_a_chat_root_one():
     silently make it terminal there.
     """
 
-    from agent_runtime.mission_chat_outcome import (
-        CHAT_ROOT_ERROR_KINDS,
-        TURN_LIFECYCLE_ERROR_KINDS,
-        _ERROR_KIND_FAMILIES,
-    )
+    from agent_runtime.chat_turn import CHAT_ROOT_ERROR_KINDS, TURN_LIFECYCLE_ERROR_KINDS, _ERROR_KIND_FAMILIES
 
     kind = ChatErrorKind.CHAT_TURN_DUPLICATE_IN_FLIGHT
     assert kind in TURN_LIFECYCLE_ERROR_KINDS
@@ -602,7 +587,7 @@ def test_the_cli_lane_spells_no_execution_state_or_error_kind_literal():
     )
     assert not offenders, (
         "persona_commands.py re-spells the turn-outcome vocabulary instead of "
-        f"reading agent_runtime.mission_chat_outcome: {offenders}"
+        f"reading agent_runtime.chat_turn.engine.mission_chat_outcome: {offenders}"
     )
 
 

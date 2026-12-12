@@ -19,7 +19,7 @@ from agent_runtime.vocabulary.redaction import (
     scrub_display_text,
     scrub_secret_values,
 )
-from agent_runtime.mission_chat_turns import _safe_todo_state, safe_plan_progress
+from agent_runtime.chat_turn import _safe_todo_state, safe_plan_progress
 from agent_runtime.store import redaction_observe_enabled
 from agent_runtime.observability import REASONING_USAGE_STEP
 
@@ -207,7 +207,7 @@ class ChatProgressSink:
         with it (the caller must then stop), False for every ordinary payload.
 
         **Why this bypass exists.** The mission-chat handler's phase marks
-        (``agent_runtime/mission_chat_phases.py``) include one — the
+        (``agent_runtime/chat_turn/engine/mission_chat_phases.py``) include one — the
         conversation loop's ``request_assembled`` dispatch instant — that the
         loop cannot take itself: it lives a layer below the harness and has no
         access to the turn's ``TurnPhaseMarks``. It announces the instant on the
@@ -233,7 +233,7 @@ class ChatProgressSink:
         become a hole in the redaction boundary the rest of ``emit`` enforces.
         """
 
-        from agent_runtime.mission_chat_phases import PHASE_TIMING_PHASE, phase_timing_marker_step
+        from agent_runtime.chat_turn import PHASE_TIMING_PHASE, phase_timing_marker_step
 
         step = phase_timing_marker_step(payload)
         if step is None:

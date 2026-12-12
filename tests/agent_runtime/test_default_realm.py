@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from agent_runtime import serve_rpc
 from agent_runtime.default_realm import default_realm_id
-from agent_runtime.default_scope import DEFAULT_REALM_ID, ensure_default_scope
+from agent_runtime.chat_turn import DEFAULT_REALM_ID, ensure_default_scope
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspaces import conversations_workspace
 

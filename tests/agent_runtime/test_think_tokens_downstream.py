@@ -23,7 +23,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.operator_channels import operator_channel_summary
 from agent_runtime.persona_chat_history import persona_chat_trace_summary
-from agent_runtime.profile_runner import AgentRunResult
+from agent_runtime.chat_turn import AgentRunResult
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.observability import StreamGapReceipt, TurnReasoning, bind_turn_reasoning, observe_stream_event
 from tests.agent_runtime.persona_samples import sample_personas
@@ -224,7 +224,7 @@ def test_without_usage_the_frames_and_record_carry_no_counts(monkeypatch, capsys
 
 
 def test_generic_provider_usage_reports_reasoning_without_fabricating_time():
-    from agent_runtime.operator_turn_runtime import _run_conversation_with_usage_ledger
+    from agent_runtime.chat_turn import _run_conversation_with_usage_ledger
     from agent_runtime.usage_ledger import record_usage
     def run(**kwargs):
         record_usage({"reasoning_tokens": 17})

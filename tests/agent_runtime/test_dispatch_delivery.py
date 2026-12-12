@@ -206,7 +206,7 @@ def test_an_inflight_turn_record_alone_blocks_delivery(store_home, resolvable_se
     shows it in flight; trusting the lease alone would deliver into it.
     """
 
-    from agent_runtime import chat_root_send_runner
+    from agent_runtime.chat_turn import chat_root_send_runner
 
     in_flight = [{"client_message_id": "cm-dead", "state": "executing"}]
     monkeypatch.setattr(chat_root_send_runner, "mission_chat_turn_records", lambda session_id: in_flight)

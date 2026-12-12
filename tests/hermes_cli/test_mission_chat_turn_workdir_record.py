@@ -32,14 +32,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.mission_chat_turns.records import _safe_record, safe_turn_workdir
-from agent_runtime.mission_chat_workdir import MissionChatWorkdir, MissionChatWorkdirIssue
-from agent_runtime.mission_chat_workdir_words import (
-    TURN_WORKDIR_KEY,
-    WORKDIR_REASON_MISSING,
-    WORKDIR_SOURCE_PERSONA_CONFIG,
-    WORKDIR_SOURCE_USER_HOME,
-)
+from agent_runtime.chat_turn import _safe_record, safe_turn_workdir
+from agent_runtime.chat_turn import MissionChatWorkdir, MissionChatWorkdirIssue
+from agent_runtime.chat_turn import TURN_WORKDIR_KEY, WORKDIR_REASON_MISSING, WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_USER_HOME
 from hermes_cli.harness_parts.persona import chat_turn_message
 
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore

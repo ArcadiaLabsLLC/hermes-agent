@@ -24,7 +24,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import live_turns
+from agent_runtime.chat_turn import live_turns
 from agent_runtime.builds.registry import readable_log_path
 from agent_runtime.builds.vocabulary import SOURCE_ANNOUNCED
 from agent_runtime.dispatch_store import mint_dispatch_id, record_dispatch, set_dispatch_owner

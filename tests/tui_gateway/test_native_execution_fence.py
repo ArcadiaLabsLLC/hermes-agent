@@ -6,7 +6,7 @@ import pytest
 
 from persistence_assembly import open_persistence, profile_scope
 from tui_gateway import server
-from agent_runtime.gateway import session_execution as execution
+from agent_runtime.chat_turn import session_execution as execution
 
 
 @pytest.fixture

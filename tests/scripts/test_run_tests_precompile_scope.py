@@ -84,7 +84,7 @@ def test_the_whole_tree_pass_skips_what_pytest_rewrites():
     rewritten = re.compile(pattern.replace(r"\\.", r"\."))
     for path in ("tests/test_x.py", "tests/a/conftest.py", "tests/a/thing_test.py", "conftest.py"):
         assert rewritten.search(path), path
-    for path in ("agent_runtime/turn_attendance.py", "tests/agent_runtime/_serve_rpc_manifest.py",
+    for path in ("agent_runtime/chat_turn/engine/turn_attendance.py", "tests/agent_runtime/_serve_rpc_manifest.py",
                  "tests/fixtures/latest_test_data.py", "agent/testing.py"):
         assert not rewritten.search(path), path
 

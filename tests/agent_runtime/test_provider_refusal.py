@@ -6,12 +6,9 @@ import time
 
 import pytest
 
-from agent_runtime.mission_chat_outcome import (
-    AMBIGUOUS_400_FAILURE_REASONS, ChatErrorKind, ExecutionState,
-    PROVIDER_REFUSAL_STATUS_CODES, ProviderRefusal, classify_turn_failure, provider_refusal,
-)
-from agent_runtime.mission_chat_turns import safe_provider_refusal
-from agent_runtime.profile_runner import ProfileRunnerError
+from agent_runtime.chat_turn import AMBIGUOUS_400_FAILURE_REASONS, ChatErrorKind, ExecutionState, PROVIDER_REFUSAL_STATUS_CODES, ProviderRefusal, classify_turn_failure, provider_refusal
+from agent_runtime.chat_turn import safe_provider_refusal
+from agent_runtime.chat_turn import ProfileRunnerError
 
 LIVE_SUMMARY = "HTTP 429: The usage limit has been reached"
 LIVE_CONTEXT = {
@@ -176,14 +173,7 @@ def test_the_refused_turn_record_carries_the_block_through_the_real_write_path()
     ``transition_mission_chat_turn`` and reads it back off the store.
     """
 
-    from agent_runtime.mission_chat_turns import (
-        MissionChatTurnPersistOutcome,
-        TURN_STATE_EXECUTING,
-        TURN_STATE_PENDING,
-        TURN_STATE_PROVIDER_REFUSED,
-        mission_chat_turn_record,
-        transition_mission_chat_turn,
-    )
+    from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_EXECUTING, TURN_STATE_PENDING, TURN_STATE_PROVIDER_REFUSED, mission_chat_turn_record, transition_mission_chat_turn
 
     now = time.time()
     block = ProviderRefusal(

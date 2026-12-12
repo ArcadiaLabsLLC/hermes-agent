@@ -50,7 +50,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import write_json_atomic
 from . import receipts, until_done
 from .activity import record_view
-from ..chat_root_send_queue import SCHEDULE_ORIGIN_KEY
+from agent_runtime.chat_turn import SCHEDULE_ORIGIN_KEY
 from .board import board_rows, pick
 from .executor import (
     CAUSE_OUT_OF_TIME, Assignment, Brief, Executor, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason, Verdict,

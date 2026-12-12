@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.mission_chat_turns import persist_mission_chat_turn
+from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.persona_chat_history import persona_chat_frame_history
 from agent_runtime.persona_chat_history.vocabulary import FRAME_RECENT_CHATS
@@ -118,7 +118,7 @@ def test_the_core_and_the_overlay_keep_the_same_chats(isolate_agent_runtime_root
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.snapshot import build_snapshot
-    from agent_runtime.turn_section_read import read_turn_sections
+    from agent_runtime.chat_turn import read_turn_sections
 
     db = default_persona_session_db()
     roots = [f"persona_chat_{INSTANCE}_{index:012d}" for index in range(FRAME_RECENT_CHATS + 4)]

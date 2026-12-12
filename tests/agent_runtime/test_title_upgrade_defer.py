@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from types import SimpleNamespace
 
-from agent_runtime.title_upgrade_defer import hold_title_upgrade, start_held_title_upgrade
+from agent_runtime.chat_turn import hold_title_upgrade, start_held_title_upgrade
 
 
 def _upgrade(ran: list) -> threading.Thread:

@@ -14,7 +14,7 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding, get_hermes_head_home, hermes_head_home_is_authoritative
-from agent_runtime.profile_runner import AgentRunResult, ProfileAgentRunner
+from agent_runtime.chat_turn import AgentRunResult, ProfileAgentRunner
 from hermes_cli.config import atomic_config_replace, atomic_config_write
 from hermes_constants import get_hermes_home
 from tools.agent_chat_tool import agent_chat_open, agent_chat_threads

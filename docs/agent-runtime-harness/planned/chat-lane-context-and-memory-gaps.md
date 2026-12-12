@@ -84,7 +84,7 @@ coin-flip the envelope was built to retire.
 is a declaration the operator's console renders as a titled image attachment card, and
 the lane's system prompt carves it out as content that must be relayed VERBATIM
 (`persona_runtime.py:420-426`). The operator→agent direction has no counterpart —
-nothing in the turn-context assembly (`agent_runtime/mission_chat_turn_context.py`) or
+nothing in the turn-context assembly (`agent_runtime/chat_turn/engine/mission_chat_turn_context.py`) or
 the send admission path accepts an image. Filed as G17, which predates the output half.
 
 **Gate.** A send path that carries an image needs a durability answer first: the turn

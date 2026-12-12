@@ -32,10 +32,10 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record
-from agent_runtime.mission_chat_turns.states import TERMINAL_TURN_STATES
-from agent_runtime.profile_runner.errors import ProfileRunnerError
-from agent_runtime.profile_runner.workdir import _posix_process_home
+from agent_runtime.chat_turn import mission_chat_turn_record
+from agent_runtime.chat_turn import TERMINAL_TURN_STATES
+from agent_runtime.chat_turn import ProfileRunnerError
+from agent_runtime.chat_turn import _posix_process_home
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
@@ -221,6 +221,6 @@ def test_a_nested_run_with_its_own_home_gets_home_to_itself_and_puts_the_outer_o
 
 
 def _gate_is_being_taken() -> bool:
-    from agent_runtime.profile_runner import workdir
+    from agent_runtime.chat_turn import workdir
 
     return workdir._PROCESS_HOME._sole_owner is not None

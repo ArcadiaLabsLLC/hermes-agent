@@ -23,9 +23,9 @@ from ..persona_chat_history.vocabulary import (
     MessageRole,
     canonical_persona_chat_turn_id,
 )
-from ..mission_chat_turns.records import STEER_OF_FIELD, safe_steer_of
+from agent_runtime.chat_turn import STEER_OF_FIELD, safe_steer_of
 from ..relay_policy import HARNESS_DELIVERY_UNKNOWN_STATE
-from ..run_budget import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY
+from agent_runtime.chat_turn import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from ..dispatch_delivery.vocabulary import REPLY_LIMIT
 
@@ -307,8 +307,8 @@ class HistoryMessage:
             }
         if shape.kind == PERSONA_HARNESS_DELIVERY_KIND:
             message["delivery"] = _delivery_block(row)
-        # A reply hermes stopped short (curation's ``_carry_cut_off``; ``agent_runtime.reply_cut_off``).
-        from agent_runtime.reply_cut_off import CUT_OFF_KEY, safe_cut_off
+        # A reply hermes stopped short (curation's ``_carry_cut_off``; ``agent_runtime.chat_turn.engine.reply_cut_off``).
+        from agent_runtime.chat_turn import CUT_OFF_KEY, safe_cut_off
 
         if self.role != OPERATOR and (cut_off := safe_cut_off(row.get(CUT_OFF_KEY))):
             message[CUT_OFF_KEY] = cut_off

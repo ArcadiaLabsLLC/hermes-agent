@@ -1,7 +1,7 @@
 """A stand-in for the mission-chat door, for the native dispatch lane's tests.
 
 A dispatched turn runs natively (``tools/agent_chat_dispatch/native.py``): the supervisor runs
-``agent_runtime.mission_chat_door.run_mission_chat_turn`` on a thread of the serve. :class:`StubTurn`
+``agent_runtime.chat_turn.engine.mission_chat_door.run_mission_chat_turn`` on a thread of the serve. :class:`StubTurn`
 is bound as the door's handler (:func:`bind_stub_turn`): it records the arguments it was called with,
 hands a payload to ``args.payload_sink`` as the real handler does, and, when ``block`` is set, registers
 in ``live_turns`` under the request id (the key ``native.interrupt_dispatch_turn`` falls back to) and
@@ -15,7 +15,8 @@ import threading
 from types import SimpleNamespace
 from typing import Any
 
-from agent_runtime import live_turns, mission_chat_door
+from agent_runtime.chat_turn import live_turns
+from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.vocabulary import safe_assignment_token
 
 STOPPED_PAYLOAD = {"ok": True, "stopped": True, "execution_state": "stopped", "reply": "", "session_id": "s-dev"}

@@ -133,7 +133,7 @@ class _SteerableAgent:
 
 def test_a_completion_mid_turn_is_steered_into_the_running_turn(owners, monkeypatch, tmp_path):
     """Owner ruling 2026-09-24: busy thread -> STEER (upstream ``AIAgent.steer``), no new turn."""
-    from agent_runtime.mission_chat_steer import start_active_mission_chat_turn
+    from agent_runtime.chat_turn import start_active_mission_chat_turn
 
     agent = _SteerableAgent()
     handle = start_active_mission_chat_turn(

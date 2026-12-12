@@ -2,13 +2,13 @@
 from contextlib import contextmanager
 from types import SimpleNamespace
 
-from agent_runtime.operator_turn_policy import OperatorTurn
-from agent_runtime.turn_budget import TurnWallBudget
+from agent_runtime.chat_turn import OperatorTurn
+from agent_runtime.chat_turn import TurnWallBudget
 from agent.checkpoints.manager import CheckpointManager
 
 
 def test_checkpoint_and_write_waits_share_remaining_turn_budget(tmp_path, monkeypatch):
-    from agent_runtime import turn_budget
+    from agent_runtime.chat_turn import turn_budget
     from agent.checkpoints import pruning as checkpoint_pruning
 
     from agent.checkpoints import manager as checkpoint_manager

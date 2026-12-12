@@ -15,7 +15,7 @@ from hermes_constants import (
     set_hermes_home_override,
 )
 from agent_runtime.install_roots import paths
-from agent_runtime.run_context import run_runtime_root_scope
+from agent_runtime.chat_turn import run_runtime_root_scope
 from agent_runtime.install_roots import (
     PersonaProfileBinding,
     active_profile_name,

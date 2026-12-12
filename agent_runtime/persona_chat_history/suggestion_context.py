@@ -10,10 +10,10 @@ import hashlib
 import json
 import time
 
-from agent_runtime.mission_chat_turns.reads import mission_chat_turn_records
-from agent_runtime.mission_chat_turns.states import TURN_STATE_PROJECTED, INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
+from agent_runtime.chat_turn import mission_chat_turn_records
+from agent_runtime.chat_turn import TURN_STATE_PROJECTED, INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
 from agent_runtime.operator_session_inspection import operator_session_read, inspection_identity
-from agent_runtime.clarify_waiting import waiting_clarify_ticket
+from agent_runtime.chat_turn import waiting_clarify_ticket
 from .operator_envelopes import strip_operator_envelopes
 from .text import _curate_chat_message_text
 from .vocabulary import logical_persona_chat_client_message_id, MessageRole

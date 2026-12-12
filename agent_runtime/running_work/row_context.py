@@ -114,7 +114,7 @@ def plan_items(items: Any) -> list[dict[str, Any]]:
     """
 
     try:
-        from ..profile_runner.tool_payloads import _todo_state_items
+        from agent_runtime.chat_turn import _todo_state_items
 
         steps = _todo_state_items(list(items or ()))
     except Exception:

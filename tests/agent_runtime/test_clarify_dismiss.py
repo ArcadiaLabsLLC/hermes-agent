@@ -15,8 +15,8 @@ from dataclasses import replace
 
 from agent_runtime import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
-from agent_runtime.mission_chat_turn_context import _compose_volatile_tail
-from agent_runtime.mission_chat_turn_resolvers import DEFAULT_RESOLVERS
+from agent_runtime.chat_turn import _compose_volatile_tail
+from agent_runtime.chat_turn import DEFAULT_RESOLVERS
 from agent_runtime.operator_session_models import _require_idle
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture

@@ -14,7 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import course_tool, turn_secrets
+from agent_runtime import course_tool
+from agent_runtime.chat_turn import turn_secrets
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.test_course_authoring import COURSE, GITHUB_URL, SECRET, FakeGitHub, _credential, _url
 from tests.agent_runtime.test_course_authoring import remote
@@ -38,7 +39,7 @@ def persona(monkeypatch):
 
 @contextmanager
 def _turn(secrets: dict | None):
-    from agent_runtime.live_turns import live_turn
+    from agent_runtime.chat_turn import live_turn
     from agent_runtime.vocabulary import bind_persona_turn_agent
 
     agent = SimpleNamespace()

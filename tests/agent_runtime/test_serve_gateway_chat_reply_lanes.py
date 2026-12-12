@@ -46,7 +46,7 @@ stream frame on a chat turn's own account**, so the second measurement below
 could only sample the ``running_work`` row by FORCING publishes with unrelated
 real writes. Stage C1h-bis gave the chat-turn core its own two appends
 (``persona_chat.turn_started`` / ``persona_chat.turn_ended``,
-``agent_runtime.chat_turn_presence``), so the forcing writes are gone and the
+``agent_runtime.chat_turn.engine.chat_turn_presence``), so the forcing writes are gone and the
 same test now asserts what it previously had to arrange: the row arrives on the
 lane while the turn is running, and is retired after the turn's exit. HOW FAST
 each arrives is asserted in ``test_serve_gateway_chat_reply_lanes_timing.py``,
@@ -62,7 +62,7 @@ import time
 
 import pytest
 
-from agent_runtime.mission_chat_phases import TURN_TIMING_ORDER
+from agent_runtime.chat_turn import TURN_TIMING_ORDER
 from agent_runtime.serve_rpc import RPC_CONTRACT_VERSION
 from hermes_cli.harness_parts.serve import dispatch_argv
 from tests.agent_runtime.test_serve_gateway_lane import (
@@ -150,7 +150,8 @@ def scripted_model(monkeypatch):
     instead of the send path.
     """
 
-    from agent_runtime import operator_turn_policy, operator_turn_runtime
+    from agent_runtime.chat_turn import operator_turn_policy
+    from agent_runtime.chat_turn import operator_turn_runtime
 
     monkeypatch.setattr(operator_turn_policy, "build_agent", lambda factory=None, **kwargs: _ScriptedAgent(**kwargs))
     monkeypatch.setattr(
@@ -1001,7 +1002,7 @@ def test_a_running_turn_publishes_its_own_start_and_end_on_the_stream_lane(
     **What it asserts now.** The turn publishes on its own account
     (``persona_chat.turn_started`` at the write-ahead,
     ``persona_chat.turn_ended`` when it leaves the in-flight set — see
-    ``agent_runtime.chat_turn_presence``), so the forcing writes are GONE and
+    ``agent_runtime.chat_turn.engine.chat_turn_presence``), so the forcing writes are GONE and
     nothing else moves the event log inside this test's windows. A frame that
     NAMES the turn's own start and carries its running row must arrive while the
     turn is still held open, and a frame naming its end must then retire the

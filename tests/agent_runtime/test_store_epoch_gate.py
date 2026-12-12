@@ -60,7 +60,7 @@ def _path_table(monkeypatch, root: Path) -> dict[str, str]:
 def current_pins(monkeypatch, root: Path) -> dict[str, object]:
     # The session store's schema lives with its backend since be3d6affc8 removed the old store.
     from persistence.sqlite import _schema_ddl as session_schema
-    from agent_runtime import mission_chat_phases
+    from agent_runtime.chat_turn import mission_chat_phases
     from agent_runtime.store import CURRENT_RUNTIME_SCHEMA_VERSION
     from agent_runtime.vocabulary import (
         board_records,

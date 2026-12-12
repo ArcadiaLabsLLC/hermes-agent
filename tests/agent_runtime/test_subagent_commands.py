@@ -153,7 +153,7 @@ def test_operator_unclassified_failure_cannot_claim_a_command_did_not_run(monkey
 
 def test_an_async_operator_child_stays_addressable_after_its_spawning_turn(placed_agent, tmp_path):
     """RT-SUBAGENTS-ASYNC-CHILD-NO-REF: the conversation, not a live parent turn, owns its children."""
-    from agent_runtime.live_turns import live_turn
+    from agent_runtime.chat_turn import live_turn
     from agent_runtime.persona_chat_durability import default_persona_session_db
     from tests.agent_runtime.test_operator_session_inspection import target, inspect
 

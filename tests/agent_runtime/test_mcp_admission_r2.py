@@ -979,7 +979,7 @@ class _RaisingAgent(_SteerRecordingAgent):
 
 
 def _admitted_request(**kwargs):
-    from agent_runtime.profile_runner import AgentRunRequest
+    from agent_runtime.chat_turn import AgentRunRequest
 
     admission = McpAdmission(
         lane=LANE_MISSION_CHAT,
@@ -1018,7 +1018,7 @@ def torn_down(monkeypatch):
 
 def _stub_admission(monkeypatch, outcome: McpAdmissionOutcome) -> list:
     """Stub the admission; the list it returns grows by one per admission the run made."""
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
 
     admitted: list = []
 
@@ -1031,7 +1031,7 @@ def _stub_admission(monkeypatch, outcome: McpAdmissionOutcome) -> list:
 
 
 def test_the_runner_tears_the_scope_down_when_the_run_completes(monkeypatch, torn_down):
-    from agent_runtime.profile_runner import ProfileAgentRunner
+    from agent_runtime.chat_turn import ProfileAgentRunner
 
     admitted = _stub_admission(monkeypatch, McpAdmissionOutcome(attempted=True, admitted=("launcher_qa",)))
 
@@ -1048,7 +1048,7 @@ def test_the_runner_tears_the_scope_down_when_the_run_raises(monkeypatch, torn_d
     next persona's run must not be able to observe.
     """
 
-    from agent_runtime.profile_runner import ProfileAgentRunner
+    from agent_runtime.chat_turn import ProfileAgentRunner
 
     admitted = _stub_admission(monkeypatch, McpAdmissionOutcome(attempted=True, admitted=("launcher_qa",)))
 
@@ -1060,7 +1060,7 @@ def test_the_runner_tears_the_scope_down_when_the_run_raises(monkeypatch, torn_d
 
 
 def test_a_run_that_admitted_nothing_tears_nothing_down(monkeypatch, torn_down):
-    from agent_runtime.profile_runner import ProfileAgentRunner
+    from agent_runtime.chat_turn import ProfileAgentRunner
 
     _stub_admission(monkeypatch, McpAdmissionOutcome(attempted=True))
 
@@ -1070,7 +1070,7 @@ def test_a_run_that_admitted_nothing_tears_nothing_down(monkeypatch, torn_down):
 
 
 def test_the_steer_backstop_fires_only_on_a_degraded_execution(monkeypatch, torn_down):
-    from agent_runtime.profile_runner import ProfileAgentRunner
+    from agent_runtime.chat_turn import ProfileAgentRunner
 
     _SteerRecordingAgent.steers = []
     _stub_admission(monkeypatch, McpAdmissionOutcome(attempted=True, admitted=("launcher_qa",)))

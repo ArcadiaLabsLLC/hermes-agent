@@ -59,12 +59,7 @@ def cancel_peer_turn(
 
     from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
     from agent_runtime.dispatch_store.models import dispatch_turn_request_id
-    from agent_runtime.chat_turn_reservations import (
-        STATE_ACCEPTED,
-        STATE_SETTLED,
-        read_chat_turn_receipt,
-        reserve_chat_turn,
-    )
+    from agent_runtime.chat_turn import STATE_ACCEPTED, STATE_SETTLED, read_chat_turn_receipt, reserve_chat_turn
 
     turn_request_id = dispatch_turn_request_id(dispatch_id)
     answer: dict[str, Any] = {"dispatch_id": dispatch_id, "turn_request_id": turn_request_id}

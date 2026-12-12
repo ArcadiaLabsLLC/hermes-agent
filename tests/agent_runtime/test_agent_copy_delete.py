@@ -51,7 +51,7 @@ def _copy(name: str = "QA Agent copy") -> dict:
     create makes the template only, RT-FU-CREATE-INDEPENDENT-COPY-LEAVES-AN-INSTANCE-PLACED-NOWHERE)."""
 
     from agent_runtime.agents import reuse_or_place
-    from agent_runtime.default_scope import ensure_default_scope
+    from agent_runtime.chat_turn import ensure_default_scope
 
     reply = _rpc("runtime.agent.create", rid=name, persona_id="qa", display_name=name,
                  idempotency_key=f"key-{name}")

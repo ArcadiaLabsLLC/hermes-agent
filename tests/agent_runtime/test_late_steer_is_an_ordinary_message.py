@@ -33,8 +33,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import chat_root_send_runner, mission_chat_steer, operator_files
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_root_send_runner
+from agent_runtime.chat_turn import mission_chat_steer
+from agent_runtime.chat_turn import operator_files
 from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.work_store.persona_turn import _turn_args

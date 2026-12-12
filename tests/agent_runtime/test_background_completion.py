@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.background_completion import default_background_notify
+from agent_runtime.chat_turn import default_background_notify
 
 
 def test_a_background_spawn_that_says_nothing_gets_notify_on():

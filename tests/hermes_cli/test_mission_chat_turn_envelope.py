@@ -36,7 +36,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.mission_chat_outcome import FinalizationWarningKind
+from agent_runtime.chat_turn import FinalizationWarningKind
 
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _args,
@@ -320,7 +320,7 @@ def test_a_non_clean_turn_journal_write_is_accounted_for(
     the step it failed on.
     """
 
-    from agent_runtime.mission_chat_turns import MissionChatTurnPersistOutcome
+    from agent_runtime.chat_turn import MissionChatTurnPersistOutcome
 
     _seed(monkeypatch, _ReplyProvider)
     real = chat_events.transition_mission_chat_turn
@@ -361,7 +361,7 @@ def test_a_start_whose_append_failed_is_retried_before_the_model_runs(
     """
 
     from agent_runtime.store import events as events_module
-    from agent_runtime.chat_turn_presence import EVENT_TURN_ENDED, EVENT_TURN_STARTED
+    from agent_runtime.chat_turn import EVENT_TURN_ENDED, EVENT_TURN_STARTED
     from agent_runtime.store import EventLog
 
     seen_while_running: list[str] = []
@@ -383,7 +383,7 @@ def test_a_start_whose_append_failed_is_retried_before_the_model_runs(
 
     monkeypatch.setattr(events_module.EventLog, "append", _append)
 
-    with caplog.at_level("WARNING", logger="agent_runtime.chat_turn_presence"):
+    with caplog.at_level("WARNING", logger="agent_runtime.chat_turn.engine.chat_turn_presence"):
         assert chat_turn_message._cmd_mission_chat_message(_args("starved_turn")) == 0
     capsys.readouterr()
 

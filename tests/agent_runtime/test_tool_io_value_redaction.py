@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from agent_runtime.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload
+from agent_runtime.chat_turn import _tool_finished_payload, _tool_started_payload
 from agent_runtime.agents import _safe_progress_payload
 from agent_runtime.vocabulary import REDACTED_VALUE, is_secret_field_name, scrub_secret_value_tree
 
@@ -173,7 +173,7 @@ def test_target_and_changed_paths_keep_a_file_named_for_a_secret_word():
     )
     assert started["target_label"] == "agent_runtime/token_budget.py"
 
-    from agent_runtime.profile_runner.operator_redaction import _safe_operator_paths
+    from agent_runtime.chat_turn import _safe_operator_paths
     from agent_runtime.agents import _safe_operator_path_list
 
     paths = ["agent_runtime/token_budget.py", "docs/password-policy.md"]
@@ -189,8 +189,8 @@ def test_target_and_changed_paths_keep_a_file_named_for_a_secret_word():
 from agent_runtime.store import events as _events
 import agent_runtime.observability.health as _observability
 from agent_runtime.vocabulary import clip_display_text
-from agent_runtime.profile_runner.dispatch_payloads import _agent_chat_target_label, _scrub_dispatch_order
-from agent_runtime.profile_runner.tool_payloads import _safe_command_label, _safe_reasoning_summary
+from agent_runtime.chat_turn import _agent_chat_target_label, _scrub_dispatch_order
+from agent_runtime.chat_turn import _safe_command_label, _safe_reasoning_summary
 
 # Built, never spelled. A GitHub-token shape carries no secret WORD, so a word
 # list cannot see it; the assignment value is plain letters, so only the

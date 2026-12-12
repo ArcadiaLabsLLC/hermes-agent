@@ -51,7 +51,7 @@ def test_a_turn_on_a_refused_key_names_the_hidden_character(monkeypatch):
     MUTATION (kill): ``pool_key_refused`` answering False — red (``credentials_reason`` is None)."""
     from agent import agent_init
     from agent.auxiliary_unavailable import ProviderNotConfiguredError
-    from agent_runtime.mission_chat_outcome import classify_turn_failure
+    from agent_runtime.chat_turn import classify_turn_failure
 
     pool = _pool(_row(BAD))
     monkeypatch.setattr("agent.auxiliary_client.resolve_provider_client", lambda *a, **k: (None, None))
@@ -94,7 +94,7 @@ def test_a_run_that_found_no_credential_names_the_refused_key(monkeypatch):
 
 def test_the_runner_raises_the_named_refusal_in_place_of_the_bare_failure(tmp_path, monkeypatch):
     """MUTATION (kill): drop the ``refused_key_error`` arm in ``ProfileAgentRunner._run`` — red."""
-    from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
     from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError
     from hermes_cli.auth_constants import AuthError
 
@@ -105,7 +105,7 @@ def test_the_runner_raises_the_named_refusal_in_place_of_the_bare_failure(tmp_pa
     pool = _pool(_row(BAD))
     pool.select()
     monkeypatch.setattr("agent.credential_pool.load_pool", lambda p: pool)
-    monkeypatch.setattr("agent_runtime.operator_turn_policy.OperatorTurn.acquire",
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_policy.OperatorTurn.acquire",
                         lambda self: (_ for _ in ()).throw(AuthError("No Anthropic credentials found.")))
     with pytest.raises(NamedProviderNotConfiguredError) as excinfo:
         ProfileAgentRunner(agent_factory=Boom).run(AgentRunRequest(

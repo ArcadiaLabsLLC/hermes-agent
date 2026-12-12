@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime import turn_activity
+from agent_runtime.chat_turn import turn_activity
 from agent_runtime.observability import PROVIDER_SPANS, compare, default_baseline_path, join_turns, read_turn_records
 
 BASELINE = json.loads(default_baseline_path().read_text(encoding="utf-8"))
@@ -40,7 +40,7 @@ def _record(store: Path, turn_id: str, anchored: datetime, **marks) -> None:
 
 def _log_line(at: datetime, message: str) -> str:
     local = at.astimezone().replace(tzinfo=None)
-    return f"{local:%Y-%m-%d %H:%M:%S},{local.microsecond // 1000:03d} INFO agent_runtime.turn_activity: {message}\n"
+    return f"{local:%Y-%m-%d %H:%M:%S},{local.microsecond // 1000:03d} INFO agent_runtime.chat_turn.engine.turn_activity: {message}\n"
 
 
 def _accept_receipt(turn, total_ms: int) -> str:

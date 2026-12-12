@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterator, NamedTuple
 
-from agent_runtime import repo_context as _rc
+from agent_runtime.chat_turn import repo_context as _rc
 from agent_runtime.vocabulary import TEXT_SECRET_VALUE_ASSIGNMENT_RE
 
 __all__ = [
@@ -58,8 +58,8 @@ __all__ = [
 #: against the live module, so a stale one is a red.
 IN_MODULE_SEAMS = (
     "agent_runtime/builds/detect.py::detection_enabled",
-    "agent_runtime/chat_root_send_runner.py::QueuedSendRunner.busy_roots",
-    "agent_runtime/chat_turn_settles.py::read_settle",
+    "agent_runtime/chat_turn/engine/chat_root_send_runner.py::QueuedSendRunner.busy_roots",
+    "agent_runtime/chat_turn/engine/chat_turn_settles.py::read_settle",
     "agent_runtime/demote_core_reuse.py::reset_process_state",
     "agent_runtime/store/events.py::_event_view_cache_clear",
     "agent_runtime/vocabulary/client_requests.py::ClientRequests.open_count",
@@ -103,7 +103,7 @@ def chat_live_log_failures() -> int:
 
 
 # =============================================================================
-# The run-worktree CREATOR lane, from ``agent_runtime.repo_context``
+# The run-worktree CREATOR lane, from ``agent_runtime.chat_turn.engine.repo_context``
 # =============================================================================
 #
 # Owner ruling 2026-09-25 (dead-code queue, lane SEAM): no production caller
@@ -201,7 +201,7 @@ def isolated_repo_context_for_run(repo_ctx: RepoExecutionContext, *, task_id: st
     MOVED HERE 2026-09-25 (owner ruling, dead-code queue, lane SEAM): the whole
     creator lane left production as ONE unit, as the line above asks. The reaper
     (``remove_orphan_worktree`` and its severing chain) stays live in
-    ``agent_runtime.repo_context``; this lane reaches it through ``_rc``.
+    ``agent_runtime.chat_turn.engine.repo_context``; this lane reaches it through ``_rc``.
     """
 
     source_root = _rc._git_root_for(repo_ctx.workdir)
@@ -685,7 +685,7 @@ def reset_runtime_resolve_cache() -> None:
     caller; ``tests/agent_runtime/conftest.py`` resets around every test.
     """
 
-    from agent_runtime import operator_turn_runtime as _execute
+    from agent_runtime.chat_turn import operator_turn_runtime as _execute
 
     with _execute._RUNTIME_RESOLVE_CACHE_LOCK:
         _execute._RUNTIME_RESOLVE_CACHE.clear()
@@ -808,7 +808,7 @@ def run_queued_sends_once(policy, *, timeout: float = 30.0) -> dict[str, int]:
     Returns the dispatcher's own tally (``dispatched`` / ``busy`` / ``occupied``).
     """
 
-    from agent_runtime.chat_root_send_runner import QueuedSendRunner
+    from agent_runtime.chat_turn import QueuedSendRunner
 
     runner = QueuedSendRunner(policy)
     try:

@@ -32,7 +32,7 @@ from datetime import timedelta
 import pytest
 
 from agent_runtime.lens.store import LensStore, MonitorState
-from agent_runtime.turn_token_budget import TurnTokenBudget, armed_turn_budget
+from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
 
 from tests.agent_runtime.lens.test_lens_exit_door import T0, _Door, _OpenChat, _episode, _monitor, _rpc
 
@@ -119,7 +119,7 @@ def test_an_unarmed_turn_and_another_turns_calls_are_not_counted():
 
 @pytest.fixture
 def door():
-    from agent_runtime import mission_chat_door
+    from agent_runtime.chat_turn import mission_chat_door
 
     bound, opener = _Door(), _OpenChat()
     mission_chat_door.bind_mission_chat_turn(bound)

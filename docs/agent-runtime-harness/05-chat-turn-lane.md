@@ -95,7 +95,7 @@ chat's row in the agent list clears its `clarify_token` in place (doc 03, `perso
 Controls are in `tests/agent_runtime/test_clarify_dismiss.py` and
 `tests/agent_runtime/test_agent_list_pushes_waits_and_approvals.py`.
 
-`agent_runtime/operator_message.py::normalize_operator_message` is the admission
+`agent_runtime/chat_turn/engine/operator_message.py::normalize_operator_message` is the admission
 policy for RPC, CLI and steering: nonempty text up to 64,000 Unicode characters,
 preserving whitespace. Oversize input receives a typed refusal before dispatch.
 `hermes_cli/harness_parts/persona/chat_history_writes.py::_redact_persona_chat_text`
@@ -173,7 +173,7 @@ path"), and a saved profile group reads as failed `profile_group_retired` until 
 ## One turn engine for the operator chat
 
 A Mission Control chat's turn runs on the one in-process engine
-(`agent_runtime/operator_gateway_turn.py`; plan
+(`agent_runtime/chat_turn/engine/operator_gateway_turn.py`; plan
 `planned/operator-chat-on-the-gateway-engine-2026-11-21.md`). The chat has a gateway
 session of its own (`source="eternia_operator"`), resumed on the chat's tip in the store
 that holds the chat (the persona's profile store, or the head's), built by the operator
@@ -181,7 +181,7 @@ lane through the gateway's factory seam (`worker_app_functions.operator_agent` �
 `OperatorTurn.construct_agent` → `operator_turn_policy.build_agent`, the one builder of an
 operator chat's agent). The runner (`ProfileAgentRunner._converse`) acquires the session
 and submits an empty-text `prompt.submit` to it, and the gateway's turn thread runs the
-operator lane's turn policy (`agent_runtime/operator_turn_policy.py::OperatorTurn.converse`:
+operator lane's turn policy (`agent_runtime/chat_turn/engine/operator_turn_policy.py::OperatorTurn.converse`:
 scopes, budgets, MCP admission, prompt policy, the tool block) through a door on the
 agent's `run_conversation`; the agent writes the turn's user row, so the chat keeps one
 transcript. The policy's scopes sit in the door rather than in the turn-scope seam
@@ -214,7 +214,7 @@ tickets. Send, Stop and execution status validate ownership without loading tran
 Launcher observes live journal output every two seconds while visible; this is
 not token-by-token fan-out and does not replace the original frame consumer.
 
-`agent_runtime/operator_execution.py` persists Stop intent on the original
+`agent_runtime/chat_turn/engine/operator_execution.py` persists Stop intent on the original
 admission receipt. `hermes_cli/harness_parts/serve/operator_interrupt.py` reaches
 that turn's existing worker through upstream `InterruptScope`. Queued Stop
 prevents dispatch; missing or uncertain owners remain unconfirmed. Completion
@@ -411,7 +411,7 @@ listener sends the settle's reply back to the chat it came from. There is no sec
 
 ## 2. The turn phases contract
 
-`agent_runtime/mission_chat_phases.py` is the turn's monotonic timeline; records carry it under
+`agent_runtime/chat_turn/engine/mission_chat_phases.py` is the turn's monotonic timeline; records carry it under
 `phases` (`TURN_PHASES_KEY`) at schema **v3** (`TURN_RECORD_SCHEMA_VERSION`). A v2 record has no `phases` key and is never migrated —
 the bump is how a reader tells "predates instrumentation" from "instrumented and never got there".
 `PHASE_ORDER`:
@@ -492,7 +492,7 @@ the live result frame keeps the runner's dict byte-for-byte. Evidence + the owed
 root said ≥ 60 % of both is skill-directory walking performed three ways. The two builders time
 themselves and return a `timings` mapping the handler folds beside `session_db_open_ms`:
 `context_skill_preload_ms` / `context_hud_ms` / `context_signature_ms` from
-`agent_runtime/mission_chat_turn_context.py`, and `observability_skill_rows_ms` /
+`agent_runtime/chat_turn/engine/mission_chat_turn_context.py`, and `observability_skill_rows_ms` /
 `observability_catalog_walk_ms` / `observability_shared_catalog_ms` plus the 0/1
 `observability_catalog_cached` from `agent_runtime/prompt_observability.py` (`1` = no read on the
 turn's thread walked the catalog; past its 15 s TTL the memo answers stale and refreshes on a
@@ -1091,7 +1091,7 @@ legacy behavior byte-for-byte" (`:616-628`) — callers must treat it as fall-th
 ## 7. Turn durability and the run budget
 
 **One file per chat session** — `mission_chat_turns/<safe_session_key>.json` with a co-located lock
-(`agent_runtime/mission_chat_turns/storage.py:31-57`), so concurrent turns in different chats never contend;
+(`agent_runtime/chat_turn/engine/mission_chat_turns/storage.py:31-57`), so concurrent turns in different chats never contend;
 the legacy monolith splits once on first read/write and is renamed aside, never deleted. Retention:
 100 turns per session, 50 session files, inside the per-session lock (`:72-73`).
 
@@ -1126,7 +1126,7 @@ continuations and ends the turn with the stitched parts (`partial`, `failure_rea
 normal walk, and one typed field names it: `cut_off: "continuation_limit"` on the terminal frame, on the
 journal record (`native_committed` onward) and on the agent's reply row on reload (persona history and the
 operator conversation message); absent on every other reply. The window-filled exit and a cut tool call
-carry none: their reply already says so. Owner: `agent_runtime/reply_cut_off.py`; Eternia's mirror
+carry none: their reply already says so. Owner: `agent_runtime/chat_turn/engine/reply_cut_off.py`; Eternia's mirror
 `tests/fixtures/reply_cut_off_v1.json`. Pins: `tests/agent_runtime/test_reply_cut_off.py`.
 
 **A cut-off turn says so on reload, and a steer it accepted is not lost** (2026-11-12). The serve-boot
@@ -1169,7 +1169,7 @@ boundary rewrites the live row, so an unredacted steer was sent in two forms and
 prefix from that row on (`tests/agent_runtime/test_steer_redacted_at_the_door.py`). Pins: `tests/agent_runtime/test_cut_off_turn_marker_after_tool_step.py`,
 `tests/agent_runtime/test_steer_survives_a_failed_turn.py`.
 
-**The run budget is an accounting seam, not a scheduler.** `agent_runtime/run_budget.py` holds no
+**The run budget is an accounting seam, not a scheduler.** `agent_runtime/chat_turn/engine/run_budget.py` holds no
 policy, enforces nothing, never raises (`:29-44`); each mechanism decides on its own terms and then
 declares itself. Four kinds (`:66-72`): `wall`, `api_calls`, `total_tokens`, `mcp_calls`. Three
 deliberately distinct enforcement semantics (`:75-93`): `TRIPS_RUN` (raises `RunBudgetExceeded`),

@@ -6,7 +6,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import parse_iso
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from ..tool_call_outcome import carried_tool_outcome
+from agent_runtime.chat_turn import carried_tool_outcome
 from ..transcript_order import TURN_SEQ_CONTENT
 
 from .vocabulary import (

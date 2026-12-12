@@ -24,7 +24,7 @@ class TestWindowsNativeToolingHint:
         import sys as _sys
 
         import agent.prompt_builder as pb
-        from agent_runtime.prompt_guidance import WINDOWS_NATIVE_TOOLING_HINT
+        from agent_runtime.chat_turn import WINDOWS_NATIVE_TOOLING_HINT
 
         monkeypatch.setattr(_sys, "platform", "win32")
         monkeypatch.setattr(pb, "is_wsl", lambda: False)

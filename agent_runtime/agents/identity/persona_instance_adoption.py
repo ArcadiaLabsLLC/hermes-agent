@@ -244,7 +244,7 @@ def _work_assignee_tokens() -> frozenset[str] | None:
     sync, fetch or write. ``None`` holds every empty row this run (``work_unreadable``): an archived
     assignee resolves ``assignee_unknown``, so a row is archived only when the boards were read."""
 
-    from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID
+    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
     from agent_runtime.office import OfficeStore
     from agent_runtime.work.store import observed
     from agent_runtime.work_store.board import PERSONAL_BOARD_ID, board_rows
@@ -298,7 +298,7 @@ def _transcript_chats(candidates: set[str]) -> dict[str, int]:
 
 
 def _running_goal_roots() -> frozenset[str]:
-    from agent_runtime.chat_goal import bindings
+    from agent_runtime.chat_turn import bindings
 
     try:
         return frozenset(binding.root_session_id for binding in bindings())
@@ -309,7 +309,7 @@ def _running_goal_roots() -> frozenset[str]:
 def _default_scope() -> tuple[Any, Any, str | None]:
     """``(workspace, realm, refusal)``: the local Default workspace and its realm, or why not."""
 
-    from agent_runtime.default_scope import DEFAULT_WORKSPACE_ID
+    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     try:

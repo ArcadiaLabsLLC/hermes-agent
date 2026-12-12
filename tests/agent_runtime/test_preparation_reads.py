@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.preparation_reads import InstanceReadEpoch
+from agent_runtime.chat_turn import InstanceReadEpoch
 from agent_runtime.skills import SkillPreparationEpoch
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore

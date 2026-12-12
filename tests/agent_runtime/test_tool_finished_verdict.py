@@ -18,11 +18,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.profile_runner.progress import (
-    ToolFinishJoin,
-    _progress_adapter,
-    _progress_payload_from_callback,
-)
+from agent_runtime.chat_turn import ToolFinishJoin, _progress_adapter, _progress_payload_from_callback
 
 
 def _finished(tool, result, call_id="call_9", invocation=None):
@@ -134,7 +130,7 @@ def test_a_call_killed_by_a_stop_is_recorded_stopped_from_the_executor_to_the_st
     the terminal result the model reads (``stopped: true``) → ``run.tool.finished``
     (``outcome: stopped``; the status pair stays ``failed`` for old readers) → the progress
     gate keeps the word → the stored turn element keeps it for a reload."""
-    from agent_runtime.mission_chat_turns.records import _tool_fields
+    from agent_runtime.chat_turn import _tool_fields
     from agent_runtime.agents import _typed_outcome
     from tools.terminal_tool_result import finalize_foreground_result
 
@@ -250,10 +246,10 @@ def test_the_runner_binds_one_join_to_both_callbacks(monkeypatch):
     reads ``passed``.
     """
 
-    from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 
     monkeypatch.setattr(
-        "agent_runtime.operator_turn_runtime.resolve_runtime_provider",
+        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
         lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "codex_responses"},
     )
     events = []
@@ -294,7 +290,7 @@ def test_an_argument_less_mcp_start_says_so():
     *Positive control:* a start WITH arguments carries them.
     """
 
-    from agent_runtime.profile_runner.operator_redaction import TOOL_INPUT_NO_ARGUMENTS
+    from agent_runtime.chat_turn import TOOL_INPUT_NO_ARGUMENTS
 
     assert _sunk_start(_MCP, {})["tool_input"] == TOOL_INPUT_NO_ARGUMENTS
     assert 'tab: "news"' in _sunk_start(_MCP, {"tab": "news", "screenshot": False})["tool_input"]

@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.providers.api_mode import turn_api_mode
-from agent_runtime.profile_runner import AgentRunResult
+from agent_runtime.chat_turn import AgentRunResult
 from tests.agent_runtime.persona_samples import sample_personas
 
 

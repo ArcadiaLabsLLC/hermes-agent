@@ -82,7 +82,7 @@ def provider_retry_wait_payload(
         # Lazy: ``agent.turn_api_error`` imports this module at load, and the refusal
         # vocabulary is only needed once a wait actually runs.
         from agent_runtime.providers.failure import provider_failure_block
-        from agent_runtime.mission_chat_outcome import provider_refusal_from_block
+        from agent_runtime.chat_turn import provider_refusal_from_block
 
         refusal = provider_refusal_from_block(provider_failure_block(classified, error_context))
         if refusal is not None:
@@ -122,7 +122,7 @@ def safe_provider_retry_wait(payload: Any) -> Optional[dict[str, Any]]:
 
     if not isinstance(payload, dict) or payload.get("phase") != PROVIDER_RETRY_WAIT_PHASE:
         return None
-    from agent_runtime.mission_chat_turns.records import safe_provider_refusal
+    from agent_runtime.chat_turn import safe_provider_refusal
 
     safe: dict[str, Any] = {"type": "run.progress", "phase": PROVIDER_RETRY_WAIT_PHASE}
     for key in _COUNT_FIELDS:
@@ -141,7 +141,7 @@ def provider_reset_seconds(api_error: Any, error_context: Optional[dict[str, Any
     and its ``reset_at`` (read as the settled refusal reads it), or ``None`` when it named neither."""
 
     from agent.retry_utils import provider_retry_after_seconds
-    from agent_runtime.mission_chat_outcome import ProviderRefusal
+    from agent_runtime.chat_turn import ProviderRefusal
 
     candidates = [provider_retry_after_seconds(api_error)]
     reset_at = (error_context or {}).get("reset_at")

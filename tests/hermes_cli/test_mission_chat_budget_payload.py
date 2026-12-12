@@ -13,7 +13,7 @@ cannot quietly reintroduce the resolve instruction or drop the typed fields.
 module. That was a workaround for a missing seam, and it carried the usual cost
 of one: it pinned the SPELLING of a literal, not the BEHAVIOUR, so it passed
 just as happily against a lane that never reached the payload at all. Now that
-the vocabulary is owned by ``agent_runtime.mission_chat_outcome`` and the
+the vocabulary is owned by ``agent_runtime.chat_turn.engine.mission_chat_outcome`` and the
 decision is the pure ``classify_turn_failure``, every row below DRIVES the real
 handler and reads the emitted envelope plus the persisted turn record.
 
@@ -35,7 +35,7 @@ from types import SimpleNamespace
 import pytest
 
 from hermes_state import SessionDB
-from agent_runtime.mission_chat_outcome import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_open,
@@ -166,7 +166,7 @@ def _seed(monkeypatch, provider):
 
 
 def _wall_budget_provider(wall_budget):
-    from agent_runtime.profile_runner import RunBudgetExceeded
+    from agent_runtime.chat_turn import RunBudgetExceeded
 
     class _Provider:
         def __init__(self, *args, **kwargs):
@@ -214,7 +214,7 @@ def _recording_provider(seen: dict):
     """A provider that records the wall it was handed and the chain deadline seeded around it."""
 
     from agent_runtime import relay_policy
-    from agent_runtime.profile_runner import RunBudgetExceeded
+    from agent_runtime.chat_turn import RunBudgetExceeded
 
     class _Provider:
         def __init__(self, *args, **kwargs):
@@ -325,7 +325,7 @@ def test_the_budget_settle_writes_the_typed_terminal_state_not_outcome_unknown(
     turn store must hold exactly that. ``outcome_unknown`` here IS the incident.
     """
 
-    from agent_runtime.mission_chat_turns import mission_chat_turn_record
+    from agent_runtime.chat_turn import mission_chat_turn_record
 
     record = mission_chat_turn_record(
         session_id=_SESSION_ID, client_message_id="budget_turn"
@@ -347,7 +347,7 @@ def test_a_non_wall_budget_trip_stays_genuinely_ambiguous(
     to ``turn-resolve``.
     """
 
-    from agent_runtime.mission_chat_turns import mission_chat_turn_record
+    from agent_runtime.chat_turn import mission_chat_turn_record
 
     _seed(monkeypatch, _wall_budget_provider(None))
     code = chat_turn_message._cmd_mission_chat_message(_args("api_budget_turn"))
@@ -393,7 +393,7 @@ def test_a_pre_boundary_failure_is_retryable_on_the_same_id(
 # --------------------------------------------------------------------------- #
 # Budget VISIBILITY (``turn_budget`` on the HUD dict for the operator's CONTEXT
 # peek, and the budget line on the always-emitted volatile tail for the agent)
-# moved into ``agent_runtime.mission_chat_turn_context`` and is asserted on the
+# moved into ``agent_runtime.chat_turn.engine.mission_chat_turn_context`` and is asserted on the
 # composed OUTPUT in tests/agent_runtime/test_mission_chat_turn_context.py —
 # ``test_wall_budget_and_capability_ride_the_tail_and_the_hud_but_never_the_body``
 # and ``test_the_tail_is_emitted_on_every_delivery``.

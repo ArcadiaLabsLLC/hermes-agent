@@ -34,7 +34,7 @@ from agent_runtime.dispatch_store import (
     mint_dispatch_id,
     record_dispatch,
 )
-from agent_runtime import mission_chat_door
+from agent_runtime.chat_turn import mission_chat_door
 from tools import agent_chat_dispatch
 from tools.agent_chat_dispatch import local
 from tools.agent_chat_tool import agent_chat_dispatches

@@ -571,7 +571,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'canonical_repo_scope_label',
         'explicit_repo_mentions',
         '_dirty_paths_from_status',
-        scope=('agent_runtime.repo_context',),
+        scope=('agent_runtime.chat_turn.engine.repo_context',),
     ),
     *rows(
         "s27",
@@ -1062,7 +1062,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "repo-baseline imports retired while the worktree creators remain live",
         "capture_repo_baseline",
-        scope=("agent_runtime.repo_context",),
+        scope=("agent_runtime.chat_turn.engine.repo_context",),
     ),
     *rows(
         "s29",
@@ -1152,7 +1152,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_paths_from_status_line",
         "_snapshot_tracked_dirty_files",
         "_status_manifest",
-        scope=("agent_runtime.repo_context",),
+        scope=("agent_runtime.chat_turn.engine.repo_context",),
     ),
     # Wave 4 migrated rows in this block: 391.
     # -- S40 — objective templates ---------------------------------------
@@ -1341,7 +1341,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_DIFF_TEST_FILE_RE",
         "_DIFF_REMOVED_ASSERT_RE",
         "_DIFF_ADDED_SKIP_RE",
-        scope=("agent_runtime.repo_context",),
+        scope=("agent_runtime.chat_turn.engine.repo_context",),
     ),
     *rows(
         "s43",
@@ -2448,7 +2448,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "test-only convenience accessors were reasserted through their live underlying authorities",
         "read_model.ReadModel.integrity_check",
         "store.IncidentStore.list_open",
-        "volatile_tail.VolatileTail.shortfall_rows",
+        "chat_turn.engine.volatile_tail.VolatileTail.shortfall_rows",
         scope=_AR,
     ),
     *rows(
@@ -2592,8 +2592,8 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "3619e0f66",
         Form.CLASS_ATTR,
         "the only production AgentRunRequest caller never set the retired read/search guard controls",
-        "profile_runner.AgentRunRequest.stop_on_repeated_read_search",
-        "profile_runner.AgentRunRequest.tool_budget_limits",
+        "chat_turn.engine.profile_runner.AgentRunRequest.stop_on_repeated_read_search",
+        "chat_turn.engine.profile_runner.AgentRunRequest.tool_budget_limits",
         scope=_AR,
     ),
     *rows(
@@ -2605,16 +2605,16 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_read_search_warning_payload",
         "_update_guard_progress",
         "_interrupt_agent_for_budget",
-        scope=("agent_runtime.profile_runner",),
+        scope=("agent_runtime.chat_turn.engine.profile_runner",),
     ),
     *rows(
         "s64",
         "3619e0f66",
         Form.CLASS_ATTR,
         "the read/search budget kind and trip reasons had no producer after the guard retired",
-        "run_budget.RunBudgetKind.READ_SEARCH",
-        "run_budget.RunBudgetTripReason.REPEATED_READ_SEARCH_LOOP",
-        "run_budget.RunBudgetTripReason.AGGREGATE_READ_SEARCH_EXCEEDED",
+        "chat_turn.engine.run_budget.RunBudgetKind.READ_SEARCH",
+        "chat_turn.engine.run_budget.RunBudgetTripReason.REPEATED_READ_SEARCH_LOOP",
+        "chat_turn.engine.run_budget.RunBudgetTripReason.AGGREGATE_READ_SEARCH_EXCEEDED",
         scope=_AR,
     ),
     # -- S65 / final dead-code closeout ---------------------------------
@@ -2766,7 +2766,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "absence is what actually discriminates",
         "PATCH_TOOLS",
         "READ_SEARCH_TOOLS",
-        scope=("agent_runtime.profile_runner",),
+        scope=("agent_runtime.chat_turn.engine.profile_runner",),
     ),
     *rows(
         "s65",
@@ -3650,7 +3650,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the run-worktree creator lane had no production caller since S5/S8; "
         "it lives in tests/_downstream/_seams.py as the constructor the "
         "worktree suites build real worktrees with, while the reaper "
-        "(remove_orphan_worktree) stays in agent_runtime.repo_context",
+        "(remove_orphan_worktree) stays in agent_runtime.chat_turn.engine.repo_context",
         "repo_execution_context_for_task",
         "isolated_repo_context_for_run",
         "existing_run_worktrees",
@@ -4154,7 +4154,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "loop that no serve ran; the suites drive the real runner through "
         "tests/_downstream/_seams.py (lane r-deadcode)",
         "run_queued_sends_once",
-        scope=("agent_runtime.chat_root_send_runner",),
+        scope=("agent_runtime.chat_turn.engine.chat_root_send_runner",),
     ),
     *rows(
         "s-r-deadcode",

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import contextlib
 
-import agent_runtime.profile_runner as pr
+from agent_runtime.chat_turn import profile_runner as pr
 
 
 class _FakeAgent:
@@ -38,7 +38,8 @@ def _make_runner(monkeypatch, captured: dict):
 
     monkeypatch.setattr(pr.status, "_binding_for_profile", lambda profile: _Binding())
     monkeypatch.setattr(pr.runner, "_binding_for_profile", lambda profile: _Binding())
-    from agent_runtime import operator_turn_policy, operator_turn_runtime
+    from agent_runtime.chat_turn import operator_turn_policy
+    from agent_runtime.chat_turn import operator_turn_runtime
 
     monkeypatch.setattr(operator_turn_runtime, "_resolve_request_runtime", lambda request, timing=None: {})
     monkeypatch.setattr(operator_turn_policy, "persona_profile_context", lambda *a, **k: contextlib.nullcontext())

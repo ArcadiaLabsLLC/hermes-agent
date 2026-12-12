@@ -12,7 +12,7 @@ from agent_runtime.chat_session_scope import (
     is_canonical_session_persistence,
 )
 from agent_runtime.chat_heads import resolve_conversation_chat_scope
-from agent_runtime.chat_turn_presence import ChatTurnPresence
+from agent_runtime.chat_turn import ChatTurnPresence
 from agent_runtime.chat_session_writer import (
     current_chat_session_writer_owner,
     with_chat_session_writer_owner,
@@ -79,14 +79,9 @@ __all__ = [
 def _cmd_mission_chat_message(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.mission_chat_outcome import (
-        ChatErrorKind,
-        ExecutionState,
-        MissionChatDeferredFinalization,
-        MissionChatTurnPlan,
-    )
-    from agent_runtime.mission_chat_phases import TurnPhaseMarks
+    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
+    from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, MissionChatDeferredFinalization, MissionChatTurnPlan
+    from agent_runtime.chat_turn import TurnPhaseMarks
 
     # ── the turn's monotonic anchor ────────────────────────────────────────
     # FIRST statement of the handler, ahead of the capability bind, the config
@@ -98,7 +93,7 @@ def _cmd_mission_chat_message(args) -> int:
     # is what this anchor closes. ``ttft_ms`` is unchanged and still means what
     # it always meant; these phases are a superset of it.
     #
-    # One ``time.monotonic()`` read. See ``agent_runtime.mission_chat_phases``
+    # One ``time.monotonic()`` read. See ``agent_runtime.chat_turn.engine.mission_chat_phases``
     # for the honesty contract every mark below obeys.
     turn_phases = TurnPhaseMarks()
     # h-prereq-window: the send_prep_receipt's join key, the one chat_turn_accept_to_anchor carries.
@@ -138,7 +133,7 @@ def _cmd_mission_chat_message(args) -> int:
     relay_chain_in, turn_relay_chain = turn_target.relay_chain_in, turn_target.turn_relay_chain
     relay_deadline = turn_target.relay_deadline
 
-    from agent_runtime.preparation_reads import InstanceReadEpoch
+    from agent_runtime.chat_turn import InstanceReadEpoch
     instance_read_epoch = InstanceReadEpoch()
     instance_store = PersonaInstanceStore(preparation_epoch=instance_read_epoch)
     persona_instance_id = caller_instance_pin(args, normalized_persona)
@@ -574,7 +569,7 @@ def _cmd_mission_chat_message(args) -> int:
     # that propagates all land there. Unpaired by construction: ``publish_ended``
     # is a no-op unless START actually appended, so the busy/refused paths (which
     # never reach a write-ahead) announce nothing. See
-    # ``agent_runtime.chat_turn_presence``.
+    # ``agent_runtime.chat_turn.engine.chat_turn_presence``.
     presence = ChatTurnPresence()
     # Sends already waiting on this root keep arrival order (``chat_send_queue``).
     queued_code = _mission_chat_queue_gate(args, session_id=session_id, client_message_id=client_message_id)
@@ -666,7 +661,7 @@ def _mint_send_root(args, *, instance_store, session_db, normalized_persona, per
                     client_message_id, session_id, mint_title, existing_root, requested_by_session):
     """The send lane's fresh-root mint through the ONE mint (``mint_chat_root``), its typed refusals
     emitted here: ``(minted, None)``, or ``(None, exit_code)`` once the refusal frame is out."""
-    from agent_runtime.mission_chat_outcome import ChatErrorKind, ExecutionState
+    from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 
     try:
         minted = mint_chat_root(

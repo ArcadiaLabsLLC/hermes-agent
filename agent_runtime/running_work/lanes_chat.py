@@ -107,7 +107,7 @@ DELEGATION_RECORD_RUNNING = "running"
 
 
 def _stoppable_here(turn_id: str) -> bool:
-    from agent_runtime.live_turns import stoppable_here
+    from agent_runtime.chat_turn import stoppable_here
 
     return stoppable_here(turn_id)
 
@@ -453,7 +453,7 @@ class ChatTurnLane(LanePass):
     blocked for minutes on a silent foreground ``flutter build`` read exactly
     like a hung one. Now ``label`` is the agent's display name (the instance id
     stays ``owner.persona_instance_id``), ``title`` is the conversation's, and
-    when :mod:`agent_runtime.live_turns` holds the turn — i.e. this projection
+    when :mod:`agent_runtime.chat_turn.engine.live_turns` holds the turn — i.e. this projection
     is running inside the executing serve — the row carries ``current_tool``,
     real ``progress`` (api calls, the tool in flight, seconds since progress)
     and a ``running`` / ``stalling`` / ``stalled`` verdict from it, and each
@@ -478,11 +478,8 @@ class ChatTurnLane(LanePass):
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
-            from ..mission_chat_turns.reads import running_work_turn_rows
-            from ..mission_chat_turns.states import (
-                INFLIGHT_TURN_STATES,
-                TURN_STATE_OUTCOME_UNKNOWN,
-            )
+            from agent_runtime.chat_turn import running_work_turn_rows
+            from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, TURN_STATE_OUTCOME_UNKNOWN
 
             records, settled = running_work_turn_rows(
                 settled_states=ENDED_TURN_STATES, settled_since=ended_since(self.now),
@@ -605,7 +602,7 @@ class ChatTurnLane(LanePass):
         session_id = bounded_operator_text(bound.root_session_id, limit=240)
         owner_persona, owner_instance = _owner_of(session_id, memo=self.owners)
         instance = bounded_operator_text(args.get("persona_instance_id"), limit=200) or owner_instance
-        from ..chat_goal import MAX_PASSES
+        from agent_runtime.chat_turn import MAX_PASSES
 
         self.rows.append(work_row(
             kind=KIND_CHAT_TURN,
@@ -629,7 +626,7 @@ class ChatTurnLane(LanePass):
         """The executing process's view of the turn; nothing when it runs elsewhere."""
 
         try:
-            from ..live_turns import live_turn_view
+            from agent_runtime.chat_turn import live_turn_view
 
             live = live_turn_view(turn_id)
         except Exception:

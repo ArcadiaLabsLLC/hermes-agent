@@ -16,7 +16,7 @@ from ..chat_heads import resolve_conversation_chat_scope
 from ..persona_chat_durability import default_persona_session_db as _default_persona_session_db
 from ..persona_chat_durability import persona_session_db_for
 from ..persona_chat_session import _persona_chat_session_owner
-from ..mission_chat_turns.states import TurnResolution
+from agent_runtime.chat_turn import TurnResolution
 
 __layer__ = "lanes"
 __all__ = ["TURN_RESOLVE_CAPABILITY", "resolve_chat_turn"]
@@ -44,11 +44,10 @@ def _owner_instance_id(session_id: str) -> str | None:
 
 def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: str, actor: str,
              reason: str, action: TurnResolution) -> dict:
-    from ..mission_chat_outcome import ChatErrorKind
-    from ..mission_chat_turns.journal import resolve_mission_chat_turn
-    from ..mission_chat_turns.reads import mission_chat_turn_record
-    from ..mission_chat_turns.states import (
-        MissionChatTurnPersistOutcome)
+    from agent_runtime.chat_turn import ChatErrorKind
+    from agent_runtime.chat_turn import resolve_mission_chat_turn
+    from agent_runtime.chat_turn import mission_chat_turn_record
+    from agent_runtime.chat_turn import MissionChatTurnPersistOutcome
     from agent_runtime.vocabulary import safe_assignment_token
 
     record = mission_chat_turn_record(session_id=session_id, client_message_id=client_message_id)
@@ -84,7 +83,7 @@ def _scope_refusal(session: str, client_scope: Any) -> dict | None:
     """
     from ..conversation_access import validate_conversation_access
     from ..conversation_owner import ConversationOwnerError
-    from ..mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     if client_scope is None:
         return None
@@ -105,7 +104,7 @@ def resolve_chat_turn(
     ``foreign_chat_session`` (also for a chat another ``client_scope`` owns), ``chat_busy`` (with ``lease_owner``),
     ``chat_turn_resolution_mismatch``. A journal write that did not persist is
     ``ok: false`` on the success row's shape, as the argv verb has always said."""
-    from ..mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
     from ..persona_chat_continuity import PersonaChatBusyError, persona_chat_root_lease
 

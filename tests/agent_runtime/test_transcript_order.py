@@ -21,11 +21,7 @@ from __future__ import annotations
 
 import random
 
-from agent_runtime.mission_chat_turns import (
-    mission_chat_turn_record,
-    mission_chat_turn_records,
-    persist_mission_chat_turn,
-)
+from agent_runtime.chat_turn import mission_chat_turn_record, mission_chat_turn_records, persist_mission_chat_turn
 from agent_runtime.operator_channels import _conversation_contract
 from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.persona_chat_history.markers import (

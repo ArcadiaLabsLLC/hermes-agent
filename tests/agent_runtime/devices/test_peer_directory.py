@@ -87,7 +87,7 @@ def test_the_roster_is_capped_and_says_truncated(monkeypatch):
         lambda instances, **kwargs: [_Instance(i) for i in range(ROSTER_ROW_CAP + 5)],
     )
     monkeypatch.setattr(
-        "agent_runtime.mission_chat_persona.resolve_mission_chat_persona_id",
+        "agent_runtime.chat_turn.engine.mission_chat_persona.resolve_mission_chat_persona_id",
         lambda a, b: "dev",
     )
 

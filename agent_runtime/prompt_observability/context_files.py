@@ -135,7 +135,7 @@ def _soul_overlay_prompt_chars(persona: Any) -> int | None:
 
     try:
         from agent_runtime.agents import fill_user
-        from ..mission_chat_prompts import _mission_chat_soul_overlay
+        from agent_runtime.chat_turn import _mission_chat_soul_overlay
 
         soul = fill_user(_mission_chat_soul_overlay(persona))
         return len(soul) if isinstance(soul, str) and soul else None
@@ -154,7 +154,7 @@ def _workspace_agents_prompt_chars(
     if workspace_agents is None or workspace_agents.content is None:
         return None
     try:
-        from ..mission_chat_prompts import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE
+        from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE
 
         body = str(workspace_agents.content or "").strip()
         return len(MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE) + len(body)
@@ -166,7 +166,7 @@ def _mission_chat_identity_prompt_chars(persona: Any) -> int | None:
     """Exact chars of the generated Mission Control runtime-identity block."""
 
     try:
-        from ..mission_chat_prompts import _mission_chat_identity_prompt
+        from agent_runtime.chat_turn import _mission_chat_identity_prompt
 
         return len(_mission_chat_identity_prompt(persona))
     except Exception:
@@ -177,7 +177,7 @@ def _mission_chat_identity_prompt_content(persona: Any) -> str | None:
     """Captured text of the generated Mission Control identity layer."""
 
     try:
-        from ..mission_chat_prompts import _mission_chat_identity_prompt
+        from agent_runtime.chat_turn import _mission_chat_identity_prompt
 
         return _mission_chat_identity_prompt(persona)
     except Exception:
@@ -188,7 +188,7 @@ def _mission_chat_operative_rules_chars() -> int | None:
     """Exact chars of the stable Mission Control operator-channel rules."""
 
     try:
-        from ..mission_chat_prompts import _mission_chat_operative_rules
+        from agent_runtime.chat_turn import _mission_chat_operative_rules
 
         return len(_mission_chat_operative_rules())
     except Exception:
@@ -199,7 +199,7 @@ def _mission_chat_operative_rules_content() -> str | None:
     """Captured text of the stable Mission Control channel-rules layer."""
 
     try:
-        from ..mission_chat_prompts import _mission_chat_operative_rules
+        from agent_runtime.chat_turn import _mission_chat_operative_rules
 
         return _mission_chat_operative_rules()
     except Exception:

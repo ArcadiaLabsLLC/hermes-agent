@@ -351,7 +351,7 @@ def _calling_persona() -> str | None:
     """The persona instance whose live turn is calling (``live_turns``), else None (unattributed:
     the global proposal cap alone applies). Read from the turn binding, never from the tool call."""
 
-    from agent_runtime.live_turns import persona_instance_of
+    from agent_runtime.chat_turn import persona_instance_of
     from agent_runtime.vocabulary import current_persona_turn_agent
 
     agent = current_persona_turn_agent()

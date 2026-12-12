@@ -6,13 +6,13 @@ every lane that acts on another agent's behalf.
 
 from __future__ import annotations
 
-from agent_runtime.operator_message import normalize_operator_message
+from agent_runtime.chat_turn import normalize_operator_message
 
 from dataclasses import asdict
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.chat_tools import CoordinatorPermissionScope, review_coordinator_budget
-from agent_runtime.mission_chat_steer import submit_mission_chat_steer
+from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from hermes_cli.fork_install import list_flag_or_empty
@@ -162,11 +162,8 @@ def _maybe_stamp_spawned_by(instance, *, coordinator_id: str | None, operator_so
 def _cmd_mission_chat_steer(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.mission_chat_outcome import (
-        ChatErrorKind,
-        ExecutionState,
-    )
+    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
+    from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
     session_id = safe_assignment_text(getattr(args, "session_id", None), limit=200)
     client_message_id = safe_assignment_text(getattr(args, "client_message_id", None), limit=200)
     message = getattr(args, "message", None)

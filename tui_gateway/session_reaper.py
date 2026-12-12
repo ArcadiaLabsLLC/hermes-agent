@@ -224,7 +224,7 @@ def _session_is_lru_evictable(sid: str, session: dict, *, require_dead_transport
     it loses its client): never evict a session mid-turn, awaiting input, still building, owning live delegated
     work, or on a live transport. Lazy watch sessions never start a build, so their unset agent_ready must not
     make them immortal."""
-    from agent_runtime.gateway.session_execution import holds_session
+    from agent_runtime.chat_turn import holds_session
     if holds_session(session):
         return False
     if session.get("running") or _session_pending_kind(sid) or _session_has_active_delegations(sid, session):
@@ -273,7 +273,7 @@ def _reap_idle_sessions() -> None:
     except Exception:
         logger.debug("periodic incremental session flush failed", exc_info=True)
     try:
-        from agent_runtime.gateway.recovery_history import prune_history
+        from agent_runtime.chat_turn import prune_history
         prune_history()
     except Exception:
         logger.debug("history delivery cleanup failed", exc_info=True)

@@ -19,7 +19,8 @@ import shutil
 
 import pytest
 
-from agent_runtime import serve_rpc, turn_activity
+from agent_runtime import serve_rpc
+from agent_runtime.chat_turn import turn_activity
 from agent_runtime.install_roots import paths
 from agent_runtime.realm_rekey import read_rekey_journal
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync

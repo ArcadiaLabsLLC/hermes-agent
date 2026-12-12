@@ -29,7 +29,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.mission_chat_outcome import ChatErrorKind
+from agent_runtime.chat_turn import ChatErrorKind
 from tests.agent_runtime.office_seed import seed_workspace_record
 from hermes_cli.harness_parts.persona import (
     chat_open,

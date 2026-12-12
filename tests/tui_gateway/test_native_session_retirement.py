@@ -8,7 +8,8 @@ import pytest
 from agent_runtime.upstream_doors import session_store
 from hermes_state import SessionDB
 from tui_gateway import event_replay, server, server_requests
-from agent_runtime.gateway import session_execution, session_retirement
+from agent_runtime.chat_turn import session_execution
+from agent_runtime.chat_turn import session_retirement
 
 
 @pytest.fixture

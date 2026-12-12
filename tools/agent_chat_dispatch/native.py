@@ -121,7 +121,7 @@ def _dispatch_homes_scope(spec: dict[str, Any]):
 
 
 def _turn_body(spec: dict[str, Any], args: SimpleNamespace, run: TurnRun) -> None:
-    from agent_runtime.mission_chat_door import run_mission_chat_turn
+    from agent_runtime.chat_turn import run_mission_chat_turn
 
     try:
         with _dispatch_homes_scope(spec):
@@ -139,8 +139,8 @@ def interrupt_dispatch_turn(client_message_id: str) -> bool:
     journal's in-flight rows, then interrupted in ``live_turns`` — the seam the conversation's Stop uses.
     """
 
-    from agent_runtime.live_turns import interrupt_turn
-    from agent_runtime.mission_chat_turns.reads import inflight_turn_rows
+    from agent_runtime.chat_turn import interrupt_turn
+    from agent_runtime.chat_turn import inflight_turn_rows
 
     message = str(client_message_id or "")
     if not message:

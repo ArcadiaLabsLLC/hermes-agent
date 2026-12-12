@@ -681,7 +681,7 @@ def test_a_real_turn_runs_through_the_bound_door_in_this_process(store_home, mon
     import subprocess
 
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
-    from agent_runtime import mission_chat_door
+    from agent_runtime.chat_turn import mission_chat_door
 
     monkeypatch.setattr(mission_chat_door, "_turn", None)
     bind_mission_chat_door()
@@ -801,7 +801,7 @@ def test_a_dispatch_runs_while_another_thread_holds_the_workdir_lock(store_home)
 
     import threading
 
-    from agent_runtime import profile_runner
+    from agent_runtime.chat_turn import profile_runner
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 
     bind_mission_chat_door()
@@ -1155,7 +1155,7 @@ def test_cancel_of_a_queued_dispatch_another_process_supervises_is_settled_throu
 
 
 def test_stop_cancels_only_the_stopped_turns_own_dispatches(store_home, monkeypatch):
-    from agent_runtime import operator_execution
+    from agent_runtime.chat_turn import operator_execution
 
     own = _armed_dispatch(parent_turn_id="turn-A")
     other_turn = _armed_dispatch(parent_turn_id="turn-B")

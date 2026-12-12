@@ -22,8 +22,8 @@ import time
 import pytest
 
 from agent_runtime import snapshot_build_ledger
-from agent_runtime.mission_chat_phases import TURN_PHASES_KEY
-from agent_runtime.mission_chat_turns import TURN_PROFILE_TIMING_KEY
+from agent_runtime.chat_turn import TURN_PHASES_KEY
+from agent_runtime.chat_turn import TURN_PROFILE_TIMING_KEY
 from agent_runtime.prompt_observability import skills_resolver
 
 from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore

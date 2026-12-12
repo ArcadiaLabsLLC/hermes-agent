@@ -2,7 +2,7 @@
 
 The tail is the ONE channel emitted on every runtime-context delivery, so it is
 the one channel an agent is guaranteed to read each turn. Before
-``agent_runtime.volatile_tail`` it was a hand-joined list of bullet strings in
+``agent_runtime.chat_turn.engine.volatile_tail`` it was a hand-joined list of bullet strings in
 the exec'd mission-chat CLI body: no roster (who contributes was knowable only
 by reading the command), no bound (any renderer could turn three bullets into a
 wall), and therefore no way to bound it without silently truncating the one
@@ -17,16 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.volatile_tail import (
-    STATUS_DROPPED,
-    STATUS_EMITTED,
-    STATUS_EMPTY,
-    STATUS_TRUNCATED,
-    TRUNCATION_MIN_BODY_BYTES,
-    VolatileContribution,
-    VolatileTailBuilder,
-    compose_volatile_tail,
-)
+from agent_runtime.chat_turn import STATUS_DROPPED, STATUS_EMITTED, STATUS_EMPTY, STATUS_TRUNCATED, TRUNCATION_MIN_BODY_BYTES, VolatileContribution, VolatileTailBuilder, compose_volatile_tail
 
 
 def _tail(*pairs):

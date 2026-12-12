@@ -28,27 +28,13 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import mission_chat_turns, turn_budget, vocabulary
+from agent_runtime import vocabulary
+from agent_runtime.chat_turn import mission_chat_turns
+from agent_runtime.chat_turn import turn_budget
 from agent_runtime import console as runtime_hud
-from agent_runtime.mission_chat_turns import (
-    INFLIGHT_TURN_STATES,
-    TERMINAL_TURN_STATES,
-    MissionChatTurnPersistOutcome,
-    resolve_mission_chat_turn,
-    mark_stale_inflight_turns_interrupted,
-    mission_chat_turn_record,
-    transition_mission_chat_turn,
-)
-from agent_runtime.profile_runner import WallBudgetCheckpoint
-from agent_runtime.turn_budget import (
-    TurnBudgetPhase,
-    TurnWallBudget,
-    checkpoint_reserve_seconds,
-    drain_iteration_budget,
-    render_turn_budget_line,
-    resolve_turn_wall_budget,
-    synthesize_checkpoint_summary,
-)
+from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, TERMINAL_TURN_STATES, MissionChatTurnPersistOutcome, resolve_mission_chat_turn, mark_stale_inflight_turns_interrupted, mission_chat_turn_record, transition_mission_chat_turn
+from agent_runtime.chat_turn import WallBudgetCheckpoint
+from agent_runtime.chat_turn import TurnBudgetPhase, TurnWallBudget, checkpoint_reserve_seconds, drain_iteration_budget, render_turn_budget_line, resolve_turn_wall_budget, synthesize_checkpoint_summary
 
 _MIN_RELAY = 10.0
 
@@ -356,7 +342,7 @@ def test_the_tool_start_seam_actually_consults_the_checkpoint():
     works when called directly would never fire in production.
     """
 
-    from agent_runtime.profile_runner import _progress_adapter, _ToolBudgetGuard
+    from agent_runtime.chat_turn import _progress_adapter, _ToolBudgetGuard
 
     now = [1_000.0]
     agent = _FakeAgent()

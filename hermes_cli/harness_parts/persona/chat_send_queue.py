@@ -2,7 +2,7 @@
 
 Owner ruling 2026-10-10: busy is not a reason to refuse. A send that finds its root
 held by another turn (or other sends already waiting on it) is persisted in
-``agent_runtime.chat_root_send_queue`` and answered "queued"; the serve's
+``agent_runtime.chat_turn.engine.chat_root_send_queue`` and answered "queued"; the serve's
 queued-send runner (``agent_runtime.dispatch_delivery.queued_sends``) runs it after
 the current turn, in arrival order. Contract:
 ``docs/agent-runtime-harness/archive/busy-root-queue-2026-10-10.md``.
@@ -20,8 +20,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime import chat_root_send_queue
-from agent_runtime.mission_chat_outcome import ExecutionState
+from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.chat_turn import ExecutionState
 from .chat_events import _mission_chat_emit
 
 __layer__ = "lanes"
@@ -146,7 +146,7 @@ def _live_serve_on_this_store() -> bool:
 
 def _wake_queued_send_runner() -> None:
     try:
-        from agent_runtime.chat_root_send_runner import wake_queued_send_runner
+        from agent_runtime.chat_turn import wake_queued_send_runner
 
         wake_queued_send_runner()
     except Exception:  # a wake is an optimisation; the runner also ticks

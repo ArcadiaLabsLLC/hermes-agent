@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "wiring"
 
-_PROMPT_GUIDANCE = "agent_runtime.prompt_guidance"
+_PROMPT_GUIDANCE = "agent_runtime.chat_turn.engine.prompt_guidance"
 
 #: door name -> ``"<module>"`` (same name there) or ``"<module>:<attr>"``.
 DOOR: dict[str, str] = {
@@ -57,7 +57,7 @@ DOOR: dict[str, str] = {
     "blocked_tools_for": "agent_runtime.chat_tools",
     "blocked_call_message": "agent_runtime.chat_tools",
     "brief_request_tools": "agent_runtime.chat_tools",
-    "capture_final_request_tools": "agent_runtime.persona_turn_binding",
+    "capture_final_request_tools": "agent_runtime.chat_turn.engine.persona_turn_binding",
     "current_persona_turn_agent": "agent_runtime.vocabulary",
     "settle_turn_tool_form": "agent_runtime.chat_tools",
     "arm_review_prompts": "agent_runtime.skills",
@@ -72,8 +72,8 @@ DOOR: dict[str, str] = {
     "finish_tool_call": "agent_runtime.lens.act",
     "review_shared_skill_write": "agent_runtime.skills",
     "namespace_config_write_refusal": "agent_runtime.install_roots",
-    "attribute_commits": "agent_runtime.agent_commit_attribution",
-    "default_background_notify": "agent_runtime.background_completion",
+    "attribute_commits": "agent_runtime.chat_turn.engine.agent_commit_attribution",
+    "default_background_notify": "agent_runtime.chat_turn.engine.background_completion",
     "remember_stream_agent": "agent_runtime.observability",
     "install_stream_observers": "agent_runtime.observability",
     "time_provider_dispatch": "agent_runtime.observability",

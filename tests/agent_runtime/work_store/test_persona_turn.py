@@ -11,10 +11,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import chat_root_send_queue as send_queue
-from agent_runtime import chat_turn_settles, mission_chat_door
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import chat_turn_settles
+from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
-from agent_runtime.chat_turn_settles import TurnOutcome
+from agent_runtime.chat_turn import SettledTurnOutcome as TurnOutcome
 from agent_runtime.work_store.executor import (
     Assignment, Brief, GoalMode, RunStatus, StopReason, Verdict,
 )
@@ -206,7 +207,7 @@ def test_an_until_done_run_queues_on_the_pass_budget_and_a_single_turn_run_on_th
     """RT-UNTIL-DONE-PASS-FOUR-MINUTE-CLOCK (owner 2026-11-12): 30 minutes per pass. The first turn's
     arguments are the template of every continuation, so the budget queued here is each pass's."""
 
-    from agent_runtime import chat_goal
+    from agent_runtime.chat_turn import chat_goal
     from agent_runtime.work_store import goal_turns
     from tests.agent_runtime.work_store.contract_fakes import FakeGoals
 
@@ -301,7 +302,7 @@ def test_start_queues_the_assignments_skills_on_the_root_and_refuses_an_unloadab
 def test_an_until_done_continuation_requeues_the_runs_lent_skills():
     """p10-work S1: queued skills last one turn, so every continuation of a lending run queues them again."""
 
-    from agent_runtime import chat_goal
+    from agent_runtime.chat_turn import chat_goal
     from agent_runtime.skills import pending_skills_for_next_turn
     from agent_runtime.work_store import goal_turns
 

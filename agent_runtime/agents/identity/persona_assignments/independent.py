@@ -20,7 +20,7 @@ from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
-from agent_runtime.prompt_sources import resolve_persona_system_prompt_path
+from agent_runtime.chat_turn import resolve_persona_system_prompt_path
 from agent_runtime.vocabulary import is_secret_field_name
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents.identity.agent_store import AgentStore

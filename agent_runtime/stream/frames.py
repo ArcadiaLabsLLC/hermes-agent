@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from hermes_time import now
-from ..chat_turn_presence import EVENT_TURN_ENDED, EVENT_TURN_MODEL_ROUTE_CHANGED, EVENT_TURN_STARTED
+from agent_runtime.chat_turn import EVENT_TURN_ENDED, EVENT_TURN_MODEL_ROUTE_CHANGED, EVENT_TURN_STARTED
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from ..patch_coverage import COVERED_DOMAIN_EVENT_TYPES, normalize_fold_entities
@@ -24,7 +24,7 @@ from ..running_work.process_presence import PROCESS_PRESENCE_EVENT_TYPES
 from agent_runtime.vocabulary import optional_text, section_rows, to_jsonable
 from ..snapshot.build import build_snapshot
 from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
-from ..turn_section_read import read_turn_sections
+from agent_runtime.chat_turn import read_turn_sections
 
 from .build_policy import _log_snapshot_build
 from .vocabulary import EVENT_RUN_PROGRESS, EVENT_STATE_RECONCILED, FRAME_DELTA, FRAME_HEARTBEAT, FRAME_HYDRATE, FRAME_PATCH, FRAME_PERSONA_CHAT_TURN, FRAME_RUNNING_WORK, STREAM_PERSONA_CHAT_TURN_SCHEMA_VERSION, logger, DEFAULT_STREAM_CALLER, STREAM_PATCH_SCHEMA_VERSION, STREAM_SCHEMA_VERSION, first_text, _redaction_safe_json
@@ -479,7 +479,7 @@ def persona_chat_turn_frames(
     The read runs in the resident snapshot worker when one is bound
     (:func:`_read_turn_sections_standing_aside`); ``evicted_roots`` (present only
     when non-empty) names the roots the history bound now omits that this
-    batch's roots may have pushed out (:func:`agent_runtime.turn_section_read.read_turn_sections`).
+    batch's roots may have pushed out (:func:`agent_runtime.chat_turn.engine.turn_section_read.read_turn_sections`).
     ANY root whose read fails answers ``None`` for the whole batch, and the
     caller demotes it as before: the cost of a miss is the old core, never a
     wrong row. Not ``prompt_observability`` and not ``events`` (ruling C1-r1:
@@ -579,7 +579,7 @@ def _read_turn_sections_standing_aside(
     from ..snapshot.build_log import EXECUTOR_IN_PROCESS
     from ..snapshot_turn_yield import build_yield_scope, log_build_yield, snapshot_yield_point
     from ..snapshot_worker.executor import bound_binding, execute_turn_section
-    from ..turn_section_read import named_instance_ids
+    from agent_runtime.chat_turn import named_instance_ids
 
     def bound_worker() -> bool:
         binding = bound_binding()

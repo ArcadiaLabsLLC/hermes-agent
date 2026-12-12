@@ -10,7 +10,7 @@ agent-construction chokepoint are the deregistration mechanism.
 from __future__ import annotations
 
 from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, blocked_tool_names_with_registry_hygiene
-from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from tools.toolsets import resolve_toolset
 
 

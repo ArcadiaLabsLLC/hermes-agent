@@ -17,19 +17,8 @@ from datetime import timedelta
 
 import pytest
 
-from agent_runtime import chat_turn_settles as settles
-from agent_runtime.chat_turn_settles import (
-    STATE_ACKED,
-    STATE_PENDING,
-    STATE_UNDELIVERED,
-    TurnOutcome,
-    ack_settle,
-    due_settles,
-    note_push,
-    read_settle,
-    record_settle,
-    settle_id_for,
-)
+from agent_runtime.chat_turn import chat_turn_settles as settles
+from agent_runtime.chat_turn import STATE_ACKED, STATE_PENDING, STATE_UNDELIVERED, SettledTurnOutcome as TurnOutcome, ack_settle, due_settles, note_push, read_settle, record_settle, settle_id_for
 from hermes_time import now
 from tests.agent_runtime.test_serve_socket_lane import (
     WAIT,
@@ -430,7 +419,7 @@ def test_missing_owner_stays_unknown_instead_of_borrowing_a_persona_default():
 
 
 def _refused_before_sending(**overrides):
-    from agent_runtime.mission_chat_outcome import ProviderRefusal
+    from agent_runtime.chat_turn import ProviderRefusal
 
     fields = {"status_code": 0, "provider": "anthropic", "model": "claude-test",
               "failure_reason": "api_key_control_character",
@@ -538,8 +527,8 @@ def test_a_channel_addressed_turns_settle_names_its_root_chat():
 
 
 def test_a_queued_turns_settle_names_the_root_it_ran_on():
-    from agent_runtime import chat_root_send_queue as queue
-    from agent_runtime import chat_root_send_runner
+    from agent_runtime.chat_turn import chat_root_send_queue as queue
+    from agent_runtime.chat_turn import chat_root_send_runner
 
     entry = queue.QueuedSend(root_session_id=CHANNEL_ROOT, client_message_id="cm-queued-1", seq=1,
                              queued_at="2026-12-03T00:00:00Z", args={})

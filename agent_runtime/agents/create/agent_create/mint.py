@@ -142,7 +142,7 @@ def _name_taken(exc: Any) -> dict[str, Any]:
 def _persist_failed(exc: Any) -> dict[str, Any]:
     # Same typed vocabulary as the argv open-chat lane's frame, so a launcher
     # that decodes it from ``mission-chat`` reads this refusal too.
-    from agent_runtime.mission_chat_outcome import ChatErrorKind
+    from agent_runtime.chat_turn import ChatErrorKind
 
     return {
         "reason": str(ChatErrorKind.CHAT_SESSION_PERSIST_FAILED),

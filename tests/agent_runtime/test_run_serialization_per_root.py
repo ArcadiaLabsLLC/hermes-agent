@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 
 _WAIT = 20.0
 
@@ -38,7 +38,7 @@ class _Agent:
         self.tools = []
 
     def run_conversation(self, user_message, system_message=None, task_id=None):
-        from agent_runtime.run_context import runtime_root_signal
+        from agent_runtime.chat_turn import runtime_root_signal
         from hermes_constants import get_hermes_home
 
         hook = _Agent.behaviour[user_message]
@@ -56,9 +56,9 @@ def two_profiles(tmp_path, monkeypatch):
     homes = {name: tmp_path / "profiles" / name for name in ("alpha", "beta")}
     for home in homes.values():
         home.mkdir(parents=True)
-    monkeypatch.setattr("agent_runtime.profile_runner.status.profile_exists", lambda name: name in homes)
-    monkeypatch.setattr("agent_runtime.profile_runner.status.get_profile_dir", lambda name: homes[name])
-    monkeypatch.setattr("agent_runtime.profile_runner.status.normalize_profile_name", lambda name: name)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.profile_exists", lambda name: name in homes)
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.get_profile_dir", lambda name: homes[name])
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.profile_runner.status.normalize_profile_name", lambda name: name)
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "head"))
     _Agent.behaviour = {}
     return homes

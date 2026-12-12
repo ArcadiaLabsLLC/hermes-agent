@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import repo_context as _repo_context
+from agent_runtime.chat_turn import repo_context as _repo_context
 from agent_runtime.store import harness_root_config_path
 from agent_runtime.install_roots import get_hermes_head_home
 

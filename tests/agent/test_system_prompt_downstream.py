@@ -15,12 +15,7 @@ from tests.agent.test_system_prompt import (  # upstream names the moved tests u
     _stable_prompt,
 )
 
-from agent_runtime.prompt_guidance import (
-    CLARIFY_CHOICES_GUIDANCE,
-    SHELL_TOOL_PREFERENCE_GUIDANCE,
-    SKILL_MANAGE_CONFIRM_GUIDANCE,
-    TOOL_DESCRIBE_GUIDANCE,
-)
+from agent_runtime.chat_turn import CLARIFY_CHOICES_GUIDANCE, SHELL_TOOL_PREFERENCE_GUIDANCE, SKILL_MANAGE_CONFIRM_GUIDANCE, TOOL_DESCRIBE_GUIDANCE
 
 _SECTION_ID = "eternia-harness.tool-guidance"
 

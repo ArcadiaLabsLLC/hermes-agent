@@ -28,7 +28,7 @@ def binding_files(persona: AgentPersona) -> dict[str, Any]:
     """
 
     from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
-    from agent_runtime.prompt_sources import resolve_persona_system_prompt_path
+    from agent_runtime.chat_turn import resolve_persona_system_prompt_path
 
     binding = resolve_persona_profile(persona)
     home = binding.profile_home

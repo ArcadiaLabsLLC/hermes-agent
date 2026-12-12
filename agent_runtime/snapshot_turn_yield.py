@@ -106,7 +106,7 @@ def _turns_admitted() -> int:
     """
 
     try:
-        from .turn_activity import chat_turns_admitted, hot_turn_windows, inside_admitted_turn
+        from agent_runtime.chat_turn import chat_turns_admitted, hot_turn_windows, inside_admitted_turn
 
         if inside_admitted_turn():
             return 0

@@ -10,8 +10,8 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
-from agent_runtime.mission_chat_turns.journal import persist_mission_chat_turn
-from agent_runtime.mission_chat_turns import mission_chat_turn_record
+from agent_runtime.chat_turn import persist_mission_chat_turn
+from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.operator_channels import _conversation_history_message
 from tests.agent_runtime.test_retry_lineage_projection import SESSION, _operator, _reply, _rows
 

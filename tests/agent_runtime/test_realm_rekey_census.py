@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime import realm_rekey, serve_rpc, turn_activity
+from agent_runtime import realm_rekey, serve_rpc
+from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import perform_agent_place
 from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
@@ -360,7 +361,7 @@ def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_w
 def _run_every_sweep_a_serve_start_and_a_reconcile_run() -> None:
     """Plan §10: does any sweep delete parked data whose workspace or agent is absent? The boot sweeps
     (``boot_phases._run_boot_sweeps``), the chat-receipt repair and the persona-instance reconcile, for real."""
-    from agent_runtime.chat_turn_reservations import repair_orphaned_chat_receipts
+    from agent_runtime.chat_turn import repair_orphaned_chat_receipts
     from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
     from agent_runtime.agents import reconcile_persona_instances
 

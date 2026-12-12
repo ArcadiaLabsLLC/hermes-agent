@@ -3,7 +3,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from agent_runtime.repo_context import HARNESS_WORKTREE_BASE_MAX_CHARS
+from agent_runtime.chat_turn import HARNESS_WORKTREE_BASE_MAX_CHARS
 from tests._downstream import _seams
 from tests._downstream._seams import (
     HARNESS_WORKTREE_ADD_TIMEOUT_SECONDS,
@@ -187,7 +187,7 @@ def test_worktree_removal_severs_venv_link_and_preserves_real_venv(tmp_path, mon
     """git worktree remove --force follows directory junctions on Windows; the
     GC must sever support links first so the REAL venv survives (live incident
     2026-07-01: the first count-cap burst emptied the backend venv)."""
-    import agent_runtime.repo_context as rc
+    from agent_runtime.chat_turn import repo_context as rc
 
     runtime_root = tmp_path / "runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(runtime_root))
@@ -308,7 +308,7 @@ def test_long_runtime_root_uses_short_temp_worktree_base(
     tmp_path, monkeypatch, production_worktree_base_functions
 ):
     import tempfile
-    import agent_runtime.repo_context as rc
+    from agent_runtime.chat_turn import repo_context as rc
 
     production_current, _ = production_worktree_base_functions
     monkeypatch.setattr(rc, "_worktree_base_dir", production_current)

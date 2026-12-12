@@ -109,8 +109,8 @@ class _Agent:
 def test_the_runner_records_a_reused_admission_and_the_record_keeps_it(monkeypatch, warm_probe):
     import agent_runtime.mcp.admission as mcp_admission
     from agent_runtime.mcp.admission.transport import _default_registrar
-    from agent_runtime.mission_chat_turns.records import safe_turn_profile_timing
-    from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
+    from agent_runtime.chat_turn import safe_turn_profile_timing
+    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 
     # The production registrar, reached through the binding the runner's admission reads.
     patch_where_bound(monkeypatch, mcp_admission, "_default_registrar", lambda servers: _default_registrar(servers))

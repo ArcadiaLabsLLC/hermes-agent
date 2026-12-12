@@ -17,9 +17,9 @@ from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chat_verbs import queue_skill as queue_skill_verb
 from agent_runtime.chat_verbs import turn_resolve as turn_resolve_verb
-from agent_runtime.mission_chat_door import CHAT_DELETE_VERB, INSTANCE_CREATE_VERB, bind_chat_verb
-from agent_runtime.mission_chat_turns import transition_mission_chat_turn
-from agent_runtime.mission_chat_turns.reads import mission_chat_turn_record
+from agent_runtime.chat_turn import CHAT_DELETE_VERB, INSTANCE_CREATE_VERB, bind_chat_verb
+from agent_runtime.chat_turn import transition_mission_chat_turn
+from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door

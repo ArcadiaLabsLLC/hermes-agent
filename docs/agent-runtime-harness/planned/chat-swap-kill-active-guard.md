@@ -32,7 +32,7 @@ The refusals that *are* live on the bind are different ones, and they live in
 `assert_bindable` (`persona_assignments.py:1654`): sibling-steal of another
 instance's chat session, and binding a retired instance. `chat_busy` still
 exists but now means something else entirely — the per-turn chat-root lease is
-held (`agent_runtime/mission_chat_outcome.py:147`, `dispatch_store.py:639`).
+held (`agent_runtime/chat_turn/engine/mission_chat_outcome.py:147`, `dispatch_store.py:639`).
 
 This is coherent with the mission-lane removal (there are no worker runs to
 cancel), which is why it is a documentation-and-surface defect rather than a

@@ -1,7 +1,7 @@
 """The settle push: every chat-turn settle, pushed to the launcher until it acks.
 
 Contract: ``docs/agent-runtime-harness/archive/settle-push-2026-10-10.md``. The
-durable outbox is ``agent_runtime.chat_turn_settles``; this mixin is the serve's
+durable outbox is ``agent_runtime.chat_turn.engine.chat_turn_settles``; this mixin is the serve's
 half — record the settle in the worker's ``finally``, push it on the CONTROL
 channel (the stdio frame writer and the loopback socket's broadcast, the channel
 the drain announcements ride), never through the stream hub, so a raising stream
@@ -46,7 +46,7 @@ def _argv_flag(argv: Any, flag: str) -> str | None:
 def _turn_args(argv: list[str]) -> dict[str, Any]:
     """The direct send's argument namespace, persisted the way a queued send's is."""
 
-    from agent_runtime.chat_root_send_queue import persistable_args
+    from agent_runtime.chat_turn import persistable_args
     from hermes_cli.harness_parts.serve.argv_lane import _build_harness_parser
 
     return persistable_args(_build_harness_parser().parse_args(argv))
@@ -69,11 +69,7 @@ class SettlePush:
         """
 
         try:
-            from agent_runtime.chat_turn_settles import (
-                outcome_from_payload,
-                outcome_from_result_lines,
-                record_settle,
-            )
+            from agent_runtime.chat_turn import outcome_from_payload, outcome_from_result_lines, record_settle
             from hermes_cli.harness_parts.serve.request_pool import turn_claim_key
 
             key = turn_claim_key(request.argv)
@@ -112,7 +108,7 @@ class SettlePush:
         executor = getattr(self, "work_executor", None)
         if executor is None:
             return
-        from agent_runtime.chat_turn_settles import payload_from_result_lines
+        from agent_runtime.chat_turn import payload_from_result_lines
 
         if not isinstance(payload, dict):
             payload = payload_from_result_lines(list(lines or ()))
@@ -171,11 +167,7 @@ class SettlePush:
     def _push_due_settles(self) -> int:
         """One pass: push every due pending settle. Returns how many were pushed."""
 
-        from agent_runtime.chat_turn_settles import (
-            STATE_UNDELIVERED,
-            due_settles,
-            note_push,
-        )
+        from agent_runtime.chat_turn import STATE_UNDELIVERED, due_settles, note_push
 
         pushed = 0
         # Owner ruling 2026-10-10 (L5.10): one writer. Two serves over one store
@@ -205,7 +197,7 @@ class SettlePush:
         return pushed
 
     def _prune_acked_settles(self) -> None:
-        from agent_runtime.chat_turn_settles import prune_acked
+        from agent_runtime.chat_turn import prune_acked
 
         with self._settle_store_scope():
             prune_acked(older_than_seconds=SETTLE_ACKED_RETENTION_SECONDS)
@@ -266,7 +258,7 @@ class SettlePush:
                 }
             )
             return None
-        from agent_runtime.chat_turn_settles import ack_settle, resolve_settle_id
+        from agent_runtime.chat_turn import ack_settle, resolve_settle_id
 
         settle_id = resolve_settle_id(
             settle_id=message.get("settle_id"),

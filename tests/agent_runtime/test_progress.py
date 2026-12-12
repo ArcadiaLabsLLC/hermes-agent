@@ -698,9 +698,9 @@ def test_the_WHOLE_live_chain_carries_the_marker_from_the_loop_to_the_mark(
     from types import SimpleNamespace
 
     from agent_runtime.observability.conversation import _emit_request_assembled_marker
-    from agent_runtime.mission_chat_phases import TurnPhaseMarks, mark_from_trace_payload
+    from agent_runtime.chat_turn import TurnPhaseMarks, mark_from_trace_payload
     from agent_runtime.agents import _chat_trace_sink
-    from agent_runtime.profile_runner import AgentRunRequest, _profile_status_callback
+    from agent_runtime.chat_turn import AgentRunRequest, _profile_status_callback
 
     marks = TurnPhaseMarks()
     progress_callback = _chat_trace_sink(

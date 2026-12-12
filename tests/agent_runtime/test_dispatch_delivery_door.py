@@ -1,7 +1,7 @@
 """The delivery forge runs its turn through the mission-chat door (ruling Q10).
 
 ``dispatch_delivery.forge_delivery_turn`` used to import the CLI's private
-handler; it now calls ``agent_runtime.mission_chat_door.run_mission_chat_turn``
+handler; it now calls ``agent_runtime.chat_turn.engine.mission_chat_door.run_mission_chat_turn``
 (lane B1's door, bound at plugin registration and serve boot — and for every
 test by the ``_mission_chat_door_bound`` autouse fixture). These pin the forge's
 side of it: the handler the door holds is the one that runs, the forge reads the
@@ -13,8 +13,9 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import dispatch_delivery, mission_chat_door
-from agent_runtime.mission_chat_door import MissionChatDoorUnbound
+from agent_runtime import dispatch_delivery
+from agent_runtime.chat_turn import mission_chat_door
+from agent_runtime.chat_turn import MissionChatDoorUnbound
 
 
 def _forge():
