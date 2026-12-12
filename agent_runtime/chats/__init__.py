@@ -368,6 +368,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "rename_persona_chat": "agent_runtime.chats.live_log.chat_verbs.rename",
     "repair_orphaned_chat_turns": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
     "request_client_scope": "agent_runtime.chats.sessions.conversation_owner",
+    "requested_chat_model_override": "agent_runtime.chats.console.operator_session_models",
     "require_loadable_turn_skills": "agent_runtime.chats.live_log.chat_verbs.queue_skill",
     "require_session_owner": "agent_runtime.chats.sessions.conversation_owner",
     "reserve_persona_chat_mint": "agent_runtime.chats.sessions.persona_chat_mints",

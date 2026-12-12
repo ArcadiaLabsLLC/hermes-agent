@@ -401,8 +401,8 @@ def _refuse_door_conflicts(
         )
 
     if use_agent_default and (provider or model):
-        # The argv handler's own rule (``_requested_chat_model_override`` raises
-        # ``ValueError`` for it), moved to the door. Over argv that ValueError
+        # The argv handler's own rule (``agent_runtime.chats.requested_chat_model_override``
+        # raises ``ValueError`` for it), moved to the door. Over argv that ValueError
         # surfaces inside the turn, which on this lane would mean an ACCEPTED
         # turn that dies as a handler failure — a client that already holds an
         # ack, a receipt keyed on its ``turn_request_id``, and no answer. The

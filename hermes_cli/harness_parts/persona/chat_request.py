@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from agent_runtime.chat_turn import OperatorMessageInvalid, normalize_operator_message
 
-from datetime import datetime, timezone, UTC
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import mission_chat_clarify_token_binding
@@ -16,6 +15,7 @@ from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceErr
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats import PersonaChatClarifyTicketStore
 from agent_runtime.chats import _safe_chat_model_override_value
+from agent_runtime.chats import requested_chat_model_override
 
 __layer__ = "stores"
 __all__ = [
@@ -25,7 +25,6 @@ __all__ = [
     "_mission_chat_caller_refusal",
     "_mission_chat_clarify_request_payload",
     "_mission_chat_retired_target_refusal",
-    "_requested_chat_model_override",
     "_requested_turn_model",
     "_resolve_mission_chat_clarify_binding",
     "_retired_persona_instance_payload",
@@ -82,32 +81,6 @@ def _retired_persona_instance_refusal(
             "view the preserved chat history read-only, or create a fresh "
             "placement with a new instance id"
         ),
-    }
-
-
-def _requested_chat_model_override(args) -> dict[str, object] | None:
-    use_default = bool(getattr(args, "use_agent_default", False))
-    provider = _safe_chat_model_override_value(getattr(args, "provider", None), field="provider")
-    model = _safe_chat_model_override_value(getattr(args, "model", None), field="model")
-    if use_default and (provider or model):
-        raise ValueError("use_agent_default cannot be combined with provider or model")
-    if use_default:
-        return {
-            "schema_version": 1,
-            "clear": True,
-            "source": "operator",
-            "scope": "mission_control_chat_session",
-            "updated_at": datetime.now(UTC).isoformat(),
-        }
-    if not provider and not model:
-        return None
-    return {
-        "schema_version": 1,
-        "provider": provider,
-        "model": model,
-        "source": "operator",
-        "scope": "mission_control_chat_session",
-        "updated_at": datetime.now(UTC).isoformat(),
     }
 
 
@@ -185,7 +158,7 @@ def _mission_chat_caller_refusal(
     except OperatorMessageInvalid as exc:
         return _invalid_operator_message_payload(exc)
     try:
-        _requested_chat_model_override(args)
+        requested_chat_model_override(args)
     except ValueError as exc:
         return _invalid_chat_model_override_payload(
             exc,

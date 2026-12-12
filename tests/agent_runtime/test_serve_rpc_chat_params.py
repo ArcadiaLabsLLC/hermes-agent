@@ -203,7 +203,7 @@ def test_the_new_keys_lower_in_one_stable_order_beside_the_old_ones():
 @pytest.mark.parametrize("override", [{"provider": "anthropic"}, {"model": "opus"}])
 def test_use_agent_default_with_an_override_is_refused_at_the_door(override):
     """The argv handler raises ``ValueError`` for this deep inside the turn
-    (``persona_commands._requested_chat_model_override``), which over the method
+    (``agent_runtime.chats.requested_chat_model_override``), which over the method
     lane would be an accepted turn that dies as a handler failure. R-C8 moves
     the same rule to the boundary, where a client gets ``ERR_INVALID_PARAMS``
     and a reason it can branch on."""

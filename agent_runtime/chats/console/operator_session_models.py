@@ -21,13 +21,44 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import waiting_clarify_ticket
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats.sessions.persona_chat_session import (
-    _chat_model_override_from_config, _persist_chat_model_override, _session_model_config,
-    log_model_selection, reasoning_effort_label,
+    _chat_model_override_from_config, _persist_chat_model_override, _safe_chat_model_override_value,
+    _session_model_config, log_model_selection, reasoning_effort_label,
 )
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
 from agent_runtime.chats.sessions.session_model_catalog import choices, facts, inventory_provider, model_key, provider_id
 
 __layer__ = "lanes"
+
+
+def requested_chat_model_override(args) -> dict[str, object] | None:
+    """The chat-model override a request asks for: a provider/model pick, a clear, or ``None``.
+
+    ``args`` carries ``provider``, ``model`` and ``use_agent_default``. Picking
+    a model and asking for the agent default at once is a ``ValueError``.
+    """
+    use_default = bool(getattr(args, "use_agent_default", False))
+    provider = _safe_chat_model_override_value(getattr(args, "provider", None), field="provider")
+    model = _safe_chat_model_override_value(getattr(args, "model", None), field="model")
+    if use_default and (provider or model):
+        raise ValueError("use_agent_default cannot be combined with provider or model")
+    if use_default:
+        return {
+            "schema_version": 1,
+            "clear": True,
+            "source": "operator",
+            "scope": "mission_control_chat_session",
+            "updated_at": datetime.now(UTC).isoformat(),
+        }
+    if not provider and not model:
+        return None
+    return {
+        "schema_version": 1,
+        "provider": provider,
+        "model": model,
+        "source": "operator",
+        "scope": "mission_control_chat_session",
+        "updated_at": datetime.now(UTC).isoformat(),
+    }
 
 
 @contextmanager
@@ -350,7 +381,6 @@ def _with_chat_effort(db, session_id: str, effort: str | None, base: dict | None
 def _write_model(params: dict, selection: tuple[str, str, str] | None, *, save_default: bool,
                  use_agent_default: bool = False) -> None:
     from hermes_cli.config import is_managed
-    from hermes_cli.harness_parts.persona.chat_request import _requested_chat_model_override
 
     if save_default and is_managed():
         raise OperatorConversationRefused("managed_model_default")
@@ -366,7 +396,7 @@ def _write_model(params: dict, selection: tuple[str, str, str] | None, *, save_d
             PersonaInstanceStore().update_profile(instance.id, provider=provider,
                 model=model, api_mode=api_mode, requested_by="operator")
         inherit = save_default or use_agent_default
-        override = _requested_chat_model_override(SimpleNamespace(
+        override = requested_chat_model_override(SimpleNamespace(
             provider=None if inherit else provider, model=None if inherit else model,
             use_agent_default=inherit))
         if save_default:
