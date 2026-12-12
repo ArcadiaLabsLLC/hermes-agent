@@ -45,7 +45,7 @@ def runtime_workspace_skills_list(rid, params, context=None):
                  lambda: _workspace_row(workspace_skills(params["workspace_id"])))
 
 
-def _credential(params: dict):
+def _publish_credential(params: dict):
     """The optional launcher-brokered realm credential (the realm verbs' own object), or ``invalid_request``."""
     from agent_runtime.realm_membership import RealmSyncCredential
     from agent_runtime.realm_sync import RealmSyncError
@@ -71,7 +71,7 @@ def runtime_workspace_skills_add(rid, params, context=None):
     from agent_runtime.skills import add_workspace_skill
 
     def call():
-        answer = add_workspace_skill(params["workspace_id"], params["skill"], _credential(params))
+        answer = add_workspace_skill(params["workspace_id"], params["skill"], _publish_credential(params))
         return {**_workspace_row(answer), "added": answer.changed}
 
     return _skill_call(rid, params, _WORKSPACE_SKILL_KEYS, call, optional=_CREDENTIAL)
@@ -84,7 +84,7 @@ def runtime_workspace_skills_remove(rid, params, context=None):
     from agent_runtime.skills import remove_workspace_skill
 
     def call():
-        answer = remove_workspace_skill(params["workspace_id"], params["skill"], _credential(params))
+        answer = remove_workspace_skill(params["workspace_id"], params["skill"], _publish_credential(params))
         return {**_workspace_row(answer), "removed": answer.changed}
 
     return _skill_call(rid, params, _WORKSPACE_SKILL_KEYS, call, optional=_CREDENTIAL)
