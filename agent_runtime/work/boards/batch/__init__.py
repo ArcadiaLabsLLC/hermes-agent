@@ -12,8 +12,9 @@ lane_git (stores): where a lane works in git — worktrees beside the clone, ``-
 lane_executor (lanes): ``BatchLaneExecutor`` — a lane as one persona turn in its own worktree (B5);
 lander (lanes): ``GitLander`` — ``approve``'s fast-forward push of the landing (B5);
 dispatcher (lanes): ``BatchDispatcher`` — plan / start / status / stop / land / approve, settles, the tick;
+requests (lanes): ``batch_request`` — one console call authorized, scoped to its ``owner``'s workspace and run;
 The console methods over it, ``runtime.batch.plan|start|status|stop|land|approve``, are the serve's
-``serve_rpc/batch.py``.
+``serve_rpc/batch.py``: each calls ``batch_request`` and shapes a refusal.
 """
 
 __layer__ = "models"

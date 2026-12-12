@@ -16,14 +16,14 @@ from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
 from agent_runtime.work import WorkScope
-from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import BATCH_OPERATIONS, Reason, WorkRefused, batch_request
 
 
 def test_six_console_methods_deferred(monkeypatch):
     calls, replies = [], []
-    monkeypatch.setattr(batch_rpc, "execute", lambda operation, params, caller, dispatcher: calls.append(operation) or {"v": 1})
-    assert batch_rpc.OPERATIONS == ("plan", "start", "status", "stop", "land", "approve")
-    for operation in batch_rpc.OPERATIONS:
+    monkeypatch.setattr(batch_rpc, "batch_request", lambda operation, params, caller, dispatcher: calls.append(operation) or {"v": 1})
+    assert BATCH_OPERATIONS == ("plan", "start", "status", "stop", "land", "approve")
+    for operation in BATCH_OPERATIONS:
         name = "runtime.batch." + operation
         request = {"jsonrpc": "2.0", "id": operation, "method": name, "params": {}}
         assert method_tier(name) == "console"
@@ -36,14 +36,14 @@ def test_six_console_methods_deferred(monkeypatch):
 def test_a_refusal_carries_its_reason_and_a_crash_leaks_nothing(monkeypatch):
     def refuse(*_args, **_kwargs):
         raise WorkRefused(Reason.LANDING_IN_PROGRESS, "BATCH-AAAAAA")
-    monkeypatch.setattr(batch_rpc, "execute", refuse)
+    monkeypatch.setattr(batch_rpc, "batch_request", refuse)
     reply = batch_rpc._batch_reply("r", "land", {}, RpcContext(caller=STDIO_OWNER))
     assert reply["error"]["code"] == 4090
     assert reply["error"]["data"] == {"reason": "landing_in_progress", "detail": "BATCH-AAAAAA"}
 
     def crash(*_args, **_kwargs):
         raise RuntimeError("private token")
-    monkeypatch.setattr(batch_rpc, "execute", crash)
+    monkeypatch.setattr(batch_rpc, "batch_request", crash)
     reply = batch_rpc._batch_reply("r", "plan", {}, RpcContext(caller=STDIO_OWNER))
     assert reply["error"]["data"]["reason"] == "work_outcome_unknown" and "private" not in str(reply)
 
@@ -72,19 +72,19 @@ class Recorder:
 
 def test_execute_resolves_the_workspace_and_reads_params(scope):
     d = Recorder()
-    out = batch_rpc.execute("start", {**scope.params, "batch_id": "BATCH-AAAAAA", "personas": {"L1": "inst-a"}},
+    out = batch_request("start", {**scope.params, "batch_id": "BATCH-AAAAAA", "personas": {"L1": "inst-a"}},
                             STDIO_OWNER, dispatcher=d)
     assert out == {"version": 1, "install_id": scope.install, "owner": scope.params["owner"], "batch": {"op": "start"}}
     assert d.calls[-1] == ("start", (scope.ws, "BATCH-AAAAAA"), {"personas": {"L1": "inst-a"}})
-    batch_rpc.execute("stop", {**scope.params, "batch_id": "BATCH-AAAAAA"}, STDIO_OWNER, dispatcher=d)
+    batch_request("stop", {**scope.params, "batch_id": "BATCH-AAAAAA"}, STDIO_OWNER, dispatcher=d)
     assert d.calls[-1] == ("stop", (scope.ws, "BATCH-AAAAAA", None), {})
-    assert batch_rpc.execute("status", scope.params, STDIO_OWNER, dispatcher=d)["batches"] == []
+    assert batch_request("status", scope.params, STDIO_OWNER, dispatcher=d)["batches"] == []
     for bad in ({**scope.params, "owner": "nobody"}, {**scope.params, "install_id": "other"}):
         with pytest.raises(WorkRefused) as refused:
-            batch_rpc.execute("plan", bad, STDIO_OWNER, dispatcher=d)
+            batch_request("plan", bad, STDIO_OWNER, dispatcher=d)
         assert refused.value.reason is Reason.OWNER_CHANGED
     with pytest.raises(WorkRefused) as denied:
-        batch_rpc.execute("plan", scope.params, UNKNOWN_CALLER, dispatcher=d)
+        batch_request("plan", scope.params, UNKNOWN_CALLER, dispatcher=d)
     assert denied.value.reason is Reason.DENIED
 
 
@@ -131,17 +131,17 @@ def test_plan_rows_plans_only_those(scope):
     source = FakeSource([a, b, c, d_row, replace(taken, taken=Claim("2026-10-18", "persona:inst-b"))])
     d = dispatcher(source, roster=[Member("inst-a", "alice", "engineer"), Member("inst-b", "bob", "engineer")])
     chosen = [["hermes", NOTE, "RT-A"], ["hermes", NOTE, "RT-C"]]
-    plan = batch_rpc.execute("plan", {**scope.params, "rows": chosen}, STDIO_OWNER, dispatcher=d)["plan"]
+    plan = batch_request("plan", {**scope.params, "rows": chosen}, STDIO_OWNER, dispatcher=d)["plan"]
     planned = sorted(ref[2] for lane in plan["lanes"] for ref in lane["rows"])
     assert planned == ["RT-A", "RT-C"]
-    everything = batch_rpc.execute("plan", scope.params, STDIO_OWNER, dispatcher=d)["plan"]
+    everything = batch_request("plan", scope.params, STDIO_OWNER, dispatcher=d)["plan"]
     assert sorted(ref[2] for lane in everything["lanes"] for ref in lane["rows"]) == ["RT-A", "RT-B", "RT-C", "RT-D"]
     assert everything["id"] != plan["id"]
     # Start without the set re-plans the whole board: the id no longer matches (the board "moved").
     with pytest.raises(WorkRefused) as moved:
-        batch_rpc.execute("start", {**scope.params, "batch_id": plan["id"]}, STDIO_OWNER, dispatcher=d)
+        batch_request("start", {**scope.params, "batch_id": plan["id"]}, STDIO_OWNER, dispatcher=d)
     assert moved.value.reason is Reason.CONFLICT
-    batch = batch_rpc.execute("start", {**scope.params, "batch_id": plan["id"], "rows": chosen}, STDIO_OWNER,
+    batch = batch_request("start", {**scope.params, "batch_id": plan["id"], "rows": chosen}, STDIO_OWNER,
                               dispatcher=d)["batch"]
     assert batch["id"] == plan["id"]
     claimed = sorted(ref.id for ref, row in source.by_ref.items() if row.taken and row.taken.who == "persona:inst-a")
@@ -149,11 +149,11 @@ def test_plan_rows_plans_only_those(scope):
     # A ref to a row that is not READY and unclaimed (or not on the board) refuses, naming it.
     for bad in (["hermes", NOTE, "RT-E"], ["hermes", NOTE, "RT-NOPE"]):
         with pytest.raises(WorkRefused) as refused:
-            batch_rpc.execute("plan", {**scope.params, "rows": [bad]}, STDIO_OWNER, dispatcher=d)
+            batch_request("plan", {**scope.params, "rows": [bad]}, STDIO_OWNER, dispatcher=d)
         assert refused.value.reason is Reason.INVALID and bad[2] in refused.value.detail
     for malformed in ([], [["hermes", "RT-A"]], "RT-A"):
         with pytest.raises(WorkRefused) as refused:
-            batch_rpc.execute("plan", {**scope.params, "rows": malformed}, STDIO_OWNER, dispatcher=d)
+            batch_request("plan", {**scope.params, "rows": malformed}, STDIO_OWNER, dispatcher=d)
         assert refused.value.reason is Reason.INVALID
 
 

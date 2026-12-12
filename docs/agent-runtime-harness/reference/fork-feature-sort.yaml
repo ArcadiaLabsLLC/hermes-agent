@@ -1722,6 +1722,7 @@ sorts:
       - agent_runtime/work/boards/batch/machine.py
       - agent_runtime/work/boards/batch/manifest.py
       - agent_runtime/work/boards/batch/planner.py
+      - agent_runtime/work/boards/batch/requests.py
       - agent_runtime/work/boards/batch/usage.py
       - agent_runtime/work/boards/context.py
       - agent_runtime/work/boards/model.py

@@ -386,6 +386,74 @@ def _cancel_is_superseded(issued_at: str, started_at: str) -> bool:
     return issued_epoch is not None and started_epoch is not None and issued_epoch < started_epoch
 
 
+#: Why a Stop or Restart names no row it may act on (``refused``'s ``code``).
+TARGET_NOT_FOUND = "not_found"
+TARGET_SUPERSEDED = "stale_revision"
+RESTART_UNSUPPORTED = "restart_unsupported"
+
+
+def target_work_row(work_id: str, issued_at: str = "") -> tuple[dict[str, Any] | None, str]:
+    """The running row a Stop or Restart issued at ``issued_at`` is aimed at, and ``""``; or why it names none:
+    :data:`TARGET_NOT_FOUND` (row ``None``), or :data:`TARGET_SUPERSEDED` with the row it would have hit (the
+    replay guard, :func:`_cancel_is_superseded`). The one check the console methods and the argv verb share."""
+
+    row = find_work_row(work_id)
+    if row is None:
+        return None, TARGET_NOT_FOUND
+    if _cancel_is_superseded(str(issued_at or "").strip(), str(row.get("started_at") or "")):
+        return row, TARGET_SUPERSEDED
+    return row, ""
+
+
+def _refused(code: str, work_id: str, row: dict[str, Any] | None) -> dict[str, Any]:
+    return {"status": "refused", "code": code, "work_id": work_id, "started_at": (row or {}).get("started_at")}
+
+
+def stop_running(work_id: str, *, issued_at: str = "", reason: str = "operator_cancel") -> dict[str, Any]:
+    """Stop what ``work_id`` names now (``runtime.work.cancel``): :func:`cancel_work`'s answer, or ``status:
+    refused`` with the :func:`target_work_row` ``code``, ``work_id`` and the row's ``started_at``."""
+
+    row, refused = target_work_row(work_id, issued_at)
+    if refused:
+        return _refused(refused, work_id, row)
+    return cancel_work(row["work_id"], reason=reason)
+
+
+def restart_running(work_id: str, *, issued_at: str = "") -> dict[str, Any]:
+    """Restart the build ``work_id`` names (``runtime.work.restart``): ``builds.control.restart_build``'s answer,
+    or ``status: refused`` with a :func:`target_work_row` code or :data:`RESTART_UNSUPPORTED` (not a build)."""
+
+    from agent_runtime.running_work.running.builds.control import restart_build
+
+    row, refused = target_work_row(work_id, issued_at)
+    if refused:
+        return _refused(refused, work_id, row)
+    if row.get("kind") != KIND_BUILD:
+        return _refused(RESTART_UNSUPPORTED, work_id, row)
+    return restart_build(row)
+
+
+def promote_to_background(work_id: str, tool_call_id: str = "") -> dict[str, Any]:
+    """Send a running foreground tool call to the background (``runtime.work.background.promote``).
+
+    ``work_id`` is a chat turn's (``chat_turn:<turn_id>``; ``tool_call_id`` names its ``current_tool``) or a
+    foreground ``tool_call`` child's (``tool_call:<turn_id>:<call_id>``). Any other id answers ``status:
+    invalid_request``; otherwise chat-tools' ``request_promotion`` answers."""
+
+    kind, stable = split_work_id(str(work_id or ""))
+    if kind == KIND_CHAT_TURN:
+        turn_id, call_id = stable, str(tool_call_id or "")
+    elif kind == KIND_TOOL_CALL and not stable.startswith("bg:"):
+        turn_id, _sep, call_id = stable.partition(":")
+    else:
+        turn_id = call_id = ""
+    if not turn_id or not call_id:
+        return {"status": "invalid_request"}
+    from agent_runtime.chat_tools import request_promotion
+
+    return request_promotion(turn_id, call_id)
+
+
 def cancel_work(work_id: str, *, reason: str = "operator_cancel") -> dict[str, Any]:
     """Route a cancel to the owning subsystem's interrupt seam.
 
