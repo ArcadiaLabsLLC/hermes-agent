@@ -5,7 +5,7 @@ distribution is compiled) still keeps upstream modules that ``import psutil`` in
 function that reads a process — ``hermes_cli/process_identity.py``'s birth/boot/spawn-tag reads,
 ``hermes_constants_scratch.py``'s scratch-prune reap. Each used to carry its own
 ``except ImportError`` guard in upstream's file (lane s2-g2, the v0.23.1 merge). This module
-retires them as a class, as :mod:`agent_runtime.provider_sdk_shim` does for ``openai``
+retires them as a class, as :mod:`agent_runtime.phone.provider_sdk_shim` does for ``openai``
 (FH-FOOTPRINT-PHONE-PSUTIL-STUB): :func:`ensure_psutil_stand_in` registers one ``psutil`` module
 whose answers are exactly what each guard returned —
 

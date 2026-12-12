@@ -386,7 +386,7 @@ def test_an_omitted_distributions_stand_in_answers_only_the_names_it_binds(tmp_p
         return sorted(s["dotted"] for s in left["openai"])
 
     assert "openai.OpenAI" in judged(row)  # no stand-in: every unguarded site is refused
-    assert judged({**row, "stand_in": "agent_runtime.provider_sdk_shim"}) == ["openai.NotBoundByTheShim"]
+    assert judged({**row, "stand_in": "agent_runtime.phone.provider_sdk_shim"}) == ["openai.NotBoundByTheShim"]
 
 
 def test_a_handler_the_harness_parser_binds_by_name_is_an_import(tmp_path):

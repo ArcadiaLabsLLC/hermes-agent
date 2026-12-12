@@ -68,7 +68,7 @@ def stand_in_answered(manifest, unguarded: dict[str, list[dict]]) -> dict[str, l
     """distribution -> the unguarded dotted names its row's ``stand_in`` answers at run time.
 
     An omitted distribution may name a first-party ``stand_in`` module (the phone's ``openai``,
-    ``agent_runtime.provider_sdk_shim``) whose ``stand_in_modules()`` the profile's entry registers
+    ``agent_runtime.phone.provider_sdk_shim``) whose ``stand_in_modules()`` the profile's entry registers
     before any import site runs. A site it answers is a seam proven in a child interpreter, never by
     reading the stand-in's spelling: a name it lacks does not resolve there and stays refused."""
     import subprocess

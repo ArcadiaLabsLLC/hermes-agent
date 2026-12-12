@@ -31,7 +31,7 @@ CAPABILITIES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("terminal", "cronjob"), "no background processes or scheduled jobs"),
     (("code_execution",), "no code execution"),
     # Always true on a phone, with the `file` toolset on: its file tools reach only the project folders
-    # inside the app's own storage (agent_runtime/phone_file_tools.py, Eternia
+    # inside the app's own storage (agent_runtime/phone/file_tools.py, Eternia
     # MC-PHONE-FILES-A-PHONE-AGENT-READS-AND-WRITES-ITS-PROJECT-FILES), so no toolset turns it off.
     # MUTATION: tie it to `file` again and the phone's hint drops it now that `file` is on
     # (test_phone_platform_hint: test_the_phone_hint_upstream_serves_is_the_one_derived_from_the_phone_profile).

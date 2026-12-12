@@ -334,9 +334,9 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
 
 
 def _psutil_is_the_stand_in() -> bool:
-    from agent_runtime.psutil_stand_in import is_stand_in
+    from agent_runtime.phone import psutil_stand_in
 
-    return is_stand_in(sys.modules.get("psutil"))
+    return psutil_stand_in.is_stand_in(sys.modules.get("psutil"))
 
 
 #: The child. ``phone``: its only first-party tree is the phone wheel's app tree
@@ -698,9 +698,9 @@ def test_the_loop_placeholders_are_registered_before_the_serve_thread(app, monke
 
 
 def test_the_spawn_stand_ins_are_installed_before_the_serve_thread(app, monkeypatch):
-    """The phone entry rebinds upstream's process-starting functions (``agent_runtime.spawn_stand_ins``)
+    """The phone entry rebinds upstream's process-starting functions (``agent_runtime.phone.spawn_stand_ins``)
     before any request can import the code that calls them — the same moment as the placeholders."""
-    from agent_runtime import spawn_stand_ins
+    from agent_runtime.phone import spawn_stand_ins
 
     # Thread identity, not ``threading.active_count()``: a daemon thread leaked by an earlier test
     # file can exit between two counts (``[6] == [7]`` after tests/test_harness_usage.py, 2026-10-15).
@@ -719,9 +719,9 @@ def test_the_spawn_stand_ins_are_installed_before_the_serve_thread(app, monkeypa
 
 def test_the_phone_native_libraries_load_before_the_serve_thread(app, monkeypatch):
     """Android's Pillow needs its image libraries loaded by path before anything imports ``PIL``
-    (``agent_runtime.phone_native_libs``, RT-PHONE-PILLOW-ANDROID): the phone entry loads them before
+    (``agent_runtime.phone.native_libs``, RT-PHONE-PILLOW-ANDROID): the phone entry loads them before
     its serve thread starts, so no request can reach Pillow first."""
-    from agent_runtime import phone_native_libs
+    from agent_runtime.phone import native_libs as phone_native_libs
 
     seen: list = []
     monkeypatch.setattr(phone_native_libs, "load_phone_native_libs",
@@ -738,9 +738,9 @@ def test_the_phone_native_libraries_load_before_the_serve_thread(app, monkeypatc
 
 def test_the_phone_tls_anchors_are_named_before_the_serve_thread(app, monkeypatch):
     """A phone's OpenSSL store is empty, so the phone entry names certifi's bundle
-    (``agent_runtime.phone_tls_trust``, RT-PHONE-TLS-TRUST-UNPROVEN) before its serve thread starts,
+    (``agent_runtime.phone.tls_trust``, RT-PHONE-TLS-TRUST-UNPROVEN) before its serve thread starts,
     so no request can build an HTTPS client first."""
-    from agent_runtime import phone_tls_trust
+    from agent_runtime.phone import tls_trust as phone_tls_trust
 
     seen: list = []
     monkeypatch.setattr(phone_tls_trust, "ensure_phone_tls_trust",

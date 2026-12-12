@@ -89,7 +89,7 @@ class APIError(Exception):
     """The SDKs' ``APIError``: the base of every error the SDK-free clients raise for a request, as
     the SDK's is the base of ``APIStatusError`` and ``APIConnectionError`` — so an upstream
     ``isinstance(exc, openai.APIError)`` reads the same on the phone's ``openai`` shim
-    (:mod:`agent_runtime.provider_sdk_shim`)."""
+    (:mod:`agent_runtime.phone.provider_sdk_shim`)."""
 
     def __init__(self, message: str = "", *args: Any) -> None:
         # Ends the chain here, so a class :func:`_sdk_shaped` builds over the real SDK's error never
@@ -148,7 +148,7 @@ def _sdk_shaped(cls: type[APIConnectionError]) -> type[APIConnectionError]:
     """``cls``, also a subclass of the real SDK's class of that name when the real ``openai`` is loaded.
 
     A desktop profile with ``agent.provider_sdks: false`` and the SDK installed gets no shim
-    (:mod:`agent_runtime.provider_sdk_shim` never shadows a real SDK), so upstream's
+    (:mod:`agent_runtime.phone.provider_sdk_shim` never shadows a real SDK), so upstream's
     ``except openai.APIConnectionError`` (``codex_runtime.run_codex_stream``'s #103673 pre-stream
     retry) must match the SDK-free error by the SDK's own class. Reads ``sys.modules`` only: never
     imports the SDK; the shim carries no ``__spec__`` and is not the real one."""
@@ -197,7 +197,7 @@ def missing_sdk(name: str) -> Callable[..., Any]:
 
 def chat_tool_call_factories() -> tuple[Callable[..., Any], Callable[..., Any]]:
     """``ChatCompletionMessageToolCall, Function`` for the phone's ``openai`` shim
-    (:mod:`agent_runtime.provider_sdk_shim`): each builds the record the SDK-free chat client builds
+    (:mod:`agent_runtime.phone.provider_sdk_shim`): each builds the record the SDK-free chat client builds
     for that model (``Model(**fields)``)."""
     message = sdk_shapes.KINDS[sdk_shapes.KINDS[sdk_shapes.ROOTS["chat.completion"]]["choices"][0]]["message"][0]
     tool_call = _kind_for(sdk_shapes.KINDS[message]["tool_calls"][0], {"type": "function"})

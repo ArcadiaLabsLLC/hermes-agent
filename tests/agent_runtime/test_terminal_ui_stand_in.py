@@ -1,4 +1,4 @@
-"""The phone's ``rich``/``prompt_toolkit`` stand-in (``agent_runtime.terminal_ui_stand_in``,
+"""The phone's ``rich``/``prompt_toolkit`` stand-in (``agent_runtime.phone.terminal_ui_stand_in``,
 RT-PHONE-ENGINE-BUNDLE-FITS-THE-DOWNLOAD-LIMIT): installed only where it must be, and upstream's
 terminal-UI reads answer as a device with no terminal UI.
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import terminal_ui_stand_in as stand_in
+from agent_runtime.phone import terminal_ui_stand_in as stand_in
 
 
 def _phone_profile() -> None:

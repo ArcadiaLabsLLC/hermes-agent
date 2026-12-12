@@ -6,7 +6,7 @@ from ``claude --version`` and otherwise takes from ``agent/anthropic_adapter.py`
 behind the current release — on the owner's phone every Claude Opus 5.5 turn was refused
 ``HTTP 400: Claude Code 2.1.74 does not support this model; version 2.1.280 or newer is required``
 (RT-FU-A-CLAUDE-SUBSCRIPTION-TURN-ON-A-PHONE-REPORTS-A-CURRENT-CLAUDE-CODE-VERSION). A phone never has
-the command, so the phone's stand-in for that probe (``agent_runtime/spawn_stand_ins.py``) asks here.
+the command, so the phone's stand-in for that probe (``agent_runtime/phone/spawn_stand_ins.py``) asks here.
 
 The answer, in order:
 

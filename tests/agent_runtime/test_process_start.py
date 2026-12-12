@@ -26,9 +26,9 @@ def no_psutil(request, monkeypatch):
     if request.param == "unimportable":
         monkeypatch.setitem(sys.modules, "psutil", None)  # ``import psutil`` raises ImportError
     else:
-        from agent_runtime.psutil_stand_in import stand_in_modules
+        from agent_runtime.phone import psutil_stand_in
 
-        monkeypatch.setitem(sys.modules, "psutil", stand_in_modules()["psutil"])
+        monkeypatch.setitem(sys.modules, "psutil", psutil_stand_in.stand_in_modules()["psutil"])
     return request.param
 
 
@@ -108,6 +108,6 @@ def test_a_denied_boot_time_still_names_one_incarnation(monkeypatch):
 
 
 def test_the_stand_in_marker_is_the_one_its_module_sets():
-    from agent_runtime.psutil_stand_in import STAND_IN_MARKER
+    from agent_runtime.phone import psutil_stand_in
 
-    assert process_start._PSUTIL_STAND_IN_MARKER == STAND_IN_MARKER
+    assert process_start._PSUTIL_STAND_IN_MARKER == psutil_stand_in.STAND_IN_MARKER

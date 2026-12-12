@@ -250,7 +250,7 @@ def outer():
 """
 
 _SPAWNY_TABLE = """
-from agent_runtime.spawn_stand_ins import StandIn
+from agent_runtime.phone import StandIn
 
 TABLE = (StandIn("spawny", "rebound"), StandIn("spawny", "Owner.meth"), StandIn("spawny", "outer", returns=None))
 STALE = (*TABLE, StandIn("spawny", "renamed_upstream"))

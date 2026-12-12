@@ -28,13 +28,9 @@ from typing import Callable, MutableMapping, Optional
 
 __layer__ = "lanes"
 
-__all__ = ["PHONE_PLATFORMS", "ensure_phone_tls_trust"]
+__all__ = ["ensure_phone_tls_trust"]
 
 logger = logging.getLogger(__name__)
-
-#: ``sys.platform`` on CPython's Android and iOS builds (3.13+).
-PHONE_PLATFORMS = frozenset({"android", "ios"})
-
 
 def _certifi_bundle() -> Optional[str]:
     from agent.ssl_verify import certifi_bundle_path
@@ -50,7 +46,9 @@ def ensure_phone_tls_trust(*, platform: str | None = None,
     ``platform`` overrides ``sys.platform`` and ``environ`` ``os.environ`` (tests). Idempotent.
     """
     env = os.environ if environ is None else environ
-    if (platform or sys.platform) not in PHONE_PLATFORMS:
+    from agent_runtime.install_roots import installed_profile
+
+    if (platform or sys.platform) not in installed_profile.PHONE_PLATFORMS:
         return None
     if env.get("SSL_CERT_FILE", "").strip() or env.get("SSL_CERT_DIR", "").strip():
         return None  # the host named its own anchors

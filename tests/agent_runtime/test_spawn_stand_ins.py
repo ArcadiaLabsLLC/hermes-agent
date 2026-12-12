@@ -19,8 +19,8 @@ import types
 
 import pytest
 
-from agent_runtime import spawn_stand_ins as ssi
-from agent_runtime.spawn_stand_ins import SpawnNotAvailable, SpawnSeamStale, StandIn
+from agent_runtime.phone import spawn_stand_ins as ssi
+from agent_runtime.phone import SpawnNotAvailable, SpawnSeamStale, StandIn
 
 
 @pytest.fixture(autouse=True)
@@ -152,7 +152,7 @@ def test_the_phone_entry_installs_only_when_the_profile_ships_no_provider_sdk(fa
     monkeypatch.setattr("agent_runtime.providers.provider_sdks_enabled", lambda: True)  # desktop
     assert ssi.ensure_spawn_stand_ins(_TABLE) == ()
     assert not any(ssi.is_spawn_stand_in(v) for v in vars(mod).values())
-    assert ssi._FINDER is None or "fake_spawner" not in ssi._FINDER.rows
+    assert not any("fake_spawner" in getattr(f, "rows", {}) for f in sys.meta_path)  # no hook row either
     monkeypatch.setattr("agent_runtime.providers.provider_sdks_enabled", lambda: False)  # positive control: the phone
     assert ssi.ensure_spawn_stand_ins(_TABLE)
     _answers(mod)

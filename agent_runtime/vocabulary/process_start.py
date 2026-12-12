@@ -4,7 +4,7 @@ A chat-turn reservation records its owner as ``(pid, start time)`` so a later bo
 dead owner from a live one even when the pid has been reused
 (:mod:`agent_runtime.chat_turn_reservations`). Desktop installs read the start time from
 ``psutil``. The bundled phone ships none — its ``psutil`` is the fork's stand-in
-(:mod:`agent_runtime.psutil_stand_in`), whose process table is always empty — so every accept
+(:mod:`agent_runtime.phone.psutil_stand_in`), whose process table is always empty — so every accept
 there was refused (``RT-PHONE-TURN-RESERVATION-NEEDS-PROCESS-IDENTITY``, seen live on the Android
 emulator). This module answers the same question from what each platform offers:
 
@@ -33,7 +33,7 @@ __layer__ = "models"
 
 __all__ = ["ProcessGone", "process_start_ticks", "process_started"]
 
-#: The attribute :mod:`agent_runtime.psutil_stand_in` sets on its module (``STAND_IN_MARKER``,
+#: The attribute :mod:`agent_runtime.phone.psutil_stand_in` sets on its module (``STAND_IN_MARKER``,
 #: read by value here because that module sits in a higher layer).
 _PSUTIL_STAND_IN_MARKER = "__hermes_psutil_stand_in__"
 

@@ -43,7 +43,7 @@ def prepare(server) -> None:
 
 def register(server) -> None:
     """Install fork methods once for every native gateway execution host."""
-    from agent_runtime.spawn_stand_ins import drop_phone_methods
+    from agent_runtime.phone import drop_phone_methods
     drop_phone_methods(server)  # the phone serves no method that must start a process (pdf.attach)
     from agent_runtime.gateway import session_recovery
     server._session_recovery = session_recovery

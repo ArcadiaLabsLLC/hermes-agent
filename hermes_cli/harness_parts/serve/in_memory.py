@@ -41,7 +41,7 @@ directory scans never see it. It also registers the agent loop's lifecycle place
 (``agent_runtime.chat_tools.loop_tool_lifecycles``) before anything can import the loop — the
 phone wheel does not ship the terminal and browser tool lifecycles it imports —
 and rebinds the upstream functions that would start a process to their phone
-stand-ins (``agent_runtime.spawn_stand_ins``; only under the phone's config).
+stand-ins (``agent_runtime.phone.spawn_stand_ins``; only under the phone's config).
 It binds the argv lane's parser to the two chat-turn verbs (``harness_parts.chat_turn_argv``)
 when nothing bound one: the desktop's serve trampoline binds the whole tree, which a phone does
 not ship. The profile's switches (``bundled-phone.yaml``: no provider SDK, no subprocess
@@ -300,28 +300,28 @@ def prepare_embedded_process() -> None:
     from agent_runtime.chat_tools import ensure_lifecycle_placeholders
 
     ensure_lifecycle_placeholders()  # before any request can import the agent loop
-    from agent_runtime.provider_sdk_shim import ensure_provider_sdk_shim
+    from agent_runtime.phone import ensure_provider_sdk_shim
 
     ensure_provider_sdk_shim()  # the phone's `openai`: upstream's SDK import sites get the SDK-free client
-    from agent_runtime.psutil_stand_in import ensure_psutil_stand_in
+    from agent_runtime.phone import ensure_psutil_stand_in
 
     ensure_psutil_stand_in()  # the phone's `psutil`: upstream's process reads see an empty table
-    from agent_runtime.terminal_ui_stand_in import ensure_terminal_ui_stand_in
+    from agent_runtime.phone import ensure_terminal_ui_stand_in
 
     ensure_terminal_ui_stand_in()  # the phone's `rich`/`prompt_toolkit`: terminal-UI names, none drawable
-    from agent_runtime.spawn_stand_ins import ensure_spawn_stand_ins
+    from agent_runtime.phone import ensure_spawn_stand_ins
 
     ensure_spawn_stand_ins()  # upstream functions that start a process answer as a phone must
-    from agent_runtime.phone_file_tools import ensure_phone_file_tools
+    from agent_runtime.phone import ensure_phone_file_tools
 
     # The phone's process-free file tools under upstream's names: a phone ships no eternia-harness plugin
     # (RT-FU-THE-PHONE-GATE-JUDGES-THE-CODE-BEHIND-A-PHONE-AGENTS-FILE-TOOLS). MUTATION: drop it and its import and
     # test_phone_bundle_turn_closure::test_the_phone_file_tools_are_in_the_bundle_the_gate_judges reddens.
     ensure_phone_file_tools()
-    from agent_runtime.phone_native_libs import load_phone_native_libs
+    from agent_runtime.phone import load_phone_native_libs
 
     load_phone_native_libs()  # Android: Pillow's image libraries, by path, before anything imports PIL
-    from agent_runtime.phone_tls_trust import ensure_phone_tls_trust
+    from agent_runtime.phone import ensure_phone_tls_trust
 
     ensure_phone_tls_trust()  # Android/iOS: certifi's anchors, before any HTTPS client is built
     from hermes_cli.harness_parts.chat_turn_argv import build_turn_parser

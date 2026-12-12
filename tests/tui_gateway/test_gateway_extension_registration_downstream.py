@@ -98,7 +98,7 @@ def test_the_phone_unregisters_pdf_attach_and_the_desktop_keeps_it(monkeypatch):
     the phone (``agent.provider_sdks: false``) drops it after registration, the desktop keeps it.
 
     Killing mutation (2026-11-10): ``drop_phone_methods`` returns before popping -> the phone row red."""
-    from agent_runtime.spawn_stand_ins import drop_phone_methods
+    from agent_runtime.phone import drop_phone_methods
 
     desktop = SimpleNamespace(_methods={"pdf.attach": object(), "file.attach": object()})
     assert drop_phone_methods(desktop) == () and "pdf.attach" in desktop._methods

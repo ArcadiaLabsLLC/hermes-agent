@@ -91,7 +91,7 @@ def test_another_commit_resolves_git_again(tmp_path):
 
 _BOTH_FINDERS = r"""
 import json, sys
-from agent_runtime.spawn_stand_ins import StandIn, install_spawn_stand_ins, is_spawn_stand_in
+from agent_runtime.phone import StandIn, install_spawn_stand_ins, is_spawn_stand_in
 assert "hermes_cli.version_info" not in sys.modules
 install_spawn_stand_ins((StandIn("hermes_cli.version_info", "_run_git", returns=None),))
 import hermes_cli.version_info as module
