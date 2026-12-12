@@ -25,11 +25,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ..projection_accountant import ProjectionAccountant
-from .lanes_schedule import _epoch  # one stamp reader for the lanes; a naive stamp is local time
-from .ownership import _head_home, _pid_identity
-from .rows import LanePass, _progress, _source, bounded_operator_text, work_row
-from .vocabulary import (
+from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.running_work.running.lanes_schedule import _epoch  # one stamp reader for the lanes; a naive stamp is local time
+from agent_runtime.running_work.running.ownership import _head_home, _pid_identity
+from agent_runtime.running_work.running.rows import LanePass, _progress, _source, bounded_operator_text, work_row
+from agent_runtime.running_work.running.vocabulary import (
     KIND_CRON_JOB,
     LANE_DURABLE,
     PID_DEAD,

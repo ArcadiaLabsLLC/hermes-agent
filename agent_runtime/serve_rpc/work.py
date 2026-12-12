@@ -30,7 +30,7 @@ _CANCEL_ACCEPTED = frozenset({"ok", "cancelled", "cancel_requested"})
 
 def _row_or_refusal(rid, params):
     from agent_runtime.running_work import find_work_row
-    from agent_runtime.running_work.surface import _cancel_is_superseded
+    from agent_runtime.running_work import _cancel_is_superseded
 
     work_id = params.get("work_id")
     if not isinstance(work_id, str) or not work_id.strip():
@@ -60,7 +60,7 @@ def _runtime_work_cancel(rid, params, context=None):
 
 @method("runtime.work.restart", tier=TIER_CONSOLE)
 def _runtime_work_restart(rid, params, context=None):
-    from agent_runtime.builds.control import restart_build
+    from agent_runtime.running_work import restart_build
 
     row, refusal = _row_or_refusal(rid, params or {})
     if refusal is not None:
@@ -121,7 +121,7 @@ def runtime_work_running_list(rid, params, context=None):
     ``ambient`` when published (``running_work.surface.running_work_listing``, one builder). Refusal:
     ``invalid_request`` (+ ``supported`` for an unknown kind). Read off the running Hermes, so its own
     in-process lanes are counted from where they run."""
-    from agent_runtime.running_work.surface import UnknownWorkKind, running_work_listing
+    from agent_runtime.running_work import UnknownWorkKind, running_work_listing
 
     if not isinstance(params, dict) or not set(params) <= _RUNNING_LIST_PARAMS:
         return err(rid, ERR_INVALID_PARAMS, "Only kind, limit and sort are accepted.", {"reason": "invalid_request"})

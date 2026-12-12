@@ -19,7 +19,7 @@ import pytest
 
 import agent_runtime.stream as stream_mod
 import agent_runtime.stream.frames as stream_frames_module
-from agent_runtime import running_work
+from agent_runtime.running_work import projection as running_work
 from agent_runtime.chat_turn import EVENT_TURN_ENDED, EVENT_TURN_STARTED, ChatTurnPresence
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import persist_mission_chat_turn

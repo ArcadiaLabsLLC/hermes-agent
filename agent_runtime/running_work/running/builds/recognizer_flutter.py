@@ -30,13 +30,13 @@ from dataclasses import dataclass, field
 from pathlib import PureWindowsPath
 from typing import Any
 
-from agent_runtime.builds.unknowns import (
+from agent_runtime.running_work.running.builds.unknowns import (
     UNKNOWN_ARTIFACT_UNLOCATED,
     UNKNOWN_STAGE_LINE_UNRECOGNIZED,
     UnknownsIndex,
     redact_evidence,
 )
-from agent_runtime.builds.vocabulary import (
+from agent_runtime.running_work.running.builds.vocabulary import (
     ARTIFACT_KIND_BUNDLE,
     ARTIFACT_KIND_DIRECTORY,
     ARTIFACT_KIND_EXECUTABLE,

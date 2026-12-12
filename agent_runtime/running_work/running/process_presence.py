@@ -2,7 +2,7 @@
 
 Row ``RT-EMIT-RUNNING-WORK-CHAT``, plan ``docs/agent-runtime-harness/archive/p10-turn-2026-10-19.md``
 §2 S2. The terminal ``running_work`` rows are a read-time projection
-(:class:`~agent_runtime.running_work.lanes_process.TerminalLane` reads the
+(:class:`~agent_runtime.running_work.running.lanes_process.TerminalLane` reads the
 ``processes.json`` checkpoint and the live registry), and nothing appended an
 EventLog event when a process spawned or exited — so the stream hub learned of it
 only from the freshness backstop or an unrelated write, and then as a FULL core.
@@ -28,8 +28,8 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from .rows import _iso, bounded_operator_text, work_id_of
-from .vocabulary import KIND_TERMINAL
+from agent_runtime.running_work.running.rows import _iso, bounded_operator_text, work_id_of
+from agent_runtime.running_work.running.vocabulary import KIND_TERMINAL
 
 __layer__ = "lanes"
 

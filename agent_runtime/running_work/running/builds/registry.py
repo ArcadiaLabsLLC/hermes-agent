@@ -7,7 +7,7 @@ Plan ``docs/agent-runtime-harness/archive/build-running-work-2026-10-04.md`` §2
 reader agree the way those two do. One file per job, ``<job_id>.json``, written
 temp-then-rename by the job's OWN writer: no shared file, no merge, the reader lists the
 directory. A writer outside serve finds the directory through
-:data:`~agent_runtime.builds.vocabulary.REGISTRY_DIR_ENV` (exported by serve at boot) or
+:data:`~agent_runtime.running_work.running.builds.vocabulary.REGISTRY_DIR_ENV` (exported by serve at boot) or
 ``hermes harness builds registry-path --json``.
 
 **The reader's rules** (:func:`evaluate`), all here so there is one authority:
@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.builds.vocabulary import (
+from agent_runtime.running_work.running.builds.vocabulary import (
     BUILD_OUTCOMES,
     BUILD_REGISTRY_DIRNAME,
     DEFAULT_STALL_SECONDS,
@@ -192,7 +192,7 @@ def _epoch(value: Any) -> float | None:
 
 
 def _default_pid_identity(pid: Any, expected: Any) -> tuple[bool, bool, str]:
-    from agent_runtime.running_work.ownership import _pid_identity
+    from agent_runtime.running_work.running.ownership import _pid_identity
 
     return _pid_identity(pid, expected)
 

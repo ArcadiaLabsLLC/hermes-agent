@@ -44,7 +44,7 @@ from agent_runtime.dispatch_store import (
     set_dispatch_owner,
     settle_unanswered_cancels,
 )
-from agent_runtime.running_work.lanes_chat import DispatchLane
+from agent_runtime.running_work import DispatchLane
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
 from tools import agent_chat_dispatch
 from tools.agent_chat_dispatch import cancel_watch

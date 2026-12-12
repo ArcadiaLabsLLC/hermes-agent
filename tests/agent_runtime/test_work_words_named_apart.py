@@ -36,7 +36,7 @@ def test_harness_work_help_says_running_now_and_never_calls_it_background_work_o
 def test_a_running_now_method_refuses_an_unknown_id_in_running_words(monkeypatch):
     """Killing mutation: the not_found message back to "No running work with that id." -> red."""
 
-    monkeypatch.setattr("agent_runtime.running_work.find_work_row", lambda work_id: None)
+    monkeypatch.setattr("agent_runtime.running_work.running.surface.find_work_row", lambda work_id: None)
     reply = running_rpc._runtime_work_cancel("r1", {"work_id": "RT-SOME-TASK"})
     assert reply["error"]["data"]["reason"] == "not_found"
     assert "running now" in reply["error"]["message"] and "task id is not" in reply["error"]["message"]

@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.builds import recognizer_flutter as rf
-from agent_runtime.builds.unknowns import UNKNOWN_ARTIFACT_UNLOCATED, UNKNOWN_STAGE_LINE_UNRECOGNIZED
+from agent_runtime.running_work import recognizer_flutter as rf
+from agent_runtime.running_work import UNKNOWN_ARTIFACT_UNLOCATED, UNKNOWN_STAGE_LINE_UNRECOGNIZED
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "builds"
 CWD = r"C:\work\hb_scratch"

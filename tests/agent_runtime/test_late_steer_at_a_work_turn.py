@@ -43,7 +43,7 @@ from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.running_work import build_running_work
-from agent_runtime.running_work.vocabulary import KIND_CHAT_TURN
+from agent_runtime.running_work import KIND_CHAT_TURN
 from agent_runtime.work_store.executor import Assignment, Brief
 from agent_runtime.work_store.grammar import RowRef
 from agent_runtime.work_store.persona_turn import PersonaTurnExecutor, _turn_args

@@ -78,7 +78,7 @@ def _sessions(root: Path) -> dict[str, _Session]:
 
 
 def _record(root: Path, job_id: str, **fields: Any) -> dict[str, Any]:
-    from agent_runtime.builds.registry import new_record
+    from agent_runtime.running_work import new_record
 
     base = dict(
         job_id=job_id, toolchain="flutter", target="windows", mode="release", project_root=str(root / "launcher"),
@@ -196,11 +196,11 @@ def _seed_slots(root: Path) -> None:
 #: The announced-job WRITER's file contract (plan ``build-running-work-2026-10-04.md`` §2):
 #: temp-then-rename one record. A writer lives outside hermes, so hermes ships only the
 #: reader; this is the test-side writer the goldens and the registry suites write with
-#: (moved out of ``agent_runtime.builds.registry``, plan l5-17-test-only-names, bucket D).
+#: (moved out of ``agent_runtime.running_work.running.builds.registry``, plan l5-17-test-only-names, bucket D).
 def new_record(**fields: Any) -> dict[str, Any]:
     """``registry.new_record``, beside the writer, so a suite that writes records imports one place."""
 
-    from agent_runtime.builds.registry import new_record as fill
+    from agent_runtime.running_work import new_record as fill
 
     return fill(**fields)
 
@@ -233,8 +233,8 @@ def _redact(value: Any, root: Path) -> Any:
 
 @contextmanager
 def _seeded(root: Path) -> Iterator[None]:
-    from agent_runtime.builds import detect
-    from agent_runtime.builds.liveness import PROGRESS
+    from agent_runtime.running_work import detect
+    from agent_runtime.running_work import PROGRESS
     from agent_runtime.running_work import lanes_build, lanes_process
     from agent_runtime.workspaces import BoundSlot, SlotCensus
 
@@ -277,8 +277,8 @@ def _seeded(root: Path) -> Iterator[None]:
 def produce(root: Path) -> dict[str, Any]:
     """Seed ``root`` and build the rows through the REAL lanes: terminal, then build."""
 
-    from agent_runtime.running_work.lanes_build import BuildLane
-    from agent_runtime.running_work.lanes_process import TerminalLane
+    from agent_runtime.running_work import BuildLane
+    from agent_runtime.running_work import TerminalLane
 
     with _seeded(root):
         frame, _terminal_source = TerminalLane(now=NOW, accountant=None).collect()
@@ -301,7 +301,7 @@ def _source_variants(root: Path) -> dict[str, Any]:
     """``sources.build`` in the states one frame cannot show at once: each sub reason, named."""
 
     from agent_runtime.running_work import lanes_build
-    from agent_runtime.running_work.lanes_build import BuildLane
+    from agent_runtime.running_work import BuildLane
 
     unreadable = root / "unreadable_home"
     unreadable.mkdir(exist_ok=True)
@@ -318,7 +318,7 @@ def _source_variants(root: Path) -> dict[str, Any]:
 def _detected_variants(root: Path) -> dict[str, Any]:
     """The detected sub-health in each state the gate and the scan can end in."""
 
-    from agent_runtime.builds import detect
+    from agent_runtime.running_work import detect
     from agent_runtime.workspaces import BoundSlot, SlotCensus
 
     bound = SlotCensus(1, (BoundSlot("ws_team", "launcher", root / "launcher"),))

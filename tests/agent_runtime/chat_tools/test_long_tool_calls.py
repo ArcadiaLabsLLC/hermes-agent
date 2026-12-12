@@ -283,7 +283,7 @@ def test_a_running_row_of_a_recycled_writer_pid_becomes_lost(queue_registry, tmp
 
 
 def test_a_running_row_of_a_live_writer_is_left_alone(queue_registry, tmp_path):
-    from agent_runtime.running_work.vocabulary import PID_VERIFIED
+    from agent_runtime.running_work import PID_VERIFIED
 
     home = tmp_path / "bg"
     before = _orphan(home, pid=_DEAD_PID - 1)
@@ -310,7 +310,7 @@ def test_a_lost_row_survives_a_second_restart_and_is_rewoken_once_settled_remove
     _orphan(home)
     assert long_tool_calls.sweep_orphaned_rows([home]) == ["bg:orphan1"]
     _wait_event(queue_registry, timeout=1)
-    from agent_runtime.running_work.vocabulary import PID_DEAD
+    from agent_runtime.running_work import PID_DEAD
 
     dead = lambda pid, start: (False, False, PID_DEAD)
     # Same process, second pass: the row is this process's now — never re-swept, even by a probe

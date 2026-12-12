@@ -143,8 +143,8 @@ def _self_perturbed_inputs() -> _SelfPerturbedInputs | None:
     try:
         from agent_runtime.store import event_rotation as _event_rotation
         from ..chat_session_scope import chat_session_db_path
-        from ..running_work.ownership import running_work_store_paths
-        from ..running_work.vocabulary import _STATE_DB_FILENAME
+        from agent_runtime.running_work import running_work_store_paths
+        from agent_runtime.running_work import _STATE_DB_FILENAME
 
         # PINNED exactly as closure classes 2 and 3 are — an unpinned resolution
         # here would name ANOTHER profile's database and the set would cover a

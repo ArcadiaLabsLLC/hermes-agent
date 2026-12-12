@@ -136,7 +136,7 @@
  ],
  "copies": [
   {
-   "path": "agent_runtime/builds/detect.py",
+   "path": "agent_runtime/running_work/running/builds/detect.py",
    "lines": 488,
    "windows": 477,
    "matched": 8,

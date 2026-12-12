@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.builds import detect
-from agent_runtime.builds.liveness import PROGRESS
+from agent_runtime.running_work import detect
+from agent_runtime.running_work import PROGRESS
 from agent_runtime.workspaces import BoundSlot, SlotCensus
 from tests.agent_runtime._build_rows_fixture import SNAPSHOT, _Proc
 
@@ -323,7 +323,7 @@ def test_the_first_scans_one_time_imports_are_paid_before_the_budget_clock(tmp_p
 def test_an_injected_table_never_warms_and_the_serve_sweep_warms_before_its_first_tick(tmp_path, monkeypatch):
     import threading
 
-    from agent_runtime.builds import sweep
+    from agent_runtime.running_work import sweep
 
     calls = []
     monkeypatch.setattr(detect, "warm_detection", lambda: calls.append("warm"))

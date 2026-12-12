@@ -1981,7 +1981,7 @@ def test_an_unresolvable_input_authority_refuses_the_cache(
     three processes are running twenty seconds after they all exited.
     """
 
-    from agent_runtime import running_work as running_work_mod
+    from agent_runtime.running_work import projection as running_work_mod
 
     monkeypatch.setattr(running_work_mod.ownership, "running_work_store_paths", lambda: ())
     assert core_cache.build_input_fingerprint() is None

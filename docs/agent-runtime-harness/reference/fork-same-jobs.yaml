@@ -90,7 +90,7 @@ groups:
     job: Tell whether a recorded process is still the same process (pid alive and start time matches).
     keeps: agent_runtime/vocabulary/process_start.py with serve_registry.pid_alive (one process_identity answer)
     goes:
-      - 'agent_runtime/running_work/ownership.py: _pid_identity'
+      - 'agent_runtime/running_work/running/ownership.py: _pid_identity'
       - 'agent_runtime/dispatch_store/delivery.py: _identity_state'
       - 'agent_runtime/discussions/native.py: its start-time fallback'
       - 'agent_runtime/dispatch_store/db.py: _owner_identity'

@@ -385,9 +385,9 @@ def sweep_orphaned_rows(homes: Iterable[Path], *, now: Callable[[], float] = tim
     ``expires_at`` is left to expire (the reader already shows nothing). Returns the swept handles.
     Never raises per file: an unreadable checkpoint is skipped.
     """
-    from agent_runtime.running_work.vocabulary import PID_DEAD, PID_RECYCLED
+    from agent_runtime.running_work import PID_DEAD, PID_RECYCLED
     if identity is None:
-        from agent_runtime.running_work.ownership import _pid_identity as identity
+        from agent_runtime.running_work import _pid_identity as identity
     wall = float(now())
     pid, start = _writer()
     swept: list[tuple[dict, bool]] = []

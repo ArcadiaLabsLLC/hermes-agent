@@ -14,7 +14,7 @@ from __future__ import annotations
 import threading
 from typing import Hashable
 
-from agent_runtime.builds.vocabulary import (
+from agent_runtime.running_work.running.builds.vocabulary import (
     DEFAULT_STALL_SECONDS,
     LIVENESS_LIVE,
     LIVENESS_STALLED,

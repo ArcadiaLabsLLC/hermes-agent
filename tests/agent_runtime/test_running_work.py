@@ -20,7 +20,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import running_work
+import agent_runtime.running_work as running_work_door
+from agent_runtime.running_work import projection as running_work
 from agent_runtime.projection_accountant import ProjectionAccountant
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
@@ -53,13 +54,13 @@ def _patch_bound(monkeypatch, name, value):
     hits = [
         module
         for module in (
-            running_work.rows,
-            running_work.ownership,
-            running_work.lanes_process,
-            running_work.lanes_cron_ledger,
-            running_work.lanes_chat,
-            running_work.lanes_build,
-            running_work.surface,
+            running_work_door.rows,
+            running_work_door.ownership,
+            running_work_door.lanes_process,
+            running_work_door.lanes_cron_ledger,
+            running_work_door.lanes_chat,
+            running_work_door.lanes_build,
+            running_work_door.surface,
         )
         if name in vars(module)
     ]
@@ -894,7 +895,7 @@ def _cold_build_subprocess(cold_home):
     import subprocess
     import sys
 
-    repo_root = Path(running_work.__file__).resolve().parents[2]
+    repo_root = Path(__file__).resolve().parents[2]
 
     env = dict(os.environ)
     env["HERMES_HOME"] = str(cold_home)

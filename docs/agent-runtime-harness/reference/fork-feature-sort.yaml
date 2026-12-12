@@ -1619,7 +1619,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # work
   - paths:
-      - agent_runtime/running_work/lanes_chat.py
+      - agent_runtime/running_work/running/lanes_chat.py
     kind: needs rewrite
     why: "984 lines holding three lanes (delegation, chat turn, dispatch) that each own a separate job."
     by: design sweep (w1127m-hmsort1)
@@ -1676,17 +1676,6 @@ sorts:
       - agent_runtime/batch/manifest.py
       - agent_runtime/batch/planner.py
       - agent_runtime/batch/usage.py
-      - agent_runtime/builds/__init__.py
-      - agent_runtime/builds/control.py
-      - agent_runtime/builds/detect.py
-      - agent_runtime/builds/flutter_argv.py
-      - agent_runtime/builds/history.py
-      - agent_runtime/builds/liveness.py
-      - agent_runtime/builds/recognizer_flutter.py
-      - agent_runtime/builds/registry.py
-      - agent_runtime/builds/sweep.py
-      - agent_runtime/builds/unknowns.py
-      - agent_runtime/builds/vocabulary.py
       - agent_runtime/course_authoring.py
       - agent_runtime/course_tool.py
       - agent_runtime/delivery_capability.py
@@ -1703,23 +1692,36 @@ sorts:
       - agent_runtime/dispatch_store/models.py
       - agent_runtime/relay_policy.py
       - agent_runtime/running_work/__init__.py
-      - agent_runtime/running_work/approval_presence.py
-      - agent_runtime/running_work/build_rows.py
-      - agent_runtime/running_work/chat_turn_facts.py
-      - agent_runtime/running_work/ended.py
-      - agent_runtime/running_work/lanes_build.py
-      - agent_runtime/running_work/lanes_cron_ledger.py
-      - agent_runtime/running_work/lanes_messaging.py
-      - agent_runtime/running_work/lanes_process.py
-      - agent_runtime/running_work/lanes_schedule.py
-      - agent_runtime/running_work/ownership.py
-      - agent_runtime/running_work/process_presence.py
-      - agent_runtime/running_work/row_context.py
-      - agent_runtime/running_work/rows.py
-      - agent_runtime/running_work/scoped.py
-      - agent_runtime/running_work/settled_dispatches.py
-      - agent_runtime/running_work/surface.py
-      - agent_runtime/running_work/vocabulary.py
+      - agent_runtime/running_work/running/__init__.py
+      - agent_runtime/running_work/running/approval_presence.py
+      - agent_runtime/running_work/running/build_rows.py
+      - agent_runtime/running_work/running/builds/__init__.py
+      - agent_runtime/running_work/running/builds/control.py
+      - agent_runtime/running_work/running/builds/detect.py
+      - agent_runtime/running_work/running/builds/flutter_argv.py
+      - agent_runtime/running_work/running/builds/history.py
+      - agent_runtime/running_work/running/builds/liveness.py
+      - agent_runtime/running_work/running/builds/recognizer_flutter.py
+      - agent_runtime/running_work/running/builds/registry.py
+      - agent_runtime/running_work/running/builds/sweep.py
+      - agent_runtime/running_work/running/builds/unknowns.py
+      - agent_runtime/running_work/running/builds/vocabulary.py
+      - agent_runtime/running_work/running/chat_turn_facts.py
+      - agent_runtime/running_work/running/ended.py
+      - agent_runtime/running_work/running/lanes_build.py
+      - agent_runtime/running_work/running/lanes_cron_ledger.py
+      - agent_runtime/running_work/running/lanes_messaging.py
+      - agent_runtime/running_work/running/lanes_process.py
+      - agent_runtime/running_work/running/lanes_schedule.py
+      - agent_runtime/running_work/running/ownership.py
+      - agent_runtime/running_work/running/process_presence.py
+      - agent_runtime/running_work/running/projection.py
+      - agent_runtime/running_work/running/row_context.py
+      - agent_runtime/running_work/running/rows.py
+      - agent_runtime/running_work/running/scoped.py
+      - agent_runtime/running_work/running/settled_dispatches.py
+      - agent_runtime/running_work/running/surface.py
+      - agent_runtime/running_work/running/vocabulary.py
       - agent_runtime/target_policy.py
       - agent_runtime/work/__init__.py
       - agent_runtime/work/context.py
@@ -2394,10 +2396,10 @@ sorts:
       answer on a read fault; one serve_registry helper serves all (fork-same-jobs.yaml live-serve-check).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/running_work/ownership.py
-      - agent_runtime/dispatch_store/delivery.py
       - agent_runtime/discussions/native.py
       - agent_runtime/dispatch_store/db.py
+      - agent_runtime/dispatch_store/delivery.py
+      - agent_runtime/running_work/running/ownership.py
     kind: needs rewrite
     why: Each spells its own pid-alive and start-time check; one process_identity beside process_start.py and
       serve_registry.pid_alive serves all (fork-same-jobs.yaml process-identity).

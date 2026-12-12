@@ -143,7 +143,7 @@ def _a_work_run_is_open(workspaces: set[str]) -> bool:
 
 
 def _a_build_is_running(workspaces: set[str]) -> bool:
-    from .builds.sweep import build_rows
+    from agent_runtime.running_work import build_rows
 
     return any(row.get("workspace_id") in workspaces and row.get("outcome") is None for row in build_rows(time.time()))
 

@@ -255,11 +255,11 @@ REMOVED_EVENT_TYPES = frozenset(
 # the serve profile's ``model.default`` (``agent_runtime.providers.default_model``).
 # Red at 66 on that commit and moved deliberately.
 # 68 (row H7, 79560dff44, 2026-10-04): ``build.ended``, one event per build
-# ending, emitted by the serve build sweep (``agent_runtime.builds.sweep``).
+# ending, emitted by the serve build sweep (``agent_runtime.running_work.running.builds.sweep``).
 # The commit registered the type but left this counter at 67; moved here.
 # 70 (lane p10-b, 2026-10-19, RT-EMIT-RUNNING-WORK-CHAT): ``running_work.process_started``
 # / ``running_work.process_ended``, a terminal background process entering / leaving the
-# running set (``agent_runtime.running_work.process_presence``). Red at 68 on that commit
+# running set (``agent_runtime.running_work.running.process_presence``). Red at 68 on that commit
 # and moved deliberately.
 # 73 (lane w1025a-hermes, 2026-10-25, RT-LENS-SNAPSHOT-SECTION-NO-PUSH-ON-STORE-WRITE):
 # ``lens.monitor.changed`` / ``lens.episode.changed`` / ``lens.receipt.changed``, the Lens store's
@@ -282,7 +282,7 @@ REMOVED_EVENT_TYPES = frozenset(
 # (``agent_runtime.persona_chat_move.move_chat``). Red at 77 on that commit and moved deliberately.
 # 80 (lane w1124b-hermespush, 2026-11-24, RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE):
 # ``running_work.approval_raised`` / ``running_work.approval_settled``, a chat's approval entering /
-# leaving the gateway queue (``agent_runtime.running_work.approval_presence``). Red at 78 on that
+# leaving the gateway queue (``agent_runtime.running_work.running.approval_presence``). Red at 78 on that
 # commit and moved deliberately.
 SURVIVING_EVENT_COUNT = 80
 

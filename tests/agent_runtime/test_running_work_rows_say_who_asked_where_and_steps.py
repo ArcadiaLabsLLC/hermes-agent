@@ -25,14 +25,14 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import live_turns
-from agent_runtime.builds.registry import readable_log_path
-from agent_runtime.builds.vocabulary import SOURCE_ANNOUNCED
+from agent_runtime.running_work import readable_log_path
+from agent_runtime.running_work import SOURCE_ANNOUNCED
 from agent_runtime.dispatch_store import mint_dispatch_id, record_dispatch, set_dispatch_owner
 from agent_runtime.relay_policy import build_relay_sender_marker
 from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat
-from agent_runtime.running_work.build_rows import BuildFacts, build_extra
-from agent_runtime.running_work.lanes_chat import DispatchLane
-from agent_runtime.running_work.row_context import RowContext
+from agent_runtime.running_work import BuildFacts, build_extra
+from agent_runtime.running_work import DispatchLane
+from agent_runtime.running_work import RowContext
 from tests.agent_runtime.test_running_chat_turn_plan_progress import (  # journal is a fixture
     INSTANCE, SESSION, TURN, _Agent, journal,
 )

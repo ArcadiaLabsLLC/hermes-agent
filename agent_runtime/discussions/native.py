@@ -11,7 +11,7 @@ from typing import Any, Mapping
 
 from agent.interrupt_scope import InterruptScope, bind_interrupt_scope
 from agent_runtime.auxiliary_chat import auxiliary_chat
-from agent_runtime.running_work.approval_presence import observe_turn_approvals
+from agent_runtime.running_work import observe_turn_approvals
 from .attempt_store import AttemptStore
 from .native_context import NativeContext
 from .run_values import DiscussionError

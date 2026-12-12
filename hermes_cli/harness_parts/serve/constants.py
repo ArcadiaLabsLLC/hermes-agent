@@ -675,7 +675,7 @@ _FINGERPRINT_STORE_DIRS = (
 # fingerprinted too, but they live under the HERMES **home** rather than the
 # agent-runtime store root — on a profiled install those are genuinely
 # different directories — so they cannot ride the two tuples above. Their one
-# path authority is ``agent_runtime.running_work.running_work_store_paths``,
+# path authority is ``agent_runtime.running_work.running.ownership.running_work_store_paths``,
 # called from ``_runtime_state_fingerprint`` below; duplicating the names here
 # would stand up a second list free to drift from the projection's.
 

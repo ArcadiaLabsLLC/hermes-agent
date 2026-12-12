@@ -213,7 +213,7 @@ PERSONA_CHAT_OPEN_CAPABILITY = "persona_chat_open"
 
 #: The SIXTH token (plan p10-turn §2 S3, row RT-EMIT-RUNNING-WORK-CHAT, 2026-10-19).
 #: A terminal background process's spawn/exit appends ``running_work.process_started``
-#: / ``.process_ended`` (``agent_runtime.running_work.process_presence``); like the
+#: / ``.process_ended`` (``agent_runtime.running_work.running.process_presence``); like the
 #: chat turn's pair they are not covered domain events and ride beside nothing. A
 #: batch made ONLY of them (and watchdog reconciles naming only ``running_work``)
 #: is expressed whole by the ``running_work`` section, so a room where EVERY

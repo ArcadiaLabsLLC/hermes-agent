@@ -2,7 +2,7 @@
 
 The join, end to end: a tool result names a running ``job`` → ``agent_runtime/chat_tools/mcp_job_wake.py`` writes a
 row to ``mcp_jobs.json`` in the background-work home → the ``running_work`` projection's
-``mcp_job`` lane (``agent_runtime/running_work/lanes_process.py``) ships it beside the
+``mcp_job`` lane (``agent_runtime/running_work/running/lanes_process.py``) ships it beside the
 ``terminal`` lane's rows → the finish notification turns it ready/failed → the serve drain
 settling the wake retires it.
 

@@ -14,10 +14,10 @@ from types import MappingProxyType
 from typing import Any
 
 from agent_runtime.vocabulary import parse_iso_utc
-from ..projection_accountant import ProjectionAccountant
+from agent_runtime.projection_accountant import ProjectionAccountant
 
-from ..builds.vocabulary import OUTCOME_LOST
-from .chat_turn_facts import (
+from agent_runtime.running_work.running.builds.vocabulary import OUTCOME_LOST
+from agent_runtime.running_work.running.chat_turn_facts import (
     _chat_titles,
     _checking_runs,
     _dispatch_parent,
@@ -28,7 +28,7 @@ from .chat_turn_facts import (
     _titles_in,
     _turn_quiet,
 )
-from .ended import (
+from agent_runtime.running_work.running.ended import (
     ENDED_TURN_STATES,
     MAX_ENDED_ROWS_PER_LANE,
     OUTCOME_BY_DELEGATION_STATE,
@@ -37,9 +37,9 @@ from .ended import (
     ended_since,
     mark_ended,
 )
-from .ownership import _head_home, _owner_of, _pid_identity
-from .row_context import RowContext, plan_items
-from .rows import (
+from agent_runtime.running_work.running.ownership import _head_home, _owner_of, _pid_identity
+from agent_runtime.running_work.running.row_context import RowContext, plan_items
+from agent_runtime.running_work.running.rows import (
     LanePass,
     _iso,
     _module,
@@ -52,7 +52,7 @@ from .rows import (
     work_id_of,
     work_row,
 )
-from .vocabulary import (
+from agent_runtime.running_work.running.vocabulary import (
     CHECKING_TITLE,
     PHASE_CHECKING,
     DELEGATION_STATE_FINALIZING,
@@ -775,7 +775,7 @@ class DispatchLane(LanePass):
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
-            from .. import dispatch_store
+            from agent_runtime import dispatch_store
 
             rows = dispatch_store.running_dispatches(limit=_MAX_ROWS_PER_SOURCE * 2)
         except Exception as exc:

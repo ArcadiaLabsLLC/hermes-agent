@@ -3845,7 +3845,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "writer_registry_dir",
-        scope=("agent_runtime.builds.registry",),
+        scope=("agent_runtime.running_work.running.builds.registry",),
     ),
     *rows(
         "s-1015e-fh",
@@ -3858,7 +3858,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "RECORD_STATUSES",
         "RECORD_STOP_MODES",
         "RECORD_RESTART_MODES",
-        scope=("agent_runtime.builds.vocabulary",),
+        scope=("agent_runtime.running_work.running.builds.vocabulary",),
     ),
     *rows(
         "s-1015e-fh",
@@ -4003,7 +4003,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "census re-run 2026-10-16 (lane h5-deadcode): the writer status word no "
         "reader or writer spells; unreferenced anywhere",
         "RECORD_STATUS_FINISHED",
-        scope=("agent_runtime.builds.vocabulary",),
+        scope=("agent_runtime.running_work.running.builds.vocabulary",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -4072,7 +4072,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "recognize_transcript",
-        scope=("agent_runtime.builds.recognizer_flutter",),
+        scope=("agent_runtime.running_work.running.builds.recognizer_flutter",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -4132,7 +4132,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "tests/agent_runtime/_build_rows_fixture.py, which writes the goldens "
         "with it (lane h5-deadcode)",
         "write_record",
-        scope=("agent_runtime.builds.registry",),
+        scope=("agent_runtime.running_work.running.builds.registry",),
     ),
     *rows(
         "s-r-deadcode",

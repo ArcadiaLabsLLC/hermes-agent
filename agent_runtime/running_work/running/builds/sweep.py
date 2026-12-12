@@ -32,8 +32,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.builds import history
-from agent_runtime.builds.vocabulary import (
+from agent_runtime.running_work.running.builds import history
+from agent_runtime.running_work.running.builds.vocabulary import (
     IN_FLIGHT_STATUSES,
     DEFAULT_STALL_FAIL_SECONDS,
     EVENT_BUILD_ENDED,
@@ -63,8 +63,8 @@ SWEEP_INTERVAL_SECONDS = 30.0
 def build_rows(now: float) -> list[dict[str, Any]]:
     """The build rows of one projection pass: the terminal lane, then the build lane over it."""
 
-    from agent_runtime.running_work.lanes_build import BuildLane
-    from agent_runtime.running_work.lanes_process import TerminalLane
+    from agent_runtime.running_work.running.lanes_build import BuildLane
+    from agent_runtime.running_work.running.lanes_process import TerminalLane
 
     frame, _source = TerminalLane(now=now, accountant=None).collect()
     own, _build_source = BuildLane(now=now, accountant=None, frame_rows=frame).collect()
@@ -72,8 +72,8 @@ def build_rows(now: float) -> list[dict[str, Any]]:
 
 
 def registry_home() -> Path | None:
-    from agent_runtime.builds.vocabulary import BUILD_REGISTRY_DIRNAME
-    from agent_runtime.running_work.ownership import _head_home
+    from agent_runtime.running_work.running.builds.vocabulary import BUILD_REGISTRY_DIRNAME
+    from agent_runtime.running_work.running.ownership import _head_home
 
     head, _provenance = _head_home()
     return None if head is None else head / BUILD_REGISTRY_DIRNAME
@@ -94,7 +94,7 @@ def _end_agent(row: dict[str, Any]) -> bool:
 
 def _end_announced(row: dict[str, Any], record: dict[str, Any] | None) -> bool:
     from agent_runtime.upstream_doors import terminate_host_pid
-    from agent_runtime.builds.registry import stop_request_path
+    from agent_runtime.running_work.running.builds.registry import stop_request_path
 
     controls = (record or {}).get("controls") or {}
     directory = registry_home()
@@ -109,7 +109,7 @@ def _end_announced(row: dict[str, Any], record: dict[str, Any] | None) -> bool:
 
 
 def _record_for(row: dict[str, Any]) -> dict[str, Any] | None:
-    from agent_runtime.builds.registry import read_records
+    from agent_runtime.running_work.running.builds.registry import read_records
 
     directory = registry_home()
     name = ((row.get("announcement") or {}).get("record")) or ""
@@ -244,8 +244,8 @@ _STOP = threading.Event()
 def boot_builds() -> dict[str, Any]:
     """Serve boot: own detection, export the registry dir, gc old records, start the tick."""
 
-    from agent_runtime.builds.detect import enable_detection
-    from agent_runtime.builds.registry import gc_expired
+    from agent_runtime.running_work.running.builds.detect import enable_detection
+    from agent_runtime.running_work.running.builds.registry import gc_expired
 
     global _THREAD
     enable_detection()
@@ -262,7 +262,7 @@ def boot_builds() -> dict[str, Any]:
 
 
 def _loop(sweep: BuildSweep) -> None:
-    from agent_runtime.builds.detect import warm_detection
+    from agent_runtime.running_work.running.builds.detect import warm_detection
 
     try:
         warm_detection()  # the scan's one-time imports, off the serve's boot path (RT-BUILD-SCAN-FIRST-PASS-OVER-BUDGET)

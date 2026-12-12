@@ -879,7 +879,7 @@ def _write_manifest() -> None:
 def main() -> int:
     """Write the goldens as a CLI process sees the runtime: build detection NOT owned.
 
-    ``agent_runtime.builds.sweep.boot_builds`` (a serve boot) turns detection on
+    ``agent_runtime.running_work.running.builds.sweep.boot_builds`` (a serve boot) turns detection on
     for the rest of its process; a bundled test run that booted a serve before
     the golden gate wrote ``no_slots_declared`` where a CLI snapshot reads
     ``not_in_process`` (hydrate.json byte 3123). The flag is pinned off for the
@@ -891,7 +891,7 @@ def main() -> int:
     folds a never-started watcher (every frame, worker threads included, reads the
     module's ``WATCHER`` at call time) and hands the process's own back.
     """
-    from agent_runtime.builds import detect
+    from agent_runtime.running_work import detect
     from agent_runtime.lens import poller
 
     owned, watcher = detect._ENABLED, poller.WATCHER

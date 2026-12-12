@@ -12,8 +12,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from .rows import _module, bounded_operator_text, work_id_of
-from .vocabulary import KIND_DISPATCH, _STATE_DB_FILENAME
+from agent_runtime.running_work.running.rows import _module, bounded_operator_text, work_id_of
+from agent_runtime.running_work.running.vocabulary import KIND_DISPATCH, _STATE_DB_FILENAME
 
 __layer__ = "lanes"
 
@@ -28,7 +28,7 @@ def _dispatch_parent(record: dict[str, Any]) -> dict[str, Any]:
     """
 
     try:
-        from ..dispatch_store.models import dispatch_id_of_turn_request
+        from agent_runtime.dispatch_store.models import dispatch_id_of_turn_request
 
         dispatch_id = dispatch_id_of_turn_request(record.get("client_message_id") or record.get("turn_id"))
     except Exception:
@@ -120,7 +120,7 @@ def _chat_titles(session_ids: set[str]) -> dict[str, str]:
     if not session_ids:
         return {}
     try:
-        from ..chat_session_scope import resolve_chat_session_scope
+        from agent_runtime.chat_session_scope import resolve_chat_session_scope
     except Exception:
         return {}
     by_home: dict[Path, list[str]] = {}

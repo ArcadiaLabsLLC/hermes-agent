@@ -52,7 +52,7 @@ def _dirty_and_read(module_name: str):
     """(dirty the owner's global, read whether it is clean) for each declared owner."""
 
     module = importlib.import_module(module_name)
-    if module_name == "agent_runtime.builds.detect":
+    if module_name == "agent_runtime.running_work.running.builds.detect":
         return module.enable_detection, lambda: module.detection_enabled() is False
     if module_name == "agent_runtime.persona_chat_continuity.runtime_registry":
         return (
@@ -74,7 +74,7 @@ def _dirty_and_read(module_name: str):
 
 
 OWNERS = (
-    "agent_runtime.builds.detect",
+    "agent_runtime.running_work.running.builds.detect",
     "agent_runtime.chat_tools.chat_lane_bundle",
     "agent_runtime.chat_turn.warmup.idle_turn_keeper",
     "agent_runtime.persona_chat_continuity.runtime_registry",

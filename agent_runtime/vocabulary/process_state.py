@@ -6,7 +6,7 @@ on/off switch, a keeper's windows -- registers the function that puts that state
 back the way a fresh import left it, at import, next to the global:
 
     _ENABLED = False
-    register_process_state("agent_runtime.builds.detect", _reset, holds=("_ENABLED",))
+    register_process_state("agent_runtime.running_work.running.builds.detect", _reset, holds=("_ENABLED",))
 
 :func:`reset_all_process_state` runs every declared reset. One test fixture calls
 it before each test, so a leak is retired by a declaration in the owning module,

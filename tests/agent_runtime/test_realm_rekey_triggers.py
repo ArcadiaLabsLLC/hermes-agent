@@ -60,7 +60,7 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_a_build_and_another_serve_the
     engine._drop(mine)
     engine._drop(theirs)
 
-    from agent_runtime.builds import sweep
+    from agent_runtime.running_work import sweep
     from agent_runtime import serve_registry
 
     rows = [{"work_id": "build:detected:1", "kind": "build", "workspace_id": first.id, "outcome": None}]
@@ -176,7 +176,7 @@ def test_an_agent_with_a_live_run_holds_the_rekey_as_a_turn(tmp_path, monkeypatc
 def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_path, monkeypatch):
     """Mutation: drop the ``run_owed_rekeys`` call from ``BootPhases._run_boot_sweeps`` -> the realm still
     holds its old id after the boot sweeps, red."""
-    from agent_runtime.builds import sweep
+    from agent_runtime.running_work import sweep
     from hermes_cli.harness_parts.serve.boot_phases import BootPhases
 
     realm, _first, _second, _extra, _head = _left_realm(tmp_path)

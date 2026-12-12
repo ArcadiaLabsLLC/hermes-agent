@@ -13,8 +13,8 @@ import json
 
 import pytest
 
-from agent_runtime.builds import unknowns as u
-from agent_runtime.builds import vocabulary as v
+from agent_runtime.running_work import unknowns as u
+from agent_runtime.running_work.running.builds import vocabulary as v
 
 from tests.agent_runtime import _build_rows_fixture as fx
 
@@ -95,7 +95,7 @@ def test_a_build_row_names_its_starter_or_says_it_could_not():
 
 
 def _row(**overrides):
-    from agent_runtime.running_work.build_rows import BuildFacts, build_row
+    from agent_runtime.running_work import BuildFacts, build_row
 
     return build_row(BuildFacts(source=v.SOURCE_AGENT, stable_id="s1", **overrides), None)
 
@@ -116,7 +116,7 @@ def test_a_producer_word_outside_its_vocabulary_refuses_the_row(overrides):
 
 
 def test_a_source_outside_its_vocabulary_refuses_the_row():
-    from agent_runtime.running_work.build_rows import BuildFacts, build_row
+    from agent_runtime.running_work import BuildFacts, build_row
 
     with pytest.raises(ValueError, match="source"):
         build_row(BuildFacts(source="rumoured", stable_id="s1"), None)
@@ -157,8 +157,8 @@ def test_a_writer_word_outside_its_vocabulary_is_the_unknown_arm_never_a_guess()
 
 
 def test_a_sub_reason_outside_its_vocabulary_refuses_the_sub():
-    from agent_runtime.builds.detect import DetectScan
-    from agent_runtime.running_work.lanes_build import _sub
+    from agent_runtime.running_work import DetectScan
+    from agent_runtime.running_work import _sub
 
     for reason in v.DETECTED_SUB_REASONS:
         assert DetectScan(status="unavailable", reason=reason).sub()["reason"] == reason

@@ -122,7 +122,7 @@ def show(workspace_id: str, *, load: Any) -> dict[str, Any]:
 
     import time
 
-    from agent_runtime.builds.unknowns import UNKNOWN_SLOT_UNBOUND_HERE, UnknownsIndex
+    from agent_runtime.running_work import UNKNOWN_SLOT_UNBOUND_HERE, UnknownsIndex
     from agent_runtime.workspaces.slots.workspace_slot_env import fill_shape
 
     from agent_runtime.workspaces.slots.persona_slots import default_context_files

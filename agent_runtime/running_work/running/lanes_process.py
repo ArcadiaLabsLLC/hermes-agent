@@ -12,12 +12,12 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.upstream_doors import cron_pools_present
-from ..projection_accountant import ProjectionAccountant
+from agent_runtime.projection_accountant import ProjectionAccountant
 
-from .ended import MAX_ENDED_ROWS_PER_LANE, ended_since, mark_ended, terminal_outcome
-from .lanes_cron_ledger import collect_cron_ledger
-from .ownership import _head_home, _owner_of, _pid_identity
-from .rows import (
+from agent_runtime.running_work.running.ended import MAX_ENDED_ROWS_PER_LANE, ended_since, mark_ended, terminal_outcome
+from agent_runtime.running_work.running.lanes_cron_ledger import collect_cron_ledger
+from agent_runtime.running_work.running.ownership import _head_home, _owner_of, _pid_identity
+from agent_runtime.running_work.running.rows import (
     LanePass,
     _iso,
     _iso_from_naive_local,
@@ -29,7 +29,7 @@ from .rows import (
     elapsed_seconds,
     work_row,
 )
-from .vocabulary import (
+from agent_runtime.running_work.running.vocabulary import (
     KIND_CRON_JOB,
     KIND_MCP_JOB,
     KIND_TERMINAL,
@@ -428,8 +428,8 @@ def _folded_mcp_jobs(head: Path, now: float) -> set[tuple[str, str]]:
     """``(server, job_id)`` of every announced build naming an MCP job (build plan §8's dedupe key)."""
 
     try:
-        from ..builds.registry import mcp_job_keys
-        from ..builds.vocabulary import BUILD_REGISTRY_DIRNAME
+        from agent_runtime.running_work.running.builds.registry import mcp_job_keys
+        from agent_runtime.running_work.running.builds.vocabulary import BUILD_REGISTRY_DIRNAME
 
         return mcp_job_keys(head / BUILD_REGISTRY_DIRNAME, now=now)
     except Exception:  # an unreadable registry folds nothing; the build lane says why

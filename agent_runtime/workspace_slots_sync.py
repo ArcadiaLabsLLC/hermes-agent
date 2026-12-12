@@ -62,7 +62,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from .builds.unknowns import UnknownsIndex
+from agent_runtime.running_work import UnknownsIndex
 from agent_runtime.install_roots import ROOT_NAME_RE
 from agent_runtime.workspaces import REASON_INVALID_DECLARATION, REASON_INVALID_SLOT_NAME, SlotRefused, _inside_checkout, known_machine_id, load_document_from, normalize_declaration, slot_revision, stamp_epoch, stamp_horizon, stamp_in_future, write_document
 from agent_runtime.workspaces import CHECKOUT_MATCHES, CHECKOUT_NOT_A_REPO, CHECKOUT_REMOTE_MISMATCH, PROBE_MISSING, PROBE_SET, PROBE_UNKNOWN, STATUS_NEEDS_SETUP, STATUS_NOT_CLONED, STATUS_PATH_MISSING, STATUS_READY, STATUS_UNKNOWN

@@ -150,7 +150,7 @@ def cancel_turn_dispatches(session_id: str, turn_id: str, *,
 
     from agent_runtime.dispatch_store import running_dispatches_owned_by_turn
     from agent_runtime.running_work import cancel_work
-    from agent_runtime.running_work.vocabulary import KIND_DISPATCH
+    from agent_runtime.running_work import KIND_DISPATCH
 
     answers = []
     for row in running_dispatches_owned_by_turn(session_id, turn_id):

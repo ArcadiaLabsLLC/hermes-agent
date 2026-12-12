@@ -4,7 +4,7 @@
 an orchestrator shell) where to announce, when it did not inherit
 ``HERMES_BUILD_REGISTRY_DIR`` from serve (plan
 ``docs/agent-runtime-harness/archive/build-running-work-2026-10-04.md`` §2, owner call 6).
-It holds no rule of its own: the directory is ``agent_runtime.builds.registry``'s.
+It holds no rule of its own: the directory is ``agent_runtime.running_work.running.builds.registry``'s.
 """
 
 from __future__ import annotations
@@ -17,8 +17,8 @@ __all__ = ["_cmd_builds_registry_path"]
 
 def _cmd_builds_registry_path(args) -> int:
     from agent_runtime.install_roots import attach_root_observability
-    from agent_runtime.builds.registry import registry_dir
-    from agent_runtime.builds.vocabulary import REGISTRY_DIR_ENV, REGISTRY_SCHEMA_VERSION
+    from agent_runtime.running_work import registry_dir
+    from agent_runtime.running_work import REGISTRY_DIR_ENV, REGISTRY_SCHEMA_VERSION
 
     payload = {
         "registry_dir": str(registry_dir()),

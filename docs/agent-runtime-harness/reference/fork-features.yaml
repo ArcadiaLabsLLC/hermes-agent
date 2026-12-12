@@ -796,8 +796,8 @@ features:
           - runtime.work.restart
           - runtime.work.dispatches.*
         paths:
-          - agent_runtime/running_work/
-          - agent_runtime/builds/
+          - agent_runtime/running_work/__init__.py
+          - agent_runtime/running_work/running/
 
   - id: work
     name: Todo boards and course authoring

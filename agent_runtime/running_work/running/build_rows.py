@@ -13,8 +13,8 @@ from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import Any
 
-from ..builds.unknowns import UNKNOWN_SLOT_UNRESOLVED, UNKNOWN_STARTER_UNKNOWN, UnknownsIndex
-from ..builds.vocabulary import (
+from agent_runtime.running_work.running.builds.unknowns import UNKNOWN_SLOT_UNRESOLVED, UNKNOWN_STARTER_UNKNOWN, UnknownsIndex
+from agent_runtime.running_work.running.builds.vocabulary import (
     ARTIFACT_KIND_OTHER,
     ARTIFACT_KINDS,
     BUILD_LIVENESS,
@@ -43,9 +43,9 @@ from ..builds.vocabulary import (
     STARTED_BY_TOOL,
     TOOLCHAIN_UNKNOWN,
 )
-from ..projection_accountant import ProjectionAccountant
-from .rows import bounded_operator_text, work_row
-from .vocabulary import (
+from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.running_work.running.rows import bounded_operator_text, work_row
+from agent_runtime.running_work.running.vocabulary import (
     KIND_BUILD,
     LANE_DURABLE,
     STATUS_COMPLETED,

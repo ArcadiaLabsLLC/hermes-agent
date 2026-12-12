@@ -20,11 +20,11 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.patch_coverage import batch_is_patch_coverable
 from agent_runtime.running_work import process_presence
-from agent_runtime.running_work.process_presence import (
+from agent_runtime.running_work import (
     EVENT_PROCESS_ENDED,
     EVENT_PROCESS_STARTED,
 )
-from agent_runtime.running_work.vocabulary import KIND_TERMINAL
+from agent_runtime.running_work import KIND_TERMINAL
 from agent_runtime.store import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
 from terminal_backends.process_registry import ProcessRegistry
 

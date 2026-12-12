@@ -19,7 +19,7 @@ import statistics
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.builds.vocabulary import OUTCOME_SUCCEEDED
+from agent_runtime.running_work.running.builds.vocabulary import OUTCOME_SUCCEEDED
 
 __layer__ = "stores"
 

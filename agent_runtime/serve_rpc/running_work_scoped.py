@@ -17,7 +17,7 @@ elapsed_seconds, timeout_seconds}`` when a tool runs, a ``chat_turn``'s ``steera
 ``tool_call``'s ``tool_call_id, command, tool_name, timeout_seconds, seconds_since_output,
 tail_preview`` (each as the projection wrote it; absent stays absent). The scope rules and why a
 poll is enough:
-``agent_runtime/running_work/scoped.py``. The detail of one row is ``runtime.work.running.peek``.
+``agent_runtime/running_work/running/scoped.py``. The detail of one row is ``runtime.work.running.peek``.
 
 Refused ``invalid_params`` with ``data.field``: an unknown key, a non-text or blank value, a second
 scope; an unknown ``kind`` also carries ``supported``. Tier ``console``, as the list and the peek.
@@ -54,7 +54,7 @@ def _invalid(rid: Any, field: str, **data: Any) -> dict:
 def running_work_scoped(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The scope's running work, lean, or ``unchanged``."""
 
-    from agent_runtime.running_work.scoped import SCOPE_KEYS
+    from agent_runtime.running_work import SCOPE_KEYS
 
     params = params if isinstance(params, dict) else {}
     unknown = sorted(set(params) - set(SCOPE_KEYS) - set(_OTHER_KEYS))
@@ -72,8 +72,8 @@ def running_work_scoped(rid: Any, params: dict, context: RpcContext | None = Non
     scope = (named[0], values[named[0]]) if named else None
 
     def answer() -> dict:
-        from agent_runtime.running_work.scoped import running_work_in_scope
-        from agent_runtime.running_work.surface import UnknownWorkKind
+        from agent_runtime.running_work import running_work_in_scope
+        from agent_runtime.running_work import UnknownWorkKind
 
         try:
             return ok(rid, running_work_in_scope(scope=scope, kind=values["kind"] or "",

@@ -14,9 +14,9 @@ import types
 
 import pytest
 
-from agent_runtime.builds import history, sweep
-from agent_runtime.builds.registry import new_record
-from agent_runtime.builds.vocabulary import REGISTRY_DIR_ENV
+from agent_runtime.running_work import history, sweep
+from agent_runtime.running_work import new_record
+from agent_runtime.running_work import REGISTRY_DIR_ENV
 from tests.agent_runtime._build_rows_fixture import write_record
 
 NOW = 1_759_590_720.0
@@ -139,7 +139,7 @@ def test_boot_exports_the_registry_dir_and_sweeps_expired_records(tmp_path, monk
     answer = sweep.boot_builds()
     assert os.environ[REGISTRY_DIR_ENV] == str(directory)
     assert answer["gc_removed"] == 1 and not (directory / "old.json").exists()
-    from agent_runtime.builds import detect
+    from agent_runtime.running_work import detect
 
     assert detect.detection_enabled()
     monkeypatch.setattr(detect, "_ENABLED", False)

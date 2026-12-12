@@ -73,7 +73,7 @@ def observe_turn_approvals(observer: ApprovalObserver) -> Iterator[None]:
 
 
 def _publish_change(root: str, request_id: str, pending: bool, observer: ApprovalObserver | None) -> None:
-    from ..serve_workspace_subscriptions import CHAT_APPROVAL_SUBSCRIPTIONS
+    from agent_runtime.serve_workspace_subscriptions import CHAT_APPROVAL_SUBSCRIPTIONS
 
     if observer is not None:
         try:
@@ -128,7 +128,7 @@ def pending_approvals() -> list[dict[str, Any]]:
         roots = sorted(_roots)
     rows: list[dict[str, Any]] = []
     try:
-        from ..session_controls import pending_session_approvals
+        from agent_runtime.session_controls import pending_session_approvals
     except Exception:
         return rows
     for root in roots:

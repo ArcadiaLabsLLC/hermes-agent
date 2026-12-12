@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from agent_runtime.store import EventLog
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
 from agent_runtime.persona_chat_history import persona_chat_frame_history
-from agent_runtime.running_work.approval_presence import EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED
+from agent_runtime.running_work import EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED
 from agent_runtime.stream.frames import batch_is_running_work_only, batch_turn_roots
 from tests.agent_runtime.test_clarify_dismiss import _asked, _dismiss
 from tests.agent_runtime.test_persona_chat_frame_bound import INSTANCE, _chats, _instance
@@ -159,7 +159,7 @@ def test_a_turns_approval_reaches_the_running_work_section(isolate_agent_runtime
 
 
 def test_an_approval_only_batch_ships_the_running_work_section_and_rides_a_turn_batch(isolate_agent_runtime_root):
-    from agent_runtime.running_work.approval_presence import _append_approval_event
+    from agent_runtime.running_work import _append_approval_event
 
     start = _log_end()
     assert _append_approval_event(EVENT_APPROVAL_RAISED, "chat-a", "req-1", None)

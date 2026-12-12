@@ -14,8 +14,8 @@ from argparse import Namespace
 
 import pytest
 
-from agent_runtime.builds import registry as reg
-from agent_runtime.builds import vocabulary as v
+from agent_runtime.running_work import registry as reg
+from agent_runtime.running_work.running.builds import vocabulary as v
 from tests.agent_runtime._build_rows_fixture import write_record
 
 NOW = 1_759_590_720.0

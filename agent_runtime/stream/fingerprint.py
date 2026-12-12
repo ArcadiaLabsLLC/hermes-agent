@@ -342,7 +342,7 @@ def _running_work_parts() -> list[str]:
 
     parts: list[str] = []
     try:
-        from ..running_work.ownership import running_work_store_paths
+        from agent_runtime.running_work import running_work_store_paths
 
         store_paths = running_work_store_paths()
         if not store_paths:
@@ -385,7 +385,7 @@ def _build_registry_parts(directory) -> list[str]:
     keyed individually (plan ``build-running-work-2026-10-04.md`` §2).
     """
 
-    from ..running_work.ownership import build_registry_record_paths
+    from agent_runtime.running_work import build_registry_record_paths
 
     parts = [f"bgwork:{directory.name}:{'dir' if directory.is_dir() else 'absent'}"]
     for record in build_registry_record_paths(directory):

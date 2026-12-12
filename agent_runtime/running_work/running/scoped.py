@@ -4,7 +4,7 @@ Row ``RT-PKG-ETERNIA-FOLLOWS-RUNNING-AGENT-TURNS-WITH-ONE-CALL-OR-EVENT`` (Etern
 work by one call, not the snapshot frame; owner 2026-12-03 "make sure we are doing rpc too not
 reading from the big frame"). The call ``runtime.work.running.scoped`` answers with this.
 
-* **One owner.** The rows are :func:`~agent_runtime.running_work.surface.build_running_work`'s,
+* **One owner.** The rows are :func:`~agent_runtime.running_work.running.surface.build_running_work`'s,
   the projection the frame's ``running_work`` section carries; nothing is recomputed here. This
   module only picks the scope's rows and cuts each to its list facts.
 * **Scoped** (Eternia runbook "A list call is lean and scoped"): at most one of ``session_id``
@@ -45,10 +45,10 @@ import json
 import time
 from typing import Any
 
-from .row_context import RowContext
-from .rows import _iso
-from .surface import UnknownWorkKind, build_running_work
-from .vocabulary import KIND_CHAT_TURN, KIND_DISPATCH, KIND_TOOL_CALL, RUNNING_WORK_KINDS
+from agent_runtime.running_work.running.row_context import RowContext
+from agent_runtime.running_work.running.rows import _iso
+from agent_runtime.running_work.running.surface import UnknownWorkKind, build_running_work
+from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DISPATCH, KIND_TOOL_CALL, RUNNING_WORK_KINDS
 
 __layer__ = "lanes"
 

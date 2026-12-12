@@ -48,9 +48,9 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import Any, Callable, Iterable
 
-from agent_runtime.builds.flutter_argv import COMMAND_OTHER, COMMAND_RUN, recognize_argv
+from agent_runtime.running_work.running.builds.flutter_argv import COMMAND_OTHER, COMMAND_RUN, recognize_argv
 from agent_runtime.vocabulary import register_process_state
-from agent_runtime.builds.unknowns import (
+from agent_runtime.running_work.running.builds.unknowns import (
     UNKNOWN_CWD_UNREADABLE,
     UNKNOWN_ENV_UNOBSERVED,
     UNKNOWN_PATH_UNOBSERVED,
@@ -58,7 +58,7 @@ from agent_runtime.builds.unknowns import (
     UNKNOWN_WRAPPER_UNOBSERVED,
     UnknownsIndex,
 )
-from agent_runtime.builds.vocabulary import (
+from agent_runtime.running_work.running.builds.vocabulary import (
     DETECT_BUDGET_MS,
     DETECTED_SUB_REASONS,
     SUB_REASON_NO_SLOTS_DECLARED,

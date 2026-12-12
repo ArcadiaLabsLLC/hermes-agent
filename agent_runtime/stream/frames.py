@@ -17,10 +17,10 @@ from agent_runtime.chat_turn import EVENT_TURN_ENDED, EVENT_TURN_MODEL_ROUTE_CHA
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from ..patch_coverage import COVERED_DOMAIN_EVENT_TYPES, normalize_fold_entities
-from ..builds.vocabulary import BUILD_RUNNING_WORK_EVENT_TYPES, EVENT_BUILD_LIVENESS_CHANGED
+from agent_runtime.running_work import BUILD_RUNNING_WORK_EVENT_TYPES, EVENT_BUILD_LIVENESS_CHANGED
 from ..running_work import build_running_work
-from ..running_work.approval_presence import APPROVAL_PRESENCE_EVENT_TYPES
-from ..running_work.process_presence import PROCESS_PRESENCE_EVENT_TYPES
+from agent_runtime.running_work import APPROVAL_PRESENCE_EVENT_TYPES
+from agent_runtime.running_work import PROCESS_PRESENCE_EVENT_TYPES
 from agent_runtime.vocabulary import optional_text, section_rows, to_jsonable
 from ..snapshot.build import build_snapshot
 from agent_runtime.store import STATE_PATCHED_EVENT_TYPE

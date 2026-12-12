@@ -681,7 +681,7 @@ def test_a_stale_lock_is_broken_rather_than_obeyed(head_env, monkeypatch):
 def _stop_the_build_sweep_a_serve_boot_started():
     """A serve boot starts the process-wide ``build-sweep`` tick (``boot_builds``); serve shutdown
     leaves it to the process's exit, so the test stops a sweep it started, by its own ``_STOP``."""
-    from agent_runtime.builds import sweep
+    from agent_runtime.running_work import sweep
 
     before = sweep._THREAD
     yield

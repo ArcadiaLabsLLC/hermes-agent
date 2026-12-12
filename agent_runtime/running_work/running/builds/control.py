@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.builds.vocabulary import (
+from agent_runtime.running_work.running.builds.vocabulary import (
     IN_FLIGHT_STATUSES,
     BUILD_REGISTRY_DIRNAME,
     CONTROL_ALLOWED,
@@ -63,7 +63,7 @@ def _error(work_id: str, code: str, detail: str = "") -> dict[str, Any]:
 
 
 def _registry_dir() -> Path | None:
-    from agent_runtime.running_work.ownership import _head_home
+    from agent_runtime.running_work.running.ownership import _head_home
 
     head, _provenance = _head_home()
     return None if head is None else head / BUILD_REGISTRY_DIRNAME
@@ -88,7 +88,7 @@ def _slot_still_bound(row: dict[str, Any]) -> bool:
 def announced_record(row: dict[str, Any]) -> dict[str, Any] | None:
     """The registry record an ``announced`` row names (``announcement.record``), or None."""
 
-    from agent_runtime.builds.registry import read_records
+    from agent_runtime.running_work.running.builds.registry import read_records
 
     directory, name = _registry_dir(), (row.get("announcement") or {}).get("record")
     if directory is None or not name:
@@ -110,7 +110,7 @@ def _stop_agent(row: dict[str, Any], reason: str) -> dict[str, Any]:
 
 def _stop_announced(row: dict[str, Any], reason: str) -> dict[str, Any]:
     from agent_runtime.upstream_doors import terminate_host_pid
-    from agent_runtime.builds.registry import stop_request_path
+    from agent_runtime.running_work.running.builds.registry import stop_request_path
 
     record = announced_record(row) or {}
     mode = (record.get("controls") or {}).get("stop")
@@ -133,7 +133,7 @@ def _stop_detected(row: dict[str, Any], reason: str) -> dict[str, Any]:
 
 
 def _terminate(row: dict[str, Any], pid: Any, start: Any, terminate: Any) -> dict[str, Any]:
-    from agent_runtime.running_work.ownership import _pid_identity
+    from agent_runtime.running_work.running.ownership import _pid_identity
 
     _alive, verified, _verdict = _pid_identity(pid, start)
     if not verified:

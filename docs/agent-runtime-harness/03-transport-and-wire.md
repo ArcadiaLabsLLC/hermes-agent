@@ -1654,7 +1654,7 @@ Since 2026-10-19 (row `RT-EMIT-RUNNING-WORK-CHAT`, plan `archive/p10-turn-2026-1
 overlay also ships for a batch carrying a terminal process's `running_work.process_started` /
 `running_work.process_ended` (`stream/frames.py::batch_changes_running_work_presence`; the old
 `batch_changes_chat_turn_presence` name is an alias for one release). The pair is appended by
-`agent_runtime/running_work/process_presence.py` from the additive upstream seam
+`agent_runtime/running_work/running/process_presence.py` from the additive upstream seam
 `tools/process_registry.py::ProcessRegistry.add_lifecycle_listener` (spawn and FIRST finish, after the
 checkpoint write; a held PR row in `planned/upstream-footprint-ledger.md`), installed by the plugin's
 `register(ctx)` in every hermes process. A batch made ONLY of those events (and watchdog reconciles

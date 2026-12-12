@@ -841,7 +841,7 @@ class BootPhases:
         # and wakes its session — before the drain starts. Fail-open.
         long_calls_lost: list[str] = []
         try:
-            from agent_runtime.running_work.ownership import background_work_homes
+            from agent_runtime.running_work import background_work_homes
             from agent_runtime.chat_tools import sweep_orphaned_rows
 
             long_calls_lost = sweep_orphaned_rows(background_work_homes())
@@ -863,7 +863,7 @@ class BootPhases:
         # Builds (build plan §2, §5, §7): THIS process owns the detected-build scan, exports
         # HERMES_BUILD_REGISTRY_DIR so every child it spawns can announce, sweeps expired
         # records, and starts the 30 s stall-fail / build.ended tick.
-        from agent_runtime.builds.sweep import boot_builds
+        from agent_runtime.running_work import boot_builds
 
         boot_builds()
         earned: dict[str, Any] = {}

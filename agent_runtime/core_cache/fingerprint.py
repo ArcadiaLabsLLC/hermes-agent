@@ -177,7 +177,7 @@ def _collect_running_work(entries: list[FingerprintEntry]) -> bool:
     """
 
     try:
-        from ..running_work.ownership import running_work_store_paths
+        from agent_runtime.running_work import running_work_store_paths
 
         # PINNED. ``running_work._head_home`` already asks the head authority,
         # and its docstring names this very incident class ("ambient
@@ -196,7 +196,7 @@ def _collect_running_work(entries: list[FingerprintEntry]) -> bool:
         # The authority could not resolve a home. "I cannot fingerprint these"
         # is not "there is nothing to watch" — refuse.
         return False
-    from ..running_work.ownership import build_registry_record_paths
+    from agent_runtime.running_work import build_registry_record_paths
 
     for path in store_paths:
         _db_entries(path, entries)

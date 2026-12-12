@@ -16,8 +16,8 @@ from argparse import Namespace
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.builds import control
-from agent_runtime.builds.registry import new_record
+from agent_runtime.running_work import control
+from agent_runtime.running_work import new_record
 from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
 from agent_runtime.running_work import lanes_build, lanes_process, ownership
 from agent_runtime.store import WorkspaceStore

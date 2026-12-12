@@ -18,7 +18,7 @@ The join, end to end:
 3. :func:`format_job_finished` renders the ``[IMPORTANT: ...]`` text the drain injects.
 4. Background work: every bound job is a row in ``<background-work home>/mcp_jobs.json`` — the
    checkpoint the ``running_work`` projection's ``mcp_job`` lane reads, beside ``processes.json``
-   (``agent_runtime/running_work/lanes_process.py``). ``running`` on bind; ``ready``/``failed``
+   (``agent_runtime/running_work/running/lanes_process.py``). ``running`` on bind; ``ready``/``failed``
    (with elapsed and the redacted tail) on the finish notification; gone once a drain settles the
    wake (:func:`note_wake_settled` — the serve drain directly, CLI / TUI / quiet mode through their
    ``complete_event_delivery`` ack, ``agent_runtime/chat_tools/fork_completion_events.py``), or past the row's own

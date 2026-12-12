@@ -12,12 +12,12 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from ..projection_accountant import ProjectionAccountant
+from agent_runtime.projection_accountant import ProjectionAccountant
 
-from .lanes_schedule import _epoch
-from .ownership import _owner_of
-from .rows import LanePass, _source, bounded_operator_text, elapsed_seconds, work_row
-from .vocabulary import KIND_MESSAGING_TURN, LANE_DURABLE, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_RUNNING
+from agent_runtime.running_work.running.lanes_schedule import _epoch
+from agent_runtime.running_work.running.ownership import _owner_of
+from agent_runtime.running_work.running.rows import LanePass, _source, bounded_operator_text, elapsed_seconds, work_row
+from agent_runtime.running_work.running.vocabulary import KIND_MESSAGING_TURN, LANE_DURABLE, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_RUNNING
 
 __layer__ = "lanes"
 __all__ = ["MESSAGING_ORIGIN_KEY", "MessagingTurnLane", "_collect_messaging_turns"]

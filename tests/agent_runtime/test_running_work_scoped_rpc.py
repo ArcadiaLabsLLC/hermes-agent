@@ -13,8 +13,8 @@ from agent_runtime import serve_rpc
 from agent_runtime.chat_tools import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from agent_runtime.running_work import lanes_chat, lanes_process, ownership, surface
-from agent_runtime.running_work.row_context import RowContext
-from agent_runtime.running_work.rows import _source, work_row
+from agent_runtime.running_work import RowContext
+from agent_runtime.running_work import _source, work_row
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
 
 METHOD = "runtime.work.running.scoped"

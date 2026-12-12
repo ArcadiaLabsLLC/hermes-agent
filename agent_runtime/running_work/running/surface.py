@@ -7,20 +7,20 @@ import time
 from datetime import datetime, timezone, UTC
 from typing import Any
 
-from ..projection_accountant import ProjectionAccountant
+from agent_runtime.projection_accountant import ProjectionAccountant
 
-from .lanes_build import _collect_builds
-from .lanes_chat import _collect_chat_turns, _collect_delegations, _collect_dispatches
-from .lanes_process import _collect_background_tool_calls, _collect_cron, _collect_mcp_jobs, _collect_terminal
-from .lanes_messaging import _collect_messaging_turns
-from .lanes_schedule import _collect_scheduled_turns
-from ..builds.registry import BuildLogRefused, build_log_tail
-from ..builds.vocabulary import SOURCE_AGENT, SOURCE_ANNOUNCED, TAIL_SOURCE_TERMINAL
-from .approval_presence import pending_approvals
-from .ended import is_ended
-from .ownership import _ambient_context
-from .rows import _module, bounded_operator_text, _source, _strip_ansi
-from .vocabulary import KIND_BUILD, KIND_CHAT_TURN, KIND_CRON_JOB, KIND_DELEGATION, KIND_DISPATCH, KIND_MCP_JOB, KIND_MESSAGING_TURN, KIND_SCHEDULED_TURN, KIND_TERMINAL, KIND_TOOL_CALL, KILL_NOT_FOUND, PEEK_TAIL_LIMIT, REASON_NOT_IN_PROCESS, RUNNING_WORK_KINDS, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_VALUES
+from agent_runtime.running_work.running.lanes_build import _collect_builds
+from agent_runtime.running_work.running.lanes_chat import _collect_chat_turns, _collect_delegations, _collect_dispatches
+from agent_runtime.running_work.running.lanes_process import _collect_background_tool_calls, _collect_cron, _collect_mcp_jobs, _collect_terminal
+from agent_runtime.running_work.running.lanes_messaging import _collect_messaging_turns
+from agent_runtime.running_work.running.lanes_schedule import _collect_scheduled_turns
+from agent_runtime.running_work.running.builds.registry import BuildLogRefused, build_log_tail
+from agent_runtime.running_work.running.builds.vocabulary import SOURCE_AGENT, SOURCE_ANNOUNCED, TAIL_SOURCE_TERMINAL
+from agent_runtime.running_work.running.approval_presence import pending_approvals
+from agent_runtime.running_work.running.ended import is_ended
+from agent_runtime.running_work.running.ownership import _ambient_context
+from agent_runtime.running_work.running.rows import _module, bounded_operator_text, _source, _strip_ansi
+from agent_runtime.running_work.running.vocabulary import KIND_BUILD, KIND_CHAT_TURN, KIND_CRON_JOB, KIND_DELEGATION, KIND_DISPATCH, KIND_MCP_JOB, KIND_MESSAGING_TURN, KIND_SCHEDULED_TURN, KIND_TERMINAL, KIND_TOOL_CALL, KILL_NOT_FOUND, PEEK_TAIL_LIMIT, REASON_NOT_IN_PROCESS, RUNNING_WORK_KINDS, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_VALUES
 
 __layer__ = "lanes"
 
@@ -267,7 +267,7 @@ def _peek_build(payload: dict[str, Any], row: dict[str, Any], stable: str) -> di
     if source != SOURCE_ANNOUNCED:
         payload["tail_reason"] = "no_output_stream"
         return payload
-    from ..builds.control import announced_record
+    from agent_runtime.running_work.running.builds.control import announced_record
 
     record = announced_record(row)
     if record is None:
@@ -582,7 +582,7 @@ def _cancel_tool_call(work_id: str, row: dict[str, Any], *, reason: str) -> dict
 
 def _cancel_build(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
     """A build: the source's own seam (``builds.control.stop_build``), every refusal typed."""
-    from ..builds.control import stop_build
+    from agent_runtime.running_work.running.builds.control import stop_build
 
     return stop_build(row, reason=reason)
 

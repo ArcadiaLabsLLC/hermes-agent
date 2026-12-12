@@ -57,7 +57,7 @@ __all__ = [
 #: ``tests/scripts/test_refactor_census_downstream.py`` resolves every entry
 #: against the live module, so a stale one is a red.
 IN_MODULE_SEAMS = (
-    "agent_runtime/builds/detect.py::detection_enabled",
+    "agent_runtime/running_work/running/builds/detect.py::detection_enabled",
     "agent_runtime/chat_turn/engine/chat_root_send_runner.py::QueuedSendRunner.busy_roots",
     "agent_runtime/chat_turn/engine/chat_turn_settles.py::read_settle",
     "agent_runtime/demote_core_reuse.py::reset_process_state",

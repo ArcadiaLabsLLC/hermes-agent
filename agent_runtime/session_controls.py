@@ -55,7 +55,7 @@ def _notify_root(session_id: str, data: dict) -> None:
     First, the stream is told (``running_work.approval_presence``): the approval rides the agent
     list's ``running_work`` section, so Eternia shows it without polling
     (RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE)."""
-    from .running_work.approval_presence import approval_raised
+    from agent_runtime.running_work import approval_raised
 
     # MUTATION: drop this call and test_a_turns_approval_reaches_the_running_work_section reddens.
     approval_raised(session_id, data)

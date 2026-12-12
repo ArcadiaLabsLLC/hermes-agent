@@ -147,6 +147,7 @@ FACADE_TABLES = {
     "agent_runtime.speech": "_LAZY_EXPORTS",
     "agent_runtime.phone": "_LAZY_EXPORTS",
     "agent_runtime.chat_turn": "_LAZY_EXPORTS",
+    "agent_runtime.running_work": "_LAZY_EXPORTS",
 }
 
 #: Facades the walk does not read, and why.

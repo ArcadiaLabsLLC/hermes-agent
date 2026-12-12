@@ -26,13 +26,13 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from ..builds import history as build_history
-from ..builds import registry as build_registry
-from ..builds.flutter_argv import COMMAND_OTHER, recognize_command
-from ..builds.liveness import PROGRESS, liveness_for
-from ..builds.recognizer_flutter import FlutterRecognizer
-from ..builds.unknowns import UNKNOWN_WRITER_UNIDENTIFIED
-from ..builds.vocabulary import (
+from agent_runtime.running_work.running.builds import history as build_history
+from agent_runtime.running_work.running.builds import registry as build_registry
+from agent_runtime.running_work.running.builds.flutter_argv import COMMAND_OTHER, recognize_command
+from agent_runtime.running_work.running.builds.liveness import PROGRESS, liveness_for
+from agent_runtime.running_work.running.builds.recognizer_flutter import FlutterRecognizer
+from agent_runtime.running_work.running.builds.unknowns import UNKNOWN_WRITER_UNIDENTIFIED
+from agent_runtime.running_work.running.builds.vocabulary import (
     ANNOUNCED_SUB_REASONS,
     BUILD_REGISTRY_DIRNAME,
     BUILD_STAGES,
@@ -62,12 +62,12 @@ from ..builds.vocabulary import (
     STARTED_BY_OPERATOR,
     SUB_REASON_REGISTRY_UNREADABLE,
 )
-from ..projection_accountant import ProjectionAccountant
-from .build_rows import BuildFacts, apply_slot, build_row, label_for, note_starter, slot_env_source, spelled
-from .lanes_process import _read_checkpoint
-from .ownership import _head_home, _owner_of, _pid_identity
-from .rows import LanePass, _iso, _module, _preview, _source, elapsed_seconds
-from .vocabulary import (
+from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.running_work.running.build_rows import BuildFacts, apply_slot, build_row, label_for, note_starter, slot_env_source, spelled
+from agent_runtime.running_work.running.lanes_process import _read_checkpoint
+from agent_runtime.running_work.running.ownership import _head_home, _owner_of, _pid_identity
+from agent_runtime.running_work.running.rows import LanePass, _iso, _module, _preview, _source, elapsed_seconds
+from agent_runtime.running_work.running.vocabulary import (
     KIND_BUILD,
     KIND_TERMINAL,
     LANE_DURABLE,
@@ -304,7 +304,7 @@ class BuildLane(LanePass):
     # ── detected: its own module (``builds.detect``) ─────────────────────────
 
     def detected(self, *, owned: set[int]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-        from ..builds.detect import scan
+        from agent_runtime.running_work.running.builds.detect import scan
 
         kwargs = {"clock": _detect_clock} if _detect_clock is not None else {}
         result = scan(now=self.now, census=self.census, owned=owned, table=_detect_table, **kwargs)
@@ -325,7 +325,7 @@ class BuildLane(LanePass):
         return rows, result.sub()
 
     def detected_facts(self, build: Any, seen: set[Any]) -> BuildFacts:
-        from ..builds.detect import restart_unknowns
+        from agent_runtime.running_work.running.builds.detect import restart_unknowns
 
         command = build.command
         facts = BuildFacts(
@@ -352,7 +352,7 @@ class BuildLane(LanePass):
 def _restart_marks(head: Any) -> dict[str, dict[str, Any]]:
     if head is None:
         return {}
-    from ..builds.control import restart_marks
+    from agent_runtime.running_work.running.builds.control import restart_marks
 
     return restart_marks(head / BUILD_REGISTRY_DIRNAME)
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .rows import bounded_operator_text
+from agent_runtime.running_work.running.rows import bounded_operator_text
 
 __layer__ = "lanes"
 
@@ -60,7 +60,7 @@ class RowContext:
     def asked_by_marker(self, marker: Any) -> dict[str, Any]:
         """``asked_by`` from the turn's native user-row marker (``relay_policy``): none is the operator."""
 
-        from ..relay_policy import parse_harness_delivery_marker, parse_relay_sender_marker
+        from agent_runtime.relay_policy import parse_harness_delivery_marker, parse_relay_sender_marker
 
         sender = parse_relay_sender_marker(marker)
         if sender is not None:
@@ -88,7 +88,7 @@ class RowContext:
 
             instance = PersonaInstanceStore().get(handle)
             if self._store is None:
-                from ..store import WorkspaceStore
+                from agent_runtime.store import WorkspaceStore
 
                 self._store = WorkspaceStore()
             lane = lane_workspace_for_instance(instance, workspace_store=self._store)

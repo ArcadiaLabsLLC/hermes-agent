@@ -63,7 +63,7 @@ def _work_target_details(row: dict) -> dict:
 def _cmd_work_list(args) -> int:
     # One builder with ``runtime.work.running.list`` (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-
     # RUNNING-HERMES): the projection, the filter, the accounting and the health blocks.
-    from agent_runtime.running_work.surface import UnknownWorkKind, running_work_listing
+    from agent_runtime.running_work import UnknownWorkKind, running_work_listing
 
     try:
         envelope = running_work_listing(
@@ -141,7 +141,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
     chokepoint's own refusal print and, on the last path, the kill itself."""
 
     from agent_runtime.running_work import cancel_work, find_work_row
-    from agent_runtime.running_work.surface import _cancel_is_superseded
+    from agent_runtime.running_work import _cancel_is_superseded
 
     work_id = str(getattr(args, "work_id", "") or "")
     row = find_work_row(work_id)
@@ -249,9 +249,9 @@ def _cmd_work_restart(args) -> int:
     """
 
     from agent_runtime.install_roots import attach_root_observability
-    from agent_runtime.builds.control import restart_build
+    from agent_runtime.running_work import restart_build
     from agent_runtime.running_work import find_work_row
-    from agent_runtime.running_work.surface import _cancel_is_superseded
+    from agent_runtime.running_work import _cancel_is_superseded
 
     work_id = str(getattr(args, "work_id", "") or "")
     row = find_work_row(work_id)

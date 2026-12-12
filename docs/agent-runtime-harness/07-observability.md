@@ -294,7 +294,7 @@ only: the durable `profile_timing` keeps `context_native_history_ms` and the bui
 log lines: `running_work.process_started` / `running_work.process_ended` (`{process_session_id,
 work_id, pid, command, owner_task_id, started_at}` plus `{exit_code, completion_reason}` on the end;
 `command` carries the checkpoint's redaction and the row's 400 bound), appended by
-`agent_runtime/running_work/process_presence.py` on a background process's spawn and FIRST finish,
+`agent_runtime/running_work/running/process_presence.py` on a background process's spawn and FIRST finish,
 fail-safe (a failed append never touches the process). A batch of only these that rode the sequenced
 `running_work` section frame logs one DEBUG receipt, `running_work_section batch=<end offset>
 events=<n> ms=<section read>` (`agent_runtime/stream/frames.py::running_work_section_frame`); the
