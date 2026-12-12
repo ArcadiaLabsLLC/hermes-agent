@@ -53,7 +53,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_repoint": "agent_runtime.agents.create.agent_duplicate",
     "_RESERVATION_ROLLED_BACK": "agent_runtime.agents.create.agent_create.outcome",
     "_resolve_skill_names": "agent_runtime.agents.profiles.profile_readiness",
-    "_safe_model_label": "agent_runtime.agents.identity.persona_templates.rows",
     "_safe_operator_path_list": "agent_runtime.agents.identity.progress",
     "_safe_progress_payload": "agent_runtime.agents.identity.progress",
     "safe_repo_scope_label": "agent_runtime.agents.identity.persona_templates.rows",

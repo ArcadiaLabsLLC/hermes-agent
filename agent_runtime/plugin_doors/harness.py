@@ -67,7 +67,7 @@ DOOR: dict[str, str] = {
     "generated_tree_write_refusal": "agent_runtime.chat_tools",
     "generated_tree_read_result": "agent_runtime.chat_tools",
     "flutter_build_refusal": "agent_runtime.chat_tools",
-    "spawn_pause_refusal": "agent_runtime.agents.subagents.spawning",
+    "spawn_pause_refusal": "agent_runtime.agents",
     "gate_tool_call": "agent_runtime.lens.act",
     "finish_tool_call": "agent_runtime.lens.act",
     "review_shared_skill_write": "agent_runtime.skills",

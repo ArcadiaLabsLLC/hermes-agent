@@ -14,7 +14,7 @@ from agent_runtime.agents.identity.persona_assignments import persona_instance_v
 from agent_runtime.persona_chat_history.vocabulary import _SECRET_RE
 from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
 from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
-from agent_runtime.vocabulary import skill_pointer_row
+from agent_runtime.vocabulary import safe_model_label, skill_pointer_row
 from agent_runtime.skills import skill_pointers
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
 from agent_runtime.readiness_demand import READINESS_NOT_CHECKED
@@ -26,7 +26,6 @@ __all__ = [
     "_agent_summary",
     "available_persona_summary",
     "_display_name_for_profile",
-    "_safe_model_label",
     "safe_repo_scope_label",
     "_safe_text",
 ]
@@ -73,8 +72,8 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
         "toolsets": effective_toolsets(agent),
         "model_configured": bool(agent.model),
         "provider_configured": bool(agent.provider),
-        "default_model": _safe_model_label(getattr(agent, "model", None)),
-        "default_provider": _safe_model_label(getattr(agent, "provider", None)),
+        "default_model": safe_model_label(getattr(agent, "model", None)),
+        "default_provider": safe_model_label(getattr(agent, "provider", None)),
         **_first_chat_model(agent),
         "autonomy": agent.autonomy,
         "core_context_files": "enabled" if getattr(agent, "include_core_context_files", False) else "isolated",
@@ -146,8 +145,8 @@ def _first_chat_model(agent) -> dict[str, str | None]:
         logger.debug("first-chat model resolution failed for %s", getattr(agent, "id", "?"), exc_info=True)
         selection = {}
     return {
-        "effective_model": _safe_model_label(selection.get("effective_model")),
-        "effective_provider": _safe_model_label(selection.get("effective_provider")),
+        "effective_model": safe_model_label(selection.get("effective_model")),
+        "effective_provider": safe_model_label(selection.get("effective_provider")),
     }
 
 
@@ -265,17 +264,6 @@ def safe_repo_scope_label(value):
     text = str(value).replace("\\", "/").rstrip("/")
     name = text.rsplit("/", 1)[-1]
     return re.sub(r"[^A-Za-z0-9_.-]+", "-", name).strip("-._")[:64] or None
-
-
-def _safe_model_label(value):
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    if not text:
-        return None
-    if not re.fullmatch(r"[A-Za-z0-9_.:/@+-]{1,220}", text):
-        return None
-    return text
 
 
 def _safe_text(value):

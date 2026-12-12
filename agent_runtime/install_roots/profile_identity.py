@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import os
 
+from agent_runtime.vocabulary import safe_model_label
+
 __layer__ = "stores"
 
 __all__ = ["active_profile_name", "cli_sticky_profile_name", "runtime_profile_identity"]
@@ -82,12 +84,8 @@ def runtime_profile_identity() -> dict:
         cli_name = cli_sticky_profile_name()
     except Exception:
         cli_name = None
-    # Imported here: profile_context reads active_profile_name through this module at its own import,
-    # and the persona templates import profile_context back.
-    from agent_runtime.agents import _safe_model_label
-
-    safe = _safe_model_label(str(name)) if name else None
-    safe_cli = _safe_model_label(str(cli_name)) if cli_name else None
+    safe = safe_model_label(str(name)) if name else None
+    safe_cli = safe_model_label(str(cli_name)) if cli_name else None
     serve = safe or "default"
     cli = safe_cli or "default"
     return {"name": serve, "cli_active_profile": cli, "cli_active_profile_differs": cli != serve}

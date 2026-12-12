@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
 from dataclasses import fields, is_dataclass
 from datetime import datetime, UTC
@@ -217,6 +218,18 @@ def safe_text(value: Any, *, limit: int) -> str | None:
     """
 
     return " ".join(str(value or "").replace("\x00", " ").split())[:limit] or None
+
+
+_MODEL_LABEL_RE = re.compile(r"[A-Za-z0-9_.:/@+-]{1,220}")
+
+
+def safe_model_label(value: Any) -> str | None:
+    """A model, provider or profile name fit to show as a label: the stripped text when it is one plain token, else None."""
+
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text if text and _MODEL_LABEL_RE.fullmatch(text) else None
 
 
 def bounded_text(value: Any, limit: int) -> str:

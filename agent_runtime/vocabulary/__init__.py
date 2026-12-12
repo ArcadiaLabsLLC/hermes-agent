@@ -285,6 +285,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RUNTIME_CONTEXT_DELIVERY_UNCHANGED": "agent_runtime.vocabulary.row_envelopes",
     "safe_assignment_text": "agent_runtime.vocabulary.serde",
     "safe_assignment_token": "agent_runtime.vocabulary.serde",
+    "safe_model_label": "agent_runtime.vocabulary.serde",
     "safe_block": "agent_runtime.vocabulary.serde",
     "safe_file_labels": "agent_runtime.vocabulary.redaction",
     "safe_id": "agent_runtime.vocabulary.serde",
