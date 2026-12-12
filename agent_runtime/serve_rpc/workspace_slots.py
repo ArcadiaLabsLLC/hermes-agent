@@ -347,26 +347,18 @@ def _chat_share(params):
     A scoped ``client_scope`` shares only a chat its account may read (the one owner rule): sharing
     copies the transcript out, so another account's chat is refused ``conversation_owner_changed``."""
 
-    from agent_runtime.chats import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
     from agent_runtime.chats import ConversationOwnerError, request_client_scope
-    from agent_runtime.chats import chat_owner_refusal
-    from agent_runtime.chats import ChatHome, share
+    from agent_runtime.chats import share_owned_chat
     from agent_runtime.workspaces import SlotRefused
 
     workspace_id = _workspace(params)
     credential = _inline_credential(params)
-    session_id = str(params.get("session_id") or "")
     try:
         asker = request_client_scope(params)
     except ConversationOwnerError as exc:
         raise SlotRefused(exc.reason, "client_scope") from exc
-    # MUTATION: drop this check and test_chat_history_owner's other-account share copies the chat out.
-    if session_id and (refused := chat_owner_refusal(session_id, asker)) is not None:
-        raise SlotRefused(str(refused["error_kind"]), "session_id")
-    session_db = (open_chat_session_db(resolve_chat_session_scope(session_id=session_id), access=SessionDbAccess.READ)
-                  if session_id and params.get("shared") is True else None)
-    return share(ChatHome.workspace(workspace_id), session_id, params.get("shared"), session_db=session_db,
-                 credentials={credential.realm_id: credential} if credential else None)
+    return share_owned_chat(workspace_id, str(params.get("session_id") or ""), params.get("shared"), client_scope=asker,
+                            credentials={credential.realm_id: credential} if credential else None)
 
 
 @method("runtime.workspace.chat.fold", tier=TIER_CONSOLE)

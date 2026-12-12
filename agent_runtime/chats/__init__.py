@@ -412,6 +412,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_operator_control": "agent_runtime.chats.console.operator_session_controls",
     "set_persona_chat_archived": "agent_runtime.chats.live_log.chat_verbs.archive",
     "share": "agent_runtime.chats.workspace_shared.workspace_chat_export",
+    "share_owned_chat": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "shared_sessions_of": "agent_runtime.chats.workspace_shared.workspace_chat_export",
     "SHARED_SOURCE": "agent_runtime.chats.workspace_shared.workspace_chat_fold",
     "shared_store_reader": "agent_runtime.chats.workspace_shared.workspace_chat_fold",
