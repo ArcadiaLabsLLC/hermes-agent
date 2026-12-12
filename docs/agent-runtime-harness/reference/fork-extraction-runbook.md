@@ -60,6 +60,10 @@ read by heading; this file does not restate them:
   `python scripts/fork_feature_map.py --check` stays green (redraw with `--write` after any sort or move).
 - **Tests under the cap.** Hermes tests run through `scripts/run_tests.sh` under
   `timeout 1200 systemd-run --user --scope -q -p MemoryMax=12G`, `-n 8` at most.
+- **Phone copies stay.** Upstream does not build for phones; the phone build is the fork's own design. A fork copy or
+  stand-in of upstream code that exists because the phone build switches an upstream module off is sorted good, not
+  copy, and no upstream hook PR is sought to fold it back (owner 2026-12-11: "they don't do mobile thats something we
+  designed"; row `RT-FU-A-PHONE-AGENTS-V4A-PATCH-RUNS-UPSTREAMS-OWN-APPLY` dropped).
 - **The whole-frame pipeline waits.** Files sorted `delete-dead: legacy` into the per-call reads stay until
   `RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL` closes: Eternia's
   Mission Control still reads the frame. A move skips them.
