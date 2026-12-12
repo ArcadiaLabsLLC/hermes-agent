@@ -1507,6 +1507,11 @@ sorts:
     why: "Rebuilt 2026-12-11: the runtime-default block is built here (runtime_default_summary, on the providers door) and the snapshot frame imports it downward; no snapshot import is left."
     by: w1127m-hmdoors-providers-2
   - paths:
+      - agent_runtime/providers/billed_lane.py
+    kind: good
+    why: "New 2026-12-12: which account or plan lane a chat's next turn and each provider call bill, read from the pool (choose, entry_id_for_api_key) and named by upstream's own account id through the upstream door; one job, no state."
+    by: w1127m-hmusage1 (RT-FU-A-CHATS-USAGE-NAMES-THE-EXACT-BILLED-LANE)
+  - paths:
       - agent_runtime/providers/pool_rotation.py
     kind: good
     why: "Rebuilt 2026-12-11: the strategy pick is a table over upstream's own strategy names (agent.credential_pool STRATEGY_*), built on first pick because that module imports this one. It stays a mixin: upstream's CredentialPool takes its selection hooks that way."

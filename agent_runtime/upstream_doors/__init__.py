@@ -49,6 +49,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RUNTIME_NOTE_ENVELOPE": "agent_runtime.upstream_doors.steering",
     "TuiReplayRing": "agent_runtime.upstream_doors.tui_sessions",
     "agent_session_store": "agent_runtime.upstream_doors.sessions",
+    "account_identity_id": "agent_runtime.upstream_doors.credentials",
     "anthropic_account_usage": "agent_runtime.upstream_doors.credentials",
     "anthropic_env": "agent_runtime.upstream_doors.credentials",
     "anthropic_oauth_file": "agent_runtime.upstream_doors.credentials",

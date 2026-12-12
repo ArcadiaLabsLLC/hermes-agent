@@ -12,6 +12,7 @@ from typing import Any, Optional
 
 __layer__ = "models"
 __all__ = [
+    "account_identity_id",
     "anthropic_account_usage",
     "anthropic_env",
     "anthropic_oauth_file",
@@ -80,6 +81,14 @@ def anthropic_oauth_file() -> Path:
     from agent.anthropic_credentials import _get_hermes_oauth_file
 
     return _get_hermes_oauth_file()
+
+
+def account_identity_id(provider: str, entry: Any) -> str:
+    """The stable non-secret account id of one pool entry (``_identity_id_for``): the ``accounts[].id`` the
+    picker's ``usage`` rows carry, so a chat's billed lane joins them by that id and never mints its own."""
+    from agent.account_usage_cache import _identity_id_for
+
+    return _identity_id_for(provider, entry)
 
 
 def anthropic_account_usage(api_key: Optional[str] = None):

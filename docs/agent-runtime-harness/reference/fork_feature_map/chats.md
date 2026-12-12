@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 119 / 24,719; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 119 / 24,732; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -96,7 +96,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 
 - Waits on: chat-turn, install-roots, observability, providers, running-work, serve, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (280), chat-turn (106), upstream-doors (69), install-roots (38), store (22), running-work (17), providers (15), work (12), skills (8), serve (5, up), observability (1).
+- Uses (links): vocabulary (280), chat-turn (106), upstream-doors (69), install-roots (38), store (22), running-work (17), providers (16), work (12), skills (8), serve (5, up), observability (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -121,7 +121,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/console/operator_conversation.py` | console | 108 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/console/operator_session_controls.py` | console | 86 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/console/operator_session_inspection.py` | console | 191 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
-| `agent_runtime/chats/console/operator_session_models.py` | console | 409 | good | move whole | A console chat's model choices, and the requested chat model override rule the CLI imports from the door. | other |  |
+| `agent_runtime/chats/console/operator_session_models.py` | console | 422 | good | move whole | A console chat's model choices, and the requested chat model override rule the CLI imports from the door. | other |  |
 | `agent_runtime/chats/console/session_control_store.py` | console | 38 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/console/session_controls.py` | console | 362 | good | move whole | A chat's session controls; approval notifiers live in one ApprovalNotifiers owner keyed by chat root. | other |  |
 | `agent_runtime/chats/history/__init__.py` | history | 19 | good | move whole | The history part's package: a docstring naming its modules, no behaviour. |  |  |

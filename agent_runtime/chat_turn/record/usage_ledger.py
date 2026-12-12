@@ -14,7 +14,7 @@ The Codex app-server path never fires ``post_api_request``; its accrual site in
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
@@ -31,17 +31,23 @@ CALL_FIELDS = (
     "cache_read_tokens", "cache_write_tokens", "reasoning_tokens",
 )
 
+#: A row's billed lane when the binder gave no reader (``agent_runtime.providers.billed_lane``'s unattributed state).
+NOT_RECORDED_LANE = {"state": "unattributed", "reason": "not_recorded"}
+
 _LEDGER: ContextVar[list[dict[str, Any]] | None] = ContextVar("agent_runtime_usage_ledger", default=None)
+_LANE: ContextVar[Callable[[], dict[str, Any]] | None] = ContextVar("agent_runtime_usage_lane", default=None)
 
 
 @contextmanager
-def bind_usage_ledger() -> Iterator[list[dict[str, Any]]]:
-    """Collect this context's per-call usage rows into the yielded list."""
+def bind_usage_ledger(billed_lane: Callable[[], dict[str, Any]] | None = None) -> Iterator[list[dict[str, Any]]]:
+    """Collect this context's per-call usage rows into the yielded list; ``billed_lane`` names each call's
+    account or plan lane as the call is recorded (RT-FU-A-CHATS-USAGE-NAMES-THE-EXACT-BILLED-LANE)."""
     rows: list[dict[str, Any]] = []
-    token = _LEDGER.set(rows)
+    token, lane_token = _LEDGER.set(rows), _LANE.set(billed_lane)
     try:
         yield rows
     finally:
+        _LANE.reset(lane_token)
         _LEDGER.reset(token)
 
 
@@ -61,7 +67,18 @@ def record_usage(usage: Any) -> None:
     rows = _LEDGER.get()
     if rows is None or usage is None or len(rows) >= USAGE_LEDGER_MAX_ROWS:
         return
-    rows.append({"call_index": len(rows) + 1, **{field: _bucket(usage, field) for field in CALL_FIELDS}})
+    rows.append({"call_index": len(rows) + 1, **{field: _bucket(usage, field) for field in CALL_FIELDS},
+                 "billed_lane": _billed_lane()})
+
+
+def _billed_lane() -> dict[str, Any]:
+    lane = _LANE.get()
+    if lane is None:
+        return NOT_RECORDED_LANE
+    try:
+        return lane()
+    except Exception:  # an unreadable lane must not cost the call its token row
+        return {"state": "unattributed", "reason": "lane_unreadable"}
 
 
 def on_post_api_request(usage: Any = None, **_context: Any) -> None:

@@ -195,6 +195,8 @@ def operator_model_facts(params: dict) -> dict:
     with operator_session_read(params) as (instance, _):
         inventory = operator_model_inventory(instance)
         image_mode = _image_input_mode(instance, model["effective_provider"], model["effective_model"])
+        billed_lane = _next_turn_billed_lane(instance, inventory, model["effective_provider"],
+                                             model["effective_model"])
     effort = {"reasoning_effort": model["effective_reasoning_effort"],
               "reasoning_effort_source": model["reasoning_effort_source"],
               "reasoning_capabilities": model["reasoning_capabilities"]}
@@ -214,7 +216,18 @@ def operator_model_facts(params: dict) -> dict:
         "can_reset_model_override": True,
         "model_is_default": model["model_is_default"], **effort,
         "image_input_mode": image_mode,
+        "billed_lane": billed_lane,
     }}
+
+
+#: ``facts.billed_lane``: the account or plan lane the next turn bills, for the pre-send warning
+#: (RT-FU-A-CHATS-USAGE-NAMES-THE-EXACT-BILLED-LANE; states in ``agent_runtime.providers.billed_lane``), read
+#: under the persona's profile, whose credential pool the turn draws on.
+def _next_turn_billed_lane(instance, inventory: dict, provider, model) -> dict:
+    from agent_runtime.providers import next_turn_billed_lane
+
+    with _model_profile(instance):
+        return next_turn_billed_lane(inventory_provider(provider, model, inventory), model)
 
 
 #: ``facts.image_input_mode``: how the turn's model takes an attached image (RT-CONV-MODELS-IMAGE-INPUT):

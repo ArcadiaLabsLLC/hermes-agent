@@ -118,6 +118,7 @@
   "agent_runtime/upstream_doors/credentials.py|agent.account_usage|_fetch_anthropic_account_usage",
   "agent_runtime/upstream_doors/credentials.py|agent.account_usage|_fetch_codex_account_usage",
   "agent_runtime/upstream_doors/credentials.py|agent.account_usage|_fetch_openrouter_account_usage",
+  "agent_runtime/upstream_doors/credentials.py|agent.account_usage_cache|_identity_id_for",
   "agent_runtime/upstream_doors/credentials.py|agent.anthropic_credentials|_available_anthropic_token",
   "agent_runtime/upstream_doors/credentials.py|agent.anthropic_credentials|_first_env",
   "agent_runtime/upstream_doors/credentials.py|agent.anthropic_credentials|_get_hermes_oauth_file",

@@ -23,7 +23,8 @@ download), ``failure`` (native error classification on a terminal result), ``hea
 naming its provider), ``pool_rotation``, ``pool_snapshot`` and ``refusal_pool`` (credential-pool
 selection, snapshots and refusals), ``probes`` (provider readiness), ``retry_wait`` (the
 ``provider.retry_wait`` frame), ``signin`` (pollable sign-in sessions), ``source_card`` (the
-dashboard's effective-source card), ``usage_source`` (the usage lane per credential source), ``visibility`` (the provider list).
+dashboard's effective-source card), ``usage_source`` (the usage lane per credential source), ``billed_lane`` (the account or plan lane a chat's next
+turn and each provider call bill), ``visibility`` (the provider list).
 
 Connections: ``anthropic_keepalive`` and ``pool_verify`` (the shared keep-alive pool),
 ``cache_routing`` (persona cache routing), ``connection_target`` (the connection a warm-up
@@ -108,6 +109,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "borrowed_login_fenced": "agent_runtime.providers.credential_source",
     "browser_login_methods": "agent_runtime.providers.browser_login",
     "build_provider_visibility": "agent_runtime.providers.visibility",
+    "call_billed_lane": "agent_runtime.providers.billed_lane",
     "chat_tool_call_factories": "agent_runtime.providers.sdk_free.client",
     "chosen_credential_source": "agent_runtime.providers.credential_source",
     "chosen_credential_unusable": "agent_runtime.providers.credential_source",
@@ -135,6 +137,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "model_api_mode": "agent_runtime.providers.api_mode",
     "models_dev_entries": "agent_runtime.providers.account",
     "named_missing_provider_error": "agent_runtime.providers.login_expiry",
+    "next_turn_billed_lane": "agent_runtime.providers.billed_lane",
     "note_process_request_sent": "agent_runtime.providers.keep_warm",
     "nous_usage_snapshot": "agent_runtime.providers.account_metadata",
     "packages_this_build_needs": "agent_runtime.providers.sdk_free.client",

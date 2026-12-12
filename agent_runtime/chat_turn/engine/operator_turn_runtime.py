@@ -352,9 +352,12 @@ def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[st
     from agent_runtime.chat_turn.record.turn_outcome import bind_turn_outcome
     from agent_runtime.chat_turn.record.usage_ledger import bind_usage_ledger
     from agent_runtime.chat_tools import scoped_turn_defer
+    from agent_runtime.providers import call_billed_lane
 
+    # MUTATION: bind the ledger without ``call_billed_lane`` and
+    # test_a_rotation_between_turns_bills_each_turn_to_its_own_lane reddens (every call ``not_recorded``).
     # The persona's defer reaches the bridge's reads (search catalog, tool_call resolve) here.
-    with bind_usage_ledger() as usage_ledger, bind_persona_turn_agent(agent), stream_observers_armed(),             scoped_turn_defer(turn_defer_tools(agent)), bind_turn_reasoning(agent) as reasoning,             bind_turn_outcome() as outcome:
+    with bind_usage_ledger(lambda: call_billed_lane(agent)) as usage_ledger, bind_persona_turn_agent(agent), stream_observers_armed(),             scoped_turn_defer(turn_defer_tools(agent)), bind_turn_reasoning(agent) as reasoning,             bind_turn_outcome() as outcome:
         try:
             raw_result = agent.run_conversation(**conversation_kwargs)
         finally:

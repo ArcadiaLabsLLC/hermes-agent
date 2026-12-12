@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 1 / 772; good 139 / 29,855; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 1 / 772; good 139 / 29,900; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -33,7 +33,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-CHAT-TURN-LI
 
 - Waits on: board, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, running-work, serve, snapshot, work, workspaces.
-- Uses (links): vocabulary (256), install-roots (37), providers (29), store (21), upstream-doors (15), observability (10), skills (9), running-work (8), work (7), mcp (6), board (2), office (2), snapshot (1, up).
+- Uses (links): vocabulary (256), install-roots (37), providers (30), store (21), upstream-doors (15), observability (10), skills (9), running-work (8), work (7), mcp (6), board (2), office (2), snapshot (1, up).
 - Used by (links): harness-cli (224), chats (106), running-work (62), serve (51), agents (37), work (26), snapshot (10), chat-tools (9), prompt-observability (7), realms (7), devices (6), lens (6), providers (5), discussions (2), messaging (2), workspaces (2).
 
 ### Upward edges it owns
@@ -118,7 +118,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/operator_turn_bounds.py` | engine | 113 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
 | `agent_runtime/chat_turn/engine/operator_turn_conversation.py` | engine | 194 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
 | `agent_runtime/chat_turn/engine/operator_turn_policy.py` | engine | 263 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
-| `agent_runtime/chat_turn/engine/operator_turn_runtime.py` | engine | 400 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the runtime-resolve memo is one _RuntimeResolveMemo owner keyed by the profile's runtime key, with one registered reset |  |  |
+| `agent_runtime/chat_turn/engine/operator_turn_runtime.py` | engine | 403 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the runtime-resolve memo is one _RuntimeResolveMemo owner keyed by the profile's runtime key, with one registered reset |  |  |
 | `agent_runtime/chat_turn/engine/operator_turn_scopes.py` | engine | 86 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
 | `agent_runtime/chat_turn/engine/persona_turn_binding.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/engine/preparation_reads.py` | engine | 84 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
@@ -171,9 +171,9 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/record/tool_turn_history.py` | record | 161 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_outcome.py` | record | 214 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_outcome_hook.py` | record | 124 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
-| `agent_runtime/chat_turn/record/turn_usage.py` | record | 121 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/record/turn_usage.py` | record | 146 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_visibility.py` | record | 462 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/record/usage_ledger.py` | record | 69 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
+| `agent_runtime/chat_turn/record/usage_ledger.py` | record | 86 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/warmup/__init__.py` | warmup | 19 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/warmup/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/warmup/idle_turn_keeper.py` | warmup | 286 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: windows, refreshes, thread and the live/resident checks live in one _IdleKeeper owner with one registered reset |  |  |

@@ -67,7 +67,8 @@ def test_post_api_request_usage_summary_becomes_a_row():
         on_post_api_request(usage=None, turn_id="t")  # a response without usage adds no row
 
     assert ledger == [{"call_index": 1, "prompt_tokens": 42_733, "input_tokens": 733, "output_tokens": 9,
-                       "cache_read_tokens": 42_000, "cache_write_tokens": 0, "reasoning_tokens": 0}]
+                       "cache_read_tokens": 42_000, "cache_write_tokens": 0, "reasoning_tokens": 0,
+                       "billed_lane": {"state": "unattributed", "reason": "not_recorded"}}]
 
 
 def test_no_bound_ledger_records_nothing():
