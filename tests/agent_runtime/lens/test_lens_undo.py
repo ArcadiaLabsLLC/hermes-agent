@@ -78,3 +78,71 @@ def test_what_cannot_be_undone_says_so(door, hooks, guardian, monkeypatch, tmp_p
     assert refused["data"]["reason"] == "action_cannot_be_undone"
     missing = _rpc("runtime.lens.undo", {"action_id": "lens-action-unknown"})["error"]
     assert missing["data"]["reason"] == "action_not_found"
+
+
+def test_competing_undo_refused_before_a_second_restore(monkeypatch, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from agent_runtime.lens import undo
+    from agent_runtime.lens.store import LensStore
+    from agent_runtime.lens.store_actions import record_action
+
+    store = LensStore()
+    target = tmp_path / "note"
+    target.write_bytes(b"after")
+    image = undo.BeforeImage(str(target), True, b"before")
+    original = record_action(store, episode_id="episode", monitor_id="monitor", turn_id="turn",
+                             tool="write_file", arguments={}, verdict=None, decided_by="rules", result="ran",
+                             why=None, undoable=True, created_ms=100, undo_handle=image.handle())
+    undo.keep_image(store, original["action_id"], image)
+    params = {"action_id": original["action_id"]}
+    entered, release = Event(), Event()
+    restore = undo.os.replace
+    attempts = []
+
+    def observe_replace(src, dest):
+        if dest == target:
+            attempts.append(dest)
+            if len(attempts) == 1:
+                entered.set()
+                assert release.wait(10)
+        return restore(src, dest)
+
+    monkeypatch.setattr(undo.os, "replace", observe_replace)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        winner = pool.submit(_rpc, "runtime.lens.undo", params)
+        try:
+            assert entered.wait(10)
+            loser = _rpc("runtime.lens.undo", params)
+        finally:
+            release.set()
+        result = winner.result()
+    assert attempts == [target]
+    assert loser["error"]["data"]["reason"] == "action_already_undone"
+    assert result["result"]["action"]["undone_by"] == result["result"]["receipt"]["action_id"]
+    assert target.read_bytes() == b"before"
+
+
+
+def test_failed_restore_keeps_a_receipt_and_can_be_retried(tmp_path):
+    from agent_runtime.lens.store import LensStore
+    from agent_runtime.lens.store_actions import record_action
+    from agent_runtime.lens.undo import BeforeImage, keep_image
+
+    store = LensStore()
+    target = tmp_path / "parent" / "note"
+    target.parent.write_bytes(b"blocks directory creation")
+    image = BeforeImage(str(target), True, b"before")
+    original = record_action(store, episode_id="episode", monitor_id="monitor", turn_id="turn",
+                             tool="write_file", arguments={}, verdict=None, decided_by="rules", result="ran",
+                             why=None, undoable=True, created_ms=100, undo_handle=image.handle())
+    keep_image(store, original["action_id"], image)
+    params = {"action_id": original["action_id"]}
+    failed = _rpc("runtime.lens.undo", params)["result"]
+    assert failed["action"]["undone_by"] is None
+    assert failed["receipt"]["result"] == "failed"
+    target.parent.unlink()
+    retried = _rpc("runtime.lens.undo", params)["result"]
+    assert retried["receipt"]["result"] == "ran"
+    assert retried["action"]["undone_by"] == retried["receipt"]["action_id"]
+    assert target.read_bytes() == b"before"

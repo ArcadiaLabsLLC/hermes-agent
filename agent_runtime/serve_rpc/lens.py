@@ -62,7 +62,7 @@ episode.close          {episode_id, workspace_id?} -> {closed: [Episode]} (ONE o
 fold                   {workspace_id?} -> the Mission Control fold (``lens.snapshot_fold``)
 subscribe              {watch?: bool (default true)} -> {subscribed, store_revision}; while subscribed the
                        connection gets ``runtime.lens.changed {store_revision, kind: monitor|episode|
-                       receipt, monitor_id}`` once per Lens transition (``lens_push``), no Lens data:
+                       receipt|reading|recipe|action|ingress, monitor_id}`` once per Lens transition (``lens_push``), no Lens data:
                        re-read ``fold``. ``watch: false`` stops it; a caller with no push channel is
                        refused ``no_push_channel``
 credential.set         {ref, scheme, secret, username?, monitor_id?, revision?: sealed|draft} ->
@@ -92,7 +92,7 @@ budget.set             {scope: monitor|workspace|lens, monitor_id? | workspace_i
                        so it survives a restart; takes effect from the next Episode)
 receipts               {monitor_id?, limit?, workspace_id?} -> {receipts} (newest first; limit
                        <= 256; each row carries its monitor's ``workspace_id``)
-actions                {episode_id? | monitor_id?, limit?, workspace_id?} -> {actions} (an ``act`` turn's
+actions                {episode_id?, monitor_id?, workspace_id?, limit?, filter?, cursor?} -> {actions, next_cursor} (an ``act`` turn's
                        action receipts, newest first, limit <= 256, only ``workspace_id``'s monitors'
                        when it is given — RT-LENS-ACTIONS-TAKE-A-WORKSPACE; a row is {action_id, episode_id,
                        monitor_id, turn_id, tool, arguments_digest, arguments (a proposal's only,
@@ -101,7 +101,9 @@ actions                {episode_id? | monitor_id?, limit?, workspace_id?} -> {ac
                        not_listed|cannot_be_undone|rules_unsure|rules_denied|owner_approved, undoable,
                        undo_handle, undone_by, created_ms, finished_ms, answered_ms, expires_ms (an open
                        proposal's, else null), follow_up_turn_id} — ``lens/store_actions.py``;
-                       a proposal's result moves proposed -> approved | denied | expired
+                       filter: all (default), pending_proposals (answerable now), or proposal_history (every proposal).
+                       Proposal rows carry answerable at server read time. Continue with next_cursor and the same
+                       scope/filter; null ends the list. Ties retain insertion order, newest first.
 proposal.answer        {action_id, decision: approve|deny} -> the action row (result approved |
                        denied, answered_ms). An approval owes ONE follow-up turn in the Episode's
                        chat with that call pre-admitted once; the door claims it on its next tick
@@ -120,11 +122,13 @@ ingress.register       {monitor_id, kind, mapping?, auth?} -> {route_id, url, se
                        auth, weaker, ...} (stage L3; the secret is in this answer ONCE, then
                        only in the home's credential file as ``ingress:<route_id>``;
                        ``auth: bearer``, alertmanager and a local bind only, is ``weaker``)
-ingress.list           {monitor_id?} -> {routes, listener} (never a secret; listener =
+ingress.list           {monitor_id?} -> {routes, listener, auth_choices}. auth_choices is keyed by route
+                       kind: allowed [{auth, weaker}], refused {auth: {reason, detail}}, for this bind.
+                       No route secret is listed. Listener =
                        {host, port, listening, bound_since_ms, url_base, maximum_body_bytes,
                        bind_error}; bind_error is null or, while a route wants the door and
                        the last bind failed, {reason: address_in_use | permission_denied |
-                       other, host, port, errno, at_ms})
+                       other, host, port, errno, at_ms}
 ingress.revoke         {route_id} -> the route + revoked (its secret is forgotten)
 ingress.bind           {host, port} -> listener (loopback or a private address only; the
                        running listener moves, a door whose bind failed is retried there;
@@ -525,20 +529,9 @@ def _runtime_lens_receipts(rid: Any, params: dict, context: RpcContext | None = 
 
 @method("runtime.lens.actions", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_actions(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    def body() -> dict:
-        from agent_runtime.lens.store_actions import MAXIMUM_ACTIONS_PAGE, actions
-        from agent_runtime.lens.wire_value import bounded_int, checked_object, digest_value
+    from agent_runtime.lens import action_page
 
-        from agent_runtime.lens.store_scope import workspace_param
-
-        m = checked_object(params or {}, (), {"episode_id", "monitor_id", "limit", "workspace_id"})
-        episode_id = None if m.get("episode_id") is None else digest_value(m["episode_id"])
-        monitor_id = None if m.get("monitor_id") is None else _monitor_id(m)
-        limit = bounded_int(m.get("limit", 32), minimum=1, maximum=MAXIMUM_ACTIONS_PAGE)
-        return {"actions": actions(_store(), episode_id=episode_id, monitor_id=monitor_id, limit=limit,
-                                   workspace_id=workspace_param(m))}
-
-    return _lens_call(rid, body)
+    return _lens_call(rid, lambda: action_page(_store(), params or {}))
 
 
 @method("runtime.lens.proposal.answer", tier=TIER_CONSOLE, takes_client_scope=False)
@@ -606,14 +599,9 @@ def _runtime_lens_ingress_register(rid: Any, params: dict, context: RpcContext |
 
 @method("runtime.lens.ingress.list", tier=TIER_CONSOLE)
 def _runtime_lens_ingress_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    def body() -> dict:
-        from agent_runtime.lens.ingress_routes import list_routes
+    from agent_runtime.lens import ingress_route_list
 
-        from agent_runtime.lens.ingress import ingress_state
-
-        return {"routes": list_routes((params or {}).get("monitor_id")), "listener": ingress_state()}
-
-    return _lens_call(rid, body)
+    return _lens_call(rid, lambda: ingress_route_list((params or {}).get("monitor_id")))
 
 
 @method("runtime.lens.ingress.revoke", tier=TIER_CONSOLE, takes_client_scope=False)

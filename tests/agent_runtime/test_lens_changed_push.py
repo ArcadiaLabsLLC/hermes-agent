@@ -118,3 +118,46 @@ def test_a_shared_recipe_pushes_one_recipe_notice(isolate_agent_runtime_root):
         heard = _heard(watcher, "after")
 
     assert heard == [{"store_revision": shared_at, "kind": "recipe", "monitor_id": None}]
+
+
+@pytest.mark.parametrize("verb,kind", [
+    ("proposal.answer", "action"), ("undo", "action"), ("ingress.register", "ingress"),
+    ("ingress.revoke", "ingress"), ("ingress.bind", "ingress"),
+])
+def test_standalone_write_reaches_a_second_subscriber(isolate_agent_runtime_root, tmp_path, verb, kind):
+    from agent_runtime.lens.store_actions import record_action, wall_ms
+    from agent_runtime.lens.undo import BeforeImage, keep_image
+
+    store = LensStore()
+    manifest = _manifest()
+    manifest["feeds"][0].update(kind="push", source={})
+    store.create(manifest)
+    store.seal("status")
+    route = {"monitor_id": "status", "kind": "alertmanager"}
+    with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
+            client(handle, name="writer") as (writer, _):
+        if verb in ("proposal.answer", "undo"):
+            row = record_action(store, episode_id="episode", monitor_id="status", turn_id="turn",
+                                tool="write_file", arguments={}, verdict=None, decided_by="owner",
+                                result="proposed" if verb == "proposal.answer" else "ran",
+                                why=None, undoable=verb == "undo", created_ms=wall_ms())
+            params = {"action_id": row["action_id"]}
+            if verb == "undo":
+                keep_image(store, row["action_id"], BeforeImage(str(tmp_path / "note"), True, b"before"))
+            else:
+                params["decision"] = "deny"
+        elif verb == "ingress.revoke":
+            added = _call(writer, "seed", "runtime.lens.ingress.register", route)
+            params = {"route_id": added["route_id"]}
+        elif verb == "ingress.bind":
+            params = {"host": "127.0.0.1", "port": 41234}
+        else:
+            params = route
+        _subscribed(watcher)
+        before = store.store_revision()
+        _call(writer, "write", "runtime.lens." + verb, params)
+        after = store.store_revision()
+        heard = _heard(watcher, "sync")
+    assert heard == [{"store_revision": after, "kind": kind,
+                      "monitor_id": None if verb == "ingress.bind" else "status"}]
+    assert after > before

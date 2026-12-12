@@ -49,12 +49,12 @@ Gates and their killing mutations (each red was recorded in the stage's commit):
   a replayed body within the window is accepted — killed by dropping the ring admit
   (202 == 409); a repeat past the window is refused — killed by a ring with no window
   (409 == 202); register takes bearer on a public bind — killed by dropping the
-  ``is_local_bind`` check in ``_read_auth``; the listener answers a bearer route on a
+  ``is_local_bind`` check in ``_bearer_refusal``; the listener answers a bearer route on a
   public bind — killed by dropping it in ``_refusal`` (202 == 403); an HMAC route takes
   a bearer header — killed by choosing the verifier by header, not by route; the token
   is logged — killed by a debug line carrying it; ``weaker`` is unset — killed by
   ``weaker: False``; a grafana route takes bearer — killed by widening
-  ``BEARER_KINDS``; a pre-auth store fails to read — killed by dropping
+  the bearer rule to accept Grafana; a pre-auth store fails to read — killed by dropping
   ``_add_route_auth``.
 """
 
@@ -638,3 +638,34 @@ def test_a_hand_edited_public_bind_reads_back_as_loopback_with_a_receipt(caplog)
         assert IngressListener().host == DEFAULT_HOST
         assert ingress_state()["host"] == DEFAULT_HOST
     assert "lens ingress bind refused: host=0.0.0.0 port=47652 reason=not_local_bind" in caplog.text
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "192.168.1.10", "0.0.0.0"])
+def test_auth_choices_match_registration_for_every_kind_and_listener(host, monkeypatch):
+    from agent_runtime.lens import ingress_routes
+
+    _enabled()
+    if host == "0.0.0.0":
+        # Exercise registration's defensive nonlocal check without opening a listener.
+        monkeypatch.setattr(ingress_routes, "ingress_address", lambda: (host, 47652))
+    else:
+        bound = _rpc("runtime.lens.ingress.bind", {"host": host, "port": 47652})
+        assert bound["result"]["host"] == host
+    listed = _rpc("runtime.lens.ingress.list", {"monitor_id": "pager"})["result"]
+    assert listed["routes"] == []
+    choices = listed["auth_choices"]
+    assert set(choices) == {kind.value for kind in ingress_routes.IngressKind}
+    for kind in ingress_routes.IngressKind:
+        allowed, refused = [], {}
+        for mode in ingress_routes.IngressAuth:
+            params = {"monitor_id": "pager", "kind": kind.value, "auth": mode.value}
+            if kind is ingress_routes.IngressKind.GENERIC:
+                params["mapping"] = {"values": {"$.value": "alert"}}
+            reply = _rpc("runtime.lens.ingress.register", params)
+            if "result" in reply:
+                route = reply["result"]
+                allowed.append({"auth": route["auth"], "weaker": route["weaker"]})
+                _rpc("runtime.lens.ingress.revoke", {"route_id": route["route_id"]})
+            else:
+                refused[mode.value] = reply["error"]["data"]
+        assert choices[kind.value] == {"allowed": allowed, "refused": refused}

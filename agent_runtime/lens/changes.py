@@ -6,6 +6,8 @@
   sealed, dropped or its state switched; an Episode opened or changing state; a receipt written or settled);
 * ``reading`` — :meth:`lens.store.LensStore.announce_reading`: the poller once per monitor a poll pass wrote a
   reading for (a gap is a reading too), and the push door once per body it accepts;
+* ``action`` — an owner answered a proposal or an undo attempt finished;
+* ``ingress`` — a monitor route was registered or revoked, or the home listener bind changed (no monitor);
 * ``recipe`` — :func:`lens.recipe_shelf.announce` (a recipe shared, withdrawn or added) and a realm pull that
   changed the shelf (:func:`lens.recipe_shelf.apply_lens_recipe_pull`), naming no monitor.
 
@@ -25,7 +27,7 @@ __all__ = ["UNREADABLE_OWNER", "add_lens_change_listener", "lens_changed"]
 
 logger = logging.getLogger(__name__)
 
-#: (kind: monitor | episode | receipt | reading | recipe, store_revision, monitor_id or None, the monitor's recorded owner) -> None.
+#: (kind: monitor | episode | receipt | reading | recipe | action | ingress, store_revision, monitor_id or None, the monitor's recorded owner) -> None.
 #: The owner is the account that sealed the monitor (``None``: none, or no monitor named; :data:`UNREADABLE_OWNER`
 #: when it could not be read, which no account rule admits), so the push reaches only its readers.
 LensChangeListener = Callable[[str, int, "str | None", "str | None"], None]

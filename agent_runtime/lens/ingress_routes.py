@@ -20,7 +20,7 @@ says how a POST proves it holds the secret: ``hmac`` signs the body (Lens HMAC o
 Svix), ``bearer`` (owner ruling 2026-10-19, ``RT-LENS-ALERTMANAGER-UNSIGNED``)
 sends the route's SAME secret as ``Authorization: Bearer <secret>`` because
 Alertmanager's ``webhook_config`` cannot sign a body. Bearer is the WEAKER mode — the
-secret travels on every request — so it is taken only by :data:`BEARER_KINDS` and only
+secret travels on every request — so it is taken only by Alertmanager and only
 while the listener's bind is loopback or private (:func:`is_local_bind`), and the
 wire marks such a route ``weaker: true``.
 
@@ -40,6 +40,8 @@ import base64
 import json
 import logging
 import secrets
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, UTC
 from enum import Enum
 from pathlib import Path
@@ -78,10 +80,6 @@ class IngressAuth(str, Enum):
 
     HMAC = "hmac"
     BEARER = "bearer"
-
-
-#: The kinds that may take bearer auth (a sender that cannot sign a body); the rest keep HMAC.
-BEARER_KINDS = frozenset({IngressKind.ALERTMANAGER})
 
 
 def secret_ref_for(route_id: str) -> str:
@@ -130,14 +128,44 @@ def is_local_bind(host: str) -> bool:
     return not (address.is_unspecified or address.is_multicast) and (address.is_loopback or address.is_private)
 
 
+def _bearer_refusal(kind: IngressKind, host: str) -> WireError | None:
+    if kind is not IngressKind.ALERTMANAGER:
+        return WireError(WireRefusal.INVALID_VALUE, "bearer_not_for_kind")
+    if not is_local_bind(host):
+        return WireError(WireRefusal.INVALID_VALUE, "bearer_needs_local_bind")
+    return None
+
+
+@dataclass(frozen=True)
+class _AuthRule:
+    weaker: bool
+    refusal: Callable[[IngressKind, str], WireError | None]
+
+
+# Both registration and discovery evaluate this policy against the configured bind.
+_AUTH_RULES = {
+    IngressAuth.HMAC: _AuthRule(weaker=False, refusal=lambda kind, host: None),
+    IngressAuth.BEARER: _AuthRule(weaker=True, refusal=_bearer_refusal),
+}
+
+
 def _read_auth(auth: Any, kind: IngressKind) -> IngressAuth:
     mode = IngressAuth.HMAC if auth is None else enum_value(auth, IngressAuth)
-    if mode is IngressAuth.BEARER:
-        if kind not in BEARER_KINDS:
-            raise WireError(WireRefusal.INVALID_VALUE, "bearer_not_for_kind")
-        if not is_local_bind(ingress_address()[0]):
-            raise WireError(WireRefusal.INVALID_VALUE, "bearer_needs_local_bind")
+    refusal = _AUTH_RULES[mode].refusal(kind, ingress_address()[0])
+    if refusal is not None:
+        raise refusal
     return mode
+
+
+def _auth_choices(kind: IngressKind, host: str) -> dict[str, Any]:
+    allowed, refused = [], {}
+    for mode, rule in _AUTH_RULES.items():
+        refusal = rule.refusal(kind, host)
+        if refusal is None:
+            allowed.append({"auth": mode.value, "weaker": rule.weaker})
+        else:
+            refused[mode.value] = {"reason": refusal.reason.value, "detail": refusal.detail}
+    return {"allowed": allowed, "refused": refused}
 
 
 def route_url(route_id: str, address: tuple[str, int] | None = None) -> str:
@@ -211,6 +239,7 @@ def register_route(monitor_id: str, kind: Any, mapping: Any = None, *, auth: Any
         _forget(route["secret_ref"])
         raise
     _sync_listener(store)
+    store.announce_change("ingress", route["monitor_id"])
     return {**public_route(route), "secret": secret}
 
 
@@ -226,18 +255,24 @@ def _forget(ref: str) -> None:
     forget_credential(ref)
 
 
-def public_route(route: dict[str, Any]) -> dict[str, Any]:
+def public_route(route: dict[str, Any], *, address: tuple[str, int] | None = None) -> dict[str, Any]:
     """A route as the wire reads it: identity, kind, mapping, auth, url — never the secret.
     ``weaker`` is True for a bearer route (the Console labels it)."""
 
     return {"route_id": route["route_id"], "monitor_id": route["monitor_id"], "kind": route["kind"],
-            "mapping": route["mapping"], "auth": route["auth"], "weaker": route["auth"] == IngressAuth.BEARER.value,
-            "created_ms": route["created_ms"], "url": route_url(route["route_id"])}
+            "mapping": route["mapping"], "auth": route["auth"],
+            "weaker": _AUTH_RULES[IngressAuth(route["auth"])].weaker,
+            "created_ms": route["created_ms"], "url": route_url(route["route_id"], address)}
 
 
-def list_routes(monitor_id: str | None = None, *, store: LensStore | None = None) -> list[dict[str, Any]]:
-    store = store or LensStore()
-    return [public_route(row) for row in store.routes(monitor_id=None if monitor_id is None else opaque_id(monitor_id))]
+def ingress_route_list(monitor_id: str | None = None) -> dict[str, Any]:
+    """Existing routes and the auth choices for a new route, including on an empty shelf."""
+    from .ingress import ingress_state
+
+    address = ingress_address()
+    routes = LensStore().routes(monitor_id=None if monitor_id is None else opaque_id(monitor_id))
+    return {"routes": [public_route(route, address=address) for route in routes], "listener": ingress_state(),
+            "auth_choices": {kind.value: _auth_choices(kind, address[0]) for kind in IngressKind}}
 
 
 def revoke_route(route_id: str, *, store: LensStore | None = None) -> dict[str, Any]:
@@ -247,4 +282,5 @@ def revoke_route(route_id: str, *, store: LensStore | None = None) -> dict[str, 
     route = store.delete_route(opaque_id(route_id))
     _forget(route["secret_ref"])
     _sync_listener(store)
+    store.announce_change("ingress", route["monitor_id"])
     return {**public_route(route), "revoked": True}

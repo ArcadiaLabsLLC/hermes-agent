@@ -435,6 +435,7 @@ def read_bind_host(value: Any) -> str:
 def bind_ingress(host: Any, port: Any) -> dict[str, Any]:
     """Write the home's bind and move a running listener to it. Returns the listener state."""
 
+    from .revision import bump_lens_revision
     from utils import atomic_json_write
 
     address = (read_bind_host(host), bounded_int(port, minimum=MINIMUM_PORT, maximum=MAXIMUM_PORT))
@@ -448,6 +449,8 @@ def bind_ingress(host: Any, port: Any) -> dict[str, Any]:
         if current is not None or (_ACTIVE["armed"] and _ACTIVE["bind_error"] is not None):
             # A door that failed to bind is retried on the new address: moving off a held port recovers it.
             _ACTIVE["listener"] = _start_listener(IngressListener(*address))
+    bump_lens_revision()
+    LensStore().announce_change("ingress", None)
     return ingress_state()
 
 

@@ -27,10 +27,11 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from .store import LensStore, LensStoreError, StoreRefusal
-from .store_actions import ActionResult, action, record_action, set_undone_by
+from .store_actions import ActionResult, action, arguments_digest, new_action_id
 
 __layer__ = "stores"
 
@@ -117,30 +118,48 @@ def undo(store: LensStore, action_id: str, *, now_ms: int) -> dict[str, Any]:
     found = action(store, action_id)
     if found is None:
         raise LensStoreError(StoreRefusal.ACTION_NOT_FOUND)
-    if found.get("undone_by"):
-        raise LensStoreError(StoreRefusal.ACTION_ALREADY_UNDONE)
+    receipt_id = new_action_id()
     with store.connection() as conn:
+        claimed = conn.execute(
+            "UPDATE lens_actions SET undone_by = ? WHERE action_id = ? AND undone_by IS NULL",
+            (receipt_id, action_id)).rowcount
+        if not claimed:
+            raise LensStoreError(StoreRefusal.ACTION_ALREADY_UNDONE)
         image = conn.execute("SELECT path, existed, content FROM lens_action_undo WHERE action_id = ?",
                              (action_id,)).fetchone()
-    if image is None or found["result"] != ActionResult.RAN:
-        raise LensStoreError(StoreRefusal.ACTION_CANNOT_BE_UNDONE)
+        if image is None or found["result"] != ActionResult.RAN:
+            raise LensStoreError(StoreRefusal.ACTION_CANNOT_BE_UNDONE)
+        # Commit the claim and its running receipt together before touching the filesystem. If the
+        # process dies mid-restore, the next caller cannot replay an effect of unknown outcome.
+        conn.execute(
+            "INSERT INTO lens_actions (action_id, episode_id, monitor_id, turn_id, tool, arguments_digest, "
+            "decided_by, result, why, undoable, created_ms) VALUES (?, ?, ?, ?, ?, ?, 'owner', ?, ?, 0, ?)",
+            (receipt_id, found["episode_id"], found["monitor_id"], found["turn_id"], UNDO_TOOL,
+             arguments_digest({"action_id": action_id}), ActionResult.RUNNING, WHY_UNDO, now_ms))
     path, existed, content = Path(image[0]), bool(image[1]), image[2]
     try:
         if existed:
             path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_name(f".{path.name}.lens-undo")
-            tmp.write_bytes(content or b"")
-            os.replace(tmp, path)
-        elif path.exists():
-            path.unlink()
+            staging = NamedTemporaryFile(dir=path.parent, prefix=".lens-undo-", delete=False)
+            try:
+                with staging:
+                    staging.write(content or b"")
+                os.replace(staging.name, path)
+            except OSError:
+                Path(staging.name).unlink(missing_ok=True)
+                raise
+        else:
+            path.unlink(missing_ok=True)
         result = ActionResult.RAN
     except OSError:
         logger.warning("lens undo of %s failed", action_id, exc_info=True)
         result = ActionResult.FAILED
-    receipt = record_action(store, episode_id=found["episode_id"], monitor_id=found["monitor_id"],
-                            turn_id=found["turn_id"], tool=UNDO_TOOL, arguments={"action_id": action_id},
-                            verdict=None, decided_by="owner", result=result, why=WHY_UNDO, undoable=False,
-                            created_ms=now_ms)
-    if result == ActionResult.RAN:
-        set_undone_by(store, action_id, receipt["action_id"])
-    return {"action": action(store, action_id), "receipt": receipt}
+    with store.connection() as conn:
+        conn.execute("UPDATE lens_actions SET result = ?, finished_ms = ? WHERE action_id = ?",
+                     (result, now_ms, receipt_id))
+        if result == ActionResult.FAILED:
+            conn.execute("UPDATE lens_actions SET undone_by = NULL WHERE action_id = ? AND undone_by = ?",
+                         (action_id, receipt_id))
+    store.announce_change("action", found["monitor_id"])
+    return {"action": dict(found, undone_by=receipt_id if result == ActionResult.RAN else None),
+            "receipt": action(store, receipt_id)}
