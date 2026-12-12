@@ -13,6 +13,15 @@
 
 sorts:
   - paths:
+      - agent_runtime/running_work/dispatch/__init__.py
+      - agent_runtime/work/boards/__init__.py
+      - agent_runtime/work/course/__init__.py
+      - agent_runtime/running_work/dispatch/delivery_feed.py
+      - agent_runtime/vocabulary/workspace_feeds.py
+    kind: good
+    why: "One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it."
+    by: w1127m-hmdoors-work (S5c)
+  - paths:
       - agent_runtime/agents/identity/persona_instance_adoption.py
     kind: dead
     dead: legacy

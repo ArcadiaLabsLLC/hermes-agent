@@ -1,5 +1,5 @@
-"""The forge and the message it forges: provenance, the delivered block, idle gating, forge_delivery_turn, and the
-dispatch-delivery push feed its ``announce_delivery`` publishes into (the serve subscribes connections to it)."""
+"""The forge and the message it forges: provenance, the delivered block, idle gating, forge_delivery_turn, and
+``announce_delivery``, which publishes into the dispatch-delivery push feed (``dispatch/delivery_feed.py``)."""
 
 from __future__ import annotations
 
@@ -24,16 +24,10 @@ from agent_runtime.running_work.dispatch.dispatch_delivery.vocabulary import (
     DELIVERY_REPLY_HEADER,
     delivery_requested_by,
 )
-from agent_runtime.vocabulary import WorkspaceSubscriptions
+from agent_runtime.running_work.dispatch.delivery_feed import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
 
 __layer__ = "lanes"
 
-DISPATCH_DELIVERIES_CHANGED_METHOD = "runtime.operator.channel.deliveries.changed"
-DISPATCH_DELIVERY_WATCH_KEY = "operator_channels"
-#: ``runtime.operator.channel.deliveries.changed`` (row
-#: RT-PKG-ETERNIA-HEARS-WHEN-AN-OPERATOR-CHANNELS-DELIVERIES-CHANGE-WITHOUT-THE-FRAME): every agent's channel is
-#: watched at once, under :data:`DISPATCH_DELIVERY_WATCH_KEY`; :func:`announce_delivery` is its one publisher.
-DISPATCH_DELIVERY_SUBSCRIPTIONS = WorkspaceSubscriptions(DISPATCH_DELIVERIES_CHANGED_METHOD)
 
 
 def format_elapsed(seconds: float) -> str:

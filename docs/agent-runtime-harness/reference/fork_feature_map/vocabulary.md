@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log's words): What an event is: the types the log accepts and the fields each carries, one line's record, and a cursor's text form.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, the watch on a parent process and the requests a process sends its client, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 2 / 672; good 36 / 5,649; not sorted yet 1 / 95.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 2 / 672; good 37 / 5,744; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -66,5 +66,5 @@ None.
 | `agent_runtime/vocabulary/states.py` | words | 89 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli |  |
 | `agent_runtime/vocabulary/turn_binding.py` | process | 55 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/windows_system_path.py` | process | 71 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
-| `agent_runtime/vocabulary/workspace_feeds.py` | process | 95 | not sorted yet |  |  |  |  |
+| `agent_runtime/vocabulary/workspace_feeds.py` | process | 95 | good | move whole | One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it. |  |  |
 | `agent_runtime/vocabulary/yaml_io.py` | words | 60 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, harness-cli, install-roots, other, providers, realms, store |  |
