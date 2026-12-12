@@ -206,11 +206,15 @@ class BootPhases:
 
         import logging as _owner_logging
 
+        if self.discussion_owner is not None:
+            return  # this serve holds its one service already
         try:
-            from agent_runtime.discussions.service import bind as bind_discussions
+            from agent_runtime.discussions import bind_discussions
             from agent_runtime.install_roots import get_hermes_head_home
+            from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
             self.discussion_owner = bind_discussions(
-                self.store_root_path, get_hermes_head_home(), self.install_block["install_id"])
+                self.store_root_path, get_hermes_head_home(), self.install_block["install_id"],
+                feed=DISCUSSION_SUBSCRIPTIONS)
         except Exception:
             _owner_logging.getLogger(__name__).warning(
                 "discussion runtime unavailable %s; ordinary chat remains enabled", where, exc_info=True)

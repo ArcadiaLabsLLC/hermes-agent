@@ -10,7 +10,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.discussions import rpc
-from agent_runtime.discussions.service import DiscussionService
+from agent_runtime.serve_rpc import discussion as discussion_methods
+from agent_runtime.discussions import DiscussionService
 from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
 from gateway import hosted_room_driver as driver
 from tests.agent_runtime.test_discussion_runtime import ExecutionContext, begin, room_timings
@@ -20,7 +21,7 @@ from tests.agent_runtime.test_discussion_runtime import ExecutionContext, begin,
 def controlled_room(tmp_path, monkeypatch):
     """Keep the worker asleep until the test supplies exact attempt evidence."""
     context = ExecutionContext(tmp_path)
-    service = DiscussionService(context, **room_timings())
+    service = DiscussionService(context, feed=DISCUSSION_SUBSCRIPTIONS, **room_timings())
     with monkeypatch.context() as patch:
         patch.setattr(service.runtime, "start", lambda: None)
         service.start()
@@ -109,12 +110,11 @@ def test_subscribed_discussion_hears_attempt_changes_at_an_unchanged_watermark(c
     def method(name, *, tier):
         return lambda handler: handlers.setdefault(name, handler)
 
-    rpc.register(method, lambda _rid, result: result, lambda *args: pytest.fail(str(args)))
-    monkeypatch.setattr(rpc, "get_service", lambda: service)
+    discussion_methods.register(method, lambda _rid, result: result, lambda *args: pytest.fail(str(args)))
     changes = Queue()
     key = object()
     peer = SimpleNamespace(caller=SimpleNamespace(kind="console", device_id="operator"),
-                           connection_key=key, emit=changes.put)
+                           connection_key=key, emit=changes.put, discussions=lambda: service)
     try:
         subscribed = handlers["runtime.discussion.subscribe"]("watch", {"workspace_id": "ws"}, peer)
         watermark, = subscribed["runs"]

@@ -1,7 +1,7 @@
 """Exercise production discussion producers with a deterministic model boundary."""
-from agent_runtime.discussions.contract import CONTRACT_VERSION
-from agent_runtime.discussions.rpc import execute
-from agent_runtime.discussions.service import DiscussionService
+from agent_runtime.discussions import DISCUSSION_CONTRACT_VERSION as CONTRACT_VERSION
+from agent_runtime.discussions import execute_discussion as execute
+from agent_runtime.discussions import DiscussionService
 from tests.agent_runtime.test_discussion_definitions import table_value
 from tests.agent_runtime.test_discussion_runtime import ExecutionContext, room_timings, wait_until, settled
 

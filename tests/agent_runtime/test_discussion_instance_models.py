@@ -5,10 +5,10 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
-from agent_runtime.discussions.native_context import NativeContext
-from agent_runtime.discussions.rpc import execute
-from agent_runtime.discussions.run_values import DiscussionError
-from agent_runtime.discussions.service import DiscussionService
+from agent_runtime.discussions import NativeContext
+from agent_runtime.discussions import execute_discussion as execute
+from agent_runtime.discussions import DiscussionError
+from agent_runtime.discussions import DiscussionService
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore

@@ -2,20 +2,16 @@
 
 The path that wrote these rows is gone (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT), so
 the tests that read them seed the same bytes: a route with its turn receipts in
-``native_conversation_routes.db`` and a profile group's run and member rows in the discussion store. Each writer mirrors the retired one's SQL.
+``native_conversation_routes.db``. The writer mirrors the retired one's SQL.
 """
 from __future__ import annotations
 
-import json
 import os
-import sqlite3
-import time
-from contextlib import closing
 from pathlib import Path
 
 from hermes_cli.sqlite_util import transaction
 
-from agent_runtime.chats import ConversationScope, TurnState, conversation_route_id, canonical_json_digest
+from agent_runtime.chats import ConversationScope, TurnState, canonical_json_digest
 
 
 def seed_turn(store, route, turn_id: str, state: TurnState = TurnState.COMPLETED, payload=None) -> None:
@@ -38,32 +34,3 @@ def seed_route(store, scope: ConversationScope, key: str, cwd: str, home: Path, 
     for turn in turns:
         seed_turn(store, route, *turn) if isinstance(turn, tuple) else seed_turn(store, route, turn)
     return route
-
-
-def seed_group(db_path: Path, *, install: str, run_id: str, workspace_id: str, actor: str, client: str, cwd: str,
-               members, phase: str = "open", name: str = "Saved group") -> dict:
-    """A profile group's run and members, as the retired ``run.start_group`` admitted them.
-
-    ``members``: ``(profile, home, display name)`` per member. The member ids, session ids and
-    ``initial`` are the retired admission's."""
-    from agent_runtime.discussions.run_values import digest as run_digest
-
-    group = {"name": name, "cwd": cwd, "actor": actor, "client": client,
-             "settings": {"rounds": 3, "user_participates": True, "allow_invitations": False, "moderator": None},
-             "participants": []}
-    rows = []
-    for ordinal, (profile, home, display) in enumerate(members):
-        binding = {"install_id": install, "profile": profile, "home": str(Path(home).resolve()), "name": display}
-        group["participants"].append(binding)
-        member_id = "m-" + run_digest({"install": install, "profile": profile, "home": binding["home"]})[:24]
-        session_id = conversation_route_id(ConversationScope(actor, client, profile), run_id)
-        rows.append((run_id, member_id, ordinal, install, profile, display, "agent-" + member_id[2:14],
-                     session_id, ordinal, json.dumps(binding, sort_keys=True)))
-    now = time.time()
-    with closing(sqlite3.connect(db_path)) as conn, conn:
-        conn.execute("INSERT INTO mc_discussion_runs VALUES(?,?,?,?,?,1,?,?,?,?,?,?,NULL)",
-                     (run_id, workspace_id, None, "legacy-" + run_id, "digest", phase,
-                      json.dumps({"group": group}, sort_keys=True), "", actor, now, now))
-        conn.executemany("INSERT INTO mc_discussion_members VALUES(?,?,?,?,NULL,NULL,?,?,?,?,?,'active',?)", rows)
-    return {"run_id": run_id, "members": [{"member_id": r[1], "profile": r[4], "session_id": r[7]} for r in rows]}
-

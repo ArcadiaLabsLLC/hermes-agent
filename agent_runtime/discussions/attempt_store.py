@@ -14,34 +14,24 @@ from typing import Any, Mapping
 
 from gateway.hosted_rooms_common import connect
 from hermes_cli.sqlite_util import transaction
-from .definition_store import _encode
 from .run_store import DiscussionError, digest, text
+from .run_schema import versioned_schema
+from .run_values import encode
 
 __layer__ = "stores"
 
 
-def _ready(conn: sqlite3.Connection) -> bool:
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE name='mc_discussion_attempts_schema'").fetchone() is None:
-        return False
-    rows = conn.execute("SELECT version FROM mc_discussion_attempts_schema").fetchall()
-    if len(rows) != 1 or rows[0][0] != 1:
-        raise DiscussionError("unsupported_attempt_schema")
-    return True
-
-
-def _initialize(conn: sqlite3.Connection) -> None:
-    if _ready(conn):
-        return
-    conn.execute("""CREATE TABLE mc_discussion_attempts (
+_ready, _initialize = versioned_schema("mc_discussion_attempts_schema", 1, (
+    """CREATE TABLE mc_discussion_attempts (
         run_id TEXT NOT NULL, task_id TEXT NOT NULL, generation INTEGER NOT NULL,
         member_id TEXT NOT NULL, session_id TEXT NOT NULL, continuation INTEGER NOT NULL DEFAULT 0,
         native_id TEXT NOT NULL, prompt TEXT NOT NULL,
         stage TEXT NOT NULL CHECK(stage IN ('pending','running','waiting_input','terminal','uncertain')),
         receipt_json TEXT, question_json TEXT, answer_key TEXT, answer_digest TEXT,
         owner_pid INTEGER, owner_started INTEGER,
-        PRIMARY KEY(run_id,task_id,generation))""")
-    conn.execute("CREATE TABLE mc_discussion_attempts_schema (singleton INTEGER PRIMARY KEY CHECK(singleton=1),version INTEGER NOT NULL)")
-    conn.execute("INSERT INTO mc_discussion_attempts_schema VALUES(1,1)")
+        PRIMARY KEY(run_id,task_id,generation))""",
+    "CREATE TABLE mc_discussion_attempts_schema (singleton INTEGER PRIMARY KEY CHECK(singleton=1),version INTEGER NOT NULL)",
+), lambda: DiscussionError("unsupported_attempt_schema"))
 
 
 def _attempt_row(row: sqlite3.Row | None) -> dict[str, Any] | None:
@@ -60,39 +50,6 @@ def native_id(run: str, task: str, generation: int, continuation: int) -> str:
 
 #: The receipts' own file, beside the shared ``state.db`` (RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED).
 ATTEMPTS_FILE = "discussion_attempts.db"
-#: The legacy ``state.db`` schema version after its rows moved out: an older gateway still running on the
-#: home reads it as ``unsupported_attempt_schema`` and refuses, rather than claiming a turn in a second table.
-_MOVED_OUT = 2
-_COLUMNS = ("run_id,task_id,generation,member_id,session_id,continuation,native_id,prompt,stage,receipt_json,"
-            "question_json,answer_key,answer_digest,owner_pid,owner_started")
-
-
-def _move_legacy_rows(legacy: Path, own: Path) -> None:
-    """Move receipts an older build kept in ``state.db`` into ``own``, then fence the legacy table.
-
-    One IMMEDIATE transaction over both files (the legacy write lock keeps older writers out while it copies).
-    WAL commits are atomic per file, not across the pair: a crash after the copy and before the fence leaves
-    the legacy rows readable at version 1, and the next open copies again with ``INSERT OR IGNORE``."""
-    if not legacy.exists():
-        return
-    conn = sqlite3.connect(legacy, timeout=10, isolation_level=None)
-    try:
-        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='mc_discussion_attempts_schema'").fetchone() is None:
-            return
-        conn.execute("ATTACH DATABASE ? AS own", (str(own),))
-        conn.execute("BEGIN IMMEDIATE")
-        try:
-            version = conn.execute("SELECT version FROM main.mc_discussion_attempts_schema").fetchone()
-            if version is not None and version[0] == 1:
-                conn.execute(f"INSERT OR IGNORE INTO own.mc_discussion_attempts({_COLUMNS}) "
-                             f"SELECT {_COLUMNS} FROM main.mc_discussion_attempts")
-                conn.execute("UPDATE main.mc_discussion_attempts_schema SET version=?", (_MOVED_OUT,))
-            conn.execute("COMMIT")
-        except BaseException:
-            conn.execute("ROLLBACK")
-            raise
-    finally:
-        conn.close()
 
 
 class AttemptStore:
@@ -106,21 +63,11 @@ class AttemptStore:
 
     def __init__(self, db_path: Path) -> None:
         #: ``db_path`` names the shared ``state.db``; the receipts live beside it.
-        self.legacy_path = Path(db_path)
-        self.db_path = self.legacy_path.with_name(ATTEMPTS_FILE)
-        self._moved = False
+        self.db_path = Path(db_path).with_name(ATTEMPTS_FILE)
 
     def connect(self) -> sqlite3.Connection:
-        conn = connect(self.db_path, db_label="discussion-attempts", ready=_ready, initialize=_initialize,
+        return connect(self.db_path, db_label="discussion-attempts", ready=_ready, initialize=_initialize,
                        lock_retries=4, synchronous="FULL")
-        if not self._moved:
-            try:
-                _move_legacy_rows(self.legacy_path, self.db_path)
-            except BaseException:
-                conn.close()
-                raise
-            self._moved = True
-        return conn
 
     def get(self, run: str, task: str, generation: int) -> dict[str, Any] | None:
         with closing(self.connect()) as conn:
@@ -156,8 +103,8 @@ class AttemptStore:
         with transaction(self.connect(), immediate=True) as conn:
             changed = conn.execute("""UPDATE mc_discussion_attempts SET stage=?,receipt_json=?,question_json=?
                 WHERE run_id=? AND task_id=? AND generation=? AND native_id=? AND stage!='terminal'""",
-                (stage, _encode(receipt) if receipt is not None else None,
-                 _encode(question) if question is not None else None,
+                (stage, encode(receipt) if receipt is not None else None,
+                 encode(question) if question is not None else None,
                  row["run_id"], row["task_id"], row["generation"], row["native_id"])).rowcount
             return bool(changed)
 

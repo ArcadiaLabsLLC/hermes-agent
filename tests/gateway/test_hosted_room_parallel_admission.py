@@ -1,4 +1,4 @@
-"""Independent members overlap in one room (fork ``gateway/hosted_room_parallel_admission.py``), on the profile's
+"""Independent members overlap in one room (fork ``agent_runtime/discussions/hosted_room_parallel_admission.py``), on the profile's
 ``state.db`` through the store handle, as upstream's driver tests do."""
 import pytest
 

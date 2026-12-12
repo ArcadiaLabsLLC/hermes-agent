@@ -3,6 +3,9 @@ import json
 from collections.abc import Mapping, Sequence
 
 
+__layer__ = "models"
+
+
 def independent_members(candidate: Mapping, active: Sequence[Mapping]) -> bool:
     payload = json.loads(candidate["payload_json"])
     member = payload.get("target_member_id")

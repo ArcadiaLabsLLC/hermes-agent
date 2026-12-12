@@ -230,7 +230,7 @@ def _room_ids(conn: sqlite3.Connection, sql: str, params: tuple[Any, ...]) -> li
 def _prune_disbanded_rooms_locked(
     conn: sqlite3.Connection, *, now: float | None, max_gateway_event_bytes: int | None = None) -> int:
     candidates: set[str] = set()
-    # Explicitly retained meeting transcripts (fork ``gateway.hosted_room_history_pins``) are exempt from the
+    # Explicitly retained meeting transcripts (fork ``agent_runtime.discussions.hosted_room_history_pins``) are exempt from the
     # ordinary deleted-chat AGE and tombstone-cap sweeps. They are NOT exempt from the gateway byte budget: that
     # lane reclaims pinned rooms LAST, so retention can never wedge a host below its own storage limit. With
     # nothing pinned the reclaim order is byte-identical to stock Group Chat behaviour.

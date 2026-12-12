@@ -119,8 +119,6 @@ class RoomCommands:
 
     def _answer(self, run, key, body, _op):
         task, row, execution = self._attempt(run, body)
-        if "group" in run["initial"]:
-            raise DiscussionError("unsupported_answer")
         member = next(m for m in self.runs.members(run["run_id"]) if m["member_id"] == row["member_id"])
         execution.answer(run, member, row, key, body,
             lambda _receipt: self.runtime.request_reconciliation(task["identity"]))

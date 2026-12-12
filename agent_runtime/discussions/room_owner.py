@@ -9,8 +9,7 @@ __layer__ = "stores"
 
 
 def room_client_scope(run):
-    initial = run["initial"]
-    return initial.get("client_scope", initial.get("group", {}).get("client"))
+    return run["initial"].get("client_scope")
 
 
 def scoped_room_key(key, owner):

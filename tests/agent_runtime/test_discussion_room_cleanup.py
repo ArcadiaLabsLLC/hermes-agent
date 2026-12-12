@@ -12,9 +12,9 @@ import sqlite3
 
 import pytest
 
-from agent_runtime.discussions.room_state import DISBAND_DEFERRED
-from agent_runtime.discussions.service import DiscussionService
-from gateway import hosted_room_history_pins as pins
+from agent_runtime.discussions import DISBAND_DEFERRED
+from agent_runtime.discussions import DiscussionService
+from agent_runtime.discussions import hosted_room_history_pins as pins
 from gateway import hosted_rooms
 from tests.agent_runtime.test_discussion_runtime import (
     ExecutionContext, begin, command, room_timings, settled, wait_until)

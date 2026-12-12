@@ -74,16 +74,11 @@ class _Staffing:
 
 
 def running_group_chat_seats(install_id: str) -> frozenset[str] | None:
-    """The bound discussion service's seated instances; ``None`` when this process holds none."""
+    """Instances seated in a running discussion room (read from the head home's store); ``None`` with no store."""
 
-    from agent_runtime.discussions.run_values import DiscussionError
-    from agent_runtime.discussions.service import get_service
+    from agent_runtime.discussions import running_room_seats
 
-    try:
-        service = get_service()
-    except DiscussionError:
-        return None
-    return service.runs.seated_instances(install_id)
+    return running_room_seats(install_id)
 
 
 _IDLE_PROBE_OWNER = "agent-add-instance-idle-probe"

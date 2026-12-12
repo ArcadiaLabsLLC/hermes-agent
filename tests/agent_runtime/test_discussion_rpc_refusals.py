@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.discussions import rpc
+from agent_runtime.serve_rpc import discussion as discussion_methods
 from gateway.hosted_room_discussion import DiscussionValidationError
 from tests.agent_runtime.test_discussion_runtime import (  # pytest fixture
     begin,
@@ -44,8 +44,8 @@ def _handlers(service, monkeypatch) -> dict:
     def err(rid, code, message, data):
         return {"id": rid, "error": {"code": code, "message": message, "data": data}}
 
-    monkeypatch.setattr(rpc, "get_service", lambda: service)
-    rpc.register(method, ok, err)
+    monkeypatch.setattr(CONTEXT, "discussions", lambda: service, raising=False)
+    discussion_methods.register(method, ok, err)
     return registered
 
 

@@ -56,7 +56,7 @@ def revision(value: Any, field: str = "expect_revision", *, minimum: int = 0) ->
     return value
 
 
-def _name(value: Any) -> str:
+def checked_name(value: Any) -> str:
     if not isinstance(value, str) or len(value) > 1024:
         raise DefinitionError("invalid_name", "name")
     # Reject controls and invalid Unicode; do not silently rewrite identity labels.
@@ -250,7 +250,7 @@ class TableSpec:
         requested = capacity(value["capacity"])
         configuration = Configuration.parse(value["configuration"])
         effective_capacity(requested, len(configuration.participants))
-        return cls(_name(value["name"]), style, requested, TableTransform.parse(value["transform"]), configuration)
+        return cls(checked_name(value["name"]), style, requested, TableTransform.parse(value["transform"]), configuration)
 
     @property
     def seat_count(self) -> int:
@@ -273,7 +273,7 @@ class PresetSpec:
         requested = capacity(value["preferred_capacity"])
         configuration = Configuration.parse(value["configuration"])
         effective_capacity(requested, len(configuration.participants))
-        return cls(_name(value["name"]), requested, configuration)
+        return cls(checked_name(value["name"]), requested, configuration)
 
     def to_dict(self) -> dict[str, Any]:
         return {"name": self.name, "preferred_capacity": self.preferred_capacity,

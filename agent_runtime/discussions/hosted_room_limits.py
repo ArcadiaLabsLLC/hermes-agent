@@ -1,6 +1,6 @@
 """Group Chat host-declared Discussion limits — fork-owned, beside ``gateway/hosted_room_discussion.py``.
 
-``DiscussionLimits``, ``DEFAULT_LIMITS``, the scheduled-conclusion turn ``_conclude`` and
+``DiscussionLimits``, ``DEFAULT_LIMITS``, the scheduled-conclusion turn ``conclude_discussion`` and
 ``task_round_index`` moved here unchanged from the upstream ``gateway/hosted_room_discussion.py``
 (footprint audit 2026-10-15, lane G). That module imports them back by name with one line, so
 ``hosted_room_discussion.DiscussionLimits`` and every ``limits=`` default keep their identity; the
@@ -12,9 +12,9 @@ This module imports on its own, in either order. It defines every name the seam 
 before it touches ``gateway.hosted_room_discussion`` (imported last, below); ``DEFAULT_LIMITS``
 is built on first read (module ``__getattr__``) and ``DiscussionLimits`` reads the
 ``MAX_DISCUSSION_*`` defaults and the error classes through ``_policy()`` when an instance is
-built, never at class definition. Every other policy name (``_identifier``,
-``_thread_messages``, ``_build_prompt``, ...) is read through the module at CALL time. Those private reaches are import-layers exceptions
-(``tests/fixtures/import_layers_grandfathered.json``) waiting on the same door.
+built, never at class definition. The policy's private planner pieces (``_identifier``,
+``_thread_messages``, ``_build_prompt``, ...) are read at CALL time through the ``agent_runtime.upstream_doors``
+hosted-room doors (``upstream_doors/hosted_rooms.py``), waiting on the same door J2.
 """
 
 from __future__ import annotations
@@ -27,7 +27,20 @@ from types import ModuleType
 from gateway import hosted_room_driver as driver
 from gateway import hosted_rooms
 from gateway import hosted_rooms_common as common
-from gateway.hosted_room_message_intent import response_from_payload
+from .hosted_room_message_intent import response_from_payload
+from agent_runtime.upstream_doors import (
+    discussion_bounded_int,
+    discussion_bounded_task_delta,
+    discussion_build_prompt,
+    discussion_identifier,
+    discussion_make_task_plan,
+    discussion_terminal_event_kinds,
+    discussion_thread_messages,
+    discussion_turn_id_match,
+)
+
+
+__layer__ = "models"
 
 
 @dataclass(frozen=True)
@@ -67,7 +80,7 @@ class DiscussionLimits:
         if not isinstance(self.guidance, str) or len(self.guidance.encode("utf-8")) > 1000:
             raise _discussion.DiscussionValidationError("invalid Discussion guidance")
         if self.conclusion_member_id is not None:
-            _discussion._identifier(self.conclusion_member_id, label="conclusion_member_id")
+            discussion_identifier(self.conclusion_member_id, label="conclusion_member_id")
 
 
 def _policy() -> ModuleType:
@@ -82,7 +95,7 @@ def __getattr__(name: str):
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def _conclude(room, events, discussion, active, decision) -> _discussion.DiscussionDecision:
+def conclude_discussion(room, events, discussion, active, decision) -> _discussion.DiscussionDecision:
     """One optional ordinary driver turn; the same journal owns Stop and replay."""
     response = response_from_payload(discussion.payload)
     if response is not None and response.single_round:
@@ -92,7 +105,7 @@ def _conclude(room, events, discussion, active, decision) -> _discussion.Discuss
         return decision
     decide = partial(_discussion.DiscussionDecision, discussion_event_id=discussion.event_id,
         source_event_seq=discussion.seq, thread_id=discussion.payload["thread_id"])
-    terminal = next((e for e in reversed(events) if e.kind in _discussion._TERMINAL_EVENT_KINDS
+    terminal = next((e for e in reversed(events) if e.kind in discussion_terminal_event_kinds()
         and e.payload.get("discussion_event_id") == discussion.event_id
         and e.payload["round_index"] == room.limits.max_rounds), None)
     if terminal is not None:
@@ -106,17 +119,17 @@ def _conclude(room, events, discussion, active, decision) -> _discussion.Discuss
         return decide("settled", "conclusion_member_unavailable")
     from gateway.hosted_room_task_input import MAX_TASK_INPUT_EVENTS, validate_task_input
 
-    _, messages, _ = _discussion._thread_messages(events, discussion)
+    _, messages, _ = discussion_thread_messages(events, discussion)
     # J2 A2: the conclusion's input is ALWAYS frozen (a late member message must not break its
     # deterministic reconstruction) and bounded to the last MAX_TASK_INPUT_EVENTS messages.
     w0 = messages[-MAX_TASK_INPUT_EVENTS - 1].seq if len(messages) > MAX_TASK_INPUT_EVENTS else 0
-    delta, attachments = _discussion._bounded_task_delta(messages, watermark=w0, member=member)
+    delta, attachments = discussion_bounded_task_delta(messages, watermark=w0, member=member)
     if not delta:
         return decide("settled", "conclusion_empty")
     seen = delta[-1].seq
-    prompt = _discussion._build_prompt(room=room, member=member, messages=messages, watermark=w0,
+    prompt = discussion_build_prompt(room=room, member=member, messages=messages, watermark=w0,
         seen_through_seq=seen, active_members=active, conclusion=True)
-    return decide("task", "conclusion_turn", task=_discussion._make_task_plan(room=room,
+    return decide("task", "conclusion_turn", task=discussion_make_task_plan(room=room,
         discussion_event=discussion, member=member, member_index=0,
         round_index=room.limits.max_rounds, seen_through_seq=seen, prompt=prompt, attachments=attachments,
         input_context=validate_task_input({"watermark": w0, "event_seqs": [e.seq for e in delta]})))
@@ -129,11 +142,11 @@ def task_round_index(identity: driver.TaskIdentity, *, limits: DiscussionLimits 
     made the round budget owner-configurable, and a lowered budget must not invalidate history.
     """
     del limits
-    match = _discussion._TURN_ID_RE.fullmatch(identity.turn_id)
+    match = discussion_turn_id_match(identity.turn_id)
     if match is None:
         raise _discussion.DiscussionReconstructionError("turn_id is not a Discussion coordinate")
     # Lowering the scheduling budget must not invalidate already-published higher rounds (v0.23.1).
-    return _discussion._bounded_int(int(match.group("round")), message="round_index must be a non-negative integer")
+    return discussion_bounded_int(int(match.group("round")), message="round_index must be a non-negative integer")
 
 
 # Last, so a first import of this module has defined every name the upstream seam line imports.

@@ -227,6 +227,7 @@ sorts:
       - agent_runtime/upstream_doors/sign_in.py
       - agent_runtime/upstream_doors/transcription.py
       - agent_runtime/upstream_doors/pet_art.py
+      - agent_runtime/upstream_doors/hosted_rooms.py
     kind: good
     why: Rebuilt 2026-12-11 (w1127m-hmdoors-upstream-doors) from the 1,106-line _upstream_doors.py god file into one
       module per upstream area behind a lazy facade, each naming its FH-UP hook-PR rows; the three doors with no
@@ -338,8 +339,8 @@ sorts:
       so the leaf depends on its own consumer family.
     by: full sort
   - paths:
-      - gateway/hosted_room_history_pins.py
-      - gateway/hosted_room_limits.py
+      - agent_runtime/discussions/hosted_room_history_pins.py
+      - agent_runtime/discussions/hosted_room_limits.py
     kind: needs rewrite
     why: Reaches private underscore names of upstream hosted-room modules directly (grandfathered); 
       hosted_room_limits also accepts a limits argument that no longer bounds anything.
@@ -352,6 +353,8 @@ sorts:
       - agent_runtime/discussions/definitions.py
       - agent_runtime/discussions/executions.py
       - agent_runtime/discussions/hosted_room_driver_ext.py
+      - agent_runtime/discussions/hosted_room_message_intent.py
+      - agent_runtime/discussions/hosted_room_parallel_admission.py
       - agent_runtime/discussions/member_models.py
       - agent_runtime/discussions/member_schema.py
       - agent_runtime/discussions/native.py
@@ -367,8 +370,6 @@ sorts:
       - agent_runtime/discussions/run_rpc.py
       - agent_runtime/discussions/run_schema.py
       - agent_runtime/discussions/session_rpc.py
-      - gateway/hosted_room_message_intent.py
-      - gateway/hosted_room_parallel_admission.py
     kind: good
     why: Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, 
       no copy.
@@ -2144,6 +2145,7 @@ sorts:
       - agent_runtime/serve_rpc/console_suggestions.py
       - agent_runtime/serve_rpc/course.py
       - agent_runtime/serve_rpc/default_model.py
+      - agent_runtime/serve_rpc/discussion.py
       - agent_runtime/serve_rpc/dispatch.py
       - agent_runtime/serve_rpc/events_after.py
       - agent_runtime/serve_rpc/gateway_peers.py

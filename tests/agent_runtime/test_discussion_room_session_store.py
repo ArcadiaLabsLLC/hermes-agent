@@ -15,8 +15,8 @@ import pytest
 from agent_runtime.install_roots import paths
 from agent_runtime.chats import resolve_conversation_chat_scope
 from agent_runtime.chats import SessionDbAccess, open_chat_session_db
-from agent_runtime.discussions.native_context import NativeContext
-from agent_runtime.discussions.run_values import DiscussionError
+from agent_runtime.discussions import NativeContext
+from agent_runtime.discussions import DiscussionError
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
 from agent_runtime.agents import PersonaInstanceStore
 from hermes_state import SessionDB

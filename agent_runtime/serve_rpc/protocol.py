@@ -454,6 +454,9 @@ class RpcContext:
     #: This serve's speech service (``agent_runtime.speech.SpeechService``), built on first call:
     #: ``runtime.speech.*``'s door. ``None`` with no serve behind it.
     speech: Callable[[], Any] | None = None
+    #: This serve's discussion service (``agent_runtime.discussions`` ``bind_discussions``), read when called:
+    #: ``runtime.discussion.*``'s door. ``None`` (or a call answering ``None``) with no bound service behind it.
+    discussions: Callable[[], Any] | None = None
     #: The serve's reverse lanes (``hermes_cli.harness_parts.serve.reverse_lanes``), read
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None

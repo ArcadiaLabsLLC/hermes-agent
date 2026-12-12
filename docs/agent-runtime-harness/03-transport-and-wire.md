@@ -125,7 +125,7 @@ Codes are `ready`, `finished`, `queued`, `working`, `listening`,
 (one-based or null), and `round_limit`. Its current-topic evidence comes from
 the durable log at its watermark, independent of the requested transcript page
 and retained tasks. See `agent_runtime/discussions/room_display.py::room_display`
-and `gateway/hosted_room_history_pins.py::discussion_display_evidence`.
+and `agent_runtime/discussions/hosted_room_history_pins.py::discussion_display_evidence`.
 
 Each detail task's `recovery_actions` contains only the offered operations.
 An offer carries `operation` (`retry` or `abandon`), `label`, `task_id`,

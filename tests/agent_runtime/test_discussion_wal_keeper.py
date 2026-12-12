@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from contextlib import closing
 
-from agent_runtime.discussions.definition_store import DefinitionStore
-from agent_runtime.discussions.run_store import RunStore
+from agent_runtime.discussions import DefinitionStore
+from agent_runtime.discussions import RunStore
 from tests.agent_runtime.test_discussion_runtime import engine
 
 

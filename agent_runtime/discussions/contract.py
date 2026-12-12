@@ -6,7 +6,7 @@ from .definitions import CAPACITIES, TableStyle, DefinitionError, ParticipantRef
 from .run_store import text
 from .room_definition import RoomSpec, ROOM_MEMBER_LIMIT
 import json
-from gateway.hosted_room_message_intent import MessageResponse
+from .hosted_room_message_intent import MessageResponse
 
 __layer__ = "stores"
 

@@ -567,7 +567,7 @@ class SQLiteHostedRoomDriverRepository:
                 f"""SELECT * FROM hosted_room_driver_tasks
                    WHERE room_id=? AND status IN ('running', 'indeterminate', 'stopping') {_TASK_ORDER}""",
                 (identity.room_id,)).fetchall()
-            from gateway.hosted_room_parallel_admission import independent_members as permits_overlap
+            from agent_runtime.discussions import independent_members as permits_overlap
             if active and not permits_overlap(row, active):
                 raise InvalidTaskTransitionError("room recovery must resolve the prior task before starting new work")
             next_queued = conn.execute(

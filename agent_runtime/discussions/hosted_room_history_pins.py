@@ -9,38 +9,36 @@ the seam they rely on: ``MAX_RETAINED_ROOM_HISTORIES``, ``RoomHistoryRetentionFu
 Since v0.23.6 a hosted room lives behind the storage interface: each function takes the caller's
 store handle and the ``placement`` naming the room file, as upstream's ``gateway.hosted_rooms``
 verbs do. The interface has no retention verb, so the bodies run in the room repository's own
-transaction on that file (``SQLiteHostedRoomRepository._files``) and read the backend's row and
-authority helpers. Those reaches are import-layers exceptions waiting on door J2 of
-``docs/agent-runtime-harness/planned/upstream-doors-2026-10-06.md`` (Group Chat host surface,
-issue #125258). ``MAX_RETAINED_ROOM_HISTORIES`` is read through ``gateway.hosted_rooms`` at CALL
-time, so a stub there still reaches the cap.
+transaction on that file and read the backend's row and authority helpers, all through the
+``agent_runtime.upstream_doors`` hosted-room doors (``upstream_doors/hosted_rooms.py``, waiting on
+door J2, Group Chat host surface, issue #125258). ``MAX_RETAINED_ROOM_HISTORIES`` is read through
+``gateway.hosted_rooms`` at CALL time, so a stub there still reaches the cap.
 """
 
 from __future__ import annotations
 
 import sqlite3
-from typing import TYPE_CHECKING, Any, Callable, TypeVar
+from typing import TYPE_CHECKING, Any
 
 from gateway import hosted_rooms as rooms
 from persistence.gateway.hosted_rooms import HostedPlacement
-from persistence.sqlite._backend import translated
-from persistence.sqlite.gateway import hosted_rooms as room_store
-from persistence.sqlite.gateway._hosted_rooms_common import table_exists
+
+from agent_runtime.upstream_doors import (
+    hosted_room_actor_id,
+    hosted_room_id,
+    hosted_room_positive_int,
+    hosted_room_read,
+    hosted_room_require_authority,
+    hosted_room_row_with_bytes,
+    hosted_room_table_exists,
+    hosted_room_with_bytes,
+    hosted_room_write,
+)
 
 if TYPE_CHECKING:
     from persistence_assembly import Persistence
 
-T = TypeVar("T")
-
-
-def _write(store: Persistence, placement: HostedPlacement, fn: Callable[[sqlite3.Connection], T]) -> T:
-    with translated():
-        return store.hosted_rooms._files._hosted_write(placement, fn, immediate=True)
-
-
-def _read(store: Persistence, placement: HostedPlacement, fn: Callable[[sqlite3.Connection], T]) -> T:
-    with translated():
-        return store.hosted_rooms._files._hosted_read(placement, fn)
+__layer__ = "models"
 
 
 def discussion_display_evidence(store: Persistence, *, placement: HostedPlacement, room_id: str,
@@ -73,7 +71,7 @@ def discussion_display_evidence(store: Persistence, *, placement: HostedPlacemen
                 "reason": completion[0] if completion else None,
                 "round_index": round_index[0] if round_index else None,
                 "failed_member_ids": [row[0] for row in failed]}
-    return _read(store, placement, read)
+    return hosted_room_read(store, placement, read)
 
 
 def pin_room_history(
@@ -90,14 +88,14 @@ def pin_room_history(
     than surface a bare storage message. A retention claim is never a lifecycle
     authority: a caller that cannot pin must still be able to finish its meeting.
     """
-    room_id = rooms._room_id(room_id)
-    expected_gateway_id = rooms._actor_id(expected_gateway_id, "expected_gateway_id")
-    rooms._require_positive_int(expected_epoch, "expected_epoch")
+    room_id = hosted_room_id(room_id)
+    expected_gateway_id = hosted_room_actor_id(expected_gateway_id, "expected_gateway_id")
+    hosted_room_positive_int(expected_epoch, "expected_epoch")
     cap = rooms.MAX_RETAINED_ROOM_HISTORIES
 
     def write(conn: sqlite3.Connection) -> None:
-        room = room_store._room_row(conn, room_store._SELECT_ROOM_WITH_BYTES, (room_id,), room_id)
-        room_store._require_authority(room, expected_gateway_id, expected_epoch, "stale hosted room authority")
+        room = hosted_room_row_with_bytes(conn, room_id)
+        hosted_room_require_authority(room, expected_gateway_id, expected_epoch, "stale hosted room authority")
         conn.execute("CREATE TABLE IF NOT EXISTS hosted_room_history_pins (room_id TEXT PRIMARY KEY)")
         if conn.execute("SELECT 1 FROM hosted_room_history_pins WHERE room_id=?", (room_id,)).fetchone():
             return
@@ -105,7 +103,7 @@ def pin_room_history(
             raise rooms.RoomHistoryRetentionFullError("retained room history limit reached")
         conn.execute("INSERT INTO hosted_room_history_pins VALUES(?)", (room_id,))
 
-    _write(store, placement, write)
+    hosted_room_write(store, placement, write)
 
 
 def unpin_room_history(
@@ -119,19 +117,19 @@ def unpin_room_history(
     there is nothing left to be authoritative about. Returns whether a pin was
     actually removed.
     """
-    room_id = rooms._room_id(room_id)
-    expected_gateway_id = rooms._actor_id(expected_gateway_id, "expected_gateway_id")
-    expected_epoch = rooms._require_positive_int(expected_epoch, "expected_epoch")
+    room_id = hosted_room_id(room_id)
+    expected_gateway_id = hosted_room_actor_id(expected_gateway_id, "expected_gateway_id")
+    expected_epoch = hosted_room_positive_int(expected_epoch, "expected_epoch")
 
     def write(conn: sqlite3.Connection) -> bool:
-        if not table_exists(conn, "hosted_room_history_pins"):
+        if not hosted_room_table_exists(conn, "hosted_room_history_pins"):
             return False
-        room = conn.execute(room_store._SELECT_ROOM_WITH_BYTES, (room_id,)).fetchone()
+        room = hosted_room_with_bytes(conn, room_id)
         if room is not None:
-            room_store._require_authority(room, expected_gateway_id, expected_epoch, "stale hosted room authority")
+            hosted_room_require_authority(room, expected_gateway_id, expected_epoch, "stale hosted room authority")
         return conn.execute("DELETE FROM hosted_room_history_pins WHERE room_id=?", (room_id,)).rowcount > 0
 
-    return _write(store, placement, write)
+    return hosted_room_write(store, placement, write)
 
 
 def live_room_pins(store: Persistence, *, placement: HostedPlacement) -> list[str]:
@@ -144,10 +142,10 @@ def live_room_pins(store: Persistence, *, placement: HostedPlacement) -> list[st
     owner ruling 2026-10-15).
     """
     def read(conn: sqlite3.Connection) -> list[str]:
-        if not table_exists(conn, "hosted_room_history_pins"):
+        if not hosted_room_table_exists(conn, "hosted_room_history_pins"):
             return []
         return [row[0] for row in conn.execute(
             "SELECT p.room_id FROM hosted_room_history_pins p JOIN hosted_rooms r ON r.room_id=p.room_id "
             "WHERE r.disbanded_at IS NULL ORDER BY p.room_id")]
 
-    return _read(store, placement, read)
+    return hosted_room_read(store, placement, read)

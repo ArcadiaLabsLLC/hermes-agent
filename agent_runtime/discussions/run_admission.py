@@ -8,11 +8,11 @@ from typing import Any, Callable, Mapping
 
 from hermes_cli.sqlite_util import transaction
 
-from .definition_store import DefinitionKind, _encode, _expect, _key, _required
+from .definition_store import DefinitionKind, expect_definition_revision, definition_key, required_definition
 from .definitions import ParticipantRef, identifier, plan_seats
 from .room_definition import RoomSpec
-from .run_records import _add_member, read_run_record
-from .run_values import DiscussionError, digest, text, discussion_run_id
+from .run_records import add_member, read_run_record
+from .run_values import DiscussionError, digest, discussion_run_id, encode, text
 
 __layer__ = "stores"
 
@@ -29,8 +29,8 @@ class Admission:
 
 def table_admission(conn: sqlite3.Connection, workspace: str, table_id: str, expected: int,
                     client_scope: str | None = None) -> Admission:
-    table = _required(conn, _key(DefinitionKind.TABLE, workspace, table_id))
-    _expect(table, expected)
+    table = required_definition(conn, definition_key(DefinitionKind.TABLE, workspace, table_id))
+    expect_definition_revision(table, expected)
     spec = table.spec
     if len(spec.configuration.participants) < 2:
         raise DiscussionError("at_least_two_agents_required")
@@ -75,9 +75,9 @@ def admit(connect: Callable[[], sqlite3.Connection], workspace: str, *, key: str
         now = time.time()
         conn.execute("INSERT INTO mc_discussion_runs VALUES(?,?,?,?,?,1,'initializing',?,?,?,?,?,NULL)",
                      (run_id, workspace, admission.table_id, key, signature,
-                      _encode(admission.initial), topic, actor_id, now, now))
+                      encode(admission.initial), topic, actor_id, now, now))
         if admission.table_id is not None:
             conn.execute("INSERT INTO mc_discussion_table_claims VALUES(?,?,?)", (workspace, admission.table_id, run_id))
         for index, (ref, item) in enumerate(zip(admission.participants, catalog, strict=True)):
-            _add_member(conn, run_id, item, ordinal=index, seat=admission.positions[ref])
+            add_member(conn, run_id, item, ordinal=index, seat=admission.positions[ref])
         return read_run_record(conn, run_id)

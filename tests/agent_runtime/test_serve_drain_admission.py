@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import ChatTurnSpawnRefused
-from agent_runtime.discussions import rpc
 from agent_runtime.serve_rpc import handle_request, RpcContext
 from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.test_serve_idle_drain import rig, request
@@ -77,7 +76,6 @@ def test_discussion_rpc_cannot_start_after_idle_drain_and_failed_claim_leaves_it
     session, _ = rig
     service, context = engine
     session.discussion_owner = service
-    monkeypatch.setattr(rpc, "get_service", lambda: service)
     if busy:  # a chat turn in flight refuses the claim before the discussion fence closes anything
         session.inflight["turn"] = SimpleNamespace(is_chat_turn=True, is_long_run=False, is_runtime_stream=False)
     assert request(rig)["event"] == ("drain_deferred" if busy else "draining")
@@ -86,7 +84,7 @@ def test_discussion_rpc_cannot_start_after_idle_drain_and_failed_claim_leaves_it
         "method": "runtime.discussion.run.start_room", "params": {
             "workspace_id": "ws", "spec": spec().to_dict(),
             "idempotency_key": "new-room", "topic": "Review",
-        }}, RpcContext(caller=STDIO_OWNER))
+        }}, RpcContext(caller=STDIO_OWNER, discussions=lambda: session.discussion_owner))
     if busy:
         assert result["result"]["run"]["phase"] == "initializing"
     else:

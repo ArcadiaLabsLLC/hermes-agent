@@ -24,8 +24,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.discussions import room_state
-from agent_runtime.discussions.attempt_store import AttemptStore
-from agent_runtime.discussions.executions import InstanceExecution
+from agent_runtime.discussions import AttemptStore
+from agent_runtime.discussions import InstanceExecution
 
 pytestmark = pytest.mark.timeout(60)
 
@@ -84,7 +84,7 @@ def test_retry_records_a_dead_workers_settled_turn_before_it_judges(room):
     """``retry`` reads the STORED row (``room_commands._attempt``); it records the journal's answer first, so a
     turn that settled before its worker died is recorded settled, never judged on a stale ``running`` row."""
 
-    from agent_runtime.discussions.run_values import DiscussionError
+    from agent_runtime.discussions import DiscussionError
     with pytest.raises(DiscussionError, match="recovery action unavailable"):
         room.execution.retry({"phase": "open"}, {"status": "indeterminate"}, _stored(room))
     assert (_stored(room)["stage"], _stored(room)["receipt"]["status"]) == ("terminal", "settled")

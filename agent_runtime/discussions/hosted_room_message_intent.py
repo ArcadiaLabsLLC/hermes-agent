@@ -7,6 +7,9 @@ from typing import Protocol, TypeVar
 from gateway.hosted_rooms_common import identifier
 
 
+__layer__ = "models"
+
+
 class ResponseMode(str, Enum):
     DISCUSS = "discuss"
     COMPARE = "compare"

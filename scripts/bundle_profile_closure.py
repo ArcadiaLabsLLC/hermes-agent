@@ -143,6 +143,7 @@ FACADE_TABLES = {
     "agent_runtime.office": "_LAZY_EXPORTS",
     "agent_runtime.agents": "_LAZY_EXPORTS",
     "agent_runtime.chats": "_LAZY_EXPORTS",
+    "agent_runtime.discussions": "_LAZY_EXPORTS",
     "agent_runtime.mcp": "_LAZY_EXPORTS",
     "agent_runtime.workspaces": "_LAZY_EXPORTS",
     "agent_runtime.console": "_LAZY_EXPORTS",

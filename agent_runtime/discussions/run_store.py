@@ -12,16 +12,20 @@ import sqlite3
 import time
 from collections.abc import Callable, Mapping
 from contextlib import closing
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from gateway.hosted_rooms_common import connect
 from hermes_cli.sqlite_util import transaction
 
-from .definition_store import DefinitionStore, _encode
+from agent_runtime.install_roots import get_hermes_head_home
+
+from .definition_store import DefinitionStore
 from .definitions import DefinitionError, ParticipantRef, identifier, revision
-from .run_values import DiscussionError, text, digest, member_id
+from .run_values import DiscussionError, encode, text, digest, member_id
 from .run_schema import run_schema_ready, initialize_runs
-from .run_records import read_run_record, _advance, _expect_run, _add_member, claim_table_member
+from .run_records import read_run_record, advance_run, expect_run_revision, add_member, claim_table_member
 from .run_admission import admit, table_admission, room_admission
 from .room_definition import RoomSpec, execution_spec
 from .member_schema import member_record
@@ -31,9 +35,57 @@ __layer__ = "stores"
 
 MAX_CATALOG_MEMBERS = 128
 MAX_PENDING_COMMANDS = 64
-#: A run still holds its members until it ends or fails: ``owned`` and ``seated_instances`` share it.
+#: A run still holds its members until it ends or fails: ``owned`` and ``running_room_seats`` share it.
 _RUNNING = "phase NOT IN ('ended','failed')"
+_SEATED = ("SELECT DISTINCT m.instance_id FROM mc_discussion_members m JOIN mc_discussion_runs r ON r.run_id=m.run_id"
+           " WHERE r." + _RUNNING + " AND m.status!='removed' AND m.install_id=? AND m.instance_id IS NOT NULL")
+
+
+def running_room_seats(install_id: str, *, home: Path | None = None) -> frozenset[str] | None:
+    """Instances of *install_id* holding a seat in a running room (RT-AGENT-INSTANCE-SAYS-WHEN-IT-SITS-IN-A-RUNNING-GROUP-CHAT).
+
+    Read from the run tables in *home*'s ``state.db`` (the head home by default: where the serve keeps its
+    discussions), read-only, so asking never creates a store. ``None`` when that home holds no discussion store.
+    Running is ``owned``'s own phase rule; a seat is a member row not yet ``removed``."""
+    db = (home if home is not None else get_hermes_head_home()) / "state.db"
+    if not db.exists():
+        return None
+    with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=5.0)) as conn:
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mc_discussion_runs_schema'").fetchone() is None:
+            return None
+        return frozenset(row[0] for row in conn.execute(_SEATED, (install_id,)))
 COMMANDS = frozenset({"send", "stop", "end", "invite", "remove", "answer", "retry", "abandon"})
+
+
+@dataclass(frozen=True, slots=True)
+class _PhaseFence:
+    """The commands a run in this phase still takes, and the refusal for every other one."""
+    allows: frozenset[str]
+    reason: str
+    names_phase: bool
+
+
+@dataclass(frozen=True, slots=True)
+class _CommandMove:
+    """The phase a recorded command moves its run to, and whether it cancels pending work first."""
+    phase: str | None
+    cancels_pending: bool
+
+
+_NOT_EDITABLE = _PhaseFence(frozenset(), "run_not_editable", names_phase=True)
+#: Phases absent here take every command.
+_PHASE_FENCES: Mapping[str, _PhaseFence] = {
+    "ended": _NOT_EDITABLE,
+    "failed": _NOT_EDITABLE,
+    "initializing": _PhaseFence(frozenset({"end"}), "run_not_editable", names_phase=True),
+    "ending": _PhaseFence(frozenset({"end", "abandon"}), "run_ending", names_phase=False),
+}
+_STAYS = _CommandMove(None, cancels_pending=False)
+#: Commands absent here leave the phase alone and cancel nothing.
+_COMMAND_MOVES: Mapping[str, _CommandMove] = {
+    "stop": _CommandMove("stopping", cancels_pending=True),
+    "end": _CommandMove("ending", cancels_pending=True),
+}
 
 
 class RunStore:
@@ -81,10 +133,8 @@ class RunStore:
             identifier(after, "after")
         with closing(self.connect()) as conn:
             ids = conn.execute("""SELECT run_id FROM mc_discussion_runs WHERE workspace_id=? AND run_id>?
-                AND (? OR COALESCE(json_extract(initial_json,'$.client_scope'),
-                    json_extract(initial_json,'$.group.client')) IS NULL)
-                AND (? IS NULL OR COALESCE(json_extract(initial_json,'$.client_scope'),
-                    json_extract(initial_json,'$.group.client'))=?) ORDER BY run_id LIMIT ?""",
+                AND (? OR json_extract(initial_json,'$.client_scope') IS NULL)
+                AND (? IS NULL OR json_extract(initial_json,'$.client_scope')=?) ORDER BY run_id LIMIT ?""",
                                (workspace_id, after, include_owned, client_scope, client_scope, limit)).fetchall()
             return [read_run_record(conn, row[0]) for row in ids]
 
@@ -92,17 +142,6 @@ class RunStore:
         with closing(self.connect()) as conn:
             ids = conn.execute("SELECT run_id FROM mc_discussion_runs WHERE " + _RUNNING + " ORDER BY created_at").fetchall()
             return [read_run_record(conn, row[0]) for row in ids]
-
-    def seated_instances(self, install_id: str) -> frozenset[str]:
-        """Instances of *install_id* holding a seat in a running room (RT-AGENT-INSTANCE-SAYS-WHEN-IT-SITS-IN-A-RUNNING-GROUP-CHAT).
-
-        Running is ``owned``'s own phase rule; a seat is a member row not yet ``removed``. Profile-group
-        members carry no instance and never match."""
-        with closing(self.connect()) as conn:
-            rows = conn.execute("SELECT DISTINCT m.instance_id FROM mc_discussion_members m JOIN mc_discussion_runs r"
-                                " ON r.run_id=m.run_id WHERE r." + _RUNNING + " AND m.status!='removed'"
-                                " AND m.install_id=? AND m.instance_id IS NOT NULL", (install_id,)).fetchall()
-            return frozenset(row[0] for row in rows)
 
     def begin(self, workspace_id: str, table_id: str, *, expect_revision: int, key: str, topic: str,
               actor_id: str, resolve: Callable[[ParticipantRef, str], Mapping[str, Any]],
@@ -126,7 +165,7 @@ class RunStore:
             run = read_run_record(conn, run_id)
             if run["phase"] == "initializing":
                 conn.execute("UPDATE mc_discussion_members SET status='active' WHERE run_id=? AND status='joining'", (run_id,))
-                _advance(conn, run, phase="open")
+                advance_run(conn, run, phase="open")
 
     def members(self, run_id: str) -> list[dict[str, Any]]:
         with closing(self.connect()) as conn:
@@ -146,26 +185,22 @@ class RunStore:
                 if old[0] != command_digest:
                     raise DiscussionError("idempotency_conflict")
                 return False
-            _expect_run(run, expect_revision)
-            if any(run["initial"].get(key, {}).get("state") == "pending"
-                   for key in ("group_migration",)):
-                raise DiscussionError("migration_in_progress")
-            if run["phase"] in {"ended", "failed"} or (run["phase"] == "initializing" and operation != "end"):
-                raise DiscussionError("run_not_editable", phase=run["phase"])
-            if run["phase"] == "ending" and operation not in {"end", "abandon"}:
-                raise DiscussionError("run_ending")
+            expect_run_revision(run, expect_revision)
+            fence = _PHASE_FENCES.get(run["phase"])
+            if fence is not None and operation not in fence.allows:
+                raise DiscussionError(fence.reason, **({"phase": run["phase"]} if fence.names_phase else {}))
             count = conn.execute("SELECT COUNT(*) FROM mc_discussion_commands WHERE run_id=? AND state='pending'", (run_id,)).fetchone()[0]
             if count >= MAX_PENDING_COMMANDS:
                 raise DiscussionError("command_queue_full")
             if conn.execute("SELECT COUNT(*) FROM mc_discussion_commands WHERE run_id=?", (run_id,)).fetchone()[0] >= 10000:
                 raise DiscussionError("command_history_limit")
-            if operation in {"stop", "end"}:
+            move = _COMMAND_MOVES.get(operation, _STAYS)
+            if move.cancels_pending:
                 conn.execute("""UPDATE mc_discussion_commands SET state='cancelled_by_stop'
                     WHERE run_id=? AND state='pending' AND operation IN ('send','invite','answer','retry')""", (run_id,))
             conn.execute("INSERT INTO mc_discussion_commands VALUES(?,?,?,?,?,'pending',?)",
-                         (run_id, key, operation, command_digest, _encode(body), time.time()))
-            phase = {"end": "ending", "stop": "stopping"}.get(operation)
-            _advance(conn, run, phase=phase)
+                         (run_id, key, operation, command_digest, encode(body), time.time()))
+            advance_run(conn, run, phase=move.phase)
             return True
 
     def pending(self, run_id: str) -> list[dict[str, Any]]:
@@ -183,7 +218,7 @@ class RunStore:
             changed = conn.execute("UPDATE mc_discussion_commands SET state=? WHERE run_id=? AND command_key=? AND state='pending'",
                                    ("failed:" + error if error else "done", run_id, key)).rowcount
             if changed:
-                _advance(conn, run, phase=phase if run["phase"] != "ending" else None)
+                advance_run(conn, run, phase=phase if run["phase"] != "ending" else None)
                 conn.execute("UPDATE mc_discussion_runs SET error=? WHERE run_id=?", (error, run_id))
 
     def join(self, run_id: str, item: Mapping[str, Any]) -> dict[str, Any]:
@@ -211,7 +246,7 @@ class RunStore:
                 free = next((i for i in range(execution_spec(run).capacity) if i not in used), None)
                 if free is None:
                     raise DiscussionError("capacity_exceeded")
-                _add_member(conn, run_id, item, ordinal=len(rows), seat=free)
+                add_member(conn, run_id, item, ordinal=len(rows), seat=free)
             return dict(conn.execute("SELECT * FROM mc_discussion_members WHERE run_id=? AND member_id=?", (run_id, member_id(ref))).fetchone())
 
     def set_member_status(self, run_id: str, mid: str, status: str) -> None:
@@ -227,14 +262,14 @@ class RunStore:
             if status == "removed":
                 conn.execute("DELETE FROM mc_discussion_instance_claims WHERE run_id=? AND install_id=? AND instance_id=?",
                              (run_id, row["install_id"], row["instance_id"]))
-            _advance(conn, read_run_record(conn, run_id))
+            advance_run(conn, read_run_record(conn, run_id))
 
     def report_error(self, run_id: str, reason: str) -> None:
         with transaction(self.connect(), immediate=True) as conn:
             run = read_run_record(conn, run_id)
             if run.get("error") != reason:
                 conn.execute("UPDATE mc_discussion_runs SET error=? WHERE run_id=?", (reason, run_id))
-                _advance(conn, run)
+                advance_run(conn, run)
 
     def with_error(self, phase: str, reason: str) -> list[dict[str, Any]]:
         """Runs in ``phase`` whose error is ``reason`` (a start-up sweep's mark)."""
@@ -249,7 +284,7 @@ class RunStore:
             run = read_run_record(conn, run_id)
             if run.get("error") == old and old != new:
                 conn.execute("UPDATE mc_discussion_runs SET error=? WHERE run_id=?", (new, run_id))
-                _advance(conn, run)
+                advance_run(conn, run)
 
     def commands(self, run_id: str) -> list[dict[str, Any]]:
         with closing(self.connect()) as conn:
@@ -266,4 +301,4 @@ class RunStore:
                 raise DiscussionError("end_not_requested")
             conn.execute("DELETE FROM mc_discussion_table_claims WHERE run_id=?", (run_id,))
             conn.execute("DELETE FROM mc_discussion_instance_claims WHERE run_id=?", (run_id,))
-            _advance(conn, run, phase="ended")
+            advance_run(conn, run, phase="ended")

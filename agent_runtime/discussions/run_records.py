@@ -18,26 +18,25 @@ def read_run_record(conn: sqlite3.Connection, run_id: str, workspace_id: str | N
         raise DiscussionError("run_not_found")
     result = dict(row)
     result["initial"] = json.loads(result.pop("initial_json"))
-    if workspace_id is not None and workspace_id not in (
-            result["workspace_id"], result["initial"].get("legacy_group", {}).get("workspace_id")):
+    if workspace_id is not None and workspace_id != result["workspace_id"]:
         raise DiscussionError("run_not_found")
     result.pop("request_digest")
     return result
 
 
-def _advance(conn: sqlite3.Connection, run: Mapping[str, Any], *, phase: str | None = None) -> None:
+def advance_run(conn: sqlite3.Connection, run: Mapping[str, Any], *, phase: str | None = None) -> None:
     if run["revision"] >= 2**53 - 1:
         raise DiscussionError("revision_exhausted")
     conn.execute("UPDATE mc_discussion_runs SET revision=revision+1,phase=?,updated_at=? WHERE run_id=?",
                  (phase or run["phase"], time.time(), run["run_id"]))
 
 
-def _expect_run(run: Mapping[str, Any], expected: int) -> None:
+def expect_run_revision(run: Mapping[str, Any], expected: int) -> None:
     if run["revision"] != revision(expected, minimum=1):
         raise DiscussionError("stale_revision", current_revision=run["revision"])
 
 
-def _add_member(conn: sqlite3.Connection, run_id: str, item: Mapping[str, Any], *, ordinal: int, seat: int) -> None:
+def add_member(conn: sqlite3.Connection, run_id: str, item: Mapping[str, Any], *, ordinal: int, seat: int) -> None:
     ref = ParticipantRef.parse({k: item[k] for k in ("install_id", "instance_id")})
     claim_table_member(conn, run_id, ref)
     mid = member_id(ref)

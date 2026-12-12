@@ -23,7 +23,7 @@ from enum import Enum
 from typing import Any
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.discussions.run_store import DiscussionError
+from agent_runtime.discussions import DiscussionError
 
 __layer__ = "lanes"
 
