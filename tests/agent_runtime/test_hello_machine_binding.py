@@ -311,7 +311,7 @@ def test_dial_peer_sends_nothing_to_an_install_that_answers_from_another_machine
     from agent_runtime.devices import hello_address
     from agent_runtime.devices.gateway_identity import ensure_install_identity
     from agent_runtime.devices.gateway_peers import record_peer
-    from agent_runtime.devices import dial_peer
+    from agent_runtime.peer_calls import dial_peer
     from tests.agent_runtime.test_serve_gateway_peer_lane import pair_peer
 
     mine = install_address()

@@ -1908,7 +1908,7 @@ sorts:
       - agent_runtime/devices/gateway_peers/__init__.py
       - agent_runtime/devices/gateway_peers/cache.py
       - agent_runtime/devices/gateway_peers/ceremony.py
-      - agent_runtime/devices/gateway_peers/dial.py
+      - agent_runtime/peer_calls/dial.py
       - agent_runtime/devices/gateway_peers/models.py
       - agent_runtime/devices/gateway_tls.py
       - agent_runtime/devices/hello_address.py

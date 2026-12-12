@@ -92,7 +92,7 @@ def install_harness_globals() -> None:
     from agent_runtime.running_work import install_process_presence
 
     install_process_presence()  # RT-EMIT-RUNNING-WORK-CHAT: process spawn/exit -> running_work events
-    from agent_runtime.devices import dial_peer
+    from agent_runtime.peer_calls import dial_peer
     from agent_runtime.running_work import install_peer_dialler
 
     install_peer_dialler(dial_peer)  # every peer call (chat, dispatch, cancel, media, announce) dials through it

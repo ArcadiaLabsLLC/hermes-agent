@@ -14,7 +14,7 @@ Pairing and access
 - ``hello_address``: which machine and namespace a hello comes from and a ``hello_ok`` answers from.
 
 Paired installs
-- ``gateway_peers/``: per-peer credentials and their cache and dial (pair, join, verify, revoke).
+- ``gateway_peers/``: per-peer credentials and their cache (pair, join, verify, revoke); the dial is ``peer_calls``'.
 - ``gateway_targets``: which paired install a ref names.
 - ``gateway_announce``: telling paired installs what changed here.
 - ``gateway_capabilities``: what this build can do on the peer lane.
@@ -106,7 +106,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "device_store_path": "agent_runtime.devices.serve_gateway_auth",
     "device_verifier": "agent_runtime.devices.serve_gateway_auth.proof",
     "dial_host": "agent_runtime.devices.gateway_endpoints",
-    "dial_peer": "agent_runtime.devices.gateway_peers",
     "drop_session_remote_callers": "agent_runtime.devices.gateway_access",
     "ensure_certificate": "agent_runtime.devices.gateway_tls",
     "ensure_install_identity": "agent_runtime.devices.gateway_identity",
