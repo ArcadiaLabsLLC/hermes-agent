@@ -3,15 +3,15 @@ from __future__ import annotations
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import load_agent_runtime_config
-from .operator_conversation import OperatorConversationRefused
-from .operator_session_inspection import (
+from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.console.operator_session_inspection import (
     inspection_identity, inspect_operator_settings, operator_session_read, _inspection_persona,
 )
-from .operator_session_models import _require_idle
-from .persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
+from agent_runtime.chats.console.operator_session_models import _require_idle
+from agent_runtime.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
-from .session_control_store import SessionControlStore
-from .session_controls import APPROVAL_CHOICES, pending_session_approvals, resolved_session_controls
+from agent_runtime.chats.console.session_control_store import SessionControlStore
+from agent_runtime.chats.console.session_controls import APPROVAL_CHOICES, pending_session_approvals, resolved_session_controls
 
 __layer__ = "lanes"
 

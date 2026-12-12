@@ -172,7 +172,7 @@ def test_the_persisted_user_row_types_as_a_lens_episode():
 
 
 def test_the_history_row_reads_as_lens_not_as_the_operator():
-    from agent_runtime.operator_channels import _conversation_history_message
+    from agent_runtime.chats import _conversation_history_message
     from agent_runtime.persona_chat_history import PERSONA_LENS_EPISODE_KIND
     from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
     from agent_runtime.running_work import build_lens_episode_marker

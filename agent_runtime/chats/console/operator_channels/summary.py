@@ -7,8 +7,8 @@ from typing import Any, Iterable
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
-from .conversation import _conversation_contract, _turn_identity_dropped, _turn_identity_mismatched
-from .instances import (
+from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract, _turn_identity_dropped, _turn_identity_mismatched
+from agent_runtime.chats.console.operator_channels.instances import (
     ChannelIdentity,
     _channel_key_for_instance,
     _latest_history,
@@ -17,7 +17,7 @@ from .instances import (
     channel_identity,
     is_newborn_channel,
 )
-from .vocabulary import (
+from agent_runtime.chats.console.operator_channels.vocabulary import (
     OPERATOR_CHANNELS_SCHEMA_VERSION,
     _display_name_from_history,
     _safe_instance_id,

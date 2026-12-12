@@ -1,7 +1,7 @@
 """Discover an unfinished command by durable session, without client storage."""
 from agent_runtime.chats.history.history_recovery import pending_history_record, clear_history_operation
 from agent_runtime.chats.history.operator_history import history_write_scope
-from agent_runtime.operator_session_inspection import operator_session_read, inspection_identity
+from agent_runtime.chats.console.operator_session_inspection import operator_session_read, inspection_identity
 from agent_runtime.chats.history.operator_undo import UndoDirection
 
 __layer__ = "lanes"
@@ -45,7 +45,7 @@ def cancel_unapplied_history(params):
     from agent_runtime.chats.history.operator_history import _receipt_key, HistoryAction
     from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
     from agent_runtime.chats.history.history_cancellation import cancellation_key
-    from agent_runtime.operator_conversation import OperatorConversationRefused
+    from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
     action = params.get("action")
     if action not in {*HistoryAction, *UndoDirection, "restore"}:
         raise OperatorConversationRefused("invalid_history_action")

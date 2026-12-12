@@ -28,7 +28,7 @@ import pytest
 
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.operator_channels import operator_channel_summary
+from agent_runtime.chats import operator_channel_summary
 from agent_runtime.persona_chat_history import persona_chat_trace_summary
 from agent_runtime.agents import ChatProgressSink
 from agent_runtime.vocabulary import WorkerSessionState
@@ -183,7 +183,7 @@ def test_a_later_turn_repeating_an_earlier_turns_thinking_keeps_its_row():
     # The repeat dedupe is per turn: turn B thinking turn A's words is a new
     # row (its live frame pairs by reasoning_id), while a repeat inside one
     # turn still drops.
-    from agent_runtime.operator_channels import _dedupe_conversation_messages
+    from agent_runtime.chats import _dedupe_conversation_messages
 
     def thinking(turn_id, text, n):
         return {"kind": "thinking_summary", "turn_id": turn_id, "display_text": text,

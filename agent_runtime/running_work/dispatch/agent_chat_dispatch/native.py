@@ -218,7 +218,7 @@ def _person_wait(args: SimpleNamespace) -> float:
     """Seconds this dispatched turn has waited on a person (``session_controls``); 0 when unread."""
 
     try:
-        from agent_runtime.session_controls import dispatched_person_wait_seconds
+        from agent_runtime.chats import dispatched_person_wait_seconds
 
         return dispatched_person_wait_seconds(str(args.client_message_id or ""))
     except Exception:

@@ -17,7 +17,7 @@ regression wearing a fix's clothes.
 
 from agent_runtime.chat_turn import TERMINAL_TURN_STATES, MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.operator_channels import (
+from agent_runtime.chats import (
     _SETTLED_TOOL_CALL_STATUS,
     _TERMINAL_TURN_MARKER_PRESENTATION,
     operator_channel_summary,

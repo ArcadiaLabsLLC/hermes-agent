@@ -1591,7 +1591,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the operator-channel task lookup; status.build_status passed its OWN "
         "tasks = [] literal, so no production caller could supply a task",
         "_TaskLookup",
-        scope=("agent_runtime.operator_channels",),
+        scope=("agent_runtime.chats.console.operator_channels",),
     ),
     # -- S48 — CLI entity-row consolidation ---------------------------------
     *rows(
@@ -2505,7 +2505,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_builder_runtime_ids",
         "_row_runtime_ids",
         "_entry_runtime_ids",
-        scope=("agent_runtime.operator_channels",),
+        scope=("agent_runtime.chats.console.operator_channels",),
     ),
     *rows(
         "s62",
@@ -2515,7 +2515,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "neko_two_dev_default",
         "Neko update",
         "task:{task_id}:neko_supervisor",
-        scope=("agent_runtime.prompt_observability", "agent_runtime.operator_channels"),
+        scope=("agent_runtime.prompt_observability", "agent_runtime.chats.console.operator_channels"),
     ),
     *rows(
         "s62",

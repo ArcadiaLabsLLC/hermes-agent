@@ -3,7 +3,7 @@ import logging
 from functools import partial
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats import OperatorConversationRefused
 from agent_runtime.agents import OPERATIONS, WRITES, Refusal, SubagentError
 from agent_runtime.agents import inspect_operator
 from .protocol import defer_or_inline, err, ok

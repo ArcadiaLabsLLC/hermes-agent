@@ -6,7 +6,7 @@ surface binds its policy to the current task without changing config. Upstream's
 call (:func:`surface_gateway_session`, :func:`surface_mode`); hosted-room policy still wins
 (``_get_approval_mode`` consults it first), and hardline/deny-rule checks and YOLO semantics stay
 in the existing guards. The surface owns its gateway notify lifecycle. Sole caller:
-``agent_runtime/session_controls.py``. Pinned by ``tests/agent_runtime/test_operator_session_controls.py``.
+``agent_runtime/chats/console/session_controls.py``. Pinned by ``tests/agent_runtime/test_operator_session_controls.py``.
 
 ``approval.context`` imports this module at load, so its names are imported lazily here.
 """

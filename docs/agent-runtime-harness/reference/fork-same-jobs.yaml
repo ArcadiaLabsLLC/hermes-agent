@@ -207,7 +207,7 @@ groups:
     job: Title and word each step of an agent's turn in the chat.
     keeps: Eternia for the words, Hermes for a typed step kind and status
     goes:
-      - 'agent_runtime/operator_channels/trace_messages.py: the display_title and display_text prose'
+      - 'agent_runtime/chats/console/operator_channels/trace_messages.py: the display_title and display_text prose'
       - 'EterniaLauncher/packages/agents/eternia_agent_chat/lib/src/policy/agent_console_conversation_trace_messages.dart'
     rec: Hermes sends a typed kind; Eternia words it and stops guessing titles from Hermes' prose.
   - id: frame-feeders

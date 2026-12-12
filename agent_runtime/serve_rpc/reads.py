@@ -621,7 +621,7 @@ def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext |
     """Every agent's operator channel as a lean row, in the frame's order (one per agent, so unscoped)."""
 
     def read() -> dict:
-        from agent_runtime.operator_channels.listing import read_operator_channel_list
+        from agent_runtime.chats import read_operator_channel_list
 
         return {"channels": read_operator_channel_list()}
 
@@ -641,7 +641,7 @@ def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | 
         return _bad_param(rid, "channel_id")
 
     def read() -> dict | None:
-        from agent_runtime.operator_channels.listing import read_operator_channel
+        from agent_runtime.chats import read_operator_channel
 
         return read_operator_channel(channel_id)
 

@@ -6,7 +6,7 @@ Package map (lane B3, sheet ``god-file-layout-sheets/operator_channels.md`` §1)
 (models <- policy <- stores <- lanes <- wiring); this map is ``stores`` because
 the highest layer it re-exports is ``stores``.
 
-    agent_runtime/operator_channels/
+    agent_runtime/chats/console/operator_channels/
       __init__.py           stores   this map; re-exports the entry point and the test-read names
       vocabulary.py         policy   the schema versions, the kind/status sets, the terminal-marker
                                      presentation, the two regexes, and the safe coercions that
@@ -43,8 +43,8 @@ the projection itself performs no I/O.
 
 from __future__ import annotations
 
-from . import conversation, history_messages, instances, summary, trace_messages, vocabulary
-from .conversation import (
+from agent_runtime.chats.console.operator_channels import conversation, history_messages, instances, summary, trace_messages, vocabulary
+from agent_runtime.chats.console.operator_channels.conversation import (
     DEDUPE_FLOW_KINDS,
     DEDUPE_RULES,
     DedupeState,
@@ -61,7 +61,7 @@ from .conversation import (
     _turn_identity_dropped,
     _turn_identity_mismatched,
 )
-from .history_messages import (
+from agent_runtime.chats.console.operator_channels.history_messages import (
     AGENT,
     HIDDEN_REDACTION_STATUSES,
     HIDDEN_TEXT,
@@ -85,7 +85,7 @@ from .history_messages import (
     _system_shape,
     history_row_shape,
 )
-from .instances import (
+from agent_runtime.chats.console.operator_channels.instances import (
     ChannelIdentity,
     __layer__,
     _canonical_instance,
@@ -102,13 +102,13 @@ from .instances import (
     channel_identity,
     is_newborn_channel,
 )
-from .summary import (
+from agent_runtime.chats.console.operator_channels.summary import (
     _OperatorChannelBuilder,
     __layer__,
     _emptiness_warnings,
     operator_channel_summary,
 )
-from .trace_messages import (
+from agent_runtime.chats.console.operator_channels.trace_messages import (
     TRACE_STATUS_KINDS,
     _TOOL_DETAIL_INT_FIELDS,
     _TOOL_DETAIL_STR_FIELDS,
@@ -122,7 +122,7 @@ from .trace_messages import (
     _tool_call_message,
     _tool_status_token,
 )
-from .vocabulary import (
+from agent_runtime.chats.console.operator_channels.vocabulary import (
     FLOW_MESSAGE_KINDS,
     OPERATOR_CHANNELS_SCHEMA_VERSION,
     OPERATOR_CONVERSATION_SCHEMA_VERSION,

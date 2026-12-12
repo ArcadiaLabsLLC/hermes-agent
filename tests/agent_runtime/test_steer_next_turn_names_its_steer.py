@@ -31,7 +31,7 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import submit_mission_chat_steer
-from agent_runtime.operator_channels.conversation import _conversation_contract
+from agent_runtime.chats import _conversation_contract
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from hermes_cli.harness_parts.persona.chat_turn_commit import leftover_steer

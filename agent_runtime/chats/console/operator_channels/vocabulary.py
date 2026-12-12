@@ -7,7 +7,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import parse_iso
 from agent_runtime.vocabulary import PersonaInstance
-from ..persona_chat_history.vocabulary import (
+from agent_runtime.persona_chat_history.vocabulary import (
     PERSONA_TURN_BUDGET_EXHAUSTED_KIND,
     PERSONA_TURN_INTERRUPTED_KIND,
 )

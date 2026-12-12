@@ -116,13 +116,13 @@ def read_turn_sections(
     """
 
     from agent_runtime.agents import ensure_persisted_personas
-    from agent_runtime.operator_channels import operator_channel_summary
+    from agent_runtime.chats import operator_channel_summary
     from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
     from agent_runtime.persona_chat_history import persona_chat_frame_history, persona_chat_trace_summary
     from agent_runtime.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
     from agent_runtime.agents import is_runtime_persona
     from agent_runtime.install_roots import runtime_resolution_scope
-    from agent_runtime.operator_channels.listing import operator_channel_rows
+    from agent_runtime.chats import operator_channel_rows
     from agent_runtime.persona_chat_history.chat_list import chat_list_rows
     from agent_runtime.agents import AgentStore
 

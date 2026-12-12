@@ -12,7 +12,7 @@ import pytest
 from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.operator_channels import _conversation_history_message
+from agent_runtime.chats import _conversation_history_message
 from tests.agent_runtime.test_retry_lineage_projection import SESSION, _operator, _reply, _rows
 
 SEND = {"turn_request_id": "t-1", "persona_id": "neko", "message": "hello"}

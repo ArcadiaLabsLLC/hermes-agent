@@ -4,7 +4,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from agent_runtime import operator_session_models as models
+from agent_runtime.chats import operator_session_models as models
 
 
 @pytest.mark.parametrize("configured", ["native", "text"])

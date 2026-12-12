@@ -215,7 +215,7 @@ def test_pull_refuses_an_unbound_slot(work):
 
 
 def test_operator_reference_is_the_assignee(work, monkeypatch):
-    from agent_runtime import operator_conversation
+    from agent_runtime.chats import operator_conversation
 
     monkeypatch.setattr(operator_conversation, "validate_operator_conversation", lambda reference: reference)
     reference = {"kind": "operator", "workspace_id": work.ws, "persona_id": "alice",
@@ -229,7 +229,7 @@ def test_start_from_a_conversation_assigns_and_never_claims(work, monkeypatch):
     or anywhere). Mutations: restore ``taken_by = here`` in ``start`` (and its mark in ``_start_row``)
     -> the line carries ``**TAKEN`` and the task is TAKEN, red; drop ``or here`` from the assignee
     default -> the row has no assignee, red."""
-    from agent_runtime import operator_conversation
+    from agent_runtime.chats import operator_conversation
 
     alice, bob = mint_free_floating("alice"), mint_free_floating("bob")
     monkeypatch.setattr(operator_conversation, "validate_operator_conversation", lambda reference: reference)
@@ -259,7 +259,7 @@ def test_start_from_a_conversation_for_nobody_writes_no_assignee(work, monkeypat
     chosen in an agent's chat sends ``assignee: null`` and the row is for anyone; an omitted or empty
     ``assignee`` still takes the chat's agent (the old shape). Mutation: ``assigned = params.get("assignee")
     or here`` again (null falls back to the chat's agent) -> the null start is assigned to alice, red."""
-    from agent_runtime import operator_conversation
+    from agent_runtime.chats import operator_conversation
 
     alice = mint_free_floating("alice")
     monkeypatch.setattr(operator_conversation, "validate_operator_conversation", lambda reference: reference)

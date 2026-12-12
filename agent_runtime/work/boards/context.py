@@ -38,7 +38,7 @@ def resolve(reference, client, caller, install):
 
 
 def _operator(reference, client, caller, install):
-    from agent_runtime.operator_conversation import (
+    from agent_runtime.chats import (
         OperatorConversationRefused, validate_operator_conversation,
     )
 

@@ -2,13 +2,13 @@
 import json
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.operator_conversation import OperatorConversationRefused
-from agent_runtime.operator_session_inspection import (
+from agent_runtime.chats import OperatorConversationRefused
+from agent_runtime.chats import (
     inspect_operator_memory, inspect_operator_settings, inspect_operator_skills, inspect_operator_permissions,
     operator_session_read,
 )
-from agent_runtime.operator_session_models import operator_model_facts, operator_selected_model_facts, select_operator_model
-from agent_runtime.operator_session_controls import (
+from agent_runtime.chats import operator_model_facts, operator_selected_model_facts, select_operator_model
+from agent_runtime.chats import (
     operator_control_facts, operator_approval_facts, set_operator_control, respond_operator_approval,
 )
 from agent_runtime.conversations.worker_skills import LendRejected

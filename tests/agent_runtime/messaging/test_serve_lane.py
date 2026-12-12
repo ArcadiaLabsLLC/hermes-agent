@@ -218,7 +218,7 @@ def test_the_tick_follows_a_root_the_launcher_moved(built):
     """A launcher ``/new`` re-points the instance's chat root; no platform message arrives. Killing mutation:
     drop the ``approvals.refresh()`` arm from ``_reconcile`` → the notifier stays on the old root → red."""
     from agent_runtime.messaging.bindings import Binding, BindingStore
-    from agent_runtime.session_controls import approval_notifiers
+    from agent_runtime.chats import approval_notifiers
 
     credentials.set_token(TG, TOKEN)
     _enable()

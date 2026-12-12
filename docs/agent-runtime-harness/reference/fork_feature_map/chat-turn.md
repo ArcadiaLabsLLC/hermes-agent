@@ -33,7 +33,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-CHAT-TURN-LI
 
 - Waits on: board, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, running-work, serve, snapshot, work, workspaces.
-- Uses (links): vocabulary (193), chats (63), install-roots (37), providers (29), store (21), upstream-doors (15), observability (10), skills (9), running-work (8), work (7), mcp (6), board (2), office (2), snapshot (1, up).
+- Uses (links): vocabulary (199), chats (57), install-roots (37), providers (29), store (21), upstream-doors (15), observability (10), skills (9), running-work (8), work (7), mcp (6), board (2), office (2), snapshot (1, up).
 - Used by (links): harness-cli (224), chats (107), running-work (62), serve (46), agents (37), work (26), snapshot (10), chat-tools (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
 
 ### Upward edges it owns

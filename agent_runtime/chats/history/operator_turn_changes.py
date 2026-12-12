@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from agent_runtime.chats.history import history_controls
 from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session
-from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
 from agent_runtime.chats.history.operator_history import displayed_reply_boundary, _plan, _digest, require_history_idle
-from agent_runtime.operator_session_inspection import operator_session_read
+from agent_runtime.chats.console.operator_session_inspection import operator_session_read
 from agent_runtime.chats.history.turn_checkpoints import read_turn_checkpoint, checkpoint_for_tree
 from agent_runtime.persona_chat_history.history_evidence import history_source_sessions
 from agent_runtime.conversation_owner import require_session_owner
@@ -52,7 +52,7 @@ def operator_turn_changes(params):
     except OperatorConversationRefused as exc:
         if exc.reason not in {"workspace_unavailable", "checkpoint_backend_unsupported"}:
             raise
-        from agent_runtime.operator_session_inspection import inspection_identity
+        from agent_runtime.chats.console.operator_session_inspection import inspection_identity
         return {**inspection_identity(params, params.get("client_scope")), "client_message_id": turn,
                 "workspace_path": "", "files": [], "checkpoint": None, "tracked": False,
                 "other_workspaces": False, "unavailable_reason": exc.reason}
