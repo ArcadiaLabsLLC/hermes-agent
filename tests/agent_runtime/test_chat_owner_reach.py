@@ -165,3 +165,21 @@ def test_a_compressed_chats_continuation_is_refused_to_another_account(tmp_path,
     child = _compress(tmp_path / "home", target["session_id"])
     assert _refused(_call("runtime.persona.chat.history", {"session_id": child}, _device(monkeypatch, ACCOUNT_B)))
     assert "result" in _call("runtime.persona.chat.history", {"session_id": child}, _device(monkeypatch, ACCOUNT_A))
+
+
+# ── a remembered chat's presence ─────────────────────────────────────────
+
+
+def test_a_remembered_chats_presence_is_its_own_read(tmp_path, monkeypatch):
+    """Row ``RT-PKG-AN-AGENTS-CHAT-LIST-SAYS-WHO-OWNS-EACH-CHAT-AND-WHETHER-ITS-SESSION-IS-STILL-THERE``:
+    whether a chat Eternia remembers is still stored is that chat's ``runtime.operator.conversation.read``,
+    which answers ``session_not_found`` once its session is deleted (``runtime.persona.chat.history``
+    answers an empty page instead, so it cannot tell). Kill-mutation: drop the ``row is None`` refusal in
+    ``persona_chat_history.messages.existing_chat_session`` -> the deleted chat reads present, red."""
+    target = _chat(tmp_path, monkeypatch, None)
+    params = {k: target[k] for k in ("install_id", "workspace_id", "persona_id", "persona_instance_id", "session_id")}
+    assert "result" in _call("runtime.operator.conversation.read", params, _console())
+    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
+        assert db.delete_session(target["session_id"])
+    error = _call("runtime.operator.conversation.read", params, _console())["error"]
+    assert error["data"]["reason"] == "session_not_found", error

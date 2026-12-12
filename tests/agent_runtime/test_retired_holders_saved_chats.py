@@ -398,3 +398,15 @@ def test_a_retired_holders_chat_in_its_own_profile_is_deleted_only_by_its_accoun
     assert "result" in owned and owned["result"]["deleted_session"] is True, owned
     with closing(_alice_db(profile_heads)) as db:
         assert db.get_session(PROFILE_CHAT) is None
+
+
+def test_the_chat_list_call_says_which_chats_holder_was_retired(qa_workspace):
+    """Row ``RT-PKG-AN-AGENTS-CHAT-LIST-SAYS-WHO-OWNS-EACH-CHAT-AND-WHETHER-ITS-SESSION-IS-STILL-THERE``:
+    ``runtime.persona.chat.list`` answers the frame row's flag. Kill-mutation: answer ``False`` in
+    ``chat_list.chat_list_row`` -> the retired holder's chat reads live, red."""
+    placed, chat = _retired_chat("hist-list")
+    live = _place("qa", "hist-list-live")
+    rows = {row["session_id"]: row for row in _rpc("runtime.persona.chat.list", {})["result"]["chats"]}
+    assert rows[chat]["holder_retired"] is True
+    assert rows[live["default_chat_session_id"]]["holder_retired"] is False
+
