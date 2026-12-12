@@ -6,7 +6,8 @@ from contextvars import ContextVar
 from functools import wraps
 from threading import Lock
 
-from agent_runtime.chats.sessions.chat_session_scope import ChatSessionScope, prepare_chat_session_writer
+from agent_runtime.chats.sessions.chat_scope_model import ChatSessionScope
+from agent_runtime.chats.sessions.chat_session_db import prepare_chat_session_writer
 
 __layer__ = "stores"
 

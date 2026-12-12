@@ -1258,9 +1258,11 @@ and outranks `ENV_HEAD_HOME` for its conversation, with no `ChatScopeMismatch`; 
 home that is gone carries `refusal == "chat_head_missing"` and opens no store, never `base`.
 `resolve_instance_chat_scope(instance)` is the same answer for a caller holding the instance.
 Nothing stamps `per_profile` in production yet (plan
-[chat-head-per-profile §7.2 decision 9](planned/chat-head-per-profile-2026-10-26.md)). Public surface: `resolve_chat_session_scope` (`:381`),
-`open_chat_session_db` (`:615`), `publish_chat_head_home` (`:716`), `declared_chat_head_home`
-(`:659`); `is_canonical_session_persistence` (`:151`) is the predicate the two §1 guards gate on.
+[chat-head-per-profile §7.2 decision 9](planned/chat-head-per-profile-2026-10-26.md)). Public surface: `resolve_chat_session_scope`
+and `publish_chat_head_home` here; its siblings hold the rest by job: `chat_scope_model.py` (the scope's
+types), `chat_head_records.py` (the pointer and `declared_chat_head_home`), `chat_session_db.py`
+(`open_chat_session_db`) and `chat_session_policy.py` (`is_canonical_session_persistence`, the predicate
+the two §1 guards gate on).
 
 `agent_runtime/continuity.py` is narrower than its name: `return_summary_to_parent_session`
 (`:21-60`) posts ONE bounded child summary (1,200 chars, ≤8 refs) into the parent's chat session as

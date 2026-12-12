@@ -305,7 +305,7 @@ def publish_store_root_anchor(
 
 
 #: The two keys of the ``agent_runtime:`` block this module owns.
-#: ``chat_session_scope.DECLARED_HEAD_HOME_KEY`` is the READER's name for the
+#: ``chat_head_records.DECLARED_HEAD_HOME_KEY`` is the READER's name for the
 #: second one; they are deliberately spelled in both places' own vocabulary
 #: rather than imported across the seam, and pinned equal by a test.
 STORE_ROOT_KEY = "store_root"
@@ -392,7 +392,7 @@ def _head_plan(
     # is a probe's fact.
     #
     # Deliberately NOT mirrored: the reader's ``layer == "env"`` skip.
-    # ``chat_session_scope.declared_chat_head_home`` steps aside when the READER
+    # ``chat_head_records.declared_chat_head_home`` steps aside when the READER
     # pinned its own ``HERMES_AGENT_RUNTIME_ROOT``, because a process that chose
     # an alternate root must not inherit a machine-default fact. The WRITER's
     # question is the opposite one — "does this process KNOW the machine's real

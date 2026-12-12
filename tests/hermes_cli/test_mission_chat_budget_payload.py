@@ -110,7 +110,7 @@ class _TranscriptDB(SessionDB):
     defined HERE is deliberately NOT canonical persistence (no
     ``__hermes_canonical_session_persistence__``, its class module is not ``hermes_state``), so
     the ``unknown_chat_session`` / ``foreign_chat_session`` guards correctly decline to refuse
-    against it — see ``agent_runtime.chats.sessions.chat_session_scope.is_canonical_session_persistence``.
+    against it — see ``agent_runtime.chats.sessions.chat_session_policy.is_canonical_session_persistence``.
     The fork's reads of retired ``SessionDB`` methods go through the store handle it keeps
     (``agent_runtime.upstream_doors.session_store``), so they answer from the same rows.
     """

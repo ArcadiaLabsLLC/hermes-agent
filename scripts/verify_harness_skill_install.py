@@ -75,7 +75,7 @@ answers from, in order:
 3. ``agent_runtime.head_home`` in this machine's runtime config — the machine
    root anchor ``harness serve`` publishes at boot
    (``agent_runtime/install_roots/root_anchor.py``) and
-   ``chat_session_scope.declared_chat_head_home`` owns the reading of. A
+   ``chat_head_records.declared_chat_head_home`` owns the reading of. A
    DECLARATION is not a guess: it is the one durable record of "this
    operator's runtime root is elsewhere", written by the process that provably
    knew. Read through that function rather than a second parser of the same

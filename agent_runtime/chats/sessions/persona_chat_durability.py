@@ -132,7 +132,7 @@ def _acquire_chat_writer(scope):
     """Lease *scope*'s writer from the request's owner, else open one; raise, never ``None``."""
 
     try:
-        from agent_runtime.chats.sessions.chat_session_scope import SessionDbAccess, open_chat_session_db
+        from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
         from agent_runtime.chats.sessions.chat_session_writer import current_chat_session_writer_owner
 
         owner = current_chat_session_writer_owner()

@@ -11,9 +11,9 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.chats import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.install_roots import paths
-from agent_runtime.chats import SessionDbAccess, resolve_process_chat_scope
+from agent_runtime.chats import CHAT_HEAD_MISSING, SessionDbAccess, resolve_process_chat_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chats import list_instance_conversations
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
@@ -71,20 +71,20 @@ def opens(monkeypatch):
     """Every READ open of a chat store, by db path."""
 
     seen: list[str] = []
-    real = chat_session_scope.open_chat_session_db
+    real = chat_session_db.open_chat_session_db
 
     def counted(scope=None, *, access):
         if SessionDbAccess(access) is SessionDbAccess.READ:
             seen.append(str((scope or resolve_process_chat_scope()).db_path))
         return real(scope, access=access)
 
-    monkeypatch.setattr(chat_session_scope, "open_chat_session_db", counted)
+    monkeypatch.setattr(chat_session_db, "open_chat_session_db", counted)
     return seen
 
 
 def _summary(instances):
     accountant = ProjectionAccountant("persona_chat_history")
-    with closing(chat_session_scope.open_chat_session_db(access=SessionDbAccess.READ)) as db:
+    with closing(chat_session_db.open_chat_session_db(access=SessionDbAccess.READ)) as db:
         rows = persona_chat_history_summary(persona_instances=instances, session_db=db, accountant=accountant)
     return {row["session_id"]: row for row in rows}, accountant
 
@@ -116,7 +116,7 @@ def test_a_per_profile_head_that_is_gone_is_a_typed_drop_never_a_base_read(heads
     rows, accountant = _summary(instances)
 
     assert set(rows) == {BASE_ROOT}
-    assert accountant.summary()["reasons"].get(chat_session_scope.CHAT_HEAD_MISSING) == 2
+    assert accountant.summary()["reasons"].get(CHAT_HEAD_MISSING) == 2
 
 
 def test_the_history_list_merges_every_head_newest_first(heads, opens):

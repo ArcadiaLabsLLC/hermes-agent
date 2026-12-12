@@ -268,7 +268,7 @@ def _transcript_chats(candidates: set[str]) -> dict[str, int]:
     minted id's (``chat_session_held_by``) — the same holder Chat history lists a retired holder's chat
     under (``persona_chat_history.summary``). Read-only; empty when there is no store."""
 
-    from agent_runtime.chats import chat_session_scope
+    from agent_runtime.chats import SessionDbAccess, open_chat_session_db
     from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_held_by
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
     from agent_runtime.chats import _list_sessions, _persisted_persona_instance_id
@@ -277,7 +277,7 @@ def _transcript_chats(candidates: set[str]) -> dict[str, int]:
     if not candidates:
         return counts
     try:
-        db = chat_session_scope.open_chat_session_db(access=chat_session_scope.SessionDbAccess.READ)
+        db = open_chat_session_db(access=SessionDbAccess.READ)
     except Exception:
         return counts
     if db is None:

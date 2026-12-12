@@ -19,15 +19,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.chats.sessions import chat_session_db as _db
 from agent_runtime.chats.sessions import chat_session_scope as _scope
-from agent_runtime.chats.sessions.chat_session_scope import (
-    SESSION_DB_ABSENT,
+from agent_runtime.chats.sessions.chat_scope_model import (
     ChatHeadSource,
     ChatSessionScope,
     InstanceChatHead,
     InstanceChatHeadStatus,
-    SessionDbAccess,
+    _normalized,
+    _same_path,
 )
+from agent_runtime.chats.sessions.chat_session_db import SESSION_DB_ABSENT, SessionDbAccess
 
 __layer__ = "stores"
 
@@ -189,11 +191,11 @@ def first_bind_chat_head(
     if not process.authoritative or persona is None:
         return None
     head = chat_head_for(persona)
-    if _scope._same_path(head, process.head_home) or not head.is_dir():
+    if _same_path(head, process.head_home) or not head.is_dir():
         return None
-    if not _scope.chat_session_store_exists(process):
+    if not _db.chat_session_store_exists(process):
         return head
-    db = _scope.open_chat_session_db(process, access=SessionDbAccess.READ)
+    db = _db.open_chat_session_db(process, access=SessionDbAccess.READ)
     if db is None:
         return None
     try:
@@ -266,7 +268,7 @@ def per_profile_read_heads(
     from agent_runtime.upstream_doors import session_store_path
 
     process_path = session_store_path(process_db)
-    process_key = _scope._normalized(Path(process_path)) if process_path else None
+    process_key = _normalized(Path(process_path)) if process_path else None
     by_path: dict[str, HeadRead] = {}
     reads: dict[str, HeadRead] = {}
     try:
@@ -275,13 +277,13 @@ def per_profile_read_heads(
                 continue
             instance_id = str(getattr(instance, "id", "") or "")
             scope = _scope.resolve_instance_chat_scope(instance)
-            key = _scope._normalized(scope.db_path)
+            key = _normalized(scope.db_path)
             if not instance_id or not scope.per_profile or key == process_key:
                 continue
             read = by_path.get(key)
             if read is None:
                 read = by_path[key] = HeadRead(
-                    scope, _scope.open_chat_session_db(scope, access=SessionDbAccess.READ)
+                    scope, _db.open_chat_session_db(scope, access=SessionDbAccess.READ)
                 )
             reads[instance_id] = read
         yield reads

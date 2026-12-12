@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chats.sessions import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats.sessions.persona_chat_history.curation import _decode_history_cursor, _encode_history_cursor, _history_revision, _safe_curated_messages
 from agent_runtime.chats.sessions.persona_chat_history.messages import _cursor_refusal, _resolve_scope, _with_chat_scope, chat_owner_refusal
@@ -77,7 +77,7 @@ def persona_chat_session_search(
         scope, refusal = _resolve_scope(session_id, _bounded_message_tail(bounded))
         if refusal is not None:
             return refusal
-        db = chat_session_scope.open_chat_session_db(scope, access=chat_session_scope.SessionDbAccess.READ)
+        db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.READ)
     if db is not None and (refusal := chat_owner_refusal(session_id, client_scope, session_db=db)) is not None:
         return _with_chat_scope(refusal, scope)
     messages, status, unread = _safe_curated_messages(db, session_id=session_id, preview=False)

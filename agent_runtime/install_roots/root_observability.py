@@ -12,7 +12,7 @@ is the one attach point:
 * ``resolution`` — :func:`agent_runtime.install_roots.runtime_resolution.resolution_payload`:
   the resolved store root, which ladder rung won, and the trace.
 * ``chat_scope`` (chat lanes only) —
-  :meth:`agent_runtime.chats.sessions.chat_session_scope.ChatSessionScope.payload`: which
+  :meth:`agent_runtime.chats.sessions.chat_scope_model.ChatSessionScope.payload`: which
   chat ``state.db`` the answer read, and how that head was named.
   ``source: "ambient_home"`` beside an empty result is the tell the incident
   lacked entirely.

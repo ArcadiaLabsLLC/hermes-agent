@@ -634,9 +634,9 @@ def test_no_guard_hand_spells_the_module_sniff_any_more():
     from pathlib import Path
 
     repo_root = Path(__file__).resolve().parents[2]
-    # `chat_session_scope.py` is the ONE sanctioned home: the fallback lives
+    # `chat_session_policy.py` is the ONE sanctioned home: the fallback lives
     # inside the predicate, where the fork boundary that forces it is documented.
-    predicate_home = repo_root / "agent_runtime" / "chats" / "sessions" / "chat_session_scope.py"
+    predicate_home = repo_root / "agent_runtime" / "chats" / "sessions" / "chat_session_policy.py"
     offenders = []
     for directory in ("agent_runtime", "hermes_cli", "tools"):
         for path in sorted((repo_root / directory).rglob("*.py")):
@@ -649,7 +649,7 @@ def test_no_guard_hand_spells_the_module_sniff_any_more():
             )
 
     assert offenders == [], (
-        "use agent_runtime.chats.sessions.chat_session_scope.is_canonical_session_persistence "
+        "use agent_runtime.chats.sessions.chat_session_policy.is_canonical_session_persistence "
         f"instead of a hand-spelled module sniff: {offenders}"
     )
 
@@ -698,7 +698,7 @@ def test_opening_the_chat_db_deletes_retired_scratch_rows_and_reports_them(
 
     from hermes_state import SessionDB
 
-    from agent_runtime.chats import chat_session_scope as scope_mod
+    from agent_runtime.chats.sessions import chat_session_db as scope_mod
     from agent_runtime.chats import ChatSessionScope, open_chat_session_db
     from agent_runtime.chats import RETIRED_SCRATCH_SOURCE
 

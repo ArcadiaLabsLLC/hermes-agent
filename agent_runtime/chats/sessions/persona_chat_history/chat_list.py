@@ -66,7 +66,7 @@ def chat_list_session_db(session_db: Any | None = None) -> Iterator[Any | None]:
     if session_db is not None:
         yield session_db
         return
-    from agent_runtime.chats.sessions.chat_session_scope import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
 
     opened = open_chat_session_db(access=SessionDbAccess.READ)
     try:

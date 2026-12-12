@@ -5,7 +5,7 @@ from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from agent_runtime.chats.sessions import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.store import load_agent_runtime_config
@@ -387,7 +387,7 @@ def _write_model(params: dict, selection: tuple[str, str, str] | None, *, save_d
     provider, model, api_mode = selection if selection is not None else (None, None, None)
     with operator_session_read(params) as (instance, session):
         scope = session.scope
-    db = chat_session_scope.open_chat_session_db(scope, access=chat_session_scope.SessionDbAccess.WRITE)
+    db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.WRITE)
     if db is None:
         raise OperatorConversationRefused("session_db_unavailable")
     with closing(db):

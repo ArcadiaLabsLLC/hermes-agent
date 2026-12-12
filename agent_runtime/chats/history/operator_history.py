@@ -8,7 +8,7 @@ import json
 import re
 import uuid
 
-from agent_runtime.chats.sessions import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.history import history_controls
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.chats.sessions.conversation_owner import require_session_owner
@@ -271,7 +271,7 @@ def apply_operator_history(params):
                     raise OperatorConversationRefused("history_changed")
                 config = json.loads(session.row.get("model_config") or "{}")
                 title = session.row.get("title") or "Conversation"
-            db = chat_session_scope.open_chat_session_db(scope, access=chat_session_scope.SessionDbAccess.WRITE)
+            db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.WRITE)
             if db is None:
                 raise OperatorConversationRefused("session_db_unavailable")
             with closing(db):

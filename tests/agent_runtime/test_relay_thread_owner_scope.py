@@ -64,7 +64,7 @@ def test_a_sender_on_another_chat_head_is_read_there(db, tmp_path, monkeypatch):
     (tmp_path / "target").mkdir()
     target_db = SessionDB(tmp_path / "target" / "state.db")
     monkeypatch.setattr(
-        "agent_runtime.chats.sessions.chat_session_scope.open_chat_session_db", lambda scope, *, access: db,
+        "agent_runtime.chats.sessions.chat_session_db.open_chat_session_db", lambda scope, *, access: db,
     )
     row = _relay_mint(target_db, args=Namespace(), requested_by_session=SENDER_ROOT)
     assert require_session_owner(row, OPERATOR) == OPERATOR

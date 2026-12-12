@@ -315,7 +315,8 @@ def close_cut_off_transcript(root_session_id: str, *, tool_result: str | None = 
     try:
         from agent.agent_runtime_helpers_placeholders import hidden_interrupt_placeholder_row
 
-        from agent_runtime.chats.sessions.chat_session_scope import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
+        from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
+        from agent_runtime.chats.sessions.chat_session_scope import resolve_chat_session_scope
         from agent_runtime.chats.sessions.persona_chat_session import _persona_chat_native_tip
 
         db = open_chat_session_db(resolve_chat_session_scope(session_id=root_session_id), access=SessionDbAccess.WRITE)

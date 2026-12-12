@@ -302,7 +302,7 @@ def _typed_iteration_limit_nudge(
 def _read_raw_messages(session_db: Any, session_id: str) -> Any:
     """The chat's persisted rows across its native compression lineage (raises on a failed read)."""
 
-    from agent_runtime.chats.sessions.chat_session_scope import is_canonical_session_persistence
+    from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
 
     lineage_loader = getattr(session_db, "get_messages_as_conversation", None)
     from agent_runtime.upstream_doors import session_store

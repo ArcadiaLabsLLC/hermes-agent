@@ -117,7 +117,7 @@ def _self_perturbed_inputs() -> _SelfPerturbedInputs | None:
       deltas and then attempts a TRUNCATE WAL checkpoint, which moves
       ``state.db``'s own triple with zero logical change (the 2026-08-21 17:18
       and 2026-08-22 13:42 ``every_pass`` firings). Resolved through
-      ``chat_session_scope.chat_session_db_path`` and
+      ``chat_session_db.chat_session_db_path`` and
       ``running_work.running_work_store_paths`` — the same two authorities
       classes 2 and 3 of the closure ask, under the same pin — and narrowed to
       the SQLite databases among them by ``running_work``'s own filename

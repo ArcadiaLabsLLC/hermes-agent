@@ -12,6 +12,9 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from typing import Any
 
+from agent_runtime.chats.sessions import chat_scope_model
+from agent_runtime.chats.sessions import chat_session_db
+from agent_runtime.chats.sessions import chat_session_policy
 from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_session_owner
@@ -60,8 +63,8 @@ def existing_chat_session(*, session_id: str, client_scope: str | None = None) -
         raise ChatSessionReadRefused(refusal)
     if not scope.db_path.is_file():
         raise ChatSessionReadRefused({"ok": False, "error_kind": "session_not_found"})
-    db = chat_session_scope.open_chat_session_db(
-        scope, access=chat_session_scope.SessionDbAccess.READ)
+    db = chat_session_db.open_chat_session_db(
+        scope, access=chat_session_db.SessionDbAccess.READ)
     if db is None:
         raise ChatSessionReadRefused({"ok": False, "error_kind": "session_db_unavailable"})
     with closing(db):
@@ -101,8 +104,8 @@ def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db:
                         "error": "This conversation's owner could not be checked."}
             if not scope.db_path.is_file():
                 return None
-            db = owned = chat_session_scope.open_chat_session_db(
-                scope, access=chat_session_scope.SessionDbAccess.READ)
+            db = owned = chat_session_db.open_chat_session_db(
+                scope, access=chat_session_db.SessionDbAccess.READ)
             if db is None:
                 return {**refused, "error_kind": ChatReadStatus.SCOPE_UNRESOLVED,
                         "error": "This conversation's owner could not be checked."}
@@ -166,8 +169,8 @@ def persona_chat_session_messages(
         scope, refusal = _resolve_scope(session_id, bounded)
         if refusal is not None:
             return refusal
-        db = chat_session_scope.open_chat_session_db(
-            scope, access=chat_session_scope.SessionDbAccess.READ)
+        db = chat_session_db.open_chat_session_db(
+            scope, access=chat_session_db.SessionDbAccess.READ)
     if db is not None and (refusal := chat_owner_refusal(session_id, client_scope, session_db=db)) is not None:
         return _with_chat_scope(refusal, scope)
     messages, status, unread = _safe_curated_messages(db, session_id=session_id)
@@ -225,8 +228,8 @@ def _resolve_scope(session_id: str, bounded: int) -> tuple[Any, dict[str, Any] |
             bounded=bounded,
             scope=scope,
         )
-    ambient = scope.source is chat_session_scope.ChatHeadSource.AMBIENT_HOME
-    if ambient and not chat_session_scope.ambient_chat_reads_allowed():
+    ambient = scope.source is chat_scope_model.ChatHeadSource.AMBIENT_HOME
+    if ambient and not chat_session_policy.ambient_chat_reads_allowed():
         # "I do not know where to look" must not render as "no messages".
         # Rare by construction after the machine root anchor: an anchored
         # machine resolves the shared-root pointer even ambiently, so this

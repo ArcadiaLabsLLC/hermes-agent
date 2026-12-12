@@ -24,7 +24,7 @@ not a new mechanism; it is closing the lanes that still bypass this one.
 
 **B-1 landed.** A process that legitimately knows the operator head publishes it, and a
 process that names no head of its own reads the declaration instead of degrading to its
-own profile home — `declared_chat_head_home` (`agent_runtime/chats/sessions/chat_session_scope.py`),
+own profile home — `declared_chat_head_home` (`agent_runtime/chats/sessions/chat_head_records.py`),
 written at `harness serve` boot by `root_anchor.publish_store_root_anchor` into the
 platform-default `config.yaml`, sitting on the `CONFIG_DECLARED` rung of the resolution
 ladder (`chat_session_scope.py:43-75`). It earns that rung by being reachable where the shared-root pointer is
@@ -62,7 +62,7 @@ the null-binding backfill has nothing to run against.
 
 | stage | what | state at HEAD |
 | --- | --- | --- |
-| B-1 | a gateway (and any profile-homed service) declares its home, typed, at boot | **SHIPPED** — `chat_session_scope.declared_chat_head_home:659` |
+| B-1 | a gateway (and any profile-homed service) declares its home, typed, at boot | **SHIPPED** — `chat_head_records.declared_chat_head_home` |
 | B-2 | every child spawned inside a persona turn carries the binding | not started |
 | B-3 | the launcher's global setting is demoted to a default, in title, copy and docs | not started (launcher repo) |
 | B-4 | explicit binding at creation; dry-run backfill for the nulls | not started — no `hermes_profile` in `agent_create.py` |

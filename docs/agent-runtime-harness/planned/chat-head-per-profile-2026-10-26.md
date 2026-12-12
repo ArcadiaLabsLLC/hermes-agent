@@ -46,7 +46,7 @@ reads and writes move together through `chat_session_scope`, and existing chats 
    live namespace; the operator runs `--apply`.
 4. **Cross-agent reads fan out over the heads that exist.** Decided (plan): the cockpit's reads that list
    chats across agents (the roster's last-message preview, history search) group instances by head and
-   open each `state.db` once per read, read-only, through `chat_session_scope.open_chat_session_db`. N is
+   open each `state.db` once per read, read-only, through `chat_session_db.open_chat_session_db`. N is
    the number of agent profiles in the namespace (single digits), so no index is added.
 5. **A relay turn runs on the TARGET's head.** Decided (plan): `RELAY_CONTEXT` today pins a nested relay
    turn to the operator's head. Under ruling 4 agent B's relay chat belongs in B's profile, so the relay

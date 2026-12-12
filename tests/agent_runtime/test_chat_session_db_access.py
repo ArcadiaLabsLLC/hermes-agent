@@ -11,6 +11,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chats import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats import (
     SESSION_DB_ABSENT,
     ChatHeadSource,
@@ -95,7 +96,7 @@ def test_a_store_file_with_no_sessions_table_reads_as_absent(scope, isolate_agen
 
     scope.db_path.touch()  # what a writer leaves before its schema
     assert open_chat_session_db(scope, access=SessionDbAccess.READ) is None
-    assert not chat_session_scope.chat_session_store_exists(scope)
+    assert not chat_session_db.chat_session_store_exists(scope)
     bound = PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
     accountant = ProjectionAccountant("persona_chat_history")
 
@@ -103,4 +104,4 @@ def test_a_store_file_with_no_sessions_table_reads_as_absent(scope, isolate_agen
     assert accountant.summary()["reasons"] == {SESSION_DB_ABSENT: 1}
     # Positive control: once a writer gives it the schema, it is a store again.
     open_chat_session_db(scope, access=SessionDbAccess.WRITE).close()
-    assert chat_session_scope.chat_session_store_exists(scope)
+    assert chat_session_db.chat_session_store_exists(scope)

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 from agent_runtime.chats.sessions import chat_heads
-from agent_runtime.chats.sessions import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant
@@ -202,10 +202,10 @@ def persona_chat_history_summary(
     summary.index_instances()
     # A summary is a read: the fallback attaches an existing store read-only
     # (``open_chat_session_db``'s read door), never a second writer open.
-    db = session_db or chat_session_scope.open_chat_session_db(
-        access=chat_session_scope.SessionDbAccess.READ)
+    db = session_db or chat_session_db.open_chat_session_db(
+        access=chat_session_db.SessionDbAccess.READ)
     if db is None:
-        if session_db is None and not chat_session_scope.chat_session_store_exists():
+        if session_db is None and not chat_session_db.chat_session_store_exists():
             summary.account_absent_store()
         return []
     # Cross-agent fan-out (chat-head plan §2.4): every ``per_profile`` head of a
@@ -515,7 +515,7 @@ class HistorySummary:
             return
         for session_id in self.bound_by_session:
             self.accountant.consider(1)
-            self.accountant.drop(chat_session_scope.SESSION_DB_ABSENT, entity_id=session_id)
+            self.accountant.drop(chat_session_db.SESSION_DB_ABSENT, entity_id=session_id)
 
     def bound_candidates(self, db: Any) -> None:
         # Create/open paths now persist persona chat sessions before exposing them.

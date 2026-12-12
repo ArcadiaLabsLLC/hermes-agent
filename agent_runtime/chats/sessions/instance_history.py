@@ -7,7 +7,7 @@ from contextlib import closing
 from typing import Any
 
 from agent_runtime.chats.sessions import chat_heads
-from agent_runtime.chats.sessions import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope, require_session_owner
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
@@ -81,9 +81,9 @@ def list_instance_conversations(params: dict) -> dict:
              *((True,) if include_archived else ()), *(("archived_only",) if archived_only else ()),
              *(("query", search) if search else ()))
     before = _history_position(params.get("before"), scope)
-    db = chat_session_scope.open_chat_session_db(access=chat_session_scope.SessionDbAccess.READ)
+    db = chat_session_db.open_chat_session_db(access=chat_session_db.SessionDbAccess.READ)
     if db is None:
-        if chat_session_scope.chat_session_store_exists():
+        if chat_session_db.chat_session_store_exists():
             raise InstanceHistoryRefused("session_db_unavailable")
         return {"conversations": [], "next_cursor": None, "legacy_route_id": legacy_route}
     with closing(db):

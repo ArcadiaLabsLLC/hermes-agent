@@ -11,7 +11,7 @@ import json
 
 from agent.checkpoints.pruning import CheckpointStoreBusy
 
-from agent_runtime.chats.sessions import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.conversation_owner import require_session_owner
 from agent_runtime.chats.history.history_recovery import fence_history_operation, clear_history_operation
 from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
@@ -64,7 +64,7 @@ def _transition(db, params, record, state: UndoState, *, reason=None):
 def _undo_store_writer(params):
     with operator_session_read(params) as (_, session):
         scope = session.scope
-    db = chat_session_scope.open_chat_session_db(scope, access=chat_session_scope.SessionDbAccess.WRITE)
+    db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.WRITE)
     if db is None:
         raise OperatorConversationRefused("session_db_unavailable")
     with closing(db):

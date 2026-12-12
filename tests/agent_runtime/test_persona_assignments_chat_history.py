@@ -502,7 +502,7 @@ def test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_o
 def test_snapshot_preserves_open_chat_and_emits_history(monkeypatch, isolate_agent_runtime_root):
     from agent_runtime.chats import persona_chat_history as history
     import agent_runtime.snapshot as snapshot_module
-    from agent_runtime.chats import chat_session_scope
+    from agent_runtime.chats.sessions import chat_session_db
 
     cfg = _assignment_config()
     monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
@@ -535,7 +535,7 @@ def test_snapshot_preserves_open_chat_and_emits_history(monkeypatch, isolate_age
             ]
         },
     )
-    monkeypatch.setattr(chat_session_scope, "open_chat_session_db", lambda scope=None, **_access: db)
+    monkeypatch.setattr(chat_session_db, "open_chat_session_db", lambda scope=None, **_access: db)
     monkeypatch.setattr(snapshot_module.details, "_default_persona_session_db", lambda: db)
     PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_old_123")
 

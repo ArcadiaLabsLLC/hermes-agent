@@ -1920,10 +1920,10 @@ def test_the_chat_sessiondb_class_is_resolved_through_its_own_authority(
     and asserts the fingerprint followed it.
     """
 
-    from agent_runtime.chats import chat_session_scope
+    from agent_runtime.chats.sessions import chat_session_db
 
     distinct = isolate_agent_runtime_root.parent / "chat-scope-elsewhere" / "state.db"
-    monkeypatch.setattr(chat_session_scope, "chat_session_db_path", lambda: distinct)
+    monkeypatch.setattr(chat_session_db, "chat_session_db_path", lambda: distinct)
     fingerprint = core_cache.build_input_fingerprint()
     assert fingerprint is not None
     covered = set(_seams.iter_fingerprint_paths(fingerprint))

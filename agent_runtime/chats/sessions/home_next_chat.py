@@ -96,7 +96,7 @@ def _chat_db(session_id: str, persona_instance_id: str | None = None) -> Iterato
     serve 2026-11-23, the ready chat stayed in ``conversation.list`` and the snapshot)."""
 
     from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
-    from agent_runtime.chats.sessions.chat_session_scope import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
 
     scope = resolve_conversation_chat_scope(session_id=session_id, persona_instance_id=persona_instance_id)
     db = open_chat_session_db(scope, access=SessionDbAccess.WRITE)
