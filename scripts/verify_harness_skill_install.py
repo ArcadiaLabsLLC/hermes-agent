@@ -133,7 +133,7 @@ def resolve_gate_hermes_home(env: dict[str, str] | None = None) -> tuple[str, st
 
     declared = None
     try:
-        from agent_runtime.chat_session_scope import declared_chat_head_home
+        from agent_runtime.chats import declared_chat_head_home
 
         declared = declared_chat_head_home()
     except Exception:  # pragma: no cover - defensive; a missing declaration is the same answer

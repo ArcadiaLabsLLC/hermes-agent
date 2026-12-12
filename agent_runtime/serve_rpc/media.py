@@ -80,7 +80,7 @@ def _chat_admits(rid: Any, params: dict) -> tuple[Any, dict | None]:
     ones admit, another account's do not (row
     ``RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS``)."""
 
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.chats import ConversationOwnerError, request_client_scope
     from agent_runtime.chats import chat_owner_refusal
 
     try:

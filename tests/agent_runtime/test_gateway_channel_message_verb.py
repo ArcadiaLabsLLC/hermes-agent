@@ -26,7 +26,7 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.persona_chat_durability import default_persona_session_db
+from agent_runtime.chats import default_persona_session_db
 from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
 from tests.agent_runtime.test_serve_gateway_lane import (
     device_client,

@@ -26,7 +26,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.conversation_owner import session_client_scope
+from agent_runtime.chats import session_client_scope
 from tests.agent_runtime.test_serve_rpc_agent_create import (
     _instances,
     qa_persona,

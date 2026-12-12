@@ -22,7 +22,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from agent_runtime.conversation_owner import owner_admits
+from agent_runtime.chats.sessions.conversation_owner import owner_admits
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats.sessions.persona_chat_history.summary import persona_chat_frame_history
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
@@ -66,7 +66,7 @@ def chat_list_session_db(session_db: Any | None = None) -> Iterator[Any | None]:
     if session_db is not None:
         yield session_db
         return
-    from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats.sessions.chat_session_scope import SessionDbAccess, open_chat_session_db
 
     opened = open_chat_session_db(access=SessionDbAccess.READ)
     try:

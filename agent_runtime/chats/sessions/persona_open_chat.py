@@ -132,7 +132,7 @@ def refusal_codes_by_kind() -> dict[str, int]:
     """
 
     from agent_runtime.chat_turn import ChatErrorKind
-    from .serve_rpc import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
+    from agent_runtime.serve_rpc import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
     codes = {
         # -- the request was not sayable ------------------------------------
@@ -288,8 +288,8 @@ def perform_persona_instance_open_chat(
     """
 
     from agent_runtime.vocabulary import to_jsonable
-    from .serve_rpc import ERR_INVALID_PARAMS
-    from .conversation_owner import request_client_scope, ConversationOwnerError
+    from agent_runtime.serve_rpc import ERR_INVALID_PARAMS
+    from agent_runtime.chats.sessions.conversation_owner import request_client_scope, ConversationOwnerError
     from agent_runtime.agents import verify_instance_install, opened_instance_identity, InstanceSelectionError
 
     if not isinstance(params, dict):
@@ -302,7 +302,7 @@ def perform_persona_instance_open_chat(
         verify_instance_install(params)
         owner = request_client_scope(params)
     except InstanceSelectionError as exc:
-        from .serve_rpc import ERR_CONFLICT
+        from agent_runtime.serve_rpc import ERR_CONFLICT
         return PersonaOpenChatOutcome(refusal=PersonaOpenChatRefusal(
             code=ERR_CONFLICT, message="The selected installation changed.", data={"reason": str(exc)}))
     except ConversationOwnerError as exc:
@@ -326,7 +326,7 @@ def perform_persona_instance_open_chat(
     # CLI namespace: the door installs ``args.payload_sink`` and hands back the
     # last row. Unbound is a typed refusal on the wire, not an import.
     from agent_runtime.chat_turn import MissionChatDoorUnbound, run_open_chat
-    from .serve_rpc import ERR_HANDLER_FAILED
+    from agent_runtime.serve_rpc import ERR_HANDLER_FAILED
 
     try:
         exit_code, row = run_open_chat(args)

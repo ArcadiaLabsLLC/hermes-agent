@@ -8,23 +8,23 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from contextlib import closing
-from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
-from agent_runtime.chat_session_scope import is_canonical_session_persistence
-from agent_runtime.chat_heads import resolve_conversation_chat_scope
+from agent_runtime.chats import ConversationOwnerError, require_session_owner
+from agent_runtime.chats import is_canonical_session_persistence
+from agent_runtime.chats import resolve_conversation_chat_scope
 # Patched by the open-chat tests' config seam; the open itself no longer reads the roster.
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import AgentNotPlacedError, PersonaInstanceStore, RetiredPersonaInstanceError, canonical_persona_instance_id, chat_session_owner_instance_id, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id, persona_instance_id_for, personas_equal, placed_instance_for
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.persona_chat_durability import (
+from agent_runtime.chats import (
     PersonaChatPersistenceError,
     default_persona_session_db as _default_persona_session_db,
     ensure_persona_chat_session as _ensure_persona_chat_session,
     persona_session_db_for,
 )
 from agent_runtime.chats import mint_chat_root
-from agent_runtime.persona_chat_mints import PersonaChatMintError
+from agent_runtime.chats import PersonaChatMintError
 from .chat_request import _emit_persona_verb_payload, _retired_persona_instance_payload
-from agent_runtime.persona_chat_session import _persona_chat_session_owner
+from agent_runtime.chats import _persona_chat_session_owner
 from .lifecycle_commands import _instance_session_db
 
 __layer__ = "lanes"
@@ -344,7 +344,7 @@ def _move_chat_for_open(args, session_db, move_to: str, persona_id: str):
 
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.chats import PersonaChatBusyError
-    from agent_runtime.persona_chat_move import ChatMoveRefused, move_chat
+    from agent_runtime.chats import ChatMoveRefused, move_chat
 
     try:
         return move_chat(
@@ -604,7 +604,7 @@ def _new_chat_target(args, persona_id: str) -> tuple[str | None, str, int | None
         # never the hidden copy ``personainst_<persona>``.
         # MUTATION: answer persona_instance_id_for here and test_an_operator_open_of_an_unplaced_agent_places_it reddens.
         from agent_runtime.agents import reuse_or_place
-        from agent_runtime.persona_chat_mints import _validated_key
+        from agent_runtime.chats import _validated_key
 
         # The mint's own key check, asked BEFORE anything is placed, so a refused open leaves no
         # instance behind (seen in the lane's CLI read: an open with no key placed one, then refused).

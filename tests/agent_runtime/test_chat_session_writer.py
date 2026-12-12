@@ -16,14 +16,14 @@ import pytest
 from hermes_state import SessionDB
 from persistence.sqlite import _registry as holders
 from agent_runtime.upstream_doors import is_session_store, session_store_holder
-from agent_runtime.chat_session_scope import (
+from agent_runtime.chats import (
     ChatHeadSource, ChatSessionScope, SessionDbAccess, open_chat_session_db,
 )
-from agent_runtime.chat_session_writer import (
+from agent_runtime.chats import (
     ChatSessionWriterLease, chat_session_writer_owner,
 )
 from agent_runtime.chat_turn import MissionChatDeferredFinalization
-from agent_runtime.persona_chat_durability import (
+from agent_runtime.chats import (
     PersonaChatPersistenceError, default_persona_session_db,
 )
 
@@ -61,7 +61,7 @@ def closes(monkeypatch):
 
 @pytest.fixture
 def canonical_scope(tmp_path, monkeypatch):
-    import agent_runtime.chat_session_scope as scopes
+    from agent_runtime.chats import chat_session_scope as scopes
     import hermes_constants
     scope = scope_at(tmp_path / "operator")
     monkeypatch.setattr(scopes, "resolve_process_chat_scope", lambda: scope)
@@ -164,7 +164,7 @@ def test_acquire_failure_publishes_no_lease(canonical_scope, monkeypatch):
 
 
 def test_unresolved_override_still_refuses_before_registry(canonical_scope, monkeypatch):
-    import agent_runtime.chat_session_scope as scopes
+    from agent_runtime.chats import chat_session_scope as scopes
     import hermes_constants
     monkeypatch.setattr(scopes, "resolve_process_chat_scope", lambda: ChatSessionScope(canonical_scope.head_home, ChatHeadSource.AMBIENT_HOME))
     monkeypatch.setattr(hermes_constants, "get_hermes_home_override", lambda: canonical_scope.head_home)

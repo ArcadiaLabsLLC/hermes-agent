@@ -178,12 +178,12 @@ def _next_models(instance: Any) -> dict[str, Any]:
     """
 
     try:
-        from agent_runtime.chat_session_scope import resolve_instance_chat_scope
+        from agent_runtime.chats import resolve_instance_chat_scope
         from agent_runtime.store import load_agent_runtime_config
         from agent_runtime.agents.identity.roster import ensure_persisted_personas
         from agent_runtime.vocabulary import apply_instance_model_overrides
-        from agent_runtime.persona_chat_durability import persona_session_db_for
-        from agent_runtime.persona_chat_session import next_turn_model_selection
+        from agent_runtime.chats import persona_session_db_for
+        from agent_runtime.chats import next_turn_model_selection
 
         config = load_agent_runtime_config()
         persona = next((row for row in ensure_persisted_personas(config) if row.id == instance.persona_id), None)

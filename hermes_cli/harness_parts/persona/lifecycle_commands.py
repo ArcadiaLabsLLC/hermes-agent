@@ -15,13 +15,13 @@ from agent_runtime.vocabulary import CLI_CONSOLE
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.persona_chat_durability import (
+from agent_runtime.chats import (
     PersonaChatPersistenceError,
     default_persona_session_db as _default_persona_session_db,
     ensure_persona_chat_session as _ensure_persona_chat_session,
     persona_session_db_for,
 )
-from agent_runtime.chat_heads import resolve_conversation_chat_scope
+from agent_runtime.chats import resolve_conversation_chat_scope
 from .chat_coordinator import (
     _coordinator_actor_id,
     _coordinator_confirm_payload,
@@ -177,7 +177,7 @@ def _owner_refusal_reason(exc: BaseException) -> str | None:
     fault, so it keeps its own reason.
     """
 
-    from agent_runtime.conversation_owner import ConversationOwnerError
+    from agent_runtime.chats import ConversationOwnerError
 
     cause = exc.__cause__
     return cause.reason if isinstance(cause, ConversationOwnerError) else None
@@ -189,7 +189,7 @@ def _cmd_persona_instance_create(args) -> int:
     # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
     from agent_runtime.agents import require_known_persona
     from agent_runtime.agents import AGENT_CREATE_REFUSED_REASON
-    from agent_runtime.conversation_owner import ConversationOwnerError, client_scope as _valid_client_scope
+    from agent_runtime.chats import ConversationOwnerError, client_scope as _valid_client_scope
     from agent_runtime.chat_turn import ChatErrorKind
     # RT-INSTANCE-CREATE-MAKES-A-CHAT-WITH-NO-ACCOUNT: the account the new chat
     # belongs to, validated before anything is written; ``None`` keeps the

@@ -11,9 +11,9 @@ from unittest.mock import Mock
 import pytest
 from persistence.sqlite import _registry as writers
 from agent_runtime.upstream_doors import session_store_holder
-from agent_runtime.chat_session_writer import ChatSessionWriterLease, chat_session_writer_owner
+from agent_runtime.chats import ChatSessionWriterLease, chat_session_writer_owner
 from agent_runtime.chat_turn import MissionChatDeferredFinalization
-from agent_runtime.persona_chat_durability import default_persona_session_db
+from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chats import runtime_registry as residents
 from agent_runtime.chat_turn import OperatorTurn, operator_turn_actor
 from agent_runtime.chat_turn import AgentRunRequest
@@ -266,7 +266,7 @@ def test_actual_prewarm_runner_and_first_run_keep_constructor_writer(canonical_s
     from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
     from agent_runtime.chat_turn import ProfileAgentRunner
     from tests.agent_runtime.test_persona_chat_actor_prewarm import _Agent, _request
-    import agent_runtime.chat_session_scope as scopes
+    from agent_runtime.chats import chat_session_scope as scopes
     from hermes_cli.profiles import get_profile_dir
     from tests.agent_runtime.test_chat_session_writer import scope_at
     # The chat's turn engine opens a chat only in a profile's own store, not in a bare directory: the

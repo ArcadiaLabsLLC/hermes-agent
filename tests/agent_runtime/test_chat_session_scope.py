@@ -29,7 +29,7 @@ import re
 
 import pytest
 
-from agent_runtime.chat_session_scope import (
+from agent_runtime.chats import (
     CHAT_HEAD_POINTER_FILENAME,
     ChatHeadSource,
     chat_session_db_path,
@@ -514,7 +514,7 @@ def test_continuity_returns_the_summary_to_the_head_database(
 def test_the_real_store_is_canonical_persistence(tmp_path):
     from hermes_state import SessionDB
 
-    from agent_runtime.chat_session_scope import is_canonical_session_persistence
+    from agent_runtime.chats import is_canonical_session_persistence
 
     # The module fallback, and the reason it must stay: `hermes_state` is
     # UPSTREAM in this fork and cannot be edited to carry the marker. That is
@@ -529,7 +529,7 @@ def test_an_unmarked_double_is_not_canonical_persistence():
     eligible to have turns refused against it — and that failure arrives as a
     wrongly-rejected send, not as a loud one."""
 
-    from agent_runtime.chat_session_scope import is_canonical_session_persistence
+    from agent_runtime.chats import is_canonical_session_persistence
 
     class _Stub:
         def get_session(self, session_id):
@@ -546,7 +546,7 @@ def test_a_double_opts_in_under_its_own_name(monkeypatch):
     ATTRIBUTE. It no longer has to claim membership of a module it was never
     defined in just to be believed by a guard."""
 
-    from agent_runtime.chat_session_scope import (
+    from agent_runtime.chats import (
         CANONICAL_SESSION_PERSISTENCE_ATTR,
         is_canonical_session_persistence,
     )
@@ -636,7 +636,7 @@ def test_no_guard_hand_spells_the_module_sniff_any_more():
     repo_root = Path(__file__).resolve().parents[2]
     # `chat_session_scope.py` is the ONE sanctioned home: the fallback lives
     # inside the predicate, where the fork boundary that forces it is documented.
-    predicate_home = repo_root / "agent_runtime" / "chat_session_scope.py"
+    predicate_home = repo_root / "agent_runtime" / "chats" / "sessions" / "chat_session_scope.py"
     offenders = []
     for directory in ("agent_runtime", "hermes_cli", "tools"):
         for path in sorted((repo_root / directory).rglob("*.py")):
@@ -649,7 +649,7 @@ def test_no_guard_hand_spells_the_module_sniff_any_more():
             )
 
     assert offenders == [], (
-        "use agent_runtime.chat_session_scope.is_canonical_session_persistence "
+        "use agent_runtime.chats.sessions.chat_session_scope.is_canonical_session_persistence "
         f"instead of a hand-spelled module sniff: {offenders}"
     )
 
@@ -698,9 +698,9 @@ def test_opening_the_chat_db_deletes_retired_scratch_rows_and_reports_them(
 
     from hermes_state import SessionDB
 
-    from agent_runtime import chat_session_scope as scope_mod
-    from agent_runtime.chat_session_scope import ChatSessionScope, open_chat_session_db
-    from agent_runtime.session_extensions import RETIRED_SCRATCH_SOURCE
+    from agent_runtime.chats import chat_session_scope as scope_mod
+    from agent_runtime.chats import ChatSessionScope, open_chat_session_db
+    from agent_runtime.chats import RETIRED_SCRATCH_SOURCE
 
     home = tmp_path / "home"
     home.mkdir()
@@ -738,7 +738,7 @@ def test_a_serve_request_with_no_head_authority_takes_the_serves_home_as_head(ru
     override and ``default_persona_session_db`` failed closed, so every persona turn read
     ``chat_session_db_unavailable``. The boot's fallback head is recorded per request."""
 
-    from agent_runtime.persona_chat_durability import (
+    from agent_runtime.chats import (
         PersonaChatPersistenceError,
         default_persona_session_db,
     )

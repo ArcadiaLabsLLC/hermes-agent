@@ -32,7 +32,7 @@ def pairing_store_path(store_root: Path | str) -> Path:
 
 
 def decode_client_scope(value: Any) -> str | None:
-    from agent_runtime.conversation_owner import ConversationOwnerError, client_scope
+    from agent_runtime.chats import ConversationOwnerError, client_scope
 
     try:
         return client_scope(value)

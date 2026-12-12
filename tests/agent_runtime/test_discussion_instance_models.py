@@ -12,9 +12,9 @@ from agent_runtime.discussions.service import DiscussionService
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_durability import default_persona_session_db
-from agent_runtime.persona_chat_session import _chat_model_override_from_config, _session_model_config
-from agent_runtime.session_model_catalog import model_key
+from agent_runtime.chats import default_persona_session_db
+from agent_runtime.chats import _chat_model_override_from_config, _session_model_config
+from agent_runtime.chats import model_key
 from hermes_constants import get_hermes_home
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_discussion_runtime import room_timings, wait_until

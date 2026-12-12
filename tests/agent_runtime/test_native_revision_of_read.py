@@ -24,7 +24,7 @@ from agent_runtime.chats import (
     native_history_revision,
     native_history_revision_of,
 )
-from agent_runtime.persona_chat_session import (
+from agent_runtime.chats import (
     _persona_chat_native_revision,
     _persona_chat_native_revision_of_read,
 )

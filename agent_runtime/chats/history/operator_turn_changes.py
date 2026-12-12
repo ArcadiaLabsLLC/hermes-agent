@@ -8,7 +8,7 @@ from agent_runtime.chats.history.operator_history import displayed_reply_boundar
 from agent_runtime.chats.console.operator_session_inspection import operator_session_read
 from agent_runtime.chats.history.turn_checkpoints import read_turn_checkpoint, checkpoint_for_tree
 from agent_runtime.chats.sessions.persona_chat_history.history_evidence import history_source_sessions
-from agent_runtime.conversation_owner import require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import require_session_owner
 
 __layer__ = "lanes"
 

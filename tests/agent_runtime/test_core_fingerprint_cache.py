@@ -388,7 +388,7 @@ def test_a_sessiondb_only_mutation_flips_the_fingerprint(
     convicted by the ``core_source`` probe.
     """
 
-    from agent_runtime.chat_session_scope import chat_session_db_path
+    from agent_runtime.chats import chat_session_db_path
     from hermes_state import SessionDB
 
     before = core_cache.build_input_fingerprint()
@@ -630,7 +630,7 @@ def _sessiondb_in_the_live_shape():
     those operations must not be confused with checkpointing pending frames.
     """
 
-    from agent_runtime.chat_session_scope import chat_session_db_path
+    from agent_runtime.chats import chat_session_db_path
     from hermes_state import SessionDB
 
     db_path = chat_session_db_path()
@@ -760,7 +760,7 @@ def test_a_persisted_key_survives_the_next_process_opening_the_database(
 def _chat_wal_path() -> str:
     """The ``-wal`` sibling of the database class 3 of the closure stats."""
 
-    from agent_runtime.chat_session_scope import chat_session_db_path
+    from agent_runtime.chats import chat_session_db_path
 
     return f"{chat_session_db_path()}-wal"
 
@@ -1171,7 +1171,7 @@ def test_a_led_build_leaves_the_chat_database_at_rest(isolate_agent_runtime_root
     build no longer DEPENDS on the mask for the quiescent shape.
     """
 
-    from agent_runtime.chat_session_scope import chat_session_db_path
+    from agent_runtime.chats import chat_session_db_path
     from hermes_state import SessionDB
 
     db_path = chat_session_db_path()
@@ -1856,7 +1856,7 @@ def test_the_fingerprint_covers_every_named_input_class(isolate_agent_runtime_ro
     """
 
     from agent.skill_utils import get_all_skills_dirs
-    from agent_runtime.chat_session_scope import chat_session_db_path
+    from agent_runtime.chats import chat_session_db_path
     from agent_runtime.store import harness_root_config_path
     from agent_runtime.running_work import running_work_store_paths
     from hermes_cli.profiles import _get_profiles_root
@@ -1920,7 +1920,7 @@ def test_the_chat_sessiondb_class_is_resolved_through_its_own_authority(
     and asserts the fingerprint followed it.
     """
 
-    from agent_runtime import chat_session_scope
+    from agent_runtime.chats import chat_session_scope
 
     distinct = isolate_agent_runtime_root.parent / "chat-scope-elsewhere" / "state.db"
     monkeypatch.setattr(chat_session_scope, "chat_session_db_path", lambda: distinct)

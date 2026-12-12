@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from agent_runtime.persona_chat_session import (
+from agent_runtime.chats import (
     _CHAT_MODEL_OVERRIDE_CONFIG_KEY,
     _resolve_turn_model_selection,
     next_turn_model_selection,
@@ -98,7 +98,8 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
 
     *Killing mutation:* ``_next_models`` reading ``instance.model`` -> ``new_dispatch`` says luna."""
 
-    from agent_runtime import chat_session_scope, persona_chat_durability
+    from agent_runtime.chats import chat_session_scope
+    from agent_runtime.chats import persona_chat_durability
     from agent_runtime.store import config as config_module
     from agent_runtime.agents.identity.harness_query import core
     from tests._downstream.split_package_source import patch_where_bound

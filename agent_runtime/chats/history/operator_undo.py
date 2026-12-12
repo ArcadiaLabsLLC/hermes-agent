@@ -11,8 +11,8 @@ import json
 
 from agent.checkpoints.pruning import CheckpointStoreBusy
 
-from agent_runtime import chat_session_scope
-from agent_runtime.conversation_owner import require_session_owner
+from agent_runtime.chats.sessions import chat_session_scope
+from agent_runtime.chats.sessions.conversation_owner import require_session_owner
 from agent_runtime.chats.history.history_recovery import fence_history_operation, clear_history_operation
 from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
 from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused

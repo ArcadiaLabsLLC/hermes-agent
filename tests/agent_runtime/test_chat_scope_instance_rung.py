@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_session_scope import (
+from agent_runtime.chats import (
     ChatHeadSource,
     InstanceChatHeadStatus,
     publish_chat_head_home,

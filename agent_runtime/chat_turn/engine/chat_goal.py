@@ -85,7 +85,7 @@ def manager(session_id: str) -> Any:
 def _chat_store_home(session_id: str) -> Any:
     from pathlib import Path
 
-    from agent_runtime.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chats import resolve_conversation_chat_scope
 
     path = getattr(resolve_conversation_chat_scope(session_id=session_id), "db_path", None)
     return Path(path).parent if path else None

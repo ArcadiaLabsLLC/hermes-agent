@@ -49,7 +49,7 @@ from typing import Any, Iterator
 from agent_runtime.agents import chat_session_owner_instance_id, normalize_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
-from .conversation_owner import client_scope as validate_client_scope, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import client_scope as validate_client_scope, require_session_owner
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.agents import chat_listed
 
@@ -97,7 +97,7 @@ def default_persona_session_db():
     try:
         from hermes_constants import get_hermes_home_override
 
-        from agent_runtime.chat_session_scope import resolve_process_chat_scope
+        from agent_runtime.chats.sessions.chat_session_scope import resolve_process_chat_scope
 
         # The persona-chat SessionDB is the OPERATOR-visible transcript store —
         # the exact DB ``persona_chat_history`` (the snapshot projection) reads.
@@ -132,8 +132,8 @@ def _acquire_chat_writer(scope):
     """Lease *scope*'s writer from the request's owner, else open one; raise, never ``None``."""
 
     try:
-        from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
-        from agent_runtime.chat_session_writer import current_chat_session_writer_owner
+        from agent_runtime.chats.sessions.chat_session_scope import SessionDbAccess, open_chat_session_db
+        from agent_runtime.chats.sessions.chat_session_writer import current_chat_session_writer_owner
 
         owner = current_chat_session_writer_owner()
         db = (
@@ -290,7 +290,7 @@ def _acquired_persona_session_db(session_id: str, *, persona_id: str | None = No
     (``snapshot.persona_session_db_scope`` carries the full argument).
     """
 
-    from agent_runtime.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
 
     # ``persona_id``: a root minted before its instance exists lands on the head
     # the first bind will stamp (plan §7.2 decision 8 (a)), not on ``base``.

@@ -198,7 +198,7 @@ def _device_scoped_params(rid: Any, name: str, params: dict, caller: Any) -> tup
     or the refusal frame when it named another (row
     ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``)."""
 
-    from agent_runtime.conversation_owner import ConversationOwnerError
+    from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.serve_rpc.channel import caller_client_scope
 
     try:

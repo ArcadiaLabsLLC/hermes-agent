@@ -10,11 +10,11 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 7 / 1,555; good 24 
 
 ## Dependencies
 
-Extraction: not started; wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-turn, chats, install-roots, running-work, store, upstream-doors, vocabulary.
+- Waits on: chat-turn, install-roots, running-work, store, upstream-doors, vocabulary.
 - Waited on by: agents, harness-cli, serve.
-- Uses (links): vocabulary (27), chats (7), install-roots (6), serve (3, up), store (3), chat-turn (2), running-work (1), upstream-doors (1).
+- Uses (links): vocabulary (34), install-roots (6), serve (3, up), store (3), chat-turn (2), running-work (1), upstream-doors (1).
 - Used by (links): harness-cli (3), agents (2), serve (1).
 
 ### Upward edges it owns

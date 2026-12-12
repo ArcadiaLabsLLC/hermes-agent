@@ -40,7 +40,7 @@ from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceErr
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
-from agent_runtime.persona_chat_session import _persona_chat_session_owner, _session_model_config
+from agent_runtime.chats.sessions.persona_chat_session import _persona_chat_session_owner, _session_model_config
 
 __layer__ = "lanes"
 

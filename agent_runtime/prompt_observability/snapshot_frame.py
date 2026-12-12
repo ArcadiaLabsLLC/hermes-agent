@@ -91,7 +91,7 @@ class SnapshotFrame:
     head_reads: dict[str, Any] = field(init=False, default_factory=dict)
 
     def build(self) -> dict[str, Any]:
-        from .. import chat_heads
+        from agent_runtime.chats import chat_heads
 
         self.roster_and_installs()
         # A ``per_profile`` instance's lineage is in its own head, opened once per

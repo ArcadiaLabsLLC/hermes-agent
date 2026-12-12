@@ -16,18 +16,18 @@ from agent_runtime.chats import (
     persona_chat_root_lease,
     persona_chat_runtime_registry,
 )
-from agent_runtime.persona_chat_durability import (
+from agent_runtime.chats import (
     PersonaChatPersistenceError,
     default_persona_session_db as _default_persona_session_db,
     persona_session_db_for,
 )
-from agent_runtime.chat_heads import resolve_conversation_chat_scope
-from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
+from agent_runtime.chats import resolve_conversation_chat_scope
+from agent_runtime.chats import ConversationOwnerError, require_session_owner
 from hermes_constants import get_hermes_home
 from hermes_time import now
 from agent_runtime.upstream_doors import is_session_store
 from .chat_request import _emit_persona_verb_payload
-from agent_runtime.persona_chat_session import _persona_chat_bound_owner, _persona_chat_session_owner
+from agent_runtime.chats import _persona_chat_bound_owner, _persona_chat_session_owner
 
 __layer__ = "lanes"
 __all__ = [
@@ -214,7 +214,7 @@ def _cmd_persona_chat_delete(args) -> int:
             _emit_persona_verb_payload(args, data)
             return 2
     try:
-        from agent_runtime.session_extensions import delete_compression_lineage
+        from agent_runtime.chats import delete_compression_lineage
         from agent_runtime.console import erase_suggestion_session, suggestions_db
         from agent_runtime.install_roots import get_hermes_head_home
 

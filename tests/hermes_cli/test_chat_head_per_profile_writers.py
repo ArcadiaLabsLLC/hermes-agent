@@ -137,7 +137,7 @@ _BARE_PROCESS_ACQUIRE = re.compile(r"(?<![\w.`])_?default_persona_session_db\(\)
 #: Modules where the process acquisition is the answer by design (plan §7.2
 #: decision 5's "stay PROCESS" set holds none that call it; the definition does).
 _PROCESS_BY_DESIGN = {
-    "agent_runtime/persona_chat_durability.py",
+    "agent_runtime/chats/sessions/persona_chat_durability.py",
     # The projection's PROCESS read, not a writer; the summary it feeds fans
     # out over the per_profile heads (chat_heads.per_profile_read_heads).
     "agent_runtime/snapshot/details.py",

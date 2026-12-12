@@ -6,7 +6,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.upstream_doors import session_db_execute_write
-from agent_runtime.persona_chat_durability import default_persona_session_db
+from agent_runtime.chats import default_persona_session_db
 from tests.agent_runtime.test_instance_conversation_owner import chat_head
 from tests.agent_runtime.test_serve_rpc_open_chat import (
     PERSONA, _call, qa_persona, placed_agent,
@@ -165,7 +165,7 @@ def test_a_store_file_without_its_schema_lists_no_conversations(placed_agent):
     namespaces: handler error "no such table: sessions"). *Killing mutation:*
     ``chat_session_scope._store_exists`` back to ``is_file()`` — the list attaches
     the bare file and fails."""
-    from agent_runtime import chat_session_scope
+    from agent_runtime.chats import chat_session_scope
 
     db_path = chat_session_scope.chat_session_db_path()
     for leftover in (db_path, db_path.with_name(db_path.name + "-wal"), db_path.with_name(db_path.name + "-shm")):

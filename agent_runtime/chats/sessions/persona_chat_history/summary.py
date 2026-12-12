@@ -10,7 +10,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
-from agent_runtime import chat_heads, chat_session_scope
+from agent_runtime.chats.sessions import chat_heads
+from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant

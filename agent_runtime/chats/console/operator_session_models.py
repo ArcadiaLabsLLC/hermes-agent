@@ -5,11 +5,11 @@ from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from agent_runtime import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.conversation_owner import require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import require_session_owner
 from agent_runtime.providers import credential_pool_snapshot
 from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
@@ -20,12 +20,12 @@ from agent_runtime.chats.console.operator_session_inspection import (
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import waiting_clarify_ticket
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
-from agent_runtime.persona_chat_session import (
+from agent_runtime.chats.sessions.persona_chat_session import (
     _chat_model_override_from_config, _persist_chat_model_override, _session_model_config,
     log_model_selection, reasoning_effort_label,
 )
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
-from agent_runtime.session_model_catalog import choices, facts, inventory_provider, model_key, provider_id
+from agent_runtime.chats.sessions.session_model_catalog import choices, facts, inventory_provider, model_key, provider_id
 
 __layer__ = "lanes"
 

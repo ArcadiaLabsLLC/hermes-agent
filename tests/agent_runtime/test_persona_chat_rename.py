@@ -9,7 +9,7 @@ from agent_runtime.upstream_doors import session_store
 from contextlib import closing
 
 from agent_runtime import serve_rpc
-from agent_runtime.persona_chat_durability import default_persona_session_db
+from agent_runtime.chats import default_persona_session_db
 from tests.agent_runtime.test_instance_conversation_owner import chat_head
 from tests.agent_runtime.test_instance_history import OWNER, OTHER, create, read_history
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona

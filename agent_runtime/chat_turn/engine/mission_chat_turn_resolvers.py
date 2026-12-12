@@ -144,7 +144,7 @@ def _default_store_root() -> str:
 def _default_chat_head(instance: Any) -> str:
     """The chat store this instance's conversation writes (chat-head plan §7.2 decision 7)."""
 
-    from agent_runtime.chat_session_scope import resolve_instance_chat_scope
+    from agent_runtime.chats import resolve_instance_chat_scope
 
     return str(resolve_instance_chat_scope(instance).db_path)
 

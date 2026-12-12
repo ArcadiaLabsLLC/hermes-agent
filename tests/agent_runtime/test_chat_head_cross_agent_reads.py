@@ -11,14 +11,14 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime import chat_session_scope
+from agent_runtime.chats import chat_session_scope
 from agent_runtime.install_roots import paths
-from agent_runtime.chat_session_scope import SessionDbAccess, resolve_process_chat_scope
+from agent_runtime.chats import SessionDbAccess, resolve_process_chat_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.instance_history import list_instance_conversations
+from agent_runtime.chats import list_instance_conversations
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+from agent_runtime.chats import ensure_persona_chat_session
 from agent_runtime.chats import persona_chat_history_summary
 from agent_runtime.vocabulary import ProjectionAccountant
 
@@ -132,7 +132,7 @@ def test_the_history_list_merges_every_head_newest_first(heads, opens):
 
 
 def test_the_merge_is_the_one_stores_keyset_order_and_a_head_copy_wins():
-    from agent_runtime.instance_history import _merged_pages
+    from agent_runtime.chats import _merged_pages
 
     head = [{"id": "b", "started_at": 3.0}, {"id": "dup", "started_at": 1.0}]
     process = [{"id": "c", "started_at": 3.0}, {"id": "dup", "started_at": 1.0}, {"id": "n", "started_at": None}]

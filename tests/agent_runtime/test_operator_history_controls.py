@@ -85,7 +85,7 @@ def test_repeated_sibling_branches_allocate_native_titles_and_replay(tmp_path, m
 
 def test_rewind_archives_instead_of_deleting_and_receipt_survives_restart(tmp_path, monkeypatch):
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
-    from agent_runtime.persona_chat_session import _persona_chat_native_revision
+    from agent_runtime.chats import _persona_chat_native_revision
     with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
         old_revision = _persona_chat_native_revision(db, target["session_id"])
     result = call("history.apply", request)
@@ -140,7 +140,7 @@ def test_native_branch_revision_pin_is_checked_inside_writer(tmp_path):
 def test_rewind_rehydrates_the_warm_actor_from_retained_native_history(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from agent_runtime.chats import PersonaChatRuntimeRegistry
-    from agent_runtime.persona_chat_session import _persona_chat_native_revision
+    from agent_runtime.chats import _persona_chat_native_revision
 
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
     registry = PersonaChatRuntimeRegistry()

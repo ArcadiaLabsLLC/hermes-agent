@@ -795,7 +795,7 @@ def test_the_emitted_events_equal_the_two_call_flow(qa_persona):
 def _chat_row(session_id: str):
     """Read one row out of the OPERATOR-visible chat store, and close it."""
 
-    from agent_runtime.persona_chat_durability import default_persona_session_db
+    from agent_runtime.chats import default_persona_session_db
 
     session_db = default_persona_session_db()
     try:
@@ -850,7 +850,7 @@ def test_a_chat_store_that_cannot_persist_leaves_no_agent_behind(
     refusal, not an ``ok`` reply naming a root nothing can dereference.
     """
 
-    from agent_runtime import persona_chat_durability
+    from agent_runtime.chats import persona_chat_durability
 
     def _no_store():
         raise persona_chat_durability.PersonaChatPersistenceError("session_db_acquire")
@@ -897,7 +897,7 @@ def test_a_chat_store_that_cannot_persist_leaves_no_agent_behind(
 def _refuse_the_chat_store(monkeypatch, operation: str = "session_db_acquire"):
     """Make the operator chat store unacquirable, the way the live fault did."""
 
-    from agent_runtime import persona_chat_durability
+    from agent_runtime.chats import persona_chat_durability
 
     def _no_store():
         raise persona_chat_durability.PersonaChatPersistenceError(operation)

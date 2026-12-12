@@ -22,9 +22,9 @@ def delete_persona_chat(params: dict, *, caller: Any | None = None) -> dict:
     ``conversation_owner_changed`` (another account's chat; archive's check),
     ``foreign_chat_session``, ``chat_busy``, ``chat_session_db_unavailable``.
     A call that sends no ``client_scope`` keeps its authority, as archive's does."""
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope
     from agent_runtime.chat_turn import CHAT_DELETE_VERB
-    from agent_runtime.persona_open_chat import _first_text
+    from agent_runtime.chats.sessions.persona_open_chat import _first_text
     from agent_runtime.chats.live_log.chat_verbs.door import caller_requester, run_cli_chat_verb
 
     try:

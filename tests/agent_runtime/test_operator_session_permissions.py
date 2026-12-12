@@ -2,7 +2,7 @@
 from contextlib import closing
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_durability import default_persona_session_db
+from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 from tests.agent_runtime.test_operator_session_inspection import target, inspect
 from agent_runtime.vocabulary import UNKNOWN_CALLER

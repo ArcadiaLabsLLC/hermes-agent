@@ -232,7 +232,7 @@ def _chat_session_digests() -> dict[str, tuple[tuple, tuple, bool]] | None:
     try:
         import sqlite3
 
-        from ..chat_session_scope import chat_session_db_path
+        from agent_runtime.chats import chat_session_db_path
 
         db_path = chat_session_db_path()
         if not db_path.exists():
@@ -326,7 +326,7 @@ def _chat_db_parts() -> list[str]:
     """The head-home chat SessionDB, keyed through the shared masked triples."""
 
     try:
-        from ..chat_session_scope import chat_session_db_path
+        from agent_runtime.chats import chat_session_db_path
 
         db_path = chat_session_db_path()
         return [

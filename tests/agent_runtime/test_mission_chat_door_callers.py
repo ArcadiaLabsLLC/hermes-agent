@@ -19,14 +19,14 @@ import pytest
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.discussions import native_context
 from agent_runtime.chat_turn import MissionChatDoorUnbound
-from agent_runtime.persona_open_chat import perform_persona_instance_open_chat
+from agent_runtime.chats import perform_persona_instance_open_chat
 
 ROOT = Path(__file__).resolve().parents[2]
 CALLERS = (
     "agent_runtime/discussions/native.py",
     "agent_runtime/discussions/native_context.py",
     "agent_runtime/devices/peer_directory.py",
-    "agent_runtime/persona_open_chat.py",
+    "agent_runtime/chats/sessions/persona_open_chat.py",
     "agent_runtime/chat_turn/engine/mission_chat_persona.py",
 )
 

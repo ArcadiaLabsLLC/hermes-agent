@@ -4657,7 +4657,7 @@
     },
     {
       "id": "llama-h-actor-signature-tracks-params",
-      "path": "agent_runtime/persona_chat_identity.py",
+      "path": "agent_runtime/chats/sessions/persona_chat_identity.py",
       "symbol": "resolved_runtime_revision",
       "operator": "weaken-actor",
       "find": "identity_revision(runtime, _RESOLVED_RUNTIME_FIELDS)",

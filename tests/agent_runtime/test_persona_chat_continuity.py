@@ -115,7 +115,7 @@ def test_06b_send_and_open_chat_mints_share_one_receipt_store(isolate_agent_runt
     to keep separate receipt stores, so the same key answered two roots. Now an
     open-chat replay of a send-minted key resolves the SAME root — and refuses a
     different selection policy as the scope conflict it is."""
-    from agent_runtime.persona_chat_mints import PersonaChatMintError
+    from agent_runtime.chats import PersonaChatMintError
 
     db = SessionDB(tmp_path / "state.db")
     store = PersonaInstanceStore()
@@ -350,7 +350,7 @@ def test_26_delete_root_removes_compression_lineage_but_preserves_branch(tmp_pat
     db.end_session("root", "compression")
     db.create_session("tip", "agent_runtime_persona_chat", parent_session_id="root")
     db.create_session("branch", "agent_runtime_persona_chat", parent_session_id="root", model_config={"_branched_from": "root"})
-    from agent_runtime.session_extensions import delete_compression_lineage
+    from agent_runtime.chats import delete_compression_lineage
 
     assert delete_compression_lineage(db, "root") == ["root", "tip"]
     assert db.get_session("branch")["parent_session_id"] is None
@@ -368,7 +368,7 @@ def test_26b_delete_root_keeps_reset_and_tool_children_and_follows_inherited_mar
     db.create_session("tip", "agent_runtime_persona_chat", parent_session_id="root", model_config={"_branched_from": "elsewhere"})
     db.end_session("tip", "compression")
     db.create_session("tip2", "agent_runtime_persona_chat", parent_session_id="tip", model_config={"_branched_from": "elsewhere"})
-    from agent_runtime.session_extensions import delete_compression_lineage
+    from agent_runtime.chats import delete_compression_lineage
 
     assert delete_compression_lineage(db, "root") == ["root", "tip", "tip2"]
     assert db.get_session("reset")["parent_session_id"] is None
@@ -1470,7 +1470,7 @@ def test_a_transcript_write_that_fails_retracts_the_bind_it_was_ordered_behind(
     import sqlite3
 
     from agent_runtime.agents import resolve_default_chat_session_id_for_instance
-    from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+    from agent_runtime.chats import PersonaChatPersistenceError
 
     bound: list[str] = []
     attempted: list[str] = []
@@ -1535,7 +1535,7 @@ def test_a_retraction_restores_the_pointer_the_instance_already_had(
     mint's transcript write fails. Clearing unconditionally would trade a
     phantom for a silently orphaned conversation."""
 
-    from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+    from agent_runtime.chats import PersonaChatPersistenceError
 
     class _SecondWriteFailsDB(SessionDB):
         fail = False
@@ -1586,7 +1586,7 @@ def test_a_same_key_retry_after_a_failed_mint_still_resolves_the_same_root(
     only cover for the window no in-process rollback can reach — a crash
     between the bind and the row."""
 
-    from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+    from agent_runtime.chats import PersonaChatPersistenceError
 
     class _FirstWriteFailsDB(SessionDB):
         fail = True
@@ -1643,7 +1643,7 @@ def test_a_retraction_never_reverts_a_pointer_another_lane_moved(
     root."""
 
     from agent_runtime.agents import persona_chat_session_id_for
-    from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+    from agent_runtime.chats import PersonaChatPersistenceError
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 
     other_root = persona_chat_session_id_for("personainst_dev_agent_1")
@@ -1727,7 +1727,7 @@ def test_a_retracted_fresh_mint_does_not_leave_a_chat_mode_with_no_chat(
     import sqlite3
 
     from agent_runtime.agents import persona_instance_summary
-    from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+    from agent_runtime.chats import PersonaChatPersistenceError
 
     class _RefusingDB(SessionDB):
         def create_session(self, *args, **kwargs):
@@ -1769,7 +1769,7 @@ def test_a_retracted_rebind_restores_the_mode_it_found_not_a_flat_demotion(
     row for another: a live thread whose instance claims to be idle.
     """
 
-    from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+    from agent_runtime.chats import PersonaChatPersistenceError
 
     class _SecondWriteFailsDB(SessionDB):
         fail = False
@@ -1827,7 +1827,7 @@ def test_the_retraction_tells_connected_clients_the_mode_moved_too(
     import sqlite3
 
     from agent_runtime.store import EventLog
-    from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+    from agent_runtime.chats import PersonaChatPersistenceError
 
     class _RefusingDB(SessionDB):
         def create_session(self, *args, **kwargs):

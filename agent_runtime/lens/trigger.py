@@ -180,7 +180,7 @@ def _open_episode_chat(persona_id: str, episode: Episode, turn_key: str, mode: s
     ``forging`` receipt and re-enters here answers the same root rather than a second one.
     """
 
-    from ..persona_open_chat import perform_persona_instance_open_chat
+    from agent_runtime.chats import perform_persona_instance_open_chat
     from agent_runtime.chat_tools import ChatToolPermissionStore
     from agent_runtime.vocabulary import (
 

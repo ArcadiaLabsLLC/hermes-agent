@@ -15,7 +15,7 @@ from agent_runtime.chats.sessions.persona_chat_history.messages import (
     ChatSessionReadRefused, ExistingChatSession, existing_chat_session,
 )
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _lineage_aggregate, _token_usage_fields
-from agent_runtime.persona_chat_session import (
+from agent_runtime.chats.sessions.persona_chat_session import (
     _persona_chat_native_history, _persona_chat_native_tip, next_turn_model_selection,
 )
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile

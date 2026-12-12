@@ -226,7 +226,7 @@ class Introduce:
                 )
             )
         if self.client_scope is not None:
-            from agent_runtime.conversation_owner import ConversationOwnerError, client_scope
+            from agent_runtime.chats import ConversationOwnerError, client_scope
 
             try:
                 client_scope(self.client_scope)

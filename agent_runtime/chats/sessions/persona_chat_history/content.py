@@ -36,8 +36,8 @@ def _tool_candidate_rows(db, session_id: str, content_id: str, *, field: str):
     carry ``content_id`` (lineage-stamp plan S2); the match, the hidden-row filter and
     the redaction below run unchanged on either.
     """
-    from agent_runtime.chat_session_scope import is_canonical_session_persistence
-    from agent_runtime.session_lineage_stamp import lineage_tool_rows
+    from agent_runtime.chats.sessions.chat_session_scope import is_canonical_session_persistence
+    from agent_runtime.chats.sessions.session_lineage_stamp import lineage_tool_rows
     from agent_runtime.chats.sessions.persona_chat_history.curation import _read_raw_messages
 
     if is_canonical_session_persistence(db):

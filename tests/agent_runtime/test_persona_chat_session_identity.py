@@ -9,7 +9,7 @@ import pytest
 from agent_runtime.chats import (
     PersonaChatRuntimeRegistry,
 )
-from agent_runtime.persona_chat_session import (
+from agent_runtime.chats import (
     _chat_effective_model_payload,
     _chat_model_override_from_config,
 )
@@ -101,7 +101,7 @@ def test_resolved_chat_choice_rebuilds_and_closes_the_old_actor(choice, componen
 
 
 def test_named_session_input_preserves_absent_null_and_value(monkeypatch):
-    from agent_runtime import persona_chat_identity
+    from agent_runtime.chats import persona_chat_identity
 
     monkeypatch.setattr(
         persona_chat_identity, "SESSION_MODEL_CONFIG_IDENTITY_FIELDS", ("actor_option",)

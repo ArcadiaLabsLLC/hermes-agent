@@ -39,7 +39,7 @@ def test_the_sentences_arrive_on_the_accepted_turn_before_it_finishes(paired, mo
     if paired:
         # A paired device sends as its bound account, so its chat's owner is checked; this test is about
         # the spoken reply, so the check reads the chat as its own.
-        from agent_runtime import conversation_access
+        from agent_runtime.chats import conversation_access
 
         monkeypatch.setattr(conversation_access, "existing_persona_chat_messages", lambda **kw: {"ok": True})
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all, session_store
 from hermes_state import SessionDB
 
-from agent_runtime.session_lineage_stamp import TRIGGER_NAMES, lineage_stamp
+from agent_runtime.chats import TRIGGER_NAMES, lineage_stamp
 
 
 def _chain(db):
@@ -104,7 +104,7 @@ def test_a_store_without_the_native_readers_has_no_stamp():
 
 def test_every_messages_column_is_classified(tmp_path):
     """Read from the live schema: a column upstream adds must be classified before the stamp trusts it."""
-    from agent_runtime.session_lineage_stamp import DERIVED_COLUMNS, PAYLOAD_COLUMNS
+    from agent_runtime.chats import DERIVED_COLUMNS, PAYLOAD_COLUMNS
 
     db = SessionDB(tmp_path / "state.db")
     columns = {row[1] for row in session_db_read_all(db, "PRAGMA table_info(messages)")}

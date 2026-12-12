@@ -859,7 +859,7 @@ def _purge_retired_scratch_once(db: Any, db_path: Any) -> None:
         return
     _SCRATCH_PURGED.add(key)
     try:
-        from agent_runtime.session_extensions import (
+        from agent_runtime.chats.sessions.session_extensions import (
             RETIRED_SCRATCH_SOURCE,
             purge_retired_scratch_sessions,
         )

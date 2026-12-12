@@ -94,7 +94,7 @@ def _run_and_stop(tmp_path, monkeypatch, stop):
     from unittest.mock import patch
 
     from agent.interrupt_scope import InterruptScope, bind_interrupt_scope
-    from agent_runtime.persona_chat_session import _persona_chat_native_history
+    from agent_runtime.chats import _persona_chat_native_history
     from hermes_cli.harness_parts.serve.operator_interrupt import interrupt_operator_turn
     from hermes_state import SessionDB
     from run_agent import AIAgent

@@ -59,7 +59,7 @@ def test_indexed_and_full_reads_agree_for_every_tool_id(tmp_path, monkeypatch, f
     db = SessionDB(tmp_path / "state.db")
     _lineage(db)
     indexed = {(sid, cid): _outcome(db, sid, cid, field) for sid in ("root", "tip") for cid in IDS}
-    monkeypatch.setattr("agent_runtime.session_lineage_stamp.lineage_tool_rows", lambda *a, **k: None)
+    monkeypatch.setattr("agent_runtime.chats.sessions.session_lineage_stamp.lineage_tool_rows", lambda *a, **k: None)
     full = {(sid, cid): _outcome(db, sid, cid, field) for sid in ("root", "tip") for cid in IDS}
     db.close()
     assert indexed == full

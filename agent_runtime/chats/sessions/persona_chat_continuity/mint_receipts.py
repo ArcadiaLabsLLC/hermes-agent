@@ -3,7 +3,7 @@
 :func:`mint_chat_root` is the only way a persona chat root is minted: the send
 lane (a fresh dispatch thread, the operator console's first message) and
 ``persona instance open-chat --new-session`` both call it, over ONE receipt
-store — ``agent_runtime.persona_chat_mints`` (``reserve_persona_chat_mint``).
+store — ``agent_runtime.chats.sessions.persona_chat_mints`` (``reserve_persona_chat_mint``).
 It used to be two: this module kept a second receipt format keyed on
 ``(instance, key)`` with its own phase order, so a reader had to trace both to
 know what a replay answers (RT-CHAT-MINT-TWO-RECEIPT-STORES).
@@ -25,10 +25,10 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_session_owner
 from agent_runtime.running_work import superseded_session_id
 from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
-from agent_runtime.persona_chat_mints import PersonaChatMintTransaction, reserve_persona_chat_mint
+from agent_runtime.chats.sessions.persona_chat_mints import PersonaChatMintTransaction, reserve_persona_chat_mint
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "stores"
@@ -254,7 +254,7 @@ class Mint:
 
         The price is a WINDOW: until the session row is written the instance
         points at a root no transcript store holds — the phantom
-        ``agent_runtime.persona_chat_durability`` exists to prevent, and a
+        ``agent_runtime.chats.sessions.persona_chat_durability`` exists to prevent, and a
         permanent one (``resolve_default_chat_session_id_for_instance``
         re-offers the pointer forever). This lane's ``session_db`` is the
         CALLER's handle, so it cannot persist through the process-default
@@ -281,7 +281,7 @@ class Mint:
     def create_session(self) -> None:
         # Lazy import — ``persona_chat_durability`` imports THIS package, so a
         # module-level import would close the cycle.
-        from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+        from agent_runtime.chats.sessions.persona_chat_durability import ensure_persona_chat_session
 
         try:
             ensure_persona_chat_session(
@@ -308,7 +308,7 @@ class Mint:
         )
 
     def write_meta(self) -> dict[str, str]:
-        from agent_runtime.persona_chat_durability import persona_chat_ownership
+        from agent_runtime.chats.sessions.persona_chat_durability import persona_chat_ownership
 
         meta = {
             **persona_chat_ownership(

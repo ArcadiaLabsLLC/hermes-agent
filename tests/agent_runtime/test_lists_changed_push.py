@@ -108,7 +108,7 @@ def test_a_new_chat_pushes_one_chats_notice(isolate_agent_runtime_root, tmp_path
     """KILLING MUTATION (seen red): ``ensure_persona_chat_session`` not calling ``chat_listed`` -> unheard."""
 
     from agent_runtime.agents import persona_chat_session_id_for
-    from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+    from agent_runtime.chats import ensure_persona_chat_session
     from hermes_state import SessionDB
 
     db = SessionDB(tmp_path / "state.db")

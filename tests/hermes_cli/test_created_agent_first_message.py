@@ -213,7 +213,7 @@ def test_the_created_root_is_the_one_the_turn_actually_threads_onto(
     exists to prevent.
     """
 
-    from agent_runtime.persona_chat_durability import default_persona_session_db
+    from agent_runtime.chats import default_persona_session_db
 
     created = _drag_in_an_agent("qa_agent_threaded_agent_2")
     root = created["default_chat_session_id"]

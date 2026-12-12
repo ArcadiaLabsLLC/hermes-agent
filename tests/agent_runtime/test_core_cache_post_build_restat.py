@@ -299,7 +299,7 @@ def test_the_self_perturbation_set_resolves_through_the_builds_own_authorities(
     """
 
     from agent_runtime.store import event_rotation
-    from agent_runtime.chat_session_scope import chat_session_db_path
+    from agent_runtime.chats import chat_session_db_path
 
     perturbed = core_cache._self_perturbed_inputs()
     assert perturbed is not None, "the set could not be resolved at all"

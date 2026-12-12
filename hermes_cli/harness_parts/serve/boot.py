@@ -257,7 +257,7 @@ def _runtime_state_fingerprint() -> tuple | None:
         # the serve twin of the stream-lane fix 639242901). Resolving the PATH
         # also stops the poll loop from opening — and potentially creating — a
         # database just to read its own filename.
-        from agent_runtime.chat_session_scope import chat_session_db_path
+        from agent_runtime.chats import chat_session_db_path
         from agent_runtime.core_cache.walk import sqlite_fingerprint_triples
 
         # Keyed through the SHARED SQLite authority, not a raw stat of the three

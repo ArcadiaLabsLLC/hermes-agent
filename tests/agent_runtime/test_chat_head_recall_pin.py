@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent.inline_tool_executors import _session_search
-from agent_runtime.persona_chat_durability import default_persona_session_db
+from agent_runtime.chats import default_persona_session_db
 from agent_runtime.agents import GPTPersonaRuntime
 from run_agent import AIAgent
 from tests.agent_runtime.test_persona_runtime_fake import FakeAIAgent, sample_personas

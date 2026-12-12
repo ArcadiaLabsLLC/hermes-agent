@@ -102,7 +102,7 @@ the same process that builds snapshots on another thread. Resolving
 ``processes.json`` / ``state.db`` through ambient ``get_hermes_home()`` would
 therefore read a different profile's files depending on what was mid-turn at
 the instant the projection ran. Both durable stores resolve through the
-head-home scope (:func:`agent_runtime.chat_session_scope.resolve_chat_session_scope`),
+head-home scope (:func:`agent_runtime.chats.sessions.chat_session_scope.resolve_chat_session_scope`),
 the same durable pointer the chat lane uses, with ambient home as a declared
 fallback only when that resolver itself fails.
 

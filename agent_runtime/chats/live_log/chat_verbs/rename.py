@@ -7,7 +7,7 @@ __layer__ = "lanes"
 
 
 def rename_persona_chat(params: dict) -> dict:
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope
     from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
     session_id = safe_assignment_text(params.get("session_id"), limit=200)
@@ -52,7 +52,7 @@ def _write_title(chat, session_id: str, title: str, persona_id: str) -> dict:
 
 def _announce_rename(chat, session_id: str, persona_id: str) -> None:
     """The chats list push hears the new title (``chat_list.announce_chat_list_move``), owner carried."""
-    from agent_runtime.conversation_owner import session_client_scope
+    from agent_runtime.chats.sessions.conversation_owner import session_client_scope
     from agent_runtime.chats.sessions.persona_chat_history.chat_list import announce_chat_list_move
 
     announce_chat_list_move(session_id=session_id, persona_instance_id=chat.instance_id, persona_id=persona_id,

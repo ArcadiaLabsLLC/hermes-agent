@@ -79,7 +79,7 @@ def _durable_chat_root(
     module-level import here would close the cycle.
     """
 
-    from agent_runtime.persona_chat_durability import ensure_durable_persona_chat_root
+    from agent_runtime.chats import ensure_durable_persona_chat_root
 
     title = safe_assignment_text(display_name, limit=120)
     # Timed HERE rather than around the call site, because the call site is an
@@ -322,7 +322,7 @@ def open_chat(
         session_id=normalized_session,
         persona_instance_id=persona_instance_id,
     )
-    from agent_runtime.auxiliary_chat import is_auxiliary_chat
+    from agent_runtime.chats import is_auxiliary_chat
 
     if is_auxiliary_chat(instance_id, normalized_session):
         # assert_bindable above still enforces retirement and ownership.
@@ -495,8 +495,8 @@ def _stamp_chat_head(instance: PersonaInstance, *, first_bind: bool = False) -> 
     session of this instance in the process head (plan §7.2 decision 8 (a)).
     """
     previous_chat_head = instance.chat_head_home
-    from agent_runtime.chat_session_scope import resolve_process_chat_scope
-    from agent_runtime.chat_heads import first_bind_chat_head
+    from agent_runtime.chats import resolve_process_chat_scope
+    from agent_runtime.chats import first_bind_chat_head
     from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     if first_bind and (
@@ -634,7 +634,7 @@ def rollback_chat_root_bind(
     that ordering is a window: if the ``create_session`` immediately after
     the bind FAILS, the pointer is already on the instance and names a root
     with no transcript row — the phantom
-    :mod:`agent_runtime.persona_chat_durability` exists to make impossible,
+    :mod:`agent_runtime.chats.sessions.persona_chat_durability` exists to make impossible,
     permanently undeliverable because
     :func:`resolve_default_chat_session_id_for_instance` re-offers a
     chat-shaped own-instance pointer forever without asking whether it
