@@ -5,8 +5,7 @@ snapshot frame, the CLI entity rows and the per-read RPCs project them.
 from __future__ import annotations
 
 from agent_runtime.realm_rekey_journal import rekeyed_from
-from agent_runtime.realm_sync.revocation import read_realm_shared_from
-from agent_runtime.realm_sync.sidecar import read_realm_sync_sidecar
+from agent_runtime.realm_sync import read_realm_shared_from, read_realm_sync_sidecar
 from agent_runtime.work import read_activity
 from agent_runtime.workspaces.manage.workspace_scope import exact_scoped_instance_ids
 from agent_runtime.workspaces.slots.workspace_slot_fills import snapshot_slots
