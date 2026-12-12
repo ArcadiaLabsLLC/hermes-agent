@@ -393,10 +393,9 @@ sorts:
     by: full sort
   - paths:
       - agent_runtime/chat_turn/engine/chat_turn.py
-    kind: needs rewrite
-    why: A domain module that imports the serve_rpc transport and state_patches upward and routes the chat 
-      verb through an if-ladder instead of a table.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "The chat-turn service: refusals carry their kind and the serve maps the code (no serve_rpc or state_patches import), and the chat verbs are one _CHAT_VERBS table (w1127m-hmdoors-chat-turn S4a, S6f)."
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/core_cache/convergence.py
     kind: needs rewrite

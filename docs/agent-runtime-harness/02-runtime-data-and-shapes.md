@@ -46,7 +46,7 @@ Directories present in the live root, with the module that owns each:
 | `serve_read_model/` | `core_cache/vocabulary.py::CORE_CACHE_DIRNAME` | the persisted snapshot core (below) |
 | `derived_cache/` | `paths.py::DERIVED_CACHE_DIRNAME` | derived per-machine caches a new process reads instead of redoing work: `skill_frontmatter.json` (parsed SKILL.md frontmatter keyed by file stamp, `parse_cache.DiskTier`, flushed on the idle keeper's tick; D1.05 CF-2). Out of the core fingerprint and of realm sync by that constant |
 | `serve_instances/` | `serve_registry.py` (`SERVE_INSTANCES_DIRNAME`) | one `<pid>.json` per live serve, one `<pid>.ended.json` per serve that ended, one `<pid>.stderr.log` per `--service` runtime (below) |
-| `deleted_archive/`, `migration_backups/`, `wt_reaped_patches/`, `locks/` | `paths.py:302`, `default_scope.py:552`, `delivery_directive.py:65` | archive-never-delete and lock trees |
+| `deleted_archive/`, `migration_backups/`, `wt_reaped_patches/`, `locks/` | `paths.py:302`, `default_scope.py:552`, `delivery_directive.py:58` | archive-never-delete and lock trees |
 
 An office actor file (`office/<ws>/actors/<key>.json`) is written by one store method,
 `office_store/actor_writes.py::upsert_actor`, whose payload carries an additive, optional
