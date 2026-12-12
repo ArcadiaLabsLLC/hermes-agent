@@ -19,14 +19,6 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/mcp/server_templates.py|_freeze|isinstance|value"
-  },
-  {
-   "arms": 3,
-   "site": "agent_runtime/mcp/server_templates.py|_normalize_for_diff|isinstance|value"
-  },
-  {
-   "arms": 3,
    "site": "agent_runtime/mission_chat_outcome.py|_reset_delta_seconds|isinstance|value"
   },
   {
