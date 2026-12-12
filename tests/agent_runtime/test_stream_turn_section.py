@@ -17,7 +17,9 @@ from datetime import datetime, timezone, UTC
 import pytest
 
 import agent_runtime.stream as stream_mod
-from agent_runtime import running_work, turn_section_reuse
+from agent_runtime import turn_section_reuse
+import agent_runtime.running_work as running_work_door
+from agent_runtime.running_work import projection as running_work
 from agent_runtime.chat_turn import ChatTurnPresence
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
@@ -41,11 +43,11 @@ def home(tmp_path, monkeypatch):
     head = tmp_path / "home"
     head.mkdir(parents=True, exist_ok=True)
     for module in (
-        running_work.rows,
-        running_work.ownership,
-        running_work.lanes_process,
-        running_work.lanes_chat,
-        running_work.surface,
+        running_work_door.rows,
+        running_work_door.ownership,
+        running_work_door.lanes_process,
+        running_work_door.lanes_chat,
+        running_work_door.surface,
     ):
         if "_head_home" in vars(module):
             monkeypatch.setattr(module, "_head_home", lambda: (head, "test_home"))
@@ -72,6 +74,9 @@ def _seed_chat(root: str = ROOT, *, messages: int = 2):
     )
     for index in range(messages):
         db.append_message(root, "user" if index % 2 == 0 else "assistant", f"message {index}")
+    # Closed here, not left to the collector: a SessionDB collected unclosed is released on hermes_state's reaper
+    # thread, whose late WAL write moves the chat database between a reading's two stats and voids its digests.
+    db.close()
     return instance
 
 
@@ -646,14 +651,18 @@ def test_the_watchdog_names_the_chat_rows_that_moved(isolate_agent_runtime_root,
     _seed_chat()
     known = scope_reading()
     assert known.chat_sessions is not None and ROOT in known.chat_sessions
-    default_persona_session_db().append_message(ROOT, "user", "the turn's own user message")
+    db = default_persona_session_db()
+    db.append_message(ROOT, "user", "the turn's own user message")
+    db.close()
     moved = scope_reading(previous=known)
     assert scope_move_attribution(known, moved) == {"families": ["chat_db"], "chat_roots": [ROOT]}
     assert scope_move_attribution(moved, scope_reading(previous=moved)) == {"families": []}
 
+    db = default_persona_session_db()
     assert ensure_persona_chat_session(
-        session_db=default_persona_session_db(), session_id=OTHER_ROOT, persona_id=PERSONA, title="new", required=True
+        session_db=db, session_id=OTHER_ROOT, persona_id=PERSONA, title="new", required=True
     )
+    db.close()
     minted = scope_reading(previous=moved)
     attribution = scope_move_attribution(moved, minted)
     assert attribution["families"] == ["chat_db"]
