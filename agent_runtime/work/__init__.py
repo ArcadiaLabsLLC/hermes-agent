@@ -5,7 +5,8 @@ The door of the fork feature ``work``: upstream code, the serve's RPC methods an
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
 
 - ``boards/``: the workspace todo boards over the console RPC lane (scope and refusals, the board and writer
-  adapters, authorization, registration), the boards themselves (``boards/work_store/``: rows, claims, the
+  adapters, authorization; the Task and batch RPC methods over them are the serve's ``serve_rpc/work_tasks.py`` and
+  ``serve_rpc/batch.py``), the boards themselves (``boards/work_store/``: rows, claims, the
   writer, schedules, the Work engine) and the batch dispatcher that runs ready rows (``boards/batch/``).
 - ``course/``: an agent authoring a git course: the course's checkout, commits on an authoring branch and its pull
   request, and the persona tools over them (registered by ``tools/course_tool.py``).
@@ -83,6 +84,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ensure_default_brain": "agent_runtime.work.boards.work_store.default_brain",
     "entry_line": "agent_runtime.work.boards.batch.manifest",
     "execute": "agent_runtime.work.boards.work_store.schedule_ops",
+    "execute_task": "agent_runtime.work.boards.service:execute",
     "executor": "agent_runtime.work.boards.work_store.executor",
     "ExecutorKind": "agent_runtime.work.boards.work_store.executor",
     "field_waiters_of": "agent_runtime.work.boards.work_store.waits",
@@ -94,6 +96,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "GateReceipt": "agent_runtime.work.boards.work_store.models",
     "GateRunner": "agent_runtime.work.boards.batch.gate",
     "GATES_BY_TOOLCHAIN_KIND": "agent_runtime.work.boards.batch.gate",
+    "git_shipped": "agent_runtime.work.boards.service",
     "GitLander": "agent_runtime.work.boards.batch.lander",
     "goal_turns": "agent_runtime.work.boards.work_store.goal_turns",
     "GoalMode": "agent_runtime.work.boards.work_store.executor",
@@ -218,6 +221,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "task_of": "agent_runtime.work.boards.work_store.tasks",
     "task_refuses_done": "agent_runtime.work.boards.work_store.tasks",
     "tasks": "agent_runtime.work.boards.work_store.tasks",
+    "text": "agent_runtime.work.boards.model",
     "this_machine": "agent_runtime.work.boards.work_store.default_brain",
     "touched_files": "agent_runtime.work.boards.batch.planner",
     "Trigger": "agent_runtime.work.boards.work_store.scheduler",
@@ -231,6 +235,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "WorkEngine": "agent_runtime.work.boards.work_store.engine",
     "WorkRefused": "agent_runtime.work.boards.work_store.reasons",
     "WorkScope": "agent_runtime.work.boards.model",
+    "workspace_ids": "agent_runtime.work.boards.service",
     "write_task_defects": "agent_runtime.work.boards.work_store.tasks",
     "Writer": "agent_runtime.work.boards.work_store.writer",
     "writer": "agent_runtime.work.boards.work_store.writer",

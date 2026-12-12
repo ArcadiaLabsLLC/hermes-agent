@@ -14,7 +14,7 @@ import json
 from types import SimpleNamespace
 
 from agent_runtime.serve_rpc import work as running_rpc
-from agent_runtime.work.boards import rpc as task_rpc
+from agent_runtime.serve_rpc import work_tasks as task_rpc
 from agent_runtime.work import Reason, WorkRefused
 from hermes_cli.harness_parts.parser.machine import add_work
 

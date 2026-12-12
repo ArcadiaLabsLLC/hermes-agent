@@ -510,12 +510,20 @@ sorts:
       - agent_runtime/messaging/rpc.py
       - agent_runtime/operator_history.py
       - agent_runtime/persona_open_chat.py
-      - agent_runtime/work/boards/batch/rpc.py
-      - agent_runtime/work/boards/rpc.py
     kind: needs rewrite
     why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
       the RPC layer.
     by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/serve_rpc/work_tasks.py
+    kind: good
+    why: "RPC wiring: checks the params, calls the work door and shapes the answer"
+    by: lane w1127m-hmdoors-work
+  - paths:
+      - agent_runtime/serve_rpc/batch.py
+    kind: needs rewrite
+    why: "Task/batch RPC methods do more than check, call one door and shape the answer"
+    by: lane w1127m-hmdoors-work
   - paths:
       - agent_runtime/conversations/process_index.py
       - agent_runtime/core_cache_census.py

@@ -2,7 +2,7 @@ from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.install_roots import execution_identity
 from agent_runtime.serve_rpc import handle_request, method_tier
 from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext
-from agent_runtime.work.boards import rpc as work
+from agent_runtime.serve_rpc import work_tasks as work
 from agent_runtime.work import Reason, WorkRefused
 
 

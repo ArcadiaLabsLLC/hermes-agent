@@ -12,7 +12,8 @@ lane_git (stores): where a lane works in git — worktrees beside the clone, ``-
 lane_executor (lanes): ``BatchLaneExecutor`` — a lane as one persona turn in its own worktree (B5);
 lander (lanes): ``GitLander`` — ``approve``'s fast-forward push of the landing (B5);
 dispatcher (lanes): ``BatchDispatcher`` — plan / start / status / stop / land / approve, settles, the tick;
-rpc (lanes): ``runtime.batch.plan|start|status|stop|land|approve``, console tier.
+The console methods over it, ``runtime.batch.plan|start|status|stop|land|approve``, are the serve's
+``serve_rpc/batch.py``.
 """
 
 __layer__ = "models"

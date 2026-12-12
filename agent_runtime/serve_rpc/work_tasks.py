@@ -6,8 +6,8 @@ a separate id space; the messages here say "task" so a refusal is never read as 
 things (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS).
 """
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.work.boards.model import Reason, WorkRefused
-from agent_runtime.work.boards.service import execute
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import execute_task as execute
 from agent_runtime.serve_rpc.protocol import defer_or_refuse, err, ok
 
 __layer__ = "lanes"

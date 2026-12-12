@@ -22,7 +22,7 @@ from typing import Any
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_rpc.protocol import defer_or_refuse, err, ok
-from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Reason, WorkRefused
 
 __layer__ = "lanes"
 __all__ = ["OPERATIONS", "VERSION", "execute", "register"]
@@ -31,13 +31,13 @@ VERSION = 1
 
 
 def _batch_id(params: Mapping[str, Any]) -> str:
-    from agent_runtime.work.boards.model import text
+    from agent_runtime.work import text
 
     return text(params.get("batch_id"), maximum=64)
 
 
 def _personas(params: Mapping[str, Any]) -> dict[str, str]:
-    from agent_runtime.work.boards.model import text
+    from agent_runtime.work import text
 
     raw = params.get("personas") or {}
     if not isinstance(raw, dict):
@@ -49,8 +49,8 @@ def _rows(params: Mapping[str, Any]) -> dict[str, Any]:
     """``rows?`` — ``[[slot, note, id]]``, the chosen set to plan
     (RT-BATCH-PLAN-ROWS); absent: no keyword, so the dispatcher plans every READY row."""
 
-    from agent_runtime.work.boards.model import text
-    from agent_runtime.work.boards.work_store.grammar import RowRef
+    from agent_runtime.work import text
+    from agent_runtime.work import RowRef
 
     raw = params.get("rows")
     if raw is None:
@@ -67,7 +67,7 @@ def _rows(params: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _optional(params: Mapping[str, Any], key: str) -> str | None:
-    from agent_runtime.work.boards.model import text
+    from agent_runtime.work import text
 
     return None if params.get(key) is None else text(params[key], maximum=256)
 
@@ -89,8 +89,8 @@ def execute(operation: str, params: Mapping[str, Any], caller: Any, *, dispatche
 
     from agent_runtime.devices import read_install_identity
     from agent_runtime.install_roots import store_root
-    from agent_runtime.work.boards.model import WorkScope, text
-    from agent_runtime.work.boards.service import git_shipped, workspace_ids
+    from agent_runtime.work import WorkScope, text
+    from agent_runtime.work import git_shipped, workspace_ids
 
     if not authorize_call(TIER_CONSOLE, caller, method="runtime.batch." + operation).ok:
         raise WorkRefused(Reason.DENIED)

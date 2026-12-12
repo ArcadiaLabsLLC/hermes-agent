@@ -2263,7 +2263,7 @@ recovery and pending discovery serve both directions.
 
 **Two things share the `runtime.work.` prefix, and they are named apart** (owner 2026-11-12,
 `RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS`). A **Task** is a row of a workspace board: the methods
-of this section (`runtime.work.list`, `.claim`, `.done` …, `agent_runtime/work/boards/rpc.py`), keyed
+of this section (`runtime.work.list`, `.claim`, `.done` …, `agent_runtime/serve_rpc/work_tasks.py`), keyed
 `(slot, ID)`. What is **running now** — a terminal process, a build, a sub-agent, an agent request, a chat turn, a tool
 call — is the `running_work` projection: `runtime.work.cancel`, `runtime.work.restart`,
 `runtime.work.background.promote` (`agent_runtime/serve_rpc/work.py`) and the argv family
@@ -2429,7 +2429,7 @@ count in its `revision`; neither ticks (RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-R
 
 ### Batch methods
 
-`runtime.batch.plan | start | status | stop | land | approve` (`agent_runtime/work/boards/batch/rpc.py` over
+`runtime.batch.plan | start | status | stop | land | approve` (`agent_runtime/serve_rpc/batch.py` over
 `agent_runtime/work/boards/batch/dispatcher.py::BatchDispatcher`; dispatcher plan
 [dispatcher-and-libraries-2026-10-18.md](archive/dispatcher-and-libraries-2026-10-18.md) §3) plan the
 workspace's READY rows into thick lanes (one per `Domain(slot, note, heading)`, sized by the files the rows

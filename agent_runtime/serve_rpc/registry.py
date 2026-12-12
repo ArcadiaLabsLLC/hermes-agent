@@ -132,7 +132,7 @@ def _ensure_work_methods():
     # MUTATION: back to a presence probe and test_feature_gates_ask_the_profile's verb case reddens (the
     # phone ships Work pinned).
     if "runtime.work.capabilities" not in _METHODS and runs_here("agent_runtime.work.boards.service"):
-        from agent_runtime.work.boards.rpc import register
+        from agent_runtime.serve_rpc.work_tasks import register
         register(method)
 
 
@@ -141,7 +141,7 @@ def _ensure_batch_methods():
     from agent_runtime.install_roots import batch_dispatcher_runs_here, runs_here
 
     if "runtime.batch.plan" not in _METHODS and batch_dispatcher_runs_here() and runs_here("agent_runtime.work.boards.service"):
-        from agent_runtime.work.boards.batch.rpc import register
+        from agent_runtime.serve_rpc.batch import register
         register(method)
 
 

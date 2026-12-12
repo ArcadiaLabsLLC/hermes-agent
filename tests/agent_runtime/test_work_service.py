@@ -13,7 +13,7 @@ from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.work.boards import rpc
+from agent_runtime.serve_rpc import work_tasks as rpc
 from agent_runtime.work import service
 from agent_runtime.work import Reason, WorkRefused, WorkScope
 from agent_runtime.work import WORK_ID
