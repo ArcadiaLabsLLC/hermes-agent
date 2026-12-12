@@ -74,24 +74,15 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
+from agent_runtime.agents.create.agent_create.outcome import (
+    ERR_CONFLICT,
+    ERR_HANDLER_FAILED,
+    ERR_INVALID_PARAMS,
+    ERR_NOT_FOUND,
+)
 from agent_runtime.agents.identity.request_actor import request_actor
 
 __layer__ = "lanes"
-
-#: The JSON-RPC error codes this service answers in. Re-spelled rather than
-#: imported from ``serve_rpc`` for the same reason ``agent_create`` re-spells
-#: them: importing that module would drag the whole method registry into every
-#: CLI process, and would invert the dependency (serve_rpc imports THIS module).
-#: Drift is fenced by test, not prevented — see
-#: ``tests/agent_runtime/test_agent_retire_service.py``.
-ERR_INVALID_PARAMS = -32602
-ERR_NOT_FOUND = 4001
-ERR_CONFLICT = 4090
-#: The generic handler-failure code, spelled here because Stage A6's backstop
-#: answers in it — the SAME code and the same ``data`` block the RPC front door
-#: spends for a refused tier, so a client cannot tell which of the two layers
-#: refused it and does not have to.
-ERR_HANDLER_FAILED = -32000
 
 #: The ONE retire refusal that is not a store guard: the request never named a
 #: target. Spelled like ``agent_create``'s ``persona_id_required`` so the two

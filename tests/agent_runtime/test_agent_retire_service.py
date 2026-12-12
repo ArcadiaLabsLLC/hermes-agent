@@ -330,21 +330,6 @@ def test_a_request_with_no_target_refuses_before_the_store():
     assert outcome.refusal.data["reason"] == "persona_instance_id_required"
 
 
-def test_the_error_codes_equal_serve_rpcs(qa_persona):
-    """The drift fence ``agent_create`` carries, for the same reason it carries
-    it: these constants are RE-SPELLED here to keep the CLI process from
-    importing the whole method registry, so nothing but a test stops the two
-    copies from disagreeing.
-    """
-
-    from agent_runtime import serve_rpc
-    from agent_runtime.agents import agent_retire
-
-    assert agent_retire.ERR_INVALID_PARAMS == serve_rpc.ERR_INVALID_PARAMS
-    assert agent_retire.ERR_NOT_FOUND == serve_rpc.ERR_NOT_FOUND
-    assert agent_retire.ERR_CONFLICT == serve_rpc.ERR_CONFLICT
-
-
 # ── the gesture token: the join this verb was the only one to be missing ─────
 #
 # S8b. Every other level-mutating verb (`runtime.agent.create`,
