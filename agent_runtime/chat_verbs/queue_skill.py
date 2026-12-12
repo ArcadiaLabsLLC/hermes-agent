@@ -58,11 +58,16 @@ def require_loadable_turn_skills(raw: Any) -> list[str]:
 
 
 def queue_skills_next_turn(
-    *, persona_id: Any, session_id: Any, skills: Iterable[Any], persona_instance_id: Any = None
+    *, persona_id: Any, session_id: Any, skills: Iterable[Any], persona_instance_id: Any = None,
+    client_scope: str | None = None,
 ) -> dict:
     """The verb's row. Refusals: ``invalid_request`` (a missing persona,
-    session or skill) and ``skills_not_loadable`` (with ``rejected_skills``:
-    slug -> the resolver's or the compatibility check's reason)."""
+    session or skill), ``skills_not_loadable`` (with ``rejected_skills``:
+    slug -> the resolver's or the compatibility check's reason) and the one owner rule's
+    (``persona_chat_history.messages.chat_owner_refusal``): a scoped caller queues onto its
+    account's chat or an untagged one and is refused another account's
+    (``conversation_owner_changed``), nothing queued."""
+    from agent_runtime.persona_chat_history.messages import chat_owner_refusal
     from agent_runtime.vocabulary import safe_assignment_token
     from agent_runtime.skills import queue_skills_for_next_turn
 
@@ -74,6 +79,9 @@ def queue_skills_next_turn(
     if not persona or not session or not tokens:
         return {"ok": False, "error_kind": "invalid_request",
                 "error": "persona, session-id, and at least one skill are required"}
+    # MUTATION: skip this check and test_chat_owner_reach's other-account queue answers ok, red.
+    if (refused := chat_owner_refusal(session, client_scope)) is not None:
+        return refused
     rejected = _rejected_skills(tokens)
     if rejected:
         return {"ok": False, "error_kind": "skills_not_loadable",

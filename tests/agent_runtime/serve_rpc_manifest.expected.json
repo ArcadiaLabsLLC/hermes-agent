@@ -692,6 +692,7 @@
       "use_agent_default"
     ],
     "runtime.chat.queue_skill": [
+      "client_scope",
       "persona_id",
       "persona_instance_id",
       "session_id",

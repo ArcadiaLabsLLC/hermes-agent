@@ -223,10 +223,14 @@ def _runtime_chat_clarify_dismiss(rid: Any, params: dict, context: RpcContext | 
 def _runtime_chat_queue_skill(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness mission-chat queue-skill``. Params: ``persona_id``,
     ``session_id``, and ``skills`` (a list) or ``skill`` (one string), all
-    required; ``persona_instance_id``."""
+    required; ``persona_instance_id``; ``client_scope`` (a scoped caller queues only onto a chat
+    its account owns or an untagged one)."""
     from agent_runtime.chat_verbs.queue_skill import queue_skills_next_turn
 
     params = _params(params)
+    asker, refused = _asker_scope(params)
+    if refused is not None:
+        return row_reply(rid, refused, "queue_skill")
     skills, one = params.get("skills"), params.get("skill")
     if (skills is not None and not isinstance(skills, list)) or (one is not None and not isinstance(one, str)):
         return _invalid(rid, "queue_skill", "skills is a list and skill a string")
@@ -235,6 +239,7 @@ def _runtime_chat_queue_skill(rid: Any, params: dict, context: RpcContext | None
         session_id=params.get("session_id"),
         skills=[*([one] if one else []), *(skills or [])],
         persona_instance_id=params.get("persona_instance_id"),
+        client_scope=asker,
     )
     return row_reply(rid, row, "queue_skill")
 
