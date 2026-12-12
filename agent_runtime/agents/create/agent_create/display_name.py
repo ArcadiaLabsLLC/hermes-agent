@@ -11,7 +11,7 @@ from typing import Any
 
 from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template, _normalize_instance_source_persona
 from agent_runtime.vocabulary import safe_assignment_text
-from agent_runtime.agents.create.agent_create.roster import resolve_persona
+from agent_runtime.agents.create.agent_create.roster import persona_roster, resolve_persona
 
 __layer__ = "stores"
 
@@ -51,6 +51,16 @@ def honest_default_display_name(persona_id: str, persona: Any | None = None) -> 
         or _configured_display_name(resolve_persona(persona_id))
         or _display_name_for_template(str(persona_id or ""))
     )
+
+
+def agent_template_rows() -> list[dict[str, str]]:
+    """The templates a create accepts, each ``{id, name}`` under its honest default name.
+
+    The same persisted persona catalog that validates a create; raises ``PersonaRosterUnavailable`` when
+    it cannot be read.
+    """
+
+    return [{"id": persona.id, "name": honest_default_display_name(persona.id, persona)} for persona in persona_roster()]
 
 
 def _worn_number(name: Any, root: str) -> int | None:

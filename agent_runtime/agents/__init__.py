@@ -85,6 +85,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AGENT_PLACE_METHOD_PARAMS": "agent_runtime.agents.create.agent_create.request",
     "agent_portrait_asset_path": "agent_runtime.agents.profiles.profile_avatar",
     "agent_retire": "agent_runtime.agents.create.agent_retire",
+    "agent_template_rows": "agent_runtime.agents.create.agent_create.display_name",
     "agent_settings_summary": "agent_runtime.agents.profiles.agent_settings_summary:agent_settings_summary",
     "agent_written_files": "agent_runtime.agents.profiles.agent_file_handles",
     "AgentCreateOutcome": "agent_runtime.agents.create.agent_create.outcome",

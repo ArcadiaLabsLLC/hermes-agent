@@ -159,14 +159,13 @@ def _runtime_agent_delete(rid: Any, params: dict, context: RpcContext | None = N
 @method("runtime.agent.templates", tier=TIER_CONSOLE)
 def _runtime_agent_templates(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The same persisted persona catalog that validates agent.create."""
-    from agent_runtime.agents import persona_roster, honest_default_display_name
-    from agent_runtime.agents import PersonaRosterUnavailable
+    from agent_runtime.agents import PersonaRosterUnavailable, agent_template_rows
     from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_HANDLER_FAILED
 
     if params:
         return err(rid, ERR_INVALID_PARAMS, "No parameters expected.")
     try:
-        templates = [{"id": p.id, "name": honest_default_display_name(p.id, p)} for p in persona_roster()]
+        templates = agent_template_rows()
     except PersonaRosterUnavailable:
         return err(rid, ERR_HANDLER_FAILED, "Agent templates are unavailable.", {"reason": "persona_roster_unavailable"})
     return ok(rid, {"templates": templates})
