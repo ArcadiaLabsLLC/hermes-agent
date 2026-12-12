@@ -12,17 +12,17 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from typing import Any
 
-from .. import chat_session_scope
+from agent_runtime import chat_session_scope
 from agent_runtime.vocabulary import safe_assignment_text
-from ..conversation_owner import ConversationOwnerError, require_session_owner
-from .curation import (
+from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
+from agent_runtime.chats.sessions.persona_chat_history.curation import (
     _decode_history_cursor,
     _encode_history_cursor,
     _history_revision,
     _safe_curated_messages,
 )
-from .trace_rows import _bounded_message_tail
-from .vocabulary import (
+from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     ChatReadStatus,
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
 )

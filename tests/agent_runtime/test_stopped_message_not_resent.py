@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.persona_chat_continuity import runtime_registry
+from agent_runtime.chats import runtime_registry
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_call, operator_params, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,

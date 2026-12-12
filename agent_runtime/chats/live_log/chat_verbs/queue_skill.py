@@ -67,7 +67,7 @@ def queue_skills_next_turn(
     (``persona_chat_history.messages.chat_owner_refusal``): a scoped caller queues onto its
     account's chat or an untagged one and is refused another account's
     (``conversation_owner_changed``), nothing queued."""
-    from agent_runtime.persona_chat_history.messages import chat_owner_refusal
+    from agent_runtime.chats.sessions.persona_chat_history.messages import chat_owner_refusal
     from agent_runtime.vocabulary import safe_assignment_token
     from agent_runtime.skills import queue_skills_for_next_turn
 

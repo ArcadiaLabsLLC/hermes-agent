@@ -263,7 +263,7 @@ def _probe_sender_idle(root_session_id: str) -> IdleProbe:
 
     from agent_runtime.chat_turn import mission_chat_turn_records
     from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
-    from agent_runtime.persona_chat_continuity.lease import chat_root_lease_holder
+    from agent_runtime.chats import chat_root_lease_holder
 
     try:
         records = mission_chat_turn_records(session_id=root_session_id)

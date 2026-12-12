@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, transition_mission_chat_turn
-from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
+from agent_runtime.chats import _safe_recent_messages
 
 SESSION = "s-cut-off"
 TURN = "cm-cut-off"

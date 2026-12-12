@@ -539,7 +539,7 @@ sorts:
     why: "Task/batch RPC methods do more than check, call one door and shape the answer"
     by: lane w1127m-hmdoors-work
   - paths:
-      - agent_runtime/conversations/process_index.py
+      - agent_runtime/chats/sessions/conversations/process_index.py
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
       - agent_runtime/install_roots/namespace_admin.py
@@ -926,27 +926,27 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chats
   - paths:
-      - agent_runtime/persona_chat_history/curation.py
+      - agent_runtime/chats/sessions/persona_chat_history/curation.py
     kind: needs rewrite
     why: A 943-line file holding the curation memo, two role curators and the curation state, several jobs in one over the ~700-line limit.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/persona_chat_continuity/runtime_registry.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/runtime_registry.py
     kind: needs rewrite
     why: A module-level registry singleton (_REGISTRY plus reset lock and init flag) holds per-root resident-agent state for the whole process.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/conversations/in_process_peer.py
+      - agent_runtime/chats/sessions/conversations/in_process_peer.py
     kind: needs rewrite
     why: Module-level install flag and open-peer set are process globals listed in the process-globals allowlist, and the file patches the native gateway at install time.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/conversations/worker_permissions.py
+      - agent_runtime/chats/sessions/conversations/worker_permissions.py
     kind: needs rewrite
     why: A module-level pending-permission dict with its own lock holds per-turn state as a process global (process-globals allowlist).
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/conversations/process_evidence.py
+      - agent_runtime/chats/sessions/conversations/process_evidence.py
     kind: needs rewrite
     why: A module-level weak map and generation counter are process globals listed in the process-globals allowlist.
     by: design sweep (w1127m-hmsort1)
@@ -961,7 +961,7 @@ sorts:
     why: 'A 580-line restore file listed in import_layers_grandfathered.json: it imports across layers the layering rule forbids.'
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/persona_chat_history/markers.py
+      - agent_runtime/chats/sessions/persona_chat_history/markers.py
     kind: needs rewrite
     why: 'Listed in ladder_routing_grandfathered.json: kind dispatch is an if-ladder instead of a table.'
     by: design sweep (w1127m-hmsort1)
@@ -971,18 +971,42 @@ sorts:
     why: 'Listed in ladder_routing_grandfathered.json: ordering dispatches through an if-ladder instead of a table.'
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/persona_chat_history/text.py
+      - agent_runtime/chats/sessions/persona_chat_history/text.py
     kind: needs rewrite
     why: 'Listed in duplicate_bodies_grandfathered.json: it holds function bodies duplicated elsewhere.'
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/auxiliary_chat.py
       - agent_runtime/chat_heads.py
+      - agent_runtime/chat_session_writer.py
+      - agent_runtime/chat_turn/engine/operator_execution.py
+      - agent_runtime/chats/console/operator_channels/__init__.py
+      - agent_runtime/chats/console/operator_channels/conversation.py
+      - agent_runtime/chats/console/operator_channels/history_messages.py
+      - agent_runtime/chats/console/operator_channels/instances.py
+      - agent_runtime/chats/console/operator_channels/listing.py
+      - agent_runtime/chats/console/operator_channels/summary.py
+      - agent_runtime/chats/console/operator_channels/trace_messages.py
+      - agent_runtime/chats/console/operator_channels/turn_interleave.py
+      - agent_runtime/chats/console/operator_channels/vocabulary.py
+      - agent_runtime/chats/console/operator_conversation.py
+      - agent_runtime/chats/console/operator_session_controls.py
+      - agent_runtime/chats/console/operator_session_inspection.py
+      - agent_runtime/chats/console/session_control_store.py
+      - agent_runtime/chats/history/checkpoint_config.py
+      - agent_runtime/chats/history/history_cancellation.py
+      - agent_runtime/chats/history/history_controls.py
+      - agent_runtime/chats/history/history_recovery.py
+      - agent_runtime/chats/history/operator_checkpoints.py
+      - agent_runtime/chats/history/operator_history_recovery.py
+      - agent_runtime/chats/history/operator_redo.py
+      - agent_runtime/chats/history/operator_turn_changes.py
+      - agent_runtime/chats/history/operator_undo.py
+      - agent_runtime/chats/history/turn_checkpoints.py
       - agent_runtime/chats/live_log/chat_live_log/__init__.py
       - agent_runtime/chats/live_log/chat_live_log/backfill.py
       - agent_runtime/chats/live_log/chat_live_log/lines.py
       - agent_runtime/chats/live_log/chat_live_log/writes.py
-      - agent_runtime/chat_session_writer.py
       - agent_runtime/chats/live_log/chat_verbs/__init__.py
       - agent_runtime/chats/live_log/chat_verbs/archive.py
       - agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py
@@ -995,79 +1019,55 @@ sorts:
       - agent_runtime/chats/live_log/chat_verbs/saved_chat.py
       - agent_runtime/chats/live_log/chat_verbs/turn_audit.py
       - agent_runtime/chats/live_log/chat_verbs/turn_resolve.py
-      - agent_runtime/chats/history/checkpoint_config.py
+      - agent_runtime/chats/sessions/conversations/__init__.py
+      - agent_runtime/chats/sessions/conversations/model.py
+      - agent_runtime/chats/sessions/conversations/native_peer.py
+      - agent_runtime/chats/sessions/conversations/prompt.py
+      - agent_runtime/chats/sessions/conversations/store.py
+      - agent_runtime/chats/sessions/conversations/worker_app_functions.py
+      - agent_runtime/chats/sessions/conversations/worker_skills.py
+      - agent_runtime/chats/sessions/conversations/worker_subagents.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/__init__.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/bounds.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/clarify_index.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/content.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/lease.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/wire.py
+      - agent_runtime/chats/sessions/persona_chat_history/__init__.py
+      - agent_runtime/chats/sessions/persona_chat_history/chat_list.py
+      - agent_runtime/chats/sessions/persona_chat_history/content.py
+      - agent_runtime/chats/sessions/persona_chat_history/deliveries.py
+      - agent_runtime/chats/sessions/persona_chat_history/history_evidence.py
+      - agent_runtime/chats/sessions/persona_chat_history/history_rows.py
+      - agent_runtime/chats/sessions/persona_chat_history/messages.py
+      - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
+      - agent_runtime/chats/sessions/persona_chat_history/search.py
+      - agent_runtime/chats/sessions/persona_chat_history/suggestion_context.py
+      - agent_runtime/chats/sessions/persona_chat_history/summary.py
+      - agent_runtime/chats/sessions/persona_chat_history/trace.py
+      - agent_runtime/chats/sessions/persona_chat_history/trace_journal.py
+      - agent_runtime/chats/sessions/persona_chat_history/trace_rows.py
+      - agent_runtime/chats/sessions/persona_chat_history/vocabulary.py
+      - agent_runtime/chats/workspace_shared/workspace_chat_export.py
+      - agent_runtime/chats/workspace_shared/workspace_chat_fold.py
+      - agent_runtime/chats/workspace_shared/workspace_chat_recall.py
       - agent_runtime/compression_metadata.py
       - agent_runtime/conversation_access.py
       - agent_runtime/conversation_owner.py
-      - agent_runtime/conversations/__init__.py
-      - agent_runtime/conversations/model.py
-      - agent_runtime/conversations/native_peer.py
-      - agent_runtime/conversations/prompt.py
-      - agent_runtime/conversations/store.py
-      - agent_runtime/conversations/worker_app_functions.py
-      - agent_runtime/conversations/worker_skills.py
-      - agent_runtime/conversations/worker_subagents.py
-      - agent_runtime/chats/history/history_cancellation.py
-      - agent_runtime/chats/history/history_controls.py
-      - agent_runtime/chats/history/history_recovery.py
       - agent_runtime/home_next_chat.py
       - agent_runtime/instance_history.py
       - agent_runtime/instance_sessions.py
       - agent_runtime/native_persistence.py
-      - agent_runtime/chats/console/operator_channels/__init__.py
-      - agent_runtime/chats/console/operator_channels/conversation.py
-      - agent_runtime/chats/console/operator_channels/history_messages.py
-      - agent_runtime/chats/console/operator_channels/instances.py
-      - agent_runtime/chats/console/operator_channels/listing.py
-      - agent_runtime/chats/console/operator_channels/summary.py
-      - agent_runtime/chats/console/operator_channels/trace_messages.py
-      - agent_runtime/chats/console/operator_channels/turn_interleave.py
-      - agent_runtime/chats/console/operator_channels/vocabulary.py
-      - agent_runtime/chats/history/operator_checkpoints.py
-      - agent_runtime/chats/console/operator_conversation.py
-      - agent_runtime/chat_turn/engine/operator_execution.py
-      - agent_runtime/chats/history/operator_history_recovery.py
-      - agent_runtime/chats/history/operator_redo.py
-      - agent_runtime/chats/console/operator_session_controls.py
-      - agent_runtime/chats/console/operator_session_inspection.py
-      - agent_runtime/chats/history/operator_turn_changes.py
-      - agent_runtime/chats/history/operator_undo.py
-      - agent_runtime/persona_chat_continuity/__init__.py
-      - agent_runtime/persona_chat_continuity/bounds.py
-      - agent_runtime/persona_chat_continuity/clarify_index.py
-      - agent_runtime/persona_chat_continuity/clarify_tickets.py
-      - agent_runtime/persona_chat_continuity/content.py
-      - agent_runtime/persona_chat_continuity/lease.py
-      - agent_runtime/persona_chat_continuity/mint_receipts.py
-      - agent_runtime/persona_chat_continuity/wire.py
       - agent_runtime/persona_chat_durability.py
-      - agent_runtime/persona_chat_history/__init__.py
-      - agent_runtime/persona_chat_history/chat_list.py
-      - agent_runtime/persona_chat_history/content.py
-      - agent_runtime/persona_chat_history/deliveries.py
-      - agent_runtime/persona_chat_history/history_evidence.py
-      - agent_runtime/persona_chat_history/history_rows.py
-      - agent_runtime/persona_chat_history/messages.py
-      - agent_runtime/persona_chat_history/operator_envelopes.py
-      - agent_runtime/persona_chat_history/search.py
-      - agent_runtime/persona_chat_history/suggestion_context.py
-      - agent_runtime/persona_chat_history/summary.py
-      - agent_runtime/persona_chat_history/trace.py
-      - agent_runtime/persona_chat_history/trace_journal.py
-      - agent_runtime/persona_chat_history/trace_rows.py
-      - agent_runtime/persona_chat_history/vocabulary.py
       - agent_runtime/persona_chat_identity.py
       - agent_runtime/persona_chat_mints.py
       - agent_runtime/persona_chat_move.py
       - agent_runtime/persona_chat_session.py
-      - agent_runtime/chats/console/session_control_store.py
       - agent_runtime/session_extensions.py
       - agent_runtime/session_lineage_stamp.py
       - agent_runtime/session_model_catalog.py
-      - agent_runtime/chats/history/turn_checkpoints.py
-      - agent_runtime/chats/workspace_shared/workspace_chat_export.py
-      - agent_runtime/chats/workspace_shared/workspace_chat_fold.py
-      - agent_runtime/chats/workspace_shared/workspace_chat_recall.py
     kind: good
     why: Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs).
     by: sort sweep (w1127m-hmsort1)
@@ -2398,7 +2398,7 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/chat_session_scope.py
-      - agent_runtime/persona_chat_continuity/mint_receipts.py
+      - agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work/boards/work_store/writer.py
     kind: needs rewrite
     why: Each carries a private atomic file write that serde.write_json_atomic already owns (fork-same-jobs.yaml

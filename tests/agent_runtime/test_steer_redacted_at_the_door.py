@@ -18,8 +18,8 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer
-from agent_runtime.persona_chat_continuity import native_wire_row
-from agent_runtime.persona_chat_continuity.bounds import _redacted
+from agent_runtime.chats import native_wire_row
+from agent_runtime.chats import _redacted
 
 SECRET = "sk-ant-api03-" + "A1b2C3d4" * 6
 SECRET_TEXT = f"retry it with key {SECRET} this time"

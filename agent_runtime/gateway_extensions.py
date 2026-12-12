@@ -55,7 +55,7 @@ def register(server) -> None:
     ssh_remote_cwd.register(server)
     from agent_runtime.chat_turn import session_info_scope
     session_info_scope.register(server)
-    from agent_runtime.conversations import worker_subagents
+    from agent_runtime.chats import worker_subagents
     worker_subagents.register(server)
-    from agent_runtime.conversations import worker_permissions
+    from agent_runtime.chats import worker_permissions
     worker_permissions.register(server)

@@ -34,11 +34,11 @@ from agent_runtime.chat_session_scope import (
     resolve_process_chat_scope,
 )
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_history import (
+from agent_runtime.chats import (
     PERSONA_CHAT_SESSION_SOURCE,
     persona_chat_session_messages,
 )
-from agent_runtime.persona_chat_history.vocabulary import CHAT_SCOPE_MISMATCH, CHAT_SCOPE_UNRESOLVED
+from agent_runtime.chats import CHAT_SCOPE_MISMATCH, CHAT_SCOPE_UNRESOLVED
 
 SESSION_ID = "persona_chat_personainst_qa_agent_deadbeef"
 

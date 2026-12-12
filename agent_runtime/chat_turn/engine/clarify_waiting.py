@@ -33,7 +33,7 @@ _RUNTIME_DELIVERED = ("dispatch-delivery-", "bg-completion-")
 def waiting_clarify_ticket(chat_session_id: str | None) -> dict[str, Any] | None:
     """The chat's open ticket while its question still waits, else None."""
 
-    from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     ticket = PersonaChatClarifyTicketStore().open_ticket_for_session(chat_session_id)
     if ticket is None or clarify_question_moved_past(ticket):

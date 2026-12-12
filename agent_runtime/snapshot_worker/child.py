@@ -44,8 +44,8 @@ from contextlib import nullcontext
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from agent_runtime.conversations.model import ConversationError
-from agent_runtime.conversations.native_peer import MAX_FRAME_BYTES, encode_frame
+from agent_runtime.chats import ConversationError
+from agent_runtime.chats import MAX_FRAME_BYTES, encode_frame
 
 from .peer import BEAT_METHOD, BEAT_SECONDS, BUILD_METHOD, READY_METHOD, TURN_SECTION_METHOD
 
@@ -157,7 +157,7 @@ def handle_build(params: dict) -> dict:
     """One build, its receipts, and this process's pid."""
 
     from agent_runtime.lens.snapshot_fold import recorded_watcher
-    from agent_runtime.persona_chat_continuity.runtime_registry import recorded_runtime_registry
+    from agent_runtime.chats import recorded_runtime_registry
     from agent_runtime.chat_turn import recorded_readied
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.snapshot.build import _build_snapshot_uncoalesced
@@ -187,7 +187,7 @@ def handle_build(params: dict) -> dict:
 def handle_turn_section(params: dict) -> dict:
     """One chat root's ``persona_chat_turn`` sections (no ``running_work``) and the read's timings."""
 
-    from agent_runtime.persona_chat_continuity.runtime_registry import recorded_runtime_registry
+    from agent_runtime.chats import recorded_runtime_registry
     from agent_runtime.chat_turn import read_turn_sections
     from agent_runtime.snapshot.details import persona_session_db_scope
     from agent_runtime.snapshot_turn_yield import snapshot_yield_point
@@ -346,7 +346,7 @@ def serve(requests: BinaryIO, replies: BinaryIO) -> None:
     # The handshake means "a build can start now": the builder's imports are paid.
     import agent_runtime.snapshot.build
 
-    from agent_runtime.conversations.process_evidence import worker_ready_frame
+    from agent_runtime.chats import worker_ready_frame
 
     ready = worker_ready_frame()
     ready["method"] = READY_METHOD

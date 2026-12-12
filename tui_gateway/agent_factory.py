@@ -667,7 +667,7 @@ def _make_agent(
         return synthetic
     # Fork seam (one turn engine): a Mission Control chat's session is built by its own lane, before any
     # model resolution here (``agent_runtime.operator_gateway_turn``); None for every other session.
-    from agent_runtime.conversations.worker_app_functions import operator_agent
+    from agent_runtime.chats import operator_agent
     if (operator := operator_agent(sid, platform_override)) is not None:
         return operator
     from agent.onboarding_session import onboarding_toolsets
@@ -689,7 +689,7 @@ def _make_agent(
     ignore_rules = is_truthy_value(os.environ.get("HERMES_IGNORE_RULES"))
     with _sessions_lock:
         session = _sessions.get(sid)
-    from agent_runtime.conversations.worker_app_functions import construction_session, create_agent
+    from agent_runtime.chats import construction_session, create_agent
     agent = create_agent(AIAgent, sid, session if session is not None else construction_session(sid, platform_override),
         model=model, max_iterations=_cfg_max_turns(cfg), provider=runtime.get("provider"),
         requested_provider=runtime.get("requested_provider"),

@@ -20,7 +20,7 @@ from contextlib import closing
 
 from agent_runtime import serve_rpc
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_continuity import persona_chat_root_lease
+from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.test_instance_conversation_owner import chat_head
 from tests.agent_runtime.test_instance_history import OWNER, OTHER, create, default_persona_session_db, read_history
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona

@@ -22,11 +22,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import chat_session_scope
+from agent_runtime import chat_session_scope
 from agent_runtime.vocabulary import safe_assignment_text
-from .curation import _decode_history_cursor, _encode_history_cursor, _history_revision, _safe_curated_messages
-from .messages import _cursor_refusal, _resolve_scope, _with_chat_scope, chat_owner_refusal
-from .trace_rows import _bounded_message_tail
+from agent_runtime.chats.sessions.persona_chat_history.curation import _decode_history_cursor, _encode_history_cursor, _history_revision, _safe_curated_messages
+from agent_runtime.chats.sessions.persona_chat_history.messages import _cursor_refusal, _resolve_scope, _with_chat_scope, chat_owner_refusal
+from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail
 
 __layer__ = "lanes"
 __all__ = ["SEARCH_PAGE_MAX", "SEARCH_QUERY_MAX_CHARS", "persona_chat_session_search"]

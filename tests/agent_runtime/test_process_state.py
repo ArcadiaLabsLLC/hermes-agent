@@ -54,7 +54,7 @@ def _dirty_and_read(module_name: str):
     module = importlib.import_module(module_name)
     if module_name == "agent_runtime.running_work.running.builds.detect":
         return module.enable_detection, lambda: module.detection_enabled() is False
-    if module_name == "agent_runtime.persona_chat_continuity.runtime_registry":
+    if module_name == "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry":
         return (
             lambda: module.initialize_persona_chat_runtime_registry(enabled=True),
             lambda: module.persona_chat_runtime_registry() is None,
@@ -77,7 +77,7 @@ OWNERS = (
     "agent_runtime.running_work.running.builds.detect",
     "agent_runtime.chat_tools.chat_lane_bundle",
     "agent_runtime.chat_turn.warmup.idle_turn_keeper",
-    "agent_runtime.persona_chat_continuity.runtime_registry",
+    "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",
     "agent_runtime.prompt_observability.skills_resolver",
     "agent_runtime.agents.profiles.profile_persona_discovery",
 )

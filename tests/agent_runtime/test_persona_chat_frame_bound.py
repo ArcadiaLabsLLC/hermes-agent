@@ -13,8 +13,8 @@ import json
 
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_chat_history import persona_chat_frame_history
-from agent_runtime.persona_chat_history.vocabulary import FRAME_RECENT_CHATS
+from agent_runtime.chats import persona_chat_frame_history
+from agent_runtime.chats import FRAME_RECENT_CHATS
 from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
 from tests.agent_runtime.test_stream_turn_section import home
@@ -97,7 +97,7 @@ def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_ru
     """MUTATION (red recorded 2026-11-22): make the open-ticket arm in ``live_chat_roots`` never
     true -> ``chat_003`` is cut."""
 
-    from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     sessions = _chats(30)
     assert PersonaChatClarifyTicketStore().mint(chat_session_id="chat_003", question="Which branch?")
@@ -176,7 +176,7 @@ def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtim
     """
 
     from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
-    from agent_runtime.persona_chat_history import persona_chat_history_summary
+    from agent_runtime.chats import persona_chat_history_summary
     from agent_runtime.vocabulary import ProjectionAccountant
 
     db = default_persona_session_db()

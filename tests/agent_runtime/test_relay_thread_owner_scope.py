@@ -84,7 +84,7 @@ def test_a_relayed_thread_names_who_sent_it(db, monkeypatch):
 
     import json
 
-    from agent_runtime.persona_chat_history import history_rows
+    from agent_runtime.chats import history_rows
 
     meta = json.loads(db.get_session(SENDER_ROOT)["model_config"] or "{}")
     meta["persona_instance_id"] = "personainst_base_agent_1"

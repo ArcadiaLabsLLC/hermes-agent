@@ -23,7 +23,7 @@ import time
 
 import pytest
 
-from agent_runtime import persona_chat_continuity
+from agent_runtime.chats import persona_chat_continuity
 from agent_runtime.running_work import dispatch_delivery
 from agent_runtime.running_work import DrainPolicy
 from agent_runtime.running_work import DELIVERY_DELIVERED, get_dispatch

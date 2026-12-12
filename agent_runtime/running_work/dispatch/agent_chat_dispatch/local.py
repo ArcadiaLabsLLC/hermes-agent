@@ -16,7 +16,7 @@ from agent_runtime.running_work.dispatch.dispatch_store.supervision import (
     _mark_supervised,
     supervised_dispatch_ids,
 )
-from agent_runtime.persona_chat_continuity.lease import chat_root_is_busy
+from agent_runtime.chats import chat_root_is_busy
 
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.cancel_watch import CANCEL_POLL_SECONDS, ensure_cancel_watch
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.native import TurnRun, jobs_left_running, run_turn

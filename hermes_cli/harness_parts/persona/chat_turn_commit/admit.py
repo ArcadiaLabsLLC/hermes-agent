@@ -478,7 +478,7 @@ class _AdmitPhases:
         leaves no journal record. The value is stamped on the write-ahead only.
         """
 
-        from agent_runtime.persona_chat_history.vocabulary import TERMINAL_TURN_MARKERS
+        from agent_runtime.chats import TERMINAL_TURN_MARKERS
 
         retry_of = safe_assignment_text(getattr(self.args, "retry_of", None), limit=240)
         if not retry_of:

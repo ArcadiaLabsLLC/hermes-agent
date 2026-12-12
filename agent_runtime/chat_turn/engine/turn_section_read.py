@@ -10,7 +10,7 @@ dropped (``evict``), and the worker answers with the sections.
 What it does NOT read, because only the serve holds it: ``running_work`` (its
 live lanes read the serve's in-memory registries; the serve adds it after the
 read) and the chat runtime registry (the serve's observations ride the worker
-request, :func:`agent_runtime.persona_chat_continuity.runtime_registry.recorded_runtime_registry`).
+request, :func:`agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry.recorded_runtime_registry`).
 """
 
 from __future__ import annotations
@@ -118,12 +118,12 @@ def read_turn_sections(
     from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.chats import operator_channel_summary
     from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
-    from agent_runtime.persona_chat_history import persona_chat_frame_history, persona_chat_trace_summary
-    from agent_runtime.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
+    from agent_runtime.chats import persona_chat_frame_history, persona_chat_trace_summary
+    from agent_runtime.chats import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
     from agent_runtime.agents import is_runtime_persona
     from agent_runtime.install_roots import runtime_resolution_scope
     from agent_runtime.chats import operator_channel_rows
-    from agent_runtime.persona_chat_history.chat_list import chat_list_rows
+    from agent_runtime.chats import chat_list_rows
     from agent_runtime.agents import AgentStore
 
     timings: dict[str, int] = {}

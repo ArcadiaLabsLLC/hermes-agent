@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Callable, Mapping
 
-from agent_runtime.persona_chat_history.vocabulary import (
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     canonical_persona_chat_turn_id,
     logical_persona_chat_client_message_id,
 )

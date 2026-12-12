@@ -25,7 +25,7 @@ from agent_runtime.running_work import (
 )
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, personas_equal, resolve_default_chat_session_id_for_instance
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.persona_chat_continuity import (
+from agent_runtime.chats import (
     PersonaChatBusyError,
     mint_chat_root,
     persona_chat_root_lease,

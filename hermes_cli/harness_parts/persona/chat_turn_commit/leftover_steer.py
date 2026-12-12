@@ -30,7 +30,7 @@ from typing import Any, Mapping
 from agent_runtime.chat_turn import ORIGIN_ARG
 from agent_runtime.chat_turn import INTENT_HINT_DEFAULT, OPERATOR_REQUESTED_BY, SURFACE_PROMPT_DEFAULT
 from agent_runtime.chat_turn import STEER_OF_FIELD
-from agent_runtime.persona_chat_history.vocabulary import PERSONA_RUNTIME_NOTICE_KIND
+from agent_runtime.chats import PERSONA_RUNTIME_NOTICE_KIND
 from agent_runtime.chat_turn import is_work_requester
 
 __layer__ = "lanes"
@@ -295,7 +295,7 @@ def requeue_dead_turn_steers() -> list[str]:
     from agent_runtime.install_roots import paths
     from agent_runtime.chat_heads import resolve_conversation_chat_scope
     from agent_runtime.chat_turn import roots_owing_steers
-    from agent_runtime.persona_chat_continuity import persona_chat_root_lease
+    from agent_runtime.chats import persona_chat_root_lease
     from agent_runtime.persona_chat_durability import persona_session_db_for
 
     queued: list[str] = []

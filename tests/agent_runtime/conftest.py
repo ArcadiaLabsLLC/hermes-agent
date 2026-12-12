@@ -174,7 +174,7 @@ def reset_chat_curation_memo():
     monkeypatched curation step from the next test's over the same rows and journal.
     """
 
-    from agent_runtime.persona_chat_history.curation import _CURATION_MEMO
+    from agent_runtime.chats import _CURATION_MEMO
 
     _CURATION_MEMO.clear()
     yield
@@ -195,7 +195,7 @@ def in_process_gateway_methods_follow_the_method_table():
     """
 
     yield
-    peer = sys.modules.get("agent_runtime.conversations.in_process_peer")
+    peer = sys.modules.get("agent_runtime.chats.sessions.conversations.in_process_peer")
     if peer is not None:
         peer._installed = False
 

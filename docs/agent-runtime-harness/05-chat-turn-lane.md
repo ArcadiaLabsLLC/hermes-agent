@@ -34,12 +34,12 @@ failed or hidden final contributes none. The consumer binds sentences to the
 currently shown, accepted conversation and turn and drops replayed ordinals.
 The device's selected speech engine handles playback.
 
-`agent_runtime/persona_chat_continuity/wire.py::native_wire_row` redacts native
+`agent_runtime/chats/sessions/persona_chat_continuity/wire.py::native_wire_row` redacts native
 history without applying a second size ceiling to tool results, assistant/system
 content or tool-call arguments. Upstream sizes results through its own three
 layers (tool caps, spillover, aggregate budgets) and owns context compression. The
 fork's composed-envelope limits remain in
-`agent_runtime/persona_chat_continuity/bounds.py::bound_composed_user_content`;
+`agent_runtime/chats/sessions/persona_chat_continuity/bounds.py::bound_composed_user_content`;
 the admitted operator message is preserved in full, with the remaining space
 shared by the runtime HUD and skill preload.
 
@@ -104,7 +104,7 @@ operator/reply bodies, including recorded-empty replies. They do not introduce
 another post-admission slice. The real admission/handler proof is
 `tests/hermes_cli/test_chat_content_integrity.py`.
 
-`agent_runtime/persona_chat_history/text.py::message_preview` marks abbreviated
+`agent_runtime/chats/sessions/persona_chat_history/text.py::message_preview` marks abbreviated
 history rows with `text_truncated`, `text_total_chars` and `content_ref`.
 `serve_rpc/chat_verbs.py` registers `runtime.persona.chat.content` on the existing
 Console tier. Its reader, `persona_chat_history/content.py::read_chat_content`,
@@ -394,7 +394,7 @@ default thread.
 **The pre-mint gate.** The mint is the turn's first durable side effect: a titled session row, plus
 a repoint of the instance's default-thread pointer once `open_chat` binds it. So every refusal
 decidable from `args` alone, plus a read-only retired-target pre-flight, is evaluated first
-(`:2368-2379`). The mint is idempotent through `agent_runtime/persona_chat_continuity/mint_receipts.py::mint_chat_root` — the ONE mint open-chat also calls, over `persona_chat_mints`' one receipt store —
+(`:2368-2379`). The mint is idempotent through `agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py::mint_chat_root` — the ONE mint open-chat also calls, over `persona_chat_mints`' one receipt store —
 keyed on the caller's `idempotency_key` or `send:<client_message_id>`. Two typed refusals escape it:
 `RetiredPersonaInstanceError` (`:2413-2428`) and `PersonaChatPersistenceError` (`:2429+`, the
 bind-landed/transcript-didn't case, which retracts the bind rather than returning a root that
@@ -645,7 +645,7 @@ never copied; the turn's model receipt names the tier `dispatch_predecessor` / `
 (`agent_runtime/persona_chat_session.py::_resolve_turn_model_selection`, RT-RELAY-DISPATCH-THREAD-NO-MODEL).
 
 The chat-session override persists under `mission_control_chat_model_override`
-(`agent_runtime/persona_chat_session.py::_resolve_chat_model_override`, key spelled once as `agent_runtime/persona_chat_history/vocabulary.py::_CHAT_MODEL_OVERRIDE_CONFIG_KEY`) via
+(`agent_runtime/persona_chat_session.py::_resolve_chat_model_override`, key spelled once as `agent_runtime/chats/sessions/persona_chat_history/vocabulary.py::_CHAT_MODEL_OVERRIDE_CONFIG_KEY`) via
 `_resolve_chat_model_override`. Its scope is literally
 `mission_control_chat_session` (`:7085`, inside `_chat_effective_model_payload`) — per-thread,
 not per-instance. Values validate against
@@ -761,7 +761,7 @@ Only `launcher.generated.list` and `launcher.generated.create` currently request
 New component kinds belong in that catalog rather than growing the always-loaded tool schema.
 There is no additional prompt section or per-turn catalog fetch. Intelligence's native worker
 retains a typed `SessionBinding` on the gateway's existing session record
-(`agent_runtime/conversations/worker_app_functions.py`) so continued turns and agent replacement
+(`agent_runtime/chats/sessions/conversations/worker_app_functions.py`) so continued turns and agent replacement
 use the same discovery boundary. The worker adds no attributes to the upstream agent. The gateway's
 teardown chokepoint releases that record's exact catalog and open app-function requests; closed
 records cannot reacquire the link. A failed initial construction releases its binding, while a
@@ -1181,7 +1181,7 @@ through, and `turn_run_budget_metadata` (`:419`) the one adapter turning "the ru
 ended" into the journal fragment a settle point splices in (`run_budget.py:46`) — both
 absence-preserving. Neither is the only code that touches the block: two live consumers read it
 straight off the record they were handed (`agent_runtime/chats/console/operator_channels/contract.py::_dedupe_conversation_messages`,
-`agent_runtime/persona_chat_history/curation.py::_AgentCurator`). **An attended turn has no wall
+`agent_runtime/chats/sessions/persona_chat_history/curation.py::_AgentCurator`). **An attended turn has no wall
 clock** (owner 2026-11-12, `RT-CHAT-TURN-FOUR-MINUTE-CLOCK`): a turn a person sent
 (`turn_attendance.attended_for_requester` — the console, the argv default, a paired device) that
 states no `--max-seconds` resolves no budget at all (`config.resolve_mission_chat_turn_seconds`

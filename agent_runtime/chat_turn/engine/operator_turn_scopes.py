@@ -28,7 +28,7 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
     the ``turn_root_lock_wait`` receipt."""
 
     request = turn.request
-    from agent_runtime.persona_chat_continuity import (
+    from agent_runtime.chats import (
         chat_root_session_key_scope,
         tool_execution_scope,
     )

@@ -29,8 +29,8 @@ import pytest
 from agent_runtime.store import EventLog
 from agent_runtime.chats import _conversation_contract
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_history import persona_chat_trace_summary
-from agent_runtime.persona_chat_history.trace_journal import JOURNAL_TRACE_SOURCE, page_chat_trace_by_turn
+from agent_runtime.chats import persona_chat_trace_summary
+from agent_runtime.chats import JOURNAL_TRACE_SOURCE, page_chat_trace_by_turn
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_call, operator_params, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
@@ -121,7 +121,7 @@ def test_a_command_that_fails_by_itself_stays_failed_and_a_deadline_says_timed_o
     from types import SimpleNamespace
 
     from agent_runtime.chats import _conversation_tool_call_messages
-    from agent_runtime.persona_chat_history.trace_rows import _trace_entry
+    from agent_runtime.chats import _trace_entry
 
     def row(**payload):
         return _trace_entry(SimpleNamespace(type="run.tool.finished", ts=None, turn_id="t1", payload={

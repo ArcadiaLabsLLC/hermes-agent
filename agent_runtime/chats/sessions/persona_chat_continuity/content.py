@@ -7,7 +7,7 @@ import re
 from typing import Any
 
 from agent_runtime.vocabulary import TEXT_SECRET_KEYS
-from .bounds import _redacted
+from agent_runtime.chats.sessions.persona_chat_continuity.bounds import _redacted
 
 __layer__ = "policy"
 

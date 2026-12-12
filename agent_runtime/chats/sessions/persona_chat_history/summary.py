@@ -10,13 +10,13 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
-from .. import chat_heads, chat_session_scope
+from agent_runtime import chat_heads, chat_session_scope
 from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from ..persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
-from .history_rows import (
+from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import (
     _get_session_row,
     _history_row,
     _infer_persona_id,
@@ -26,7 +26,7 @@ from .history_rows import (
     _persona_chat_candidate_sort_key,
     _session_rows_by_id,
 )
-from .vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, FRAME_POOL_MARGIN, FRAME_RECENT_CHATS, canonical_chat_persona_id
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, FRAME_POOL_MARGIN, FRAME_RECENT_CHATS, canonical_chat_persona_id
 
 __layer__ = "lanes"
 __all__ = [
@@ -110,7 +110,7 @@ def live_chats() -> LiveChats:
         pass
     try:
         from agent_runtime.chat_turn import clarify_question_moved_past
-        from ..persona_chat_continuity.clarify_tickets import CLARIFY_TICKET_OPEN, PersonaChatClarifyTicketStore
+        from agent_runtime.chats.sessions.persona_chat_continuity.clarify_tickets import CLARIFY_TICKET_OPEN, PersonaChatClarifyTicketStore
 
         records, _unreadable = PersonaChatClarifyTicketStore().scan_records()
         for record in records:

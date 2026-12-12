@@ -25,10 +25,10 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from ..conversation_owner import ConversationOwnerError, require_session_owner
+from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
 from agent_runtime.running_work import superseded_session_id
 from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
-from ..persona_chat_mints import PersonaChatMintTransaction, reserve_persona_chat_mint
+from agent_runtime.persona_chat_mints import PersonaChatMintTransaction, reserve_persona_chat_mint
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "stores"
@@ -281,7 +281,7 @@ class Mint:
     def create_session(self) -> None:
         # Lazy import — ``persona_chat_durability`` imports THIS package, so a
         # module-level import would close the cycle.
-        from ..persona_chat_durability import ensure_persona_chat_session
+        from agent_runtime.persona_chat_durability import ensure_persona_chat_session
 
         try:
             ensure_persona_chat_session(
@@ -308,7 +308,7 @@ class Mint:
         )
 
     def write_meta(self) -> dict[str, str]:
-        from ..persona_chat_durability import persona_chat_ownership
+        from agent_runtime.persona_chat_durability import persona_chat_ownership
 
         meta = {
             **persona_chat_ownership(

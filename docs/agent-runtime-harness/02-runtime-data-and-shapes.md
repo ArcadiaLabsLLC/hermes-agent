@@ -31,7 +31,7 @@ Directories present in the live root, with the module that owns each:
 | `persona_instances/` + `_archive/` | `paths.py:20,24` | one `personainst_*.json` per instance |
 | `persona_assignments/` + `_archive/` | `paths.py:37,41` | persona↔channel bindings |
 | `persona_chat_mint_receipts/` | `paths.py:45` | durable idempotency receipts for server-minted chat roots |
-| `persona_chat_leases/`, `persona_chat_clarify_tickets/` | `agent_runtime/persona_chat_continuity/lease.py::persona_chat_root_lease`, `agent_runtime/persona_chat_continuity/clarify_tickets.py::PersonaChatClarifyTicketStore` | per-chat leases and clarify tickets |
+| `persona_chat_leases/`, `persona_chat_clarify_tickets/` | `agent_runtime/chats/sessions/persona_chat_continuity/lease.py::persona_chat_root_lease`, `agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py::PersonaChatClarifyTicketStore` | per-chat leases and clarify tickets |
 | `mission_chat_turns/` + `_archive/` | `mission_chat_turns/storage.py:33-42` | one `<safe_session_key>.json` + `.lock` per chat |
 | `mission_chat_steer/` | `mission_chat_steer.py:328` | per-session steer drops |
 | `tool_turn_context/`, `queued_skills/` | `tool_turn_history.py:132`, `agent_runtime/skills/queued.py` | per-turn tool context; skill inbox |
@@ -241,8 +241,8 @@ never deleted — that file is still on disk live. Retention is
 `_RETENTION_MAX_TURNS_PER_SESSION = 100` turns per session (`:72`, applied
 `:800-806` inside the per-session lock), which must stay comfortably above the
 projection's displayable tail — `MAX_PERSONA_CHAT_MESSAGE_TAIL = 40` in
-`agent_runtime/persona_chat_history/vocabulary.py` — or a displayable agent row loses its
-`turn_elements` (`agent_runtime/persona_chat_history/curation.py`, which joins them through
+`agent_runtime/chats/sessions/persona_chat_history/vocabulary.py` — or a displayable agent row loses its
+`turn_elements` (`agent_runtime/chats/sessions/persona_chat_history/curation.py`, which joins them through
 `mission_chat_turn_elements` once per logical turn and attaches the list only to that turn's LAST
 visible agent row — its earlier `:assistant:<n>` step rows carry text only); plus an opportunistic session-file GC under
 `mission_chat_turns.gc.lock`. `_MAX_ELEMENTS = 80` (`:65`) is a DIFFERENT bound:

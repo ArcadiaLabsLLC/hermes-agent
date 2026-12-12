@@ -122,7 +122,7 @@ def move_chat(
     """
 
     from agent_runtime.chat_turn import ChatErrorKind
-    from agent_runtime.persona_chat_continuity import persona_chat_root_lease
+    from agent_runtime.chats.sessions.persona_chat_continuity import persona_chat_root_lease
 
     store = store or PersonaInstanceStore()
     session = safe_assignment_text(session_id, limit=200)

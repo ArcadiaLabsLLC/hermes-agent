@@ -1,6 +1,6 @@
 """Known provider setup failures remain visible after Console remount."""
 from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
-from agent_runtime.persona_chat_history.markers import _terminal_turn_marker_rows
+from agent_runtime.chats import _terminal_turn_marker_rows
 from agent_runtime.chats import _conversation_history_message
 
 

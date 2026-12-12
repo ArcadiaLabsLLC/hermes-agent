@@ -9,7 +9,7 @@ from datetime import datetime, timezone, UTC
 
 from agent_runtime.store import event_summary_missing
 from agent_runtime.vocabulary import looks_like_persona_instance_id
-from agent_runtime.persona_chat_history.vocabulary import canonical_chat_persona_id
+from agent_runtime.chats import canonical_chat_persona_id
 from agent_runtime.agents import backed_persona_identity, classify_orphan_persona_instances, classify_unplaced_persona_instances, duplicate_persona_instance_groups
 from agent_runtime.vocabulary import section_rows
 

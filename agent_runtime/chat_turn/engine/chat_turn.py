@@ -656,7 +656,7 @@ def peer_clarify_token(params: dict, *, peer_install_id: str) -> tuple[str, str]
     token = _text(params, "clarify_token", limit=MAX_CLARIFY_TOKEN_LENGTH)
     if not token:
         return "", ""
-    from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
     from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
 
     ticket = PersonaChatClarifyTicketStore().resolve(token) or {}

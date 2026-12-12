@@ -114,7 +114,7 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
     # each, so only the connection and the HEAD statuses are judged, not the warm budgets.
     from agent_runtime.chat_turn import idle_turn_keeper
     from agent_runtime.providers import idle_connection
-    from agent_runtime.persona_chat_continuity.runtime_registry import (
+    from agent_runtime.chats import (
         initialize_persona_chat_runtime_registry,
     )
     from agent_runtime.chat_turn import operator_turn_runtime as execute

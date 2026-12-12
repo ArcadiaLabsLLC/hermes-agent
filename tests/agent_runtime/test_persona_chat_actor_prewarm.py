@@ -34,12 +34,12 @@ from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime.store import config as runtime_config
-from agent_runtime import persona_chat_continuity
+from agent_runtime.chats import persona_chat_continuity
 from agent_runtime.chat_turn import profile_runner
 from agent_runtime.agents import persona_assignments
 from agent_runtime.chat_turn import OUTCOME_ALREADY_RESIDENT, OUTCOME_REGISTRY_OFF, OUTCOME_SKIPPED_NO_CHAT_ROOT, OUTCOME_SKIPPED_TURN_ACTIVE, OUTCOME_WARMED, prewarm_chat_actor, prewarm_chat_actors_on_boot, request_chat_actor_prewarm
 from agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm import _boot_candidates
-from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
+from agent_runtime.chats import PersonaChatRuntimeRegistry
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, agent_runs_in_flight
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -429,7 +429,7 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.chat_turn import build_mission_chat_turn_context
     from agent_runtime.vocabulary import apply_instance_model_overrides
-    from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
+    from agent_runtime.chats import PersonaChatRuntimeRegistry
     from agent_runtime.persona_chat_session import (
         _chat_effective_model_payload,
         _chat_model_override_from_config,
@@ -549,7 +549,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
     """
 
     from agent_runtime.chat_turn import mission_chat_runtime_signature_components, mission_chat_runtime_signature_digests
-    from agent_runtime.persona_chat_continuity import _signature_component_diff
+    from agent_runtime.chats import _signature_component_diff
 
     root, instance, session_db = _live_chat_root(persona_id="dev")
     request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
@@ -978,7 +978,7 @@ def test_every_hook_is_a_no_op_when_the_registry_is_off(monkeypatch):
     registry ``None``, which is the state of every CLI one-shot. No thread, no
     queue entry, no work."""
 
-    from agent_runtime.persona_chat_continuity import (
+    from agent_runtime.chats import (
         initialize_persona_chat_runtime_registry,
     )
 
@@ -1100,7 +1100,7 @@ def test_the_boot_pass_walks_no_roster_without_a_registry(monkeypatch):
     stops gating the pass, nothing else will.
     """
 
-    from agent_runtime.persona_chat_continuity import (
+    from agent_runtime.chats import (
         initialize_persona_chat_runtime_registry,
     )
 

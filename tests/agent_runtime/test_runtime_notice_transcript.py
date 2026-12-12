@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 from agent_runtime.upstream_doors import RUNTIME_NOTE_ENVELOPE, PendingSteer
 from agent_runtime.chats import _conversation_history_message
-from agent_runtime.persona_chat_history.curation import _safe_curated_messages
+from agent_runtime.chats import _safe_curated_messages
 from agent.completion_notices.rendering import TimelineNotification
 from tests._downstream.split_package_source import patch_where_bound
 
@@ -99,7 +99,7 @@ def test_an_operator_row_that_only_resembles_the_nudge_stays_the_operators():
 
 def _checkpoint_turn(monkeypatch, trigger):
     from agent.context_compressor import MAX_ITERATIONS_SUMMARY_REQUEST
-    from agent_runtime.persona_chat_history import history_evidence
+    from agent_runtime.chats import history_evidence
 
     record = {"client_message_id": "turn1", "turn_id": "turn1", "state": "projected", "budget_exhausted": True,
               "budget_trigger": trigger}
@@ -166,7 +166,7 @@ def test_a_notice_sits_where_it_was_stored_in_its_turn_not_after_the_reply():
 
 
 def _coded_row(text, title, code):
-    from agent_runtime.persona_chat_history.vocabulary import runtime_notice
+    from agent_runtime.chats import runtime_notice
 
     return PendingSteer.from_text(runtime_notice(text, title=title, code=code)).rows()[0]
 

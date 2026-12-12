@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_history import persona_chat_history_summary
+from agent_runtime.chats import persona_chat_history_summary
 from tests.agent_runtime.test_persona_chat_move import OPEN_CHAT_METHOD, _db, _place, _rpc, _save_persona
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")

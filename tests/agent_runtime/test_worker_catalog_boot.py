@@ -26,7 +26,7 @@ if {catalog!r}:
     from agent_runtime.gateway.contract_seam import use_catalog_in_this_process
     use_catalog_in_this_process()
 import tui_gateway.server, tui_gateway.entry
-from agent_runtime.conversations import worker_skills, worker_app_functions, process_evidence
+from agent_runtime.chats.sessions.conversations import worker_skills, worker_app_functions, process_evidence
 worker_skills.install()
 worker_app_functions.install()
 from agent_runtime.gateway.contract_seam import contract_registry

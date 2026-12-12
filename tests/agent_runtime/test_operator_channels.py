@@ -9,7 +9,7 @@ from agent_runtime.chats import (
     _conversation_history_message,
     operator_channel_summary,
 )
-from agent_runtime.persona_chat_history import (
+from agent_runtime.chats import (
     PERSONA_PRE_TRACE_ACK_KIND,
     PERSONA_TURN_BUDGET_EXHAUSTED_KIND,
 )

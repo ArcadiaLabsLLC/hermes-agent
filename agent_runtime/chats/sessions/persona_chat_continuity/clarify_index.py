@@ -47,7 +47,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from .mint_receipts import _atomic_json
+from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import _atomic_json
 
 __layer__ = "stores"
 

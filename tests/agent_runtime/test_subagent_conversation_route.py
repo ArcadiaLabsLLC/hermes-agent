@@ -1,7 +1,7 @@
 """An inspection cannot resurrect an execution owner or escape its route."""
 import pytest
 
-from agent_runtime.conversations.model import ConversationError, ConversationScope
+from agent_runtime.chats import ConversationError, ConversationScope
 from tests.agent_runtime.test_native_conversation import runtime, opened
 
 

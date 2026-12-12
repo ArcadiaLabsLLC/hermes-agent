@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.persona_chat_continuity import (
+from agent_runtime.chats import (
     BOUND_ACTION_DROPPED,
     BOUND_ACTION_TRUNCATED,
     BOUND_PART_RUNTIME_CONTEXT,
@@ -267,7 +267,7 @@ def test_an_envelope_too_small_to_hold_its_tags_is_dropped_and_reported():
 
 
 def _bound_one(envelope, *, limit, part):
-    from agent_runtime.persona_chat_continuity import _bound_envelope
+    from agent_runtime.chats import _bound_envelope
 
     return _bound_envelope(
         envelope, limit=limit, part=part, codec=RUNTIME_CONTEXT_CODEC

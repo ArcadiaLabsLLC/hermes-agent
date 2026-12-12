@@ -413,7 +413,7 @@ def test_the_ticket_index_refuses_to_claim_completeness_it_does_not_have(
     failure.
     """
 
-    from agent_runtime.persona_chat_continuity import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     store = PersonaChatClarifyTicketStore()
     _corrupt_ticket_files(store, corrupt_count)
@@ -436,7 +436,7 @@ def test_the_ticket_lookup_still_answers_while_the_index_is_refused(
     that is the whole reason this fix can be a refusal rather than a repair.
     """
 
-    from agent_runtime.persona_chat_continuity import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     store = PersonaChatClarifyTicketStore()
     token = _clarify_ticket(store)
@@ -449,7 +449,7 @@ def test_the_ticket_lookup_still_answers_while_the_index_is_refused(
 def test_the_ticket_index_is_still_built_on_a_clean_store(isolate_agent_runtime_root):
     """The fence is not a disabled index."""
 
-    from agent_runtime.persona_chat_continuity import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     store = PersonaChatClarifyTicketStore()
     _clarify_ticket(store)
@@ -469,7 +469,7 @@ def test_the_ticket_readout_states_what_it_could_not_read(
     moves the denominator exactly that way without anyone having asked.
     """
 
-    from agent_runtime.persona_chat_continuity import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     store = PersonaChatClarifyTicketStore()
     token = _clarify_ticket(store)

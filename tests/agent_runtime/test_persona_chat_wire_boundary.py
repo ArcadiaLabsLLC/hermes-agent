@@ -10,7 +10,7 @@ import logging
 
 import pytest
 
-from agent_runtime.persona_chat_continuity import (
+from agent_runtime.chats import (
     BOUND_ACTION_DROPPED,
     BOUND_ACTION_TRUNCATED,
     BOUND_PART_SKILL_PRELOAD,

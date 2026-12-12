@@ -270,8 +270,8 @@ def _transcript_chats(candidates: set[str]) -> dict[str, int]:
 
     from agent_runtime import chat_session_scope
     from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_held_by
-    from agent_runtime.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
-    from agent_runtime.persona_chat_history.history_rows import _list_sessions, _persisted_persona_instance_id
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats import _list_sessions, _persisted_persona_instance_id
 
     counts: dict[str, int] = {}
     if not candidates:

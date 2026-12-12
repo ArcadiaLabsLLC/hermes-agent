@@ -10,10 +10,10 @@ from typing import Any, Iterable
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from .vocabulary import canonical_chat_persona_id
-from .trace_journal import page_chat_trace_by_turn
-from .trace_rows import _bounded_message_tail, _trace_entry, _trace_fetch_limit
-from .vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, _TRACE_EVENT_TYPES
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import canonical_chat_persona_id
+from agent_runtime.chats.sessions.persona_chat_history.trace_journal import page_chat_trace_by_turn
+from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail, _trace_entry, _trace_fetch_limit
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, _TRACE_EVENT_TYPES
 
 __layer__ = "stores"
 __all__ = [

@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from agent_runtime.persona_chat_continuity.runtime_registry import (
+from agent_runtime.chats import (
     PersonaChatRuntimeRegistry,
 )
 from agent_runtime.persona_chat_session import (

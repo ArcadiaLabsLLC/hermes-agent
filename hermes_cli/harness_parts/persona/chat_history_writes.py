@@ -121,7 +121,7 @@ def stored_turn_row_ids(messages, client_message_id: str | None) -> dict[str, st
     ``{person_row_id, reply_row_id}``, each absent when its row is not stored
     (RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES): the live frames name the rows a reload draws."""
 
-    from agent_runtime.persona_chat_history.curation import stored_row_id
+    from agent_runtime.chats import stored_row_id
 
     if not client_message_id:
         return {}

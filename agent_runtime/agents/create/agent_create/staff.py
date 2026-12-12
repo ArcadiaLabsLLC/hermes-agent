@@ -95,7 +95,7 @@ def _chat_root_busy(root: str | None) -> bool:
     if not root:
         return False
     from agent_runtime.chat_turn import has_entries
-    from agent_runtime.persona_chat_continuity import chat_root_is_busy
+    from agent_runtime.chats import chat_root_is_busy
 
     return has_entries(root) or chat_root_is_busy(root, probe_owner=_IDLE_PROBE_OWNER)
 

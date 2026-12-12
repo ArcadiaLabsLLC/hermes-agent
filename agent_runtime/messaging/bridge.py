@@ -27,7 +27,7 @@ from typing import Any
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import outcome_from_payload
-from ..persona_chat_continuity.lease import chat_root_is_busy
+from agent_runtime.chats import chat_root_is_busy
 from agent_runtime.work import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, instance_runs_here
 from agent_runtime.work import WorkRefused
 from agent_runtime.work import emit

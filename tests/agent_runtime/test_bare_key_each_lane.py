@@ -14,7 +14,7 @@ from agent_runtime.continuity import return_summary_to_parent_session
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import BoardCard
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_history import persona_chat_session_messages
+from agent_runtime.chats import persona_chat_session_messages
 from agent_runtime.agents import ChatProgressSink
 from agent_runtime.board import board_card_row
 from agent_runtime.stream.frames import delta_frame
@@ -94,7 +94,7 @@ def test_a_board_card_s_bare_key_is_masked_in_the_snapshot():
 def test_a_bare_key_in_a_chat_title_and_preview_is_masked():
     # The roster row's title (cut at 120) and preview (cut at 180) are cut AFTER the key is
     # hidden: a key straddling the cut would otherwise leave a head too short for any rule.
-    from agent_runtime.persona_chat_history.history_rows import _history_row
+    from agent_runtime.chats import _history_row
 
     straddle = "x" * 170 + " " + FAKE_HF
     row = _history_row({"title": f"rotate {FAKE_GITLAB}", "preview": straddle},

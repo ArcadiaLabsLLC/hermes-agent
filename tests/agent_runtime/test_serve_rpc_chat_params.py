@@ -426,6 +426,6 @@ def test_a_refused_file_is_refused_at_the_door_with_the_native_spelling(isolate_
 def test_the_manifest_publishes_the_native_file_limits_as_limits_files():
     """Plan test 5. Killing mutation: hard-code a number in the manifest -> drift red."""
 
-    from agent_runtime.conversations.prompt import files_capability
+    from agent_runtime.chats import files_capability
 
     assert serve_rpc.manifest()["limits"]["files"] == files_capability()

@@ -29,7 +29,7 @@ from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, persi
 from agent_runtime.chat_turn import abandoned_mission_chat_message_ids, is_abandoned_mission_chat_message, mission_chat_turn_records
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_EXECUTING, TURN_STATE_PENDING
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry, safe_native_history
+from agent_runtime.chats import persona_chat_runtime_registry, safe_native_history
 from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.prompt_observability import (
     PROMPT_OBSERVABILITY_TIMINGS_KEY,

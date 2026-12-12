@@ -4,8 +4,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-from agent_runtime.conversations.model import ConversationScope
-from agent_runtime.conversations.store import ConversationStore
+from agent_runtime.chats import ConversationScope
+from agent_runtime.chats import ConversationStore
 from tests.agent_runtime.legacy_conversation_seed import seed_route
 
 _SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "legacy_route_census.py"

@@ -5,7 +5,7 @@ import json
 
 from agent_runtime.chats.history import history_controls
 from agent_runtime.chat_turn import mission_chat_turn_records
-from .vocabulary import logical_persona_chat_client_message_id
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
 
 __layer__ = "stores"
 

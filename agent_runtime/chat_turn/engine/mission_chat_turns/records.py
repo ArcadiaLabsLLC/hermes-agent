@@ -433,7 +433,7 @@ def _safe_journal_metadata(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         return {}
     result: dict[str, Any] = {}
-    from agent_runtime.persona_chat_continuity.bounds import _redacted
+    from agent_runtime.chats import _redacted
     # Recorded empty replies stay distinct from replies that were never written.
     for key in ("stored_reply", "pending_user_message"):
         if isinstance(value.get(key), str):

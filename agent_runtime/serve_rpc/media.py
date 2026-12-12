@@ -81,7 +81,7 @@ def _chat_admits(rid: Any, params: dict) -> tuple[Any, dict | None]:
     ``RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS``)."""
 
     from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
-    from agent_runtime.persona_chat_history.messages import chat_owner_refusal
+    from agent_runtime.chats import chat_owner_refusal
 
     try:
         asker = request_client_scope(params)

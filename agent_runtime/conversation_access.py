@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .conversation_owner import ConversationOwnerError, request_client_scope
-from .persona_chat_history.messages import existing_persona_chat_messages
+from agent_runtime.chats.sessions.persona_chat_history.messages import existing_persona_chat_messages
 
 __layer__ = "lanes"
 

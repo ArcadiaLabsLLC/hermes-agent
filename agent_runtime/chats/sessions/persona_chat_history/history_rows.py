@@ -14,12 +14,12 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import persona_instance_display_name
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import positive_int
-from ..conversation_owner import session_client_scope
-from ..persona_chat_durability import MINT_STUB_PROMPT_PREFIX, is_mint_stub_prompt
-from .curation import _safe_curated_messages
-from .text import _INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
-from .trace_rows import _bounded_message_tail
-from .vocabulary import (
+from agent_runtime.conversation_owner import session_client_scope
+from agent_runtime.persona_chat_durability import MINT_STUB_PROMPT_PREFIX, is_mint_stub_prompt
+from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
+from agent_runtime.chats.sessions.persona_chat_history.text import _INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
+from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     CHAT_REDACTION_UNKNOWN,
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     _CHAT_MODEL_OVERRIDE_CONFIG_KEY,
@@ -170,7 +170,7 @@ def _history_row(
     else:
         # The verdict then covers the title and preview this row carries, and nothing unread.
         curated, messages_status, messages_unread, messages = [], "safe", None, []
-        from .deliveries import chat_dispatch_deliveries
+        from agent_runtime.chats.sessions.persona_chat_history.deliveries import chat_dispatch_deliveries
 
         deliveries = chat_dispatch_deliveries(session_db, session_id)
     active_session_id = session_id
@@ -181,8 +181,8 @@ def _history_row(
     except Exception:
         pass
     try:
-        from ..persona_chat_continuity import native_lineage_summary
-        from ..persona_chat_continuity.runtime_registry import persona_chat_runtime_observer
+        from agent_runtime.chats.sessions.persona_chat_continuity import native_lineage_summary
+        from agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry import persona_chat_runtime_observer
 
         registry = persona_chat_runtime_observer()
         lineage = native_lineage_summary(session_db, session_id)

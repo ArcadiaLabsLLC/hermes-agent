@@ -16,11 +16,11 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, mission_chat_turn_elements, mission_chat_turn_record, persist_mission_chat_turn
-from agent_runtime.persona_chat_history import (
+from agent_runtime.chats import (
     persona_chat_history_summary,
     persona_chat_trace_summary,
 )
-from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
+from agent_runtime.chats import _safe_recent_messages
 from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -1701,7 +1701,7 @@ def test_safe_recent_messages_tags_relay_marker_on_operator_row():
     # A relayed incoming row (role=user) carries the sender identity in
     # finish_reason; the read side surfaces it as a typed kind + sender fields,
     # while a plain operator row (finish_reason=None) is byte-identical to today.
-    from agent_runtime.persona_chat_history import PERSONA_RELAYED_MESSAGE_KIND
+    from agent_runtime.chats import PERSONA_RELAYED_MESSAGE_KIND
 
     db = FakeSessionDB(
         [
@@ -1760,7 +1760,7 @@ class ExplodingSessionDB:
 
 
 def test_failed_transcript_read_is_typed_unknown_not_a_safe_empty_list():
-    from agent_runtime.persona_chat_history.curation import _safe_curated_messages
+    from agent_runtime.chats import _safe_curated_messages
 
     rows, status, unread = _safe_curated_messages(
         ExplodingSessionDB(), session_id="s1"
@@ -1775,7 +1775,7 @@ def test_failed_transcript_read_is_typed_unknown_not_a_safe_empty_list():
 
 
 def test_absent_session_db_is_unavailable_not_an_empty_transcript():
-    from agent_runtime.persona_chat_history.curation import _safe_curated_messages
+    from agent_runtime.chats import _safe_curated_messages
 
     rows, status, unread = _safe_curated_messages(None, session_id="s1")
 
@@ -1806,7 +1806,7 @@ def test_history_fetch_reports_a_failed_read_as_not_ok():
     hunting a missing turn is told authoritatively there are none.
     """
 
-    from agent_runtime.persona_chat_history import persona_chat_session_messages
+    from agent_runtime.chats import persona_chat_session_messages
 
     data = persona_chat_session_messages(
         session_id="persona_chat_x", limit=40, session_db=ExplodingSessionDB()
@@ -1824,7 +1824,7 @@ def test_history_fetch_reports_a_failed_read_as_not_ok():
 
 
 def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
-    from agent_runtime.persona_chat_history.history_rows import _history_row
+    from agent_runtime.chats import _history_row
 
     instance = PersonaInstance(
         id="personainst_dev",
@@ -1851,7 +1851,7 @@ def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
 
 
 def test_snapshot_chat_row_omits_the_marker_when_the_tail_was_read():
-    from agent_runtime.persona_chat_history.history_rows import _history_row
+    from agent_runtime.chats import _history_row
 
     instance = PersonaInstance(
         id="personainst_dev",
@@ -1904,7 +1904,7 @@ def test_iso_timestamp_reads_every_input_type_it_accepts():
 def test_every_wire_role_maps_to_its_transcript_role():
     """Positive control for the role ladder the CHANGE turns into a table."""
 
-    from agent_runtime.persona_chat_history.vocabulary import MessageRole
+    from agent_runtime.chats import MessageRole
 
     assert {
         wire: MessageRole.from_wire(wire)
@@ -1927,13 +1927,10 @@ def test_the_history_rows_persona_spelling_is_the_vocabularys_one_public_functio
 
     History and trace readers share the canonical catalog identity owner.
     """
-    from agent_runtime.persona_chat_history import (
-        canonical_chat_persona_id,
-        history_rows,
-        summary,
-        trace,
-        vocabulary,
-    )
+    from agent_runtime.chats import canonical_chat_persona_id, history_rows
+    from agent_runtime.chats.sessions.persona_chat_history import summary
+    from agent_runtime.chats.sessions.persona_chat_history import trace
+    from agent_runtime.chats.sessions.persona_chat_history import vocabulary
 
     assert canonical_chat_persona_id("profile_neko") == "profile_neko"
     assert canonical_chat_persona_id("qa") == "qa"
@@ -2185,7 +2182,7 @@ def test_curation_masks_each_row_once(isolate_agent_runtime_root, monkeypatch):
     the 6 rows, not 6.
     """
 
-    from agent_runtime.persona_chat_history import text
+    from agent_runtime.chats.sessions.persona_chat_history import text
 
     db = _three_turn_chat()
     real = text.mask_known_key_shapes
@@ -2241,7 +2238,7 @@ def _segment(seq):
 
 
 def _count_curations(monkeypatch):
-    from agent_runtime.persona_chat_history import curation
+    from agent_runtime.chats import curation
 
     curation._CURATION_MEMO.clear()
     real = curation.CurationState.curate

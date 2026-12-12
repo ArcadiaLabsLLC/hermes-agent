@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import upstream_doors
-from agent_runtime.conversations import in_process_peer
+from agent_runtime.chats import in_process_peer
 
 
 class _Supervisor:

@@ -13,8 +13,8 @@ import uuid
 from collections.abc import Callable
 from concurrent.futures import Future, TimeoutError
 
-from . import process_index
-from .model import ConversationError, Refusal
+from agent_runtime.chats.sessions.conversations import process_index
+from agent_runtime.chats.sessions.conversations.model import ConversationError, Refusal
 
 __layer__ = "lanes"
 MAX_FRAME_BYTES = 8 * 1024 * 1024
@@ -152,7 +152,7 @@ class NativePeer(PeerCore):
         return self._worker_identity
 
     def bind_worker_identity(self, params: dict) -> None:
-        from .process_evidence import observe_process_tree
+        from agent_runtime.chats.sessions.conversations.process_evidence import observe_process_tree
 
         pid, created = params.get("worker_pid"), params.get("worker_created")
         if type(pid) is not int or pid <= 0 or type(created) not in (int, float) or created <= 0:
@@ -171,7 +171,7 @@ class NativePeer(PeerCore):
                   pid, self.launcher_identity[0], len(tree.identities), tree.rss_bytes, tree.status.value)
 
     def _route(self, frame: dict) -> None:
-        from .process_evidence import WORKER_READY_METHOD
+        from agent_runtime.chats.sessions.conversations.process_evidence import WORKER_READY_METHOD
 
         if frame.get("method") == WORKER_READY_METHOD:
             self.bind_worker_identity(frame.get("params") or {})
@@ -185,7 +185,7 @@ class NativePeer(PeerCore):
 
     @property
     def execution_possible(self) -> bool:
-        from .process_evidence import execution_possible
+        from agent_runtime.chats.sessions.conversations.process_evidence import execution_possible
 
         if self._worker_identity is not None:
             return execution_possible(*self._worker_identity)

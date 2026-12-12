@@ -11,7 +11,7 @@ from agent_runtime.chats import operator_model_facts, operator_selected_model_fa
 from agent_runtime.chats import (
     operator_control_facts, operator_approval_facts, set_operator_control, respond_operator_approval,
 )
-from agent_runtime.conversations.worker_skills import LendRejected
+from agent_runtime.chats import LendRejected
 from agent_runtime.skills import SkillInspectionError
 from agent_runtime.agents import SubagentError
 from .protocol import RpcContext, defer_or_inline, defer_read, err, ok

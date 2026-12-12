@@ -17,11 +17,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: board, chats, install-and-update, install-roots, office, running-work, store, upstream-doors, vocabulary.
+- Waits on: board, install-and-update, install-roots, office, running-work, store, upstream-doors, vocabulary.
 - Waited on by: nothing.
-- Uses (links): vocabulary (37), store (13), install-roots (5), board (2), upstream-doors (2), chats (1), install-and-update (1, up), office (1), running-work (1).
+- Uses (links): vocabulary (38), store (13), install-roots (5), board (2), upstream-doors (2), install-and-update (1, up), office (1), running-work (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns

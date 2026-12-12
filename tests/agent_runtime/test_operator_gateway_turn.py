@@ -267,7 +267,7 @@ def test_the_gateways_factory_builds_only_operator_sessions_through_the_operator
     # Red when ``worker_app_functions.operator_agent`` stops checking the session's source (every
     # gateway session, an Intelligence conversation's included, would then be built by the operator
     # lane, which refuses a build no operator turn asked for).
-    from agent_runtime.conversations import worker_app_functions
+    from agent_runtime.chats import worker_app_functions
 
     built = []
     monkeypatch.setattr(operator_gateway_door, "construct", lambda sid: built.append(sid) or "agent")
@@ -355,7 +355,7 @@ def test_importing_the_engine_in_process_leaves_the_serves_stdout_alone(monkeypa
     # becomes a stderr frame the client never reads as the reply.
     import sys
 
-    from agent_runtime.conversations import in_process_peer
+    from agent_runtime.chats import in_process_peer
 
     serve_stdout = object()
     monkeypatch.setattr(sys, "stdout", serve_stdout)
@@ -384,7 +384,7 @@ def test_the_gateway_is_imported_under_the_process_home_not_the_turns_profile(mo
 
     from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
 
-    from agent_runtime.conversations import in_process_peer
+    from agent_runtime.chats import in_process_peer
 
     root, agent_home = tmp_path / "root", tmp_path / "root" / "profiles" / "neko"
     agent_home.mkdir(parents=True)
@@ -517,7 +517,7 @@ _NOTICE = ("[harness] MCP tools: launcher_qa (mcp_not_registered_on_lane) — de
 
 def _notice_steer(*extra_user_steer):
     from agent_runtime.upstream_doors import PendingSteer, join_pending_steer
-    from agent_runtime.persona_chat_history.vocabulary import RUNTIME_NOTICE_TOOL_AVAILABILITY, runtime_notice
+    from agent_runtime.chats import RUNTIME_NOTICE_TOOL_AVAILABILITY, runtime_notice
 
     steer = PendingSteer.from_text(runtime_notice(_NOTICE, title="Tool availability update",
                                                   code=RUNTIME_NOTICE_TOOL_AVAILABILITY))

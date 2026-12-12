@@ -24,21 +24,21 @@ from agent_runtime.chat_turn import TERMINAL_TURN_STATES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.running_work import parse_harness_delivery_marker, parse_lens_episode_marker, parse_relay_sender_marker
 from agent_runtime.running_work import delivery_reader_parts
-from .operator_envelopes import strip_operator_envelopes
-from ..transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
+from agent_runtime.chats.sessions.persona_chat_history.operator_envelopes import strip_operator_envelopes
+from agent_runtime.transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
 from agent_runtime.chat_turn import persisted_row_is_reply, printable_reply_text
-from .markers import (
+from agent_runtime.chats.sessions.persona_chat_history.markers import (
     _carry_run_budget,
     _carry_turn_outcome,
     _ordered_message_rows,
     _silent_turn_marker_row,
     _terminal_turn_marker_rows,
 )
-from .text import (
+from agent_runtime.chats.sessions.persona_chat_history.text import (
     _curate_chat_message_text,
     _safe_display_body_text,
 )
-from .vocabulary import (
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     FAILED_TURN_SURFACE_FIELDS,
     PERSONA_FAILED_TURN_KIND,
     CHAT_READ_FAILED,
@@ -210,7 +210,7 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
 
     from agent_runtime.chat_turn import session_journal_bytes
     from agent_runtime.store import redaction_observe_enabled
-    from .history_evidence import history_source_sessions
+    from agent_runtime.chats.sessions.persona_chat_history.history_evidence import history_source_sessions
     from agent_runtime.install_roots import runs_here
 
     session_key = safe_assignment_text(session_id, limit=240)
@@ -302,7 +302,7 @@ def _typed_iteration_limit_nudge(
 def _read_raw_messages(session_db: Any, session_id: str) -> Any:
     """The chat's persisted rows across its native compression lineage (raises on a failed read)."""
 
-    from ..chat_session_scope import is_canonical_session_persistence
+    from agent_runtime.chat_session_scope import is_canonical_session_persistence
 
     lineage_loader = getattr(session_db, "get_messages_as_conversation", None)
     from agent_runtime.upstream_doors import session_store
@@ -561,7 +561,7 @@ def _carry_redo(state: CurationState, row: dict[str, Any], record: Mapping[str, 
     on the delivered reply a redo replaced (a reply-less turn's marker carries it already)."""
 
     from agent_runtime.chat_turn import TURN_MODEL_FIELDS
-    from .markers import _retried_as_by_origin
+    from agent_runtime.chats.sessions.persona_chat_history.markers import _retried_as_by_origin
 
     for key in TURN_MODEL_FIELDS:
         if value := safe_assignment_text((record or {}).get(key), limit=200):
@@ -626,7 +626,7 @@ class CurationState:
 
     @classmethod
     def for_session(cls, session_id: str, *, session_db=None, raw_messages=()) -> CurationState:
-        from .history_evidence import history_turn_records
+        from agent_runtime.chats.sessions.persona_chat_history.history_evidence import history_turn_records
         turn_records = (history_turn_records(session_db, session_id, raw_messages)
                         if session_db is not None else mission_chat_turn_records(session_id=session_id))
         return cls(
@@ -700,7 +700,7 @@ class CurationState:
             return
         curator.after_row(self, row, ctx)
         if self.preview:
-            from .text import message_preview
+            from agent_runtime.chats.sessions.persona_chat_history.text import message_preview
             row = message_preview(row, PERSONA_CHAT_MESSAGE_TEXT_LIMIT)
         self.rows.append(row)
         if uid:
@@ -914,7 +914,7 @@ def _history_revision(
 
     if session_db is not None:
         try:
-            from ..persona_chat_continuity.wire import native_history_revision
+            from agent_runtime.chats.sessions.persona_chat_continuity.wire import native_history_revision
 
             return native_history_revision(session_db, session_id)
         except Exception:

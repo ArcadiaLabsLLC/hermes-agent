@@ -5,7 +5,7 @@
   "claim_review": {
     "dead_receipt": {
       "verdict": "Confirmed cleanup, not the cause of data loss",
-      "source": "agent_runtime/persona_chat_continuity/wire.py::record_wire_boundary_cut",
+      "source": "agent_runtime/chats/sessions/persona_chat_continuity/wire.py::record_wire_boundary_cut",
       "detail": "User rows are excluded; other roles produce no bound notes. Historical cut constants have no live producer. The non-user wrapper still supplies accounting."
     },
     "operator_input": {

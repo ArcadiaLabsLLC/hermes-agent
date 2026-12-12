@@ -14,7 +14,7 @@ from agent_runtime.upstream_doors import session_store_holder
 from agent_runtime.chat_session_writer import ChatSessionWriterLease, chat_session_writer_owner
 from agent_runtime.chat_turn import MissionChatDeferredFinalization
 from agent_runtime.persona_chat_durability import default_persona_session_db
-from agent_runtime.persona_chat_continuity import runtime_registry as residents
+from agent_runtime.chats import runtime_registry as residents
 from agent_runtime.chat_turn import OperatorTurn, operator_turn_actor
 from agent_runtime.chat_turn import AgentRunRequest
 from tests.agent_runtime.test_chat_session_writer import (

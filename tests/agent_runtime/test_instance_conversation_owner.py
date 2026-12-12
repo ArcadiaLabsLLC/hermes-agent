@@ -9,7 +9,7 @@ from agent_runtime.conversation_owner import session_client_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import default_persona_session_db
-from agent_runtime.persona_chat_history import persona_chat_history_summary
+from agent_runtime.chats import persona_chat_history_summary
 from tests.agent_runtime.test_serve_rpc_open_chat import (
     PERSONA, WORKSPACE, _call, qa_persona, placed_agent,
 )

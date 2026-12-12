@@ -15,7 +15,7 @@ from pathlib import Path
 
 from hermes_cli.sqlite_util import transaction
 
-from agent_runtime.conversations.model import ConversationScope, TurnState, conversation_route_id, digest
+from agent_runtime.chats import ConversationScope, TurnState, conversation_route_id, digest
 
 
 def seed_turn(store, route, turn_id: str, state: TurnState = TurnState.COMPLETED, payload=None) -> None:
