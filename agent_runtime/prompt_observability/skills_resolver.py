@@ -28,6 +28,7 @@ __all__ = [
     "_installed_skill_catalog",
     "_persona_skill_assignment_removals",
     "_skill_candidate_content_hash",
+    "warm_skill_catalog",
 ]
 
 
@@ -533,6 +534,16 @@ def _installed_skill_catalog() -> list:
     _skill_catalog_memo["at"] = now
     _skill_catalog_memo["walker"] = walker
     return rows
+
+
+def warm_skill_catalog(_agent: Any = None) -> None:
+    """Fill the process-wide skill-catalog memo the turn's observability row reads (h-send-window).
+
+    A first-turn warm-up step (``(name, step(agent))``): the harness composer hands it to
+    chat-turn's prewarm, which may not import this feature.
+    """
+
+    _installed_skill_catalog()
 
 
 def _skill_candidate_content_hash(candidate: Any | None) -> str | None:

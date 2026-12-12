@@ -49,14 +49,6 @@ __all__ = [
     "_runtime_resolve_cache_key",
 ]
 
-def _warm_skill_catalog(agent) -> None:
-    """Fill the process-wide skill-catalog memo the turn's observability row reads (h-send-window)."""
-
-    from agent_runtime.prompt_observability.skills_resolver import _installed_skill_catalog
-
-    _installed_skill_catalog()
-
-
 def _warm_run_provenance(agent) -> None:
     """Resolve the process's ``ran_by`` stamp the turn's write-ahead records (RT-TURN0-REQUEST-SENT-IDLE-RED).
 
@@ -72,8 +64,10 @@ def _warm_run_provenance(agent) -> None:
     ran_by()
 
 
-#: Warm-up steps that read a store; ``first_turn_warmup`` is policy and may not import one.
-_FIRST_TURN_STORE_STEPS = (("skill_catalog", _warm_skill_catalog), ("run_provenance", _warm_run_provenance))
+#: Warm-up steps that read a store; ``first_turn_warmup`` is policy and may not import one. The
+#: skill-catalog step is prompt-observability's and comes in on the request
+#: (``AgentRunRequest.first_turn_warm_steps``), handed down by the composer.
+_FIRST_TURN_STORE_STEPS = (("run_provenance", _warm_run_provenance),)
 
 
 

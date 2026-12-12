@@ -136,9 +136,9 @@ Triggers
   turn.
 
 Both go through :func:`request_chat_actor_prewarm`, which is a no-op whenever
-``persona_chat_runtime_registry()`` is ``None`` — so a CLI one-shot, which never
-calls ``initialize_persona_chat_runtime_registry``, pays nothing and starts no
-thread.
+``persona_chat_runtime_registry()`` is ``None`` or the serve never started the
+worker (:func:`start_chat_actor_prewarm`, handed the turn resolvers by the serve
+composer) — so a CLI one-shot pays nothing and starts no thread.
 """
 
 from __future__ import annotations
@@ -367,7 +367,7 @@ OUTCOME_SKIPPED_CONSTRUCT_FAILED = "skipped_construct_failed"
 
 
 @with_chat_session_writer_owner
-def prewarm_chat_actor(root_session_id: str, *, instance: Any = None) -> str:
+def prewarm_chat_actor(root_session_id: str, *, resolvers: Any, instance: Any = None) -> str:
     """Construct and register one chat root's resident actor. Returns an outcome.
 
     Synchronous and self-contained: everything from resolving the chat's owner
@@ -377,7 +377,10 @@ def prewarm_chat_actor(root_session_id: str, *, instance: Any = None) -> str:
     caught at the bottom and reported as :data:`OUTCOME_SKIPPED_CONSTRUCT_FAILED`.
 
     Callable directly (a test, an operator diagnosing a chat that will not
-    warm); the worker below is just a queue in front of it.
+    warm); the worker below is just a queue in front of it. ``resolvers`` is the
+    turn's :class:`MissionChatTurnResolvers`, built by the composer above
+    chat-turn (it carries the context-file loader and the higher features'
+    first-turn warm steps).
     """
 
     from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
@@ -418,7 +421,7 @@ def prewarm_chat_actor(root_session_id: str, *, instance: Any = None) -> str:
     started = time.monotonic()
     with _ConstructionSpan():
         try:
-            prepared = _prepare(root, instance)
+            prepared = _prepare(root, instance, resolvers)
         except _PrewarmRefused as refusal:
             return refusal.outcome
         except Exception:
@@ -521,7 +524,7 @@ class _PrewarmRefused(Exception):
         self.outcome = outcome
 
 
-def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
+def _prepare(root: str, instance: Any, resolvers: Any) -> tuple[Any, Any]:
     """Assemble the EXACT ``AgentRunRequest`` this chat's first turn would build.
 
     Every value here is produced by the same authority the send path uses. The
@@ -600,7 +603,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
         # cannot use is work for nobody. Reported, not raised.
         raise _PrewarmRefused(OUTCOME_SKIPPED_PROFILE_UNREADY)
 
-    workspace = _first_turn_workspace(persona, instance, chat_session_id=root)  # ONE slot/workdir resolve (C2)
+    workspace = _first_turn_workspace(resolvers, persona, instance, chat_session_id=root)  # ONE slot/workdir resolve (C2)
     # Composed, then folded exactly as the turn folds it: the composite is the
     # reuse key, the per-component digests ride along so the first real turn's
     # refusal (if any) names the component that moved. Seeding them HERE is
@@ -619,6 +622,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
         # says so, as ``resident_rebuild_component_workspace_agents``.
         workspace_agents_receipt=workspace.receipt,
         surface_prompt="",
+        resolvers=resolvers,
     )
     signature = mission_chat_runtime_signature_from_components(signature_components)
     # The tip and the revision the FIRST turn will pass to ``acquire``. Both are
@@ -650,7 +654,8 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
         skip_context_files=not bool(getattr(persona, "include_core_context_files", False)),
         skip_memory=not bool(getattr(persona, "include_profile_memory", False)),
         platform=PERSONA_CHAT_SCRATCH_SOURCE,
-        system_message=_first_turn_system_message(persona, instance, workspace=workspace),
+        system_message=_first_turn_system_message(persona, workspace),
+        first_turn_warm_steps=resolvers.first_turn_warm_steps,
         skill_surface="mission_chat",
         skill_root_node_mode=False,
         # The agent's skill pointers, bound for the run (``operator_turn_policy``): its list, then its workspace's.
@@ -782,7 +787,8 @@ _sequence = itertools.count()
 #: The item the worker is running (root, priority); None while it waits.
 _running_root: str | None = None
 _running_priority: int | None = None
-_worker: threading.Thread | None = None
+#: The one worker: its thread and the turn resolvers the composer started it with.
+_worker: "_Worker | None" = None
 #: How long the worker waits for an open's app-function refresh before it
 #: prepares anyway (the reply normally lands in one round trip).
 LINK_REFRESH_WAIT_SECONDS = 10.0
@@ -807,7 +813,12 @@ def _resume_after_turn() -> None:
         _deferred_until_idle.clear()
 
 
-def _drain() -> None:
+class _Worker(NamedTuple):
+    thread: threading.Thread
+    resolvers: Any
+
+
+def _drain(resolvers: Any) -> None:
     """Warm one chat root at a time, forever, and never die.
 
     Every failure is contained here. A raise that escaped would kill the thread
@@ -829,7 +840,7 @@ def _drain() -> None:
         started = time.monotonic()
         try:
             with launcher_link_prewarm_scope(link, timeout=LINK_REFRESH_WAIT_SECONDS):
-                outcome = prewarm_chat_actor(root)
+                outcome = prewarm_chat_actor(root, resolvers=resolvers)
         except Exception:
             outcome = OUTCOME_SKIPPED_CONSTRUCT_FAILED
             logger.warning(
@@ -874,16 +885,33 @@ from agent_runtime.chat_turn import register_turn_idle_listener
 register_turn_idle_listener(_resume_after_turn)
 
 
-def _ensure_worker() -> None:
-    """Start the single daemon worker on first use. Call under ``_lock``."""
+def start_chat_actor_prewarm(resolvers: Any) -> None:
+    """Start the single daemon worker with the composer's turn ``resolvers``. Idempotent.
+
+    The serve composer calls it once it set up the resident-chat registry; until then every
+    request is ``registry_off`` (a CLI one-shot never starts it).
+    """
+
+    with _lock:
+        _ensure_worker(resolvers)
+
+
+def _ensure_worker(resolvers: Any = None) -> bool:
+    """Is the worker running? (Re)start it with *resolvers*, else the ones it was started with. Call under ``_lock``."""
 
     global _worker
-    if _worker is not None and _worker.is_alive():
-        return
-    _worker = threading.Thread(
-        target=_drain, name="persona-chat-actor-prewarm", daemon=True
+    if _worker is not None:
+        if _worker.thread.is_alive():
+            return True
+        resolvers = resolvers if resolvers is not None else _worker.resolvers
+    if resolvers is None:
+        return False
+    thread = threading.Thread(
+        target=_drain, args=(resolvers,), name="persona-chat-actor-prewarm", daemon=True
     )
-    _worker.start()
+    _worker = _Worker(thread, resolvers)
+    thread.start()
+    return True
 
 
 def request_chat_actor_prewarm(
@@ -895,7 +923,8 @@ def request_chat_actor_prewarm(
     ``persona_chat_runtime_registry()`` is ``None``. That is the state of every
     CLI one-shot and of any serve whose root config leaves
     ``persona_chat.hot_sessions_enabled`` off, so every hook in the harness is
-    inert by default and this module costs an import.
+    inert by default and this module costs an import. Also ``registry_off`` until the
+    serve composer started the worker (:func:`start_chat_actor_prewarm`).
 
     Idempotent by chat root: a root already queued or in flight is reported as
     ``already_running`` rather than queued twice, so a hook that fires on every
@@ -914,13 +943,14 @@ def request_chat_actor_prewarm(
     if not root:
         return OUTCOME_SKIPPED_NO_CHAT_ROOT
     with _lock:
+        if not _ensure_worker():
+            return OUTCOME_REGISTRY_OFF
         if launcher_link is not None:
             _links[root] = LauncherLinkPreparation.start(launcher_link)
         held = _pending.get(root)
         if held is not None and (priority >= held or root == _running_root):
             return "already_running"
         _pending[root] = priority
-        _ensure_worker()
         # Inside the lock: the worker drops a root from ``_pending`` only after
         # it has finished the item, so enqueueing here cannot race a removal
         # into a state where a queued root looks absent.
@@ -1049,6 +1079,7 @@ __all__ = [
     "prewarm_chat_actors_on_boot",
     "record_construction",
     "request_chat_actor_prewarm",
+    "start_chat_actor_prewarm",
     "reset_construction_spans_for_tests",
 ]
 
@@ -1061,7 +1092,9 @@ class _FirstTurnWorkspace(NamedTuple):
     workdir: Any
 
 
-def _first_turn_workspace(persona: Any, instance: Any, *, chat_session_id: str | None = None) -> _FirstTurnWorkspace:
+def _first_turn_workspace(
+    resolvers: Any, persona: Any, instance: Any, *, chat_session_id: str | None = None
+) -> _FirstTurnWorkspace:
     """The turn's own workspace resolve (slot dedup included, D1.12), once per prepare.
 
     ``content`` is what the turn folds into its system message under an assignment (None
@@ -1071,19 +1104,12 @@ def _first_turn_workspace(persona: Any, instance: Any, *, chat_session_id: str |
     own folder (``chat_session_id``, chat-folder rung 4) included, or the prewarmed prompt
     names a cwd the turn does not run in and is discarded as ``runtime_identity_changed``."""
 
-    from agent_runtime.chat_turn import DEFAULT_RESOLVERS, _turn_workspace, workspace_content
+    from agent_runtime.chat_turn import _turn_workspace, workspace_content
 
     slot_context, _agents, receipt, workdir, category_context = _turn_workspace(
-        DEFAULT_RESOLVERS, persona, instance, None, chat_session_id=chat_session_id)
+        resolvers, persona, instance, None, chat_session_id=chat_session_id)
     content = workspace_content(slot_context, None, category_context)
     return _FirstTurnWorkspace(content, receipt, workdir)
-
-
-def _slot_receipt(persona: Any, instance: Any) -> dict[str, Any] | None:
-    """An assigned instance's repo-slot receipt: the SAME receipt the turn folds, so an
-    assigned chat matches its first turn instead of rebuilding on it."""
-
-    return _first_turn_workspace(persona, instance).receipt
 
 
 def _prompt_surface_kwargs(persona: Any, instance: Any, root: str, lane_bundle: Any) -> dict[str, Any]:
@@ -1103,9 +1129,7 @@ def _prompt_surface_kwargs(persona: Any, instance: Any, root: str, lane_bundle: 
     }
 
 
-def _first_turn_system_message(
-    persona: Any, instance: Any, *, workspace: _FirstTurnWorkspace | None = None
-) -> str:
+def _first_turn_system_message(persona: Any, workspace: _FirstTurnWorkspace) -> str:
     """The system message the first turn will pass, through the turn's own builder (h-turn1 A3).
 
     The prompt the prewarm builds from it is the one that turn adopts, and it adopts
@@ -1113,13 +1137,6 @@ def _first_turn_system_message(
 
     from agent_runtime.agents import mission_chat_surface_message
 
-    content = (workspace or _first_turn_workspace(persona, instance)).content
-    return mission_chat_surface_message(persona, "", workspace_agents_content=content)
-
-
-def _workspace_agents_content(persona: Any, instance: Any) -> str | None:
-    """The workspace content the turn folds into its system message, as the turn reads it."""
-
-    return _first_turn_workspace(persona, instance).content
+    return mission_chat_surface_message(persona, "", workspace_agents_content=workspace.content)
 
 

@@ -467,6 +467,12 @@ class ServeSession(
             max_entries=persona_chat_cfg.max_hot_sessions,
             ttl_seconds=persona_chat_cfg.idle_ttl_seconds,
         )
+        if persona_chat_cfg.hot_sessions_enabled:
+            # The chat-actor prewarm worker, handed the turn's resolvers from above chat-turn.
+            from agent_runtime.chat_turn import start_chat_actor_prewarm
+            from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+
+            start_chat_actor_prewarm(chat_turn_resolvers())
         self.timeline.mark("chat_registry_ms")
         # Publish this process's EXPLICIT chat head home into the shared runtime
         # store root — the ONE writer of that pointer. The Launcher always starts

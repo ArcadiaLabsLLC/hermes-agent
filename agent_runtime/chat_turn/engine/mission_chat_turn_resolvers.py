@@ -3,7 +3,8 @@
 Moved out of ``mission_chat_turn_context`` (``FH-SIZE-CEILING-TWO-FILES-OVER-800``): that module assembles
 the context and is pure given a :class:`MissionChatTurnResolvers`; this one is the only impure surface —
 the default of every seam is the same function the turn itself would have called inline, imported on use.
-Tests override fields to drive ``build_mission_chat_turn_context`` without a runtime root.
+Tests override fields to drive ``build_mission_chat_turn_context`` without a runtime root. The one
+seam owned by a higher feature (the context-file loader) has no default: the composer hands it in.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from typing import Any, Callable, Sequence
 from agent_runtime.workspaces import LaneWorkspace
 
 __layer__ = "lanes"
-__all__ = ["DEFAULT_RESOLVERS", "PRELOAD_SURFACE", "MissionChatTurnResolvers"]
+__all__ = ["PRELOAD_SURFACE", "MissionChatTurnResolvers"]
 
 #: Surface name the required-skill preload policy keys on.
 PRELOAD_SURFACE = "mission_chat"
@@ -60,26 +61,6 @@ def _default_build_preloaded_skills_prompt(
                   f"{'s' if len(required) > 1 else ''} on this surface. Their instructions "
                   "are active for this turn.]\n\n" + prompt)
     return prompt, loaded, list(missing or [])
-
-
-def _default_load_workspace_agents(agents_file: Any, **options: Any) -> Any:
-    """prompt-observability's context-file loader; also the loader the slot and category contexts read through."""
-
-    from agent_runtime.prompt_observability import load_workspace_agents_context
-
-    return load_workspace_agents_context(agents_file, **options)
-
-
-def _default_load_slot_context(instance: Any) -> Any:
-    from agent_runtime.workspaces import load_slot_context
-
-    return load_slot_context(instance, _default_load_workspace_agents)
-
-
-def _default_load_category_context(instance: Any) -> Any:
-    from agent_runtime.workspaces import load_category_context
-
-    return load_category_context(instance, _default_load_workspace_agents)
 
 
 def _default_mission_chat_workdir(
@@ -168,7 +149,7 @@ def _default_chat_head(instance: Any) -> str:
     return str(resolve_instance_chat_scope(instance).db_path)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MissionChatTurnResolvers:
     """The impure seams the assembly needs, each bound to its ONE authority.
 
@@ -176,8 +157,15 @@ class MissionChatTurnResolvers:
     inline — this object relocates the calls, it does not reinterpret them.
     Tests override fields to drive :func:`build_mission_chat_turn_context`
     without a runtime root.
+
+    :attr:`load_workspace_agents` has no default: the context-file reader is
+    prompt-observability's, a feature above this one, so the composer above
+    chat-turn (the harness turn and the serve's prewarm) hands it in.
     """
 
+    #: The context-file loader (``AGENTS.md``, declared slot files) and its receipt; the slot
+    #: and category contexts read through it too.
+    load_workspace_agents: Callable[..., Any]
     consume_queued_skills: Callable[..., list[str]] = _default_consume_queued_skills
     #: chat-turn-prep CP-5: takes an optional ``root_registries`` keyword so the
     #: preload policy and the prompt-observability row share ONE registry walk
@@ -189,12 +177,12 @@ class MissionChatTurnResolvers:
     build_preloaded_skills_prompt: Callable[..., tuple[str, list[str], list[str]]] = (
         _default_build_preloaded_skills_prompt
     )
-    load_workspace_agents: Callable[[Any], Any] = _default_load_workspace_agents
-    #: The instance's repo-slot context (build plan §3.3); None = no assignment.
-    load_slot_context: Callable[[Any], Any] = _default_load_slot_context
+    #: The instance's repo-slot context (build plan §3.3); None = no assignment. Unset, read
+    #: through ``agent_runtime.workspaces`` with :attr:`load_workspace_agents` (:meth:`slot_context`).
+    load_slot_context: Callable[[Any], Any] | None = None
     #: The instance's workspace's listed documents + shared guidance (its categories); None = nothing to offer.
     #: Its own field: it reaches an UNASSIGNED instance too, and never supersedes the alias.
-    load_category_context: Callable[[Any], Any] = _default_load_category_context
+    load_category_context: Callable[[Any], Any] | None = None
     #: Where the turn runs (G6 workdir ladder), resolved ONCE here from the three inputs this
     #: builder is the first to hold, and handed down to ``mission_chat_reply`` (D1.12 S1).
     mission_chat_workdir: Callable[..., Any] = _default_mission_chat_workdir
@@ -215,6 +203,24 @@ class MissionChatTurnResolvers:
     #: The instance's chat head ``db_path``: a resident actor holds the
     #: ``session_db`` it was built with, so a head that moves must rebuild it.
     chat_head: Callable[[Any], str] = _default_chat_head
+    #: First-turn warm-up steps that read a higher feature's memo (``(name, step(agent))``),
+    #: run by the prewarm after the engine's own (``first_turn_warmup.warm_first_turn_paths``).
+    first_turn_warm_steps: tuple[tuple[str, Callable[[Any], None]], ...] = ()
 
+    def slot_context(self, instance: Any) -> Any:
+        """The instance's repo-slot context, through the override or ``workspaces`` with this turn's loader."""
 
-DEFAULT_RESOLVERS = MissionChatTurnResolvers()
+        if self.load_slot_context is not None:
+            return self.load_slot_context(instance)
+        from agent_runtime.workspaces import load_slot_context
+
+        return load_slot_context(instance, self.load_workspace_agents)
+
+    def category_context(self, instance: Any) -> Any:
+        """The instance's workspace categories, through the override or ``workspaces`` with this turn's loader."""
+
+        if self.load_category_context is not None:
+            return self.load_category_context(instance)
+        from agent_runtime.workspaces import load_category_context
+
+        return load_category_context(instance, self.load_workspace_agents)

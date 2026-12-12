@@ -132,6 +132,7 @@ class _RunPhases:
 
         # Function-local: the builder's module is not on the harness import path.
         from agent_runtime.chat_turn import build_mission_chat_turn_context
+        from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
         args = self.args
         session_db = self.session_db
@@ -265,6 +266,7 @@ class _RunPhases:
             requested_skills=list_flag_or_empty(args, "skills"),
             root_registries=self.turn_root_registries,
             run_workdir=getattr(args, RUN_WORKDIR_ARG, None),
+            resolvers=chat_turn_resolvers(),
         )
         laps.lap("builder")
         laps.emit(getattr(self, "client_message_id", None), source="read" if reused is None else "resident")

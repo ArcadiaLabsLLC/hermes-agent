@@ -388,8 +388,9 @@ class OperatorTurn:
             self.yield_point("agent_acquired")
             stash_prewarmed_system_prompt(self.agent, self.request.system_message, self.timing)
             self.yield_point("system_prompt_stashed")
-            warm_first_turn_paths(self.agent, self.timing, _FIRST_TURN_STORE_STEPS,
-                                  should_stop=self._prewarm_should_yield)
+            warm_first_turn_paths(
+                self.agent, self.timing, self.request.first_turn_warm_steps + _FIRST_TURN_STORE_STEPS,
+                should_stop=self._prewarm_should_yield)
         finally:
             _finish_resident_persona_chat_agent(self.agent)
         return None, self.agent, self.timing

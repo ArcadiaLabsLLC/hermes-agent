@@ -105,7 +105,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
 from agent_runtime import persona_chat_identity as identity
-from agent_runtime.chat_turn.engine.mission_chat_turn_resolvers import DEFAULT_RESOLVERS, PRELOAD_SURFACE, MissionChatTurnResolvers
+from agent_runtime.chat_turn.engine.mission_chat_turn_resolvers import PRELOAD_SURFACE, MissionChatTurnResolvers
 from agent_runtime.console import (
     render_capability_block,
     render_situational_hud_block,
@@ -336,7 +336,7 @@ def build_mission_chat_turn_context(
     min_relay_seconds: float,
     agents_file: Any = None,
     surface_prompt: str = "",
-    resolvers: MissionChatTurnResolvers = DEFAULT_RESOLVERS,
+    resolvers: MissionChatTurnResolvers,
     root_registries: dict[str, Any] | None = None,
     run_workdir: str | None = None,
     requested_skills: Sequence[str] = (),
@@ -525,8 +525,8 @@ def _turn_workspace(
 
     # Rung 4 (chat-folder plan §2.3): this chat's own folder, created only if the ladder reaches it.
     folder = chat_folder_path_for(getattr(instance, "id", None), chat_session_id)
-    slot_context = resolvers.load_slot_context(instance)
-    category_context = resolvers.load_category_context(instance)
+    slot_context = resolvers.slot_context(instance)
+    category_context = resolvers.category_context(instance)
     if slot_context is None:
         workspace_agents, receipt = _workspace_context(resolvers, agents_file, None)
         workdir = resolvers.mission_chat_workdir(
@@ -792,7 +792,7 @@ def mission_chat_runtime_signature_components(
     model_selection: dict[str, Any],
     workspace_agents_receipt: dict[str, Any] | None,
     surface_prompt: str,
-    resolvers: MissionChatTurnResolvers = DEFAULT_RESOLVERS,
+    resolvers: MissionChatTurnResolvers,
 ) -> dict[str, Any]:
     """The reuse key's COMPONENTS, before they are folded into one digest.
 
@@ -891,7 +891,7 @@ def mission_chat_runtime_signature(
     model_selection: dict[str, Any],
     workspace_agents_receipt: dict[str, Any] | None,
     surface_prompt: str,
-    resolvers: MissionChatTurnResolvers = DEFAULT_RESOLVERS,
+    resolvers: MissionChatTurnResolvers,
 ) -> str:
     """Reuse key for a resident actor: identical inputs ⇒ reusable actor.
 
@@ -932,7 +932,6 @@ def mission_chat_runtime_signature(
 
 
 __all__ = [
-    "DEFAULT_RESOLVERS",
     "PRELOAD_SURFACE",
     "PROMPT_CONTRACT_REVISION",
     "TAIL_BUDGET_BYTES",

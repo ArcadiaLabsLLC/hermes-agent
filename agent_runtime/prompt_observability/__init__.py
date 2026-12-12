@@ -22,7 +22,7 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
   two verbs over both stores: a row persisted with its catalogs, a hoisted ref
   resolved),
   ``skills_resolver`` (which skills a persona reaches; the installed-catalog
-  memo), ``skills_context`` (the available and used skill rows), ``installed_skills``
+  memo and ``warm_skill_catalog``, a first-turn warm step the harness hands chat-turn), ``skills_context`` (the available and used skill rows), ``installed_skills``
   (the installed catalog on its own: the lean list and one skill's row, no agent asked).
 * lanes — ``mission_chat``, ``turn_results``, ``snapshot_frame``, ``revision`` (one agent's prompt
   revision token, ``runtime.prompt_observability.revision``).
@@ -44,7 +44,7 @@ from .context_store import (
 from .mission_chat import mission_chat_prompt_observability
 from .revision import read_prompt_revision
 from .safe_views import turn_usage_from_result
-from .skills_resolver import _SkillObservabilityResolver
+from .skills_resolver import _SkillObservabilityResolver, warm_skill_catalog
 from .snapshot_frame import snapshot_prompt_observability
 from .spans import PROMPT_OBSERVABILITY_TIMINGS_KEY
 from .turn_results import attach_prompt_observability_turn_results, slim_chat_final_observability
@@ -66,4 +66,5 @@ __all__ = [
     "slim_chat_final_observability",
     "snapshot_prompt_observability",
     "turn_usage_from_result",
+    "warm_skill_catalog",
 ]

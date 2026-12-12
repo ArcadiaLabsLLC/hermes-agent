@@ -140,6 +140,10 @@ class AgentRunRequest:
     # (live 2026-10-06 20:23:58: a turn on another root waited 18.5 s behind a
     # prewarm parked in a 20 s MCP admission). Ignored on a real run.
     prewarm_yield: Callable[[], Any] | None = None
+    # A ``prewarm_only`` run's extra first-turn warm-up steps (``(name, step(agent))``), handed in by
+    # the composer through ``MissionChatTurnResolvers.first_turn_warm_steps``: they fill a higher
+    # feature's memo (the skill catalog) the engine may not import. Ignored on a real run.
+    first_turn_warm_steps: tuple[tuple[str, Callable[[Any], None]], ...] = ()
     # Lane/role identity for the terminal safety envelope
     # (agent_runtime.chat_tools.terminal_envelope.TerminalEnvelopeScope). Set ONLY by
     # lanes the envelope grant policy governs — mission-chat today. Left None
