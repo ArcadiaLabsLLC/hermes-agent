@@ -588,7 +588,6 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/operator_session_models.py
-      - agent_runtime/agents/create/persona_seed_defaults.py
       - agent_runtime/profile_runner/workdir.py
       - agent_runtime/serve_rpc/characters.py
       - agent_runtime/serve_rpc/console_operations.py
@@ -808,11 +807,6 @@ sorts:
     by: lane w1127m-hmdoors-store
   # agents
   - paths:
-      - agent_runtime/agents/create/agent_create/perform.py
-    kind: needs rewrite
-    why: "1008 lines; one AgentCreate class of about 570 lines plus five error mappers holds the whole mint (reservation, placement, skills, reply, compensation) as one job-pile."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/agents/create/agent_create/request.py
     kind: needs rewrite
     why: "713 lines holding several jobs: the request shape, the persona roster and its spellings, the display-name numbering and the placement-id minting, all behind one validation walk."
@@ -833,11 +827,6 @@ sorts:
     why: "A low-layer store module imports upward into agent_runtime.state_patches (import_layers_grandfathered) and carries a legacy custom_providers branch."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agents/create/agent_copy_delete.py
-    kind: needs rewrite
-    why: "Imports upward into agent_runtime.state_patches (import_layers_grandfathered)."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/agents/characters/charsheet/_upstream_doors.py
     kind: needs rewrite
     why: "Reaches private underscore names of agent.pet.generate.atlas and .prompts (eight entries in import_layers_grandfathered) instead of a public upstream door."
@@ -846,11 +835,6 @@ sorts:
       - hermes_cli/harness_parts/characters/payload_contract.py
     kind: needs rewrite
     why: "658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered)."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/agents/subagents/spawning.py
-    kind: needs rewrite
-    why: "A module-level _paused_homes set holds per-profile pause state in the serve process, so the fact lives in a process global rather than in the profile."
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/agents/identity/instance_working.py
@@ -2466,3 +2450,18 @@ sorts:
     kind: good
     why: Harness init uses the profile and config writers. Source update uses Hermes admission, checkout recovery and completion.
     by: w1211h-hermes-prereqs
+  - paths:
+      - agent_runtime/agents/subagents/spawning.py
+      - agent_runtime/agents/create/persona_seed_defaults.py
+      - agent_runtime/agents/create/agent_copy_delete.py
+      - agent_runtime/agents/create/agent_create/perform.py
+      - agent_runtime/agents/create/agent_create/gates.py
+      - agent_runtime/agents/create/agent_create/mint.py
+      - agent_runtime/agents/create/agent_create/resume.py
+      - agent_runtime/agents/create/agent_create/finish.py
+      - agent_runtime/agents/create/agent_create/attempt.py
+    kind: good
+    why: Rebuilt or re-read by the agents lane - the spawning pause is a marker in the profile home, the mint is
+      named steps (gates, mint, resume, finish), and the seed defaults and copy-delete no longer import the CLI or
+      state_patches.
+    by: lane w1127m-hmdoors-agents-5, 2026-12-11

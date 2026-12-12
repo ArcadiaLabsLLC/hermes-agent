@@ -128,7 +128,9 @@ def persona_roster_unavailable_message(cause: Any = None) -> str:
 
 # ── the shared create sequence (UC-H1) ───────────────────────────────────────
 
-# The JSON-RPC error codes this service answers in. Re-spelled here rather than
+# The JSON-RPC error codes the agents feature answers in: the ONE spelling, which
+# ``agent_retire`` imports too (Stage A6's backstop answers in ERR_HANDLER_FAILED,
+# the same code the RPC front door spends for a refused tier). Re-spelled here rather than
 # imported from ``serve_rpc`` on purpose: importing that module would drag the
 # entire method registry (and its store imports) into every CLI process that
 # only wants to create one agent, and would invert the dependency — serve_rpc

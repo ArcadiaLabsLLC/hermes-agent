@@ -56,7 +56,7 @@ def _qa_seats() -> list:
 
 
 def test_the_tool_places_a_numbered_instance_that_names_the_asking_instance(lead, monkeypatch):
-    # Mutation: stamp ``spawned_by = "operator"`` in ``AgentCreate.mint`` again (whatever asked)
+    # Mutation: stamp ``spawned_by = "operator"`` in ``mint.mint_seated`` again (whatever asked)
     # -> the stored row's spawned_by is "operator" and the first assert reds.
     from agent_runtime.agents.create.agent_create import staff
 

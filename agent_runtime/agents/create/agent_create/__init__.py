@@ -83,12 +83,21 @@ phases    stores  placement payload / slot / policy, ``run_skills_phase``
                   ``compensate_failed_placement``
 placement stores  ``PLACEMENT_FAULTS`` + ``refuse_placement`` (module
 _faults           ``placement_faults``; a table module)
-perform   lanes   ``perform_agent_create`` -> ``AgentCreate`` phases,
-                  ``RESUME_ACTIONS``, ``MINT_FAULTS``
+attempt   models  ``CreateAttempt`` (one call's working state) and the mint's
+                  typed results ``SeatedMint`` / ``MintedAgent``
+gates     lanes   the refusals before any write: backstop, parse and name
+                  rule, unknown workspace, reservation fault
+mint      lanes   ``mint_new_agent``, the seated instance or unseated template,
+                  ``MINT_FAULTS`` + ``refuse_mint`` (one table, one mapper)
+finish    lanes   placement, the seated reply, the skills step, ``done`` and
+                  the roster announce; the unseated answer
+resume    lanes   ``RESUME_ACTIONS``: what a receipt already on disk means
+perform   lanes   ``perform_agent_create`` / ``perform_agent_place`` ->
+                  ``AgentCreate`` / ``AgentPlace``, the named steps in order
 ========  ======  ============================================================
 
 Entry points and the modules an agent opens: ``perform_agent_create`` (both
-lanes) — perform, request, phases (a table module, ``placement_faults``, is
+lanes) — perform, gates, mint, finish, resume, request, phases (a table module, ``placement_faults``, is
 read like ``outcome`` and not counted); ``normalize_agent_create`` /
 ``require_known_persona`` / the roster spellings — request;
 ``run_skills_phase`` (the resume lane) — phases, request;
@@ -116,6 +125,8 @@ from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid,
 from agent_runtime.agents.create.agent_create.request import AgentCreateRequest, MAX_SKILLS, PERSONA_CHOICE_LIST_LIMIT, _persona_is_unknown, _placeable_persona_choice_text, _position, _skills, accepted_persona_spellings, honest_default_display_name, mint_placement_id, normalize_agent_create, persona_not_found_message, persona_roster, require_known_persona, resolve_persona
 from agent_runtime.agents.create.agent_create.phases import _inherited_skills_ack, _live_actor, _observed_skills, _reply, _stamp_fresh_skills, compensate_failed_placement, placement_actor_payload, placement_position_policy, placement_slot_for, SkillsPhase, run_skills_phase
 from agent_runtime.agents.create.agent_create.placement_faults import PLACEMENT_FAULTS, refuse_placement
-from agent_runtime.agents.create.agent_create.perform import MINT_FAULTS, RESUME_ACTIONS, AgentCreate, AgentPlace, mint_new_agent, perform_agent_create, perform_agent_place
+from agent_runtime.agents.create.agent_create.mint import MINT_FAULTS, mint_new_agent
+from agent_runtime.agents.create.agent_create.resume import RESUME_ACTIONS
+from agent_runtime.agents.create.agent_create.perform import AgentCreate, AgentPlace, perform_agent_create, perform_agent_place
 
 __layer__ = "lanes"

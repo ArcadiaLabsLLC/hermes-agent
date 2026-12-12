@@ -3,7 +3,7 @@ create's compensated refusal (layout sheet agent_create.md §2).
 
 A TABLE module, exempt from the 100-line floor by kind: :data:`PLACEMENT_FAULTS`
 and its two translators, plus :func:`refuse_placement`, the one door
-``AgentCreate.place`` answers a fault through. Drawn in ``phases`` by the sheet;
+``finish.place`` answers a fault through. Drawn in ``phases`` by the sheet;
 it sits beside it because ``phases`` would otherwise cross the 500-line cap.
 """
 
