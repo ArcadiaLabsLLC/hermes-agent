@@ -61,7 +61,7 @@ def test_observed_capabilities_on_a_fresh_workspace_say_missing_and_create_nothi
     _tripwires(monkeypatch)
     before = _tree_digest()
 
-    caps = service.execute("capabilities", {"observe": True}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {"observe": True}, STDIO_OWNER)
 
     assert caps["observe"] == ["capabilities", "list", "inspect"]
     assert caps["default_brain"][ws] == {"state": "missing"}
@@ -90,8 +90,8 @@ def test_a_multiplexed_passive_work_read_lists_both_boards(tmp_path, monkeypatch
     reset_connected_cache()
     token = secret_scope.set_multiplex_context(True)
     try:
-        caps = service.execute("capabilities", {"observe": True}, STDIO_OWNER)
-        listing = service.execute("list", {**_scope(caps, ws), "observe": True}, STDIO_OWNER)
+        caps = service.work_request("capabilities", {"observe": True}, STDIO_OWNER)
+        listing = service.work_request("list", {**_scope(caps, ws), "observe": True}, STDIO_OWNER)
     finally:
         secret_scope.reset_multiplex_context(token)
 
@@ -105,18 +105,18 @@ def test_a_multiplexed_passive_work_read_lists_both_boards(tmp_path, monkeypatch
 
 def test_observed_list_and_inspect_read_the_rows_and_write_nothing(monkeypatch):
     ws = _workspace()
-    caps = service.execute("capabilities", {}, STDIO_OWNER)  # the ruled lifecycle creates the brain
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)  # the ruled lifecycle creates the brain
     scope = _scope(caps, ws)
-    task_id = service.execute("start", {**scope, "request_id": "request-1", "title": "Review"},
+    task_id = service.work_request("start", {**scope, "request_id": "request-1", "title": "Review"},
                               STDIO_OWNER)["task"]["id"]
-    full = service.execute("list", scope, STDIO_OWNER)
+    full = service.work_request("list", scope, STDIO_OWNER)
 
     _tripwires(monkeypatch)
     before = _tree_digest()
-    caps_seen = service.execute("capabilities", {"observe": True}, STDIO_OWNER)
-    listing = service.execute("list", {**scope, "observe": True}, STDIO_OWNER)
+    caps_seen = service.work_request("capabilities", {"observe": True}, STDIO_OWNER)
+    listing = service.work_request("list", {**scope, "observe": True}, STDIO_OWNER)
     (board,) = listing["boards"]
-    task = service.execute("inspect", {**scope, "observe": True, "slot": board["slot"], "task_id": task_id},
+    task = service.work_request("inspect", {**scope, "observe": True, "slot": board["slot"], "task_id": task_id},
                            STDIO_OWNER)["task"]
 
     assert caps_seen["default_brain"][ws]["state"] == "present"
@@ -129,11 +129,11 @@ def test_observed_list_and_inspect_read_the_rows_and_write_nothing(monkeypatch):
 
 def test_an_unread_board_is_listed_unreadable_and_stale_not_silently_empty(monkeypatch):
     ws = _workspace()
-    caps = service.execute("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     scope = _scope(caps, ws)
     _tripwires(monkeypatch)  # no full read has cut hermes's worktree yet
 
-    listing = service.execute("list", {**scope, "observe": True}, STDIO_OWNER)
+    listing = service.work_request("list", {**scope, "observe": True}, STDIO_OWNER)
 
     (board,) = listing["boards"]
     assert board["readable"] is False and board["queues"] == []
@@ -142,7 +142,7 @@ def test_an_unread_board_is_listed_unreadable_and_stale_not_silently_empty(monke
 
 def test_the_ordinary_capabilities_call_still_runs_the_lifecycle():
     ws = _workspace()  # positive control: the same call without observe creates the default brain
-    caps = service.execute("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     assert caps["default_brain"][ws]["state"] == "created"
     assert (paths.default_brain_dir(ws) / ".git").is_dir()
 
@@ -150,7 +150,7 @@ def test_the_ordinary_capabilities_call_still_runs_the_lifecycle():
 @pytest.mark.parametrize("value", ["true", 1, None])
 def test_only_a_literal_true_observes(value):
     ws = _workspace()
-    caps = service.execute("capabilities", {"observe": value}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {"observe": value}, STDIO_OWNER)
     assert caps["default_brain"][ws]["state"] == "created"
 
 
@@ -181,12 +181,12 @@ def test_the_manifest_publishes_observe_and_every_key_the_read_methods_honour():
     from agent_runtime import serve_rpc
 
     ws = _workspace()
-    caps = service.execute("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     scope = _scope(caps, ws)
-    task_id = service.execute("start", {**scope, "request_id": "request-m", "title": "Review"},
+    task_id = service.work_request("start", {**scope, "request_id": "request-m", "title": "Review"},
                               STDIO_OWNER)["task"]["id"]
     published = serve_rpc.manifest()["params"]
-    (board,) = service.execute("list", {**scope, "observe": True}, STDIO_OWNER)["boards"]
+    (board,) = service.work_request("list", {**scope, "observe": True}, STDIO_OWNER)["boards"]
     calls = {"capabilities": {"observe": True},
              "list": {**scope, "observe": True, "conversation": None, "status": None, "assignee": None,
                       "view": "all", "stale_ok": False, "slot": None},
@@ -198,5 +198,5 @@ def test_the_manifest_publishes_observe_and_every_key_the_read_methods_honour():
         assert "observe" in keys
         for observe in (True, False):  # each arm reads its own keys (stale_ok only off the observe path)
             recorded = _Recording({**values, "observe": observe})
-            service.execute(operation, recorded, STDIO_OWNER)
+            service.work_request(operation, recorded, STDIO_OWNER)
             assert recorded.asked <= keys, (operation, observe, recorded.asked - keys)

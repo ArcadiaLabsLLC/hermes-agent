@@ -17,7 +17,7 @@ def test_a_retired_native_conversation_reference_is_refused(work):
     reference = {"kind": "native", "profile": "default", "profile_home": "/nowhere", "session_id": "chat-a"}
     for operation in ("context", "list"):
         with pytest.raises(WorkRefused) as refused:
-            service.execute(operation, {**work.scope, "conversation": reference}, STDIO_OWNER)
+            service.work_request(operation, {**work.scope, "conversation": reference}, STDIO_OWNER)
         assert refused.value.reason is Reason.INVALID
 
 
@@ -64,5 +64,5 @@ def test_context_and_view_cannot_silently_fall_back_to_all_work(work):
     for params in ({"view": "conversation"}, {"view": "unsupported"},
                    {"conversation": {"kind": "unknown"}}):
         with pytest.raises(WorkRefused) as refused:
-            service.execute("list", {**work.scope, **params}, STDIO_OWNER)
+            service.work_request("list", {**work.scope, **params}, STDIO_OWNER)
         assert refused.value.reason is Reason.INVALID

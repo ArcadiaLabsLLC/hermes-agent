@@ -39,23 +39,3 @@ def test_the_mission_chat_lane_token_is_one_spelling_in_two_files():
         "the terminal slice gates on the other, so a one-sided edit here means "
         "a persona turn is admitted to a lane nothing governs."
     )
-
-
-def test_the_dispatch_reply_bound_is_one_number_in_two_files():
-    """The reply-truncation bound is spelled twice along one path: the store
-    bounds the persisted row (``dispatch_store``), and the delivery lane bounds
-    the text it carries into the forged turn (``dispatch_delivery``). Two bounds
-    that disagree do not raise — they truncate an answer twice, at two different
-    characters. (The relay tool's own bound went when agent requests stopped
-    waiting for a reply, RT-FU-THE-TRACE-FIELDS-FOR-A-REPLY-INSIDE-THE-SEND-RESULT-ARE-DELETED.)
-    """
-
-    from agent_runtime.running_work import dispatch_delivery
-    from agent_runtime.running_work import dispatch_store
-
-    assert dispatch_delivery.REPLY_LIMIT == dispatch_store.REPLY_LIMIT, (
-        "REPLY_LIMIT has drifted: agent_runtime/running_work/dispatch/dispatch_delivery.py and "
-        "agent_runtime/running_work/dispatch/dispatch_store.py must bound the reply at the same "
-        "number. dispatch_store.py's own comment declares the mirror; this is "
-        "the gate that comment cannot be."
-    )

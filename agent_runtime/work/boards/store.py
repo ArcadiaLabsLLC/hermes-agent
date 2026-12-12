@@ -356,7 +356,7 @@ def pull(scope, params, actor, *, context=None):
 
     from agent_runtime.install_roots import pull_checkout
 
-    board = boards_store.pick(boards_store.boards(scope.workspace_id), params.get("slot"))
+    board = boards_store.pick(boards_store.workspace_boards(scope.workspace_id), params.get("slot"))
     if board is None or not board.bound_here or board.checkout is None:
         raise WorkRefused(Reason.SLOT_UNBOUND, str(params.get("slot")))
     pulled = pull_checkout(board.checkout)
@@ -417,7 +417,7 @@ def create_brain(scope, params, actor, *, context=None):
         if params.get("promote") is True:
             return _promote_default(scope, params, actor)
         return _create_default(scope, params, actor)
-    found = boards_store.pick(boards_store.boards(scope.workspace_id), params["slot"])
+    found = boards_store.pick(boards_store.workspace_boards(scope.workspace_id), params["slot"])
     if found is None or not found.bound_here:
         raise WorkRefused(Reason.SLOT_UNBOUND, str(params["slot"]))
     if params.get("promote") is True:

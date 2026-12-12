@@ -38,7 +38,7 @@ def chat_session_owner_persona(session_id: str | None) -> tuple[str, str] | None
     THE answer to "whose work is this" for anything that knows only a chat
     session id. One authority on purpose: the composition below —
     session → owning instance id → that instance's ``persona_id`` — used to be
-    open-coded inside ``dispatch_delivery._sender_persona``, and the running-work
+    open-coded inside ``dispatch_delivery.sender_persona``, and the running-work
     projection then shipped ``owner: {persona_id: null, ...}`` on every
     delegation row rather than reach for it, which made an entire kind of work
     invisible on the operator's Activity surface. Both call sites now resolve

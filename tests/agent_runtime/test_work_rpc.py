@@ -11,7 +11,7 @@ def test_work_family_private_deferred_and_execution_guarded(monkeypatch):
     def execute(operation, params, caller):
         calls.append(operation)
         return {"version": 1}
-    monkeypatch.setattr(work, "execute", execute)
+    monkeypatch.setattr(work, "work_request", execute)
     assert work.OPERATIONS == ("capabilities", "context", "list", "inspect", "start", "edit", "assign", "claim",
                                "release", "set_status", "move", "answer", "pull", "done", "close", "create_brain",
                                "lend_skills")
@@ -35,7 +35,7 @@ def test_work_family_private_deferred_and_execution_guarded(monkeypatch):
 def test_work_failure_does_not_leak_native_diagnostics(monkeypatch):
     def fail(*args):
         raise RuntimeError("private prompt and token")
-    monkeypatch.setattr(work, "execute", fail)
+    monkeypatch.setattr(work, "work_request", fail)
     reply = work._work_reply("r", "start", {}, STDIO_OWNER)
     assert reply["error"]["data"]["reason"] == "work_outcome_unknown"
     assert "private prompt" not in str(reply)
@@ -44,7 +44,7 @@ def test_work_failure_does_not_leak_native_diagnostics(monkeypatch):
 def test_work_refusal_carries_reason_and_detail(monkeypatch):
     def refuse(*args):
         raise WorkRefused(Reason.ALREADY_TAKEN, "persona:pi_alice_01")
-    monkeypatch.setattr(work, "execute", refuse)
+    monkeypatch.setattr(work, "work_request", refuse)
     reply = work._work_reply("r", "claim", {}, STDIO_OWNER)
     assert reply["error"]["code"] == 4090
     assert reply["error"]["data"] == {"reason": "already_taken", "detail": "persona:pi_alice_01"}

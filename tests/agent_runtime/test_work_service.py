@@ -28,14 +28,14 @@ def work():
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
     ensure_install_identity(paths.store_root())
-    caps = service.execute("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     owner = next(row for row in caps["owners"] if row["workspace_id"] == ws)
     scope = {"install_id": caps["install_id"], "owner": owner["owner"], "client_scope": "account"}
     return SimpleNamespace(ws=ws, caps=caps, scope=scope)
 
 
 def call(work, operation, caller=STDIO_OWNER, **params):
-    return service.execute(operation, {**work.scope, **params}, caller)
+    return service.work_request(operation, {**work.scope, **params}, caller)
 
 
 def rows_of(listing):
@@ -58,7 +58,7 @@ def test_capabilities_lists_one_owner_per_workspace_and_creates_the_default_brai
     assert len({row["owner"] for row in caps["owners"]}) == len(caps["owners"])
     assert caps["default_brain"][work.ws] == {"state": "created", "reason": "needs_git_account"}
     assert (paths.default_brain_dir(work.ws) / ".git").is_dir()
-    again = service.execute("capabilities", {}, STDIO_OWNER)
+    again = service.work_request("capabilities", {}, STDIO_OWNER)
     assert again["default_brain"][work.ws] == {"state": "present", "reason": "needs_git_account"}
 
 
@@ -279,7 +279,7 @@ def test_start_from_a_conversation_for_nobody_writes_no_assignee(work, monkeypat
 def test_unknown_caller_and_wrong_install_refuse(work):
     for operation in rpc.OPERATIONS:
         with pytest.raises(WorkRefused) as denied:
-            service.execute(operation, work.scope, UNKNOWN_CALLER)
+            service.work_request(operation, work.scope, UNKNOWN_CALLER)
         assert denied.value.reason is Reason.DENIED
     for wrong in ({"install_id": "other"}, {"owner": "other"}):
         with pytest.raises(WorkRefused) as changed:
@@ -337,7 +337,7 @@ def test_git_switched_off_refuses_git_unavailable(work, monkeypatch):
     surface = paths.office_surface_path(fresh)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
-    caps = service.execute("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     assert caps["default_brain"][fresh] == {"state": "unavailable", "reason": "git_unavailable"}
     assert not paths.default_brain_dir(fresh).exists()
 
@@ -412,15 +412,15 @@ def test_the_personal_board_is_one_more_owner_with_its_own_machine_local_brain(w
     assert personal.owner["owner"] not in {row["owner"] for row in caps["owners"] if row["kind"] == "workspace"}
     assert caps["personal_board"] == {"state": "created", "reason": "needs_git_account"}
     assert (paths.default_brain_dir("personal") / ".git").is_dir()
-    assert service.execute("capabilities", {}, STDIO_OWNER)["personal_board"] == {
+    assert service.work_request("capabilities", {}, STDIO_OWNER)["personal_board"] == {
         "state": "present", "reason": "needs_git_account"}
-    task = service.execute("start", {**personal.scope, "request_id": "p1", "title": "Call the dentist"},
+    task = service.work_request("start", {**personal.scope, "request_id": "p1", "title": "Call the dentist"},
                            STDIO_OWNER)["task"]
-    listed = service.execute("list", {**personal.scope, "kind": "personal"}, STDIO_OWNER)
+    listed = service.work_request("list", {**personal.scope, "kind": "personal"}, STDIO_OWNER)
     assert [row["id"] for row in rows_of(listed)] == [task["id"]]
     assert rows_of(call(work, "list")) == []  # the workspace's board never sees the personal row
     with pytest.raises(WorkRefused) as wrong_kind:
-        service.execute("list", {**personal.scope, "kind": "workspace"}, STDIO_OWNER)
+        service.work_request("list", {**personal.scope, "kind": "workspace"}, STDIO_OWNER)
     assert wrong_kind.value.reason is Reason.INVALID
 
 
@@ -454,25 +454,25 @@ def test_the_personal_board_gets_its_fixed_remote_only_when_the_person_asks(work
     monkeypatch.setattr(git_host_account, "create_private_repo", create)
     personal = _personal(work)
     with pytest.raises(WorkRefused) as refused:
-        service.execute("create_brain", {**personal.scope, "request_id": "pp0", "promote": True}, STDIO_OWNER)
+        service.work_request("create_brain", {**personal.scope, "request_id": "pp0", "promote": True}, STDIO_OWNER)
     assert refused.value.reason is Reason.NEEDS_GIT_ACCOUNT and created == []
 
     connected[0] = GitHubAccount("octo", "test")
-    offered = service.execute("capabilities", {}, STDIO_OWNER)["personal_board"]
+    offered = service.work_request("capabilities", {}, STDIO_OWNER)["personal_board"]
     assert offered == {"state": "present", "reason": "remote_offered", "git_account": "octo",
                        "repo_name": "eternia-work-personal"}
     assert created == []  # an offer, never an action
 
-    made = service.execute("create_brain", {**personal.scope, "request_id": "pp1", "promote": True}, STDIO_OWNER)
+    made = service.work_request("create_brain", {**personal.scope, "request_id": "pp1", "promote": True}, STDIO_OWNER)
     url = "https://github.example/octo/eternia-work-personal.git"
     assert created == ["eternia-work-personal"] and made["promotion"]["url"] == url
-    assert service.execute("capabilities", {}, STDIO_OWNER)["personal_board"] == {"state": "remote", "clone_url": url}
+    assert service.work_request("capabilities", {}, STDIO_OWNER)["personal_board"] == {"state": "remote", "clone_url": url}
     root = paths.default_brain_dir("personal")
     head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout
     pushed = subprocess.run(["git", "-C", str(bare_root / "eternia-work-personal.git"), "rev-parse", "main"],
                             capture_output=True, text=True, check=False).stdout
     assert head and head == pushed
-    task = service.execute("start", {**personal.scope, "request_id": "pp2", "title": "Still mine"}, STDIO_OWNER)
+    task = service.work_request("start", {**personal.scope, "request_id": "pp2", "title": "Still mine"}, STDIO_OWNER)
     assert task["task"]["id"]  # the personal board stays the person's board after the remote
 
 
@@ -490,9 +490,9 @@ def test_an_agents_todo_is_a_view_over_every_board_it_can_see(work):
     to_persona = start(work, "a2", title="Any alice", assignee=f"persona:{alice.persona_id}")["task"]["id"]
     start(work, "b1", title="Bob task", assignee=f"persona:{bob.id}")
     start(work, "n1", title="Nobody")
-    mine = service.execute("start", {**personal.scope, "request_id": "a3", "title": "Personal for alice",
+    mine = service.work_request("start", {**personal.scope, "request_id": "a3", "title": "Personal for alice",
                                      "assignee": f"persona:{alice.id}"}, STDIO_OWNER)["task"]["id"]
-    view = service.execute("list", {**work.scope, "kind": "agent", "assignee": f"persona:{alice.id}"}, STDIO_OWNER)
+    view = service.work_request("list", {**work.scope, "kind": "agent", "assignee": f"persona:{alice.id}"}, STDIO_OWNER)
     assert view["kind"] == "agent" and view["assignee"] == f"persona:{alice.id}"
     assert set(view["assignees"]) == {alice.id, alice.persona_id}
     ids = {row["id"] for owner in view["owners"] for board in owner["boards"] for queue in board["queues"]
@@ -502,11 +502,11 @@ def test_an_agents_todo_is_a_view_over_every_board_it_can_see(work):
     # Placed in ANOTHER workspace, an instance sees only that workspace's boards and the personal one.
     elsewhere = PersonaInstanceStore().add_instance(
         persona_id=alice.persona_id, placement_id=f"{alice.persona_id}_agent_2", workspace_id="ws_elsewhere")
-    placed = service.execute("list", {**work.scope, "kind": "agent", "assignee": f"persona:{elsewhere.id}"},
+    placed = service.work_request("list", {**work.scope, "kind": "agent", "assignee": f"persona:{elsewhere.id}"},
                              STDIO_OWNER)
     assert [owner["kind"] for owner in placed["owners"]] == ["personal"]
     with pytest.raises(WorkRefused) as no_one:
-        service.execute("list", {**work.scope, "kind": "agent"}, STDIO_OWNER)
+        service.work_request("list", {**work.scope, "kind": "agent"}, STDIO_OWNER)
     assert no_one.value.reason is Reason.INVALID
 
 
@@ -659,7 +659,7 @@ def test_an_instance_in_no_workspace_sees_only_the_personal_board(work):
 
     loose = mint_free_floating("alice")  # an old hidden copy, standing in no workspace
     start(work, "l1", title="On the desk", assignee=f"persona:{loose.id}")
-    view = service.execute("list", {**work.scope, "kind": "agent", "assignee": f"persona:{loose.id}"}, STDIO_OWNER)
+    view = service.work_request("list", {**work.scope, "kind": "agent", "assignee": f"persona:{loose.id}"}, STDIO_OWNER)
     assert [owner["kind"] for owner in view["owners"]] == ["personal"]
 
 

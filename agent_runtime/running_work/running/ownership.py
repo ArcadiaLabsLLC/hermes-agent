@@ -9,7 +9,7 @@ from typing import Any
 from agent_runtime.running_work.running.builds.vocabulary import BUILD_REGISTRY_DIRNAME
 
 from agent_runtime.running_work.running.rows import bounded_operator_text
-from agent_runtime.running_work.running.vocabulary import _CHECKPOINT_FILENAME, _MCP_JOBS_FILENAME, _STATE_DB_FILENAME, _TOOL_CALLS_FILENAME
+from agent_runtime.running_work.running.vocabulary import _CHECKPOINT_FILENAME, _MCP_JOBS_FILENAME, STATE_DB_FILENAME, _TOOL_CALLS_FILENAME
 
 __layer__ = "stores"
 
@@ -79,7 +79,7 @@ def running_work_store_paths() -> tuple[Path, ...]:
         head / _MCP_JOBS_FILENAME,
         head / _TOOL_CALLS_FILENAME,
         head / BUILD_REGISTRY_DIRNAME,
-        head / _STATE_DB_FILENAME,
+        head / STATE_DB_FILENAME,
     )
 
 

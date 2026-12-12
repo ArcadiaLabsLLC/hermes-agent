@@ -84,7 +84,7 @@ def synced(workspace_id: str, *, stale_ok: bool = False, slot: str | None = None
     order: list[str] = []
     groups: dict[str, list[tuple[str, Writer]]] = {}
     inline: list[tuple[str, Writer]] = []
-    for board in map(worktree_brain, boards_store.boards(workspace_id)):
+    for board in map(worktree_brain, boards_store.workspace_boards(workspace_id)):
         if board.bound_here and board.brain_dir and slot in (None, board.slot):
             writer = writer_for(board)
             order.append(board.key)
@@ -128,7 +128,7 @@ def synced(workspace_id: str, *, stale_ok: bool = False, slot: str | None = None
         else:
             writers[board_key] = every[board_key]
     roots = {key: writer.worktree for key, writer in writers.items()}
-    return Synced(boards_store.boards(workspace_id, read_roots=roots), writers,
+    return Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers,
                   any(writer.stale for writer in writers.values()), refused)
 
 
@@ -143,7 +143,7 @@ def observed(workspace_id: str, *, slot: str | None = None) -> Synced:
 
     writers: dict[str, Writer] = {}
     stale = False
-    for board in map(worktree_brain, boards_store.boards(workspace_id)):
+    for board in map(worktree_brain, boards_store.workspace_boards(workspace_id)):
         if not (board.bound_here and board.brain_dir and slot in (None, board.slot)):
             continue
         writer = writer_for(board)
@@ -157,7 +157,7 @@ def observed(workspace_id: str, *, slot: str | None = None) -> Synced:
         writers[board.key] = writer
         stale = stale or not writer.at_tip()
     roots = {key: writer.worktree for key, writer in writers.items()}
-    return Synced(boards_store.boards(workspace_id, read_roots=roots), writers, stale)
+    return Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers, stale)
 
 
 def _view_board(view: Synced, slot: Any) -> Board:
@@ -181,7 +181,7 @@ def _create_target(workspace_id: str, slot: Any) -> tuple[Synced, Board]:
     if slot is not None:
         view = synced(workspace_id, slot=slot)
         return view, _view_board(view, slot)
-    found = [b for b in map(worktree_brain, boards_store.preferred(boards_store.boards(workspace_id)))
+    found = [b for b in map(worktree_brain, boards_store.preferred(boards_store.workspace_boards(workspace_id)))
              if b.bound_here and b.brain_dir]
     for candidate in [*(b for b in found if not b.is_default), *(b for b in found if b.is_default)]:
         view = synced(workspace_id, slot=candidate.slot)

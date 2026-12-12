@@ -10,13 +10,13 @@ from typing import Any, Callable
 
 from agent_runtime.chat_turn import run_mission_chat_turn
 from agent_runtime.running_work.dispatch.dispatch_delivery.accounting import IdleProbe, _LAST_IDLE_PROBE
+from agent_runtime.running_work.dispatch.dispatch_store.models import REPLY_LIMIT
 from agent_runtime.running_work.dispatch.dispatch_delivery.vocabulary import (
     IDLE_JOURNAL_INFLIGHT,
     IDLE_JOURNAL_UNREADABLE,
     IDLE_LEASE_BUSY_OWNED,
     IDLE_LEASE_BUSY_OWNERLESS,
     IDLE_LEASE_PROBE_ERROR,
-    REPLY_LIMIT,
     DELIVERY_BLOCK_OPENER,
     DELIVERY_ERROR_HEADER,
     DELIVERY_NOTIFY_OPENER,
@@ -313,7 +313,7 @@ def _sender_is_idle(root_session_id: str) -> bool:
     return probe.is_idle  # D — unchanged meaning, unchanged truth table
 
 
-def _sender_persona(root_session_id: str) -> tuple[str, str] | None:
+def sender_persona(root_session_id: str) -> tuple[str, str] | None:
     """``(persona_id, persona_instance_id)`` that owns a chat root, or None.
 
     This is the POSITIVE OWNERSHIP proof a restored completion needs (#64484):
@@ -346,7 +346,7 @@ class DrainPolicy:
     """
 
     sender_is_idle: Callable[[str], bool] = _sender_is_idle
-    sender_persona: Callable[[str], tuple[str, str] | None] = _sender_persona
+    sender_persona: Callable[[str], tuple[str, str] | None] = sender_persona
 
 
 #: The production policy: the real idle probe and the real ownership proof.

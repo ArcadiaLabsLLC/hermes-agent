@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,095; good 89 / 17,331; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,095; good 89 / 17,375; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -78,6 +78,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.persona.chat.archive`: hermes-connection.operator-conversation
 - `runtime.persona.chat.content`: agent-chat.older-messages
 - `runtime.persona.chat.delete`: hermes-connection.action-relay, hermes-connection.agent-doors
+- `runtime.persona.chat.get`: no Eternia caller
 - `runtime.persona.chat.history`: agent-chat.older-messages
 - `runtime.persona.chat.history.search`: agent-chat.older-messages
 - `runtime.persona.chat.list`: no Eternia caller
@@ -95,8 +96,8 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 
 - Waits on: chat-turn, install-roots, observability, providers, running-work, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: agents, chat-tools, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, workspaces.
-- Uses (links): vocabulary (266), chat-turn (107), upstream-doors (58), install-roots (38), store (21), running-work (17), providers (14), serve (12, up), work (12), skills (8), harness-cli (1, up), observability (1).
-- Used by (links): harness-cli (115), serve (105), chat-turn (72), agents (42), snapshot (23), discussions (13), running-work (9), devices (8), work (6), messaging (5), workspaces (4), lens (3), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
+- Uses (links): vocabulary (267), chat-turn (107), upstream-doors (58), install-roots (38), store (21), running-work (17), providers (14), serve (12, up), work (12), skills (8), harness-cli (1, up), observability (1).
+- Used by (links): harness-cli (115), serve (106), chat-turn (72), agents (42), snapshot (23), discussions (13), running-work (9), devices (8), work (6), messaging (5), workspaces (4), lens (3), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
 
 ### Upward edges it owns
 
@@ -183,7 +184,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/persona_chat_continuity/wire.py` | sessions | 365 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/persona_chat_durability.py` | sessions | 351 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, discussions, harness-cli, serve |  |
 | `agent_runtime/persona_chat_history/__init__.py` | sessions | 80 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, devices, harness-cli, running-work, snapshot |  |
-| `agent_runtime/persona_chat_history/chat_list.py` | sessions | 145 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn, prompt-observability, serve, snapshot |  |
+| `agent_runtime/persona_chat_history/chat_list.py` | sessions | 184 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn, prompt-observability, serve, snapshot |  |
 | `agent_runtime/persona_chat_history/content.py` | sessions | 112 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve |  |
 | `agent_runtime/persona_chat_history/curation.py` | sessions | 940 | needs rewrite | rewrite | A 943-line file holding the curation memo, two role curators and the curation state, several jobs in one over the ~700-line limit. | harness-cli |  |
 | `agent_runtime/persona_chat_history/deliveries.py` | sessions | 73 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
@@ -194,7 +195,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/persona_chat_history/operator_envelopes.py` | sessions | 59 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/persona_chat_history/search.py` | sessions | 119 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/persona_chat_history/suggestion_context.py` | sessions | 120 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | console |  |
-| `agent_runtime/persona_chat_history/summary.py` | sessions | 673 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
+| `agent_runtime/persona_chat_history/summary.py` | sessions | 678 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/persona_chat_history/text.py` | sessions | 157 | needs rewrite | rewrite | Listed in duplicate_bodies_grandfathered.json: it holds function bodies duplicated elsewhere. |  |  |
 | `agent_runtime/persona_chat_history/trace.py` | sessions | 319 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve |  |
 | `agent_runtime/persona_chat_history/trace_journal.py` | sessions | 160 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

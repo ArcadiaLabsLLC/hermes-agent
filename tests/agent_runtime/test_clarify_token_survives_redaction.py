@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime.running_work import _clarify_lines
+from agent_runtime.running_work.dispatch.dispatch_delivery.forge import _clarify_lines
 from agent_runtime.persona_chat_continuity import safe_native_message
 from agent_runtime.persona_chat_continuity.bounds import bound_composed_user_content
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.vocabulary import run_git
-from agent_runtime.work.boards.work_store.board import boards
+from agent_runtime.work.boards.work_store.board import workspace_boards
 from agent_runtime.work import ensure_default_brain
 from agent_runtime.work import Op, RowRef, parse_note
 from agent_runtime.work import Reason, WorkRefused
@@ -64,7 +64,7 @@ def repo(tmp_path: Path, workspace: str) -> SimpleNamespace:
     git("clone", "-q", str(origin), str(other), cwd=tmp_path)
     declare_slots(workspace, slot_decl("hermes"))
     bind_here(workspace, hermes=clone)
-    board = next(b for b in boards(workspace) if b.slot == "hermes")
+    board = next(b for b in workspace_boards(workspace) if b.slot == "hermes")
     return SimpleNamespace(ws=workspace, origin=origin, clone=clone, other=other, seed=seed, board=board)
 
 
@@ -174,7 +174,7 @@ def test_fetch_failure_is_typed_and_writes_nothing(repo, tmp_path):
 
 def test_slot_unbound_and_remote_missing(repo, tmp_path):
     declare_slots(repo.ws, slot_decl("hermes"), slot_decl("away"), issued_at=LATER)
-    away = next(b for b in boards(repo.ws) if b.slot == "away")
+    away = next(b for b in workspace_boards(repo.ws) if b.slot == "away")
     with pytest.raises(WorkRefused) as unbound:
         Writer(replace(away, brain_dir="X_Brain/20 — Active Initiatives"), machine_id="m1").sync()
     assert unbound.value.reason is Reason.SLOT_UNBOUND
@@ -372,7 +372,7 @@ def test_a_brain_note_past_260_characters_syncs(tmp_path, workspace):
     git("-c", "core.longpaths=true", "clone", "-q", "-c", "core.longpaths=true", str(origin), str(clone), cwd=tmp_path)
     declare_slots(workspace, slot_decl("hermes"))
     bind_here(workspace, hermes=clone)
-    board = next(b for b in boards(workspace) if b.slot == "hermes")
+    board = next(b for b in workspace_boards(workspace) if b.slot == "hermes")
     writer = Writer(board, machine_id="m1")
     assert writer.apply(op(Op.CLAIM)).commit
     assert len(str(writer.worktree / deep / "Hermes handoff — a deep note.md")) > 260

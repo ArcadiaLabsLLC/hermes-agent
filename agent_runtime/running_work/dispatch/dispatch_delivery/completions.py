@@ -15,7 +15,7 @@ from agent_runtime.running_work.dispatch.dispatch_delivery.accounting import (
     _record_sender_busy,
     _telemetry,
 )
-from agent_runtime.running_work.dispatch.dispatch_delivery.forge import DEFAULT_DRAIN_POLICY, DrainPolicy, _sender_persona, forge_delivery_turn
+from agent_runtime.running_work.dispatch.dispatch_delivery.forge import DEFAULT_DRAIN_POLICY, DrainPolicy, sender_persona, forge_delivery_turn
 from agent_runtime.running_work.dispatch.dispatch_delivery.vocabulary import (
     GATE_ABANDONED,
     GATE_EMPTY_TEXT,
@@ -99,7 +99,7 @@ def _owns_event_with_accounting(evt: dict[str, Any], policy: DrainPolicy = DEFAU
 
 
 def _chat_root_of_completion(
-    evt: dict[str, Any], sender_persona: Callable[[str], Any] = _sender_persona
+    evt: dict[str, Any], sender_persona: Callable[[str], Any] = sender_persona
 ) -> str | None:
     """The persona chat root a queued completion belongs to, or None.
 
@@ -128,7 +128,7 @@ def _engine_session_open(root: str) -> bool:
 
 
 def _orphaned_persona_root(
-    evt: dict[str, Any], sender_persona: Callable[[str], Any] = _sender_persona
+    evt: dict[str, Any], sender_persona: Callable[[str], Any] = sender_persona
 ) -> str | None:
     """The persona chat root a PROCESS completion names when nobody owns it now, else None.
 

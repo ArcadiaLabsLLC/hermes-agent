@@ -351,7 +351,7 @@ def test_create_brain_promote_on_a_slot_is_the_door(tmp_path, monkeypatch):
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     repo = _project(tmp_path)
     board = SimpleNamespace(slot="app", bound_here=True, checkout=repo)
-    monkeypatch.setattr(store.boards_store, "boards", lambda ws: [board])
+    monkeypatch.setattr(store.boards_store, "workspace_boards", lambda ws: [board])
     monkeypatch.setattr(store.boards_store, "pick", lambda boards, slot: boards[0] if slot == "app" else None)
     scope = SimpleNamespace(workspace_id="ws_app")
     answer = store.create_brain(scope, {"slot": "app", "promote": True, "request_id": "r1"}, "operator")
@@ -413,7 +413,7 @@ def test_capabilities_carry_each_bound_project_checkouts_offer(tmp_path, monkeyp
     found = [SimpleNamespace(slot="app", is_default=False, bound_here=True, checkout=repo),
              SimpleNamespace(slot="elsewhere", is_default=False, bound_here=False, checkout=None),
              SimpleNamespace(slot="boards", is_default=True, bound_here=True, checkout=tmp_path)]
-    monkeypatch.setattr(boards_store, "boards", lambda ws: found if ws == "ws_app" else [])
+    monkeypatch.setattr(boards_store, "workspace_boards", lambda ws: found if ws == "ws_app" else [])
     monkeypatch.setattr(service, "workspace_ids", lambda: ["ws_app"])
     monkeypatch.setattr(service, "_default_brain_state", lambda ws: {"state": "present"})
     monkeypatch.setattr(service, "_personal_board_state", lambda *, observe: {"state": "present"})

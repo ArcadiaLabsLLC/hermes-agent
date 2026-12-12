@@ -101,7 +101,7 @@ def test_a_lost_build_is_kept_until_it_expires_and_an_unproven_writer_is_unident
 def test_the_reader_words_are_the_running_work_words():
     """Enumerated from the thing itself: the registry may not import running_work (it imports this)."""
 
-    from agent_runtime.running_work import vocabulary as rw
+    from agent_runtime.running_work.running import vocabulary as rw
 
     assert (reg.STATUS_RUNNING, reg.STATUS_STALLING, reg.STATUS_STALLED, reg.STATUS_COMPLETED, reg.STATUS_ERROR,
             reg.STATUS_UNKNOWN) == (rw.STATUS_RUNNING, rw.STATUS_STALLING, rw.STATUS_STALLED, rw.STATUS_COMPLETED,

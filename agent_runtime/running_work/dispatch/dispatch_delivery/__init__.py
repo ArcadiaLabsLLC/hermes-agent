@@ -61,7 +61,7 @@ map is ``lanes`` because the highest layer it re-exports is ``lanes``.
     agent_runtime/running_work/dispatch/dispatch_delivery/
       __init__.py       lanes    this docstring and map; re-exports the importer and test names
       vocabulary.py     models   DELIVERY_REQUESTED_BY and the requested_by marker (build /
-                                 parse), REPLY_LIMIT, the drain
+                                 parse), the drain
                                  bounds, the DELIVERED_* reasons, DRAIN_STATE_FILENAME,
                                  STEER_ACK_SECONDS, the terminal / transient refusal classes,
                                  BOUNCE_GATES + IDLE_SUB_REASONS (the closed outcome vocabulary)
@@ -70,7 +70,7 @@ map is ``lanes`` because the highest layer it re-exports is ``lanes``.
                                  _event_key, _delivery_outcome, _record_sender_busy, and the
                                  cross-process mirror file (read_delivery_drain_state)
       forge.py          lanes    format_dispatch_delivery, idle gating, DrainPolicy
-                                 (_probe_sender_idle, _sender_is_idle, _sender_persona),
+                                 (_probe_sender_idle, _sender_is_idle, sender_persona),
                                  delivery_turn_args, forge_delivery_turn (through
                                  agent_runtime.chat_turn.engine.mission_chat_door), announce_delivery
       completions.py    lanes    the background-completion lane: ownership (_chat_root_of_
@@ -91,9 +91,9 @@ map is ``lanes`` because the highest layer it re-exports is ``lanes``.
 
 The drain's two decisions are INJECTED, never patched by name: ``forge.DrainPolicy``
 (``sender_is_idle``, ``sender_persona``, defaulting to ``_sender_is_idle`` /
-``_sender_persona``) is what ``DispatchDeliveryLane`` / ``BackgroundDrain`` consult, and
+``sender_persona``) is what ``DispatchDeliveryLane`` / ``BackgroundDrain`` consult, and
 ``DispatchDeliveryLane`` / ``drain_background_completions`` / ``start_delivery_drain`` take
-``policy=``. ``_sender_persona`` stays re-exported here because the agent-chat
+``policy=``. ``sender_persona`` stays re-exported here because the agent-chat
 tool's detached lane reads it off this package at call time (lane W3-B).
 """
 
@@ -141,7 +141,7 @@ from agent_runtime.running_work.dispatch.dispatch_delivery.forge import (
     __layer__,
     _probe_sender_idle,
     _sender_is_idle,
-    _sender_persona,
+    sender_persona,
     forge_delivery_turn,
     format_dispatch_delivery,
     format_elapsed,
@@ -181,7 +181,6 @@ from agent_runtime.running_work.dispatch.dispatch_delivery.vocabulary import (
     MAX_BACKGROUND_DELIVERY_ATTEMPTS,
     MAX_DRAIN_OUTCOME_ROWS,
     ORPHAN_SWEEP_INTERVAL_SECONDS,
-    REPLY_LIMIT,
     STEER_ACK_SECONDS,
     __layer__,
     bounce_reason,

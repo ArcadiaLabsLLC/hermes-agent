@@ -16,7 +16,7 @@ ROWS = (
 def test_boards_one_per_live_bound_slot_with_brain_dir_discovered(workspace, tmp_path):
     declare_slots(workspace, slot_decl("hermes"), slot_decl("launcher"))
     bind_here(workspace, hermes=checkout(tmp_path / "hermes", rows=ROWS), launcher=checkout(tmp_path / "launcher", brain="Launcher_Brain"))
-    found = {b.slot: b for b in board.boards(workspace)}
+    found = {b.slot: b for b in board.workspace_boards(workspace)}
     assert sorted(found) == ["hermes", "launcher"]
     assert found["hermes"].brain_dir == "Harness_Brain/20 — Active Initiatives"
     assert found["launcher"].brain_dir == "Launcher_Brain/20 — Active Initiatives"
@@ -30,7 +30,7 @@ def test_pinned_brain_dir_wins_over_discovery(workspace, tmp_path):
     root = checkout(tmp_path / "hermes", rows=ROWS)
     checkout(root, brain="Pinned_Brain", rows="- **`PIN-1` — pinned** · READY 2026-10-18\n")
     bind_here(workspace, hermes=root)
-    (only,) = board.boards(workspace)
+    (only,) = board.workspace_boards(workspace)
     assert only.brain_dir == "Pinned_Brain/20 — Active Initiatives"
     assert [r.ref.id for r in board.rows(workspace)] == ["PIN-1"]
 
@@ -38,7 +38,7 @@ def test_pinned_brain_dir_wins_over_discovery(workspace, tmp_path):
 def test_a_slot_without_a_brain_lists_as_no_brain(workspace, tmp_path):
     declare_slots(workspace, slot_decl("thirdparty"))
     bind_here(workspace, thirdparty=checkout(tmp_path / "thirdparty", brain=None))
-    (only,) = board.boards(workspace)
+    (only,) = board.workspace_boards(workspace)
     assert only.bound_here and only.brain_dir is None
     assert board.notes(only) == [] and board.rows(workspace) == []
     assert not board.has_brain_here(only)
@@ -55,7 +55,7 @@ def test_rows_keyed_slot_id_never_collide_across_repos(workspace, tmp_path):
     assert row.ref.id == "RT-C"
     assert row.ref.note == "Harness_Brain/20 — Active Initiatives/q.md" and row.heading == "Open"
     assert [r.ref.id for r in board.rows(workspace, status=Status.BLOCKED, slot="launcher")] == ["RT-C"]
-    assert board.ids_in_brain(board.boards(workspace)[0]) == {"RT-A", "RT-B", "RT-C"}
+    assert board.ids_in_brain(board.workspace_boards(workspace)[0]) == {"RT-A", "RT-B", "RT-C"}
 
 
 def test_ready_excludes_taken(workspace, tmp_path):
@@ -66,7 +66,7 @@ def test_ready_excludes_taken(workspace, tmp_path):
 
 def test_unbound_slot_is_listed_not_read(workspace, tmp_path):
     declare_slots(workspace, slot_decl("hermes"))
-    (only,) = board.boards(workspace)
+    (only,) = board.workspace_boards(workspace)
     assert not only.bound_here and only.read_root is None and only.brain_dir is None
     assert board.rows(workspace) == [] and not board.has_brain_here(only)
     # W2 reads through hermes's own worktree: a read root makes the slot readable.

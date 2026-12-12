@@ -111,7 +111,7 @@ def a_lane_that_takes_the_answer_back(monkeypatch, sender_root: str, sender: tup
 
     token = _SESSION_ASYNC_DELIVERY.set(_SESSION_ASYNC_DELIVERY.get())
     declare_async_delivery_channel()
-    patch_where_bound(monkeypatch, dispatch_delivery, "_sender_persona",
+    patch_where_bound(monkeypatch, dispatch_delivery, "sender_persona",
                       lambda root: sender if root == sender_root else None)
     monkeypatch.setattr(
         agent_chat_dispatch, "dispatch_detached_turn",

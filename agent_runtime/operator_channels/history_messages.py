@@ -27,7 +27,7 @@ from agent_runtime.chat_turn import STEER_OF_FIELD, safe_steer_of
 from agent_runtime.running_work import HARNESS_DELIVERY_UNKNOWN_STATE
 from agent_runtime.chat_turn import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.running_work.dispatch.dispatch_delivery.vocabulary import REPLY_LIMIT
+from agent_runtime.running_work.dispatch.dispatch_store.models import REPLY_LIMIT
 
 from .vocabulary import _TERMINAL_TURN_MARKER_PRESENTATION
 

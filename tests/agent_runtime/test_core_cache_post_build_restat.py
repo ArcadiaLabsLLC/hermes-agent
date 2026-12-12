@@ -345,7 +345,8 @@ def test_the_running_work_checkpoint_is_not_in_the_self_perturbation_set(
     instead of narrowing to the SQLite databases among them.
     """
 
-    from agent_runtime.running_work import _CHECKPOINT_FILENAME, running_work_store_paths
+    from agent_runtime.running_work import running_work_store_paths
+    from agent_runtime.running_work.running.vocabulary import _CHECKPOINT_FILENAME
 
     perturbed = core_cache._self_perturbed_inputs()
     assert perturbed is not None

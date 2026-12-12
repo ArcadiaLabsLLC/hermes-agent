@@ -6,8 +6,7 @@ a separate id space; the messages here say "task" so a refusal is never read as 
 things (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS).
 """
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.work import Reason, WorkRefused
-from agent_runtime.work import execute_task as execute
+from agent_runtime.work import Reason, WorkRefused, work_request
 from agent_runtime.serve_rpc.protocol import defer_or_refuse, err, ok
 
 __layer__ = "lanes"
@@ -15,7 +14,7 @@ __layer__ = "lanes"
 
 def _work_reply(rid, operation, params, caller):
     try:
-        return ok(rid, execute(operation, params, caller))
+        return ok(rid, work_request(operation, params, caller))
     except WorkRefused as refusal:
         return err(rid, 4090, "This task request could not be accepted.",
                    {"reason": refusal.reason, "detail": refusal.detail, **refusal.data})

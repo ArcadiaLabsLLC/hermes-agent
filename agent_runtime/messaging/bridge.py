@@ -28,7 +28,7 @@ from typing import Any
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import outcome_from_payload
 from ..persona_chat_continuity.lease import chat_root_is_busy
-from agent_runtime.work import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, runs_here
+from agent_runtime.work import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, instance_runs_here
 from agent_runtime.work import WorkRefused
 from agent_runtime.work import emit
 from . import rpc
@@ -66,7 +66,7 @@ def _instances() -> list[Any]:
     from agent_runtime.vocabulary import WorkerSessionState
 
     return [i for i in PersonaInstanceStore().list_all()
-            if runs_here(getattr(i, "runtime_root", "")) and i.state != WorkerSessionState.CLOSED]
+            if instance_runs_here(getattr(i, "runtime_root", "")) and i.state != WorkerSessionState.CLOSED]
 
 
 class MessagingBridge:

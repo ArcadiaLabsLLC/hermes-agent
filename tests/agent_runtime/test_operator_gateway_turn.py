@@ -556,7 +556,7 @@ def _operator_door(monkeypatch, sid, root, result_of_turn):
         operator_gateway_door._inline_turn.get().outcome = (result_of_turn(), agent, {})
         return True, {"ok": True}
 
-    monkeypatch.setattr(forge, "_sender_persona", lambda root_id: ("neko", "inst-1"))
+    monkeypatch.setattr(forge, "sender_persona", lambda root_id: ("neko", "inst-1"))
     monkeypatch.setattr(forge, "forge_delivery_turn", forge_delivery_turn)
     return agent, delivered
 

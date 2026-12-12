@@ -46,7 +46,8 @@ from agent_runtime.running_work import build_running_work
 from agent_runtime.running_work import KIND_CHAT_TURN
 from agent_runtime.work import Assignment, Brief
 from agent_runtime.work import RowRef
-from agent_runtime.work import PersonaTurnExecutor, _turn_args
+from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from hermes_cli.harness_parts.persona.chat_turn_commit import leftover_steer
 from tests.agent_runtime import test_dead_turn_steer_boot_requeue as boot
 from tests.agent_runtime import test_steer_accepted_as_reply_ends as gap

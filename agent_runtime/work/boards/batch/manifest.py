@@ -320,9 +320,9 @@ class BrainManifestStore:
         """Each bound brain's hermes worktree, yielded while its writer admission is held, so a read never
         sees another Writer's reset or edit half done (RT-WORK-BATCH-WRITER-CONTENTION)."""
 
-        from agent_runtime.work.boards.work_store.board import boards
+        from agent_runtime.work.boards.work_store.board import workspace_boards
 
-        found = boards(workspace_id)
+        found = workspace_boards(workspace_id)
         preferred = manifest_board(found)
         for board in sorted(found, key=lambda item: item != preferred):
             if not board.bound_here or not board.brain_dir:

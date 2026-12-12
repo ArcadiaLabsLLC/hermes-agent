@@ -43,7 +43,7 @@ from agent_runtime.running_work.running.vocabulary import (
     STATUS_STALLED,
     STATUS_STALLING,
     STATUS_UNKNOWN,
-    _STATE_DB_FILENAME,
+    STATE_DB_FILENAME,
 )
 
 __layer__ = "lanes"
@@ -130,7 +130,7 @@ class DelegationLane(LanePass):
         if head is None:
             return [], _source(SOURCE_UNAVAILABLE, lane=LANE_DURABLE, reason="home_unresolved")
 
-        db_path = head / _STATE_DB_FILENAME
+        db_path = head / STATE_DB_FILENAME
         # Whether `state.db` exists yet is deliberately NOT reported. It is a
         # filesystem observation rather than a fact about work, and — uniquely
         # corrosive — it was one this very projection used to perturb: the

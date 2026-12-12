@@ -147,7 +147,7 @@ def test_an_open_naming_a_missing_hidden_copy_places_the_agent():
 
 def test_reading_the_addressable_roster_writes_no_row():
     """Kill-mutation: mint the scope's rows in ``addressing._addressable`` again → red."""
-    from agent_runtime.running_work import _addressable
+    from agent_runtime.running_work.dispatch.agent_chat.addressing import _addressable
 
     before = _stored_ids()
     _addressable(None)

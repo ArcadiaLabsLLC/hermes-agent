@@ -2531,7 +2531,7 @@ def test_the_projection_and_the_delivery_lane_share_one_owner_resolver(monkeypat
         lambda session_id: ("redirected_persona", "redirected_instance"),
     )
 
-    assert dispatch_delivery._sender_persona(_OWNED_ROOT) == (
+    assert dispatch_delivery.sender_persona(_OWNED_ROOT) == (
         "redirected_persona",
         "redirected_instance",
     )
