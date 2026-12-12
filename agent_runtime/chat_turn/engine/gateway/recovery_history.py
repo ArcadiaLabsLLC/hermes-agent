@@ -19,7 +19,7 @@ def _matches(session, position):
             and position["version"] == int(session.get("history_version", 0)))
 
 
-def history_page(server, session, params):
+def history_page(session, params):
     position = params["position"]
     index, offset = params.get("message_index", 0), params.get("offset", 0)
     reset = {"chunks": [], "message_index": index, "offset": offset, "more": False, "reset": True}
@@ -30,7 +30,7 @@ def history_page(server, session, params):
         owner = session.setdefault("_history_delivery_owner", object())
     key = (owner, position["session_key"], position["version"], position["through_row"])
     try:
-        result = _deliveries.read(key, lambda: _project_history(server, session, position),
+        result = _deliveries.read(key, lambda: _project_history(session, position),
             lambda delivery: _history_chunks(delivery, index, offset))
     except OSError:
         raise RuntimeError("History is unavailable") from None
@@ -72,13 +72,15 @@ def _epoch(process_epoch: str) -> str:
 
 def checkpoint(sid: str, last_seen: int, *, include_events: bool = True) -> dict:
     """Read one replay position and page under the same lock."""
-    from tui_gateway import event_replay as replay  # private ring state; no upstream door yet (lane H)
-    with replay._replay_lock:
-        snapshots = [(seq, payload) for seq, payload, _ in replay._replay_buffers.get(sid, ())
+    from agent_runtime.upstream_doors import tui_replay_ring
+
+    ring = tui_replay_ring()
+    with ring.lock:
+        snapshots = [(seq, payload) for seq, payload, _ in ring.buffers.get(sid, ())
                      if seq > last_seen] if include_events else []
-        position = {"latest_seq": replay._replay_next_seq.get(sid, 0), "epoch": _epoch(replay._REPLAY_EPOCH),
-                    "truncated": last_seen < replay._replay_evicted_through.get(sid, 0)}
-    return {"events": [replay._thaw_params(payload, seq) for seq, payload in snapshots], **position}
+        position = {"latest_seq": ring.next_seq.get(sid, 0), "epoch": _epoch(ring.epoch),
+                    "truncated": last_seen < ring.evicted_through.get(sid, 0)}
+    return {"events": [ring.thaw_params(payload, seq) for seq, payload in snapshots], **position}
 
 
 def discard_history(session):
@@ -89,12 +91,14 @@ def prune_history():
     _deliveries.prune()
 
 
-def _project_history(server, session, position):
-    with server._session_db(session) as db:
+def _project_history(session, position):
+    from agent_runtime.upstream_doors import tui_history_to_messages, tui_session_db
+
+    with tui_session_db(session) as db:
         if db is None:
             raise RuntimeError("History is unavailable")
         history = display_history_through(db, position["session_key"], position["through_row"])
-    return server._history_to_messages(history, profile_home=session.get("profile_home"))
+    return tui_history_to_messages(history, profile_home=session.get("profile_home"))
 
 
 def _history_chunks(messages, index, offset):

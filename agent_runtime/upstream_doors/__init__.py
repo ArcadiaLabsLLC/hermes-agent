@@ -22,6 +22,7 @@ Its modules, by upstream area:
 - ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
 - ``sign_in``: the providers' OAuth sign-in flows and the auth store they write.
 - ``transcription``: local Whisper's confident-segment join.
+- ``tui_sessions``: the TUI gateway's session store handle, turn interrupt, history projection and event replay ring.
 - ``pet_art``: the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
 
 Fork modules upstream lines call into (the other direction: upstream reaches them only through this door):
@@ -30,7 +31,7 @@ Fork modules upstream lines call into (the other direction: upstream reaches the
 - ``docs/upstream_sync_workflow.md``: how a release merge is checked against these doors.
 
 Layer ``models``, the lowest, so every layer may use a door without an upward import (W0-G6). The surface is exported
-lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the fifteen.
+lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the sixteen.
 """
 
 import importlib
@@ -41,6 +42,7 @@ __layer__ = "models"
 _LAZY_EXPORTS: dict[str, str] = {
     "PendingSteer": "agent_runtime.upstream_doors.steering",
     "RUNTIME_NOTE_ENVELOPE": "agent_runtime.upstream_doors.steering",
+    "TuiReplayRing": "agent_runtime.upstream_doors.tui_sessions",
     "agent_session_store": "agent_runtime.upstream_doors.sessions",
     "anthropic_account_usage": "agent_runtime.upstream_doors.credentials",
     "anthropic_env": "agent_runtime.upstream_doors.credentials",
@@ -167,6 +169,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "terminate_host_pid": "agent_runtime.upstream_doors.tool_guards",
     "tool_search_bm25_score": "agent_runtime.upstream_doors.tool_guards",
     "tool_search_corpus_stats": "agent_runtime.upstream_doors.tool_guards",
+    "tui_history_to_messages": "agent_runtime.upstream_doors.tui_sessions",
+    "tui_interrupt_session_turn": "agent_runtime.upstream_doors.tui_sessions",
+    "tui_replay_ring": "agent_runtime.upstream_doors.tui_sessions",
+    "tui_session_db": "agent_runtime.upstream_doors.tui_sessions",
     "unpublish_module": "agent_runtime.upstream_doors.module_publish",
     "whisper_confident_text": "agent_runtime.upstream_doors.transcription",
     "xai_device_code_login": "agent_runtime.upstream_doors.sign_in",

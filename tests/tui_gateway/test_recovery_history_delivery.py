@@ -33,9 +33,9 @@ def test_recovery_projects_once_and_retries_pages_without_reloading(owner, monke
         return project(*args, **kwargs)
 
     monkeypatch.setattr(server, "_history_to_messages", observed)
-    first = recovery_history.history_page(server, session, {"position": position})
+    first = recovery_history.history_page(session, {"position": position})
     assert first["more"]
-    assert recovery_history.history_page(server, session, {"position": position}) == first
+    assert recovery_history.history_page(session, {"position": position}) == first
     assert [row["text"] for row in read_history(session, position)] == [text]
     assert len(calls) == 1
     assert not recovery_history._deliveries._entries
@@ -97,7 +97,7 @@ def test_changed_native_history_cannot_publish_a_stale_page(owner, monkeypatch, 
         return messages
 
     monkeypatch.setattr(server, "_history_to_messages", changed)
-    assert recovery_history.history_page(server, session, {"position": position})["reset"]
+    assert recovery_history.history_page(session, {"position": position})["reset"]
     assert not recovery_history._deliveries._entries
 
 
@@ -105,7 +105,7 @@ def test_native_teardown_discards_abandoned_delivery(owner, monkeypatch):
     session, db = owner
     db.append_message("stored", "assistant", "answer" * 100000)
     position = session_recovery.recover(server, "live", session)["history"]
-    assert recovery_history.history_page(server, session, {"position": position})["more"]
+    assert recovery_history.history_page(session, {"position": position})["more"]
     delivery = next(iter(recovery_history._deliveries._entries.values()))[1]
     monkeypatch.setattr(server, "_teardown_session", lambda *args, **kwargs: None)
     assert server._teardown_popped_session(session, end_reason="tui_shutdown")

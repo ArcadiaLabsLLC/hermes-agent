@@ -71,7 +71,7 @@ def inflight_page(server, session, params):
 
 def register(server):
     operations = {"session.recover": lambda s, p: recover(server, p["session_id"], s, p.get("execution_id")),
-                  "session.recovery.history": lambda s, p: history_page(server, s, p),
+                  "session.recovery.history": lambda s, p: history_page(s, p),
                   "session.recovery.inflight": lambda s, p: inflight_page(server, s, p)}
     def handler(operation):
         def call(rid, params):
