@@ -386,8 +386,6 @@ sorts:
       get_python_path with a different fallback, kept as a fork copy until the install moves.
     by: full sort
   - paths:
-      - agent_runtime/gateway_channel.py
-      - agent_runtime/gateway_queue_status.py
       - agent_runtime/messaging/__init__.py
       - agent_runtime/messaging/platforms/approvals.py
       - agent_runtime/messaging/platforms/bindings.py
@@ -400,7 +398,9 @@ sorts:
       - agent_runtime/messaging/platforms/status_feed.py
       - agent_runtime/messaging/platforms/transport.py
       - agent_runtime/messaging/platforms/upstream_adapter_transport.py
-      - hermes_cli/gateway_home_receipt.py
+      - agent_runtime/messaging/upstream_gateway/gateway_channel.py
+      - agent_runtime/messaging/upstream_gateway/gateway_home_receipt.py
+      - agent_runtime/messaging/upstream_gateway/gateway_queue_status.py
     kind: good
     why: Messaging bridge, bindings, credentials, operators, approvals, transport and gateway 
       channel/queue/home-receipt code with live callers; one job each.

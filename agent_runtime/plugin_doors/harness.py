@@ -79,7 +79,7 @@ DOOR: dict[str, str] = {
     "time_provider_dispatch": "agent_runtime.observability",
     "transform_skill_view_result": "agent_runtime.skills",
     "on_post_api_request": "agent_runtime.chat_turn.record.usage_ledger",
-    "answer_queue_status": "agent_runtime.gateway_queue_status",
+    "answer_queue_status": "agent_runtime.messaging",
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
     # registration

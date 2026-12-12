@@ -9,7 +9,7 @@ Lets your agents talk on chat platforms such as Telegram through the fork's gate
 - **platforms** (The Telegram bridge): Binds a platform chat to an agent, admits its senders, carries its messages and approval cards, and answers the runtime.messaging calls.
 - **upstream_gateway** (Upstream's messaging gateway, fork side): What an external gateway's channel credential may reach and when, the /queue-status command, and which home a gateway booted under.
 
-Kinds (files / lines): dead 0 / 0; copy 1 / 164; needs rewrite 1 / 265; good 14 / 2,521; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 1 / 164; needs rewrite 1 / 265; good 14 / 2,523; not sorted yet 2 / 29.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.messaging.binding.clear`: hermes-connection
@@ -29,25 +29,24 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: in progress (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: in progress (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: chat-turn, install-roots, store, upstream-doors, vocabulary, work.
-- Waited on by: devices, harness-cli, peer-calls, serve.
+- Waits on: chat-turn, install-and-update, install-roots, serve, store, upstream-doors, vocabulary, work.
+- Waited on by: nothing.
 - Uses (links): vocabulary (19), work (13), serve (6, up), install-roots (5), store (4), install-and-update (3, up), chat-turn (2), upstream-doors (1).
-- Used by (links): serve (3), devices (2), harness-cli (2), peer-calls (1).
+- Used by (links): nothing.
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
 - to **serve** (L4, 6): `agent_runtime/messaging/platforms/rpc.py` 24
-- to **install-and-update** (L5, 3): `agent_runtime/gateway_channel.py` 75
+- to **install-and-update** (L5, 3): `agent_runtime/messaging/upstream_gateway/gateway_channel.py` 75
 
 ## Files
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/gateway_channel.py` | upstream_gateway | 138 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | devices, harness-cli, peer-calls, serve |  |
-| `agent_runtime/gateway_queue_status.py` | upstream_gateway | 130 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | plugin-doors |  |
+| `agent_runtime/messaging/platforms/__init__.py` | platforms | 19 | not sorted yet |  |  | harness-cli, serve |  |
 | `agent_runtime/messaging/platforms/approvals.py` | platforms | 221 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/bindings.py` | platforms | 123 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/bridge.py` | platforms | 226 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
@@ -60,5 +59,8 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/messaging/platforms/status_feed.py` | platforms | 156 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/transport.py` | platforms | 80 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/upstream_adapter_transport.py` | platforms | 506 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
+| `agent_runtime/messaging/upstream_gateway/__init__.py` | upstream_gateway | 10 | not sorted yet |  |  |  |  |
+| `agent_runtime/messaging/upstream_gateway/gateway_channel.py` | upstream_gateway | 138 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
+| `agent_runtime/messaging/upstream_gateway/gateway_home_receipt.py` | upstream_gateway | 231 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
+| `agent_runtime/messaging/upstream_gateway/gateway_queue_status.py` | upstream_gateway | 130 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `hermes_cli/gateway_downstream.py` | upstream_gateway | 164 | copy | delete-copy → upstream's interpreter and venv lookup | Recorded parallel of upstream venv detection (_pm_runtime_venv_dir, deleted upstream) and of get_python_path with a different fallback, kept as a fork copy until the install moves. | upstream | hermes_cli/ (3) |
-| `hermes_cli/gateway_home_receipt.py` | upstream_gateway | 229 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. |  |  |

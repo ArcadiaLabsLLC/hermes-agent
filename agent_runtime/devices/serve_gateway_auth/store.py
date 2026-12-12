@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL, DEVICE_KIND_DEVICE, DEVICE_KINDS, TIER_CONSOLE
-from agent_runtime.gateway_channel import clean_bound_instances
+from agent_runtime.messaging import clean_bound_instances
 from ..hello_address import clean_machine_id
 from agent_runtime.install_roots import gateway_dir
 from agent_runtime.store import read_json_object as _read_json

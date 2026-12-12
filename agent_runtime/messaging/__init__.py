@@ -1,4 +1,4 @@
-"""Lets your agents talk on chat platforms such as Telegram.
+"""Lets your agents talk on chat platforms such as Telegram, and keeps the fork's side of upstream's messaging gateway.
 
 The door of the fork feature ``messaging``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
@@ -26,6 +26,10 @@ only the names in ``__all__``; the modules here import one another, never this d
   - ``serve_lane`` (lanes): ``start_messaging_bridge``: the bridge as a serve lane: setting + token + drain,
     reconciled per tick.
 
+- ``upstream_gateway/``: the fork's side of upstream's messaging gateway: what an external gateway's channel credential
+  may reach and when (``gateway_channel``), the ``/queue-status`` command (``gateway_queue_status``), and which home a
+  gateway booted under (``gateway_home_receipt``).
+
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
 """
@@ -37,18 +41,28 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "answer_queue_status": "agent_runtime.messaging.upstream_gateway.gateway_queue_status",
     "ApprovalCards": "agent_runtime.messaging.platforms.approvals",
     "Binding": "agent_runtime.messaging.platforms.bindings",
     "BindingStore": "agent_runtime.messaging.platforms.bindings",
     "bridge": "agent_runtime.messaging.platforms.bridge",
+    "build_gateway_home_receipt": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "Button": "agent_runtime.messaging.platforms.transport",
     "CALLBACK_PREFIX": "agent_runtime.messaging.platforms.approvals",
     "CallbackPress": "agent_runtime.messaging.platforms.transport",
     "card_choices": "agent_runtime.messaging.platforms.approvals",
+    "channel_session_key": "agent_runtime.messaging.upstream_gateway.gateway_channel",
+    "channel_target_refusal": "agent_runtime.messaging.upstream_gateway.gateway_channel",
+    "clean_bound_instances": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "credentials": "agent_runtime.messaging.platforms.credentials",
     "DiscordUpstreamAdapterTransport": "agent_runtime.messaging.platforms.upstream_adapter_transport",
+    "env_key_names": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
+    "external_access_on": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "FIELDS": "agent_runtime.messaging.platforms.bindings",
+    "gateway_channel": "agent_runtime.messaging.upstream_gateway.gateway_channel",
+    "gateway_home_receipt": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "InboundMessage": "agent_runtime.messaging.platforms.transport",
+    "is_channel_caller": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "LaneReason": "agent_runtime.messaging.platforms.serve_lane",
     "LaneState": "agent_runtime.messaging.platforms.serve_lane",
     "MessageRef": "agent_runtime.messaging.platforms.transport",
@@ -59,23 +73,32 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Operator": "agent_runtime.messaging.platforms.operators",
     "OperatorStore": "agent_runtime.messaging.platforms.operators",
     "Platform": "agent_runtime.messaging.platforms.models",
+    "profile_name_of": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "QUEUED_NOTICE": "agent_runtime.messaging.platforms.bridge",
     "Reason": "agent_runtime.messaging.platforms.models",
+    "REASON_EXTERNAL_ACCESS_OFF": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "RECENT_MAX": "agent_runtime.messaging.platforms.refused",
     "RefusedSenders": "agent_runtime.messaging.platforms.refused",
     "register": "agent_runtime.messaging.platforms.rpc",
+    "RESOLUTION_ACTIVE_PROFILE_MARKER": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
+    "RESOLUTION_DEFAULT": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
+    "RESOLUTION_ENV_PROFILE_DIR": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
+    "RESOLUTION_FLAG": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
+    "RESOLUTION_RUNGS": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "rpc": "agent_runtime.messaging.platforms.rpc",
     "SendResult": "agent_runtime.messaging.platforms.transport",
     "serve_lane": "agent_runtime.messaging.platforms.serve_lane",
     "SignalUpstreamAdapterTransport": "agent_runtime.messaging.platforms.upstream_adapter_transport",
     "start_messaging_bridge": "agent_runtime.messaging.platforms.serve_lane",
     "StatusFeed": "agent_runtime.messaging.platforms.status_feed",
+    "suspicious_home_row": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "TelegramUpstreamAdapterTransport": "agent_runtime.messaging.platforms.upstream_adapter_transport",
     "Transport": "agent_runtime.messaging.platforms.transport",
     "Update": "agent_runtime.messaging.platforms.transport",
     "update_id_of": "agent_runtime.messaging.platforms.upstream_adapter_transport",
     "upstream_adapter_transport": "agent_runtime.messaging.platforms.upstream_adapter_transport",
     "UpstreamAdapterTransport": "agent_runtime.messaging.platforms.upstream_adapter_transport",
+    "wrapper_profiles": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

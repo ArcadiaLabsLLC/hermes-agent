@@ -121,7 +121,7 @@ def _channel_switch_off(kind: str) -> bool:
     """RT-EXTERNAL-GATEWAY-SWITCH-GATE: a channel credential only while the switch names us."""
 
     from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
-    from agent_runtime.gateway_channel import external_access_on
+    from agent_runtime.messaging import external_access_on
 
     return kind == DEVICE_KIND_CHANNEL and not external_access_on()
 

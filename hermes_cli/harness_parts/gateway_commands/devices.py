@@ -144,7 +144,7 @@ def cmd_gateway_pair(args) -> int:
 def _channel_pair_refusal(kind: str, args):
     """A channel code is minted only while the external-access switch names this namespace (D5)."""
 
-    from agent_runtime.gateway_channel import REASON_EXTERNAL_ACCESS_OFF, external_access_on
+    from agent_runtime.messaging import REASON_EXTERNAL_ACCESS_OFF, external_access_on
 
     if kind != "channel" or external_access_on():
         return None

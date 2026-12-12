@@ -849,10 +849,9 @@ features:
           What an external gateway's channel credential may reach and when, the /queue-status
           command, and which home a gateway booted under.
         paths:
-          - agent_runtime/gateway_channel.py
-          - agent_runtime/gateway_queue_status.py
+          - agent_runtime/messaging/upstream_gateway/
+          # hermes_cli/gateway_downstream.py: inside the feature, until its rebuild slice moves it.
           - hermes_cli/gateway_downstream.py
-          - hermes_cli/gateway_home_receipt.py
 
   - id: devices
     name: Your devices together
