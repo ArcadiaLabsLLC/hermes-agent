@@ -248,6 +248,7 @@ def test_the_map_lands_on_the_row_and_the_store_hands_it_back(store_home, shot):
         {
             "dispatch_id": dispatch_id,
             "peer_install_id": "install-b",
+            "sender_session_id": "persona_chat_personainst_neko_aaaaaaaaaaaa",
             "media": [entry],
         }
     ]

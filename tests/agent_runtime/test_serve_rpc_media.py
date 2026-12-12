@@ -64,7 +64,7 @@ def _call(method: str, params: dict | None = None, *, caller=STDIO_OWNER) -> dic
 
 
 @pytest.fixture
-def seeded(tmp_path):
+def seeded(tmp_path, monkeypatch):
     """Point THIS process's live-log resolution at a sandbox and seed it.
 
     Through ``capture_chat_live_log_root`` rather than by monkeypatching a path
@@ -76,6 +76,9 @@ def seeded(tmp_path):
     chat_live_log.reset_chat_live_log_state()
     digests.MEMO.clear()
     chat_live_log.capture_chat_live_log_root(head_home=tmp_path)
+    # The mirror's chat resolves to this head's store, so a paired device's owner check can read it
+    # (an unresolvable chat is refused to an account, RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS).
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
 
     payload = b"\x89PNG\r\n\x1a\n" + b"proof-bytes" * 40
     shot = tmp_path / "artifacts" / "stagec_proof.png"
@@ -381,6 +384,8 @@ def _far_completions(monkeypatch, handle: str, size: int) -> None:
             {
                 "dispatch_id": "d1",
                 "peer_install_id": "install-b",
+                # The chat the reply was forged into, the seeded mirror's (its account's to read).
+                "sender_session_id": "persona_chat_test",
                 "media": [
                     {
                         "reference": "X:\\Eternia\\artifacts\\on-b.png",
