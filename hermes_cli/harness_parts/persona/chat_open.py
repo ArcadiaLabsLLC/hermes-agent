@@ -24,7 +24,7 @@ from agent_runtime.chats import (
 from agent_runtime.chats import mint_chat_root
 from agent_runtime.chats import PersonaChatMintError
 from .chat_request import _emit_persona_verb_payload, _retired_persona_instance_payload
-from agent_runtime.chats import _persona_chat_session_owner
+from agent_runtime.chats import persona_chat_session_owner
 from .lifecycle_commands import _instance_session_db
 
 __layer__ = "lanes"
@@ -134,7 +134,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
             except ConversationOwnerError as exc:
                 return _emit_persona_open_chat_error(args, error_kind=exc.reason,
                     error="This conversation belongs to another account.", persona_id=persona_id)
-            session_owner = _persona_chat_session_owner(session_db, args.session_id)
+            session_owner = persona_chat_session_owner(session_db, args.session_id)
             try:
                 owner_instance = (
                     PersonaInstanceStore().get(session_owner)
@@ -604,13 +604,13 @@ def _new_chat_target(args, persona_id: str) -> tuple[str | None, str, int | None
         # never the hidden copy ``personainst_<persona>``.
         # MUTATION: answer persona_instance_id_for here and test_an_operator_open_of_an_unplaced_agent_places_it reddens.
         from agent_runtime.agents import reuse_or_place
-        from agent_runtime.chats import _validated_key
+        from agent_runtime.chats import validated_chat_mint_key
 
         # The mint's own key check, asked BEFORE anything is placed, so a refused open leaves no
         # instance behind (seen in the lane's CLI read: an open with no key placed one, then refused).
         # MUTATION: drop this check and test_a_refused_open_places_nothing reddens.
         try:
-            _validated_key(getattr(args, "idempotency_key", None))
+            validated_chat_mint_key(getattr(args, "idempotency_key", None))
         except PersonaChatMintError as exc:
             return None, persona_id, _emit_persona_open_chat_error(
                 args, error_kind=exc.code, error=str(exc), persona_id=persona_id

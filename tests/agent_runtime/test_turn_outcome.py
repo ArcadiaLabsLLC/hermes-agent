@@ -179,7 +179,7 @@ def test_execution_status_carries_left_behind_only_for_a_turn_with_a_block(tmp_p
 #    history row of a settled turn has no block.
 def test_the_history_row_carries_the_block_and_an_older_record_leaves_it_untouched(monkeypatch):
     from agent_runtime.chats import CurationState
-    from agent_runtime.chats import _carry_turn_outcome
+    from agent_runtime.chats.sessions.persona_chat_history.markers import _carry_turn_outcome
     from agent_runtime.chats.sessions.persona_chat_history.role_curators import ROLE_CURATORS, RowContext
     from agent_runtime.chats import MessageRole
 

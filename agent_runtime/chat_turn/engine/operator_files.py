@@ -8,7 +8,7 @@ The mirror of :mod:`agent_runtime.chat_turn.engine.operator_images`, end to end:
    native conversation lane's ``prompt.files`` item shape — bounded by THAT lane's constants
    (``agent_runtime/chats/sessions/conversations/prompt.py``: count, per-file and aggregate bytes, media types),
    imported, never copied (owner ruling D2.01: one number set for server and composer). Refusals
-   are the native lane's spellings (``conversations.model.Refusal``): ``file_unsupported`` /
+   are the native lane's spellings (``conversations.model.ConversationRefusal``): ``file_unsupported`` /
    ``file_oversize`` / ``file_invalid``. :func:`files_limits` is what the method-lane manifest
    publishes as ``limits.files``.
 2. **The store.** Bytes are written content-addressed (:func:`store_files`) under
@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
-from agent_runtime.chats import Refusal
+from agent_runtime.chats import ConversationRefusal
 from agent_runtime.devices import FILE_DECLARATION_PREFIX, OPERATOR_FILE_EXTENSIONS, OPERATOR_FILES_DIRNAME
 from agent_runtime.chats import (
     MAX_FILE_BYTES,
@@ -64,9 +64,9 @@ STORED_EXTENSIONS: dict[str, str] = OPERATOR_FILE_EXTENSIONS
 _REF_RE = re.compile(r"^sha256:([0-9a-f]{64})(\.[a-z]+)$")
 _UNSAFE_NAME = re.compile(r"[\x00-\x1f\x7f/\\]")
 
-REASON_FILE_UNSUPPORTED = Refusal.FILE_UNSUPPORTED.value
-REASON_FILE_OVERSIZE = Refusal.FILE_OVERSIZE.value
-REASON_FILE_INVALID = Refusal.FILE_INVALID.value
+REASON_FILE_UNSUPPORTED = ConversationRefusal.FILE_UNSUPPORTED.value
+REASON_FILE_OVERSIZE = ConversationRefusal.FILE_OVERSIZE.value
+REASON_FILE_INVALID = ConversationRefusal.FILE_INVALID.value
 
 
 class OperatorFilesInvalid(ValueError):

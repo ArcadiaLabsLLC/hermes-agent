@@ -66,7 +66,7 @@ def profiles(monkeypatch):
 
 def test_losing_one_profile_leaves_the_other_profiles_waiting_send_intact(profiles, monkeypatch):
     send, homes, stores, model, peers = profiles
-    from agent_runtime.chats import _install_gateway_methods
+    from agent_runtime.chats.sessions.conversations.in_process_peer import _install_gateway_methods
 
     # Install through the embedded entry point before instrumenting the native turn thread.
     _install_gateway_methods()
@@ -197,14 +197,14 @@ def test_delayed_disconnect_after_reopen_preserves_the_replacement_and_its_send(
 
 
 def test_a_failed_handshake_releases_its_reservation_for_the_next_send(profiles, monkeypatch):
-    from agent_runtime.chats import ConversationError, Refusal
+    from agent_runtime.chats import ConversationError, ConversationRefusal
 
     send, _homes, _stores, model, peers = profiles
     write = InProcessPeer.write
 
     def refuse(peer, frame):
         if frame.get("method") == "client.capabilities":
-            raise ConversationError(Refusal.WORKER_LOST)
+            raise ConversationError(ConversationRefusal.WORKER_LOST)
         return write(peer, frame)
 
     with monkeypatch.context() as failing:

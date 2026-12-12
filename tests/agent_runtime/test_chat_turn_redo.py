@@ -64,9 +64,10 @@ def _history_ids(call: dict) -> set[str]:
 
 
 def _stored_chat_model(lane) -> object:
-    from agent_runtime.chats import _chat_model_override_from_config, _session_model_config
+    from agent_runtime.chats import chat_session_model_config
+    from agent_runtime.chats.sessions.persona_chat_session import _chat_model_override_from_config
 
-    return _chat_model_override_from_config(_session_model_config(lane.db, ROOT))
+    return _chat_model_override_from_config(chat_session_model_config(lane.db, ROOT))
 
 
 def test_a_redo_of_the_latest_reply_runs_on_its_model_alone_and_leaves_the_redone_turn_out(
@@ -127,8 +128,8 @@ def test_the_redone_reply_names_its_redo_and_the_redo_reply_names_its_model(isol
     """Mutation: drop ``_carry_redo`` from ``_AgentCurator.after_row`` -> neither key is on a reply row."""
 
     from agent_runtime.chat_turn import persist_mission_chat_turn
-    from agent_runtime.chats import _conversation_history_message
-    from agent_runtime.chats import _safe_recent_messages
+    from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
+    from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
     from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 
     session = "s-redo"

@@ -7,7 +7,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.upstream_doors import agent_session_store, session_store, session_store_path
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chats import OperatorConversationRefused
-from agent_runtime.chats import operator_session_read, inspection_identity, _inspection_persona
+from agent_runtime.chats import operator_session_read, inspection_identity, inspection_persona
 from agent_runtime.agents.profiles.profile_context import resolve_persona_profile, persona_profile_context
 from agent_runtime.agents.subagents.model import HISTORY_OPERATIONS, SETTINGS_OPERATIONS, SPAWNING_OPERATIONS, Refusal, SubagentError, public_capabilities, validate_request
 from agent_runtime.agents.subagents.native import inspect_records, registry_snapshot
@@ -72,7 +72,7 @@ def _delegated_from(row) -> str:
 
 
 def _subagent_profile_binding(instance):
-    persona = _inspection_persona(instance, load_agent_runtime_config())
+    persona = inspection_persona(instance, load_agent_runtime_config())
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
         raise OperatorConversationRefused("profile_unavailable")

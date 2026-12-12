@@ -1135,7 +1135,7 @@ def test_a_retired_target_is_refused_before_the_mint_lane_is_ever_entered(
     failure: this ``mint`` cannot be called without failing the test.
     """
 
-    from agent_runtime.chats import Mint
+    from agent_runtime.chats import ChatRootMint
 
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, archive_path = _retire_a_placement()
@@ -1147,7 +1147,7 @@ def test_a_retired_target_is_refused_before_the_mint_lane_is_ever_entered(
             "pre-mint refusal is no longer doing the work"
         )
 
-    monkeypatch.setattr(Mint, "run", _never_reached)
+    monkeypatch.setattr(ChatRootMint, "run", _never_reached)
 
     refusal = _refused(
         capsys,

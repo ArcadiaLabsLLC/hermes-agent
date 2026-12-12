@@ -433,11 +433,11 @@ def _safe_journal_metadata(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         return {}
     result: dict[str, Any] = {}
-    from agent_runtime.chats import _redacted
+    from agent_runtime.chats import redacted_chat_text
     # Recorded empty replies stay distinct from replies that were never written.
     for key in ("stored_reply", "pending_user_message"):
         if isinstance(value.get(key), str):
-            result[key] = _redacted(value[key])
+            result[key] = redacted_chat_text(value[key])
     from agent_runtime.chats import safe_auxiliary_result
 
     auxiliary = safe_auxiliary_result(value.get("auxiliary_result"))

@@ -317,7 +317,7 @@ def close_cut_off_transcript(root_session_id: str, *, tool_result: str | None = 
 
         from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
         from agent_runtime.chats.sessions.chat_session_scope import resolve_chat_session_scope
-        from agent_runtime.chats.sessions.persona_chat_session import _persona_chat_native_tip
+        from agent_runtime.chats.sessions.persona_chat_session import persona_chat_native_tip
 
         db = open_chat_session_db(resolve_chat_session_scope(session_id=root_session_id), access=SessionDbAccess.WRITE)
     except Exception:
@@ -326,7 +326,7 @@ def close_cut_off_transcript(root_session_id: str, *, tool_result: str | None = 
     if db is None:
         return False
     try:
-        tip = _persona_chat_native_tip(db, root_session_id)
+        tip = persona_chat_native_tip(db, root_session_id)
         rows = _closing_rows(db.get_messages(tip, limit=CUT_OFF_TAIL_ROWS, latest=True), hidden_interrupt_placeholder_row(),
                              tool_result=tool_result or CUT_OFF_TOOL_RESULT)
         for row in rows:

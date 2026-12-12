@@ -173,7 +173,7 @@ def _fetch_trace_events(fetch: Any, key: str, *, limit: int) -> list[Any]:
     task whose recent event tail is flooded with non-trace rows (e.g. a
     budget-incident loop) cannot starve the window. Test fakes (and any legacy
     log) without the ``types`` keyword fall back to the untyped fetch — same
-    tolerance pattern as ``_list_sessions``.
+    tolerance pattern as ``list_chat_sessions``.
     """
 
     try:

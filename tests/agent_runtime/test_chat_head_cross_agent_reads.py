@@ -132,7 +132,7 @@ def test_the_history_list_merges_every_head_newest_first(heads, opens):
 
 
 def test_the_merge_is_the_one_stores_keyset_order_and_a_head_copy_wins():
-    from agent_runtime.chats import _merged_pages
+    from agent_runtime.chats.sessions.instance_history import _merged_pages
 
     head = [{"id": "b", "started_at": 3.0}, {"id": "dup", "started_at": 1.0}]
     process = [{"id": "c", "started_at": 3.0}, {"id": "dup", "started_at": 1.0}, {"id": "n", "started_at": None}]

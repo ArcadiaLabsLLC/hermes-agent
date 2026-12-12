@@ -110,7 +110,7 @@ class GPTPersonaRuntime:
         (e.g. an operator-granted ``unbounded`` mode) independently of the run
         ``session_id``. The Mission Control caller
         (``chat_turn_commit/run.py::_run_model``) passes ``session_id`` = the chat's
-        native TIP (``_persona_chat_native_tip``: the session the turn's rows are
+        native TIP (``persona_chat_native_tip``: the session the turn's rows are
         appended to, which moves when compression rotates it) and the transcript
         as structured ``conversation_history`` — never text folded into the
         message. ``permission_session_id`` is the chat ROOT, which does not move:

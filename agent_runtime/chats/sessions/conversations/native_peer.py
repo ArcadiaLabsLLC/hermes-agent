@@ -14,7 +14,7 @@ from collections.abc import Callable
 from concurrent.futures import Future, TimeoutError
 
 from agent_runtime.chats.sessions.conversations import process_index
-from agent_runtime.chats.sessions.conversations.model import ConversationError, Refusal
+from agent_runtime.chats.sessions.conversations.model import ConversationError, ConversationRefusal
 
 __layer__ = "lanes"
 MAX_FRAME_BYTES = 8 * 1024 * 1024
@@ -43,7 +43,7 @@ def encode_frame(frame: dict) -> bytes:
     """One wire line; a frame over the bound is refused before it is sent."""
     encoded = json.dumps(frame, ensure_ascii=True, separators=(",", ":")).encode() + b"\n"
     if len(encoded) > MAX_FRAME_BYTES:
-        raise ConversationError(Refusal.INVALID_REQUEST)
+        raise ConversationError(ConversationRefusal.INVALID_REQUEST)
     return encoded
 
 
@@ -67,7 +67,7 @@ class PeerCore:
         future = Future()
         with self._lock:
             if not self.alive:
-                raise ConversationError(Refusal.WORKER_LOST)
+                raise ConversationError(ConversationRefusal.WORKER_LOST)
             self._pending[rid] = future
         try:
             self.write({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
@@ -75,19 +75,19 @@ class PeerCore:
             if "error" in response:
                 code, data = response["error"].get("code"), response["error"].get("data")
                 if code == 4130:
-                    raise ConversationError(Refusal.RESPONSE_TOO_LARGE)
+                    raise ConversationError(ConversationRefusal.RESPONSE_TOO_LARGE)
                 message = response["error"].get("message")
-                raise ConversationError(Refusal.NATIVE_REFUSAL,
+                raise ConversationError(ConversationRefusal.NATIVE_REFUSAL,
                                         native_code=code if type(code) is int else None,
                                         native_data=data if isinstance(data, dict) else None,
                                         native_message=message if isinstance(message, str) else None)
             result = response.get("result")
             if not isinstance(result, dict):
-                raise ConversationError(Refusal.NATIVE_REFUSAL)
+                raise ConversationError(ConversationRefusal.NATIVE_REFUSAL)
             return result
         except TimeoutError as exc:
             # A missing reply is not evidence that the worker rejected the call.
-            raise ConversationError(Refusal.UNKNOWN) from exc
+            raise ConversationError(ConversationRefusal.UNKNOWN) from exc
         finally:
             with self._lock:
                 self._pending.pop(rid, None)
@@ -96,7 +96,7 @@ class PeerCore:
         encoded = encode_frame(frame)
         with self._write_lock:
             if not self.alive:
-                raise ConversationError(Refusal.WORKER_LOST)
+                raise ConversationError(ConversationRefusal.WORKER_LOST)
             self._send(frame, encoded)
 
     def _send(self, frame: dict, encoded: bytes) -> None:
@@ -118,7 +118,7 @@ class PeerCore:
             pending = list(self._pending.values())
         for request in pending:
             if not request.done():
-                request.set_exception(ConversationError(Refusal.WORKER_LOST))
+                request.set_exception(ConversationError(ConversationRefusal.WORKER_LOST))
         self.lost()
 
 
@@ -148,7 +148,7 @@ class NativePeer(PeerCore):
     @property
     def process_identity(self) -> tuple[int, float]:
         if self._worker_identity is None:
-            raise ConversationError(Refusal.WORKER_LOST)
+            raise ConversationError(ConversationRefusal.WORKER_LOST)
         return self._worker_identity
 
     def bind_worker_identity(self, params: dict) -> None:
@@ -156,11 +156,11 @@ class NativePeer(PeerCore):
 
         pid, created = params.get("worker_pid"), params.get("worker_created")
         if type(pid) is not int or pid <= 0 or type(created) not in (int, float) or created <= 0:
-            raise ConversationError(Refusal.WORKER_LOST)
+            raise ConversationError(ConversationRefusal.WORKER_LOST)
         identity = (pid, float(created))
         tree = observe_process_tree(self.launcher_identity)
         if identity not in tree.identities:
-            raise ConversationError(Refusal.WORKER_LOST)
+            raise ConversationError(ConversationRefusal.WORKER_LOST)
         if purpose := getattr(self, "_worker_purpose", None):
             from hermes_cli.process_identity import register_child
 
@@ -196,7 +196,7 @@ class NativePeer(PeerCore):
             self.process.stdin.write(encoded)
             self.process.stdin.flush()
         except (BrokenPipeError, OSError, ValueError) as exc:
-            raise ConversationError(Refusal.WORKER_LOST) from exc
+            raise ConversationError(ConversationRefusal.WORKER_LOST) from exc
 
     def _read(self) -> None:
         try:

@@ -54,7 +54,7 @@ from .chat_request import (
     _resolve_mission_chat_clarify_binding,
     _retired_persona_instance_payload,
 )
-from agent_runtime.chats import _persona_chat_session_owner
+from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.agents import display_name_for_profile
 from .chat_send_queue import _mission_chat_queue_gate, _wake_queued_send_runner
 from .chat_turn_commit import _mission_chat_commit_turn
@@ -309,7 +309,7 @@ def _cmd_mission_chat_message(args) -> int:
         _mission_chat_emit(args, data)
         return 2
     if session_id and is_canonical_session_persistence(session_db):
-        owner = _persona_chat_session_owner(session_db, session_id)
+        owner = persona_chat_session_owner(session_db, session_id)
         owner_instance = None
         try:
             owner_instance = instance_store.get(owner) if owner else None

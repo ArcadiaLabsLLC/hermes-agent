@@ -15,7 +15,7 @@ from hermes_cli.harness_parts.persona.chat_history_writes import (
     _update_persona_chat_token_counts,
 )
 from hermes_cli.harness_parts.persona.chat_open import _ensure_persona_chat_session
-from agent_runtime.chats import _persona_chat_session_owner
+from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.chats import safe_native_history
 from agent_runtime.upstream_doors import session_store
 
@@ -122,7 +122,7 @@ def test_ensure_session_persists_exact_owner_metadata_for_future_roots():
         "persona_id": "neko_supervisor",
         "persona_instance_id": "personainst_neko_supervisor_agent_f6f7a51b",
     }
-    assert _persona_chat_session_owner(db, session_id) == (
+    assert persona_chat_session_owner(db, session_id) == (
         "personainst_neko_supervisor_agent_f6f7a51b"
     )
 
@@ -132,7 +132,7 @@ def test_legacy_persona_chat_without_duplicate_metadata_keeps_exact_owner():
     session_id = "persona_chat_personainst_neko_supervisor_agent_f6f7a51b_012345abcdef"
     db.create_session(session_id, "agent_runtime_persona_chat")
 
-    assert _persona_chat_session_owner(db, session_id) == (
+    assert persona_chat_session_owner(db, session_id) == (
         "personainst_neko_supervisor_agent_f6f7a51b"
     )
 
@@ -141,7 +141,7 @@ def test_persona_chat_owner_rejects_non_chat_source_and_conflicting_metadata():
     session_id = "persona_chat_personainst_dev_012345abcdef"
     wrong_source = FakeSessionDB()
     wrong_source.create_session(session_id, "cli")
-    assert _persona_chat_session_owner(wrong_source, session_id) is None
+    assert persona_chat_session_owner(wrong_source, session_id) is None
 
     conflicting = FakeSessionDB()
     conflicting.create_session(
@@ -152,7 +152,7 @@ def test_persona_chat_owner_rejects_non_chat_source_and_conflicting_metadata():
             "persona_instance_id": "personainst_qa",
         },
     )
-    assert _persona_chat_session_owner(conflicting, session_id) is None
+    assert persona_chat_session_owner(conflicting, session_id) is None
 
 
 def test_assistant_turn_is_persisted():

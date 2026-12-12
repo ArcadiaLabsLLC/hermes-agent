@@ -14,7 +14,7 @@ One writer: :func:`record_chat_move`, called only by the move lane
 transcript's own ``persona_instance_id``. The ledger answers the checks that see
 only the instance store and a chat id — the bind's sibling-steal refusal and the
 default-chat resolver; the transcript's field answers everything that reads the
-transcript row. ``persona_chat_session._persona_chat_session_owner`` accepts a
+transcript row. ``persona_chat_session.persona_chat_session_owner`` accepts a
 transcript owner that differs from the minted-for instance only when this ledger
 records that very move, so a metadata write alone still reassigns nothing.
 

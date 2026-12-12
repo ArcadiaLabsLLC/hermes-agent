@@ -27,7 +27,7 @@ from hermes_constants import get_hermes_home
 from hermes_time import now
 from agent_runtime.upstream_doors import is_session_store
 from .chat_request import _emit_persona_verb_payload
-from agent_runtime.chats import _persona_chat_bound_owner, _persona_chat_session_owner
+from agent_runtime.chats import persona_chat_bound_owner, persona_chat_session_owner
 
 __layer__ = "lanes"
 __all__ = [
@@ -117,9 +117,9 @@ def _cmd_persona_chat_delete(args) -> int:
         }
         _emit_persona_verb_payload(args, data)
         return 2
-    owner_instance_id = _persona_chat_session_owner(session_db, session_id)
+    owner_instance_id = persona_chat_session_owner(session_db, session_id)
     if not owner_instance_id:
-        owner_instance_id = _persona_chat_bound_owner(session_id)
+        owner_instance_id = persona_chat_bound_owner(session_id)
     owner_instance, owner_retired = _resolve_delete_owner(owner_instance_id)
     try:
         session_row = session_db.get_session(session_id)

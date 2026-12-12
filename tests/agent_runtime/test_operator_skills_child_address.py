@@ -41,7 +41,7 @@ def world(placed_agent, tmp_path, monkeypatch):
     reader = SimpleNamespace(catalog=lambda can_load: [{"id": "git", "name": "git", "can_load": can_load}],
                              detail=lambda skill_id, can_load: {"id": skill_id, "can_load": can_load})
     monkeypatch.setattr(skill_inspection, "skill_inspection_reader", lambda: reader)
-    monkeypatch.setattr(queue_skill, "_rejected_skills",
+    monkeypatch.setattr(queue_skill, "rejected_chat_skills",
                         lambda skills: {s: seen.rejected[s] for s in skills if s in seen.rejected})
     monkeypatch.setattr(delegate_tool_registry, "steer_subagent",
                         lambda subagent_id, text, authorize_record=None: seen.steers.append((subagent_id, text)) or True)

@@ -35,7 +35,7 @@ from agent_runtime.running_work import (
     delivery_outcome_state,
 )
 from agent_runtime.running_work import STATE_ERROR, get_dispatch, mint_dispatch_id, record_dispatch
-from agent_runtime.chats import _conversation_history_message
+from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
 from agent_runtime.chats import PERSONA_HARNESS_DELIVERY_KIND
 from agent_runtime.running_work import parse_harness_delivery_marker
 from hermes_cli.harness_parts.persona import chat_history_writes

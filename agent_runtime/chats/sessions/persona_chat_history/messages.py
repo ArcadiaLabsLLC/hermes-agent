@@ -366,7 +366,7 @@ def read_owned_persona_chat_trace(persona_instance_id: str, client_scope: str | 
 
 def share_owned_chat(workspace_id: str, session_id: str, shared: Any, *, client_scope: str | None,
                      credentials: dict[str, Any] | None = None) -> dict[str, Any]:
-    """``workspace_chat_export.share`` held to the one owner rule: a scoped ``client_scope`` shares only a
+    """``workspace_chat_export.share_workspace_chat`` held to the one owner rule: a scoped ``client_scope`` shares only a
     chat its account may read (sharing copies the transcript out), so another account's chat is refused
     with the owner refusal's kind on ``session_id`` before anything opens."""
 
@@ -380,5 +380,5 @@ def share_owned_chat(workspace_id: str, session_id: str, shared: Any, *, client_
     if session_id and shared is True:
         scope = chat_session_scope.resolve_chat_session_scope(session_id=session_id)
         session_db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.READ)
-    return export.share(export.ChatHome.workspace(workspace_id), session_id, shared, session_db=session_db,
-                        credentials=credentials)
+    return export.share_workspace_chat(export.ChatHome.workspace(workspace_id), session_id, shared, session_db=session_db,
+                                       credentials=credentials)

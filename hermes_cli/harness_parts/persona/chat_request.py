@@ -14,7 +14,7 @@ from agent_runtime.store import mission_chat_clarify_token_binding
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, canonical_chat_instance_id
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats import PersonaChatClarifyTicketStore
-from agent_runtime.chats import _safe_chat_model_override_value
+from agent_runtime.chats import safe_chat_model_override_value
 from agent_runtime.chats import requested_chat_model_override
 
 __layer__ = "stores"
@@ -90,8 +90,8 @@ def _requested_turn_model(args) -> dict[str, object] | None:
     Folded over the chat's stored override for one turn and never persisted, so the chat, the
     agent and the profile keep their models. Beside a chat-model change it is refused (the same
     rule ``runtime.chat.message`` applies at its door, ``model_override_conflict``)."""
-    provider = _safe_chat_model_override_value(getattr(args, "turn_provider", None), field="turn_provider")
-    model = _safe_chat_model_override_value(getattr(args, "turn_model", None), field="turn_model")
+    provider = safe_chat_model_override_value(getattr(args, "turn_provider", None), field="turn_provider")
+    model = safe_chat_model_override_value(getattr(args, "turn_model", None), field="turn_model")
     if not provider and not model:
         return None
     if getattr(args, "use_agent_default", False) or getattr(args, "provider", None) or getattr(args, "model", None):

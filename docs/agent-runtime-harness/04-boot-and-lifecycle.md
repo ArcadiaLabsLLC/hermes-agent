@@ -712,7 +712,7 @@ a pure cost:
    revision, and a mismatch CLOSES the entry and rebuilds. So the prewarm calls the turn's
    own `mission_chat_actor_reuse_key.mission_chat_runtime_signature` (made public for this) and
    reproduces each input through the turn's own resolver, with the tip and revision read via
-   `_persona_chat_native_tip` / `_persona_chat_native_revision`.
+   `persona_chat_native_tip` / `persona_chat_native_revision`.
 3. **It yields.** `profile_runner.agent_runs_in_flight()` counts real runs from `run()`'s
    entry, not from the lock; the prewarm stands down as `skipped_turn_active` rather than
    holding `WORKDIR_LOCK` while an operator message waits.

@@ -29,7 +29,7 @@ from agent_runtime.lens import trigger
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, placed_instance_for
 from agent_runtime.chats.sessions.persona_chat_history import messages
-from agent_runtime.chats import _history_row
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row
 from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 

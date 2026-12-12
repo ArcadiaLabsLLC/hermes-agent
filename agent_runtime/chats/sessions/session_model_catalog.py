@@ -48,7 +48,7 @@ def inventory_provider(provider, model, inventory: dict):
     return matches.pop() if len(matches) == 1 else provider
 
 
-def facts(conversation_id: str, snapshot: dict, inventory: dict) -> dict:
+def session_model_facts(conversation_id: str, snapshot: dict, inventory: dict) -> dict:
     info = snapshot.get("info") or {}
     model = info.get("model")
     provider = inventory_provider(info.get("provider"), model, inventory)

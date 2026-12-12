@@ -22,7 +22,7 @@ from agent_runtime.chats import (
     chat_root_lease_holder,
     persona_chat_root_lease,
 )
-from agent_runtime.chats import _lease_paths
+from agent_runtime.chats.sessions.persona_chat_continuity.lease import _lease_paths
 
 REPO = Path(__file__).resolve().parents[2]
 ROOT = "persona_chat_busy_check_root"

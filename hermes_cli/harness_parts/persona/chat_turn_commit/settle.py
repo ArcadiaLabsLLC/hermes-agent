@@ -49,7 +49,7 @@ from ..chat_request import (
     _mission_chat_clarify_request_payload,
     _settle_mission_chat_clarify_binding,
 )
-from agent_runtime.chats import _persona_chat_native_read, _persona_chat_native_revision_of_read
+from agent_runtime.chats import persona_chat_native_read, persona_chat_native_revision_of_read
 from ..chat_target import _maybe_auto_title_persona_chat
 
 logger = logging.getLogger(__name__)
@@ -326,8 +326,8 @@ class _SettlePhases:
             getattr(self.chat_result, "final_response", "") or "", raw=getattr(self.chat_result, "raw", None)))
         # Stamp, then read (lineage-stamp S3): the read is the revision's input AND the
         # history the resident actor hands the next turn while the stamp holds.
-        native_stamp, active_session_id, native_history = _persona_chat_native_read(session_db, session_id)
-        native_revision = _persona_chat_native_revision_of_read(
+        native_stamp, active_session_id, native_history = persona_chat_native_read(session_db, session_id)
+        native_revision = persona_chat_native_revision_of_read(
             session_db, session_id, active_session_id, native_history)
         self.reply_text = reply_text
         self.active_session_id = active_session_id

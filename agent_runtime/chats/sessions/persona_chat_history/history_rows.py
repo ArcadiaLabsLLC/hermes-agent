@@ -31,14 +31,14 @@ __all__ = [
     "_get_session_row",
     "_history_row",
     "_infer_persona_id",
-    "_list_sessions",
+    "list_chat_sessions",
     "_model_config",
-    "_persisted_persona_instance_id",
+    "persisted_persona_instance_id",
     "_persona_chat_candidate_sort_key",
 ]
 
 
-def _list_sessions(
+def list_chat_sessions(
     db: Any,
     *,
     limit: int,
@@ -423,7 +423,7 @@ def _dispatched_from(raw: dict[str, Any], session_db: Any | None) -> dict[str, A
     if not isinstance(source_row, dict):
         return {}
     # MUTATION: answer {} here and test_a_relayed_thread_names_who_sent_it reddens (run 2026-11-12).
-    instance = _persisted_persona_instance_id(source_row)
+    instance = persisted_persona_instance_id(source_row)
     name = persona_instance_display_name(instance) if instance else ""
     if not instance or not name:
         return {}
@@ -443,7 +443,7 @@ def _model_config(value: Any) -> dict[str, Any]:
     return {}
 
 
-def _persisted_persona_instance_id(raw: dict[str, Any]) -> str | None:
+def persisted_persona_instance_id(raw: dict[str, Any]) -> str | None:
     """Read the session's authoritative owning instance binding.
 
     Modern Mission Control sessions persist this in ``model_config``. It must

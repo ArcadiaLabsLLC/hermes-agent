@@ -9,7 +9,7 @@ import pytest
 from agent_runtime.chats import (
     PersonaChatRuntimeRegistry,
 )
-from agent_runtime.chats import (
+from agent_runtime.chats.sessions.persona_chat_session import (
     _chat_effective_model_payload,
     _chat_model_override_from_config,
 )

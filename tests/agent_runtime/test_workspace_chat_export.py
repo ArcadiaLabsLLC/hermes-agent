@@ -66,7 +66,7 @@ def _lines(folder):
 
 
 def test_a_shared_chat_exports_one_line_per_message_and_a_second_turn_appends_one(team, chat):
-    first = export.share(team["ws"], "chat_1", True, session_db=chat)
+    first = export.share_workspace_chat(team["ws"], "chat_1", True, session_db=chat)
     assert first["exported"] == 1 and first["pushed"] is True
     chat.append_message("chat_1", "assistant", f"set {SECRET} in your shell")
     assert export.export_session(team["ws"], "chat_1", chat)["exported"] == 1
@@ -87,8 +87,8 @@ def test_an_unshared_chat_exports_nothing(team, chat):
 
 
 def test_unshare_removes_the_folder_in_one_commit(team, chat):
-    export.share(team["ws"], "chat_1", True, session_db=chat)
-    done = export.share(team["ws"], "chat_1", False, session_db=None)
+    export.share_workspace_chat(team["ws"], "chat_1", True, session_db=chat)
+    done = export.share_workspace_chat(team["ws"], "chat_1", False, session_db=None)
     assert done["shared"] is False and done["commit"]
     assert not _published(team["remote"], team["tmp"], "after").exists()
     assert export.load_cursor(team["ws"], "chat_1") is None
@@ -101,7 +101,7 @@ def test_a_chat_is_refused_when_the_workspaces_chats_are_not_shared(team, chat):
     set_category(team["ws"], "chats", slot="launcher", subpath=None, shared=False,
                  issued_at="2026-10-29T11:00:00+00:00")
     with pytest.raises(SlotRefused) as refused:
-        export.share(team["ws"], "chat_1", True, session_db=chat)
+        export.share_workspace_chat(team["ws"], "chat_1", True, session_db=chat)
     assert refused.value.reason == "category_not_shared"
     assert export.load_cursor(team["ws"], "chat_1") is None
 
@@ -141,7 +141,7 @@ def test_slots_show_answers_which_chats_this_machine_shares_into_the_workspace(t
 
     ws = team["ws"]
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == []
-    export.share(ws, "chat_1", True, session_db=chat)
+    export.share_workspace_chat(ws, "chat_1", True, session_db=chat)
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == ["chat_1"] and [h.id for h in export.shared_homes_of("chat_1")] == [ws]
     # A cursor that does not say ``shared`` is not a share (control: the same file with the flag is one).
     cursor = export.cursor_path(ws, "chat_1")
@@ -150,5 +150,5 @@ def test_slots_show_answers_which_chats_this_machine_shares_into_the_workspace(t
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == [] and export.shared_homes_of("chat_1") == []
     cursor.write_text(json.dumps(record), encoding="utf-8")
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == ["chat_1"]
-    export.share(ws, "chat_1", False, session_db=None)
+    export.share_workspace_chat(ws, "chat_1", False, session_db=None)
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == []

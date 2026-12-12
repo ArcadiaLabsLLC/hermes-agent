@@ -39,7 +39,7 @@ def install():
         declare_contracts()
 
 
-def enabled(session):
+def app_functions_enabled(session):
     return (session or {}).get("source") == "eternia_intelligence"
 
 
@@ -101,9 +101,9 @@ def construction():
     try:
         yield owner
     finally:
-        close(owner.session)
+        close_app_function_session(owner.session)
         if not owner.succeeded and owner.transferred is not None:
-            close(owner.destination, expected=owner.transferred, discard=False)
+            close_app_function_session(owner.destination, expected=owner.transferred, discard=False)
         _construction.reset(token)
 
 
@@ -123,7 +123,7 @@ def session_construction(fn):
 def construction_session(sid, source):
     owner = _construction.get()
     if owner is None:
-        if enabled({"source": source}):
+        if app_functions_enabled({"source": source}):
             raise RuntimeError("Native agent construction requires a session ownership scope.")
         return {"source": source}
     held = owner.session.get(_SESSION_STATE_KEY)
@@ -133,7 +133,7 @@ def construction_session(sid, source):
     return owner.session
 
 
-def adopt(sid, session):
+def adopt_app_function_session(sid, session):
     """Attach before publishing registration; migrate the same link on host fallback."""
     owner = _construction.get()
     if owner is None:
@@ -143,7 +143,7 @@ def adopt(sid, session):
         return
     origin = owner.destination if owner.transferred is held else owner.session
     with origin.get("history_lock") or nullcontext(), session.get("history_lock") or nullcontext():
-        if (held.sid != sid or held.closed or not enabled(session)
+        if (held.sid != sid or held.closed or not app_functions_enabled(session)
                 or session.get("_closing") or session.get("_finalized")):
             raise RuntimeError("The Launcher app-function session is closed or unavailable.")
         existing = session.get(_SESSION_STATE_KEY)
@@ -157,7 +157,7 @@ def adopt(sid, session):
         owner.destination, owner.transferred = session, held
 
 
-def close(session, *, expected=None, discard=True):
+def close_app_function_session(session, *, expected=None, discard=True):
     """Release only this record's connection, including failed/abandoned builds."""
     if session is None:
         return
@@ -174,7 +174,7 @@ def _binding(sid, session):
         return None, False
     with session.get("history_lock") or nullcontext():
         held = session.get(_SESSION_STATE_KEY)
-        if not enabled(session) or session.get("_closing") or session.get("_finalized"):
+        if not app_functions_enabled(session) or session.get("_closing") or session.get("_finalized"):
             if isinstance(held, SessionBinding):
                 session.pop(_SESSION_STATE_KEY)
                 held.link.sink.close()
@@ -197,7 +197,7 @@ class TurnScopes:
     permission: object = None
 
 
-def bind(sid, session):
+def bind_app_function_turn(sid, session):
     from agent_runtime.chat_turn import is_operator, pin_session
 
     from agent_runtime.chats.sessions.conversations import worker_permissions
@@ -219,7 +219,7 @@ def bind(sid, session):
     return TurnScopes(launcher, permission)
 
 
-def reset(token):
+def reset_app_function_turn(token):
     if isinstance(token, TurnScopes):
         from agent_runtime.chats.sessions.conversations import worker_permissions
 
@@ -240,8 +240,8 @@ def operator_agent(sid, source):
 
 def create_agent(factory, sid, session, **kwargs):
     """Snapshot tools before the first prompt; later turns retain that prefix."""
-    if not enabled(session):
-        close(session)
+    if not app_functions_enabled(session):
+        close_app_function_session(session)
         return factory(**kwargs)
     install()
     binding, created = _binding(sid, session)
@@ -264,9 +264,9 @@ def create_agent(factory, sid, session, **kwargs):
     except BaseException:
         # A failed replacement must not retire the still-live agent's connection.
         if created or session.get("agent") is None:
-            close(session, expected=binding)
+            close_app_function_session(session, expected=binding)
         if binding.closed:
             app.forget_launcher_connection(binding.link.sink)
         raise
     finally:
-        reset(token)
+        reset_app_function_turn(token)

@@ -309,7 +309,7 @@ def test_a_retired_holders_chat_in_its_own_profile_moves_onto_a_live_instance_of
     ``retired_instance_row`` -> ``unknown_chat_session`` (the process store answered), red."""
     from contextlib import closing
 
-    from agent_runtime.chats import _persona_chat_session_owner
+    from agent_runtime.chats import persona_chat_session_owner
 
     holder = _retired_profile_holder(profile_heads)
     target = _live_profile_instance(profile_heads, "qa", "personainst_qa_agent_2", TARGET_CHAT)
@@ -323,7 +323,7 @@ def test_a_retired_holders_chat_in_its_own_profile_moves_onto_a_live_instance_of
     assert PersonaInstanceStore().get(target).default_chat_session_id == PROFILE_CHAT
     with closing(_alice_db(profile_heads)) as db:
         assert [m["content"] for m in db.get_messages(PROFILE_CHAT)] == ["saved in its own profile"]
-        assert _persona_chat_session_owner(db, PROFILE_CHAT) == target
+        assert persona_chat_session_owner(db, PROFILE_CHAT) == target
     moved = _moved_events()
     assert [(e["payload"]["session_id"], e["payload"]["from_persona_instance_id"],
              e["payload"]["to_persona_instance_id"]) for e in moved] == [(PROFILE_CHAT, holder, target)]
@@ -336,7 +336,7 @@ def test_a_retired_holders_chat_in_its_own_profile_never_moves_to_a_different_ag
     green: the move lane's check still refuses, the two are defence in depth.)"""
     from contextlib import closing
 
-    from agent_runtime.chats import _persona_chat_session_owner
+    from agent_runtime.chats import persona_chat_session_owner
 
     holder = _retired_profile_holder(profile_heads)
     other = _live_profile_instance(profile_heads, "qb", "personainst_qb_agent_1",
@@ -348,7 +348,7 @@ def test_a_retired_holders_chat_in_its_own_profile_never_moves_to_a_different_ag
         assert reply["error"]["data"]["reason"] == "foreign_chat_session", reply
     assert _moved_events() == []
     with closing(_alice_db(profile_heads)) as db:
-        assert _persona_chat_session_owner(db, PROFILE_CHAT) == holder
+        assert persona_chat_session_owner(db, PROFILE_CHAT) == holder
 
 
 def test_a_retired_holders_chat_in_its_own_profile_never_moves_for_another_account(profile_heads):
@@ -356,7 +356,7 @@ def test_a_retired_holders_chat_in_its_own_profile_never_moves_for_another_accou
     ``require_session_owner`` in ``chat_open`` -> the other account's move goes through, red."""
     from contextlib import closing
 
-    from agent_runtime.chats import _persona_chat_session_owner
+    from agent_runtime.chats import persona_chat_session_owner
 
     holder = _retired_profile_holder(profile_heads, client_scope=OWNER_SCOPE)
     target = _live_profile_instance(profile_heads, "qa", "personainst_qa_agent_2", TARGET_CHAT)
@@ -367,7 +367,7 @@ def test_a_retired_holders_chat_in_its_own_profile_never_moves_for_another_accou
     assert reply["error"]["data"]["reason"] == "conversation_owner_changed", reply
     assert _moved_events() == []
     with closing(_alice_db(profile_heads)) as db:
-        assert _persona_chat_session_owner(db, PROFILE_CHAT) == holder
+        assert persona_chat_session_owner(db, PROFILE_CHAT) == holder
     owned = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": target, "session_id": PROFILE_CHAT,
                                     "move": True, "client_scope": OWNER_SCOPE})
     assert "result" in owned, owned

@@ -11,7 +11,8 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from agent_runtime.chats import _CHAT_MODEL_OVERRIDE_CONFIG_KEY, _resolve_turn_model_selection
+from agent_runtime.chats import resolve_turn_model_selection
+from agent_runtime.chats.sessions.persona_chat_session import _CHAT_MODEL_OVERRIDE_CONFIG_KEY
 
 CONFIG = SimpleNamespace(default_provider=None, default_model=None)
 
@@ -43,7 +44,7 @@ def instance(model: str | None = None, provider: str | None = None):
 
 
 def selection(db: Sessions, session_id: str, *, agent=None) -> dict:
-    return _resolve_turn_model_selection(session_db=db, session_id=session_id, requested_override=None, persona=None,
+    return resolve_turn_model_selection(session_db=db, session_id=session_id, requested_override=None, persona=None,
                                          config=CONFIG, instance=agent or instance())
 
 

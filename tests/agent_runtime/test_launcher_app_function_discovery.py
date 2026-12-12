@@ -207,27 +207,27 @@ def test_native_worker_retains_its_own_relay_and_eager_policy_on_continued_turns
     session['agent'] = agent
     assert observed == [[app.APP_FUNCTIONS_TOOLSET]]
     assert {'launcher_generated_list', 'launcher_generated_create'} <= names(agent.tools)
-    token = worker.bind('native-1', session)
+    token = worker.bind_app_function_turn('native-1', session)
     original = app.current_launcher_link()
-    worker.reset(token)
+    worker.reset_app_function_turn(token)
     for _ in range(2):
-        token = worker.bind('native-1', session)
+        token = worker.bind_app_function_turn('native-1', session)
         try:
             assert app.current_launcher_link() is original
             assert app.always_loaded_app_function_tools() == {'launcher_generated_list', 'launcher_generated_create'}
         finally:
-            worker.reset(token)
-    token = worker.bind('native-2', {'source': 'eternia_intelligence', 'agent': agent})
+            worker.reset_app_function_turn(token)
+    token = worker.bind_app_function_turn('native-2', {'source': 'eternia_intelligence', 'agent': agent})
     try:
         assert app.current_launcher_link() is not original
         assert app.always_loaded_app_function_tools() == set()
     finally:
-        worker.reset(token)
-    token = worker.bind('native-1', {'source': 'terminal', 'agent': agent})
+        worker.reset_app_function_turn(token)
+    token = worker.bind_app_function_turn('native-1', {'source': 'terminal', 'agent': agent})
     try:
         assert app.current_launcher_link() is None
     finally:
-        worker.reset(token)
+        worker.reset_app_function_turn(token)
 
 
 def test_the_hosts_guidance_line_renders_only_beside_a_present_tool():

@@ -14,7 +14,7 @@ else —
 1. the move ledger (``persona_assignments.chat_moves``), which the bind and the
    default-chat resolver read;
 2. the transcript's own ``persona_instance_id``, which history, recall and the
-   owner check read (``persona_chat_session._persona_chat_session_owner``
+   owner check read (``persona_chat_session.persona_chat_session_owner``
    accepts it only when the ledger records this move);
 3. the bind itself, through ``PersonaInstanceStore.open_chat`` (the one write of
    an instance's chat pointers), after which the instance the chat came from has
@@ -40,7 +40,7 @@ from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceErr
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
-from agent_runtime.chats.sessions.persona_chat_session import _persona_chat_session_owner, _session_model_config
+from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner, chat_session_model_config
 
 __layer__ = "lanes"
 
@@ -127,7 +127,7 @@ def move_chat(
     store = store or PersonaInstanceStore()
     session = safe_assignment_text(session_id, limit=200)
     target_id = safe_assignment_token(to_instance_id)
-    holder_id = _persona_chat_session_owner(session_db, session)
+    holder_id = persona_chat_session_owner(session_db, session)
     if not session or not target_id or not holder_id:
         raise ChatMoveRefused(
             ChatErrorKind.FOREIGN_CHAT_SESSION,
@@ -163,7 +163,7 @@ def move_chat(
         return ChatMoved(instance=bound, moved_from=None)
 
     with persona_chat_root_lease(session, owner_id=requested_by, observer_kind="move"):
-        config = _session_model_config(session_db, session)
+        config = chat_session_model_config(session_db, session)
         before = dict(config)
         moves = list(config.get(_MOVES_CONFIG_KEY) or []) if isinstance(config.get(_MOVES_CONFIG_KEY), list) else []
         moves.append({"from": holder_id, "to": target.id, "at": now().isoformat()})

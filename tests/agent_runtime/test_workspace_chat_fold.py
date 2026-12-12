@@ -8,7 +8,7 @@ import json
 from agent_runtime.install_roots import paths
 from agent_runtime.chats import is_canonical_session_persistence
 from agent_runtime.chats import (
-    LEGACY_SHARED_SOURCE, LEGACY_UNIQUE_UID_INDEX, SHARED_SOURCE, UNIQUE_UID_INDEX, drop_chats, fold,
+    LEGACY_SHARED_SOURCE, LEGACY_UNIQUE_UID_INDEX, SHARED_SOURCE, UNIQUE_UID_INDEX, drop_chats, fold_shared_chat_folder,
     shared_store_reader)
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import set_category
@@ -49,14 +49,14 @@ def test_two_writers_of_one_chat_fold_into_one_session_in_turn_order(tmp_path):
            _line("u3", 300.0, 2, "assistant", "a2", "mach_a"))
     _write(folder, "chat_1", "mach_b", _line("u2", 200.0, 1, "user", "b1", "mach_b"))
     ws = _team()
-    result = fold(ws, folder)
+    result = fold_shared_chat_folder(ws, folder)
     assert result["inserted"] == 3 and result["sessions"] == ["chat_1"]
     assert _messages(ws, "chat_1") == [("u1", "a1"), ("u2", "b1"), ("u3", "a2")]
     with shared_store_reader(ws) as db:
         assert db.sessions.get("chat_1").source == SHARED_SOURCE
     # A turn appended later by one writer folds alone, after the others.
     _write(folder, "chat_1", "mach_b", _line("u4", 400.0, 2, "user", "b2", "mach_b"))
-    assert fold(ws, folder)["inserted"] == 1
+    assert fold_shared_chat_folder(ws, folder)["inserted"] == 1
     assert [uid for uid, _ in _messages(ws, "chat_1")] == ["u1", "u2", "u3", "u4"]
 
 
@@ -64,10 +64,10 @@ def test_a_refold_inserts_nothing_even_when_the_offsets_are_lost(tmp_path):
     folder = tmp_path / "chats"
     _write(folder, "chat_1", "mach_a", _line("u1", 100.0, 1, "user", "a1", "mach_a"))
     ws = _team()
-    fold(ws, folder)
-    assert fold(ws, folder)["inserted"] == 0
+    fold_shared_chat_folder(ws, folder)
+    assert fold_shared_chat_folder(ws, folder)["inserted"] == 0
     paths.workspace_chat_fold_path(ws).unlink()  # a re-pull that rewrote the files: every line read again
-    again = fold(ws, folder)
+    again = fold_shared_chat_folder(ws, folder)
     assert again["inserted"] == 0 and again["skipped"] == 1
     assert len(_messages(ws, "chat_1")) == 1
 
@@ -76,7 +76,7 @@ def test_the_shared_store_is_never_canonical_chat_persistence(tmp_path):
     from hermes_state import SessionDB
 
     ws = _team()
-    fold(ws, tmp_path)  # creates the store
+    fold_shared_chat_folder(ws, tmp_path)  # creates the store
     own = SessionDB(db_path=tmp_path / "state.db")
     try:
         with shared_store_reader(ws) as shared:
@@ -99,8 +99,8 @@ def test_unsharing_the_chats_drops_the_store_and_nothing_else(tmp_path):
     ws, other = _team(), _team("Other")
     declare(ws, [{"name": "launcher", "repo": {"clone_url": "https://example.com/l.git"}}], issued_at=T0, machine="m")
     set_category(ws, "chats", slot="launcher", subpath=None, shared=True, issued_at=T0)
-    fold(ws, tmp_path)
-    fold(other, tmp_path)
+    fold_shared_chat_folder(ws, tmp_path)
+    fold_shared_chat_folder(other, tmp_path)
     assert paths.workspace_chat_store_path(ws).is_file()
     set_category(ws, "chats", slot="launcher", subpath=None, shared=False, issued_at="2026-10-29T11:00:00+00:00")
     assert not paths.workspace_chat_store_path(ws).exists()
@@ -237,7 +237,7 @@ def test_a_project_edition_store_is_migrated_in_place_on_its_next_writable_open(
     folder = tmp_path / "chats"
     _write(folder, "chat_1", "mach_a", _line("u1", 100.0, 1, "user", "a1", "mach_a"))
     ws = _team()
-    assert fold(ws, folder)["inserted"] == 1
+    assert fold_shared_chat_folder(ws, folder)["inserted"] == 1
     # Rewind the store to what a Project-edition fold left on disk.
     conn = sqlite3.connect(paths.workspace_chat_store_path(ws))
     conn.execute("UPDATE sessions SET source = ?", (LEGACY_SHARED_SOURCE,))
@@ -252,9 +252,9 @@ def test_a_project_edition_store_is_migrated_in_place_on_its_next_writable_open(
     assert _store_names(ws) == ([LEGACY_SHARED_SOURCE], {LEGACY_UNIQUE_UID_INDEX})
     # The next fold (a writable open) migrates; the turn is held, a new one folds, a replay inserts nothing.
     _write(folder, "chat_2", "mach_b", _line("u2", 200.0, 1, "user", "b1", "mach_b"))
-    assert fold(ws, folder)["inserted"] == 1
+    assert fold_shared_chat_folder(ws, folder)["inserted"] == 1
     assert _store_names(ws) == ([SHARED_SOURCE], {UNIQUE_UID_INDEX})
     assert _messages(ws, "chat_1") == [("u1", "a1")]
     paths.workspace_chat_fold_path(ws).unlink()  # every line read again: the new UNIQUE index holds
-    again = fold(ws, folder)
+    again = fold_shared_chat_folder(ws, folder)
     assert again["inserted"] == 0 and again["skipped"] == 2

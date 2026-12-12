@@ -42,11 +42,11 @@ Three rules follow, and they explain every awkward-looking import below:
    resolver as well: ``_persona_by_id`` for the persona,
    ``apply_instance_model_overrides`` for the instance tier,
    ``next_turn_model_selection`` for the model (the cascade and the dispatch-lineage tiers),
-   ``_session_model_config`` for the chat-scoped override,
+   ``chat_session_model_config`` for the chat-scoped override,
    ``load_agent_runtime_config`` for the config, ``chat_lane_bundle`` (through
    the signature's own resolvers) for the tool contract and permission state.
 2. **The revision and the active session id are read from the SAME places.**
-   ``_persona_chat_native_revision`` and ``_persona_chat_native_tip``, the
+   ``persona_chat_native_revision`` and ``persona_chat_native_tip``, the
    helpers the send path calls, on a SessionDB opened exactly as the send path
    opens it. A revision mismatch is a rebuild, not a re-prepare.
 3. **The construction runs under the real scope stack.** Not a hand-rolled
@@ -614,7 +614,7 @@ def _next_reply_model(session_db: Any, root: str, persona: Any, cfg: Any, instan
     dispatched thread's inherited model is the one warmed, so its first reply pays no rebuild. Refused when a
     turn on it would refuse before it ran: warming an actor it cannot use is work for nobody."""
 
-    from agent_runtime.chats import _session_model_config, next_turn_model_selection
+    from agent_runtime.chats import chat_session_model_config, next_turn_model_selection
     from agent_runtime.providers import assert_provider_health_for_persona
 
     selection = next_turn_model_selection(
@@ -626,7 +626,7 @@ def _next_reply_model(session_db: Any, root: str, persona: Any, cfg: Any, instan
         _assert_provider_health(assert_provider_health_for_persona, persona, provider, model)
     except Exception:
         raise _PrewarmRefused(OUTCOME_SKIPPED_PROFILE_UNREADY)
-    return _NextReplyModel(_session_model_config(session_db, root), selection, provider, model)
+    return _NextReplyModel(chat_session_model_config(session_db, root), selection, provider, model)
 
 
 class _ActorSignature(NamedTuple):
@@ -681,7 +681,7 @@ def _prewarm_request(
     from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
     from agent_runtime.install_roots import paths
     from agent_runtime.chats import persona_chat_runtime_registry
-    from agent_runtime.chats import _persona_chat_native_revision, _persona_chat_native_tip
+    from agent_runtime.chats import persona_chat_native_revision, persona_chat_native_tip
     from agent_runtime.skills import agent_skill_pointers
 
     lane_bundle = chat_lane_bundle(persona, session_id=root)
@@ -711,14 +711,14 @@ def _prewarm_request(
             getattr(persona, "skills", None), getattr(instance, "workspace_id", None))],
         # The tip and the revision the FIRST turn will pass to ``acquire``, read from the same helpers that turn
         # calls; a chat written between this read and that turn rebuilds, which is correct — its history moved.
-        session_id=_persona_chat_native_tip(session_db, root),
+        session_id=persona_chat_native_tip(session_db, root),
         **_prompt_surface_kwargs(persona, instance, root, lane_bundle),
         tool_execution_scope_id=root,
         root_chat_session_id=root,
         persona_chat_runtime_registry=persona_chat_runtime_registry(),
         persona_chat_runtime_signature=signature.composite,
         persona_chat_runtime_signature_components=mission_chat_runtime_signature_digests(signature.components),
-        persona_chat_native_revision=_persona_chat_native_revision(session_db, root),
+        persona_chat_native_revision=persona_chat_native_revision(session_db, root),
         runtime_root=paths.store_root(),
         workdir=Path(workspace.workdir.path) if workspace.workdir.grounded else None,
         # Every callback stays None. A prewarm has no operator watching it, no

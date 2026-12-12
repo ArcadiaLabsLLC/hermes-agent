@@ -142,7 +142,7 @@ class BoundedUserContent:
         return sum(max(0, note.original_chars - note.bounded_chars) for note in self.notes)
 
 
-def _redacted(value: Any) -> str:
+def redacted_chat_text(value: Any) -> str:
     text = str(value or "").replace("\x00", " ")
     # Native history has always treated explicit secret fields as sensitive,
     # including short values upstream's general text heuristics leave intact.
@@ -260,7 +260,7 @@ def bound_composed_user_content(value: Any) -> BoundedUserContent:
     # no defensive swallow — a silent degrade here would restore F1.
     from agent_runtime.vocabulary import RUNTIME_CONTEXT_CODEC, SKILL_PRELOAD_CODEC, split_composed_user_row
 
-    text = _redacted(value)
+    text = redacted_chat_text(value)
     parts = split_composed_user_row(text)
     if not parts.has_envelope:
         return BoundedUserContent(text=text, source_chars=len(text))
@@ -306,5 +306,5 @@ def bound_composed_user_content(value: Any) -> BoundedUserContent:
 
 def _redacted_content(value: Any) -> BoundedUserContent:
     """Redact a native row without competing with upstream's size policy."""
-    text = _redacted(value)
+    text = redacted_chat_text(value)
     return BoundedUserContent(text=text, source_chars=len(text))

@@ -5,7 +5,7 @@ import json
 import logging
 from typing import Any
 
-from agent_runtime.chats.sessions.persona_chat_continuity.bounds import _redacted
+from agent_runtime.chats.sessions.persona_chat_continuity.bounds import redacted_chat_text
 from agent_runtime.chats.sessions.persona_chat_history.messages import ChatSessionReadRefused, existing_chat_session
 from agent_runtime.chats.sessions.persona_chat_history.text import text_revision
 
@@ -61,7 +61,7 @@ def _tool_text(db, session_id: str, content_id: str, *, field: str) -> str:
     if len(matches) != 1:
         raise ContentReadRefused("content_unavailable")
     value = matches[0]
-    return _redacted(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
+    return redacted_chat_text(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
 
 
 def _tool_input(db, session_id, content_id):

@@ -7,7 +7,7 @@ uses, ``runtime.persona.instance.open_chat`` with ``move: true``:
 * a chat of instance A opens on instance B of the same agent, B holds it, A lets
   it go, and it is the SAME transcript row with its history (never copied);
 * after the move B opens and resolves it as its own without ``move``
-  (``assert_bindable``, ``_persona_chat_session_owner``,
+  (``assert_bindable``, ``persona_chat_session_owner``,
   ``resolve_default_chat_session_id_for_instance``);
 * a chat of a DIFFERENT agent is still refused, and nothing moves;
 * a chat with a turn running in it (its root lease held) does not move;
@@ -33,7 +33,7 @@ from agent_runtime.chats import (
     default_persona_session_db,
     persona_session_db_for,
 )
-from agent_runtime.chats import _persona_chat_session_owner, _session_model_config
+from agent_runtime.chats import persona_chat_session_owner, chat_session_model_config
 from agent_runtime.chats import OPEN_CHAT_METHOD
 from agent_runtime.serve_rpc import ERR_CONFLICT, RpcContext
 from tests.agent_runtime.office_seed import seed_workspace_record
@@ -117,8 +117,8 @@ def test_a_saved_chat_moves_to_another_instance_of_its_agent_with_its_history(tw
     assert store.get(first["persona_instance_id"]).default_chat_session_id is None
     db = _db(chat)
     assert [m["content"] for m in db.get_messages(chat)] == ["hello from the first instance"]
-    assert _session_model_config(db, chat)["persona_instance_id"] == second["persona_instance_id"]
-    assert _persona_chat_session_owner(db, chat) == second["persona_instance_id"]
+    assert chat_session_model_config(db, chat)["persona_instance_id"] == second["persona_instance_id"]
+    assert persona_chat_session_owner(db, chat) == second["persona_instance_id"]
     if sessions_before is not None:
         assert len(db.list_sessions_rich(limit=100)) == sessions_before
 
@@ -154,7 +154,7 @@ def test_a_chat_of_a_different_agent_is_still_refused_and_nothing_moves(two_qa_i
         assert reply["error"]["data"]["reason"] == ChatErrorKind.FOREIGN_CHAT_SESSION
     assert load_chat_moves() == {}
     assert PersonaInstanceStore().get(first["persona_instance_id"]).default_chat_session_id == first["default_chat_session_id"]
-    assert _persona_chat_session_owner(_db(chat), chat) == other["persona_instance_id"]
+    assert persona_chat_session_owner(_db(chat), chat) == other["persona_instance_id"]
 
 
 def test_a_chat_with_a_turn_running_in_it_does_not_move(two_qa_instances):
@@ -168,7 +168,7 @@ def test_a_chat_with_a_turn_running_in_it_does_not_move(two_qa_instances):
     assert reply["error"]["code"] == ERR_CONFLICT
     assert reply["error"]["data"]["reason"] == ChatErrorKind.CHAT_BUSY
     assert load_chat_moves() == {}
-    assert _persona_chat_session_owner(_db(chat), chat) == first["persona_instance_id"]
+    assert persona_chat_session_owner(_db(chat), chat) == first["persona_instance_id"]
     assert PersonaInstanceStore().get(first["persona_instance_id"]).default_chat_session_id == chat
 
 
@@ -216,7 +216,7 @@ def test_an_old_chat_of_a_retired_instance_opens_on_another_instance_of_its_agen
     assert PersonaInstanceStore().get(second["persona_instance_id"]).default_chat_session_id == chat
     db = _db(chat)
     assert [m["content"] for m in db.get_messages(chat)] == ["written before the retire"]
-    assert _persona_chat_session_owner(db, chat) == second["persona_instance_id"]
+    assert persona_chat_session_owner(db, chat) == second["persona_instance_id"]
     again = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
                                     "session_id": chat})
     assert again["result"]["persona_instance_id"] == second["persona_instance_id"]

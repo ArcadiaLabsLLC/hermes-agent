@@ -67,7 +67,7 @@ def test_a_secret_under_a_token_key_is_still_masked(secret):
 
 
 def _history_of(content: str):
-    from agent_runtime.chats import _safe_recent_messages
+    from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
     from agent_runtime.running_work import build_harness_delivery_marker
     from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 
@@ -108,7 +108,7 @@ def test_a_real_secret_in_a_delivered_question_still_hides_it(secret_line):
 
 
 def test_the_conversation_lane_keeps_the_question_line_and_masks_a_secret_line():
-    from agent_runtime.chats import _safe_conversation_text
+    from agent_runtime.chats.console.operator_channels.vocabulary import _safe_conversation_text
 
     text = _safe_conversation_text(_delivery_block() + "\nauth_token: ghp_abcdefghijklmnopqrstuvwxyz0123",
                                    limit=10_000)

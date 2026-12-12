@@ -62,10 +62,10 @@ from ..chat_history_writes import (
     stored_step_row_id,
 )
 from agent_runtime.chats import (
-    _persona_chat_native_history,
-    _persona_chat_native_revision_of_read,
-    _persona_chat_native_tip,
-    _session_model_config,
+    persona_chat_native_history,
+    persona_chat_native_revision_of_read,
+    persona_chat_native_tip,
+    chat_session_model_config,
 )
 
 __layer__ = "lanes"
@@ -155,8 +155,8 @@ class _RunPhases:
         if reused is not None:
             active_session_id, native_history = reused
         else:
-            active_session_id = _persona_chat_native_tip(session_db, session_id)
-            native_history = _persona_chat_native_history(session_db, active_session_id)
+            active_session_id = persona_chat_native_tip(session_db, session_id)
+            native_history = persona_chat_native_history(session_db, active_session_id)
         laps.lap("history_read")
         history_read = native_history
         abandoned_ids = abandoned_mission_chat_message_ids(session_id=session_id) | frozenset(redone_message_ids(
@@ -179,7 +179,7 @@ class _RunPhases:
         )
         # w1-sendprep: the revision of the lineage just read, not of a second full read;
         # when the journal filter dropped nothing, the fed history IS its safe form.
-        self.native_revision_before = _persona_chat_native_revision_of_read(
+        self.native_revision_before = persona_chat_native_revision_of_read(
             session_db, session_id, active_session_id, history_read,
             safe_history=native_history if len(kept_history) == len(history_read or []) else None,
         )
@@ -241,7 +241,7 @@ class _RunPhases:
         # h-warm-phases: a root this map has not seen is read from the process registry cache when
         # it holds one, and re-walked off-thread after this turn's ``request_sent``.
         self.turn_root_registries: dict[str, Any] = TurnRootRegistries()
-        session_model_config = _session_model_config(session_db, session_id)
+        session_model_config = chat_session_model_config(session_db, session_id)
         laps.lap("model_config")
 
         self.turn_context = build_mission_chat_turn_context(

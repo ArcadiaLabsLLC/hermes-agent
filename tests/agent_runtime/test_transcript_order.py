@@ -22,9 +22,9 @@ from __future__ import annotations
 import random
 
 from agent_runtime.chat_turn import mission_chat_turn_record, mission_chat_turn_records, persist_mission_chat_turn
-from agent_runtime.chats import _conversation_contract
-from agent_runtime.chats import _safe_recent_messages
-from agent_runtime.chats import (
+from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.markers import (
     _terminal_turn_marker_rows,
     _ordered_message_rows,
 )

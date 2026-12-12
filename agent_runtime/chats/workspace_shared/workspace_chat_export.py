@@ -364,7 +364,7 @@ def export_session(home: ChatHome | str, session_id: str, session_db: Any, *,
             "commit": receipt.commit, "pushed": receipt.pushed}
 
 
-def share(home: ChatHome | str, session_id: str, shared: Any, *, session_db: Any,
+def share_workspace_chat(home: ChatHome | str, session_id: str, shared: Any, *, session_db: Any,
           credentials: dict[str, Any] | None = None) -> dict[str, Any]:
     """``runtime.workspace.chat.share``: start (and backfill) or stop exporting one chat into a workspace."""
 

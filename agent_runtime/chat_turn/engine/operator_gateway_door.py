@@ -114,7 +114,7 @@ def refuse_an_unshipped_transport(agent: Any) -> None:
 
 
 def pin_session(session: dict | None) -> None:
-    """Before an operator session's turn (``worker_app_functions.bind``): its agent runs the model the
+    """Before an operator session's turn (``worker_app_functions.bind_app_function_turn``): its agent runs the model the
     operator lane resolved, so the gateway's per-turn config-model sync must leave it where it is, and the
     gateway's first-contact onboarding note stays out of it."""
 

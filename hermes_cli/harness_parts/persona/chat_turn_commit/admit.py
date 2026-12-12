@@ -39,9 +39,9 @@ from ..chat_request import (
 )
 from agent_runtime.chats import (
     requested_chat_model_override,
-    _persona_chat_native_revision,
-    _persona_chat_native_tip,
-    _resolve_turn_model_selection,
+    persona_chat_native_revision,
+    persona_chat_native_tip,
+    resolve_turn_model_selection,
 )
 
 __layer__ = "lanes"
@@ -274,7 +274,7 @@ class _AdmitPhases:
         session_id = self.session_id
         instance = self.instance
         try:
-            model_selection = _resolve_turn_model_selection(
+            model_selection = resolve_turn_model_selection(
                 session_db=self.session_db,
                 session_id=session_id,
                 requested_override=requested_chat_model_override(args),
@@ -427,10 +427,10 @@ class _AdmitPhases:
                 state=TURN_STATE_NATIVE_COMMITTED,
                 metadata={
                     "root_chat_session_id": session_id,
-                    "active_session_id": _persona_chat_native_tip(
+                    "active_session_id": persona_chat_native_tip(
                         session_db, session_id
                     ),
-                    "native_revision": _persona_chat_native_revision(
+                    "native_revision": persona_chat_native_revision(
                         session_db, session_id
                     ),
                     "native_committed": True,
@@ -629,9 +629,9 @@ class _AdmitPhases:
             persona_id=normalized_persona,
             persona_instance_id=instance.id,
             active_session_id=journal.get("active_session_id")
-            or _persona_chat_native_tip(session_db, session_id),
+            or persona_chat_native_tip(session_db, session_id),
             native_revision=journal.get("native_revision")
-            or _persona_chat_native_revision(session_db, session_id),
+            or persona_chat_native_revision(session_db, session_id),
         )
         reply_text = _redact_persona_chat_text(
             journal.get("stored_reply")
@@ -642,7 +642,7 @@ class _AdmitPhases:
             "persona_instance_id": instance.id,
             "persona_id": normalized_persona,
             "root_chat_session_id": session_id,
-            "active_session_id": journal.get("active_session_id") or _persona_chat_native_tip(session_db, session_id),
+            "active_session_id": journal.get("active_session_id") or persona_chat_native_tip(session_db, session_id),
             "session_id": session_id,
             "chat_session_id": session_id,
             # Same lineage the live envelope reports. A replay is the SAME turn
@@ -697,8 +697,8 @@ class _AdmitPhases:
             turn_id=client_message_id,
             persona_id=normalized_persona,
             persona_instance_id=instance.id,
-            active_session_id=_persona_chat_native_tip(session_db, session_id),
-            native_revision=_persona_chat_native_revision(session_db, session_id),
+            active_session_id=persona_chat_native_tip(session_db, session_id),
+            native_revision=persona_chat_native_revision(session_db, session_id),
         )
         data = {
             "ok": True,

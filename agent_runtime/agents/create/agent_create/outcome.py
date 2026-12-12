@@ -17,7 +17,7 @@ __layer__ = "models"
 #: The store's own first default folder, reused rather than re-spelled.
 DEFAULT_AGENT_FOLDER = "Agents"
 
-#: Same bound the chat-mint ledger enforces (``persona_chat_mints._validated_key``).
+#: Same bound the chat-mint ledger enforces (``persona_chat_mints.validated_chat_mint_key``).
 MAX_IDEMPOTENCY_KEY_LENGTH = 240
 
 

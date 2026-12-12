@@ -8,7 +8,7 @@ It used to be two: this module kept a second receipt format keyed on
 ``(instance, key)`` with its own phase order, so a reader had to trace both to
 know what a replay answers (RT-CHAT-MINT-TWO-RECEIPT-STORES).
 
-One :class:`Mint` runs its phases in the order the contract names:
+One :class:`ChatRootMint` runs its phases in the order the contract names:
 precondition -> reserve -> (replay of a bound receipt: observe and return) ->
 early bind (``select`` only) -> session -> meta -> title -> mark bound, with
 :meth:`Mint.retract` the ONE place a failed write undoes the bind it was
@@ -107,7 +107,7 @@ def mint_chat_root(
     will resolve.
     """
 
-    return Mint(
+    return ChatRootMint(
         instance_store=instance_store,
         session_db=session_db,
         persona_id=persona_id,
@@ -144,7 +144,7 @@ def _legacy_root(persona_instance_id: str, idempotency_key: str) -> str:
     return safe_assignment_text(raw.get("root_chat_session_id"), limit=240)
 
 
-class Mint:
+class ChatRootMint:
     """One idempotent mint, as its phases. Fields are the state the phases share."""
 
     def __init__(

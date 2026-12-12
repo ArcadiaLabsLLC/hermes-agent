@@ -27,7 +27,7 @@ def test_history_preview_and_all_windows_preserve_full_multiline_unicode(tmp_pat
     assert row["text_total_chars"] == len(text)
     assert text.startswith(row["text"]) and len(row["text"]) <= 20_000
     reference = row["content_ref"]
-    from agent_runtime.chats import _conversation_history_message
+    from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
     displayed = _conversation_history_message(row, channel_id="test", index=0,
         persona_id="builder", persona_instance_id=target["persona_instance_id"])
     preview_matches = displayed["display_text"] == row["text"]
@@ -134,7 +134,7 @@ def test_invalid_revision_is_refused_before_opening_storage(monkeypatch, revisio
 @pytest.mark.parametrize("observe", [False, True])
 def test_history_and_full_read_share_the_same_redacted_display(tmp_path, monkeypatch, observe):
     from agent_runtime.chats.sessions.persona_chat_history import text as text_policy
-    from agent_runtime.chats import _conversation_history_message
+    from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
     monkeypatch.setattr(text_policy, "redaction_observe_enabled", lambda: observe)
     target = fixture(tmp_path / "home", monkeypatch, "Test")
     with closing(SessionDB(tmp_path / "home" / "state.db")) as db:

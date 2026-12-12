@@ -13,7 +13,7 @@ from agent_runtime.vocabulary import safe_assignment_text
 
 from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
     CONTENT_BOUND_PARTS, ContentBoundNote,
-    _redacted, _redacted_content, bound_composed_user_content,
+    redacted_chat_text, _redacted_content, bound_composed_user_content,
 )
 from agent_runtime.chats.sessions.persona_chat_continuity.content import content_text_chars, redact_native_content, redact_native_metadata
 
@@ -220,7 +220,7 @@ def native_wire_row(message: dict[str, Any]) -> WireBoundaryRow:
             name = safe_assignment_text(function.get("name") or raw.get("name"), limit=240)
             if not call_id or not name:
                 continue
-            arguments = _redacted(function.get("arguments"))
+            arguments = redacted_chat_text(function.get("arguments"))
             safe_calls.append(
                 {
                     **raw,

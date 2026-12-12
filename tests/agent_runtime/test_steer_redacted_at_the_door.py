@@ -19,7 +19,7 @@ import pytest
 
 from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer
 from agent_runtime.chats import native_wire_row
-from agent_runtime.chats import _redacted
+from agent_runtime.chats import redacted_chat_text
 
 SECRET = "sk-ant-api03-" + "A1b2C3d4" * 6
 SECRET_TEXT = f"retry it with key {SECRET} this time"
@@ -49,7 +49,7 @@ def _steer(tmp_path, text: str, *, notification: bool = False):
 
 
 def test_the_control_text_is_one_the_redactor_changes():
-    assert _redacted(SECRET_TEXT) != SECRET_TEXT
+    assert redacted_chat_text(SECRET_TEXT) != SECRET_TEXT
 
 
 @pytest.mark.parametrize("notification", [False, True], ids=["operator_steer", "process_notice"])

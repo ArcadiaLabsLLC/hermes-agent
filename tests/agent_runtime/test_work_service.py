@@ -373,7 +373,7 @@ def test_lend_skills_unions_and_revoke_differences_through_the_writer(work, monk
 
     from agent_runtime.chats import queue_skill
 
-    monkeypatch.setattr(queue_skill, "_rejected_skills",
+    monkeypatch.setattr(queue_skill, "rejected_chat_skills",
                         lambda skills: {s: "not_found" for s in skills if s.startswith("ghost")})
     task_id = start(work)["task"]["id"]
     where = {"slot": "brain", "task_id": task_id}

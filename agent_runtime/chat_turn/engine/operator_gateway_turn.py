@@ -21,7 +21,7 @@ gateway as session policy through fork seams it calls:
   first, which hands an operator session's build to ``operator_gateway_door.construct``: the agent the turn's
   policy builds (``OperatorTurn.construct_agent``, the one builder of an operator chat's agent), with the turn door
   installed;
-* the turn — ``worker_app_functions.bind`` pins the session's model (``operator_gateway_door.pin_session``), and the
+* the turn — ``worker_app_functions.bind_app_function_turn`` pins the session's model (``operator_gateway_door.pin_session``), and the
   door wraps the agent's ``run_conversation``: the gateway calls it from its own turn thread and the door runs
   the turn's policy (``OperatorTurn.converse``) around the real call there. The policy's scopes go in the
   door, not in ``bind``: the gateway binds its own profile scope after ``bind``, and the persona's profile

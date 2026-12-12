@@ -8,9 +8,9 @@ from agent.context_compressor import _DB_PERSISTED_MARKER
 from agent.agent_init_session import stand_in_interface
 from agent.session_persistence import SessionPersistenceMixin
 from agent_runtime.chat_turn import OperatorImage, native_user_message, resolve_image_refs as resolve_refs, store_images, with_media_lines
-from agent_runtime.chats import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.chats import native_wire_row, safe_native_history
-from agent_runtime.chats import _persona_chat_native_history
+from agent_runtime.chats import persona_chat_native_history
 from hermes_state import SessionDB
 
 
@@ -53,7 +53,7 @@ def _tool_turn(count=1):
 
 
 def _replay(agent):
-    return safe_native_history(_persona_chat_native_history(agent._session_db, agent.session_id))
+    return safe_native_history(persona_chat_native_history(agent._session_db, agent.session_id))
 
 
 @pytest.mark.parametrize("image_count", [1, 2])

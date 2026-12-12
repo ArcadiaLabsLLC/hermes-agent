@@ -24,7 +24,7 @@ import psutil
 import pytest
 
 from agent_runtime.chats import InProcessPeer
-from agent_runtime.chats import ConversationError, Refusal
+from agent_runtime.chats import ConversationError, ConversationRefusal
 from agent_runtime.chats import execution_possible
 from tests.agent_runtime.engine_session import EngineSession, until
 
@@ -146,7 +146,7 @@ def test_a_home_that_is_not_its_profiles_home_is_refused(tmp_path):
                   dispatch=lambda *_a: None).close()  # positive control: the canonical home is served
     with pytest.raises(ConversationError) as refused:
         InProcessPeer(tmp_path, receive=lambda _f: None, lost=lambda: None, dispatch=lambda *_a: None)
-    assert refused.value.reason is Refusal.WRONG_OWNER
+    assert refused.value.reason is ConversationRefusal.WRONG_OWNER
 
 def test_new_attachment_between_detach_and_reap_survives(monkeypatch):
     from tui_gateway import server

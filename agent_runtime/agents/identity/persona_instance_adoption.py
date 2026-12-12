@@ -271,7 +271,7 @@ def _transcript_chats(candidates: set[str]) -> dict[str, int]:
     from agent_runtime.chats import SessionDbAccess, open_chat_session_db
     from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_held_by
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
-    from agent_runtime.chats import _list_sessions, _persisted_persona_instance_id
+    from agent_runtime.chats import list_chat_sessions, persisted_persona_instance_id
 
     counts: dict[str, int] = {}
     if not candidates:
@@ -284,12 +284,12 @@ def _transcript_chats(candidates: set[str]) -> dict[str, int]:
         return counts
     offset, page_size = 0, 500
     while True:
-        page = _list_sessions(db, source=PERSONA_CHAT_SESSION_SOURCE, limit=page_size,
+        page = list_chat_sessions(db, source=PERSONA_CHAT_SESSION_SOURCE, limit=page_size,
                               include_children=False, offset=offset)
         for raw in page:
             if not isinstance(raw, dict):
                 continue
-            holder = _persisted_persona_instance_id(raw) or chat_session_held_by(raw.get("id"))
+            holder = persisted_persona_instance_id(raw) or chat_session_held_by(raw.get("id"))
             if holder in candidates:
                 counts[holder] = counts.get(holder, 0) + 1
         if len(page) < page_size:

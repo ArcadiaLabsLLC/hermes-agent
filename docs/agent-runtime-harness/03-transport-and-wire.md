@@ -2161,7 +2161,7 @@ reports an absolute used/limit pair, so none is invented.
 
 - `runtime.provider.usage` (`provider_account._usage_view`): one provider's
   provider-wide snapshot, fetched on call.
-- The model facts (`session_model_catalog.facts`, so both
+- The model facts (`session_model_catalog.session_model_facts`, so both
   `runtime.operator.conversation.models` and the native conversation reads) carry
   `provider_usage: {provider_id: usage}` — upstream `hermes_cli.inventory`'s
   `usage` block verbatim, cache-only with a queued refresh: `{windows}` for a

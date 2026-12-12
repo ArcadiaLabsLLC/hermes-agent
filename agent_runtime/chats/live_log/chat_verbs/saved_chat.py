@@ -29,7 +29,7 @@ def saved_chat(session_id: str, *, asker_scope: str | None, pinned_instance: str
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.agents import PersonaInstanceStore, normalize_persona_or_template_id, personas_equal
     from agent_runtime.chats.sessions.persona_chat_durability import PersonaChatPersistenceError, _acquired_persona_session_db
-    from agent_runtime.chats.sessions.persona_chat_session import _persona_chat_bound_owner, _persona_chat_session_owner
+    from agent_runtime.chats.sessions.persona_chat_session import persona_chat_bound_owner, persona_chat_session_owner
 
     with ExitStack() as lease:
         try:
@@ -45,7 +45,7 @@ def saved_chat(session_id: str, *, asker_scope: str | None, pinned_instance: str
         except ConversationOwnerError as exc:
             raise SavedChatRefused(session_id, exc.reason, "This conversation belongs to another account.") from exc
 
-        instance_id = _persona_chat_session_owner(db, session_id) or _persona_chat_bound_owner(session_id)
+        instance_id = persona_chat_session_owner(db, session_id) or persona_chat_bound_owner(session_id)
         try:
             instance = PersonaInstanceStore().get(instance_id) if instance_id else None
         except Exception:

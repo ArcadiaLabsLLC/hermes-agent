@@ -14,7 +14,7 @@ from agent_runtime.chats.history.checkpoint_config import checkpoint_configurati
 from agent_runtime.vocabulary import apply_instance_model_overrides
 from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
 from agent_runtime.chats.history.operator_history import history_write_scope
-from agent_runtime.chats.console.operator_session_inspection import _inspection_persona, inspection_identity, operator_session_read
+from agent_runtime.chats.console.operator_session_inspection import inspection_persona, inspection_identity, operator_session_read
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
 from agent_runtime.chats.history.history_recovery import fence_history_operation, clear_history_operation, pending_history_operation
 from agent_runtime.chats.history.checkpoint_reviewed_restore import restore_revision
@@ -31,7 +31,7 @@ def _checkpoint_session(params, *, receipt_only=False):
     from agent_runtime.chats.sessions.persona_chat_continuity.lease import chat_root_session_key_scope
 
     with operator_session_read(params) as (instance, session):
-        persona = apply_instance_model_overrides(_inspection_persona(instance, load_agent_runtime_config()), instance)
+        persona = apply_instance_model_overrides(inspection_persona(instance, load_agent_runtime_config()), instance)
         binding = resolve_persona_profile(persona)
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")

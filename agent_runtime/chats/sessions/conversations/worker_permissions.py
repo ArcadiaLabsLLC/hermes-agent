@@ -6,7 +6,7 @@ permission_options_for_subject``, the operator lane's resolver) and, before
 :data:`METHOD`. The worker derives the block itself
 (``extra_blocked_tools_for_permission_mode``), because that table reads the Launcher
 catalog registered in the process it runs in, and binds it for the turn through the
-existing ``worker_app_functions.bind`` / ``reset`` seam.
+existing ``worker_app_functions.bind_app_function_turn`` / ``reset_app_function_turn`` seam.
 
 Owner ruling 2026-10-15: read-only unless allowed. A turn the serve did not admit (no
 execution id) or whose mode never arrived (or arrived for another execution) binds the
@@ -138,9 +138,9 @@ def bind(sid, session):
 
     from agent_runtime.chat_tools import RUN_TOOL_BLOCKS, extra_blocked_tools_for_permission_mode
 
-    from agent_runtime.chats.sessions.conversations.worker_app_functions import enabled
+    from agent_runtime.chats.sessions.conversations.worker_app_functions import app_functions_enabled
 
-    if not enabled(session):
+    if not app_functions_enabled(session):
         return None  # a direct TUI session is never touched
     permission = turn_permission(session)
     block = extra_blocked_tools_for_permission_mode(permission.mode)

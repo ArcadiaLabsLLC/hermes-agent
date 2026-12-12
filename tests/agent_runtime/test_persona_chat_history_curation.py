@@ -20,7 +20,7 @@ from agent_runtime.chats import (
     persona_chat_history_summary,
     persona_chat_trace_summary,
 )
-from agent_runtime.chats import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -1760,7 +1760,7 @@ class ExplodingSessionDB:
 
 
 def test_failed_transcript_read_is_typed_unknown_not_a_safe_empty_list():
-    from agent_runtime.chats import _safe_curated_messages
+    from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
 
     rows, status, unread = _safe_curated_messages(
         ExplodingSessionDB(), session_id="s1"
@@ -1775,7 +1775,7 @@ def test_failed_transcript_read_is_typed_unknown_not_a_safe_empty_list():
 
 
 def test_absent_session_db_is_unavailable_not_an_empty_transcript():
-    from agent_runtime.chats import _safe_curated_messages
+    from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
 
     rows, status, unread = _safe_curated_messages(None, session_id="s1")
 
@@ -1824,7 +1824,7 @@ def test_history_fetch_reports_a_failed_read_as_not_ok():
 
 
 def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
-    from agent_runtime.chats import _history_row
+    from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row
 
     instance = PersonaInstance(
         id="personainst_dev",
@@ -1851,7 +1851,7 @@ def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
 
 
 def test_snapshot_chat_row_omits_the_marker_when_the_tail_was_read():
-    from agent_runtime.chats import _history_row
+    from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row
 
     instance = PersonaInstance(
         id="personainst_dev",
@@ -2238,7 +2238,8 @@ def _segment(seq):
 
 
 def _count_curations(monkeypatch):
-    from agent_runtime.chats import _CURATION_MEMO, CurationState
+    from agent_runtime.chats import CurationState
+    from agent_runtime.chats.sessions.persona_chat_history.curation_memo import _CURATION_MEMO
 
     _CURATION_MEMO.clear()
     real = CurationState.curate

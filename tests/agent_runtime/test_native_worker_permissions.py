@@ -1,6 +1,6 @@
 """D2.07 S1a: the native worker binds the serve's per-turn permission mode, fail closed.
 
-No process: the gateway's per-turn ``worker_app_functions.bind`` / ``reset`` seam is
+No process: the gateway's per-turn ``worker_app_functions.bind_app_function_turn`` / ``reset_app_function_turn`` seam is
 called directly, as ``tui_gateway.prompt_turn._prepare_turn_input`` calls it.
 Owner ruling 2026-10-15: read-only unless allowed.
 """
@@ -52,7 +52,7 @@ def test_a_read_only_turn_binds_the_read_only_block_until_reset(handler):
     reply = handler("r1", {"session_id": "sid-1", "execution_id": "x-1", "permission_mode": "read_only"})
     assert reply["result"] == {"bound": True}
 
-    token = worker_app_functions.bind("sid-1", _session())
+    token = worker_app_functions.bind_app_function_turn("sid-1", _session())
     try:
         expected = frozenset(extra_blocked_tools_for_permission_mode("read_only"))
         assert "terminal" in expected
@@ -61,45 +61,45 @@ def test_a_read_only_turn_binds_the_read_only_block_until_reset(handler):
         refusal = _plugin().refuse_tool_call(tool_name="terminal", session_id="key-1")
         assert refusal and refusal.get("action") == "block"
     finally:
-        worker_app_functions.reset(token)
+        worker_app_functions.reset_app_function_turn(token)
     assert blocked_tools_for("key-1") == frozenset()
 
 
 def test_a_wide_turn_binds_nothing(handler):
     handler("r1", {"session_id": "sid-1", "execution_id": "x-1", "permission_mode": "bounded"})
-    token = worker_app_functions.bind("sid-1", _session())
+    token = worker_app_functions.bind_app_function_turn("sid-1", _session())
     try:
         assert blocked_tools_for("key-1") == frozenset()
     finally:
-        worker_app_functions.reset(token)
+        worker_app_functions.reset_app_function_turn(token)
 
 
 def test_a_mode_for_another_execution_fails_closed_to_read_only(handler, caplog):
     handler("r1", {"session_id": "sid-1", "execution_id": "y-2", "permission_mode": "bounded"})
     with caplog.at_level(logging.WARNING, logger=worker_permissions.__name__):
-        token = worker_app_functions.bind("sid-1", _session(execution_id="x-1"))
+        token = worker_app_functions.bind_app_function_turn("sid-1", _session(execution_id="x-1"))
     try:
         assert blocked_tools_for("key-1") == frozenset(extra_blocked_tools_for_permission_mode("read_only"))
         assert any("permission_bind_missing" in record.getMessage() for record in caplog.records)
     finally:
-        worker_app_functions.reset(token)
+        worker_app_functions.reset_app_function_turn(token)
 
 
 def test_a_block_without_the_plugin_doors_refuses_the_turn(handler, monkeypatch):
     monkeypatch.setattr(worker_permissions, "_doors_installed", lambda: False)
     handler("r1", {"session_id": "sid-1", "execution_id": "x-1", "permission_mode": "read_only"})
     with pytest.raises(RuntimeError, match="tool-block doors"):
-        worker_app_functions.bind("sid-1", _session())
+        worker_app_functions.bind_app_function_turn("sid-1", _session())
     assert blocked_tools_for("key-1") == frozenset()
 
 
 def test_a_direct_tui_session_is_never_touched(handler):
     handler("r1", {"session_id": "sid-1", "execution_id": "x-1", "permission_mode": "read_only"})
-    token = worker_app_functions.bind("sid-1", _session(source="tui"))
+    token = worker_app_functions.bind_app_function_turn("sid-1", _session(source="tui"))
     try:
         assert blocked_tools_for("key-1") == frozenset()
     finally:
-        worker_app_functions.reset(token)
+        worker_app_functions.reset_app_function_turn(token)
 
 
 def test_a_turn_the_serve_did_not_admit_binds_read_only(handler, caplog):
@@ -107,11 +107,11 @@ def test_a_turn_the_serve_did_not_admit_binds_read_only(handler, caplog):
     session = _session()
     session.pop("native_execution")
     with caplog.at_level(logging.WARNING, logger=worker_permissions.__name__):
-        token = worker_app_functions.bind("sid-1", session)
+        token = worker_app_functions.bind_app_function_turn("sid-1", session)
     try:
         assert blocked_tools_for("key-1") == frozenset(extra_blocked_tools_for_permission_mode("read_only"))
         assert any("permission_bind_missing" in r.getMessage() and "not_admitted" in r.getMessage()
                    for r in caplog.records)
     finally:
-        worker_app_functions.reset(token)
+        worker_app_functions.reset_app_function_turn(token)
     assert blocked_tools_for("key-1") == frozenset()

@@ -12,7 +12,7 @@ this map is ``stores`` because the highest layer it re-exports is ``stores``.
     agent_runtime/chats/sessions/persona_chat_continuity/
       __init__.py          stores   this map; re-exports the importer and test names
       bounds.py            policy   the composed-user-content bound: per-part ceilings,
-                                    ContentBoundNote / BoundedUserContent, _redacted
+                                    ContentBoundNote / BoundedUserContent, redacted_chat_text
       content.py           policy   native text/JSON redaction; provider blocks stay typed
       wire.py              policy   THE wire boundary: native_wire_row, safe_native_*,
                                     record_wire_boundary_drift, native_history_revision
@@ -82,7 +82,7 @@ from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     repair_orphaned_chat_turns,
     tool_execution_scope,
 )
-from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import PERSONA_CHAT_SESSION_SOURCE, Mint, MintedChatRoot, mint_chat_root
+from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import PERSONA_CHAT_SESSION_SOURCE, ChatRootMint, MintedChatRoot, mint_chat_root
 from agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry import (
     RESIDENT_SIGNATURE_DIFF_RECEIPT,
     RUNTIME_STATES,
@@ -133,7 +133,7 @@ __all__ = [
     "BoundedUserContent",
     "ClarifyTicketIndex",
     "ContentBoundNote",
-    "Mint",
+    "ChatRootMint",
     "MintedChatRoot",
     "PersonaChatBusyError",
     "PersonaChatClarifyTicketStore",

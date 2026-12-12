@@ -11,7 +11,7 @@ module's :class:`OperatorTurn`, called from the engine's two fork seams:
   operator chat's agent);
 * the turn — the gateway's turn thread calls the session agent's ``run_conversation``, whose door runs
   :meth:`OperatorTurn.converse` around the real call (the persona's profile scope must be the innermost
-  one, inside the gateway's own profile binding, which ``worker_app_functions.bind`` runs before).
+  one, inside the gateway's own profile binding, which ``worker_app_functions.bind_app_function_turn`` runs before).
 
 One object per turn: it holds the turn's state and runs the phases in order; each phase's work lives in
 the module for its job. :meth:`acquire` opens or reuses the chat's gateway session before the submit;

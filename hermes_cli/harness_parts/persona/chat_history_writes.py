@@ -16,7 +16,7 @@ from agent_runtime.agents import chat_session_held_by
 from agent_runtime.chats import (
     persona_chat_persistence_failed as _persona_chat_persistence_failed,
 )
-from agent_runtime.chats import _persona_chat_native_history, _persona_chat_native_tip
+from agent_runtime.chats import persona_chat_native_history, persona_chat_native_tip
 
 __layer__ = "lanes"
 __all__ = [
@@ -87,8 +87,8 @@ def _persona_chat_existing_turn(
     if session_db is None or not session_id or not client_message_id:
         return {}
     try:
-        active_session_id = _persona_chat_native_tip(session_db, session_id)
-        messages = _persona_chat_native_history(session_db, active_session_id)
+        active_session_id = persona_chat_native_tip(session_db, session_id)
+        messages = persona_chat_native_history(session_db, active_session_id)
     except Exception:
         return {}
     return _turn_rows_in(messages, client_message_id)

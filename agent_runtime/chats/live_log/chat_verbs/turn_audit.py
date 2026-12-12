@@ -127,7 +127,7 @@ def _turn_wall_seconds(record: dict[str, Any]) -> float | None:
     return None
 
 
-def _price_usage(usage: dict[str, Any]) -> dict[str, Any] | None:
+def price_turn_usage(usage: dict[str, Any]) -> dict[str, Any] | None:
     if not usage.get("model"):
         return None
     try:
@@ -215,7 +215,7 @@ def turn_audit(
     session_id: str | None = None,
     turn_id: str | None = None,
     limit: Any = TURN_AUDIT_LIMIT_DEFAULT,
-    price: Callable[[dict[str, Any]], dict[str, Any] | None] = _price_usage,
+    price: Callable[[dict[str, Any]], dict[str, Any] | None] = price_turn_usage,
     client_scope: str | None = None,
 ) -> dict[str, Any]:
     """The audit row: ``ok``, ``namespace``, ``turns`` (newest first), ``count``, ``truncated``.

@@ -28,17 +28,17 @@ __all__ = [
     "TURN_MODEL_RECEIPT",
     "_chat_effective_model_payload",
     "_chat_model_override_from_config",
-    "_persona_chat_bound_owner",
-    "_persona_chat_native_history",
-    "_persona_chat_native_read",
-    "_persona_chat_native_revision",
-    "_persona_chat_native_revision_of_read",
-    "_persona_chat_native_tip",
-    "_persona_chat_session_owner",
+    "persona_chat_bound_owner",
+    "persona_chat_native_history",
+    "persona_chat_native_read",
+    "persona_chat_native_revision",
+    "persona_chat_native_revision_of_read",
+    "persona_chat_native_tip",
+    "persona_chat_session_owner",
     "_resolve_chat_model_override",
-    "_resolve_turn_model_selection",
-    "_safe_chat_model_override_value",
-    "_session_model_config",
+    "resolve_turn_model_selection",
+    "safe_chat_model_override_value",
+    "chat_session_model_config",
     "chat_model_source",
     "log_model_selection",
     "next_turn_model_selection",
@@ -68,7 +68,7 @@ _CHAT_MODEL_OVERRIDE_CONFIG_KEY = "mission_control_chat_model_override"
 _CHAT_PROVIDER_MODEL_RE = re.compile(r"^[A-Za-z0-9_.:/@+-]{1,200}$")
 
 
-def _safe_chat_model_override_value(value, *, field: str) -> str | None:
+def safe_chat_model_override_value(value, *, field: str) -> str | None:
     text = str(value or "").strip()
     if not text:
         return None
@@ -89,7 +89,7 @@ def _session_row(session_db, session_id: str | None) -> dict[str, object]:
     return dict(raw) if isinstance(raw, dict) else {}
 
 
-def _session_model_config(session_db, session_id: str | None) -> dict[str, object]:
+def chat_session_model_config(session_db, session_id: str | None) -> dict[str, object]:
     raw = _session_row(session_db, session_id)
     model_config = raw.get("model_config")
     if isinstance(model_config, dict):
@@ -104,7 +104,7 @@ def _session_model_config(session_db, session_id: str | None) -> dict[str, objec
     return {}
 
 
-def _persona_chat_session_owner(session_db, session_id: str | None) -> str | None:
+def persona_chat_session_owner(session_db, session_id: str | None) -> str | None:
     """Resolve the immutable owner of a canonical persona-chat transcript.
 
     SessionDB's typed ``source`` column is the authority that makes a row a
@@ -123,7 +123,7 @@ def _persona_chat_session_owner(session_db, session_id: str | None) -> str | Non
     raw = _session_row(session_db, session_id)
     if safe_assignment_token(raw.get("source")) != PERSONA_CHAT_SESSION_SOURCE:
         return None
-    config = _session_model_config(session_db, session_id)
+    config = chat_session_model_config(session_db, session_id)
     config_source = safe_assignment_token(config.get("source"))
     if config_source and config_source != PERSONA_CHAT_SESSION_SOURCE:
         return None
@@ -153,7 +153,7 @@ def _persona_chat_session_owner(session_db, session_id: str | None) -> str | Non
     return canonical_persona_instance_id(owner) or owner
 
 
-def _persona_chat_bound_owner(session_id: str | None) -> str | None:
+def persona_chat_bound_owner(session_id: str | None) -> str | None:
     """Resolve a uniquely bound root when its canonical transcript is gone.
 
     This is deliberately narrower than trusting a caller-supplied instance id:
@@ -186,7 +186,7 @@ def _persist_chat_model_override(
     session_id: str | None,
     override: dict[str, object] | None,
 ) -> dict[str, object]:
-    current = _session_model_config(session_db, session_id)
+    current = chat_session_model_config(session_db, session_id)
     if override is not None:
         if override.get("clear") is True:
             current.pop(_CHAT_MODEL_OVERRIDE_CONFIG_KEY, None)
@@ -219,8 +219,8 @@ def _chat_model_override_from_config(model_config: dict[str, object]) -> dict[st
     raw = model_config.get(_CHAT_MODEL_OVERRIDE_CONFIG_KEY)
     if not isinstance(raw, dict):
         return None
-    provider = _safe_chat_model_override_value(raw.get("provider"), field="provider")
-    model = _safe_chat_model_override_value(raw.get("model"), field="model")
+    provider = safe_chat_model_override_value(raw.get("provider"), field="provider")
+    model = safe_chat_model_override_value(raw.get("model"), field="model")
     effort = _chat_reasoning_effort(raw.get("reasoning_effort"))
     if not provider and not model and not effort:
         return None
@@ -366,7 +366,7 @@ def chat_model_source(selection: dict[str, object]) -> str:
     return "profile"
 
 
-def _resolve_turn_model_selection(
+def resolve_turn_model_selection(
     *,
     session_db,
     session_id: str | None,
@@ -408,7 +408,7 @@ def next_turn_model_selection(
     """THE answer to "which model and effort would this chat's next turn run on, and why" — read-only.
 
     RT-THE-MODEL-A-CHAT-SHOWS-IS-THE-MODEL-ITS-NEXT-REPLY-RUNS-ON: the turn resolves its model through
-    :func:`_resolve_turn_model_selection`, which adds the dispatch-lineage tiers the plain cascade lacks;
+    :func:`resolve_turn_model_selection`, which adds the dispatch-lineage tiers the plain cascade lacks;
     every reader (what Eternia shows for a chat, the prewarm's key, a lead reading its helper) asks this
     function, which folds the same tiers over the chat's STORED override and writes nothing. ``session_id``
     ``None`` is a chat not yet made (a draft); ``dispatched_from`` (``predecessor_chat_session_id``,
@@ -416,7 +416,7 @@ def next_turn_model_selection(
     dispatch to its helper would run on before it sends it. ``model_source`` says which tier chose it.
     """
 
-    override = _chat_model_override_from_config(_session_model_config(session_db, session_id)) if session_id else None
+    override = _chat_model_override_from_config(chat_session_model_config(session_db, session_id)) if session_id else None
     return _fold_turn_model(session_db=session_db, session_id=session_id, override=override, persona=persona,
                             config=config, instance=instance, dispatched_from=dispatched_from)
 
@@ -465,7 +465,7 @@ _LINEAGE_SOURCES = ("dispatch_predecessor", "dispatcher")
 def _dispatch_lineage(session_db, session_id: str | None) -> dict[str, str]:
     """A dispatched thread's ``_dispatched_from`` (``predecessor_chat_session_id``, ``requested_by_session``)."""
 
-    stored = _session_model_config(session_db, session_id).get("_dispatched_from")
+    stored = chat_session_model_config(session_db, session_id).get("_dispatched_from")
     if not isinstance(stored, dict):
         return {}
     return {key: text for key in ("predecessor_chat_session_id", "requested_by_session")
@@ -484,7 +484,7 @@ def _lineage_override(session_db, session_id: str | None, source: str) -> dict[s
 
     if not session_id:
         return None
-    found = _chat_model_override_from_config(_session_model_config(session_db, session_id))
+    found = _chat_model_override_from_config(chat_session_model_config(session_db, session_id))
     if not found or not found.get("model"):
         return None
     return {**found, "source": source}
@@ -557,7 +557,7 @@ def log_model_selection(*, verb: str, target: str | None, scope: str, chosen: st
                  outcome, saved or "-")
 
 
-def _persona_chat_native_tip(session_db, root_session_id: str) -> str:
+def persona_chat_native_tip(session_db, root_session_id: str) -> str:
     from agent_runtime.upstream_doors import is_session_store, session_store
 
     if not is_session_store(session_db):
@@ -565,7 +565,7 @@ def _persona_chat_native_tip(session_db, root_session_id: str) -> str:
     return session_store(session_db).lineage.resolve_resume_target(root_session_id)
 
 
-def _persona_chat_native_history(session_db, active_session_id: str) -> list[dict]:
+def persona_chat_native_history(session_db, active_session_id: str) -> list[dict]:
     loader = getattr(session_db, "get_messages_as_conversation", None)
     if callable(loader):
         return list(loader(active_session_id, include_ancestors=True, repair_alternation=True) or [])
@@ -573,7 +573,7 @@ def _persona_chat_native_history(session_db, active_session_id: str) -> list[dic
     return list(legacy(active_session_id) or []) if callable(legacy) else []
 
 
-def _persona_chat_native_read(session_db, root_session_id: str):
+def persona_chat_native_read(session_db, root_session_id: str):
     """``(stamp, tip, history)``: the lineage stamp, THEN the read it vouches for.
 
     The order is the guarantee. A write landing between the two bumps a revision
@@ -589,21 +589,21 @@ def _persona_chat_native_read(session_db, root_session_id: str):
     except Exception:  # a stamp is an optimisation; the read stays the authority
         _logger.debug("lineage stamp unavailable for %s", root_session_id, exc_info=True)
         stamp = None
-    tip = _persona_chat_native_tip(session_db, root_session_id)
-    return stamp, tip, _persona_chat_native_history(session_db, tip)
+    tip = persona_chat_native_tip(session_db, root_session_id)
+    return stamp, tip, persona_chat_native_history(session_db, tip)
 
 
-def _persona_chat_native_revision(session_db, root_session_id: str) -> str:
+def persona_chat_native_revision(session_db, root_session_id: str) -> str:
     try:
         return native_history_revision(session_db, root_session_id)
     except Exception:
-        history = _persona_chat_native_history(
-            session_db, _persona_chat_native_tip(session_db, root_session_id)
+        history = persona_chat_native_history(
+            session_db, persona_chat_native_tip(session_db, root_session_id)
         )
         return f"{root_session_id}:{hashlib.sha256(emit_json(history).encode('utf-8')).hexdigest()[:16]}"
 
 
-def _persona_chat_native_revision_of_read(
+def persona_chat_native_revision_of_read(
     session_db,
     root_session_id: str,
     active_session_id: str,
@@ -611,10 +611,10 @@ def _persona_chat_native_revision_of_read(
     *,
     safe_history: list[dict] | None = None,
 ) -> str:
-    """``_persona_chat_native_revision`` of a lineage the caller has just read.
+    """``persona_chat_native_revision`` of a lineage the caller has just read.
 
-    ``active_session_id`` and ``history`` are what ``_persona_chat_native_tip`` and
-    ``_persona_chat_native_history`` returned for ``root_session_id`` on this thread; the
+    ``active_session_id`` and ``history`` are what ``persona_chat_native_tip`` and
+    ``persona_chat_native_history`` returned for ``root_session_id`` on this thread; the
     revision is hashed from that read instead of a second full lineage read. A store
     without the two native readers, or a hash that fails, takes the fresh-read path.
     ``safe_history``, when given, IS ``safe_native_history(history)`` and is hashed as is.
@@ -629,4 +629,4 @@ def _persona_chat_native_revision_of_read(
             return native_history_revision_of(active_session_id, history)
         except Exception:
             pass
-    return _persona_chat_native_revision(session_db, root_session_id)
+    return persona_chat_native_revision(session_db, root_session_id)

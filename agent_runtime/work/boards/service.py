@@ -33,9 +33,9 @@ LIMITATIONS = ["Claims and write-backs land as git commits in Eternia Harness's 
 
 def _lend_skills(scope, params, actor, *, context=None):
     """``runtime.work.lend_skills``: the row half of lending (the worker half is ``eternia.skills.lend``)."""
-    from agent_runtime.chats import _rejected_skills
+    from agent_runtime.chats import rejected_chat_skills
 
-    return store.lend_skills(scope, params, actor, context=context, rejected=_rejected_skills)
+    return store.lend_skills(scope, params, actor, context=context, rejected=rejected_chat_skills)
 
 
 #: The owner operations; each takes ``(scope, params, actor, *, context)``.

@@ -20,7 +20,7 @@ import uuid
 from concurrent.futures import Future, TimeoutError
 from enum import StrEnum
 
-from agent_runtime.chats import ConversationError, Refusal
+from agent_runtime.chats import ConversationError, ConversationRefusal
 from agent_runtime.chats import NativePeer
 
 __layer__ = "lanes"
@@ -57,9 +57,9 @@ class WorkerLoss(StrEnum):
 
 
 _LOSS_BY_REFUSAL = {
-    Refusal.WORKER_LOST: WorkerLoss.EXITED,
-    Refusal.UNKNOWN: WorkerLoss.TIMEOUT,
-    Refusal.NATIVE_REFUSAL: WorkerLoss.BUILD_ERROR,
+    ConversationRefusal.WORKER_LOST: WorkerLoss.EXITED,
+    ConversationRefusal.UNKNOWN: WorkerLoss.TIMEOUT,
+    ConversationRefusal.NATIVE_REFUSAL: WorkerLoss.BUILD_ERROR,
 }
 
 
@@ -120,7 +120,7 @@ class SnapshotPeer(NativePeer):
         future: Future = Future()
         with self._lock:
             if not self.alive:
-                raise ConversationError(Refusal.WORKER_LOST)
+                raise ConversationError(ConversationRefusal.WORKER_LOST)
             self._pending[rid] = future
         try:
             self.write({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
@@ -135,17 +135,17 @@ class SnapshotPeer(NativePeer):
                 if loss is not None:
                     raise WorkerLost(loss)
                 if self._clock() >= deadline:
-                    raise ConversationError(Refusal.UNKNOWN)
+                    raise ConversationError(ConversationRefusal.UNKNOWN)
         finally:
             with self._lock:
                 self._pending.pop(rid, None)
         if "error" in response:
             if response["error"].get("code") == 4130:
-                raise ConversationError(Refusal.RESPONSE_TOO_LARGE)
+                raise ConversationError(ConversationRefusal.RESPONSE_TOO_LARGE)
             raise WorkerLost(WorkerLoss.BUILD_ERROR, diagnostics=response["error"].get("data"))
         result = response.get("result")
         if not isinstance(result, dict):
-            raise ConversationError(Refusal.NATIVE_REFUSAL)
+            raise ConversationError(ConversationRefusal.NATIVE_REFUSAL)
         return result
 
     def _call(self, method: str, params: dict, timeout: float, body: str) -> dict:

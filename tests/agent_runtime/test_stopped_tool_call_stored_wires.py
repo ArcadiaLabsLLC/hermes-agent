@@ -27,7 +27,7 @@ import time
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.chats import _conversation_contract
+from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_trace_summary
 from agent_runtime.chats import JOURNAL_TRACE_SOURCE, page_chat_trace_by_turn
@@ -120,8 +120,8 @@ def test_a_command_that_fails_by_itself_stays_failed_and_a_deadline_says_timed_o
     """Controls on the carry: the word comes from the finished payload, never from the exit code."""
     from types import SimpleNamespace
 
-    from agent_runtime.chats import _conversation_tool_call_messages
-    from agent_runtime.chats import _trace_entry
+    from agent_runtime.chats.console.operator_channels.trace_messages import _conversation_tool_call_messages
+    from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _trace_entry
 
     def row(**payload):
         return _trace_entry(SimpleNamespace(type="run.tool.finished", ts=None, turn_id="t1", payload={

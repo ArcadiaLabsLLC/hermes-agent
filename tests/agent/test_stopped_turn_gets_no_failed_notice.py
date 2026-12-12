@@ -94,7 +94,7 @@ def _run_and_stop(tmp_path, monkeypatch, stop):
     from unittest.mock import patch
 
     from agent.interrupt_scope import InterruptScope, bind_interrupt_scope
-    from agent_runtime.chats import _persona_chat_native_history
+    from agent_runtime.chats import persona_chat_native_history
     from hermes_cli.harness_parts.serve.operator_interrupt import interrupt_operator_turn
     from hermes_state import SessionDB
     from run_agent import AIAgent
@@ -140,7 +140,7 @@ def _run_and_stop(tmp_path, monkeypatch, stop):
         patch.object(agent, "_interruptible_api_call", side_effect=_next_model_call),
         patch.object(agent, "_interruptible_streaming_api_call", side_effect=_next_model_call),
     ):
-        agent.run_conversation("something else", conversation_history=_persona_chat_native_history(db, "s"))  # the harness read
+        agent.run_conversation("something else", conversation_history=persona_chat_native_history(db, "s"))  # the harness read
     db.close()
     result["next_request"] = sent[0]
     return result, rows
