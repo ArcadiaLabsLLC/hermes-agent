@@ -253,15 +253,17 @@ def _cmd_work_restart(args) -> int:
     work_id = str(getattr(args, "work_id", "") or "")
     issued_at = str(getattr(args, "issued_at", None) or "").strip()
     result = restart_running(work_id, issued_at=issued_at)
-    if result.get("status") == "refused" and result.get("code") == TARGET_SUPERSEDED:
-        envelope = _error_envelope("stale_revision", "restart was issued before this build started; superseded",
-                                   safe_details={"work_id": work_id, "issued_at": issued_at})
-        _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
-        return ERROR_EXIT_CODES["stale_revision"]
     if result.get("status") == "refused":
-        envelope = _error_envelope("not_found", "no running build with that id", safe_details={"work_id": work_id})
+        # A superseded restart says so; any other refusal (no such row, not a build) is "no running build".
+        stale = result.get("code") == TARGET_SUPERSEDED
+        reason = "stale_revision" if stale else "not_found"
+        envelope = _error_envelope(
+            reason,
+            "restart was issued before this build started; superseded" if stale else "no running build with that id",
+            safe_details={"work_id": work_id, "issued_at": issued_at} if stale else {"work_id": work_id},
+        )
         _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
-        return ERROR_EXIT_CODES["not_found"]
+        return ERROR_EXIT_CODES[reason]
     if result.get("status") != "restarted":
         envelope = _error_envelope("invalid_payload", f"restart refused: {result.get('detail') or result.get('code')}",
                                    safe_details={"work_id": work_id, "code": result.get("code"), "detail": result.get("detail")})
