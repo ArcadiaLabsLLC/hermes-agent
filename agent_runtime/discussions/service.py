@@ -11,7 +11,7 @@ import threading
 import time
 from contextlib import closing, contextmanager
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Mapping
+from typing import Any, Callable, Iterable, Iterator, Mapping
 
 from gateway import hosted_room_discussion as policy
 from gateway import hosted_room_driver as driver
@@ -41,14 +41,18 @@ logger = logging.getLogger(__name__)
 
 class DiscussionService:
     def __init__(self, context: NativeContext, *, active_poll_interval: float = 0.5,
-                 lease_ttl: float = 30.0, feed: WorkspaceSubscriptions | None = None) -> None:
+                 lease_ttl: float = 30.0, feed: WorkspaceSubscriptions | None = None,
+                 context_fill: Callable[[str, str], dict[str, int] | None] | None = None) -> None:
         """``lease_ttl`` is the room driver lease's lifetime: a successor serve adopts a room
         whose previous owner left a task running only once that lease expires, so this
         bounds restart recovery (tests shorten it rather than wait the production 30 s).
         ``feed`` is the serve's ``runtime.discussion.changed`` subscriptions, handed down at bind;
-        with none, a change is announced to nobody."""
+        with none, a change is announced to nobody. ``context_fill(instance_id, session_id)`` says how
+        full a member's chat is (prompt-observability's ``chat_context_fill``, a read model this domain
+        must not import), handed down at bind; with none, member model answers carry no fill."""
         self.context = context
         self._feed = feed
+        self.context_fill = context_fill
         self.db_path = context.home / "state.db"
         self.definitions = DefinitionStore(self.db_path)
         self.runs = RunStore(self.definitions)
@@ -376,9 +380,10 @@ class DiscussionService:
                 and (include_owned or room_client_scope(run) is None)
                 and (client_scope is None or room_client_scope(run) == client_scope)]
 
-def bind(root: Path, home: Path, install_id: str, *, feed: WorkspaceSubscriptions | None = None) -> DiscussionService:
+def bind(root: Path, home: Path, install_id: str, *, feed: WorkspaceSubscriptions | None = None,
+         context_fill: Callable[[str, str], dict[str, int] | None]) -> DiscussionService:
     """The discussion service for the serve that owns *root*: the socket-owner lock's holder, or the embedded serve
     (an app process holds one serve and no socket lane). The serve holds it (``discussion_owner``), hands it to the
     ``runtime.discussion.*`` methods as ``RpcContext.discussions`` and closes it at shutdown; no process global keeps
-    it. ``feed`` is the serve's change subscriptions."""
-    return DiscussionService(NativeContext(root, home, install_id), feed=feed)
+    it. ``feed`` is the serve's change subscriptions; ``context_fill`` its read of how full a chat's context is."""
+    return DiscussionService(NativeContext(root, home, install_id), feed=feed, context_fill=context_fill)

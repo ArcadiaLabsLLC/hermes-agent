@@ -39,7 +39,7 @@ def _instance_models(service, run, member, params, *, select):
             client_scope=room_client_scope(run))
         try:
             if not select:
-                return _with_context_fill(operator_model_facts(target)["facts"], member)
+                return _with_context_fill(service, operator_model_facts(target)["facts"], member)
             # Share the room's admission lock and queued/uncertain-task guard;
             # the model owner additionally fences the native session lease.
             with service._lock:
@@ -53,27 +53,17 @@ def _instance_models(service, run, member, params, *, select):
                     raise DiscussionError("member_not_found")
                 if service.runs.pending(run["run_id"]) or service.state.unresolved(run["run_id"], member["member_id"]):
                     raise DiscussionError("conversation_busy")
-                return _with_context_fill(select_operator_model({**target, "model_id": params["model_id"],
+                return _with_context_fill(service, select_operator_model({**target, "model_id": params["model_id"],
                     "scope": "agent_default" if params.get("save_default", False) else "conversation"})["facts"],
                     member)
         except OperatorConversationRefused as exc:
             raise DiscussionError(exc.reason) from exc
 
 
-def _with_context_fill(facts, member):
-    """How full the member's context is: the figure Details shows for that chat.
 
-    One owner: the session's newest prompt-context row's ``context_budget`` (the
-    row ``runtime.prompt_context.chat`` answers), never a second estimate. A
-    member's turn runs the mission-chat commit, which persists that row. Absent
-    until the session has one; only the two counts leave, never prompt text."""
-    from agent_runtime.prompt_observability import load_chat_latest_context_row
-
-    row = load_chat_latest_context_row(member["instance_id"], member["session_id"])
-    budget = row.get("context_budget") if row else None
-    if not isinstance(budget, dict):
-        return facts
-    used, window = budget.get("used_tokens"), budget.get("window_tokens")
-    if not all(type(v) is int for v in (used, window)) or used < 0 or window <= 0:
-        return facts
-    return {**facts, "usage": {**(facts.get("usage") or {}), "context_used": used, "context_max": window}}
+def _with_context_fill(service, facts, member):
+    """How full the member's context is, from the reader the serve hands the service at bind
+    (``chat_context_fill``: the figure Details shows for that chat). A member's turn runs the
+    mission-chat commit, which persists the row it reads. Absent until the session has one."""
+    fill = service.context_fill(member["instance_id"], member["session_id"]) if service.context_fill else None
+    return {**facts, "usage": {**(facts.get("usage") or {}), **fill}} if fill else facts

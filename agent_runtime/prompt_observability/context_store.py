@@ -35,6 +35,7 @@ __all__ = [
     "_context_row_key",
     "_filter_live_chat_contexts",
     "_merge_latest_contexts",
+    "chat_context_fill",
     "load_chat_latest_context_row",
     "load_latest_prompt_observability_contexts",
     "load_live_prompt_observability_contexts",
@@ -424,6 +425,23 @@ def load_chat_latest_context_row(persona_instance_id: str, session_id: str) -> d
         if row is not None and _lane_key_for_row(row) == lane:
             return row
     return None
+
+
+def chat_context_fill(persona_instance_id: str, session_id: str) -> dict[str, int] | None:
+    """How full one chat's context is: ``context_used`` / ``context_max`` off its newest row.
+
+    The one figure for it: the row's ``context_budget`` (``used_tokens`` of
+    ``window_tokens``), the budget Details draws from ``runtime.prompt_context.chat``.
+    ``None`` until the chat has a row with a positive window; only the two counts."""
+
+    row = load_chat_latest_context_row(persona_instance_id, session_id)
+    budget = row.get("context_budget") if row is not None else None
+    if not isinstance(budget, dict):
+        return None
+    used, window = budget.get("used_tokens"), budget.get("window_tokens")
+    if not all(type(value) is int for value in (used, window)) or used < 0 or window <= 0:
+        return None
+    return {"context_used": used, "context_max": window}
 
 
 def load_latest_prompt_observability_contexts() -> list[dict[str, Any]]:
