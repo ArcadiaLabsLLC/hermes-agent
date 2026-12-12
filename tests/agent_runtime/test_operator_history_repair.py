@@ -5,7 +5,7 @@ import threading
 from dataclasses import replace
 import pytest
 from hermes_state import SessionDB
-from agent_runtime import history_controls
+from agent_runtime.chats import history_controls
 from persistence.sqlite._state.errors import (
     SessionActiveWriteGuardError, SessionCompressionInProgressError, SessionTurnLeaseLostError,
 )
@@ -87,7 +87,7 @@ def test_dead_accept_owner_settles_once_and_live_owner_remains(tmp_path, monkeyp
 
 
 def test_fence_before_command_crash_is_provably_empty(tmp_path, monkeypatch):
-    from agent_runtime.history_recovery import fence_history_operation, pending_history_operation
+    from agent_runtime.chats import fence_history_operation, pending_history_operation
     target, _, _, _ = setup(tmp_path, monkeypatch)
     fence_history_operation(target["session_id"], "crash-before-command", action="undo")
     result = call("history.pending", target)

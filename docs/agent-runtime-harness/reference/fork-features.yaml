@@ -303,6 +303,7 @@ features:
     home: agent_runtime/chats/
     door: agent_runtime/chats/__init__.py
     truth: upstream
+    extraction: RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: chats.sessions
@@ -341,15 +342,7 @@ features:
         name: Undo, redo and checkpoints
         does: Previews and applies history changes, undo and redo, and restores file checkpoints.
         paths:
-          - agent_runtime/history_*.py
-          - agent_runtime/operator_history*.py
-          - agent_runtime/operator_undo.py
-          - agent_runtime/operator_redo.py
-          - agent_runtime/operator_checkpoints.py
-          - agent_runtime/operator_turn_changes.py
-          - agent_runtime/checkpoint_reviewed_restore.py
-          - agent_runtime/checkpoint_config.py
-          - agent_runtime/turn_checkpoints.py
+          - agent_runtime/chats/history/
       - id: chats.console
         name: The Agent Console's chats
         does: >-

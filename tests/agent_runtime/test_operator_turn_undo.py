@@ -4,7 +4,7 @@ import pytest
 from hermes_state import SessionDB
 from persistence_assembly import open_persistence, profile_scope
 from agent.checkpoints.manager import CheckpointManager
-from agent_runtime.turn_checkpoints import TurnCheckpointRecorder
+from agent_runtime.chats import TurnCheckpointRecorder
 from tests.agent_runtime.test_operator_conversation_attachment import fixture, call
 
 
@@ -169,7 +169,7 @@ def test_partial_restore_survives_status_and_can_rollback(tmp_path, monkeypatch)
 
 
 def test_crash_after_files_before_coordinator_receipt_is_recoverable(tmp_path, monkeypatch):
-    import agent_runtime.operator_undo as undo
+    from agent_runtime.chats import operator_undo as undo
     target, work, _, _, request = setup_turn(tmp_path, monkeypatch)
     save = undo._save
     def crash_after_files(db, params, record):

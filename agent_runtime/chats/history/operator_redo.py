@@ -8,12 +8,12 @@ from __future__ import annotations
 import json
 import time
 
-from . import history_controls
-from .history_controls import HistoryControlError
-from .operator_checkpoints import _checkpoint_session, _operation_key
-from .operator_conversation import OperatorConversationRefused
-from .operator_history import _digest, _receipt_key, require_history_idle
-from .operator_session_inspection import inspection_identity, operator_session_read
+from agent_runtime.chats.history import history_controls
+from agent_runtime.chats.history.history_controls import HistoryControlError
+from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
+from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.history.operator_history import _digest, _receipt_key, require_history_idle
+from agent_runtime.operator_session_inspection import inspection_identity, operator_session_read
 
 __layer__ = "lanes"
 
@@ -34,7 +34,7 @@ def prepare_redo_source(db, params, record):
 
 
 def replace_redo_source(db, params):
-    from .operator_undo import _key, _release_backup
+    from agent_runtime.chats.history.operator_undo import _key, _release_backup
     previous = db.get_meta(_latest_key(params))
     if previous and previous != params["operation_id"]:
         scoped = {**params, "operation_id": previous}
@@ -46,7 +46,7 @@ def replace_redo_source(db, params):
 
 def settle_redo_retention(db, params, record):
     """Called by the single coordinator transition, including crash recovery."""
-    from .operator_undo import _key, _release_backup, UndoDirection, UndoState
+    from agent_runtime.chats.history.operator_undo import _key, _release_backup, UndoDirection, UndoState
     completed = record["state"] == UndoState.COMPLETED
     if record.get("direction", UndoDirection.UNDO) == UndoDirection.REDO:
         if completed:
@@ -74,7 +74,7 @@ def settle_redo_retention(db, params, record):
 
 
 def _completed_redo_source(db, params):
-    from .operator_undo import _key, UndoState
+    from agent_runtime.chats.history.operator_undo import _key, UndoState
     operation = db.get_meta(_latest_key(params))
     if not operation:
         raise OperatorConversationRefused("redo_unavailable")

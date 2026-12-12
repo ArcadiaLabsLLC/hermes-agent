@@ -1,14 +1,14 @@
 """Turn-attributed changes and an exact, read-only combined undo preview."""
 from __future__ import annotations
 
-from . import history_controls
-from .operator_checkpoints import _checkpoint_session
-from .operator_conversation import OperatorConversationRefused
-from .operator_history import displayed_reply_boundary, _plan, _digest, require_history_idle
-from .operator_session_inspection import operator_session_read
-from .turn_checkpoints import read_turn_checkpoint, checkpoint_for_tree
-from .persona_chat_history.history_evidence import history_source_sessions
-from .conversation_owner import require_session_owner
+from agent_runtime.chats.history import history_controls
+from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session
+from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.history.operator_history import displayed_reply_boundary, _plan, _digest, require_history_idle
+from agent_runtime.operator_session_inspection import operator_session_read
+from agent_runtime.chats.history.turn_checkpoints import read_turn_checkpoint, checkpoint_for_tree
+from agent_runtime.persona_chat_history.history_evidence import history_source_sessions
+from agent_runtime.conversation_owner import require_session_owner
 
 __layer__ = "lanes"
 
@@ -52,7 +52,7 @@ def operator_turn_changes(params):
     except OperatorConversationRefused as exc:
         if exc.reason not in {"workspace_unavailable", "checkpoint_backend_unsupported"}:
             raise
-        from .operator_session_inspection import inspection_identity
+        from agent_runtime.operator_session_inspection import inspection_identity
         return {**inspection_identity(params, params.get("client_scope")), "client_message_id": turn,
                 "workspace_path": "", "files": [], "checkpoint": None, "tracked": False,
                 "other_workspaces": False, "unavailable_reason": exc.reason}
@@ -100,7 +100,7 @@ def _preview_attributed_restore(manager, workdir, sources, turns):
 
 def preview_operator_undo(params):
     from agent.context_compressor import user_originated_turn_view
-    from .persona_chat_history.vocabulary import logical_persona_chat_client_message_id
+    from agent_runtime.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
 
     with operator_session_read(params) as (_, session):
         require_history_idle(params)

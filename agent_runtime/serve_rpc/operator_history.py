@@ -1,15 +1,15 @@
 """Console history controls: the same exact-conversation RPC boundary."""
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.operator_history import apply_operator_history, preview_operator_history, operator_history_status, operator_history_origin
+from agent_runtime.chats import apply_operator_history, preview_operator_history, operator_history_status, operator_history_origin
 from agent_runtime.operator_conversation import OperatorConversationRefused
-from agent_runtime.operator_checkpoints import (
+from agent_runtime.chats import (
     list_operator_checkpoints, preview_operator_checkpoint, restore_operator_checkpoint, operator_checkpoint_status,
     recover_operator_checkpoint,
 )
-from agent_runtime.operator_turn_changes import operator_turn_changes, preview_operator_undo
-from agent_runtime.operator_undo import apply_operator_undo, apply_operator_redo, operator_undo_status, recover_operator_undo
-from agent_runtime.operator_redo import preview_operator_redo, operator_redo_available
-from agent_runtime.operator_history_recovery import operator_history_pending, cancel_unapplied_history
+from agent_runtime.chats import operator_turn_changes, preview_operator_undo
+from agent_runtime.chats import apply_operator_undo, apply_operator_redo, operator_undo_status, recover_operator_undo
+from agent_runtime.chats import preview_operator_redo, operator_redo_available
+from agent_runtime.chats import operator_history_pending, cancel_unapplied_history
 from .operator_inspection import _inspect_off_reader
 from .registry import method
 from .protocol import defer_or_inline, ok, err

@@ -5,8 +5,8 @@ import json
 import pytest
 
 from hermes_state import SessionDB
-from agent_runtime import history_controls
-from agent_runtime.history_controls import HistoryControlError
+from agent_runtime.chats import history_controls
+from agent_runtime.chats import HistoryControlError
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture

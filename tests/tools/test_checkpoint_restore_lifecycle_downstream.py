@@ -1,7 +1,7 @@
 """Reviewed restore shares native writes and keeps only recoverable retention."""
 import pytest
 
-from agent_runtime import checkpoint_reviewed_restore as reviewed_restore
+from agent_runtime.chats import checkpoint_reviewed_restore as reviewed_restore
 from agent.checkpoints import manager as checkpoints
 from tests.tools.test_checkpoint_reviewed_restore_downstream import workspace
 

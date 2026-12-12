@@ -21,7 +21,7 @@ def build_agent(factory: Any = None, **kwargs: Any) -> Any:
     if factory is not None:
         return factory(**kwargs)
     from run_agent import AIAgent
-    from agent_runtime.checkpoint_config import checkpoint_constructor_kwargs
+    from agent_runtime.chats import checkpoint_constructor_kwargs
 
     # ``cache_scope_id`` is a fork-runtime, header-only codex cache-scope hint —
     # NOT part of the upstream AIAgent constructor. Pop it before construction so

@@ -325,7 +325,7 @@ def _select_chat_effort(params: dict, effort: str) -> dict:
         with persona_chat_root_lease(params["session_id"], observer_kind="model_selection"):
             _require_idle(params["session_id"])
             # The owner-checked session-db writer has ONE authority (rule 15).
-            from .operator_undo import _undo_store_writer
+            from agent_runtime.chats.history.operator_undo import _undo_store_writer
 
             with _undo_store_writer(params) as db:
                 _persist_chat_model_override(session_db=db, session_id=params["session_id"],

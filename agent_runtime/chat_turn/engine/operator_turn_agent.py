@@ -136,7 +136,7 @@ def apply_chat_speed(turn: OperatorTurn, agent) -> None:
 
 def bind_chat_root(turn: OperatorTurn) -> None:
     request, agent = turn.request, turn.agent
-    from agent_runtime.turn_checkpoints import TurnCheckpointRecorder
+    from agent_runtime.chats import TurnCheckpointRecorder
     manager = getattr(agent, "_checkpoint_mgr", None)
     if manager is not None:
         budget = turn.wall_checkpoint.budget

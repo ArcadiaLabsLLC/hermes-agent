@@ -522,7 +522,7 @@ sorts:
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/messaging/rpc.py
-      - agent_runtime/operator_history.py
+      - agent_runtime/chats/history/operator_history.py
       - agent_runtime/persona_open_chat.py
     kind: needs rewrite
     why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
@@ -956,7 +956,7 @@ sorts:
     why: The approval_notifiers map is a module-level registry from chat root to callable, holding per-chat state as a process global.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/checkpoint_reviewed_restore.py
+      - agent_runtime/chats/history/checkpoint_reviewed_restore.py
     kind: needs rewrite
     why: 'A 580-line restore file listed in import_layers_grandfathered.json: it imports across layers the layering rule forbids.'
     by: design sweep (w1127m-hmsort1)
@@ -995,7 +995,7 @@ sorts:
       - agent_runtime/chat_verbs/saved_chat.py
       - agent_runtime/chat_verbs/turn_audit.py
       - agent_runtime/chat_verbs/turn_resolve.py
-      - agent_runtime/checkpoint_config.py
+      - agent_runtime/chats/history/checkpoint_config.py
       - agent_runtime/compression_metadata.py
       - agent_runtime/conversation_access.py
       - agent_runtime/conversation_owner.py
@@ -1007,9 +1007,9 @@ sorts:
       - agent_runtime/conversations/worker_app_functions.py
       - agent_runtime/conversations/worker_skills.py
       - agent_runtime/conversations/worker_subagents.py
-      - agent_runtime/history_cancellation.py
-      - agent_runtime/history_controls.py
-      - agent_runtime/history_recovery.py
+      - agent_runtime/chats/history/history_cancellation.py
+      - agent_runtime/chats/history/history_controls.py
+      - agent_runtime/chats/history/history_recovery.py
       - agent_runtime/home_next_chat.py
       - agent_runtime/instance_history.py
       - agent_runtime/instance_sessions.py
@@ -1023,15 +1023,15 @@ sorts:
       - agent_runtime/operator_channels/trace_messages.py
       - agent_runtime/operator_channels/turn_interleave.py
       - agent_runtime/operator_channels/vocabulary.py
-      - agent_runtime/operator_checkpoints.py
+      - agent_runtime/chats/history/operator_checkpoints.py
       - agent_runtime/operator_conversation.py
       - agent_runtime/chat_turn/engine/operator_execution.py
-      - agent_runtime/operator_history_recovery.py
-      - agent_runtime/operator_redo.py
+      - agent_runtime/chats/history/operator_history_recovery.py
+      - agent_runtime/chats/history/operator_redo.py
       - agent_runtime/operator_session_controls.py
       - agent_runtime/operator_session_inspection.py
-      - agent_runtime/operator_turn_changes.py
-      - agent_runtime/operator_undo.py
+      - agent_runtime/chats/history/operator_turn_changes.py
+      - agent_runtime/chats/history/operator_undo.py
       - agent_runtime/persona_chat_continuity/__init__.py
       - agent_runtime/persona_chat_continuity/bounds.py
       - agent_runtime/persona_chat_continuity/clarify_index.py
@@ -1064,7 +1064,7 @@ sorts:
       - agent_runtime/session_extensions.py
       - agent_runtime/session_lineage_stamp.py
       - agent_runtime/session_model_catalog.py
-      - agent_runtime/turn_checkpoints.py
+      - agent_runtime/chats/history/turn_checkpoints.py
       - agent_runtime/workspace_chat_export.py
       - agent_runtime/workspace_chat_fold.py
       - agent_runtime/workspace_chat_recall.py

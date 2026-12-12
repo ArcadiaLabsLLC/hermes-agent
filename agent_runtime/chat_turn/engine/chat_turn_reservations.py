@@ -354,7 +354,7 @@ def reserve_chat_turn(
                     pass
             except HarnessLockUnavailable as exc:
                 raise ChatTurnReservationError("history_in_progress", "A history edit is being applied to this chat.") from exc
-            from agent_runtime.history_recovery import pending_history_operation
+            from agent_runtime.chats import pending_history_operation
             if pending_history_operation(admission_scope or session_scope) is not None:
                 raise ChatTurnReservationError("history_recovery_required", "Resolve the history operation before continuing this chat.")
         try:

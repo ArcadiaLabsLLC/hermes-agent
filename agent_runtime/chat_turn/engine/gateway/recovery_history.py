@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 from agent_runtime.chat_turn.engine.gateway.recovery_history_delivery import HistoryDeliveries
-from agent_runtime.history_controls import display_history_through
+from agent_runtime.chats import display_history_through
 
 _CHUNK_CHARS = 16384
 _PAGE_BYTES = 256 * 1024

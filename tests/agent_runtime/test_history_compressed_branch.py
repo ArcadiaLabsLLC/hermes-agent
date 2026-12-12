@@ -3,7 +3,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.history_controls import resume_tip
+from agent_runtime.chats import resume_tip
 from hermes_state import SessionDB
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 from tests.persistence_sqlite.conversation_store.test_composite_carrier_rewind import _carrier

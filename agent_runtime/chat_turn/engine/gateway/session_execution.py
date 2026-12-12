@@ -6,7 +6,7 @@ import json
 import threading
 from contextlib import nullcontext
 
-from agent_runtime.history_controls import update_meta
+from agent_runtime.chats import update_meta
 
 _TERMINAL = frozenset({"complete", "interrupted", "error"})
 

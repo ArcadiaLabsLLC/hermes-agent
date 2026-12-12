@@ -8,8 +8,8 @@ import functools
 
 import pytest
 
-from agent_runtime import history_controls
-from agent_runtime.history_controls import HistoryControlError
+from agent_runtime.chats import history_controls
+from agent_runtime.chats import HistoryControlError
 from persistence.sqlite.conversation._store import messages as _messages, sessions as _sessions
 from persistence_assembly import open_persistence, profile_scope
 from tests.fixtures.storage_holder import raw_holder

@@ -1,7 +1,7 @@
 """Native file snapshots and turn attribution, never the operator's workspace."""
 import pytest
 
-from agent_runtime.turn_checkpoints import TurnCheckpointRecorder, read_turn_checkpoint
+from agent_runtime.chats import TurnCheckpointRecorder, read_turn_checkpoint
 from agent.checkpoints.manager import CheckpointManager
 from tests.agent_runtime.test_operator_turn_undo import setup_turn, call, messages
 
@@ -105,7 +105,7 @@ def test_partial_recovery_refuses_stale_choice_and_preserves_later_edit(tmp_path
 
 def test_recovery_backup_survives_native_snapshot_retention(tmp_path, monkeypatch):
     from agent.checkpoints.manager import _run_git, _store_path
-    from agent_runtime.checkpoint_reviewed_restore import restore_revision
+    from agent_runtime.chats import restore_revision
     from tests.tools.test_checkpoint_reviewed_restore_downstream import workspace
     manager, work, checkpoint = workspace(tmp_path, monkeypatch)
     plan = manager.preview_restore(str(work), checkpoint)

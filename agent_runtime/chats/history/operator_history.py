@@ -8,18 +8,19 @@ import json
 import re
 import uuid
 
-from . import chat_session_scope, history_controls
+from agent_runtime import chat_session_scope
+from agent_runtime.chats.history import history_controls
 from agent_runtime.chat_turn import unsettled_chat_receipts
-from .conversation_owner import require_session_owner
+from agent_runtime.conversation_owner import require_session_owner
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
-from .operator_conversation import OperatorConversationRefused
-from .operator_session_inspection import inspection_identity, operator_session_read
+from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.operator_session_inspection import inspection_identity, operator_session_read
 from agent_runtime.chat_turn import waiting_clarify_ticket
-from .persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
+from agent_runtime.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
-from .history_cancellation import require_not_cancelled
+from agent_runtime.chats.history.history_cancellation import require_not_cancelled
 
 __layer__ = "lanes"
 
@@ -45,9 +46,9 @@ def _scopes(params):
 
 
 def require_history_idle(params):
-    from .devices import PEER_REQUESTED_BY_PREFIX
+    from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
     session = params["session_id"]
-    from .history_recovery import pending_history_operation
+    from agent_runtime.chats.history.history_recovery import pending_history_operation
     pending = pending_history_operation(session)
     if pending is not None and pending != params.get("operation_id"):
         raise OperatorConversationRefused("history_recovery_required")
@@ -81,7 +82,7 @@ def history_write_scope(params):
 def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
     """Locate one completed turn in the same visible history that branch copies."""
     from session_rules.turns import user_originated_turn_view
-    from .persona_chat_history.vocabulary import logical_persona_chat_client_message_id
+    from agent_runtime.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
     from agent_runtime.chat_turn import persisted_row_is_reply
 
     rows = db.get_messages_as_conversation(tip, include_ancestors=True, include_compacted=True, include_row_ids=True)
@@ -115,8 +116,8 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
 def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=False, branch=False):
     from session_rules.turns import retryable_user_text, user_originated_turn_view
     from agent_runtime.vocabulary import extract_runtime_context_envelope, extract_skill_preload_envelope
-    from .persona_chat_history.text import _safe_display_body_text, _INTERNAL_SCAFFOLDING_MARKERS
-    from .persona_chat_history.vocabulary import logical_persona_chat_client_message_id
+    from agent_runtime.persona_chat_history.text import _safe_display_body_text, _INTERNAL_SCAFFOLDING_MARKERS
+    from agent_runtime.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
 
     tip = history_controls.resume_tip(db, session_id)
     # A branch copies the whole visible history across native compressed ancestry
@@ -223,7 +224,7 @@ def operator_history_status(params):
 def _with_branch_entry(db, result):
     if result["action"] != HistoryAction.BRANCH:
         return result
-    from .persona_chat_history.history_rows import _history_row
+    from agent_runtime.persona_chat_history.history_rows import _history_row
     child = result["result_session_id"]
     row = db.get_session(child)
     if row is None:
@@ -234,7 +235,7 @@ def _with_branch_entry(db, result):
 
 
 def operator_history_origin(params):
-    from .persona_chat_history.history_rows import _history_row
+    from agent_runtime.persona_chat_history.history_rows import _history_row
     with operator_session_read(params) as (_, session):
         config = json.loads(session.row.get("model_config") or "{}")
         source = config.get("_branched_from")

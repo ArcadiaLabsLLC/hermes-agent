@@ -3,7 +3,7 @@ from __future__ import annotations
 __layer__ = "lanes"
 
 import agent_runtime.chat_turn.engine.gateway.session_execution as session_execution
-from agent_runtime.history_controls import get_resume_message_watermark
+from agent_runtime.chats import get_resume_message_watermark
 from agent_runtime.chat_turn.engine.gateway.recovery_history import checkpoint, history_page
 
 

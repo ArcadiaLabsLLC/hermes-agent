@@ -1,6 +1,6 @@
 """Durable refusal of an unapplied history request, serialized by its writer."""
 
-from .operator_conversation import OperatorConversationRefused
+from agent_runtime.operator_conversation import OperatorConversationRefused
 
 __layer__ = "lanes"
 

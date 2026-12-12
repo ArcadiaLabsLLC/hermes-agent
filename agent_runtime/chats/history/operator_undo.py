@@ -11,15 +11,15 @@ import json
 
 from agent.checkpoints.pruning import CheckpointStoreBusy
 
-from . import chat_session_scope
-from .conversation_owner import require_session_owner
-from .history_recovery import fence_history_operation, clear_history_operation
-from .operator_checkpoints import _checkpoint_session, _operation_key
-from .operator_conversation import OperatorConversationRefused
-from .operator_history import _receipt_key, _digest, _apply_native, history_write_scope
-from .operator_session_inspection import operator_session_read, inspection_identity
-from .operator_turn_changes import preview_operator_undo
-from .history_cancellation import require_not_cancelled
+from agent_runtime import chat_session_scope
+from agent_runtime.conversation_owner import require_session_owner
+from agent_runtime.chats.history.history_recovery import fence_history_operation, clear_history_operation
+from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
+from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.history.operator_history import _receipt_key, _digest, _apply_native, history_write_scope
+from agent_runtime.operator_session_inspection import operator_session_read, inspection_identity
+from agent_runtime.chats.history.operator_turn_changes import preview_operator_undo
+from agent_runtime.chats.history.history_cancellation import require_not_cancelled
 
 __layer__ = "lanes"
 
@@ -52,7 +52,7 @@ def _transition(db, params, record, state: UndoState, *, reason=None):
     if state not in _TRANSITIONS[previous]:
         raise ValueError(f"Invalid Undo transition: {previous} -> {state}")
     record.update(state=state, reason=reason)
-    from .operator_redo import settle_redo_retention
+    from agent_runtime.chats.history.operator_redo import settle_redo_retention
     if state in _TERMINAL_STATES:
         settle_redo_retention(db, params, record)
     _save(db, params, record)
@@ -94,7 +94,7 @@ def _rewind(db, params, record):
         record["history"] = json.loads(receipt)["result"]
         return
     if record.get("direction") == UndoDirection.REDO:
-        from .operator_redo import restore_redo_history
+        from agent_runtime.chats.history.operator_redo import restore_redo_history
         restore_redo_history(db, params, record)
         return
     plan = record["plan"]["history"]
@@ -155,7 +155,7 @@ def apply_operator_redo(params):
 
 
 def _apply_command(params, direction):
-    from .operator_redo import preview_operator_redo, prepare_redo_source
+    from agent_runtime.chats.history.operator_redo import preview_operator_redo, prepare_redo_source
     digest = _digest(params)
     with _undo_store_writer(params) as db, _workspace_writer(), history_write_scope(params):
         require_not_cancelled(db, _receipt_key(params))
@@ -268,5 +268,5 @@ def _recover_undo_files(params, record, *, rollback):
             return manager.restore_preview(workdir, restore["checkpoint"], revision=restore["revision"],
                 selected_paths=[row["path"] for row in record["plan"]["files"]], operation_id=key,
                 **({"recovery_operation_id": restore["recovery_operation_id"]} if "recovery_operation_id" in restore else {}))
-        from agent_runtime.checkpoint_reviewed_restore import restore_revision
+        from agent_runtime.chats.history.checkpoint_reviewed_restore import restore_revision
         return manager.resume_restore(key, revision=restore_revision(result), rollback=rollback)

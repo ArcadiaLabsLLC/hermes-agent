@@ -7,17 +7,17 @@ import json
 from pathlib import Path
 import re
 
-from . import history_controls
+from agent_runtime.chats.history import history_controls
 from agent_runtime.install_roots import paths
 from agent_runtime.store import load_agent_runtime_config
-from .checkpoint_config import checkpoint_configuration
+from agent_runtime.chats.history.checkpoint_config import checkpoint_configuration
 from agent_runtime.vocabulary import apply_instance_model_overrides
-from .operator_conversation import OperatorConversationRefused
-from .operator_history import history_write_scope
-from .operator_session_inspection import _inspection_persona, inspection_identity, operator_session_read
+from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.history.operator_history import history_write_scope
+from agent_runtime.operator_session_inspection import _inspection_persona, inspection_identity, operator_session_read
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
-from .history_recovery import fence_history_operation, clear_history_operation, pending_history_operation
-from agent_runtime.checkpoint_reviewed_restore import restore_revision
+from agent_runtime.chats.history.history_recovery import fence_history_operation, clear_history_operation, pending_history_operation
+from agent_runtime.chats.history.checkpoint_reviewed_restore import restore_revision
 
 __layer__ = "lanes"
 
@@ -28,7 +28,7 @@ def _checkpoint_session(params, *, receipt_only=False):
     from agent.checkpoints.manager import CheckpointManager
     from agent_runtime.chat_tools import apply_chat_lane_tool_scope
     from agent_runtime.chat_tools import permission_options_for_chat
-    from .persona_chat_continuity.lease import chat_root_session_key_scope
+    from agent_runtime.persona_chat_continuity.lease import chat_root_session_key_scope
 
     with operator_session_read(params) as (instance, session):
         persona = apply_instance_model_overrides(_inspection_persona(instance, load_agent_runtime_config()), instance)
@@ -90,8 +90,8 @@ def restore_operator_checkpoint(params):
         if agent_runs_in_flight():
             raise OperatorConversationRefused("workspace_busy")
         with _checkpoint_session(params) as (identity, manager, workdir, _), history_write_scope(params):
-            from .history_cancellation import require_not_cancelled
-            from .operator_history import _receipt_key
+            from agent_runtime.chats.history.history_cancellation import require_not_cancelled
+            from agent_runtime.chats.history.operator_history import _receipt_key
             with operator_session_read(params) as (_, session):
                 require_not_cancelled(session.db, _receipt_key(params))
             if workdir != params.get("workspace_path"):
@@ -137,7 +137,7 @@ def operator_checkpoint_status(params):
 
 
 def recover_operator_checkpoint(params):
-    from .operator_undo import _workspace_writer
+    from agent_runtime.chats.history.operator_undo import _workspace_writer
     direction = params.get("direction")
     if direction not in {"finish", "rollback"}:
         raise OperatorConversationRefused("invalid_recovery_direction")
