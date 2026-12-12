@@ -22,7 +22,7 @@ these rows lingered forever with no prune and no accounting.
 
 - **Pure classifier** `classify_orphan_persona_instances(rows, *,
   backed_persona_ids, backed_profile_names, now, profile_catalog_authoritative)`
-  in `persona_instance_identity.py` → `{"prunable": [...], "held": [...]}`, each
+  in `persona_instance_prune_rules.py` → `{"prunable": [...], "held": [...]}`, each
   entry a typed `reason`. A row is an orphan candidate only when its backing
   persona/profile is absent from the **backed universe** OR its role/persona is
   mothballed; a real product agent (backed and not mothballed) is skipped

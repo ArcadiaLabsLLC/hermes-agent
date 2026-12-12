@@ -179,7 +179,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     "persona_instance.chat_moved": EventContract("persona_instance.chat_moved", "Saved chat moved to another instance of the same agent", ("persona_instance_id", "session_id", "from_persona_instance_id", "to_persona_instance_id"), ("persona_id", "requested_by")),
     "persona_instance.retired": EventContract("persona_instance.retired", "Placement-backed persona instance retired (end-of-life) to the archive on placement removal", ("persona_instance_id", "reason", "requested_by"), ("persona_id", "mode", "activity", "archive_dir")),
     # The persona-instance reconciler's phase-5 graph reap
-    # (persona_instance_identity._prune_owner_less_flow_graphs). A runtime flow
+    # (persona_instance_graph_prune.prune_owner_less_flow_graphs). A runtime flow
     # graph is keyed on its OWNER instance (``runtime:<owner>``), so reaping a
     # row strands the canvas it owned; the phase archives the doc into
     # ``flow_graphs_stale/<ts>_graph_prune/`` and rides this event. The three

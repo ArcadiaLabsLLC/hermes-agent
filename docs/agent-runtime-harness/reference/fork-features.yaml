@@ -240,6 +240,8 @@ features:
           - agent_runtime/agents/identity/persona_assignments/
           - agent_runtime/agents/identity/personas.py
           - agent_runtime/agents/identity/persona_instance_identity.py
+          - agent_runtime/agents/identity/persona_instance_prune_rules.py
+          - agent_runtime/agents/identity/persona_instance_graph_prune.py
           - agent_runtime/agents/identity/persona_instance_adoption.py
           - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
           - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md

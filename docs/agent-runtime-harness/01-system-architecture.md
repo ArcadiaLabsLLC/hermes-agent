@@ -691,7 +691,7 @@ instance family's pattern rather than beside it:
   a test rather than by a comment
   (`tests/agent_runtime/test_flow_graph_pull_order.py`). The stage plan expected
   the reap to run in the same pass; re-measured, it does not —
-  `_prune_owner_less_flow_graphs` is phase 5 of `reconcile_persona_instances`,
+  `prune_owner_less_flow_graphs` is phase 5 of `reconcile_persona_instances`,
   reached only from `harness runtime reconcile` — so what the ordering protects
   is the pull's own accounting, which would otherwise name every binding the
   same pull was about to satisfy.

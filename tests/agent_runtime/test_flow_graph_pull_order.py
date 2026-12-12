@@ -5,7 +5,7 @@ whose owner instance is gone, and a canvas pulled before its owner is minted
 looks exactly like that, so it is reaped on arrival.
 
 **Re-measured at this base, and half the premise is false.** The reap does NOT
-run inside ``pull_realm_sync``: ``_prune_owner_less_flow_graphs`` is phase 5 of
+run inside ``pull_realm_sync``: ``prune_owner_less_flow_graphs`` is phase 5 of
 ``reconcile_persona_instances``, whose only caller is the ``harness runtime
 reconcile`` verb. So no pull archives a canvas in its own pass, whatever order
 its lanes run in. What IS order-sensitive is pinned below:
