@@ -33,20 +33,10 @@ import subprocess
 from pathlib import Path
 from typing import Any, Callable
 
-from .builds.unknowns import UNKNOWN_SLOT_PROBE_UNKNOWN, UnknownsIndex
-from .workspace_slot_env import SlotFill, slot_fill
-from .workspace_slot_recipe import READY_UNKNOWN, READY_YES, readiness
-from .workspace_slots import (
-    _now_iso,
-    bound_path,
-    legacy_machine_key,
-    live_slots,
-    load_document,
-    machine_id,
-    rekey_legacy_report,
-    report_namespace,
-    write_document,
-)
+from agent_runtime.builds.unknowns import UNKNOWN_SLOT_PROBE_UNKNOWN, UnknownsIndex
+from agent_runtime.workspaces.slots.workspace_slot_env import SlotFill, slot_fill
+from agent_runtime.workspaces.slots.workspace_slot_recipe import READY_UNKNOWN, READY_YES, readiness
+from agent_runtime.workspaces.slots.workspace_slots import _now_iso, bound_path, legacy_machine_key, live_slots, load_document, machine_id, rekey_legacy_report, report_namespace, write_document
 
 __layer__ = "stores"
 
@@ -95,7 +85,7 @@ def _origin_url(path: Path) -> str | None:
     ``MC-PHONE-FILES-A-PHONE-KEEPS-PROJECT-FOLDERS-IN-ITS-NAMESPACE``). None when it names no ``origin``;
     raises :class:`_NotARepository` when ``path`` is no repository the port can open."""
 
-    from .realm_sync.git import sync_git
+    from agent_runtime.realm_sync.git import sync_git
 
     port = sync_git(path)
     if not port.is_repo():

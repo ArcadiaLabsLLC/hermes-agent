@@ -17,7 +17,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.workspace_slot_clone_home import repos_root
+from agent_runtime.workspaces import repos_root
 
 APP_URL = "https://github.com/ArcadiaLabsLLC/EterniaLauncher.git"
 APP_SSH = "git@github.com:ArcadiaLabsLLC/EterniaLauncher.git"
@@ -134,7 +134,7 @@ class _Registry:
 def test_clone_into_the_default_creates_its_parent_folders():
     """Mutation: drop ``dest.parent.mkdir`` in ``clone_slot`` → the realm folder does not exist."""
 
-    from agent_runtime.workspace_slot_setup import clone_slot
+    from agent_runtime.workspaces import clone_slot
 
     workspace_id = _workspace(_realm("Fresh Realm", "realm_fresh"), [_slot("launcher")])
     dest = Path(_default(workspace_id, "launcher"))

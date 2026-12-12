@@ -35,7 +35,7 @@ def test_the_serve_reads_each_boards_gate_from_its_slot(monkeypatch):
 
     from types import SimpleNamespace
 
-    from agent_runtime import workspace_slots
+    from agent_runtime.workspaces import workspace_slots
     from agent_runtime.batch import dispatcher
     from agent_runtime.work_store import board
 

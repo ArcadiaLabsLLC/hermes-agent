@@ -683,14 +683,7 @@ features:
           - runtime.workspace.recipe.*
           - runtime.persona.instance.slots.*
         paths:
-          - agent_runtime/workspace_slot_*.py
-          - agent_runtime/workspace_slots.py
-          - agent_runtime/workspace_slots_probe.py
-          - agent_runtime/slot_worktrees.py
-          - agent_runtime/persona_slots.py
-          - agent_runtime/git_remote_adopt.py
-          - agent_runtime/git_host_account.py
-          - hermes_cli/git_line_endings.py
+          - agent_runtime/workspaces/slots/
       - id: workspaces.project-files
         name: Project folders
         does: Reads a project folder directly, with a native matcher where one is built.

@@ -169,7 +169,7 @@ class GPTPersonaRuntime:
     def _execute(self, turn: MissionChatTurn, lane: MissionChatLane, prompt: MissionChatPrompt) -> AgentRunResult:
         """Run the turn's request under its attendance, slot-env and invocation scopes."""
 
-        from agent_runtime.workspace_slot_overlay import slot_env_scope
+        from agent_runtime.workspaces import slot_env_scope
 
         workdir = lane.workdir
         with attended_turn(turn.attended), slot_env_scope(turn.slot_bindings, workdir.path if workdir.grounded else None), launcher_invocation(

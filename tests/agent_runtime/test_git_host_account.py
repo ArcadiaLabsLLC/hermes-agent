@@ -11,7 +11,7 @@ import urllib.error
 
 import pytest
 
-from agent_runtime import git_host_account as gh
+from agent_runtime.workspaces import git_host_account as gh
 from agent_runtime.work_store.reasons import Reason
 
 TOKEN_A = "ghp_STALE_token_aaaa"

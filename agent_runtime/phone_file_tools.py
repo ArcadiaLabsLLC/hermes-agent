@@ -58,7 +58,7 @@ def _bound_roots() -> dict[str, str]:
     """``{slot name: folder}`` for every project folder bound on this device that may be served."""
 
     from agent_runtime.workspaces import _admissible
-    from agent_runtime.workspace_slots import authorized_roots_bound_here
+    from agent_runtime.workspaces import authorized_roots_bound_here
 
     roots: dict[str, str] = {}
     for bound in authorized_roots_bound_here():

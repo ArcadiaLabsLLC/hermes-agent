@@ -106,7 +106,7 @@ def _default_brain(owner: str, behind: Mapping[str, int | None]) -> dict[str, An
 
 def _slots(workspace_id: str, behind: Mapping[str, int | None]) -> list[dict[str, Any]]:
     from agent_runtime.work_store.board import brain_dir_of
-    from agent_runtime.workspace_slots import bound_path, live_slots, load_document
+    from agent_runtime.workspaces import bound_path, live_slots, load_document
 
     slots = []
     for name, declaration in sorted(live_slots(load_document(workspace_id)).items()):

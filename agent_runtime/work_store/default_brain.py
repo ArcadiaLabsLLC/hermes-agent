@@ -52,15 +52,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from ..workspace_slots import (
-    REASON_MACHINE_UNIDENTIFIED,
-    REASON_REALM_PUBLISH_DENIED,
-    SlotRefused,
-    bound_path,
-    install_id,
-    resolve_slot,
-    stamp_epoch,
-)
+from agent_runtime.workspaces import REASON_MACHINE_UNIDENTIFIED, REASON_REALM_PUBLISH_DENIED, SlotRefused, bound_path, install_id, resolve_slot, stamp_epoch
 from . import receipts
 from .board import (
     PERSONAL_BOARD_ID,
@@ -238,7 +230,7 @@ def free_brain_repo_name(workspace_id: str, account: Any, *, fresh: bool = False
     an adoption: an existing repository may be another machine's brain. The personal board's name is FIXED
     (``PERSONAL_REPO_NAME``) and never probed. ``fresh`` (the press) skips the memo."""
 
-    from ..git_host_account import CONNECTED_TTL_S, repo_exists
+    from agent_runtime.workspaces import CONNECTED_TTL_S, repo_exists
 
     base = brain_repo_name(workspace_id)
     if workspace_id == PERSONAL_BOARD_ID:
@@ -267,7 +259,7 @@ def _brain_entry(url: str) -> dict[str, Any]:
 def _declare_brain_slot(workspace_id: str, url: str, root: Path, issued_at: str) -> dict[str, Any]:
     """Declare slot ``brain`` and bind it here when this machine may publish; else STAGE the entry."""
 
-    from ..workspace_slots import bind, declare_one_slot, require_publish_right
+    from agent_runtime.workspaces import bind, declare_one_slot, require_publish_right
 
     entry = _brain_entry(url)
     try:
@@ -293,8 +285,8 @@ def _refuse_promotion(workspace_id: str, reason: Reason, detail: str, *, issued_
 def promote_default_brain(workspace_id: str, *, issued_at: str) -> dict[str, Any]:
     """Give the live default brain a private GitHub remote and declare it as slot ``brain`` (module docstring)."""
 
-    from ..git_host_account import GitHostRefused, connected_github, create_private_repo
-    from ..git_remote_adopt import AdoptRefused, adopt_remote
+    from agent_runtime.workspaces import GitHostRefused, connected_github, create_private_repo
+    from agent_runtime.workspaces import AdoptRefused, adopt_remote
 
     record = read_binding(workspace_id)
     if record is None:
@@ -354,7 +346,7 @@ def _declared_brain(workspace_id: str) -> dict[str, Any]:
 def _bind_declared_brain(workspace_id: str, path: str, issued_at: str) -> None:
     """Bind the declared ``brain`` on this machine (the workspace's slot fill)."""
 
-    from ..workspace_slots import bind
+    from agent_runtime.workspaces import bind
 
     bind(workspace_id, DEFAULT_BRAIN_SLOT, path, issued_at=issued_at)
 
@@ -374,7 +366,7 @@ def _adopt_declared_brain(workspace_id: str, root: Path, issued_at: str) -> Boar
     """A second machine: clone the declared ``brain`` slot's remote instead of creating a brain (None: not here)."""
 
     from agent_runtime.vocabulary import run_git
-    from ..git_remote_adopt import AdoptRefused, adopt_remote
+    from agent_runtime.workspaces import AdoptRefused, adopt_remote
 
     declared = _declared_brain(workspace_id)
     repo = declared.get("repo") or {}
@@ -471,8 +463,8 @@ def _adopt_personal_remote(record: dict[str, Any], account: Any, issued_at: str)
     import shutil
 
     from agent_runtime.vocabulary import run_git
-    from ..git_host_account import private_repo_url
-    from ..git_remote_adopt import AdoptRefused, adopt_remote
+    from agent_runtime.workspaces import private_repo_url
+    from agent_runtime.workspaces import AdoptRefused, adopt_remote
 
     url = private_repo_url(account, PERSONAL_REPO_NAME)
     local = default_board(PERSONAL_BOARD_ID)
@@ -526,7 +518,7 @@ def remote_state(workspace_id: str, *, include_offer: bool = True) -> dict[str, 
     promotes it. Passive Work inventory reads set include_offer=False and only read the recorded state.
     """
 
-    from ..git_host_account import connected_github
+    from agent_runtime.workspaces import connected_github
 
     record = read_binding(workspace_id)
     if record is None:
@@ -570,7 +562,7 @@ def detach_left_remote(workspace_id: str, *, at: str) -> str | None:
     machine adopts it."""
 
     from agent_runtime.vocabulary import run_git
-    from ..workspace_slots import live_slots, load_document, write_document
+    from agent_runtime.workspaces import live_slots, load_document, write_document
 
     record = read_binding(workspace_id)
     url = (record or {}).get("remote_url")

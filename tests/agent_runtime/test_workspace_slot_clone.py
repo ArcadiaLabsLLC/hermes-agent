@@ -20,13 +20,14 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import serve_rpc, workspace_slot_setup
+from agent_runtime import serve_rpc
+from agent_runtime.workspaces import workspace_slot_setup
 from agent_runtime.install_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_slot_recipe import text_carries_credential
-from agent_runtime.workspace_slot_runs import all_runs, runs_path
-from agent_runtime.workspace_slot_setup import clone_slot, run_step, settle_runs
-from agent_runtime.workspace_slots import SlotRefused, load_document, write_document
+from agent_runtime.workspaces import text_carries_credential
+from agent_runtime.workspaces import all_runs, runs_path
+from agent_runtime.workspaces import clone_slot, run_step, settle_runs
+from agent_runtime.workspaces import SlotRefused, load_document, write_document
 from tests._downstream._seams import is_credential_key
 
 CLONE_URL = "https://github.com/ArcadiaLabsLLC/EterniaLauncher.git"
@@ -372,7 +373,7 @@ def test_the_cli_clone_waits_for_the_run_and_binds(workspace, registry, tmp_path
 
 def test_the_runs_file_never_travels_with_the_realm():
     from agent_runtime.realm_sync.families import _is_hard_excluded_path
-    from agent_runtime.workspace_slot_runs import MACHINE_SLOT_RUNS_FILENAME
+    from agent_runtime.workspaces import MACHINE_SLOT_RUNS_FILENAME
 
     assert _is_hard_excluded_path(MACHINE_SLOT_RUNS_FILENAME)
     assert not _is_hard_excluded_path("store/workspace_slots/ws.json")  # positive control: the document travels
@@ -381,7 +382,7 @@ def test_the_runs_file_never_travels_with_the_realm():
 def test_a_local_slot_is_never_cloned(workspace, registry, tmp_path):
     """A ``repo.local`` slot has no remote (work-on-markdown §4): clone refuses ``slot_local_only``."""
 
-    from agent_runtime.workspace_slots import declare
+    from agent_runtime.workspaces import declare
 
     declare(workspace, [{"name": "brain", "repo": {"clone_url": None, "default_branch": "main", "local": True}}],
             issued_at=LATER, machine="m1")

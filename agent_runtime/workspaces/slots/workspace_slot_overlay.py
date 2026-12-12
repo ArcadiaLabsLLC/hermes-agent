@@ -156,9 +156,9 @@ def _venv_bin(venv: str) -> str:
 def overlay_for(binding: SlotBinding) -> SlotEnvOverlay:
     """The overlay of one bound slot: the machine fill, the slot's ``.env``, the venv."""
 
-    from .workspace_slot_env import slot_fill
-    from .workspace_slot_repo_recipe import read_recipe, this_platform
-    from .workspace_slots import secret_keys
+    from agent_runtime.workspaces.slots.workspace_slot_env import slot_fill
+    from agent_runtime.workspaces.slots.workspace_slot_repo_recipe import read_recipe, this_platform
+    from agent_runtime.workspaces.slots.workspace_slots import secret_keys
 
     fill = slot_fill(binding.workspace_id, binding.slot)
     recipe = read_recipe(binding.path, this_platform())
@@ -189,7 +189,7 @@ def env_overlay(cwd: Any, bindings: Iterable[SlotBinding] | None = None) -> Slot
         if scope is not None:
             bindings = scope.bindings
         else:
-            from .workspace_slots import authorized_roots_bound_here
+            from agent_runtime.workspaces.slots.workspace_slots import authorized_roots_bound_here
 
             bindings = [SlotBinding(b.workspace_id, b.slot, str(b.path))
                         for b in authorized_roots_bound_here()]

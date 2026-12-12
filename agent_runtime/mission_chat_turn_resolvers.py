@@ -69,13 +69,13 @@ def _default_load_workspace_agents(agents_file: Any) -> Any:
 
 
 def _default_load_slot_context(instance: Any) -> Any:
-    from .persona_slots import load_slot_context
+    from agent_runtime.workspaces import load_slot_context
 
     return load_slot_context(instance)
 
 
 def _default_load_category_context(instance: Any) -> Any:
-    from .persona_slots import load_category_context
+    from agent_runtime.workspaces import load_category_context
 
     return load_category_context(instance)
 

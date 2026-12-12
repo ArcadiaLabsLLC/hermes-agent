@@ -80,7 +80,7 @@ def _admissible(actual: str) -> bool:
 def agent_roots(instance_id: str) -> dict[str, AgentRoot]:
     """The agent's roots by name: its assigned slots bound to a folder here, admissible ones only."""
 
-    from agent_runtime.persona_slots import SlotAssignmentRefused, show_instance_slots
+    from agent_runtime.workspaces.slots.persona_slots import SlotAssignmentRefused, show_instance_slots
 
     try:
         shown = show_instance_slots(instance_id)

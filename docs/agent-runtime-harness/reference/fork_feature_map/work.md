@@ -11,7 +11,7 @@ Work agents hand each other and run in the background: dispatched tasks and thei
 - **boards** (Todo boards and batches): Work on the workspace todo boards, and the batch dispatcher that runs ready rows.
 - **course** (Course authoring): An agent authors a git course on a branch and opens its pull request.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 16 / 7,916; good 98 / 22,831; not sorted yet 1 / 93.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 16 / 7,908; good 98 / 22,831; not sorted yet 1 / 93.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.agent_chat.cancel`: no Eternia caller
@@ -45,9 +45,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-turn, console, install-roots, office, providers, skills, store, upstream-doors, vocabulary, workspaces.
-- Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, messaging, peer-calls, realms, serve, snapshot.
-- Uses (links): vocabulary (129), chat-turn (86), workspaces (45), install-roots (40), store (24), chats (15), snapshot (10, up), upstream-doors (10), serve (9, up), realms (4), harness-cli (3, up), providers (2), console (1), office (1), skills (1).
+- Waits on: chat-turn, console, install-roots, office, providers, skills, store, upstream-doors, vocabulary.
+- Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, messaging, peer-calls, realms, serve, snapshot, workspaces.
+- Uses (links): vocabulary (174), chat-turn (86), install-roots (40), store (24), chats (15), snapshot (10, up), upstream-doors (10), serve (9, up), realms (4), harness-cli (3, up), providers (2), console (1), office (1), skills (1).
 - Used by (links): harness-cli (46), serve (38), chats (33), install-roots (22, up), messaging (13), chat-turn (11), workspaces (10), snapshot (8), realms (7), chat-tools (5), devices (5), agents (3), console (1), discussions (1), peer-calls (1).
 
 ### Upward edges it owns
@@ -134,7 +134,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/work_store/board.py` | boards | 282 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). | agents, chats, install-roots, realms |  |
 | `agent_runtime/work_store/checked_out.py` | boards | 135 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). |  |  |
 | `agent_runtime/work_store/close_step.py` | boards | 273 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). |  |  |
-| `agent_runtime/work_store/default_brain.py` | boards | 631 | needs rewrite | rewrite | 633 lines mixing skeleton, naming, promotion and remote-state jobs, with a module-level _free_names cache keyed by workspace and account. | install-roots, realms |  |
+| `agent_runtime/work_store/default_brain.py` | boards | 623 | needs rewrite | rewrite | 633 lines mixing skeleton, naming, promotion and remote-state jobs, with a module-level _free_names cache keyed by workspace and account. | install-roots, realms |  |
 | `agent_runtime/work_store/engine.py` | boards | 685 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). | harness-cli, messaging, realms |  |
 | `agent_runtime/work_store/executor.py` | boards | 157 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). |  |  |
 | `agent_runtime/work_store/goal_turns.py` | boards | 400 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman). | chat-turn, chats, serve |  |

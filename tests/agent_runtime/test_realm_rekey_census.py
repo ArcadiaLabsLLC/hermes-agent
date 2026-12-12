@@ -477,8 +477,8 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     card id is still the local copy's, red."""
     from agent_runtime.lens.store import LensStore
     from agent_runtime.install_roots import load_machine_roots, write_machine_roots
-    from agent_runtime.workspace_slot_env import slot_env_path
-    from agent_runtime.workspace_slot_runs import runs_path
+    from agent_runtime.workspaces import slot_env_path
+    from agent_runtime.workspaces import runs_path
     from tests.agent_runtime.lens.test_lens_contracts import _manifest
 
     realm, first, second, extra, team_head = _left_realm(tmp_path)

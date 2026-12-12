@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from agent_runtime.install_roots import load_machine_roots, write_machine_roots
-from agent_runtime.workspace_slots import declare
+from agent_runtime.workspaces import declare
 
 ISSUED = "2026-10-18T12:00:00+00:00"
 LATER = "2026-10-18T13:00:00+00:00"

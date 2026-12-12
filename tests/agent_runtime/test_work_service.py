@@ -434,8 +434,8 @@ def test_the_personal_board_gets_its_fixed_remote_only_when_the_person_asks(work
     ``eternia-work-personal`` only by accident of the path token, and the offer test pins the name."""
     import subprocess
 
-    from agent_runtime import git_host_account
-    from agent_runtime.git_host_account import GitHubAccount
+    from agent_runtime.workspaces import git_host_account
+    from agent_runtime.workspaces import GitHubAccount
 
     bare_root = tmp_path / "host"
     bare_root.mkdir()

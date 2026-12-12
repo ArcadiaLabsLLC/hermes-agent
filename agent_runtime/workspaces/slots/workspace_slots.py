@@ -48,7 +48,7 @@ from agent_runtime.install_roots import (
     load_machine_roots,
     write_machine_roots,
 )
-from .workspace_slot_recipe import text_carries_credential, url_carries_credential
+from agent_runtime.workspaces.slots.workspace_slot_recipe import text_carries_credential, url_carries_credential
 
 __layer__ = "stores"
 
@@ -354,15 +354,15 @@ def declare(workspace_id: str, slots: Any, *, issued_at: str, machine: str) -> d
     The second write site is :func:`declare_one_slot` (one name, nothing tombstoned).
     """
 
-    from agent_runtime.workspaces import enforce_share_rule
+    from agent_runtime.workspaces.manage.workspace_categories import enforce_share_rule
 
     document = _fresh_document(workspace_id, issued_at)
     declared, tombstoned = apply_declared_set(document, slots, issued_at=issued_at, machine=machine)
     unshared = enforce_share_rule(document)  # a slot made local or removed unshares its categories
     document["workspace_id"] = workspace_id
     write_document(workspace_id, document)
-    from .persona_slots import drop_removed_slots
-    from .work_store.writer import drop_worktrees
+    from agent_runtime.workspaces.slots.persona_slots import drop_removed_slots
+    from agent_runtime.work_store.writer import drop_worktrees
 
     # A removed slot leaves every assignment in the same write (build plan §3.3), and Hermes's worktrees of it.
     dropped_from = drop_removed_slots(workspace_id, frozenset(tombstoned))
@@ -434,7 +434,7 @@ def declare_one_slot(workspace_id: str, entry: Any, *, issued_at: str, machine: 
     revision bump when the slot's decision changed; the document's ``issued_at`` is stamped.
     """
 
-    from agent_runtime.workspaces import enforce_share_rule
+    from agent_runtime.workspaces.manage.workspace_categories import enforce_share_rule
 
     name, body = normalize_declaration(entry)
     document = _fresh_document(workspace_id, issued_at)
@@ -468,7 +468,7 @@ def scoped_roots(*, refresh: bool = True, migrate: bool = True) -> MachineRoots:
     if not migrate:
         return replace(current, roots=config, workspace_roots=scoped)
     write_machine_roots(config, workspace_roots=scoped, dry_run=False)
-    from .work_store import receipts
+    from agent_runtime.work_store import receipts
 
     for entry in ambiguous:
         receipts.emit("machine_roots.migration_ambiguous", **entry)
@@ -496,7 +496,7 @@ def _legacy_fills(current: MachineRoots) -> tuple[dict[str, dict[str, str]], lis
     checkout's ``origin``; the rest stay UNBOUND with a ``migration_ambiguous`` entry (never a guess).
     """
 
-    from .workspace_slots_probe import origin_matches
+    from agent_runtime.workspaces.slots.workspace_slots_probe import origin_matches
 
     claims: dict[str, list[tuple[str, dict[str, Any]]]] = {}
     for workspace_id in realm_workspace_ids():
@@ -580,7 +580,7 @@ def bind(workspace_id: str, slot: str, path: str, *, issued_at: str) -> dict[str
         raise SlotRefused(REASON_SLOT_NOT_DECLARED, f"{workspace_id} declares no slot {slot!r}")
     target = _bind_target(path)
     _write_fill(slot, str(target), workspace_id=workspace_id)
-    from .workspace_slots_probe import report
+    from agent_runtime.workspaces.slots.workspace_slots_probe import report
 
     row = report(workspace_id, fresh_binds=frozenset({slot}))["slots"].get(slot, {})
     warnings = ["remote_mismatch"] if row.get("checkout") == "remote_mismatch" else []
@@ -592,7 +592,7 @@ def unbind(workspace_id: str, slot: str) -> dict[str, Any]:
     if slot not in live_slots(load_document(workspace_id)):
         raise SlotRefused(REASON_SLOT_NOT_DECLARED, f"{workspace_id} declares no slot {slot!r}")
     _write_fill(slot, None, workspace_id=workspace_id)
-    from .workspace_slots_probe import report
+    from agent_runtime.workspaces.slots.workspace_slots_probe import report
 
     report(workspace_id)
     return {"slot": slot, "bound_here": False}
@@ -614,10 +614,10 @@ def show(workspace_id: str) -> dict[str, Any]:
 
     import time
 
-    from .builds.unknowns import UNKNOWN_SLOT_UNBOUND_HERE, UnknownsIndex
-    from .workspace_slot_env import fill_shape
+    from agent_runtime.builds.unknowns import UNKNOWN_SLOT_UNBOUND_HERE, UnknownsIndex
+    from agent_runtime.workspaces.slots.workspace_slot_env import fill_shape
 
-    from .persona_slots import default_context_files
+    from agent_runtime.workspaces.slots.persona_slots import default_context_files
 
     document = load_document(workspace_id)
     here = {}
@@ -637,11 +637,11 @@ def show(workspace_id: str) -> dict[str, Any]:
                       f"{name}: bound on " + (", ".join(machines) if machines else "no reporting machine"), time.time())
             row["unknowns"] = index.wire()
         here[name] = row
-    from .workspace_slot_clone_home import default_clone_paths
+    from agent_runtime.workspaces.slots.workspace_slot_clone_home import default_clone_paths
 
     for name, default in default_clone_paths(workspace_id, document, here).items():
         here[name]["default_clone_path"] = default
-    from .workspace_chat_export import ChatHome, shared_sessions_of
+    from agent_runtime.workspace_chat_export import ChatHome, shared_sessions_of
 
     return {"document": document, "here": here, "shared_chats": shared_sessions_of(ChatHome.workspace(workspace_id))}
 
@@ -659,7 +659,7 @@ def binding_machines(document: dict[str, Any], slot: str) -> list[str]:
 def realm_workspace_ids() -> list[str]:
     """Every workspace of the ACTIVE realm (call 4c); with no active realm, every slot document."""
 
-    from .store import RealmStore, WorkspaceStore
+    from agent_runtime.store import RealmStore, WorkspaceStore
 
     realm_id = RealmStore().active_id()
     if not realm_id:
@@ -760,9 +760,9 @@ def require_publish_right(workspace_id: str, credential: Any = None) -> None:
     nothing to publish, so its declaration is this machine's own.
     """
 
-    from .realm_sync.git import _authorize
-    from .realm_sync.models import RealmSyncError
-    from .store import RealmStore, WorkspaceStore
+    from agent_runtime.realm_sync.git import _authorize
+    from agent_runtime.realm_sync.models import RealmSyncError
+    from agent_runtime.store import RealmStore, WorkspaceStore
 
     workspace = WorkspaceStore().get(workspace_id)
     if not workspace.realm_id:

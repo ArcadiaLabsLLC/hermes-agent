@@ -12,7 +12,7 @@ from agent_runtime.workspace_chat_fold import (
     shared_store_reader)
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import set_category
-from agent_runtime.workspace_slots import bind, declare
+from agent_runtime.workspaces import bind, declare
 
 T0 = "2026-10-29T10:00:00+00:00"
 

@@ -2498,7 +2498,7 @@ live slot: `{bound_here, path, folder_missing, unknowns, fill, default_clone_pat
 RT-SLOT-DEFAULT-CLONE-FOLDER, for Eternia `MC-SLOT-JOIN-ONE-PROMPT-SETUP`, owner ruling 2026-11-13) is an absolute
 path string, or null when the slot is bound and ready here (`bound_here`), is local-only (`repo.local`) or declares
 no clone URL: the folder the Harness offers as "Clone into", `<namespace>/repos/<realm folder>/<slot>`
-(`agent_runtime/workspace_slot_clone_home.py`). `<namespace>` holds the store (`agent-runtime/`); the realm folder
+(`agent_runtime/workspaces/slots/workspace_slot_clone_home.py`). `<namespace>` holds the store (`agent-runtime/`); the realm folder
 is a filesystem-safe form of the realm's display name fixed per realm id the first time one is given
 (`<store>/realm_repo_folders.json`, so a renamed realm keeps its clones; a second realm with the same folder name
 takes `-2`, `-3` …; a workspace in no realm uses `local`). Within a realm a repository (normalized clone URL, the

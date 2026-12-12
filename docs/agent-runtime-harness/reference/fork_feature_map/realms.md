@@ -12,7 +12,7 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 - **revert** (Reverting local changes): Puts unpublished changes back to the realm's version, per item or to a commit.
 - **publishing** (Publishing a folder): Puts a realm's ready-made folder on the web.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 11 / 6,644; good 51 / 15,528; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 11 / 6,644; good 51 / 15,503; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.realm.adopt`: realms
@@ -37,9 +37,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: not started; wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: board, chat-turn, chats, install-roots, lens, office, skills, store, vocabulary, work, workspaces.
-- Waited on by: agents, harness-cli, prompt-observability, serve, snapshot.
-- Uses (links): vocabulary (159), install-roots (63), store (60), workspaces (30), board (24), lens (19), office (17), chat-turn (7), work (7), skills (5), serve (3, up), snapshot (2, up), chats (1).
+- Waits on: board, chat-turn, chats, install-roots, lens, office, skills, store, vocabulary, work.
+- Waited on by: agents, harness-cli, prompt-observability, serve, snapshot, workspaces.
+- Uses (links): vocabulary (189), install-roots (63), store (60), board (24), lens (19), office (17), chat-turn (7), work (7), skills (5), serve (3, up), snapshot (2, up), chats (1).
 - Used by (links): serve (51), harness-cli (32), workspaces (21), lens (16), office (15), agents (9), skills (7), board (4), snapshot (4), work (4), prompt-observability (2), install-roots (1, up).
 
 ### Upward edges it owns
@@ -113,4 +113,4 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/realm_sync/workspace_changes.py` | sync | 145 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_verbs.py` | membership | 339 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, serve |  |
 | `agent_runtime/sync_admission.py` | sync | 341 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | agents, skills |  |
-| `agent_runtime/workspace_slots_sync.py` | sync | 565 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
+| `agent_runtime/workspace_slots_sync.py` | sync | 540 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

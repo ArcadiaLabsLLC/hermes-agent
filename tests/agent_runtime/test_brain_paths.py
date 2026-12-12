@@ -21,7 +21,7 @@ from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import remove_workspace
 from agent_runtime.work_store.board import PERSONAL_BOARD_ID
 from agent_runtime.work_store.default_brain import ensure_default_brain
-from agent_runtime.workspace_slots import bind, declare
+from agent_runtime.workspaces import bind, declare
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "brain_paths_v2.json"
 T0 = "2026-11-02T22:00:00+00:00"
@@ -171,7 +171,7 @@ def test_declaring_slots_rewrites_the_list(namespace):
 def test_binding_a_slot_rewrites_the_list(namespace, tmp_path, monkeypatch):
     """Mutation: drop ``changed`` from ``workspace_slots._write_fill`` -> red (the bind's machine report, which
     also writes the slot document, is stubbed so only the fill's own call can rewrite the list)."""
-    from agent_runtime import workspace_slots_probe
+    from agent_runtime.workspaces import workspace_slots_probe
 
     monkeypatch.setattr(workspace_slots_probe, "report", lambda *_a, **_k: {"slots": {}})
     backend = _checkout(tmp_path / "src" / "backend", "EterniaBackend_Brain")
@@ -190,7 +190,7 @@ def test_a_default_brain_binding_rewrites_the_list():
 
 def test_a_slot_document_write_rewrites_the_list(monkeypatch):
     """Mutation: drop ``changed`` from ``workspace_slots.write_document`` -> red."""
-    from agent_runtime import workspace_slots
+    from agent_runtime.workspaces import workspace_slots
 
     seen: list[str] = []
     monkeypatch.setattr(brain_paths, "write_brain_paths", lambda **_: seen.append("w") or True)

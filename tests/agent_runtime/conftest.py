@@ -245,7 +245,7 @@ def no_test_reaches_a_git_host(monkeypatch):
     credential helper, ``api.github.com``) whether it is connected (p10-work §2.5). No test does: the
     door's memo answers "not connected" unless a test fakes ``git_host_account`` itself."""
 
-    from agent_runtime import git_host_account
+    from agent_runtime.workspaces import git_host_account
 
     monkeypatch.setattr(git_host_account, "_cache", (float("inf"), None))
 

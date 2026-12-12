@@ -221,7 +221,7 @@ def checkout(credential: RealmSyncCredential, *,
     ``origin`` is another repo.
     """
 
-    from .git_remote_adopt import AdoptRefused, adopt_remote
+    from agent_runtime.workspaces import AdoptRefused, adopt_remote
     from .work_store.receipts import emit
 
     course = admit(credential)
@@ -412,7 +412,7 @@ def _github_repo(git_url: str) -> tuple[str, str]:
 
 
 def _github_request() -> Request:
-    from .git_host_account import github_request
+    from agent_runtime.workspaces import github_request
 
     return github_request
 

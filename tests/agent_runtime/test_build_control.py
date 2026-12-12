@@ -111,7 +111,7 @@ def test_a_kill_tree_on_a_recycled_pid_is_refused(head, identity, terminated):
 
 def test_a_detected_build_stops_only_while_its_slot_is_bound(monkeypatch, identity, terminated):
     bound = [types.SimpleNamespace(workspace_id="ws", slot="launcher")]
-    monkeypatch.setattr("agent_runtime.workspace_slots.authorized_roots_bound_here", lambda: bound)
+    monkeypatch.setattr("agent_runtime.workspaces.slots.workspace_slots.authorized_roots_bound_here", lambda: bound)
     row = _row("detected", "7001-11", workspace_id="ws", slot_id="launcher")
     assert control.stop_build(row)["status"] == "cancelled" and terminated == [(7001, 11)]
     bound.clear()
@@ -124,8 +124,8 @@ def test_a_detected_build_stops_only_while_its_slot_is_bound(monkeypatch, identi
 
 @pytest.fixture
 def slot(tmp_path):
-    from agent_runtime.workspace_slot_env import set_slot_fill
-    from agent_runtime.workspace_slots import declare
+    from agent_runtime.workspaces import set_slot_fill
+    from agent_runtime.workspaces import declare
 
     machine_roots_cache_clear()
     workspace = WorkspaceStore().create(name="Builds").id
@@ -210,7 +210,7 @@ def test_a_restarted_agent_build_still_tells_the_agent_that_started_it(head, tmp
 
 def test_a_restart_without_an_argv_or_off_its_slot_is_refused_typed(monkeypatch):
     assert control.restart_build(_row("announced", "qb"))["detail"] == "argv_unknown"
-    monkeypatch.setattr("agent_runtime.workspace_slots.authorized_roots_bound_here", list)
+    monkeypatch.setattr("agent_runtime.workspaces.slots.workspace_slots.authorized_roots_bound_here", list)
     off = _row("detected", "1-1", workspace_id="ws", slot_id="gone", restart={"argv": [DART], "cwd": "C:/x"})
     assert control.restart_build(off)["detail"] == "slot_unbound"
 

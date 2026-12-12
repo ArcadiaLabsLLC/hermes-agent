@@ -20,9 +20,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: not started; wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: board, chat-turn, chats, console, discussions, install-roots, lens, messaging, office, phone, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work, workspaces.
-- Waited on by: devices, harness-cli, peer-calls.
-- Uses (links): vocabulary (333), lens (120), chats (87), realms (51), snapshot (46, up), chat-turn (43), work (38), workspaces (34), install-roots (26), providers (25), office (21), store (21), console (20), skills (16), harness-cli (15, up), peer-calls (12), board (10), prompt-observability (9), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), phone (1), speech (1).
+- Waits on: board, chat-turn, chats, console, discussions, install-roots, lens, messaging, office, phone, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work.
+- Waited on by: devices, harness-cli, peer-calls, workspaces.
+- Uses (links): vocabulary (367), lens (120), chats (87), realms (51), snapshot (46, up), chat-turn (43), work (38), install-roots (26), providers (25), office (21), store (21), console (20), skills (16), harness-cli (15, up), peer-calls (12), board (10), prompt-observability (9), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), phone (1), speech (1).
 - Used by (links): harness-cli (88), peer-calls (36), chats (13, up), work (9, up), messaging (7, up), install-roots (6, up), console (5, up), discussions (4, up), snapshot (4, up), chat-turn (3, up), devices (3, up), realms (3, up), lens (2, up), workspaces (2, up).
 
 ### Upward edges it owns

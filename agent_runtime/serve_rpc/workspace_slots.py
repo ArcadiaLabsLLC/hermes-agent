@@ -60,7 +60,7 @@ def _refused(rid, exc) -> dict:
 
 def _workspace(params: dict) -> str:
     from agent_runtime.install_roots import paths
-    from agent_runtime.workspace_slots import REASON_WORKSPACE_NOT_FOUND, SlotRefused
+    from agent_runtime.workspaces import REASON_WORKSPACE_NOT_FOUND, SlotRefused
 
     workspace_id = params.get("workspace_id")
     if not isinstance(workspace_id, str) or not workspace_id.strip():
@@ -71,7 +71,7 @@ def _workspace(params: dict) -> str:
 
 
 def _issued_at(params: dict) -> str:
-    from agent_runtime.workspace_slots import SlotRefused, stamp_epoch
+    from agent_runtime.workspaces import SlotRefused, stamp_epoch
 
     issued_at = params.get("issued_at")
     if stamp_epoch(issued_at) is None:
@@ -81,8 +81,8 @@ def _issued_at(params: dict) -> str:
 
 def _guarded(handler):
     def run(rid, params, context=None):
-        from agent_runtime.workspace_slot_env import SlotEnvRefused
-        from agent_runtime.workspace_slots import SlotRefused
+        from agent_runtime.workspaces import SlotEnvRefused
+        from agent_runtime.workspaces import SlotRefused
 
         try:
             return ok(rid, handler(params or {}))
@@ -94,7 +94,7 @@ def _guarded(handler):
 @method("runtime.workspace.slots.show", tier=TIER_CONSOLE)
 @_guarded
 def _slots_show(params):
-    from agent_runtime.workspace_slots import show
+    from agent_runtime.workspaces import show
 
     return show(_workspace(params))
 
@@ -103,7 +103,7 @@ def _slots_show(params):
 @_guarded
 def _slots_declare(params):
     from agent_runtime.realm_membership import RealmSyncCredential
-    from agent_runtime.workspace_slots import declare, machine_id, require_publish_right
+    from agent_runtime.workspaces import declare, machine_id, require_publish_right
 
     workspace_id = _workspace(params)
     raw = params.get("credential")
@@ -114,7 +114,7 @@ def _slots_declare(params):
 @method("runtime.workspace.slots.report", tier=TIER_CONSOLE)
 @_guarded
 def _slots_report(params):
-    from agent_runtime.workspace_slots_probe import report
+    from agent_runtime.workspaces import report
 
     return report(_workspace(params))
 
@@ -122,7 +122,7 @@ def _slots_report(params):
 @method("runtime.workspace.slot.bind", tier=TIER_CONSOLE)
 @_guarded
 def _slot_bind(params):
-    from agent_runtime.workspace_slots import bind
+    from agent_runtime.workspaces import bind
 
     return bind(_workspace(params), str(params.get("slot") or ""), str(params.get("path") or ""),
                 issued_at=_issued_at(params))
@@ -131,7 +131,7 @@ def _slot_bind(params):
 @method("runtime.workspace.slot.unbind", tier=TIER_CONSOLE)
 @_guarded
 def _slot_unbind(params):
-    from agent_runtime.workspace_slots import unbind
+    from agent_runtime.workspaces import unbind
 
     return unbind(_workspace(params), str(params.get("slot") or ""))
 
@@ -139,10 +139,10 @@ def _slot_unbind(params):
 @method("runtime.workspace.slot.env.set", tier=TIER_CONSOLE)
 @_guarded
 def _slot_env_set(params):
-    from agent_runtime.workspace_slot_env import fill_shape, set_slot_fill
-    from agent_runtime.workspace_slot_repo_recipe import slot_recipe
-    from agent_runtime.workspace_slots import REASON_SLOT_NOT_DECLARED, SlotRefused, live_slots, load_document, secret_keys
-    from agent_runtime.workspace_slots_probe import report
+    from agent_runtime.workspaces import fill_shape, set_slot_fill
+    from agent_runtime.workspaces import slot_recipe
+    from agent_runtime.workspaces import REASON_SLOT_NOT_DECLARED, SlotRefused, live_slots, load_document, secret_keys
+    from agent_runtime.workspaces import report
 
     workspace_id, slot = _workspace(params), str(params.get("slot") or "")
     declared = live_slots(load_document(workspace_id)).get(slot)
@@ -166,8 +166,8 @@ def _slot_env_set(params):
 @method("runtime.workspace.recipe.show", tier=TIER_CONSOLE)
 @_guarded
 def _recipe_show(params):
-    from agent_runtime.workspace_slot_recipe_store import show_recipe
-    from agent_runtime.workspace_slot_setup import settle_runs
+    from agent_runtime.workspaces import show_recipe
+    from agent_runtime.workspaces import settle_runs
 
     workspace_id = _workspace(params)
     settle_runs(workspace_id)  # a run a watcher missed (serve restarted) ends before it is read
@@ -179,7 +179,7 @@ def _recipe_show(params):
 def _slot_clone(params):
     """Clone the slot into ``dest_path`` as a background terminal row; the machine's own git authenticates (call 8b)."""
 
-    from agent_runtime.workspace_slot_setup import clone_slot
+    from agent_runtime.workspaces import clone_slot
 
     return clone_slot(_workspace(params), str(params.get("slot") or ""), str(params.get("dest_path") or ""),
                       issued_at=_issued_at(params))
@@ -192,7 +192,7 @@ def _slot_create(params):
 
     The Harness picks the folder; no path is taken from the caller (a phone's projects live in its own storage)."""
 
-    from agent_runtime.workspace_slot_setup import create_slot
+    from agent_runtime.workspaces import create_slot
 
     return create_slot(_workspace(params), str(params.get("slot") or ""), issued_at=_issued_at(params))
 
@@ -202,7 +202,7 @@ def _slot_create(params):
 def _recipe_run_step(params):
     """Run the repository recipe's install script, on this explicit request only, when ``sha256`` is the one shown."""
 
-    from agent_runtime.workspace_slot_setup import run_step
+    from agent_runtime.workspaces import run_step
 
     return run_step(_workspace(params), str(params.get("slot") or ""), str(params.get("step_id") or ""),
                     sha256=str(params.get("sha256") or ""), issued_at=_issued_at(params))
@@ -213,7 +213,7 @@ def _recipe_run_step(params):
 def _recipe_script(params):
     """One slot's install script for this platform, ``{slot, path, commit, sha256, text}`` — read-only."""
 
-    from agent_runtime.workspace_slot_recipe_store import show_script
+    from agent_runtime.workspaces import show_script
 
     return show_script(_workspace(params), str(params.get("slot") or ""))
 
@@ -223,7 +223,7 @@ def _recipe_script(params):
 def _recipe_set(params):
     """Refused ``recipe_in_repository``: the recipe changes by a commit to the repository (kept one release)."""
 
-    from agent_runtime.workspace_slot_recipe_store import set_recipe
+    from agent_runtime.workspaces import set_recipe
 
     return set_recipe(_workspace(params), str(params.get("slot") or ""))
 
@@ -243,7 +243,7 @@ _ASSIGNMENT_CODES = {
 
 def _assignment(handler):
     def run(rid, params, context=None):
-        from agent_runtime.persona_slots import SlotAssignmentRefused
+        from agent_runtime.workspaces import SlotAssignmentRefused
 
         try:
             return ok(rid, handler(params or {}))
@@ -256,7 +256,7 @@ def _assignment(handler):
 @method("runtime.persona.instance.slots.show", tier=TIER_CONSOLE)
 @_assignment
 def _instance_slots_show(params):
-    from agent_runtime.persona_slots import show_instance_slots
+    from agent_runtime.workspaces import show_instance_slots
 
     return show_instance_slots(str(params.get("persona_instance_id") or ""))
 
@@ -264,7 +264,7 @@ def _instance_slots_show(params):
 @method("runtime.persona.instance.slots.set", tier=TIER_CONSOLE)
 @_assignment
 def _instance_slots_set(params):
-    from agent_runtime.persona_slots import set_instance_slots
+    from agent_runtime.workspaces import set_instance_slots
 
     return set_instance_slots(str(params.get("persona_instance_id") or ""), params.get("slots"), params.get("primary"),
                               issued_at=str(params.get("issued_at") or ""),
@@ -276,7 +276,7 @@ def _instance_slots_set(params):
 def _instance_recall_set(params):
     """Turn this agent's recall across its workspace's shared chat store on or off (default off)."""
 
-    from agent_runtime.persona_slots import set_instance_recall
+    from agent_runtime.workspaces import set_instance_recall
 
     return set_instance_recall(str(params.get("persona_instance_id") or ""), params.get("enabled"),
                                issued_at=str(params.get("issued_at") or ""))
@@ -307,7 +307,7 @@ _REFUSAL_CODES.update({
 def _inline_credential(params: dict):
     from agent_runtime.realm_membership import RealmSyncCredential
     from agent_runtime.realm_sync.models import RealmSyncError
-    from agent_runtime.workspace_slots import SlotRefused
+    from agent_runtime.workspaces import SlotRefused
 
     raw = params.get("credential")
     try:

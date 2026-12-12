@@ -155,7 +155,7 @@ def _extraction_failed(_mod, *_a, **_k) -> dict:
 
 
 SPAWN_STAND_INS: tuple[StandIn, ...] = (
-    StandIn("agent_runtime.workspace_slots_probe", "_run"),
+    StandIn("agent_runtime.workspaces.slots.workspace_slots_probe", "_run"),
     # No ``claude --version`` to ask: the current published release (agent_runtime/install_roots/claude_code_release.py),
     # not upstream's static fallback, which Anthropic refuses for newer models
     # (RT-FU-A-CLAUDE-SUBSCRIPTION-TURN-ON-A-PHONE-REPORTS-A-CURRENT-CLAUDE-CODE-VERSION).
@@ -189,7 +189,7 @@ SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("hermes_cli._subprocess_compat", "posix_is_zombie", returns=False),
     StandIn("hermes_cli._subprocess_compat", "_legacy_kill_process_tree", returns=None),
     StandIn("hermes_cli.config", "edit_config"),
-    StandIn("hermes_cli.git_line_endings", "_read", answer=lambda _mod, *_a, **_k: []),
+    StandIn("agent_runtime.workspaces.slots.git_line_endings", "_read", answer=lambda _mod, *_a, **_k: []),
     StandIn("hermes_cli.gitlock", "_git_stdout_lines", answer=lambda _mod, *_a, **_k: []),
     StandIn("hermes_cli.gitlock", "_batch_missing_parents", answer=lambda _mod, *_a, **_k: set()),
     *_stand("hermes_cli.gitlock", "repair_broken_shallow_boundaries", "prune_stale_shallow_grafts", returns=0),

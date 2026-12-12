@@ -70,7 +70,7 @@ def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
     from .workspace_chat_fold import shared_store_reader
     from .store import WorkspaceStore
     from agent_runtime.workspaces import category
-    from .workspace_slots import load_document
+    from agent_runtime.workspaces import load_document
 
     try:
         instance = PersonaInstanceStore().get(persona_instance_id)

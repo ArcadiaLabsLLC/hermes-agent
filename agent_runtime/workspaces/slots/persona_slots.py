@@ -116,7 +116,7 @@ class VisibleSlot:
 def visible_slots(workspace_id: str) -> dict[str, VisibleSlot]:
     """Every live slot of the workspace's slot document, by name: what its instances may be assigned."""
 
-    from .workspace_slots import live_slots, load_document
+    from agent_runtime.workspaces.slots.workspace_slots import live_slots, load_document
 
     document = load_document(workspace_id)
     return {name: VisibleSlot(name, name, record, document) for name, record in sorted(live_slots(document).items())}
@@ -172,7 +172,7 @@ def set_instance_slots(instance_id: str, slots: Any, primary: Any = None, *, iss
     overrides of slots still assigned are kept. Either way an unassigned slot's override leaves.
     """
 
-    from .workspace_slots import stamp_epoch
+    from agent_runtime.workspaces.slots.workspace_slots import stamp_epoch
 
     if not isinstance(slots, list) or not all(isinstance(name, str) and name for name in slots):
         raise SlotAssignmentRefused(REASON_INVALID_REQUEST, "slots must be a list of slot names")
@@ -208,7 +208,7 @@ def set_instance_slots(instance_id: str, slots: Any, primary: Any = None, *, iss
 def set_instance_recall(instance_id: str, enabled: Any, *, issued_at: str) -> dict[str, Any]:
     """``recall_shared_workspaces`` on one instance (plan project-slots-and-shared-chats §6), on the slot clock."""
 
-    from .workspace_slots import stamp_epoch
+    from agent_runtime.workspaces.slots.workspace_slots import stamp_epoch
 
     if not isinstance(enabled, bool):
         raise SlotAssignmentRefused(REASON_INVALID_REQUEST, "enabled must be a boolean")
@@ -253,7 +253,7 @@ def show_instance_slots(instance_id: str) -> dict[str, Any]:
 
 
 def _bound(held: VisibleSlot, workspace_id: str) -> Path | None:
-    from .workspace_slots import bound_path
+    from agent_runtime.workspaces.slots.workspace_slots import bound_path
 
     return bound_path(held.name, workspace_id=workspace_id)
 
@@ -356,7 +356,7 @@ class SlotContext:
     def bindings(self) -> tuple[Any, ...]:
         """The bound assigned slots as overlay bindings (the turn's env scope, §3.3)."""
 
-        from .workspace_slot_overlay import SlotBinding
+        from agent_runtime.workspaces.slots.workspace_slot_overlay import SlotBinding
 
         return tuple(SlotBinding(self.workspace_id, slot, path) for slot, path in self.bound)
 
@@ -417,7 +417,7 @@ def default_context_files(record: dict[str, Any], path: Path | str) -> list[str]
     files = (record.get("context") or {}).get("files")
     if files:
         return [str(name) for name in files]
-    from .prompt_observability.workspace_agents import load_workspace_agents_context
+    from agent_runtime.prompt_observability.workspace_agents import load_workspace_agents_context
 
     root = Path(path)
     agents = getattr(load_workspace_agents_context(str(root / "AGENTS.md"), allowed_names=None), "content", None)
@@ -482,7 +482,7 @@ def _file_receipt(slot: str, file: str, loaded: Any) -> dict[str, Any]:
 
 
 def _unbound_receipt(slot: str, document: dict[str, Any]) -> dict[str, Any]:
-    from .workspace_slots import binding_machines
+    from agent_runtime.workspaces.slots.workspace_slots import binding_machines
 
     machines = binding_machines(document, slot)
     return {"slot": slot, "label": slot, "kind": "workspace_context", "included": False, "status": "slot_unbound_here",
@@ -509,7 +509,7 @@ class CategoryContext:
 def load_category_context(instance: Any) -> CategoryContext | None:
     """The instance's workspace's category context, or None when the workspace has nothing to offer."""
 
-    from agent_runtime.workspaces import category_context
+    from agent_runtime.workspaces.manage.workspace_categories import category_context
 
     workspace_id = getattr(instance, "workspace_id", None)
     if not workspace_id:
@@ -524,7 +524,7 @@ def load_category_context(instance: Any) -> CategoryContext | None:
 def load_slot_context(instance: Any) -> SlotContext | None:
     """The turn's slot context, or None when the instance has no assignment (EMPTY ⇒ nothing, never all)."""
 
-    from .prompt_observability.workspace_agents import load_workspace_agents_context
+    from agent_runtime.prompt_observability.workspace_agents import load_workspace_agents_context
 
     assigned = list(getattr(instance, "assigned_slots", None) or [])
     workspace_id = getattr(instance, "workspace_id", None)

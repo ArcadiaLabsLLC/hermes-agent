@@ -521,7 +521,7 @@ def _turn_workspace(
     """
 
     from .mission_chat_workdir import chat_folder_path_for, with_run_override
-    from .persona_slots import slot_context_for_prompt
+    from agent_runtime.workspaces import slot_context_for_prompt
 
     # Rung 4 (chat-folder plan §2.3): this chat's own folder, created only if the ladder reaches it.
     folder = chat_folder_path_for(getattr(instance, "id", None), chat_session_id)
@@ -590,7 +590,7 @@ def _workspace_context(
     """
 
     if slot_context is not None:
-        from .persona_slots import SUPERSEDED_BY_ASSIGNMENT
+        from agent_runtime.workspaces import SUPERSEDED_BY_ASSIGNMENT
 
         receipt: dict[str, Any] = {
             "kind": "workspace_context",

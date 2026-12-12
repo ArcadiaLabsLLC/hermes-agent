@@ -10,7 +10,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import machine_identity as mi
-from agent_runtime import workspace_slots as ws
+from agent_runtime.workspaces import workspace_slots as ws
 from agent_runtime.workspace_slots_sync import _held_machine
 
 

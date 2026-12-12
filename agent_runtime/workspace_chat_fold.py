@@ -288,7 +288,7 @@ def _fold_each(homes: list[Any], *, deferred: list[Any]) -> dict[str, Any]:
     """Fetch-and-fold each home; a refused or unbound one is accounted in ``skipped``, never raised."""
 
     from .work_store.reasons import WorkRefused
-    from .workspace_slots import SlotRefused
+    from agent_runtime.workspaces import SlotRefused
 
     folded: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []

@@ -581,7 +581,7 @@ def _neutralize_git_line_ending_read(request, monkeypatch):
     """Skip the fork's ``git config`` line-ending pre-read in ``noninteractive_git_env()``.
 
     The fork half of upstream's ``_neutralize_git_safe_directory_read`` (``tests/conftest.py``):
-    the fork's seam (``hermes_cli.git_line_endings.user_line_ending_overrides``) asks upstream's
+    the fork's seam (``agent_runtime.workspaces.slots.git_line_endings.user_line_ending_overrides``) asks upstream's
     git resolver and spawns ``git config`` once per config state, and upstream tests that fake
     ``subprocess.run``/``Popen`` or ``shutil.which`` with a fixed sequence trip on it
     (FH-FU-UPSTREAM-TESTS-THAT-FAKE-GIT-RUN-AGAIN-BESIDE-THE-FORKS-LINE-ENDING-PROBE). ``_read``
@@ -592,7 +592,7 @@ def _neutralize_git_line_ending_read(request, monkeypatch):
     if request.node.get_closest_marker(REAL_LINE_ENDING_READ_MARK):
         return
     try:
-        from hermes_cli import git_line_endings
+        from agent_runtime.workspaces import git_line_endings
     except Exception:
         return
     monkeypatch.setattr(git_line_endings, "_cache", {})
@@ -991,7 +991,7 @@ def pytest_configure(config):  # pytest hook
     config.addinivalue_line(
         "markers",
         f"{REAL_LINE_ENDING_READ_MARK}: run the fork's real line-ending `git config` pre-read in "
-        "noninteractive_git_env (hermes_cli/git_line_endings.py), beside upstream's real_safe_directory",
+        "noninteractive_git_env (agent_runtime/workspaces/slots/git_line_endings.py), beside upstream's real_safe_directory",
     )
     config.addinivalue_line(
         "markers",

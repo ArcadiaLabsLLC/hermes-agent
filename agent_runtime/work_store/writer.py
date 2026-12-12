@@ -169,7 +169,7 @@ def work_worktree_for(workspace_id: str, slot: str, token: str) -> Path:
 def drop_worktrees(workspace_id: str, slot: str) -> list[Path]:
     """Every worktree of a tombstoned ``slot`` (``<slot>-<token>``, any checkout); pruned on the bound clone."""
 
-    from ..workspace_slots import bound_path
+    from agent_runtime.workspaces import bound_path
 
     parent = paths.work_worktrees_dir(workspace_id)
     pattern = re.compile(re.escape(paths.safe_path_token(slot)) + r"-[0-9a-f]{12}")
@@ -363,7 +363,7 @@ class Writer:
     # ── steps 0–3: sync (a read runs these only) ─────────────────────────
 
     def _clone(self) -> Path:
-        from ..workspace_slots import bound_path
+        from agent_runtime.workspaces import bound_path
 
         if self.board.brain_dir is None:
             raise WorkRefused(Reason.NO_BRAIN, self.board.slot)

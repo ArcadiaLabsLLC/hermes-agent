@@ -35,7 +35,7 @@ from agent_runtime.work_store.board import Board
 from agent_runtime.work_store.engine import WorkEngine
 from agent_runtime.work_store.executor import Outcome, RunStatus, Verdict
 from agent_runtime.work_store.grammar import RowRef
-from agent_runtime.workspace_slots import machine_id
+from agent_runtime.workspaces import machine_id
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 
 from batch_support import WS, FakeManifests, dispatcher, qrow

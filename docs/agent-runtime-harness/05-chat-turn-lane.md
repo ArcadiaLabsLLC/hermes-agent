@@ -914,7 +914,7 @@ The turn's workdir is resolved ONCE, in `build_mission_chat_turn_context` (its t
 persona, the loaded `AGENTS.md` pointer, the primary slot's path — are first in hand there), and
 handed to `mission_chat_reply(workdir=)`; the reply resolves only for a caller that hands none.
 Under a slot assignment each assigned slot's declared `context.files` load, each as its own section
-(`agent_runtime/persona_slots.py::load_slot_context`); a declaration that names none loads ONE file —
+(`agent_runtime/workspaces/slots/persona_slots.py::load_slot_context`); a declaration that names none loads ONE file —
 `AGENTS.md` when it has content of its own, else `CLAUDE.md`, never one that only points at the other
 (`persona_slots.default_context_choice`, owner ruling 2026-11-01; the loaded file's receipt carries
 `default_choice`, the other's `not_default` or `missing` with the reason; an agent's own per-slot pick —

@@ -52,7 +52,7 @@ REASON_SESSION_NOT_FOUND = "session_not_found"
 
 
 def _refused(reason: str, detail: str = ""):
-    from .workspace_slots import SlotRefused
+    from agent_runtime.workspaces import SlotRefused
 
     return SlotRefused(reason, detail)
 
@@ -69,7 +69,7 @@ class ChatHome:
 
     @classmethod
     def workspace(cls, workspace_id: str) -> ChatHome:
-        from .workspace_slots import REASON_INVALID_DECLARATION
+        from agent_runtime.workspaces import REASON_INVALID_DECLARATION
 
         if not isinstance(workspace_id, str) or not workspace_id:
             raise _refused(REASON_INVALID_DECLARATION, "workspace_id")
@@ -81,14 +81,14 @@ class ChatHome:
     def record(self) -> dict[str, Any]:
         """The content record: the workspace slot document."""
 
-        from .workspace_slots import load_document
+        from agent_runtime.workspaces import load_document
 
         return load_document(self.id)
 
     def bound(self, slot: str) -> Path | None:
         """This machine's fill of one of the workspace's slots."""
 
-        from .workspace_slots import bound_path
+        from agent_runtime.workspaces import bound_path
 
         return bound_path(slot, workspace_id=self.id)
 
@@ -110,7 +110,7 @@ class ChatHome:
         """The realm PUBLISH decision of the workspace's realm (``credentials`` keyed by realm id)."""
 
         from .store import WorkspaceStore
-        from .workspace_slots import require_publish_right
+        from agent_runtime.workspaces import require_publish_right
 
         realm_id = WorkspaceStore().get(self.id).realm_id
         require_publish_right(self.id, (credentials or {}).get(realm_id) if realm_id else None)
@@ -167,7 +167,7 @@ def _shared_record(path: Path) -> dict[str, Any] | None:
 def writer_file_name() -> str:
     """``<machine>.<namespace>.jsonl``: this writer's one file per chat."""
 
-    from .workspace_slots import machine_id, report_namespace
+    from agent_runtime.workspaces import machine_id, report_namespace
 
     return f"{paths.safe_path_token(machine_id())}.{paths.safe_path_token(report_namespace())}.jsonl"
 
@@ -185,7 +185,7 @@ def _tip(session_db: Any, session_id: str) -> str:
 
 
 def _author(session_db: Any, session_id: str, persona_instance_id: str | None) -> dict[str, Any]:
-    from .workspace_slots import machine_id, report_namespace
+    from agent_runtime.workspaces import machine_id, report_namespace
 
     config: Any = {}
     if persona_instance_id is None:
@@ -296,7 +296,7 @@ def chats_writer(home: ChatHome | str) -> tuple[Any, str]:
     from .work_store.board import Board
     from .work_store.writer import Writer
     from agent_runtime.workspaces import category, source_controlled
-    from .workspace_slots import live_slots, machine_id
+    from agent_runtime.workspaces import live_slots, machine_id
 
     home = home_of(home)
     record = home.record()
@@ -368,7 +368,7 @@ def share(home: ChatHome | str, session_id: str, shared: Any, *, session_db: Any
           credentials: dict[str, Any] | None = None) -> dict[str, Any]:
     """``runtime.workspace.chat.share``: start (and backfill) or stop exporting one chat into a workspace."""
 
-    from .workspace_slots import REASON_INVALID_DECLARATION
+    from agent_runtime.workspaces import REASON_INVALID_DECLARATION
 
     home = home_of(home)
     if not isinstance(session_id, str) or not session_id or not isinstance(shared, bool):

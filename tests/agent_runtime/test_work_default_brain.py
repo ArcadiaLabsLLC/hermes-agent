@@ -13,7 +13,7 @@ from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service, store
 from agent_runtime.work_store import board
 from agent_runtime.work_store.grammar import parse_note
-from agent_runtime.workspace_slots import declare
+from agent_runtime.workspaces import declare
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 from tests.agent_runtime.test_work_service import call, rows_of, start, work
 

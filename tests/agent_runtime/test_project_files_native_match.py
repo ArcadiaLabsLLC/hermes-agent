@@ -33,7 +33,7 @@ from agent_runtime.workspaces import fallback_match, native_match
 from agent_runtime.workspaces import Deadline
 from agent_runtime.workspaces import ProjectFileRefusal
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_slots import bind, declare
+from agent_runtime.workspaces import bind, declare
 
 T0 = "2026-11-21T12:00:00+00:00"
 

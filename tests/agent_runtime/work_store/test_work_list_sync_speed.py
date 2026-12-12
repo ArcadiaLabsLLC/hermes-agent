@@ -20,7 +20,7 @@ import pytest
 
 from agent_runtime.vocabulary import git_cmd
 from agent_runtime.work import store as work_store
-from agent_runtime.workspace_slots import bind, declare
+from agent_runtime.workspaces import bind, declare
 
 T0 = "2026-11-10T10:00:00+00:00"
 BRAIN = "Launcher_Brain/20 — Active Initiatives"

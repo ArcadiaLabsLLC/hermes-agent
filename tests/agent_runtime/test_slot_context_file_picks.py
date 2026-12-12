@@ -17,7 +17,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_slots import load_slot_context
+from agent_runtime.workspaces import load_slot_context
 from agent_runtime.vocabulary import WorkerSessionState
 
 T1 = "2026-11-01T13:00:00+00:00"
@@ -28,7 +28,7 @@ POINTER_AGENTS = "# Canonical Context\n\n[`CLAUDE.md`](CLAUDE.md) is the single 
 def _workspace(tmp_path, files_by_slot, *, context_files=None):
     from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
     from agent_runtime.store import WorkspaceStore
-    from agent_runtime.workspace_slots import declare
+    from agent_runtime.workspaces import declare
 
     machine_roots_cache_clear()
     workspace = WorkspaceStore().create(name="Full stack").id

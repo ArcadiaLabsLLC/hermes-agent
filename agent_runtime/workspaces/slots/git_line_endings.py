@@ -21,6 +21,8 @@ from typing import Mapping
 
 from hermes_cli._subprocess_compat import windows_hide_flags
 
+__layer__ = "models"
+
 # The only keys replayed, each with the values git documents for it.
 _ALLOWED: dict[str, frozenset[str]] = {
     "core.autocrlf": frozenset({"true", "false", "input"}),
