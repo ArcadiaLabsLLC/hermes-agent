@@ -91,7 +91,7 @@ def session_db(monkeypatch):
     monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
     # turn resolve moved below the CLI (5167db9ce9); its session-db seam moved with it.
-    from agent_runtime.chat_verbs import turn_resolve
+    from agent_runtime.chats import turn_resolve
 
     monkeypatch.setattr(turn_resolve, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)

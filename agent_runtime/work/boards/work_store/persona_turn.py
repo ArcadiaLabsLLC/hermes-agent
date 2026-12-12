@@ -311,7 +311,7 @@ class PersonaTurnExecutor:
         """Queue the assignment's skills for the run's turn; an unloadable one refuses the whole run."""
 
         if self._queue_skills is None:
-            from agent_runtime.chat_verbs.queue_skill import queue_skills_next_turn
+            from agent_runtime.chats import queue_skills_next_turn
 
             self._queue_skills = queue_skills_next_turn
         reply = self._queue_skills(persona_id=instance.persona_id, session_id=root,

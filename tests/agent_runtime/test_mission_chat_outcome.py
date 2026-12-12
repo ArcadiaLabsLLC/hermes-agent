@@ -681,9 +681,9 @@ def test_every_owned_member_has_a_producer_in_the_cli_lane():
     """A member nothing produces is dead vocabulary; the enum is not a wishlist."""
 
     # The CLI lane's verbs that moved to ONE implementation in
-    # ``agent_runtime/chat_verbs`` (5167db9ce9) produce there; the argv door
+    # ``agent_runtime/chats/live_log/chat_verbs`` (5167db9ce9) produce there; the argv door
     # only prints. ``turn_resolve`` is where CHAT_TURN_RESOLUTION_MISMATCH lives.
-    chat_verbs = Path(__file__).resolve().parents[2] / "agent_runtime" / "chat_verbs"
+    chat_verbs = Path(__file__).resolve().parents[2] / "agent_runtime" / "chats" / "live_log" / "chat_verbs"
     trees = [_persona_commands_tree()] + [
         ast.parse(path.read_text(encoding="utf-8")) for path in sorted(chat_verbs.glob("*.py"))
     ]

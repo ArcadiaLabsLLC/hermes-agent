@@ -3,7 +3,7 @@
 Argv census rows 11-15 (launcher ``argv-census-full-2026-10-03.md``): every
 chat open and first send rode argv, so none of them could reach a REMOTE aim
 (R-D23 refuses argv to one). Each method calls the one implementation in
-:mod:`agent_runtime.chat_verbs` and returns the argv verb's ``--json`` row
+:mod:`agent_runtime.chats.live_log.chat_verbs` and returns the argv verb's ``--json`` row
 verbatim on success.
 
 **Refusals.** The row's ``error`` is the message; ``data.reason`` is its
@@ -127,7 +127,7 @@ def _runtime_persona_chat_history(rid: Any, params: dict, context: RpcContext | 
     ``limit`` (int, clamped 1..40), ``before`` (the previous page's cursor), ``client_scope`` (a
     scoped caller reads its account's chat or an untagged one; another account's is refused
     ``conversation_owner_changed``)."""
-    from agent_runtime.chat_verbs.history import persona_chat_history_page
+    from agent_runtime.chats import persona_chat_history_page
 
     params = _params(params)
     session_id, limit, before = params.get("session_id"), params.get("limit"), params.get("before")
@@ -151,7 +151,7 @@ def _runtime_persona_chat_history_search(rid: Any, params: dict, context: RpcCon
     Params: ``session_id`` and ``query`` (required), ``limit`` (int, clamped 1..20),
     ``before`` (the previous page's ``next_before``), ``client_scope``. Same tier and owner rule as
     the history read."""
-    from agent_runtime.chat_verbs.history import persona_chat_history_search
+    from agent_runtime.chats import persona_chat_history_search
 
     params = _params(params)
     session_id, query = params.get("session_id"), params.get("query")
@@ -173,8 +173,8 @@ def _runtime_persona_chat_history_search(rid: Any, params: dict, context: RpcCon
 
 @method("runtime.persona.instance.create", tier=TIER_CONSOLE)
 def _runtime_persona_instance_create(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness persona instance create`` — see :mod:`agent_runtime.chat_verbs.instance_create`."""
-    from agent_runtime.chat_verbs.instance_create import create_persona_instance
+    """``harness persona instance create`` — see :mod:`agent_runtime.chats.live_log.chat_verbs.instance_create`."""
+    from agent_runtime.chats import create_persona_instance
 
     row = create_persona_instance(_params(params), caller=_caller(context))
     return row_reply(rid, row, "instance_create")
@@ -186,7 +186,7 @@ def _runtime_chat_turn_resolve(rid: Any, params: dict, context: RpcContext | Non
     ``client_message_id``, ``turn_id``, ``action`` (``abandon`` or ``dismiss``),
     ``persona_instance_id`` (all required); ``reason``; ``client_scope`` (a scoped caller resolves
     only a turn in a chat its scope owns)."""
-    from agent_runtime.chat_verbs.turn_resolve import resolve_chat_turn
+    from agent_runtime.chats import resolve_chat_turn
 
     params = _params(params)
     row = resolve_chat_turn(
@@ -205,10 +205,10 @@ def _runtime_chat_turn_resolve(rid: Any, params: dict, context: RpcContext | Non
 @method("runtime.chat.clarify.dismiss", tier=TIER_CONSOLE)
 def _runtime_chat_clarify_dismiss(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Close an agent's waiting question without answering it — see
-    :mod:`agent_runtime.chat_verbs.clarify_dismiss`. Params: ``session_id`` and ``clarify_token``
+    :mod:`agent_runtime.chats.live_log.chat_verbs.clarify_dismiss`. Params: ``session_id`` and ``clarify_token``
     (the chat read's ``clarify.clarify_token``), both required; ``client_scope`` (a scoped caller
     dismisses only in a chat its scope owns). Method-lane only."""
-    from agent_runtime.chat_verbs.clarify_dismiss import dismiss_clarify_question
+    from agent_runtime.chats import dismiss_clarify_question
 
     params = _params(params)
     row = dismiss_clarify_question(
@@ -225,7 +225,7 @@ def _runtime_chat_queue_skill(rid: Any, params: dict, context: RpcContext | None
     ``session_id``, and ``skills`` (a list) or ``skill`` (one string), all
     required; ``persona_instance_id``; ``client_scope`` (a scoped caller queues only onto a chat
     its account owns or an untagged one)."""
-    from agent_runtime.chat_verbs.queue_skill import queue_skills_next_turn
+    from agent_runtime.chats import queue_skills_next_turn
 
     params = _params(params)
     asker, refused = _asker_scope(params)
@@ -247,8 +247,8 @@ def _runtime_chat_queue_skill(rid: Any, params: dict, context: RpcContext | None
 
 @method("runtime.persona.chat.delete", tier=TIER_CONSOLE)
 def _runtime_persona_chat_delete(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness persona chat delete`` — see :mod:`agent_runtime.chat_verbs.delete`."""
-    from agent_runtime.chat_verbs.delete import delete_persona_chat
+    """``harness persona chat delete`` — see :mod:`agent_runtime.chats.live_log.chat_verbs.delete`."""
+    from agent_runtime.chats import delete_persona_chat
 
     return row_reply(rid, delete_persona_chat(_params(params), caller=_caller(context)), "delete")
 
@@ -256,26 +256,26 @@ def _runtime_persona_chat_delete(rid: Any, params: dict, context: RpcContext | N
 @method("runtime.persona.chat.archive", tier=TIER_CONSOLE)
 def _runtime_persona_chat_archive(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Hide one saved agent chat from the Chat history; recoverable — see
-    :mod:`agent_runtime.chat_verbs.archive`. Refused on a running turn and on an instance's loaded chat."""
-    from agent_runtime.chat_verbs import archive
+    :mod:`agent_runtime.chats.live_log.chat_verbs.archive`. Refused on a running turn and on an instance's loaded chat."""
+    from agent_runtime.chats import set_persona_chat_archived
 
-    return row_reply(rid, archive.set_persona_chat_archived(_params(params), archived=True, caller=_caller(context)),
+    return row_reply(rid, set_persona_chat_archived(_params(params), archived=True, caller=_caller(context)),
                      "archive")
 
 
 @method("runtime.persona.chat.unarchive", tier=TIER_CONSOLE)
 def _runtime_persona_chat_unarchive(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Bring an archived agent chat back into the Chat history (its whole lineage, every message kept)."""
-    from agent_runtime.chat_verbs import archive
+    from agent_runtime.chats import set_persona_chat_archived
 
-    return row_reply(rid, archive.set_persona_chat_archived(_params(params), archived=False, caller=_caller(context)),
+    return row_reply(rid, set_persona_chat_archived(_params(params), archived=False, caller=_caller(context)),
                      "unarchive")
 
 
 @method("runtime.persona.chat.rename", tier=TIER_CONSOLE)
 def rename_saved_chat(rid: Any, params: dict, _context: RpcContext | None = None) -> dict:
     """Set the title of the exact saved agent chat for the requesting account."""
-    from agent_runtime.chat_verbs.rename import rename_persona_chat
+    from agent_runtime.chats import rename_persona_chat
 
     return row_reply(rid, rename_persona_chat(_params(params)), "rename")
 
@@ -290,11 +290,11 @@ def _runtime_persona_chat_content(rid: Any, params: dict, context: RpcContext | 
 
 @method("runtime.chat.turn_audit", tier=TIER_CONSOLE)
 def _runtime_chat_turn_audit(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness mission-chat audit`` — see :mod:`agent_runtime.chat_verbs.turn_audit`. Console tier:
+    """``harness mission-chat audit`` — see :mod:`agent_runtime.chats.live_log.chat_verbs.turn_audit`. Console tier:
     it hands back commands and paths. Params: ``persona_instance_id`` / ``session_id`` / ``turn_id``
     (one required), ``limit`` (int, clamped 1..200), ``client_scope`` (a scoped caller sees only
     the turns of chats its account may read)."""
-    from agent_runtime.chat_verbs.turn_audit import turn_audit
+    from agent_runtime.chats import turn_audit
 
     params = _params(params)
     limit = params.get("limit")

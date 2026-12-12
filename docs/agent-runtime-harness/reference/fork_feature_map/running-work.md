@@ -28,7 +28,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-RUNNING-WORK-AND
 
 - Waits on: chat-turn, install-roots, providers, store, upstream-doors, vocabulary.
 - Waited on by: chat-tools, chats, console, devices, discussions, harness-cli, peer-calls, realms, serve, snapshot, workspaces.
-- Uses (links): vocabulary (132), chat-turn (62), install-roots (17), store (15), upstream-doors (10), chats (9), providers (2).
+- Uses (links): vocabulary (134), chat-turn (62), install-roots (17), store (15), upstream-doors (10), chats (7), providers (2).
 - Used by (links): harness-cli (35), serve (23), chats (17), chat-turn (8), snapshot (8), devices (6), workspaces (4), chat-tools (2), realms (2), console (1), discussions (1), peer-calls (1).
 
 ### Upward edges it owns

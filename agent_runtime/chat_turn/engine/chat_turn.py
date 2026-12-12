@@ -372,7 +372,7 @@ def _correlation_id(params: dict) -> str | None:
 
 
 def _message_skill_argv(params: dict) -> list[str]:
-    from agent_runtime.chat_verbs.queue_skill import turn_skill_names
+    from agent_runtime.chats import turn_skill_names
 
     try:
         names = turn_skill_names(params.get("skills"))

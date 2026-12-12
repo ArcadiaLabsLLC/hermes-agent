@@ -300,7 +300,7 @@ class ChatProgressSink:
         if event_type not in {"run.tool.started", "run.tool.finished"}:
             return
         try:
-            from agent_runtime.chat_live_log import record_chat_tool
+            from agent_runtime.chats import record_chat_tool
 
             record_chat_tool(
                 session_id=self.session_id,

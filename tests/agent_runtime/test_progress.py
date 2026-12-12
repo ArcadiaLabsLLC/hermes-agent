@@ -484,7 +484,7 @@ def test_chat_progress_sink_mirrors_tool_lines_into_the_live_chat_log(
 ):
     import json
 
-    from agent_runtime.chat_live_log import chat_live_log_path, reset_chat_live_log_state
+    from agent_runtime.chats import chat_live_log_path, reset_chat_live_log_state
 
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
     reset_chat_live_log_state()
@@ -521,7 +521,7 @@ def test_chat_progress_sink_mirrors_tool_lines_into_the_live_chat_log(
 
 def test_chat_progress_sink_survives_a_broken_mirror(isolate_agent_runtime_root, monkeypatch):
     # A mirror failure must never cost the turn its canonical EventLog row.
-    from agent_runtime import chat_live_log
+    from agent_runtime.chats import chat_live_log
 
     def _boom(**kwargs):
         raise OSError("mirror gone")

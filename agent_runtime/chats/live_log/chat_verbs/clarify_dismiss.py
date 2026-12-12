@@ -72,11 +72,11 @@ def dismiss_clarify_question(*, session_id: Any, clarify_token: Any, client_scop
     (the ticket belongs to another chat, or the chat to another ``client_scope``),
     ``clarify_store_unavailable``. Success carries ``outcome``: ``dismissed``,
     ``already_dismissed``, ``already_answered`` or ``unknown_ticket``."""
-    from ..conversation_access import validate_conversation_access
-    from ..conversation_owner import ConversationOwnerError
+    from agent_runtime.conversation_access import validate_conversation_access
+    from agent_runtime.conversation_owner import ConversationOwnerError
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.vocabulary import safe_assignment_text
-    from ..persona_chat_continuity.clarify_tickets import DISMISS_FOREIGN_CHAT, PersonaChatClarifyTicketStore
+    from agent_runtime.persona_chat_continuity.clarify_tickets import DISMISS_FOREIGN_CHAT, PersonaChatClarifyTicketStore
 
     session = safe_assignment_text(session_id, limit=240)
     token = safe_assignment_text(clarify_token, limit=240)

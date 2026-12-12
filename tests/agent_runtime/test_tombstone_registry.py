@@ -3148,7 +3148,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "`capture_chat_live_log_root` that added a lock-read fast path and no "
         "answer of its own; one capture authority per mirror root",
         "chat_live_log_root",
-        scope=("agent_runtime.chat_live_log",),
+        scope=("agent_runtime.chats.live_log.chat_live_log",),
     ),
     *rows(
         "s72",

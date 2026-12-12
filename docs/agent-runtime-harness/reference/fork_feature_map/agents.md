@@ -78,7 +78,7 @@ Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`)
 
 - Waits on: board, chat-turn, chats, discussions, install-roots, mcp, observability, office, providers, realms, skills, snapshot, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (258), store (61), install-roots (51), chats (42), chat-turn (37), upstream-doors (24), skills (20), office (16), providers (14), realms (9), snapshot (8, up), board (6), mcp (6), observability (3), work (3), discussions (2).
+- Uses (links): vocabulary (259), store (61), install-roots (51), chats (41), chat-turn (37), upstream-doors (24), skills (20), office (16), providers (14), realms (9), snapshot (8, up), board (6), mcp (6), observability (3), work (3), discussions (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns

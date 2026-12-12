@@ -432,7 +432,7 @@ def _persist_persona_chat_row(
     reap.
     """
 
-    from agent_runtime.chat_live_log import mirrored_persona_chat_append
+    from agent_runtime.chats import mirrored_persona_chat_append
 
     try:
         with mirrored_persona_chat_append(
@@ -475,7 +475,7 @@ def _mirror_persona_chat_message(
     redaction boundary rots.
 
     Best effort by contract: the mirror is a regenerable convenience artifact
-    (``agent_runtime/chat_live_log.py``), and a mirror failure must never take
+    (``agent_runtime/chats/live_log/chat_live_log/``), and a mirror failure must never take
     down a chat turn whose transcript is already durable. Failures are counted
     inside the mirror module rather than swallowed anonymously.
 
@@ -483,7 +483,7 @@ def _mirror_persona_chat_message(
     """
 
     try:
-        from agent_runtime.chat_live_log import record_chat_message
+        from agent_runtime.chats import record_chat_message
 
         record_chat_message(
             session_id=session_id,

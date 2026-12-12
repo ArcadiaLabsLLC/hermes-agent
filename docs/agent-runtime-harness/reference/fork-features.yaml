@@ -370,8 +370,7 @@ features:
         name: Live chat log and chat verbs
         does: A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
         paths:
-          - agent_runtime/chat_live_log/
-          - agent_runtime/chat_verbs/
+          - agent_runtime/chats/live_log/
 
   - id: chat-turn
     name: Running a chat turn

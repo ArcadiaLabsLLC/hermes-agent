@@ -458,10 +458,10 @@ def _cmd_persona_chat_history(args) -> int:
     fetch that replaces the tail S2 evicts from the frame. The frame carries the
     recency pointer (session id + anchors); this returns the messages."""
 
-    from agent_runtime.chat_verbs.history import persona_chat_history_page
+    from agent_runtime.chats import persona_chat_history_page
 
     # ``chat_scope`` is the incident tell: a ``count: 0`` envelope says WHICH
-    # state.db it read (see ``agent_runtime.chat_verbs.history``).
+    # state.db it read (see ``agent_runtime.chats.live_log.chat_verbs.history``).
     data = persona_chat_history_page(
         args.session_id, limit=getattr(args, "limit", 40), before=getattr(args, "before", None)
     )
@@ -487,9 +487,9 @@ def _cmd_persona_chat_history(args) -> int:
 
 def _cmd_persona_chat_tool_io(args) -> int:
     """One tool call's full input and result, joined by ``tool_call_id`` — see
-    :func:`agent_runtime.chat_verbs.history.persona_chat_tool_io`."""
+    :func:`agent_runtime.chats.live_log.chat_verbs.history.persona_chat_tool_io`."""
 
-    from agent_runtime.chat_verbs.history import persona_chat_tool_io
+    from agent_runtime.chats import persona_chat_tool_io
 
     data = persona_chat_tool_io(args.session_id, args.tool_call_id, offset=getattr(args, "offset", 0))
     if getattr(args, "json", False):

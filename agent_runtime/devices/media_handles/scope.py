@@ -264,7 +264,7 @@ def read_peer_media(raw: Any) -> tuple[MediaArtifact, bytes] | MediaRefusal:
 
 def _live_log_root() -> Path | None:
     try:
-        from agent_runtime.chat_live_log.files import capture_chat_live_log_root
+        from agent_runtime.chats import capture_chat_live_log_root
 
         return capture_chat_live_log_root()
     except Exception:  # pragma: no cover - defensive; a scope must never raise

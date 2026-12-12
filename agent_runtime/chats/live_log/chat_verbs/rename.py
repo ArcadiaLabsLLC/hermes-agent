@@ -1,13 +1,13 @@
 """Set the user's title on one saved agent chat through SessionDB."""
 from __future__ import annotations
 
-from .saved_chat import SavedChatRefused, saved_chat
+from agent_runtime.chats.live_log.chat_verbs.saved_chat import SavedChatRefused, saved_chat
 
 __layer__ = "lanes"
 
 
 def rename_persona_chat(params: dict) -> dict:
-    from ..conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
     from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
     session_id = safe_assignment_text(params.get("session_id"), limit=200)
@@ -52,8 +52,8 @@ def _write_title(chat, session_id: str, title: str, persona_id: str) -> dict:
 
 def _announce_rename(chat, session_id: str, persona_id: str) -> None:
     """The chats list push hears the new title (``chat_list.announce_chat_list_move``), owner carried."""
-    from ..conversation_owner import session_client_scope
-    from ..persona_chat_history.chat_list import announce_chat_list_move
+    from agent_runtime.conversation_owner import session_client_scope
+    from agent_runtime.persona_chat_history.chat_list import announce_chat_list_move
 
     announce_chat_list_move(session_id=session_id, persona_instance_id=chat.instance_id, persona_id=persona_id,
                             change_kind="renamed", client_scope=session_client_scope(chat.db.get_session(session_id)))

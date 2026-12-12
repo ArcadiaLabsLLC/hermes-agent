@@ -30,10 +30,10 @@ def create_persona_instance(params: dict, *, caller: Any | None = None) -> dict:
     the rest of the argv row. ``add_instance`` / ``independent_agent`` true: refused
     ``placing_door_moved``."""
     from agent_runtime.agents import PLACING_DOORS, placing_door_moved
-    from ..conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
     from agent_runtime.chat_turn import INSTANCE_CREATE_VERB
-    from ..persona_open_chat import KILL_ACTIVE_RETIRED, KILL_ACTIVE_RETIRED_MESSAGE, _first_text
-    from .door import COORDINATOR_ARGS_CLOSED, caller_requester, run_cli_chat_verb
+    from agent_runtime.persona_open_chat import KILL_ACTIVE_RETIRED, KILL_ACTIVE_RETIRED_MESSAGE, _first_text
+    from agent_runtime.chats.live_log.chat_verbs.door import COORDINATOR_ARGS_CLOSED, caller_requester, run_cli_chat_verb
 
     if "kill_active" in params:  # RT-KILL-ACTIVE-REFUSE: retired, refused -32602
         return {"ok": False, "error_kind": KILL_ACTIVE_RETIRED, "error": KILL_ACTIVE_RETIRED_MESSAGE}

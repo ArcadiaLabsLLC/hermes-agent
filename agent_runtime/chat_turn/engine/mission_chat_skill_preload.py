@@ -100,7 +100,7 @@ def _resolve_skill_preload(
     (owner ruling L1.13, 2026-10-10); the skill index still lists it.
     """
 
-    from agent_runtime.chat_verbs.queue_skill import require_loadable_turn_skills
+    from agent_runtime.chats import require_loadable_turn_skills
 
     # Validate before consuming anything. This selection belongs to the durable
     # message, so another client or a queued follow-up cannot consume it.

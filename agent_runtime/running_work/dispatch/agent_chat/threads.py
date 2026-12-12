@@ -269,7 +269,7 @@ def agent_chat_log_path(
     did we last say"; it is the wrong tool for "search this whole thread" or
     "watch what they are doing right now". SessionDB is not greppable, so the
     runtime keeps an append-only JSONL mirror per session
-    (``agent_runtime/chat_live_log.py``) and this tool tells the caller where it
+    (``agent_runtime/chats/live_log/chat_live_log/``) and this tool tells the caller where it
     is. The head agent then uses its OWN file tools on it — no new transport, no
     payload in the tool result, no context flood.
 
@@ -290,8 +290,8 @@ def agent_chat_log_path(
             "Tell the operator instead of retrying."
         )
 
-    from agent_runtime.chat_live_log.backfill import chat_live_log_stats
-    from agent_runtime.chat_live_log.writes import ensure_chat_live_log
+    from agent_runtime.chats import chat_live_log_stats
+    from agent_runtime.chats import ensure_chat_live_log
 
     # A log file is on this machine only: an address routes here or refuses (a paired machine's agent included).
     from agent_runtime.running_work.dispatch.agent_request_route import PeerTarget, RouteRefusal, route

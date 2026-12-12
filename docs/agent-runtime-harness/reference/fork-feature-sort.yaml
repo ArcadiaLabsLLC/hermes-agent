@@ -422,7 +422,7 @@ sorts:
     why: "_prepare is one step per job (the persona as the turn folds it, the next reply's model, the workspace, the actor signature, the request); the queue, worker, links and construction spans live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn)."
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/chat_live_log/files.py
+      - agent_runtime/chats/live_log/chat_live_log/files.py
     kind: needs rewrite
     why: Dedupe state is six loose module globals (captured root, seen keys, seeded sessions, failure 
       counters) written from scattered sites, so two profiles in one process share it.
@@ -978,23 +978,23 @@ sorts:
   - paths:
       - agent_runtime/auxiliary_chat.py
       - agent_runtime/chat_heads.py
-      - agent_runtime/chat_live_log/__init__.py
-      - agent_runtime/chat_live_log/backfill.py
-      - agent_runtime/chat_live_log/lines.py
-      - agent_runtime/chat_live_log/writes.py
+      - agent_runtime/chats/live_log/chat_live_log/__init__.py
+      - agent_runtime/chats/live_log/chat_live_log/backfill.py
+      - agent_runtime/chats/live_log/chat_live_log/lines.py
+      - agent_runtime/chats/live_log/chat_live_log/writes.py
       - agent_runtime/chat_session_writer.py
-      - agent_runtime/chat_verbs/__init__.py
-      - agent_runtime/chat_verbs/archive.py
-      - agent_runtime/chat_verbs/clarify_dismiss.py
-      - agent_runtime/chat_verbs/delete.py
-      - agent_runtime/chat_verbs/door.py
-      - agent_runtime/chat_verbs/history.py
-      - agent_runtime/chat_verbs/instance_create.py
-      - agent_runtime/chat_verbs/queue_skill.py
-      - agent_runtime/chat_verbs/rename.py
-      - agent_runtime/chat_verbs/saved_chat.py
-      - agent_runtime/chat_verbs/turn_audit.py
-      - agent_runtime/chat_verbs/turn_resolve.py
+      - agent_runtime/chats/live_log/chat_verbs/__init__.py
+      - agent_runtime/chats/live_log/chat_verbs/archive.py
+      - agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py
+      - agent_runtime/chats/live_log/chat_verbs/delete.py
+      - agent_runtime/chats/live_log/chat_verbs/door.py
+      - agent_runtime/chats/live_log/chat_verbs/history.py
+      - agent_runtime/chats/live_log/chat_verbs/instance_create.py
+      - agent_runtime/chats/live_log/chat_verbs/queue_skill.py
+      - agent_runtime/chats/live_log/chat_verbs/rename.py
+      - agent_runtime/chats/live_log/chat_verbs/saved_chat.py
+      - agent_runtime/chats/live_log/chat_verbs/turn_audit.py
+      - agent_runtime/chats/live_log/chat_verbs/turn_resolve.py
       - agent_runtime/chats/history/checkpoint_config.py
       - agent_runtime/compression_metadata.py
       - agent_runtime/conversation_access.py

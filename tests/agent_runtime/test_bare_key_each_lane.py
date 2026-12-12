@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.chat_live_log import chat_live_log_path, reset_chat_live_log_state
+from agent_runtime.chats import chat_live_log_path, reset_chat_live_log_state
 from agent_runtime.continuity import return_summary_to_parent_session
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import BoardCard

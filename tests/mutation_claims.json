@@ -5116,7 +5116,7 @@
     },
     {
       "id": "hscope-rpc-refuses-a-null-scope",
-      "path": "agent_runtime/chat_verbs/instance_create.py",
+      "path": "agent_runtime/chats/live_log/chat_verbs/instance_create.py",
       "symbol": "create_persona_instance",
       "operator": "skip-scope-validation",
       "find": "owner = request_client_scope(params)",
