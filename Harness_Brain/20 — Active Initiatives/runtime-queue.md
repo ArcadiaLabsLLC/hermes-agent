@@ -10,6 +10,10 @@ tags: [queue, program/mission-control, runtime]
 
 
 
+## Filed on arrival — 2026-12-12 (lane w1127m-hmdoors-work-2: a red on main the touched-test run met; waits for a review batch)
+
+- **`RT-FU-THE-CHARACTERS-COMMAND-TESTS-STOP-EXPECTING-THE-RETIRED-MIGRATE-HOME-VERB` — The characters command's tests and help match the verbs it really has, so the suite stops failing on a verb that was retired on purpose** · group: runtime-followups · from: `TASK-RUNTIME-FOLLOWUPS` (lane w1127m-hmdoors-work-2, found in a touched-test run) · seen 2026-12-12 at `86c2bcb05c`: `tests/hermes_cli/test_harness_characters_cli.py` fails 6 cases on main: the `migrate-home` case of `test_the_parser_exposes_every_characters_verb_with_json` and five tests that run the verb (`test_migrate_home_*`, `test_running_migrate_home_twice_*`, `test_the_skipped_line_names_the_directory_*`), a verb that `15ea549a72` (legacy one-way migrations gone, "character home move") removed from `hermes_cli/harness_parts/parser/characters.py`; the `backfill-home` help text still names `migrate-home` too · architecture: no new code; the verb stays gone (no-legacy ruling), so its six test cases and the help sentence are dropped · done when: the file is green with `migrate-home` named nowhere in the characters parser or its tests · filed 2026-12-12 by w1127m-hmdoors-work-2 (unreviewed) · READY 2026-12-12
+
 ## Filed on arrival — 2026-12-11 (lane w1127m-skillptr1: the owner's skill-pointer ruling, the Hermes half; waits for a review batch)
 
 
