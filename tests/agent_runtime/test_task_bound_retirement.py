@@ -18,7 +18,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
 from agent_runtime.agents import reconcile_persona_instances
-from agent_runtime.agents import _instance_rows_for_persona
+from agent_runtime.agents import instance_rows_for_persona
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -94,7 +94,7 @@ def test_a_steered_instance_is_not_refused_as_busy_by_the_profile_rebind():
     """The visible effect. Kill-mutation: restore the ``BUSY_TASK_BOUND`` arm → the MISSION half reds."""
     _seed(STEERED, task="g1", goal="g1")
     _seed(MISSION, task="task_9", goal=None)
-    reasons = {row["persona_instance_id"]: row["busy_reason"] for row in _instance_rows_for_persona(PERSONA)}
+    reasons = {row["persona_instance_id"]: row["busy_reason"] for row in instance_rows_for_persona(PERSONA)}
     assert reasons[STEERED] is None
     assert reasons[MISSION] is None  # no busy reason reads ``current_task_id`` any more
 

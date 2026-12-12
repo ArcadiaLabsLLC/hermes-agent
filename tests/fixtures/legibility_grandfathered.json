@@ -27,11 +27,6 @@
   },
   {
    "depth": 1,
-   "lines": 208,
-   "unit": "agent_runtime/agents/profiles/persona_profile_binding.py|rebind_persona_profile"
-  },
-  {
-   "depth": 1,
    "lines": 244,
    "unit": "agent_runtime/agents/identity/persona_runtime.py|GPTPersonaRuntime.mission_chat_reply"
   },

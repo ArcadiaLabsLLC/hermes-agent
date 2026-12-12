@@ -1,62 +1,48 @@
 """Persona ⇄ Hermes-profile binding: the one door that moves it.
 
-A persona's ``hermes_profile`` decides which Hermes profile home backs it —
-which system prompt, soul overlay, profile memory, skills, credentials and MCP
-servers the agent actually runs with. Until this module existed the binding had
-**no CLI mutator at all**:
+A persona's ``hermes_profile`` decides which Hermes profile home backs it: the system
+prompt, soul overlay, profile memory, skills, credentials and MCP servers the agent
+runs with. :func:`rebind_persona_profile` is the only mutator of that binding (the
+``agent set-profile`` verb), and it retires three defects a hand-driven
+``AgentStore.save`` left behind (live incident, 2026-07-25):
 
-* ``harness persona set-model`` moves provider/model only.
-* ``harness persona instance update-profile`` — despite the name — writes
-  ``display_name`` / ``current_chat_goal`` / ``goal_id`` / ``skills`` and never
-  touches ``profile_id``.
-* Persona/profile bindings come only from persisted or configured persona data.
-* ``persona_profiles.promote_profile_to_persona`` mints a NEW persona.
+1. **Silent config/store divergence**: the store record wins wholesale, so editing
+   ``config.yaml`` alone is inert; ``profile_binding_index`` states the rule and
+   shows the disagreement.
+2. **``persona_instance.profile_id`` drift**: the instance rows are a PROJECTION of
+   the persona's binding and placement rows have no self-heal, so the rebind cascades
+   every row in the same operation.
+3. **No accounting**: the rebind emits one typed :data:`REBIND_EVENT_TYPE`.
 
-So the only way to rebind was to drive :meth:`AgentStore.save` from a Python
-one-liner, which left three defects behind every time (live incident,
-2026-07-25):
+The operation is a short pipeline: plan (every typed refusal, before ANY write) →
+report (the planned envelope) → apply (persona authority, then each instance
+projection) → emit → finish. Rules:
 
-1. **Silent config/store divergence.** ``ensure_persisted_personas`` resolves
-   ``{**catalog, **stored}`` — the STORE record wins wholesale. Editing
-   ``config.yaml`` alone is inert and nothing said so.
-   :func:`resolve_effective_binding` is the single statement of that rule and
-   the binding index makes the disagreement visible.
-2. **``persona_instance.profile_id`` drifts.** It is a PROJECTION of the
-   persona's ``hermes_profile``, but only the canonical
-   ``personainst_<persona_id>`` row self-healed (``ensure_for_persona``, removed since); the
-   ``personainst_<persona>_agent_<hex>`` placement rows drift forever, and
-   ``_profile_visibility_persona`` will happily mint a synthetic persona off a
-   stale ``profile_id``. :func:`rebind_persona_profile` cascades every row in
-   the same operation.
-3. **No accounting.** The rebind emitted nothing typed, so no consumer could
-   see it. :data:`REBIND_EVENT_TYPE` is registered in the
-   ``decision_contract_registry`` event table (an unregistered type is rejected
-   outright by ``EventLog.append``).
-
-Rules this module holds:
-
-* ``AgentStore.save`` stays the ONE persona write path — this module calls it,
-  it does not replace it, and the existing ``persona.updated`` event still fires.
-* A busy instance BLOCKS the whole operation. Rebinding under a live run/worker
-  would swap the prompt+credentials out from under an in-flight turn.
-* ``--dry-run`` validates everything, writes nothing and emits nothing
-  (``_add_stage42_global_args(mutation=True)`` auto-registers ``--dry-run``, and
-  a verb that does not READ it silently mutates on a preview — this repo has
-  shipped that bug twice).
+* ``AgentStore.save`` stays the ONE persona write path, so ``persona.updated`` still fires.
+* A busy instance BLOCKS the whole operation: rebinding under a live run would swap the
+  prompt and credentials out from under an in-flight turn.
+* ``dry_run`` validates everything, writes nothing and emits nothing (a verb that does not
+  read its auto-registered ``--dry-run`` silently mutates on a preview; shipped twice).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
-from agent_runtime.vocabulary import AgentRuntimeError
 from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import AgentPersona, Event
+from agent_runtime.vocabulary import AgentPersona, AgentRuntimeError, Event, optional_text
+
+from agent_runtime.agents.profiles.instance_busy import instance_rows_for_persona
+from agent_runtime.agents.profiles.profile_rebind_report import (
+    binding_files,
+    measured_artifact_delta,
+    one_line_text,
+    persona_realm_artifacts,
+    projected_artifact_delta,
+)
 
 __layer__ = "lanes"
 
@@ -73,27 +59,6 @@ __layer__ = "lanes"
 #: full-core rebuild, and this one event names every row the operation moved.
 REBIND_EVENT_TYPE = "persona.profile_rebound"
 
-#: Which side won the effective binding.
-BINDING_SOURCE_STORE = "store"
-BINDING_SOURCE_CONFIG = "config"
-BINDING_SOURCE_UNBOUND = "unbound"
-
-#: Typed busy reasons. Ordered most- to least-authoritative; the first match wins.
-BUSY_LIVE_BINDING = "live_binding"
-BUSY_ACTIVE_RUN = "active_run"
-# S56 removed BUSY_ACTIVE_WORKER with the worker session store: its arm read
-# ``active_worker_session_id``, a field no writer can set any more.
-BUSY_ASSIGNMENT_IN_FLIGHT = "assignment_in_flight"
-# RT-TASK-BOUND-MISSION-LANES removed BUSY_TASK_BOUND: ``current_task_id`` has no
-# live writer, and a stored mission row is archived at serve boot.
-BUSY_NON_IDLE_STATE = "non_idle_state"
-
-#: Persona-instance states that are not "in flight". Everything else
-#: (``assigned``/``running``/``waiting_on_*``/``self_healing``/``possessed``)
-#: is a live lane; the terminal states (``completed``/``blocked``/``closed``)
-#: are also idle for rebinding purposes — nothing is executing.
-_IDLE_STATES = frozenset({"", "idle", "completed", "blocked", "closed"})
-
 #: Terminal status of an apply. ``partially_applied`` = the persona authority
 #: moved but at least one instance projection could not be written; those rows
 #: are STRANDED (placement rows have no self-heal), so the operation must never
@@ -107,6 +72,19 @@ STATUS_PARTIALLY_APPLIED = "partially_applied"
 #: reason string.
 _EVENT_INSTANCE_CAP = 24
 _EVENT_FAILED_CAP = 8
+
+_DRY_RUN_NOTE = (
+    "derived by re-pathing the realm's CURRENT persona artifacts onto the new profile; "
+    "re-run without --dry-run for the measured delta"
+)
+_APPLIED_NEXT = (
+    "refresh the Harness snapshot; this agent's next chat turn and mission run resolve the new profile's "
+    "prompt, soul overlay, memory, skills and credentials"
+)
+_PARTIAL_NEXT = (
+    "these rows are STRANDED on the old profile and placement rows have no self-heal; "
+    "re-run the same command to retry only the rows that are still drifted"
+)
 
 
 class PersonaProfileRebindError(AgentRuntimeError):
@@ -123,377 +101,35 @@ class PersonaProfileRebindError(AgentRuntimeError):
         self.details = dict(details or {})
 
 
-# --------------------------------------------------------------------------- #
-# Effective binding (pure)
-# --------------------------------------------------------------------------- #
 @dataclass(frozen=True, slots=True)
-class EffectiveBinding:
-    """Which Hermes profile a persona is ACTUALLY bound to, and who decided."""
+class _RebindPlan:
+    """Everything the validated rebind will do, read before any write."""
 
     persona_id: str
-    config_profile: str | None
-    store_profile: str | None
-    config_declared: bool
-    store_row_present: bool
-    effective_profile: str | None
-    source: str
-    diverged: bool
+    persona: AgentPersona
+    probe: AgentPersona
+    target_profile: str
+    from_profile: str | None
+    old_home: Any
+    new_home: Any
+    instance_rows: list[dict[str, Any]]
+    moving: list[dict[str, Any]]
+    before_artifacts: list[dict[str, Any]]
 
-    def as_row(self) -> dict[str, Any]:
-        return {
-            "persona_id": self.persona_id,
-            "config_profile": self.config_profile,
-            "store_profile": self.store_profile,
-            "config_declared": self.config_declared,
-            "store_row_present": self.store_row_present,
-            "effective_profile": self.effective_profile,
-            "binding_source": self.source,
-            "binding_diverged": self.diverged,
-        }
+    @property
+    def persona_changes(self) -> bool:
+        return self.from_profile != self.target_profile
 
 
-def resolve_effective_binding(
-    persona_id: str,
-    *,
-    config_profile: str | None,
-    store_profile: str | None,
-    config_declared: bool,
-    store_row_present: bool,
-) -> EffectiveBinding:
-    """PURE: resolve ``(config says X, store says Y) -> effective binding``.
+@dataclass(frozen=True, slots=True)
+class _RebindOutcome:
+    """What the apply ACTUALLY did: rows moved, rows stranded, the measured delta."""
 
-    ``ensure_persisted_personas`` merges ``{**catalog, **stored}`` — a stored
-    record wins **wholesale**, not per field. So a persisted row with an EMPTY
-    ``hermes_profile`` still beats a config that names one (the persona then
-    inherits the active Harness profile). That is why ``store_row_present`` is a
-    separate input from ``store_profile``.
-
-    ``diverged`` requires BOTH sides to have an opinion: a store-only persona
-    (no config declaration) is not a disagreement, it is simply store-owned.
-    """
-
-    config_value = _clean(config_profile)
-    store_value = _clean(store_profile)
-    if store_row_present:
-        return EffectiveBinding(
-            persona_id=str(persona_id),
-            config_profile=config_value,
-            store_profile=store_value,
-            config_declared=bool(config_declared),
-            store_row_present=True,
-            effective_profile=store_value,
-            source=BINDING_SOURCE_STORE,
-            diverged=bool(config_declared) and config_value != store_value,
-        )
-    return EffectiveBinding(
-        persona_id=str(persona_id),
-        config_profile=config_value,
-        store_profile=None,
-        config_declared=bool(config_declared),
-        store_row_present=False,
-        effective_profile=config_value,
-        source=BINDING_SOURCE_CONFIG if config_value else BINDING_SOURCE_UNBOUND,
-        diverged=False,
-    )
+    moved: list[dict[str, Any]]
+    failed: list[dict[str, Any]]
+    artifact_delta: list[dict[str, Any]]
 
 
-def binding_index(cfg=None) -> dict[str, EffectiveBinding]:
-    """Every persona id the runtime can resolve → its effective binding.
-
-    Reads both sides once: the config catalog (``persona_records_from_config``,
-    which is what ``config.yaml`` actually resolves to, supervisor head-profile
-    override included) and the persisted agent store.
-
-    Deliberately does NOT swallow a read failure: an empty index and a failed
-    read are indistinguishable to a caller, and "no divergences" would then be a
-    lie. Callers that can degrade (an ``agent list`` row) catch it and drop the
-    diagnostic columns; the doctor catches it and reports ``ok: false``.
-    """
-
-    from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
-    from agent_runtime.agents.identity.agent_store import AgentStore
-
-    cfg = cfg or load_agent_runtime_config()
-    config_rows = {persona.id: persona for persona in persona_records_from_config(cfg)}
-    store_rows = {persona.id: persona for persona in AgentStore().list_all()}
-    index: dict[str, EffectiveBinding] = {}
-    for persona_id in sorted({*config_rows, *store_rows}):
-        config_row = config_rows.get(persona_id)
-        store_row = store_rows.get(persona_id)
-        index[persona_id] = resolve_effective_binding(
-            persona_id,
-            config_profile=getattr(config_row, "hermes_profile", None),
-            store_profile=getattr(store_row, "hermes_profile", None),
-            config_declared=config_row is not None,
-            store_row_present=store_row is not None,
-        )
-    return index
-
-
-# --------------------------------------------------------------------------- #
-# Instance busy-ness (pure classifier + store-backed collector)
-# --------------------------------------------------------------------------- #
-def instance_busy_reason(
-    row: Mapping[str, Any],
-    *,
-    live_binding: bool = False,
-) -> str | None:
-    """PURE: the typed reason this persona-instance row is in flight, or None.
-
-    ``live_binding`` is the store-verified liveness check
-    (``PersonaInstanceStore._has_live_binding``: the referenced run is actually
-    in an active state) and outranks the raw pointers, which can be stale. ``goal_id`` is deliberately NOT a busy signal — a chat instance can
-    carry a goal pointer while nothing is executing.
-    """
-
-    if live_binding:
-        return BUSY_LIVE_BINDING
-    if _clean(row.get("active_run_id")):
-        return BUSY_ACTIVE_RUN
-    if _clean(row.get("current_assignment_id")):
-        return BUSY_ASSIGNMENT_IN_FLIGHT
-    state = _state_text(row.get("state"))
-    if state not in _IDLE_STATES:
-        return BUSY_NON_IDLE_STATE
-    return None
-
-
-def _instance_rows_for_persona(persona_id: str, *, event_log: EventLog | None = None) -> list[dict[str, Any]]:
-    """Every live persona-instance row bound to ``persona_id``, each classified.
-
-    Covers the canonical ``personainst_<persona>`` channel, the
-    ``personainst_<persona>_agent_<hex>`` placement/Agent-Profile rows, and any
-    other row whose ``persona_id`` matches — the whole projection, not just the
-    one row ``ensure_for_persona`` used to heal.
-    """
-
-    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-    from agent_runtime.vocabulary import to_jsonable
-
-    store = PersonaInstanceStore(event_log=event_log)
-    instances = [item for item in store.list_all() if str(getattr(item, "persona_id", "") or "") == persona_id]
-    rows: list[dict[str, Any]] = []
-    for instance in instances:
-        raw = to_jsonable(instance)
-        try:
-            # ``_has_live_binding`` already fails soft internally; when it cannot
-            # resolve the worker/run the raw pointer checks below still catch the
-            # row, so the gate never opens on an unverifiable instance.
-            live = store._has_live_binding(instance)  # the rebind gate IS store maintenance
-        except Exception:
-            live = False
-        rows.append(
-            {
-                "persona_instance_id": instance.id,
-                "persona_id": instance.persona_id,
-                "mode": instance.mode,
-                "profile_id": instance.profile_id,
-                "state": _state_text(raw.get("state")),
-                "busy_reason": instance_busy_reason(raw, live_binding=live),
-            }
-        )
-    return sorted(rows, key=lambda row: row["persona_instance_id"])
-
-
-# --------------------------------------------------------------------------- #
-# Consequence report: what the new binding actually resolves to
-# --------------------------------------------------------------------------- #
-def binding_files(persona: AgentPersona) -> dict[str, Any]:
-    """The files a persona's binding resolves to, with existence, not guesses.
-
-    ``profile_memory`` / ``core_context`` are only reported when the persona
-    opts into them (``include_profile_memory`` / ``include_core_context_files``)
-    — reporting a path the runtime will never load would be a fake affordance.
-    """
-
-    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
-    from agent_runtime.prompt_sources import resolve_persona_system_prompt_path
-
-    binding = resolve_persona_profile(persona)
-    profile_home = binding.profile_home
-    files: dict[str, Any] = {
-        "hermes_profile": binding.hermes_profile,
-        "profile_home": _path_text(profile_home),
-        "readiness": binding.readiness,
-        "system_prompt": _file_entry(resolve_persona_system_prompt_path(persona)),
-        "soul_overlay": _file_entry(_profile_relative(profile_home, persona.soul_overlay_path)),
-        "profile_memory": (
-            _file_entry(profile_home / "memories" / "MEMORY.md")
-            if persona.include_profile_memory and profile_home is not None
-            else None
-        ),
-    }
-    if persona.include_core_context_files and profile_home is not None:
-        files["core_context"] = [
-            _file_entry(profile_home / name)
-            for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
-        ]
-    return files
-
-
-def _persona_realm_artifacts(persona_id: str) -> list[dict[str, Any]]:
-    """Per realm, the profile-file artifacts this persona currently publishes.
-
-    Read-only consumption of ``realm_sync.resolve_realm_sync_artifacts`` (the
-    single authority for "what does this realm publish"); a realm that fails to
-    resolve is reported with its error instead of being silently dropped.
-
-    Selection is on the artifact's EXPLICIT ``persona_id`` attribution, not on a
-    ``/personas/<persona>/`` substring of the published path. That substring was
-    a guess about the publish grammar, and when the grammar moved to
-    ``store/profile_files/<profile>/<destination>`` (2026-07-25) it matched
-    nothing — so this delta, which IS the ``agent set-profile`` confirmation
-    output, silently reported an empty move on both the dry-run projection and
-    the measured apply. A confirmation surface that quietly goes blank is exactly
-    the failure mode this workstream exists to retire, so the coupling is now a
-    typed field the producer sets, not a path convention two modules must agree
-    on by hand.
-
-    The substring fallback is deliberately NOT retained. It cannot help: this
-    reads the LOCAL publish-side resolver, which always emits the current layout,
-    so a legacy-layout path can never appear here (legacy paths exist only inside
-    a PULLED subtree, which this never reads, and the pull-side
-    ``legacy_flat_layout``/``superseded`` row reports a leftover LOCAL file, not a
-    published artifact). And it can actively harm: a persona whose prompt lives
-    in a directory named after a DIFFERENT persona would be mis-attributed.
-    """
-
-    from agent_runtime.realm_sync import resolve_realm_sync_artifacts
-    from agent_runtime.store import RealmStore
-
-    realms: list[dict[str, Any]] = []
-    try:
-        catalog = RealmStore().list_all(include_archived=False)
-    except Exception as exc:  # a broken realm store must not block a rebind
-        return [{"realm_id": None, "error": _safe_text(exc)}]
-    for realm in catalog:
-        try:
-            artifacts = resolve_realm_sync_artifacts(realm.id)
-        except Exception as exc:  # report, never swallow
-            realms.append({"realm_id": realm.id, "name": getattr(realm, "name", None), "error": _safe_text(exc)})
-            continue
-        entries = [
-            {"kind": artifact.kind, "relative_path": artifact.relative_path, "source": _path_text(artifact.source)}
-            for artifact in artifacts
-            if getattr(artifact, "persona_id", None) == persona_id
-        ]
-        if entries:
-            realms.append(
-                {
-                    "realm_id": realm.id,
-                    "name": getattr(realm, "name", None),
-                    "artifacts": sorted(entries, key=lambda entry: entry["relative_path"]),
-                }
-            )
-    return realms
-
-
-def _artifact_delta(
-    before: list[dict[str, Any]],
-    after: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """MEASURED delta: per realm, which relative paths disappeared / appeared."""
-
-    by_realm: dict[str | None, dict[str, Any]] = {}
-    for side, rows in (("before", before), ("after", after)):
-        for row in rows:
-            entry = by_realm.setdefault(
-                row.get("realm_id"),
-                {"realm_id": row.get("realm_id"), "name": row.get("name"), "before": set(), "after": set()},
-            )
-            if row.get("error"):
-                entry["error"] = row["error"]
-            entry[side] = {item["relative_path"] for item in row.get("artifacts") or []}
-    delta: list[dict[str, Any]] = []
-    for realm_id in sorted(by_realm, key=lambda value: str(value or "")):
-        entry = by_realm[realm_id]
-        row = {
-            "realm_id": entry["realm_id"],
-            "name": entry.get("name"),
-            "disappears": sorted(entry["before"] - entry["after"]),
-            "appears": sorted(entry["after"] - entry["before"]),
-        }
-        if entry.get("error"):
-            row["error"] = entry["error"]
-        delta.append(row)
-    return delta
-
-
-def _projected_artifact_delta(
-    before: list[dict[str, Any]],
-    *,
-    old_home: Path | None,
-    new_home: Path | None,
-    old_profile: str | None,
-    new_profile: str,
-) -> list[dict[str, Any]]:
-    """PROJECTED delta for ``--dry-run``, derived from MEASURED artifacts.
-
-    The publish grammar is ``store/profile_files/<profile>/<destination>``, where
-    the destination is the file's path RELATIVE TO the profile home — so a rebind
-    moves exactly one segment and the tail is invariant. The projection stays a
-    transform on the measured ``relative_path``s, never a re-derivation of the
-    grammar (which would drift from ``realm_sync._persona_artifacts``), and both
-    prefixes come from ``realm_sync.families.published_relative_path`` so the
-    grammar is spelled in ONE place. It used to be hard-coded here as
-    ``profiles/<profile>/``; when the layout moved, that produced an empty
-    projection — the same silent-blank defect as the selector above, one layer up.
-
-    An artifact whose SOURCE lives under the old profile home only reappears if
-    the equivalent file exists under the new one: a persona bound to a profile
-    with no ``memories/MEMORY.md`` loses that artifact rather than moving it.
-    Sources outside the profile home (a repo-bundled role prompt) are unchanged
-    and always reappear.
-    """
-
-    from agent_runtime.realm_sync.families import published_relative_path
-
-    old_prefix = published_relative_path(paths.safe_path_token(old_profile), "") if old_profile else None
-    new_prefix = published_relative_path(paths.safe_path_token(new_profile), "")
-    delta: list[dict[str, Any]] = []
-    for row in before:
-        disappears: list[str] = []
-        appears: list[str] = []
-        for artifact in row.get("artifacts") or []:
-            relative = str(artifact["relative_path"])
-            disappears.append(relative)
-            if old_prefix is None or not relative.startswith(old_prefix):
-                continue
-            projected_source = _reproject_source(artifact.get("source"), old_home=old_home, new_home=new_home)
-            if projected_source is None:
-                continue
-            appears.append(new_prefix + relative[len(old_prefix) :])
-        entry = {
-            "realm_id": row.get("realm_id"),
-            "name": row.get("name"),
-            "disappears": sorted(disappears),
-            "appears": sorted(appears),
-        }
-        if row.get("error"):
-            entry["error"] = row["error"]
-        delta.append(entry)
-    return delta
-
-
-def _reproject_source(source: str | None, *, old_home: Path | None, new_home: Path | None) -> str | None:
-    """The artifact's source under the new binding, or None when it stops existing."""
-
-    if not source:
-        return None
-    path = Path(source)
-    if old_home is None or new_home is None:
-        return source
-    try:
-        relative = path.relative_to(old_home)
-    except ValueError:
-        return source  # repo-bundled / absolute source — the binding does not move it
-    candidate = new_home / relative
-    return str(candidate) if candidate.exists() else None
-
-
-# --------------------------------------------------------------------------- #
-# The chokepoint
-# --------------------------------------------------------------------------- #
 def rebind_persona_profile(
     persona_id: str,
     *,
@@ -504,47 +140,90 @@ def rebind_persona_profile(
 ) -> dict[str, Any]:
     """Move a persona's ``hermes_profile`` and every instance projection with it.
 
-    Validation order (all refusals are typed and happen before ANY write):
+    Refusals, typed and in this order, all before ANY write:
 
-    1. ``persona_not_persisted`` — only store-persisted personas can be rebound.
-       A dormant catalog-only persona has no row to move; writing one would mint
-       exactly the config/store divergence this module exists to surface.
-    2. ``invalid_value`` / ``profile_missing`` — the target profile must be named
-       and must exist on disk (``profile_exists``).
-    3. ``profile_not_ready`` — ``resolve_persona_profile`` must report ``ready``
-       for the persona under the NEW binding.
-    4. ``instances_busy`` — any in-flight instance blocks the WHOLE operation and
-       is named in the error. Never silently skipped: a half-rebound persona is
-       the drift this verb exists to retire.
+    1. ``persona_not_persisted`` — only store-persisted personas can be rebound; a
+       catalog-only persona has no row to move, and writing one would mint exactly
+       the config/store divergence this module surfaces.
+    2. ``invalid_value`` / ``profile_missing`` — the target profile must be named and
+       exist on disk (``profile_exists``).
+    3. ``profile_not_ready`` — ``resolve_persona_profile`` must report ``ready`` for the
+       persona under the NEW binding.
+    4. ``instances_busy`` — any in-flight instance blocks the WHOLE operation and is
+       named in the error; a half-rebound persona is the drift this verb retires.
 
     ``dry_run=True`` runs every check, computes the full consequence report, and
     returns with ``dry_run: True`` having written nothing and emitted nothing.
     """
 
-    from hermes_cli.profiles import normalize_profile_name, profile_exists
-    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
     from agent_runtime.agents.identity.agent_store import AgentStore
 
-    persona_id = str(persona_id or "").strip()
     log = event_log or EventLog()
     store = AgentStore(event_log=log)
+    plan = _plan_rebind(store, str(persona_id or "").strip(), profile, log)
+    envelope = _planned_envelope(plan, actor)
+    if dry_run:
+        return _dry_run_envelope(envelope, plan)
+    outcome = _apply_rebind(plan, store, log)
+    if _rebind_mutated(plan, outcome):
+        _emit_rebind_event(
+            log,
+            persona_id=plan.persona_id,
+            from_profile=plan.from_profile,
+            to_profile=plan.target_profile,
+            actor=actor,
+            moved=outcome.moved,
+            failed=outcome.failed,
+        )
+    return _applied_envelope(envelope, plan, outcome)
 
+
+# --------------------------------------------------------------------------- #
+# Plan: detect and decide, refusing before any write
+# --------------------------------------------------------------------------- #
+def _plan_rebind(store: Any, persona_id: str, profile: str, log: EventLog) -> _RebindPlan:
+    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+
+    persona = _persisted_persona(store, persona_id)
+    target_profile = _existing_profile(persona_id, profile)
+    probe = replace(persona, hermes_profile=target_profile)
+    target_binding = _ready_binding(persona_id, target_profile, probe)
+    instance_rows = instance_rows_for_persona(persona_id, event_log=log)
+    _refuse_busy_instances(persona_id, target_profile, instance_rows)
+    old_binding = resolve_persona_profile(persona)
+    return _RebindPlan(
+        persona_id=persona_id,
+        persona=persona,
+        probe=probe,
+        target_profile=target_profile,
+        from_profile=optional_text(persona.hermes_profile),
+        old_home=old_binding.profile_home,
+        new_home=target_binding.profile_home,
+        instance_rows=instance_rows,
+        moving=[row for row in instance_rows if optional_text(row["profile_id"]) != target_profile],
+        before_artifacts=persona_realm_artifacts(persona_id),
+    )
+
+
+def _persisted_persona(store: Any, persona_id: str) -> AgentPersona:
     if not persona_id:
         raise PersonaProfileRebindError("persona_not_persisted", "persona_id is required")
     try:
-        persona = store.get(persona_id)
+        return store.get(persona_id)
     except Exception as exc:  # surface as a typed refusal
         raise PersonaProfileRebindError(
             "persona_not_persisted",
             f"agent bindings can only be moved on store-persisted agents; {persona_id} is not in the agent store",
-            details={"persona_id": persona_id, "reason": _safe_text(exc)},
+            details={"persona_id": persona_id, "reason": one_line_text(exc)},
         ) from exc
+
+
+def _existing_profile(persona_id: str, profile: str) -> str:
+    from hermes_cli.profiles import normalize_profile_name, profile_exists
 
     raw_profile = str(profile or "").strip()
     if not raw_profile:
-        raise PersonaProfileRebindError(
-            "invalid_value", "--profile is required", details={"persona_id": persona_id}
-        )
+        raise PersonaProfileRebindError("invalid_value", "--profile is required", details={"persona_id": persona_id})
     target_profile = normalize_profile_name(raw_profile)
     if not profile_exists(target_profile):
         raise PersonaProfileRebindError(
@@ -552,164 +231,145 @@ def rebind_persona_profile(
             f"Hermes profile '{target_profile}' does not exist",
             details={"persona_id": persona_id, "profile": target_profile, "known_profiles": _known_profiles()},
         )
+    return target_profile
 
-    probe = replace(persona, hermes_profile=target_profile)
-    target_binding = resolve_persona_profile(probe)
-    if target_binding.readiness != "ready":
+
+def _ready_binding(persona_id: str, target_profile: str, probe: AgentPersona) -> Any:
+    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+
+    binding = resolve_persona_profile(probe)
+    if binding.readiness != "ready":
         raise PersonaProfileRebindError(
             "profile_not_ready",
-            f"Hermes profile '{target_profile}' is not ready: {target_binding.summary}",
+            f"Hermes profile '{target_profile}' is not ready: {binding.summary}",
             details={
                 "persona_id": persona_id,
                 "profile": target_profile,
-                "readiness": target_binding.readiness,
-                "summary": target_binding.summary,
+                "readiness": binding.readiness,
+                "summary": binding.summary,
             },
         )
+    return binding
 
-    from_profile = _clean(persona.hermes_profile)
-    instance_rows = _instance_rows_for_persona(persona_id, event_log=log)
+
+def _refuse_busy_instances(persona_id: str, target_profile: str, instance_rows: list[dict[str, Any]]) -> None:
     busy = [row for row in instance_rows if row["busy_reason"]]
-    if busy:
-        raise PersonaProfileRebindError(
-            "instances_busy",
-            "cannot rebind while agent instances are in flight: "
-            + ", ".join(f"{row['persona_instance_id']} ({row['busy_reason']})" for row in busy),
-            details={
-                "persona_id": persona_id,
-                "profile": target_profile,
-                "busy_instances": [
-                    {"persona_instance_id": row["persona_instance_id"], "reason": row["busy_reason"], "state": row["state"]}
-                    for row in busy
-                ],
-            },
-        )
+    if not busy:
+        return
+    raise PersonaProfileRebindError(
+        "instances_busy",
+        "cannot rebind while agent instances are in flight: "
+        + ", ".join(f"{row['persona_instance_id']} ({row['busy_reason']})" for row in busy),
+        details={
+            "persona_id": persona_id,
+            "profile": target_profile,
+            "busy_instances": [
+                {"persona_instance_id": row["persona_instance_id"], "reason": row["busy_reason"], "state": row["state"]}
+                for row in busy
+            ],
+        },
+    )
 
-    old_binding = resolve_persona_profile(persona)
-    moving = [row for row in instance_rows if _clean(row["profile_id"]) != target_profile]
-    moving_ids = {row["persona_instance_id"] for row in moving}
-    _mode_by_id = {row["persona_instance_id"]: row["mode"] for row in instance_rows}
-    persona_changes = from_profile != target_profile
-    before_artifacts = _persona_realm_artifacts(persona_id)
 
-    envelope: dict[str, Any] = {
+# --------------------------------------------------------------------------- #
+# Report: the envelope the plan promises, then the dry-run or applied ending
+# --------------------------------------------------------------------------- #
+def _planned_envelope(plan: _RebindPlan, actor: str) -> dict[str, Any]:
+    moving_ids = {row["persona_instance_id"] for row in plan.moving}
+    return {
         "ok": True,
-        "persona_id": persona_id,
-        "display_name": persona.display_name,
-        "from_profile": from_profile,
-        "to_profile": target_profile,
-        "actor": _safe_text(actor, limit=80),
-        "persona_changed": persona_changes,
-        "instances_total": len(instance_rows),
+        "persona_id": plan.persona_id,
+        "display_name": plan.persona.display_name,
+        "from_profile": plan.from_profile,
+        "to_profile": plan.target_profile,
+        "actor": one_line_text(actor, limit=80),
+        "persona_changed": plan.persona_changes,
+        "instances_total": len(plan.instance_rows),
         "instances_moved": [
             {
                 "persona_instance_id": row["persona_instance_id"],
-                "from_profile": _clean(row["profile_id"]),
-                "to_profile": target_profile,
+                "from_profile": optional_text(row["profile_id"]),
+                "to_profile": plan.target_profile,
                 "mode": row["mode"],
             }
-            for row in moving
+            for row in plan.moving
         ],
         "instances_already_bound": [
-            row["persona_instance_id"] for row in instance_rows if row["persona_instance_id"] not in moving_ids
+            row["persona_instance_id"] for row in plan.instance_rows if row["persona_instance_id"] not in moving_ids
         ],
         # Always present so a consumer never has to distinguish "no failures"
         # from "this envelope shape does not report failures".
         "instances_failed": [],
-        "binding_files": binding_files(probe),
-        "previous_binding_files": binding_files(persona),
+        "binding_files": binding_files(plan.probe),
+        "previous_binding_files": binding_files(plan.persona),
     }
 
-    if dry_run:
-        envelope["dry_run"] = True
-        envelope["changed"] = bool(persona_changes or moving)
-        envelope["realm_artifact_delta"] = {
-            "measured": False,
-            "projection_note": (
-                "derived by re-pathing the realm's CURRENT persona artifacts onto the new profile; "
-                "re-run without --dry-run for the measured delta"
-            ),
-            "realms": _projected_artifact_delta(
-                before_artifacts,
-                # Mirror ``realm_sync._persona_artifacts``: an unresolvable
-                # profile home falls back to the active one, so the path
-                # arithmetic below matches the artifacts actually measured.
-                old_home=old_binding.profile_home or _active_home(),
-                new_home=target_binding.profile_home or _active_home(),
-                old_profile=from_profile,
-                new_profile=target_profile,
-            ),
-        }
-        envelope["next_expected"] = "no store write and no event were emitted; re-run without --dry-run to apply"
-        return envelope
 
-    # Authority first, projections second. Note what this ordering does and does
-    # NOT buy: if a projection write fails, no later pass re-heals the row (the hidden
-    # copy's ``ensure_for_persona`` self-heal left with the mint,
-    # RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT; placement rows never had one —
-    # live evidence 2026-07-25, the whole reason this verb exists). So every row's
-    # cascade is the only repair it gets. A failed row is therefore recorded
-    # and reported, never swallowed and never allowed to abort the rest.
-    if persona_changes:
-        persona.hermes_profile = target_profile
-        store.save(persona)
-    moved, failed = _cascade_instance_profiles(target_profile, moving, event_log=log)
-    changed = bool(persona_changes or moved)
-    envelope["dry_run"] = False
-    envelope["changed"] = changed
-    # On apply, `instances_moved` reports what ACTUALLY moved, not the plan the
-    # envelope was seeded with — a stranded row must never appear as moved.
-    envelope["instances_moved"] = [
-        {**row, "mode": _mode_by_id.get(row["persona_instance_id"])} for row in moved
-    ]
-    envelope["instances_failed"] = failed
+def _dry_run_envelope(envelope: dict[str, Any], plan: _RebindPlan) -> dict[str, Any]:
+    envelope["dry_run"] = True
+    envelope["changed"] = bool(plan.persona_changes or plan.moving)
     envelope["realm_artifact_delta"] = {
-        "measured": True,
-        "realms": _artifact_delta(before_artifacts, _persona_realm_artifacts(persona_id)),
+        "measured": False,
+        "projection_note": _DRY_RUN_NOTE,
+        "realms": projected_artifact_delta(
+            plan.before_artifacts,
+            old_home=plan.old_home,
+            new_home=plan.new_home,
+            old_profile=plan.from_profile,
+            new_profile=plan.target_profile,
+        ),
     }
-    if changed or failed:
-        # Only a real mutation emits. A no-op rebind (already bound, nothing
-        # drifted) wrote nothing, so an event here would be pure watermark noise
-        # that forces every gated consumer into a full-core rebuild for nothing.
-        # A PARTIAL run always emits: the event is the evidence channel, and
-        # losing it on the exact run that stranded rows is the worst case.
-        _emit_rebind_event(
-            log,
-            persona_id=persona_id,
-            from_profile=from_profile,
-            to_profile=target_profile,
-            actor=actor,
-            moved=moved,
-            failed=failed,
-        )
-    if failed:
-        envelope["ok"] = False
-        envelope["status"] = STATUS_PARTIALLY_APPLIED
-        envelope["error_code"] = "cascade_partial_failure"
-        envelope["error"] = (
-            "the persona binding moved but "
-            f"{len(failed)} instance projection(s) did not: "
-            + ", ".join(f"{item['persona_instance_id']} ({item['reason']})" for item in failed)
-        )
-        envelope["next_expected"] = (
-            "these rows are STRANDED on the old profile and placement rows have no self-heal; "
-            "re-run the same command to retry only the rows that are still drifted"
-        )
-        return envelope
-    envelope["status"] = STATUS_APPLIED
-    envelope["next_expected"] = (
-        "refresh the Harness snapshot; this agent's next chat turn and mission run resolve the new profile's "
-        "prompt, soul overlay, memory, skills and credentials"
-    )
+    envelope["next_expected"] = "no store write and no event were emitted; re-run without --dry-run to apply"
     return envelope
 
 
-# ``backfill_instance_profile_ids`` (B-4's one-time null-stamp migration, 138
-# lines) was DELETED 2026-09-24 (lane FORK-CODE, plan
-# ``downstream-god-file-refactor.md`` §4.1): no CLI verb, no RPC, only its own
-# tests called it. Ledger cite: ``08-performance-and-debt-ledger.md``, the
-# DEAD_CODE_AUDIT_PASS_2 §4 subjects. A null ``profile_id`` projection still
-# resolves through its persona's binding; ``rebind_persona_profile`` stamps.
+def _applied_envelope(envelope: dict[str, Any], plan: _RebindPlan, outcome: _RebindOutcome) -> dict[str, Any]:
+    mode_by_id = {row["persona_instance_id"]: row["mode"] for row in plan.instance_rows}
+    envelope["dry_run"] = False
+    envelope["changed"] = bool(plan.persona_changes or outcome.moved)
+    # On apply, `instances_moved` reports what ACTUALLY moved, not the plan the
+    # envelope was seeded with — a stranded row must never appear as moved.
+    envelope["instances_moved"] = [{**row, "mode": mode_by_id.get(row["persona_instance_id"])} for row in outcome.moved]
+    envelope["instances_failed"] = outcome.failed
+    envelope["realm_artifact_delta"] = {"measured": True, "realms": outcome.artifact_delta}
+    if outcome.failed:
+        return _partial_envelope(envelope, outcome.failed)
+    envelope["status"] = STATUS_APPLIED
+    envelope["next_expected"] = _APPLIED_NEXT
+    return envelope
+
+
+def _partial_envelope(envelope: dict[str, Any], failed: list[dict[str, Any]]) -> dict[str, Any]:
+    envelope["ok"] = False
+    envelope["status"] = STATUS_PARTIALLY_APPLIED
+    envelope["error_code"] = "cascade_partial_failure"
+    envelope["error"] = (
+        "the persona binding moved but "
+        f"{len(failed)} instance projection(s) did not: "
+        + ", ".join(f"{item['persona_instance_id']} ({item['reason']})" for item in failed)
+    )
+    envelope["next_expected"] = _PARTIAL_NEXT
+    return envelope
+
+
+# --------------------------------------------------------------------------- #
+# Apply: persona authority first, then every drifted projection
+# --------------------------------------------------------------------------- #
+def _apply_rebind(plan: _RebindPlan, store: Any, log: EventLog) -> _RebindOutcome:
+    """Authority first, projections second, then the measured delta.
+
+    No later pass re-heals a projection row (the hidden copy's ``ensure_for_persona``
+    self-heal left with the mint, RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT;
+    placement rows never had one), so each row's cascade is the only repair it gets: a
+    failed row is recorded and reported, never swallowed and never allowed to abort the rest.
+    """
+
+    if plan.persona_changes:
+        plan.persona.hermes_profile = plan.target_profile
+        store.save(plan.persona)
+    moved, failed = _cascade_instance_profiles(plan.target_profile, plan.moving, event_log=log)
+    after = persona_realm_artifacts(plan.persona_id)
+    return _RebindOutcome(moved=moved, failed=failed, artifact_delta=measured_artifact_delta(plan.before_artifacts, after))
 
 
 def _cascade_instance_profiles(
@@ -720,13 +380,9 @@ def _cascade_instance_profiles(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Re-point every drifted instance projection; ``(moved, failed)``.
 
-    Per-row isolation: one unwritable row can never abort the rest of the
-    cascade. Aborting mid-loop would leave the persona authority already moved
-    (it is written first) with an arbitrary suffix of rows stranded, no event
-    emitted, and no envelope returned — the operator would get a traceback and
-    no record of the partial state. A failed row is recorded with its typed
-    reason and reported; the caller degrades the whole operation to a partial
-    success rather than claiming a clean one.
+    Per-row isolation: aborting mid-loop would leave the persona authority already
+    moved with an arbitrary suffix of rows stranded, no event and no envelope. A failed
+    row carries its typed reason; the caller degrades the operation to a partial success.
     """
 
     from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
@@ -736,28 +392,28 @@ def _cascade_instance_profiles(
     failed: list[dict[str, Any]] = []
     for row in moving:
         instance_id = str(row["persona_instance_id"])
-        before = _clean(row.get("profile_id"))
+        before = optional_text(row.get("profile_id"))
         try:
             instance = store.get(instance_id)
-            before = _clean(instance.profile_id)
+            before = optional_text(instance.profile_id)
             store.set_backing_profile(instance.id, target_profile)
         except Exception as exc:  # one bad row must not strand the others
-            failed.append(
-                {
-                    "persona_instance_id": instance_id,
-                    "from_profile": before,
-                    "reason": _safe_text(exc, limit=200),
-                }
-            )
+            failed.append({"persona_instance_id": instance_id, "from_profile": before, "reason": one_line_text(exc, limit=200)})
             continue
-        moved.append(
-            {
-                "persona_instance_id": instance.id,
-                "from_profile": before,
-                "to_profile": target_profile,
-            }
-        )
+        moved.append({"persona_instance_id": instance.id, "from_profile": before, "to_profile": target_profile})
     return moved, failed
+
+
+# --------------------------------------------------------------------------- #
+# Emit: the single evidence record
+# --------------------------------------------------------------------------- #
+def _rebind_mutated(plan: _RebindPlan, outcome: _RebindOutcome) -> bool:
+    """Only a real mutation emits: a no-op rebind wrote nothing, and an event would force
+    every gated consumer into a full-core rebuild for nothing. A PARTIAL run always emits:
+    the event is the evidence channel, and losing it on the run that stranded rows is the
+    worst case."""
+
+    return bool(plan.persona_changes or outcome.moved or outcome.failed)
 
 
 def _emit_rebind_event(
@@ -772,13 +428,10 @@ def _emit_rebind_event(
 ) -> None:
     """The single evidence record for one rebind operation.
 
-    Always names what ACTUALLY moved, and on a partial run also names the rows
-    that did not — a run that stranded rows is precisely the run whose evidence
-    must not go missing. Both lists are bounded by the 4KB payload cap with the
-    overflow accounted, never silently dropped.
+    Names what ACTUALLY moved and, on a partial run, the rows that did not. Both lists
+    are bounded by the 4KB payload cap with the overflow accounted, never dropped.
     """
 
-    stranded = list(failed or [])
     detail = [
         {"persona_instance_id": row["persona_instance_id"], "from_profile": row["from_profile"]}
         for row in moved[:_EVENT_INSTANCE_CAP]
@@ -787,74 +440,31 @@ def _emit_rebind_event(
         "persona_id": persona_id,
         "from_profile": from_profile,
         "to_profile": to_profile,
-        "actor": _safe_text(actor, limit=80),
+        "actor": one_line_text(actor, limit=80),
         "instance_count": len(moved),
         "instances": detail,
     }
     if len(moved) > len(detail):
         payload["instances_truncated"] = len(moved) - len(detail)
-    if stranded:
-        failed_detail = [
-            {"persona_instance_id": row["persona_instance_id"], "reason": _safe_text(row.get("reason"), limit=120)}
-            for row in stranded[:_EVENT_FAILED_CAP]
-        ]
-        payload["status"] = STATUS_PARTIALLY_APPLIED
-        payload["failed_count"] = len(stranded)
-        payload["failed"] = failed_detail
-        if len(stranded) > len(failed_detail):
-            payload["failed_truncated"] = len(stranded) - len(failed_detail)
+    payload.update(_stranded_payload(list(failed or [])))
     event_log.append(Event(now(), REBIND_EVENT_TYPE, None, None, persona_id, payload))
 
 
-# --------------------------------------------------------------------------- #
-# helpers
-# --------------------------------------------------------------------------- #
-def _clean(value: Any) -> str | None:
-    text = str(value or "").strip()
-    return text or None
-
-
-def _state_text(value: Any) -> str:
-    return str(getattr(value, "value", value) or "").strip().lower()
-
-
-def _path_text(value: Any) -> str | None:
-    return str(value) if value is not None else None
-
-
-def _file_entry(path: Path | None) -> dict[str, Any] | None:
-    if path is None:
-        return None
-    try:
-        exists = path.is_file()
-    except OSError:
-        exists = False
-    return {"path": str(path), "exists": exists}
-
-
-def _profile_relative(profile_home: Path | None, raw: str | None) -> Path | None:
-    """Profile-relative overlay path, mirroring ``realm_sync._profile_relative_file``:
-    absolute or escaping paths are not profile-owned and resolve to nothing."""
-
-    if not raw or profile_home is None:
-        return None
-    path = Path(str(raw))
-    if path.is_absolute() or ".." in path.parts:
-        return None
-    return profile_home / path
-
-
-def _safe_text(value: Any, *, limit: int = 320) -> str:
-    return str(value).replace("\n", " ").strip()[:limit]
-
-
-def _active_home() -> Path | None:
-    try:
-        from hermes_constants import get_hermes_home
-
-        return get_hermes_home()
-    except Exception:
-        return None
+def _stranded_payload(stranded: list[dict[str, Any]]) -> dict[str, Any]:
+    if not stranded:
+        return {}
+    failed_detail = [
+        {"persona_instance_id": row["persona_instance_id"], "reason": one_line_text(row.get("reason"), limit=120)}
+        for row in stranded[:_EVENT_FAILED_CAP]
+    ]
+    payload: dict[str, Any] = {
+        "status": STATUS_PARTIALLY_APPLIED,
+        "failed_count": len(stranded),
+        "failed": failed_detail,
+    }
+    if len(stranded) > len(failed_detail):
+        payload["failed_truncated"] = len(stranded) - len(failed_detail)
+    return payload
 
 
 def _known_profiles() -> list[str]:
@@ -867,21 +477,9 @@ def _known_profiles() -> list[str]:
 
 
 __all__ = [
-    "BINDING_SOURCE_CONFIG",
-    "BINDING_SOURCE_STORE",
-    "BINDING_SOURCE_UNBOUND",
-    "BUSY_ACTIVE_RUN",
-    "BUSY_ASSIGNMENT_IN_FLIGHT",
-    "BUSY_LIVE_BINDING",
-    "BUSY_NON_IDLE_STATE",
     "REBIND_EVENT_TYPE",
     "STATUS_APPLIED",
     "STATUS_PARTIALLY_APPLIED",
-    "EffectiveBinding",
     "PersonaProfileRebindError",
-    "binding_files",
-    "binding_index",
-    "instance_busy_reason",
     "rebind_persona_profile",
-    "resolve_effective_binding",
 ]

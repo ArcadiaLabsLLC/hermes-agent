@@ -28,7 +28,7 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime import snapshot, status
-from agent_runtime.agents import persona_profile_binding
+from agent_runtime.agents import instance_busy_reason
 from agent_runtime.store import effective_config_summary, validate_runtime_config
 from agent_runtime.install_roots import paths
 from agent_runtime.store import (
@@ -207,4 +207,4 @@ def test_a_persisted_lane_row_reaches_no_status_key(isolate_agent_runtime_root):
 
 def test_a_stale_persona_row_carrying_the_removed_worker_field_is_not_busy():
     row = {"state": "idle", "active_worker_session_id": "worker_deadbeef"}
-    assert persona_profile_binding.instance_busy_reason(row) is None
+    assert instance_busy_reason(row) is None

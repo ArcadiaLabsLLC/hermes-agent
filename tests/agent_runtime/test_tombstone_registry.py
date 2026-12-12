@@ -2026,7 +2026,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the busy reason for a worker state nothing can enter",
         "BUSY_ACTIVE_WORKER",
-        scope=("agent_runtime.agents.profiles.persona_profile_binding",),
+        scope=("agent_runtime.agents.profiles.instance_busy",),
     ),
     *rows(
         "s56",
@@ -2465,7 +2465,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "test-only or compatibility wrappers with no production caller",
         "diverged_bindings",
-        scope=("agent_runtime.agents.profiles.persona_profile_binding",),
+        scope=("agent_runtime.agents.profiles.profile_binding_index",),
     ),
     *rows(
         "s61",

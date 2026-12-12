@@ -204,7 +204,7 @@ def test_harness_doctor_verdict_spans_the_persona_binding_section(
     """
 
     monkeypatch.setattr(
-        "agent_runtime.agents.profiles.persona_profile_binding.binding_index",
+        "agent_runtime.agents.profiles.profile_binding_index.binding_index",
         lambda *_a, **_k: {"dev": _diverged_binding()},
     )
 
