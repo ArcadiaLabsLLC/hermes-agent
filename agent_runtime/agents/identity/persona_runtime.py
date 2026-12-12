@@ -7,6 +7,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.chat_tools import ChatLaneBundle, resolve_chat_lane_bundle as chat_lane_bundle
 from agent_runtime.providers import persona_cache_scope_id
 from agent_runtime.chat_tools import chat_lane_index_skills
+from agent_runtime.skills import agent_skill_pointers
 from agent_runtime.mcp_admission import LANE_MISSION_CHAT
 from agent_runtime.providers import turn_api_mode
 from agent_runtime.launcher_invocation import launcher_invocation
@@ -36,6 +37,18 @@ from agent_runtime.turn_interruption_note import with_interruption_note
 from agent_runtime.chat_tools import ChatToolPermissionStore
 
 __layer__ = "lanes"
+
+
+def _instance_workspace_id(persona_instance_id: str | None) -> str | None:
+    """The workspace the instance record sits in, or None (no instance, or none recorded)."""
+    if not persona_instance_id:
+        return None
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+
+    try:
+        return PersonaInstanceStore().get(str(persona_instance_id)).workspace_id
+    except Exception:  # an unreadable record binds the persona's pointers alone; it never fails the turn
+        return None
 
 
 
@@ -278,6 +291,12 @@ class GPTPersonaRuntime:
                     # scoped to the persona INSTANCE so a new chat's first turn hits
                     # the bucket the instance's previous chat filled (R5).
                     cache_scope_id=persona_cache_scope_id(persona_instance_id, perm_session_id),
+                    # The agent's skill pointers, bound for the run (``operator_turn_policy``): its list, then its
+                    # workspace's, so a pointed skill ``skill_view`` loads mid-chat resolves in its own folder.
+                    # MUTATION: drop this argument and
+                    # test_a_realm_skill_loaded_mid_chat_resolves_on_the_chat_turn reddens.
+                    skills=[str(pointer) for pointer in agent_skill_pointers(
+                        persona.skills, _instance_workspace_id(persona_instance_id))],
                     chat_lane_index_skills=chat_lane_index_skills(persona, lane_bundle.operating_skills),
                     tool_execution_scope_id=root_chat_session_id or perm_session_id,
                     conversation_history=conversation_history,

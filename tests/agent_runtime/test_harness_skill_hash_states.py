@@ -122,7 +122,7 @@ def _readiness_row(monkeypatch, home):
     monkeypatch.setattr(profile_readiness, "_runtime_dependency_issue", lambda _p: None)
     monkeypatch.setattr(profile_readiness, "_provider_issue", lambda _p: None)
     return profile_readiness.profile_readiness_for_persona(
-        SimpleNamespace(id="hh7", hermes_profile="base", skills=[SKILL], required_mcp_servers=[])
+        SimpleNamespace(id="hh7", hermes_profile="base", skills=[f"local/{SKILL}"], required_mcp_servers=[])
     )
 
 
@@ -176,7 +176,7 @@ def _wire_persona(persona_id: str):
         api_mode="codex_responses",
         system_prompt_path="personas/qa/system.md",
         hermes_profile="base",
-        skills=[SKILL],
+        skills=[f"local/{SKILL}"],
         required_mcp_servers=[],
     )
 

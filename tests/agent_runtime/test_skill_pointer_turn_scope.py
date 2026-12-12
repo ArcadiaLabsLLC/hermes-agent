@@ -99,3 +99,41 @@ def test_set_skills_refuses_a_bare_name():
     assert "local/<skill>" in refused["error"]
     assert applied["skills"] == [{"pointer": "local/triage", "skill": "triage", "source": "local"}]
     assert AgentStore().get("qa").skills == ["local/triage"]
+
+
+def test_a_realm_skill_loaded_mid_chat_resolves_on_the_chat_turn(persisted_persona_samples):
+    # Mutation: persona_runtime drops ``skills=`` from the chat turn's AgentRunRequest -> the turn binds no
+    # pointer, skill_view's lookup finds no "review" in the search roots and this goes red.
+    from dataclasses import replace
+
+    from agent_runtime.agents import AgentStore, GPTPersonaRuntime
+    from agent_runtime.profile_runner import ProfileAgentRunner
+
+    realm = RealmStore().create(name="Team")
+    shared = _skill(realm_skills_dir(realm), "review", "the realm's")
+    persona = AgentStore().get("neko_supervisor")
+    persona.skills = [f"realm/{realm.id}/review"]
+    seen: list = []
+
+    class Agent:
+        def __init__(self, **kwargs):
+            pass
+
+        def run_conversation(self, user_message, system_message=None, task_id=None, **kwargs):
+            # The lookup upstream's skill_view makes mid-chat (tools.skills_tool._collect_skill_candidates).
+            seen.append(resolve_skill("review", roots=skill_search_roots()))
+            return {"final_response": "ok", "messages": []}
+
+    class Runner:
+        """The chat turn's own request, run by the real runner (its scope stack) on no profile home."""
+
+        def run(self, request):
+            return ProfileAgentRunner(agent_factory=Agent).run(replace(
+                request, profile=None, workdir=None, mcp_admission=None, agent_ready_callback=None))
+
+    GPTPersonaRuntime(default_provider="openai-codex", default_model="gpt-5.5", agent_runner=Runner()) \
+        .mission_chat_reply(persona, "load review", session_id="pointer-chat", permission_session_id="pointer-chat",
+                            turn_id="turn-1")
+
+    assert [r.status for r in seen] == ["resolved"]
+    assert seen[0].candidate.skill_md.resolve() == shared.resolve()

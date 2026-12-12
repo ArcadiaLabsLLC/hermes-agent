@@ -31,73 +31,6 @@ def test_profile_readiness_reports_missing_profile_without_secret_paths():
     assert "api_key" not in str(readiness).lower()
 
 
-def test_profile_readiness_checks_skills_inside_bound_profile(tmp_path, monkeypatch):
-    from agent_runtime.agents import profile_context
-
-    profile_home = tmp_path / "profiles" / "qa"
-    profile_home.mkdir(parents=True)
-    # A server with NO canonical template: this test is about skills resolving
-    # inside the bound profile, and since 2026-08-01 a stub ``launcher_qa`` block
-    # is (correctly) blocking template drift, which would answer a different
-    # question than the one asked here.
-    (profile_home / "config.yaml").write_text(
-        "mcp:\n  servers:\n    stagec_probe:\n      command: stagec-probe\n",
-        encoding="utf-8",
-    )
-    skill = profile_home / "skills" / "profile-only-skill" / "SKILL.md"
-    skill.parent.mkdir(parents=True)
-    skill.write_text("# Profile Only Skill\n", encoding="utf-8")
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "qa")
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: profile_home)
-
-    persona = AgentPersona(
-        id="qa",
-        display_name="QA",
-        role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
-        system_prompt_path="personas/qa/system.md",
-        hermes_profile="qa",
-        skills=["profile-only-skill"],
-        required_mcp_servers=["stagec_probe"],
-    )
-
-    readiness = profile_readiness_for_persona(persona)
-
-    assert readiness["readiness"] == "ready"
-    assert readiness["missing_skills"] == []
-    assert readiness["missing_mcp_servers"] == []
-
-
-def test_profile_readiness_finds_nested_profile_skills_by_frontmatter_name(tmp_path, monkeypatch):
-    from agent_runtime.agents import profile_context
-
-    profile_home = tmp_path / "profiles" / "dev"
-    skill = profile_home / "skills" / "github" / "github-code-review" / "SKILL.md"
-    skill.parent.mkdir(parents=True)
-    skill.write_text("---\nname: github-code-review\n---\n# GitHub Code Review\n", encoding="utf-8")
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "dev")
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: profile_home)
-
-    persona = AgentPersona(
-        id="dev",
-        display_name="Dev",
-        role="dev",
-        model=None,
-        provider=None,
-        api_mode=None,
-        system_prompt_path="personas/dev/system.md",
-        hermes_profile="dev",
-        skills=["github-code-review"],
-    )
-
-    readiness = profile_readiness_for_persona(persona)
-
-    assert readiness["readiness"] == "ready"
-    assert readiness["missing_skills"] == []
-
-
 def test_readiness_receipt_reports_effective_hash_and_loadability(
     tmp_path, monkeypatch
 ):
@@ -116,8 +49,9 @@ def test_readiness_receipt_reports_effective_hash_and_loadability(
     monkeypatch.setattr(skill_utils, "get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr("agent_runtime.skills.policy.get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
+    monkeypatch.setattr("agent_runtime.install_roots.get_shared_skills_dir", lambda: shared)
 
-    row = _resolve_skill_names(["harness-runtime-model"])[0]
+    row = _resolve_skill_names(["local/harness-runtime-model"])[0]
 
     assert row["status"] == "resolved"
     assert row["source_kind"] == "shared_core"
@@ -238,13 +172,14 @@ def test_readiness_missing_set_is_single_source_derivation(tmp_path, monkeypatch
     monkeypatch.setattr(skill_utils, "get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr("agent_runtime.skills.policy.get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
+    monkeypatch.setattr("agent_runtime.install_roots.get_shared_skills_dir", lambda: shared)
 
-    names = ["present-skill", "absent-one", "absent-two", "present-skill"]
+    names = ["local/present-skill", "local/absent-one", "local/absent-two", "local/present-skill", "present-skill"]
     rows = _resolve_skill_names(names)
-    # One row per occurrence, original order preserved (dedup would drop the dup).
-    assert [row["skill_id"] for row in rows] == names
+    # One row per pointer, in order (a repeated pointer is one skill; a bare name is no pointer).
+    assert [row["skill_id"] for row in rows] == names[:3]
     derived = _missing_skill_ids(rows)
-    assert derived == ["absent-one", "absent-two"]
+    assert derived == ["local/absent-one", "local/absent-two"]
     # S54 removed the ``_missing_skill_names`` compat wrapper this case used to
     # cross-check against. It had no production caller -- readiness derives the
     # missing set from already-resolved rows, which is exactly what is asserted
