@@ -102,11 +102,11 @@ groups:
     keeps: agent_runtime/vocabulary/serde.py (write_json_atomic; LF-pinned, which is why it is not upstream's utils.atomic_json_write)
     goes:
       - 'agent_runtime/chat_session_scope.py: _atomic_write_json'
-      - 'agent_runtime/chat_turn/engine/mission_chat_steer.py: _write_json_atomic'
       - 'agent_runtime/persona_chat_continuity/mint_receipts.py: _atomic_json'
       - 'agent_runtime/work_store/writer.py: _write_atomic'
     rec: Fold the rest into serde (its text variant write_text_atomic is in, and root_anchor's copy folded into it, lane
-      w1127m-hmdoors-install-roots-2; a return-bool wrapper for the two that swallow errors).
+      w1127m-hmdoors-install-roots-2, and mission_chat_steer's copy folded into it, lane w1127m-hmdoors-chat-turn; a
+      return-bool wrapper for the two that swallow errors).
   - id: safe-id-token
     side: fork
     sort: twice

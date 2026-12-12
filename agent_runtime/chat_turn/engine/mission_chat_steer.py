@@ -2,17 +2,16 @@ from __future__ import annotations
 
 from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInvalid, normalize_operator_message
 
-import json
 import os
 import threading
 import time
-import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Mapping
 from typing import Any, Callable
 
 from agent_runtime.chat_turn.engine.chat_root_send_queue import ORIGIN_ARG
+from agent_runtime.vocabulary import read_json_dict, write_json_atomic
 from agent_runtime.install_roots import MISSION_CHAT_STEER_DIRNAME, safe_path_token, unlink_quietly
 
 __layer__ = "lanes"
@@ -66,7 +65,7 @@ def start_active_mission_chat_turn(
     turn_dir = _turn_dir(root, normalized_session_id)
     (turn_dir / "inbox").mkdir(parents=True, exist_ok=True)
     (turn_dir / "ack").mkdir(parents=True, exist_ok=True)
-    _write_json_atomic(
+    write_json_atomic(
         _active_path(root, normalized_session_id),
         {
             "ok": True,
@@ -141,13 +140,13 @@ def submit_mission_chat_steer(
             error="No active Mission Control chat turn is registered for this session.",
         )
     ack_path = _ack_path(root, normalized_session_id, normalized_client_id)
-    existing = _read_json(ack_path)
+    existing = read_json_dict(ack_path)
     if existing is not None:
         return {**existing, "idempotent_replay": True}
 
     request_path = _request_path(root, normalized_session_id, normalized_client_id)
     if not request_path.exists():
-        _write_json_atomic(
+        write_json_atomic(
             request_path,
             {
                 "capability_id": CAPABILITY_ID,
@@ -164,7 +163,7 @@ def submit_mission_chat_steer(
 
     deadline = time.monotonic() + max(0.05, timeout_seconds)
     while time.monotonic() < deadline:
-        ack = _read_json(ack_path)
+        ack = read_json_dict(ack_path)
         if ack is not None:
             return ack
         if steer_taking_turn(runtime_root=root, session_id=normalized_session_id) is None:
@@ -192,14 +191,14 @@ def _watch_inbox(handle: MissionChatSteerHandle, poll_seconds: float) -> None:
 
 
 def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
-    request = _read_json(path)
+    request = read_json_dict(path)
     if request is None:
         return
     client_message_id = _require_text(str(request.get("client_message_id") or path.stem), "client_message_id")
     ack_path = _ack_path(handle.runtime_root, handle.session_id, client_message_id)
     if client_message_id in handle.processed_client_ids:
         if not ack_path.exists():
-            _write_json_atomic(
+            write_json_atomic(
                 ack_path,
                 _accepted(session_id=handle.session_id, client_message_id=client_message_id, duplicate=True),
             )
@@ -207,7 +206,7 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         return
     message = str(request.get("message") or "")
     if not message.strip():
-        _write_json_atomic(
+        write_json_atomic(
             ack_path,
             _rejected(
                 "invalid_request",
@@ -220,7 +219,7 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         return
     steer = getattr(handle.agent, "steer", None)
     if not callable(steer):
-        _write_json_atomic(
+        write_json_atomic(
             ack_path,
             _rejected(
                 "steer_unavailable",
@@ -254,7 +253,7 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         # that raises, hits its hard wall or dies takes that memory with it. The turn's settle
         # reads this ledger (``take_accepted_steers``) and re-delivers what never reached the
         # transcript (RT-STEER-LOST-WHEN-TURN-FAILS).
-        _write_json_atomic(
+        write_json_atomic(
             _accepted_path(handle.runtime_root, handle.session_id, client_message_id),
             {"client_message_id": client_message_id, "message": message,
              "notification": request.get("notification") is True,
@@ -265,12 +264,12 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         handle.processed_client_ids.add(client_message_id)
         _mirror_steer_to_live_log(handle.session_id, message, client_message_id,
                                 position=position, notification=request.get("notification") is True)
-        _write_json_atomic(
+        write_json_atomic(
             ack_path,
             {**_accepted(session_id=handle.session_id, client_message_id=client_message_id), **position},
         )
     except Exception as exc:
-        _write_json_atomic(
+        write_json_atomic(
             ack_path,
             _rejected(
                 "steer_failed",
@@ -321,7 +320,7 @@ def accepted_steer_origin(*, runtime_root: Path, session_id: str, client_message
     or a caller that named none.
     """
 
-    record = _read_json(_accepted_path(Path(runtime_root), session_id, client_message_id)) or {}
+    record = read_json_dict(_accepted_path(Path(runtime_root), session_id, client_message_id)) or {}
     origin = record.get(ORIGIN_ARG)
     return dict(origin) if isinstance(origin, dict) else None
 
@@ -340,7 +339,7 @@ def take_accepted_steers(*, runtime_root: Path, session_id: str) -> list[dict[st
     except OSError:
         return taken
     for path in paths:
-        record = _read_json(path)
+        record = read_json_dict(path)
         unlink_quietly(path)
         if record is not None and str(record.get("client_message_id") or "").strip():
             taken.append(record)
@@ -367,7 +366,7 @@ def roots_owing_steers(*, runtime_root: Path) -> list[dict[str, Any]]:
                 continue
         except OSError:
             continue
-        record = _read_json(turn_dir / "active.json") or {}
+        record = read_json_dict(turn_dir / "active.json") or {}
         session_id = str(record.get("session_id") or "").strip()
         send_args = record.get("send_args")
         if session_id and isinstance(send_args, dict) and send_args:
@@ -412,11 +411,11 @@ def steer_taking_turn(*, runtime_root: Path, session_id: str) -> dict[str, Any] 
     ``active``), in a process that is still alive.
     """
 
-    # MUTATION: a read of its own at ``submit_mission_chat_steer``'s admission (``_read_json(...) is None``)
+    # MUTATION: a read of its own at ``submit_mission_chat_steer``'s admission (``read_json_dict(...) is None``)
     # and test_chat_turn_row_says_steerable's agreement test reddens (a refused steer left in the inbox).
     if not str(session_id or "").strip():
         return None
-    record = _read_json(_active_path(Path(runtime_root), session_id))
+    record = read_json_dict(_active_path(Path(runtime_root), session_id))
     if record is None or record.get("execution_state") != "active":
         return None
     pid = record.get("pid")
@@ -466,7 +465,7 @@ def _pid_is_alive(pid: int) -> bool:
 
 def _mark_active_complete(runtime_root: Path, session_id: str) -> None:
     path = _active_path(runtime_root, session_id)
-    record = _read_json(path) or {}
+    record = read_json_dict(path) or {}
     record.update(
         {
             "ok": True,
@@ -477,7 +476,7 @@ def _mark_active_complete(runtime_root: Path, session_id: str) -> None:
             "updated_at": time.time(),
         }
     )
-    _write_json_atomic(path, record)
+    write_json_atomic(path, record)
 
 
 def _turn_dir(runtime_root: Path, session_id: str) -> Path:
@@ -498,23 +497,6 @@ def _ack_path(runtime_root: Path, session_id: str, client_message_id: str) -> Pa
 
 def _accepted_path(runtime_root: Path, session_id: str, client_message_id: str) -> Path:
     return _turn_dir(runtime_root, session_id) / "accepted" / f"{safe_path_token(client_message_id, fallback='default')}.json"
-
-
-def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
-    temp_path.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
-    temp_path.replace(path)
-
-
-def _read_json(path: Path) -> dict[str, Any] | None:
-    try:
-        if not path.exists():
-            return None
-        decoded = json.loads(path.read_text(encoding="utf-8"))
-        return decoded if isinstance(decoded, dict) else None
-    except Exception:
-        return None
 
 
 def _require_text(value: str | None, name: str) -> str:

@@ -361,3 +361,18 @@ def _counted_agent_run():
     finally:
         with _ACTIVE_RUNS_LOCK:
             _ACTIVE_RUNS -= 1
+
+
+def _reset_active_runs() -> None:
+    """Back to a fresh import's count: no run in flight (the process-state reset between tests)."""
+
+    global _ACTIVE_RUNS
+    with _ACTIVE_RUNS_LOCK:
+        _ACTIVE_RUNS = 0
+
+
+from agent_runtime.vocabulary import register_process_state
+
+#: Process scope on purpose: the count answers "is this PROCESS inside an agent run", the
+#: question the demote deferral and the chat-actor prewarm's yield ask.
+register_process_state(__name__, _reset_active_runs, holds=("_ACTIVE_RUNS",))

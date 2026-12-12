@@ -557,7 +557,6 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/operator_session_models.py
-      - agent_runtime/chat_turn/engine/profile_runner/workdir.py
       - agent_runtime/serve_rpc/characters.py
       - agent_runtime/serve_rpc/console_operations.py
       - agent_runtime/serve_rpc/gateway_actions.py
@@ -1105,9 +1104,14 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chat_turn/engine/mission_chat_steer.py
-    kind: needs rewrite
-    why: "_read_json body duplicated with serve_registry.py (grandfathered duplicate body) in a 530-line file."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "w1127m-hmdoors-chat-turn: its private JSON reader and atomic writer are gone; it reads and writes through serde's read_json_dict / write_json_atomic"
+    by: lane w1127m-hmdoors-chat-turn
+  - paths:
+      - agent_runtime/chat_turn/engine/profile_runner/workdir.py
+    kind: good
+    why: "w1127m-hmdoors-chat-turn: no hermes_cli import is left (only upstream's hermes_constants), and the in-flight run count is declared process state (the process-wide question the demote deferral and the prewarm yield ask)"
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chat_turn/engine/agent_commit_attribution.py
       - agent_runtime/chat_turn/engine/background_completion.py
@@ -2371,7 +2375,6 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/chat_session_scope.py
-      - agent_runtime/chat_turn/engine/mission_chat_steer.py
       - agent_runtime/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work_store/writer.py
     kind: needs rewrite
