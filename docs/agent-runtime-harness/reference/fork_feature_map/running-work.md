@@ -11,6 +11,9 @@ Work agents hand each other and what runs in the background: dispatched tasks an
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 73 / 18,455; not sorted yet 0 / 0.
 
+Fixed homes (outside the home for good, read as home for the done state):
+- `tools/agent_chat_tool.py`: upstream discovery path
+
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.agent_chat.cancel`: no Eternia caller
 - `peer.agent_chat.execute`: no Eternia caller
@@ -24,7 +27,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: held: row closed, 1 files outside its home (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chat-turn, install-roots, providers, store, upstream-doors, vocabulary.
 - Waited on by: chat-tools, chats, console, devices, discussions, harness-cli, peer-calls, realms, serve, snapshot, workspaces.

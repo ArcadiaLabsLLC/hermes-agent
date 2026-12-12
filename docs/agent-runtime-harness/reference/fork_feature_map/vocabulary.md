@@ -12,9 +12,12 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 2 / 672; good 38 / 5,834; not sorted yet 0 / 0.
 
+Fixed homes (outside the home for good, read as home for the done state):
+- `agent_runtime/__init__.py`: package root
+
 ## Dependencies
 
-Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 2 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 2 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: upstream-doors.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, speech, store, work, workspaces.

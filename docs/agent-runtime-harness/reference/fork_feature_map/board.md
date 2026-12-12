@@ -11,6 +11,9 @@ The Mission Board's cards, their order and the board tool agents use, and the ag
 
 Kinds (files / lines): dead 1 / 183; copy 0 / 0; needs rewrite 0 / 0; good 13 / 2,974; not sorted yet 0 / 0.
 
+Fixed homes (outside the home for good, read as home for the done state):
+- `tools/board_tool.py`: upstream discovery path
+
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.board.card.add`: no Eternia caller
 - `runtime.board.card.archive`: no Eternia caller
@@ -26,7 +29,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, workspaces.
