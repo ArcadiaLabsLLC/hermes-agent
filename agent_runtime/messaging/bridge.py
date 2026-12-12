@@ -28,9 +28,9 @@ from typing import Any
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import outcome_from_payload
 from ..persona_chat_continuity.lease import chat_root_is_busy
-from ..work_store.persona_turn import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, runs_here
-from ..work_store.reasons import WorkRefused
-from ..work_store.receipts import emit
+from agent_runtime.work import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, runs_here
+from agent_runtime.work import WorkRefused
+from agent_runtime.work import emit
 from . import rpc
 from .approvals import ApprovalCards
 from .bindings import BindingStore

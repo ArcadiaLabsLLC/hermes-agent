@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.batch.gate import slot_gate
-from agent_runtime.batch.planner import (
+from agent_runtime.work import slot_gate
+from agent_runtime.work import (
     LANDING_GATE, LANDING_ID, Budget, Lane, LaneKind, Member, Plan, plan, row_effort, touched_files,
 )
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.source import Domain
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import Domain
 
 from batch_support import NOTE, WS, qrow
 
@@ -36,9 +36,9 @@ def test_one_lane_per_domain():
 
 
 def test_effort_counts_files_touched_and_skips_citations():
-    row = qrow("RT-A", files=["agent_runtime/batch/{planner,machine}.py", "docs/agent-runtime-harness/x.md",
+    row = qrow("RT-A", files=["agent_runtime/work/boards/batch/{planner,machine}.py", "docs/agent-runtime-harness/x.md",
                               "Harness_Brain/30 — Decisions/0011.md", "tests/a/test_x.py::test_y"])
-    assert touched_files(row) == ("agent_runtime/batch/planner.py", "agent_runtime/batch/machine.py", "tests/a/test_x.py")
+    assert touched_files(row) == ("agent_runtime/work/boards/batch/planner.py", "agent_runtime/work/boards/batch/machine.py", "tests/a/test_x.py")
     assert row_effort(row) == 3
     assert row_effort(qrow("RT-B")) == 1
 
@@ -123,7 +123,7 @@ def test_the_landing_lane_carries_one_gate_per_slot_and_round_trips_the_wire():
 def test_a_lane_takes_the_union_of_its_rows_skills_and_round_trips_the_wire():
     """p10-work S1: ``Lane.skills`` is the union of the rows' ``skills:`` segments, named in the brief."""
 
-    from agent_runtime.work_store.grammar import parse_row
+    from agent_runtime.work import parse_row
 
     def lent(row_id, *skills):
         line = f"- **`{row_id}` — t** · `agent_runtime/{row_id}.py` · skills: " + ", ".join(f"`{s}`" for s in skills)

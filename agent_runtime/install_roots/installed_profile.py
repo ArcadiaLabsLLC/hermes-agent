@@ -4,7 +4,7 @@ A bundled install is a phone (CPython's mobile platforms run only the embedded p
 whose build stamp says ``bundled``; a developer install switches nothing off. Its profile's
 ``packaging.switched_off_modules`` is a profile fact, never a presence probe: a switched-off module kept
 code imports unguarded still ships (pinned), so ``module_presence.shipped`` answers True for it
-(``agent_runtime.work`` on the phone). ``module_presence.runs_here`` asks both.
+(``agent_runtime.work.boards.service`` on the phone). ``module_presence.runs_here`` asks both.
 
 ``models``, so a host or model gate (``host_tools``, ``module_presence``) can ask it: it reads the profile's
 YAML itself rather than through ``bundle_profiles.manifest`` (``policy``), which parses and validates the

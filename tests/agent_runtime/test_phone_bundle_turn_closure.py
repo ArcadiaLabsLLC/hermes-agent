@@ -7,7 +7,7 @@ judged module presence against a checkout where every module exists:
 * RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER — every turn ended ``dispatch_failed HarnessParserUnbound``;
   the bundle shipped no parser tree the turn's argv could parse with;
 * RT-PHONE-WORK-ENGINE-START-FAILS-ON-A-MISSING-BATCH-MODULE — the start asked whether the
-  ``agent_runtime.batch`` PACKAGE ships (it does: pinned) and then imported ``board_source`` (it does not);
+  ``agent_runtime.work.boards.batch`` PACKAGE ships (it does: pinned) and then imported ``board_source`` (it does not);
 * RT-PHONE-DISCUSSION-SERVICE-NOT-BOUND-IN-THE-APP — the runtime half is in
   ``test_embedded_phone_session.py`` (a discussion call from the phone child, no conftest).
 
@@ -18,7 +18,7 @@ lays out — and each check is judged against it.
 Killing mutations (applied, red recorded, reverted — see the commit message):
 * drop ``build_turn_parser``'s import and bind from ``EmbeddedServe.start`` → the turn case reddens
   (``hermes_cli.harness_parts.chat_turn_argv`` is no longer in the bundle);
-* ``start_serve_work_engine`` back to ``shipped("agent_runtime.batch")`` → the work-engine case reddens.
+* ``start_serve_work_engine`` back to ``shipped("agent_runtime.work.boards.batch")`` → the work-engine case reddens.
 * drop ``"tools.connectors"`` from ``scripts/bundle_profile_closure.py::FACADE_TABLES`` → the tool-call
   case reddens (``tools.connectors.dispatch`` is no longer in the bundle).
 """
@@ -94,7 +94,7 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
     """``start_serve_work_engine`` with presence answered from *present*; the steps it starts recorded."""
     from agent_runtime.install_roots import module_presence
     from agent_runtime.chat_tools import loop_tool_lifecycles
-    from agent_runtime.work_store import engine, persona_turn
+    from agent_runtime.work import engine, persona_turn
     from hermes_cli.harness_parts.serve import queued_turns
 
     started: list[str] = []
@@ -117,7 +117,7 @@ def test_the_phone_work_engine_starts_without_the_batch_dispatcher_it_does_not_s
     from agent_runtime.install_roots import BATCH_DISPATCHER_MODULES
 
     # The phone ships the batch package and Work (both pinned), not the dispatcher's own modules.
-    assert "agent_runtime.batch" in phone_modules and "agent_runtime.work" in phone_modules
+    assert "agent_runtime.work.boards.batch" in phone_modules and "agent_runtime.work" in phone_modules
     assert [m for m in BATCH_DISPATCHER_MODULES if m not in phone_modules]
     started = _start_work_engine(monkeypatch, phone_modules)
     assert "engine" in started and "batch" not in started, started

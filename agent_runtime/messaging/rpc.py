@@ -22,7 +22,7 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.store import PLUGIN_ID, harness_setting
 from ..serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
-from ..work_store.receipts import emit
+from agent_runtime.work import emit
 from . import credentials, serve_lane
 from .bindings import Binding, BindingStore, chat_key, field_text
 from .models import MessagingRefused, Platform, Reason, platform_of

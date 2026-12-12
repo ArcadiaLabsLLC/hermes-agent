@@ -29,7 +29,7 @@ from agent_runtime.messaging.operators import Operator, OperatorStore
 from agent_runtime.messaging.refused import RefusedSenders
 from agent_runtime.messaging.transport import Transport
 from agent_runtime.messaging.upstream_adapter_transport import UpstreamAdapterTransport, update_id_of
-from agent_runtime.work_store.persona_turn import ORIGIN_KIND_KEY, PersonaTurnExecutor
+from agent_runtime.work import ORIGIN_KIND_KEY, PersonaTurnExecutor
 
 ROOT = "persona_chat_root_trial"
 TG = Platform.TELEGRAM

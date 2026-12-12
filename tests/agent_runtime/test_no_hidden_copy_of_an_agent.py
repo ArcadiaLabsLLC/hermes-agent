@@ -182,7 +182,7 @@ def test_the_cli_operator_chat_opens_on_a_placed_instance(capsys):
 def test_a_batch_roster_borrows_no_unplaced_instance():
     """A workspace's batch roster is its own instances only. Kill-mutation: admit ``workspace_id is None``
     again in ``batch/dispatcher.py::_workspace_roster`` → the unplaced row joins the roster, red."""
-    from agent_runtime.batch.dispatcher import _workspace_roster
+    from agent_runtime.work import _workspace_roster
 
     mine = mint_placed_instance("dev", placement="agent_1", workspace_id="ws_a")
     mint_placed_instance("dev", placement="agent_2", workspace_id="ws_b")

@@ -638,7 +638,7 @@ def test_a_close_steps_only_the_hermes_rows_of_a_list_naming_other_brains(clones
 def test_only_the_rows_a_block_opens_with_are_its_blockers():
     """KILLING MUTATION: let ``_NEXT_BLOCKER`` match a bare space before the next backticked name -> the prose's
     ``RT-B`` joins the list, red."""
-    from agent_runtime.work_store.wake import blocker_list
+    from agent_runtime.work import blocker_list
 
     assert blocker_list("another lane — `RT-A` then `RT-B`, `RT-C`, and `RT-D` & `RT-E` + `RT-F`: why `RT-Z`") == (
         "another lane — ", ["RT-A", "RT-B", "RT-C", "RT-D", "RT-E", "RT-F"], ": why `RT-Z`")
@@ -652,7 +652,7 @@ def test_only_the_rows_a_block_opens_with_are_its_blockers():
 
 def test_a_list_names_each_row_in_its_own_brain():
     """KILLING MUTATION: ``blockers_of`` gives every entry the reason's brain -> `BE-B` reads as hermes, red."""
-    from agent_runtime.work_store.wake import blockers_of
+    from agent_runtime.work import blockers_of
 
     assert blockers_of("hermes — `RT-A` and backend `BE-B`, launcher `MC-C` then `RT-D`: why") == [
         ("RT-A", "hermes"), ("BE-B", "backend"), ("MC-C", "launcher"), ("RT-D", "hermes")]

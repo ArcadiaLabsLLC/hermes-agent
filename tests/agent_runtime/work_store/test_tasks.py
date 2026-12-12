@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.work_store import grammar, tasks
+from agent_runtime.work import grammar, tasks
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "work_queue"
 
@@ -236,8 +236,8 @@ def test_a_task_holds_its_subtasks_back_only_on_the_owners_word(status: str, hol
     ``return task.status is not Status.READY`` in ``task_holds_subtasks`` -> the four waiting-on-work rows hold, red;
     drop the ``blocked_on_id(task) not in`` arm -> the task BLOCKED on its own asking subtask holds, red; drop
     ``Status.DECISION`` from the first arm -> a DECISION task lets its subtask be claimed, red."""
-    from agent_runtime.work_store import grammar
-    from agent_runtime.work_store.tasks import parked_task, task_holds_subtasks
+    from agent_runtime.work import grammar
+    from agent_runtime.work import parked_task, task_holds_subtasks
 
     text = (f"- **`TASK-P` — Pills on the board** · task: p · {status}\n"
             "- **`RT-ASK` — which pill** · group: p · READY 2026-11-12\n")

@@ -90,8 +90,8 @@ def _repair_worktrees(workspace_id: str, base: Path, forms: dict[str, str]) -> N
 
 def _commit_new_ids(workspace_id: str, tokens: dict[str, str]) -> None:
     from .realm_rekey import token_pattern
-    from .work_store.board import read_binding
-    from .work_store.default_brain import IDENTITY_PAIRS
+    from agent_runtime.work import read_binding
+    from agent_runtime.work import IDENTITY_PAIRS
 
     brain = paths.default_brain_dir(workspace_id)
     record = read_binding(workspace_id) or {}

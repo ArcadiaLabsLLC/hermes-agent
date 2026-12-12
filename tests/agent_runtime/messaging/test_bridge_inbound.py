@@ -22,7 +22,7 @@ from agent_runtime.messaging.bindings import Binding, BindingStore
 from agent_runtime.messaging.bridge import QUEUED_NOTICE, MessagingBridge
 from agent_runtime.messaging.models import Platform
 from agent_runtime.messaging.operators import Operator, OperatorStore
-from agent_runtime.work_store.persona_turn import ORIGIN_KIND_KEY, PersonaTurnExecutor
+from agent_runtime.work import ORIGIN_KIND_KEY, PersonaTurnExecutor
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
 
 ROOT = "persona_chat_root_tg"
@@ -73,7 +73,7 @@ def _poll(rig) -> list:
 
 def _receipts(caplog, kind):
     return [json.loads(r.getMessage()) for r in caplog.records
-            if r.name == "agent_runtime.work_store.receipts" and f'"kind": "{kind}"' in r.getMessage()]
+            if r.name == "agent_runtime.work.boards.work_store.receipts" and f'"kind": "{kind}"' in r.getMessage()]
 
 
 def test_unknown_operator_is_dropped_with_receipt(rig, caplog):

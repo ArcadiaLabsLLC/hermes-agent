@@ -809,9 +809,8 @@ features:
         calls:
           - runtime.work.*
         paths:
-          - agent_runtime/work/
-          - agent_runtime/work_store/
-          - agent_runtime/batch/
+          - agent_runtime/work/__init__.py
+          - agent_runtime/work/boards/
       - id: work.course
         name: Course authoring
         does: An agent authors a git course on a branch and opens its pull request.

@@ -380,7 +380,7 @@ def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewr
     -> ``git status`` in the lane worktree fails, red; drop the ``worktree repair`` -> the brain lists the lane
     at its old path, red; write the note in text mode -> its CRLF line is lost, red; rewrite by ``str.replace`` -> the neighbour id
     ``ws_shared_2`` in the note is rewritten, red."""
-    from agent_runtime.work_store import board, default_brain
+    from agent_runtime.work import board, default_brain
 
     realm, first, second, _extra, _ = _left_realm(tmp_path)
     issued = "2026-11-12T12:00:00+00:00"

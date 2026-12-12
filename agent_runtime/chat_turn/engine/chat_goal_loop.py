@@ -29,7 +29,7 @@ from typing import Any
 import agent_runtime.chat_turn.engine.chat_goal as chat_goal
 import agent_runtime.chat_turn.engine.chat_root_send_queue as send_queue
 from agent_runtime.chat_turn.engine.chat_turn_settles import outcome_from_payload
-from agent_runtime.work_store import receipts
+from agent_runtime.work import receipts
 
 __layer__ = "lanes"
 __all__ = ["CHAT_GOAL_ORIGIN", "Step", "after_turn", "pass_max_seconds", "step", "wake"]

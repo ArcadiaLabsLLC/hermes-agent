@@ -246,8 +246,8 @@ def _work_assignee_tokens() -> frozenset[str] | None:
 
     from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
     from agent_runtime.office import OfficeStore
-    from agent_runtime.work.store import observed
-    from agent_runtime.work_store.board import PERSONAL_BOARD_ID, board_rows
+    from agent_runtime.work import observed
+    from agent_runtime.work import PERSONAL_BOARD_ID, board_rows
 
     tokens: set[str] = set()
     try:

@@ -12,7 +12,7 @@ import urllib.error
 import pytest
 
 from agent_runtime.workspaces import git_host_account as gh
-from agent_runtime.work_store.reasons import Reason
+from agent_runtime.work import Reason
 
 TOKEN_A = "ghp_STALE_token_aaaa"
 TOKEN_B = "ghp_LIVE_token_bbbb"

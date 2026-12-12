@@ -186,7 +186,7 @@ def test_an_unreachable_origin_lists_stale_without_a_second_wait(tmp_path, works
 def test_a_branch_gone_from_origin_still_refuses_branch_missing(tmp_path, workspace):
     """Origin advertises no tip: the fetch runs and refuses, never a read of the clone's old tracking ref.
     Mutation: read an absent advertised tip as tracked in ``Writer._tracks`` -> the board lists, red."""
-    from agent_runtime.work_store.reasons import Reason
+    from agent_runtime.work import Reason
 
     alpha = _repo(tmp_path, "alpha")
     _bound(workspace, alpha=alpha)
@@ -246,7 +246,7 @@ def test_a_moved_tip_lists_the_same_times_a_cold_read_gives(tmp_path, workspace,
 def test_a_long_run_of_new_commits_reads_one_cold_history(tmp_path, workspace, monkeypatch):
     """Past ``ADVANCE_LIMIT`` new commits the remembered times are dropped, never half-advanced.
     Mutation: ignore the limit -> no cold parent diffs after two new commits, red."""
-    from agent_runtime.work_store import writer as writer_module
+    from agent_runtime.work import writer as writer_module
 
     alpha = _repo(tmp_path, "alpha")
     scope = _bound(workspace, alpha=alpha)

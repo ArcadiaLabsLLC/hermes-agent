@@ -12,10 +12,10 @@ import subprocess
 from pathlib import Path
 
 from agent_runtime.vocabulary import run_git
-from agent_runtime.work_store.board import DEFAULT_BRAIN_QUEUE_DIR, DEFAULT_BRAIN_SLOT, Board
-from agent_runtime.work_store.default_brain import QUEUE_NOTE, skeleton
-from agent_runtime.work_store.grammar import Op, RowRef
-from agent_runtime.work_store.writer import OPERATOR, RowOp, Writer, checkout_token
+from agent_runtime.work import DEFAULT_BRAIN_QUEUE_DIR, DEFAULT_BRAIN_SLOT, Board
+from agent_runtime.work import QUEUE_NOTE, skeleton
+from agent_runtime.work import Op, RowRef
+from agent_runtime.work import OPERATOR, RowOp, Writer, checkout_token
 
 NOTE = f"{DEFAULT_BRAIN_QUEUE_DIR}/{QUEUE_NOTE}"
 ID = ("-c", "user.name=t", "-c", "user.email=t@t.invalid")
@@ -81,7 +81,7 @@ def test_a_worktree_whose_checkout_was_recloned_is_recreated_once_with_a_receipt
     import shutil
     import stat
 
-    caplog.set_level(logging.INFO, logger="agent_runtime.work_store.receipts")
+    caplog.set_level(logging.INFO, logger="agent_runtime.work.boards.work_store.receipts")
     root = tmp_path / "brain"
     board = local_board(workspace, brain_repo(root), is_default=False)
     adds: list[list[str]] = []
@@ -106,7 +106,7 @@ def _registered(repo: Path) -> list[str]:
 def test_a_tombstoned_slot_drops_its_worktrees(workspace, tmp_path):
     """W3: ``declare`` tombstoning a slot removes every ``<slot>-<token>`` worktree and prunes the clone."""
 
-    from agent_runtime.work_store.board import declared_boards
+    from agent_runtime.work import declared_boards
     from work_store_support import bind_here, declare_slots
 
     root = brain_repo(tmp_path / "notes")

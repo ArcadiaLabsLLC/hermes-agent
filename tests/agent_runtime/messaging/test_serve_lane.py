@@ -21,7 +21,7 @@ from agent_runtime.messaging.models import Platform
 from agent_runtime.messaging.operators import Operator, OperatorStore
 from agent_runtime.messaging.serve_lane import LaneReason, LaneState, MessagingLane, start_messaging_bridge
 from agent_runtime.messaging.transport import InboundMessage, MessageRef, SendResult
-from agent_runtime.work_store.persona_turn import OriginKind, PersonaTurnExecutor
+from agent_runtime.work import OriginKind, PersonaTurnExecutor
 from tests.waiting import wait_until
 
 TOKEN = "123456789:AAFakeTokenForTestsOnly_abcdefghijk"

@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.work import store as work_store
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Reason, WorkRefused
 from work_store_support import bind_here, declare_slots
 
 ID = ("-c", "user.name=t", "-c", "user.email=t@t.invalid")

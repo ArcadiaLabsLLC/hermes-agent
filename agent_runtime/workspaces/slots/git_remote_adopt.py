@@ -147,7 +147,7 @@ def adopt_remote(
         stderr = failed.stderr.strip()[-400:]
         raise AdoptRefused(failed.reason, f"git {failed.step}: {stderr}" if failed.step else stderr) from failed
     receipt = AdoptReceipt(outcome, url, branch, git.resolve("HEAD") or "", detail)
-    from agent_runtime.work_store.receipts import emit
+    from agent_runtime.work import emit
 
     emit("git.remote_adopted", repo=Path(repo).name, outcome=outcome.value, branch=branch)
     return receipt

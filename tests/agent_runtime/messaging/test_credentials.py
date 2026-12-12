@@ -89,7 +89,7 @@ def test_token_never_on_the_wire(caplog):
     assert replies[0]["result"] == {"platform": "telegram", "credential": "present"}
     assert replies[1]["result"]["platforms"]["telegram"]["credential"] == "present"
     assert replies[2]["result"]["cleared"] is True and replies[2]["result"]["credential"] == "absent"
-    receipts = [r.getMessage() for r in caplog.records if r.name == "agent_runtime.work_store.receipts"]
+    receipts = [r.getMessage() for r in caplog.records if r.name == "agent_runtime.work.boards.work_store.receipts"]
     assert any('"messaging.credential.set"' in line for line in receipts)  # the receipt did land
     secret = TOKEN.split(":", 1)[1]
     assert secret not in json.dumps(replies)

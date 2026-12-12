@@ -70,7 +70,7 @@ def stop_turn(session_id: str, turn_id: str, *, reason: str, scope_checked: bool
     from agent_runtime.chat_turn.engine.live_turns import stop_live_turn, stop_when_started
     from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES
     from agent_runtime.vocabulary import safe_assignment_token
-    from agent_runtime.work_store.goal_turns import stop_from_conversation
+    from agent_runtime.work import stop_from_conversation
 
     session, named = str(session_id or ""), str(turn_id or "").strip()
     if not session or not safe_assignment_token(named):

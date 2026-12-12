@@ -20,8 +20,8 @@ import pytest
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import chat_goal_loop
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.work_store import goal_turns
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+from agent_runtime.work import goal_turns
+from agent_runtime.work import PersonaTurnExecutor
 from hermes_cli.harness_parts.serve import settle_push
 from hermes_cli.harness_parts.serve.settle_push import SettlePush
 

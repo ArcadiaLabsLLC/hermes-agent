@@ -24,8 +24,8 @@ from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import chat_goal_loop
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.serve_rpc import _METHODS
-from agent_runtime.work_store.executor import Verdict
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+from agent_runtime.work import Verdict
+from agent_runtime.work import PersonaTurnExecutor
 
 from tests.agent_runtime.work_store.contract_fakes import FakeGoals, decision
 

@@ -12,7 +12,7 @@ from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import CategoryContext, load_category_context, set_instance_slots
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.work_store.board import declared_boards, preferred
+from agent_runtime.work import declared_boards, preferred
 from agent_runtime.workspaces import set_category, set_guidance
 from agent_runtime.workspaces import bind, declare
 

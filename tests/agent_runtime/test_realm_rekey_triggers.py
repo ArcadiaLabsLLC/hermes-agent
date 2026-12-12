@@ -19,8 +19,8 @@ from agent_runtime.realm_rekey import RekeyState, owe_rekey, read_rekey_journal
 from agent_runtime.realm_rekey_triggers import RekeyBusy, RekeyTrigger
 from agent_runtime.realm_sync import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.work_store import engine
-from agent_runtime.work_store.grammar import RowRef
+from agent_runtime.work import engine
+from agent_runtime.work import RowRef
 from tests.agent_runtime.test_realm_rekey_census import HELPER, _left_realm
 
 

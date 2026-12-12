@@ -24,16 +24,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.work_store import schedule_store
-from agent_runtime.work_store.board import boards
-from agent_runtime.work_store.engine import WorkEngine, records
-from agent_runtime.work_store.executor import (
+from agent_runtime.work import schedule_store
+from agent_runtime.work.boards.work_store.board import boards
+from agent_runtime.work import WorkEngine, records
+from agent_runtime.work import (
     Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, Verdict,
 )
-from agent_runtime.work_store.grammar import RowRef, Status, parse_note
-from agent_runtime.work_store.scheduler import KEY, RunAssignment, RunTask, Trigger
-from agent_runtime.work_store.serve_scheduler import ServeTickScheduler, fire_request_id
-from agent_runtime.work_store.writer import REQUEST_ID
+from agent_runtime.work import RowRef, Status, parse_note
+from agent_runtime.work import KEY, RunAssignment, RunTask, Trigger
+from agent_runtime.work import ServeTickScheduler, fire_request_id
+from agent_runtime.work import REQUEST_ID
 
 from work_store_support import bind_here, declare_slots, slot_decl
 

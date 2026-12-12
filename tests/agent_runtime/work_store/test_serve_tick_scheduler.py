@@ -21,14 +21,14 @@ import pytest
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.work_store import schedule_ops, schedule_store
-from agent_runtime.work_store.executor import Assignment, Brief
-from agent_runtime.work_store.grammar import RowRef
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.executor import GoalMode
-from agent_runtime.work_store.scheduler import PersonaPrompt, RunAssignment, RunTask, StartBatch, Trigger
-from agent_runtime.work_store.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY, ServeTickScheduler
+from agent_runtime.work import schedule_ops, schedule_store
+from agent_runtime.work import Assignment, Brief
+from agent_runtime.work import RowRef
+from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import GoalMode
+from agent_runtime.work import PersonaPrompt, RunAssignment, RunTask, StartBatch, Trigger
+from agent_runtime.work import ABANDON_AFTER, ORIGIN_KEY, ServeTickScheduler
 
 ROOT = "persona_chat_root_sched"
 T0 = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
@@ -248,7 +248,7 @@ _SETTINGS_START = "---\ntype: batch_settings\nbatch_automation: start\n---\n"
 
 
 def test_the_default_automation_reads_the_batch_settings_note(monkeypatch):
-    from agent_runtime.batch.manifest import BrainManifestStore
+    from agent_runtime.work import BrainManifestStore
 
     monkeypatch.setattr(BrainManifestStore, "settings", lambda self, workspace_id: _SETTINGS_START)
     scheduler, _ = _scheduler()
@@ -259,7 +259,7 @@ def test_the_default_automation_reads_the_batch_settings_note(monkeypatch):
 def test_the_serve_binds_start_batch_to_its_dispatcher_as_a_scheduled_start(monkeypatch):
     import threading
 
-    from agent_runtime.batch.manifest import BrainManifestStore
+    from agent_runtime.work import BrainManifestStore
     from hermes_cli.harness_parts.serve.queued_turns import start_serve_scheduler
 
     monkeypatch.setattr(BrainManifestStore, "settings", lambda self, workspace_id: _SETTINGS_START)
@@ -580,8 +580,8 @@ import sys
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 import hermes_cli.harness_parts.serve.boot
-from agent_runtime.work_store import schedule_ops
-from agent_runtime.work_store.serve_scheduler import ServeTickScheduler
+from agent_runtime.work.boards.work_store import schedule_ops
+from agent_runtime.work.boards.work_store.serve_scheduler import ServeTickScheduler
 now = [datetime(2027, 1, 4, 12, tzinfo=UTC)]
 turns = SimpleNamespace(queue_prompt=lambda *_a, **_k: SimpleNamespace(run_id="r"))
 scheduler = ServeTickScheduler(executor=turns, clock=lambda: now[0], machine=lambda: "machine-a")

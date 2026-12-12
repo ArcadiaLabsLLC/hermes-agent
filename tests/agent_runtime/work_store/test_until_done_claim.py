@@ -16,10 +16,10 @@ from types import SimpleNamespace
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.work_store import goal_turns, until_done
-from agent_runtime.work_store.executor import Assignment, Brief, GoalMode, Verdict
-from agent_runtime.work_store.grammar import RowRef
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor, parse_work_report
+from agent_runtime.work import goal_turns, until_done
+from agent_runtime.work import Assignment, Brief, GoalMode, Verdict
+from agent_runtime.work import RowRef
+from agent_runtime.work import PersonaTurnExecutor, parse_work_report
 
 from tests.agent_runtime.work_store.contract_fakes import FakeGoals, decision
 

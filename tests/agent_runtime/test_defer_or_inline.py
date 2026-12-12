@@ -138,7 +138,7 @@ def test_only_the_doors_hand_a_build_to_the_worker_lane():
 #: (method, the module whose reply builder is patched, its attribute, tag).
 REFUSERS = [
     ("runtime.schedule.list", "agent_runtime.serve_rpc.schedule", "_schedule_reply", "schedule"),
-    ("runtime.batch.status", "agent_runtime.batch.rpc", "_batch_reply", "batch"),
+    ("runtime.batch.status", "agent_runtime.work.boards.batch.rpc", "_batch_reply", "batch"),
 ]
 
 

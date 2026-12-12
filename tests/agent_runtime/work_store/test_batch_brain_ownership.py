@@ -3,16 +3,16 @@ from dataclasses import replace
 
 import pytest
 
-from agent_runtime.batch.board_source import BoardSource
-from agent_runtime.batch.dispatcher import BatchDispatcher
-from agent_runtime.batch.machine import LaneState
-from agent_runtime.batch.manifest import BrainManifestStore, held_refs, manifest_path
-from agent_runtime.batch.planner import Member
-from agent_runtime.work.store import synced
-from agent_runtime.work_store.default_brain import ensure_default_brain
-from agent_runtime.work_store.grammar import Op, RowRef
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.writer import RowOp, Writer
+from agent_runtime.work import BoardSource
+from agent_runtime.work import BatchDispatcher
+from agent_runtime.work import LaneState
+from agent_runtime.work import BrainManifestStore, held_refs, manifest_path
+from agent_runtime.work import Member
+from agent_runtime.work import synced
+from agent_runtime.work import ensure_default_brain
+from agent_runtime.work import Op, RowRef
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import RowOp, Writer
 from agent_runtime.workspaces import machine_id
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 from batch_support import WS, FakeManifests, dispatcher, qrow

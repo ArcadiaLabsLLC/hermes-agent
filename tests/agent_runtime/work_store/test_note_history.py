@@ -3,7 +3,7 @@
 import os
 import subprocess
 
-from agent_runtime.work_store import note_history
+from agent_runtime.work import note_history
 
 
 def test_merge_parent_choice_and_merge_only_edits_match_git(tmp_path, monkeypatch):

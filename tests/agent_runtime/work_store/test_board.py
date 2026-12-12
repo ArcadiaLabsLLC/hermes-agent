@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agent_runtime.work_store import board
-from agent_runtime.work_store.grammar import Status
+from agent_runtime.work import board
+from agent_runtime.work import Status
 from work_store_support import bind_here, checkout, declare_slots, slot_decl
 
 ROWS = (

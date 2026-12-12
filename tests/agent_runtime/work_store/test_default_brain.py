@@ -14,9 +14,9 @@ import pytest
 from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import workspace_slots
 from agent_runtime.install_roots import paths
-from agent_runtime.work_store import board, default_brain
-from agent_runtime.work_store.grammar import is_queue
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import board, default_brain
+from agent_runtime.work import is_queue
+from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.workspaces import bound_path, install_id, load_document, show
 from work_store_support import ISSUED, LATER, bind_here, checkout, declare_slots, slot_decl
 
@@ -286,7 +286,7 @@ def test_not_connected_is_a_receipt_and_the_brain_stays_local(workspace, host, c
     made = default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
     assert made.is_default and made.local and host.created == []
     assert default_brain.remote_state(workspace) == {"state": "present", "reason": "needs_git_account"}
-    caplog.set_level(logging.INFO, logger="agent_runtime.work_store.receipts")
+    caplog.set_level(logging.INFO, logger="agent_runtime.work.boards.work_store.receipts")
     with pytest.raises(WorkRefused) as refused:
         default_brain.promote_default_brain(workspace, issued_at=LATER)
     assert refused.value.reason is Reason.NEEDS_GIT_ACCOUNT
@@ -463,8 +463,8 @@ def test_a_fold_that_clashes_keeps_both_boards_and_backs_off(workspace, host, tm
 
 def test_the_writer_pushes_to_the_promoted_brain(workspace, host):
     from agent_runtime.work import store as work_store
-    from agent_runtime.work_store.grammar import Op, RowRef
-    from agent_runtime.work_store.writer import OPERATOR, RowOp
+    from agent_runtime.work import Op, RowRef
+    from agent_runtime.work import OPERATOR, RowOp
 
     made = _promoted(workspace)
     raw = "- **`WORK-PUSHAA` — pushed** · READY 2026-10-19"
@@ -547,8 +547,8 @@ def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
     repository as ``origin``, red; drop ``_detach_brains`` from ``make_realm_local`` -> the same, red (both
     recorded in the commit)."""
     from agent_runtime.work import store as work_store
-    from agent_runtime.work_store.grammar import Op, RowRef
-    from agent_runtime.work_store.writer import OPERATOR, RowOp
+    from agent_runtime.work import Op, RowRef
+    from agent_runtime.work import OPERATOR, RowOp
 
     url, team, history, team_tip = _leave_a_connected_realm(workspace, host)
     root = paths.default_brain_dir(workspace)

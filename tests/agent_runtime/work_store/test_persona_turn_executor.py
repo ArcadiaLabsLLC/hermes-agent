@@ -18,12 +18,12 @@ from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.work_store.executor import (
+from agent_runtime.work import (
     Assignment, Brief, GoalMode, RunStatus, StopReason, Verdict,
 )
-from agent_runtime.work_store.grammar import RowRef
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import RowRef
+from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work import Reason, WorkRefused
 
 from tests.agent_runtime.work_store.contract_fakes import FakeGoals, decision
 

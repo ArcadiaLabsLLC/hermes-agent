@@ -10,13 +10,13 @@ import pytest
 
 from agent_runtime.store import EventLog
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.work.store import Synced
-from agent_runtime.work_store import activity
-from agent_runtime.work_store.activity import count_tasks, read_activity, record_view
-from agent_runtime.work_store.board import Board, board_rows
-from agent_runtime.work_store.engine import WorkEngine
-from agent_runtime.work_store.grammar import parse_note
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Synced
+from agent_runtime.work import activity
+from agent_runtime.work import count_tasks, read_activity, record_view
+from agent_runtime.work import Board, board_rows
+from agent_runtime.work import WorkEngine
+from agent_runtime.work import parse_note
+from agent_runtime.work import Reason, WorkRefused
 
 WS = "ws_activity_test"
 BRAIN = "Repo_Brain/20 — Active Initiatives"
@@ -81,7 +81,7 @@ def test_the_engine_tick_writes_the_sidecar_and_the_snapshot_row_reads_it_withou
     engine.tick()
     assert writer.asked == [BRAIN]
     with pytest.MonkeyPatch.context() as patched:
-        patched.setattr("agent_runtime.work_store.board.board_rows", _never)
+        patched.setattr("agent_runtime.work.boards.work_store.board.board_rows", _never)
         patched.setattr(activity, "count_tasks", _never)
         row = workspace_summary(WorkspaceStore().get(WS))
         stamp = datetime.fromtimestamp(1_762_900_000, UTC).isoformat(timespec="seconds").replace("+00:00", "Z")

@@ -42,8 +42,8 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from agent_runtime.work_store.grammar import OUTCOME_REPO
-from agent_runtime.work_store.tasks import sibling_checkout, sibling_has_commit
+from agent_runtime.work import OUTCOME_REPO
+from agent_runtime.work import sibling_checkout, sibling_has_commit
 from tests.tooling.test_work_queue_row_grammar import (
     BRAIN, OUTCOME, OUTCOME_OPEN, REPO, ROW_ID, RULED, STATUS, is_queue, is_queue_archive,
     queue_rows, split_segments,

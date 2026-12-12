@@ -1,8 +1,8 @@
 """Shared Work uses executor proof, never a RUNNING manifest or worktree."""
 from dataclasses import replace
 
-from agent_runtime.batch.machine import LaneState
-from agent_runtime.work_store.executor import RunStatus
+from agent_runtime.work import LaneState
+from agent_runtime.work import RunStatus
 from batch_support import WS, FakeManifests, dispatcher, qrow
 from contract_fakes import FakeExecutor, FakeSource
 

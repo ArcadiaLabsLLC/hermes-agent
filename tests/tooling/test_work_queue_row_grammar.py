@@ -36,7 +36,7 @@ A row is ``- **`<ID>` — <title>** · <segment> · …``, on ONE physical line,
   that slug, the parent of every row whose ``group:`` is the slug or a dotted ``<slug>.<sub>`` (``BAD TASK``
   otherwise; amendment 2026-11-09, twin of launcher ADR 0025's 2026-11-09 amendment). Every row is a task or a
   subtask: across the vault and the sibling brains checked out beside it, ``TWO TASKS`` / ``GROUP HAS NO TASK``
-  / ``ROW HAS NO TASK`` / ``TASK TITLE`` (``agent_runtime/work_store/tasks.py::task_defects``) sit under the
+  / ``ROW HAS NO TASK`` / ``TASK TITLE`` (``agent_runtime/work/boards/work_store/tasks.py::task_defects``) sit under the
   shrink-only ``TASK_DEFECT_CEILING``;
 * at most one ``REQUIRES <host>[, <host>…]`` segment (host ``windows`` | ``macos`` | ``linux``, each once) —
   a record like RULED, never a status (launcher ADR 0025's 2026-10-26 amendment);
@@ -83,7 +83,7 @@ CODE_SPAN = re.compile(r"`([^`]+)`")
 WORK_ID = re.compile(r"^WORK-[A-Z2-7]{6}$")
 RETIRED = re.compile(r"^(VERDICT|DESIGN|OWNER|PLAN|VERIFY)\b")
 #: A handoff that says something; a LIVE CHECK row carries one (RT-QUEUE-LIVE-CHECK-NEEDS-HANDOFF; the twin's
-#: ``agent_runtime/work_store/grammar.py::HANDOFF`` and the launcher parser's ``_handoff`` are the same pattern).
+#: ``agent_runtime/work/boards/work_store/grammar.py::HANDOFF`` and the launcher parser's ``_handoff`` are the same pattern).
 HANDOFF = re.compile(r"^handoff \d{4}-\d{2}-\d{2}\b[^:]*:\s*\S")
 LIVE_CHECK_NEEDS_HANDOFF = ("LIVE CHECK NEEDS HANDOFF: add ` · handoff <date>: <why the lane that built it could not "
                             "read it live>`")
@@ -118,7 +118,7 @@ GROUP_MISSING_CEILING = 0
 TASK_DEFECT_CEILING = 0
 
 #: Live DEFERRED and BLOCKED rows that name no machine-read wait — no `` · waits: <ID>|<event>`` field and (BLOCKED
-#: only) no `` — `ID` `` list (:func:`agent_runtime.work_store.waits.missing_waits`; task TASK-WAITS-ARE-A-FIELD,
+#: only) no `` — `ID` `` list (:func:`agent_runtime.work.boards.work_store.waits.missing_waits`; task TASK-WAITS-ARE-A-FIELD,
 #: launcher row BRAIN-QUEUE-WAITS-BACKFILL, lane w1115e-dz28 2026-11-15). Shrink-only: the rows left wait on
 #: something no row or event names, or are TAKEN by another box. Lower it as rows gain a field or close; never raise it.
 WAITS_MISSING_CEILING = 5
@@ -503,7 +503,7 @@ def listed_dangling(rows, live: set[str], siblings: dict[str, set[str]]) -> list
     (live or archived) in that brain when ``siblings`` holds it. The first hermes entry is
     :func:`test_a_same_repo_blocker_id_is_a_row_in_this_vault`'s."""
 
-    from agent_runtime.work_store.wake import blockers_of
+    from agent_runtime.work import blockers_of
 
     return [
         f"{row.ref.note}:{row.line_no}: `{row.ref.id}` waits on {brain} `{blocker}`, which no {brain} queue holds"
@@ -517,7 +517,7 @@ def listed_dangling(rows, live: set[str], siblings: dict[str, set[str]]) -> list
 def test_a_list_names_each_row_in_its_own_brain() -> None:
     """FH-QUEUE-BLOCKED-LIST-NAMES-ROWS-IN-OTHER-BRAINS (twin of the launcher's 5cfeff2093). KILLING MUTATION:
     ``blockers_of`` gives every entry the reason's brain -> ``BE-OPEN`` resolves in hermes and dangles, red."""
-    from agent_runtime.work_store import grammar
+    from agent_runtime.work import grammar
 
     note = (
         "- **`RT-BOTH` — x** · group: g · BLOCKED 2026-11-14: hermes — `RT-OPEN` and backend `BE-OPEN`: both\n"
@@ -537,7 +537,7 @@ def test_a_list_names_each_row_in_its_own_brain() -> None:
 
 
 def test_every_row_a_block_lists_is_a_row_in_its_brain() -> None:
-    from agent_runtime.work_store import grammar, tasks
+    from agent_runtime.work import grammar, tasks
 
     rows = [row for path, text in _queue_notes().items() for row in grammar.parse_note(text, slot="hermes", note=path)]
     siblings = {brain: {row.ref.id for row in found} for brain, found in tasks.sibling_rows(REPO).items()}
@@ -581,7 +581,7 @@ def test_plan_rows_missing_a_group_only_fall() -> None:
 
 
 def _task_defects() -> list[str]:
-    from agent_runtime.work_store import grammar, tasks
+    from agent_runtime.work import grammar, tasks
 
     rows = [row for path, text in _queue_notes().items() for row in grammar.parse_note(text, slot="hermes", note=path)]
     found = tasks.sibling_rows(REPO)
@@ -605,8 +605,8 @@ def test_every_row_is_a_task_or_a_subtask_and_a_task_is_one_per_slug_with_a_plai
 
 
 def _rows_missing_a_wait() -> list[str]:
-    from agent_runtime.work_store import grammar
-    from agent_runtime.work_store.waits import missing_waits
+    from agent_runtime.work import grammar
+    from agent_runtime.work import missing_waits
 
     rows = [row for path, text in _queue_notes().items() for row in grammar.parse_note(text, slot="hermes", note=path)]
     return sorted(f"{row.ref.note}  {row.ref.id}" for row in missing_waits(rows, "hermes"))
@@ -619,7 +619,7 @@ def test_waiting_rows_naming_no_wait_only_fall() -> None:
     missing = _rows_missing_a_wait()
     assert len(missing) <= WAITS_MISSING_CEILING, (
         f"{len(missing)} DEFERRED/BLOCKED rows name no machine-read wait (ceiling {WAITS_MISSING_CEILING}); a "
-        "deferred or blocked row carries ` · waits: <ID>|<event>` (agent_runtime/work_store/waits.py):\n"
+        "deferred or blocked row carries ` · waits: <ID>|<event>` (agent_runtime/work/boards/work_store/waits.py):\n"
         + "\n".join(missing))
     assert len(missing) == WAITS_MISSING_CEILING, (
         f"only {len(missing)} DEFERRED/BLOCKED rows name no wait now; lower WAITS_MISSING_CEILING to {len(missing)}")

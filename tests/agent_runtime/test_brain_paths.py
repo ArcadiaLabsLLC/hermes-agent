@@ -19,8 +19,8 @@ from agent_runtime.install_roots import brain_paths
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import remove_workspace
-from agent_runtime.work_store.board import PERSONAL_BOARD_ID
-from agent_runtime.work_store.default_brain import ensure_default_brain
+from agent_runtime.work import PERSONAL_BOARD_ID
+from agent_runtime.work import ensure_default_brain
 from agent_runtime.workspaces import bind, declare
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "brain_paths_v2.json"
@@ -75,8 +75,8 @@ def _placeholders(node, names: dict[str, str]):
 @pytest.mark.parametrize("owner", [PERSONAL_BOARD_ID, "ws-local"])
 def test_local_writer_publishes_accepted_rows_for_file_only_readers(owner):
     """Mutation: publish board.checkout again -> accepted row disappears after reopen."""
-    from agent_runtime.work_store.grammar import Op, RowRef
-    from agent_runtime.work_store.writer import RowOp, Writer
+    from agent_runtime.work import Op, RowRef
+    from agent_runtime.work import RowOp, Writer
 
     if owner != PERSONAL_BOARD_ID:
         WorkspaceStore().create(name="Local", workspace_id=owner)

@@ -14,8 +14,8 @@ from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import chat_goal_loop
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.work_store import goal_turns
-from agent_runtime.work_store.persona_turn import (
+from agent_runtime.work import goal_turns
+from agent_runtime.work import (
     ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, origin_kind,
 )
 

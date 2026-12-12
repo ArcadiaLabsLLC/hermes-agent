@@ -1,6 +1,6 @@
 # Live read: a second computer's personal-brain press joins the first one's repository (w1115e-pb, 2026-11-16)
 
-Row `RT-PERSONAL-BRAIN-JOIN-ON-A-SECOND-COMPUTER-READ-LIVE` (group workspace-absorbs-projects). Owner ruling 2026-11-16, "yes use my login": the read may use the machine's GitHub login (`STAGEC_QA_MACHINE_GITHUB=1`). Feature under read: `agent_runtime/work_store/default_brain.py::_adopt_personal_remote` (80c265ea0d), served from a hermes worktree at origin/main 17fd50b529 (`hermes_checkout` pinned; the serve's command line named that worktree). No token was read, printed or written.
+Row `RT-PERSONAL-BRAIN-JOIN-ON-A-SECOND-COMPUTER-READ-LIVE` (group workspace-absorbs-projects). Owner ruling 2026-11-16, "yes use my login": the read may use the machine's GitHub login (`STAGEC_QA_MACHINE_GITHUB=1`). Feature under read: `agent_runtime/work/boards/work_store/default_brain.py::_adopt_personal_remote` (80c265ea0d), served from a hermes worktree at origin/main 17fd50b529 (`hermes_checkout` pinned; the serve's command line named that worktree). No token was read, printed or written.
 
 ## The owner's repository, before and after
 

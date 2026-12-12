@@ -31,14 +31,14 @@ from dataclasses import replace
 
 import pytest
 
-from agent_runtime.batch.machine import (
+from agent_runtime.work import (
     AUTOMATABLE, BATCH_MOVES, LIVE, Automation, BatchAction, BatchEvent, BatchState, LaneState, automation_allows,
     move,
 )
-from agent_runtime.batch.planner import Budget, Member
-from agent_runtime.work_store.executor import Outcome, RowEnding, RunStatus, Verdict
-from agent_runtime.work_store.grammar import Status
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Budget, Member
+from agent_runtime.work import Outcome, RowEnding, RunStatus, Verdict
+from agent_runtime.work import Status
+from agent_runtime.work import Reason, WorkRefused
 
 from batch_support import WS, FakeLander, FakeManifests, dispatcher, gate, qrow, settings
 from contract_fakes import FakeExecutor, FakeSource
@@ -248,7 +248,7 @@ def test_stop_waits_for_the_running_turn():
 
 def test_stopping_the_lanes_turn_ends_the_row_exactly_as_the_boards_stop_does():
     """RT-TWO-STOPS-ONE-RUNNING-TASK: Stop on the board, or Stop on the lane's turn in Activity — one ending."""
-    from agent_runtime.work_store.persona_turn import outcome_of
+    from agent_runtime.work import outcome_of
 
     def ending(stop_on_board: bool, payload: dict):
         source = FakeSource(rows("Fork-owned"))
@@ -271,7 +271,7 @@ def test_stopping_the_lanes_turn_ends_the_row_exactly_as_the_boards_stop_does():
 
 
 def test_a_stopped_turn_that_got_its_report_out_keeps_it_and_an_unstopped_one_still_fails():
-    from agent_runtime.work_store.persona_turn import REPORT_INFO, outcome_of
+    from agent_runtime.work import REPORT_INFO, outcome_of
 
     ref = rows("Fork-owned")[0].ref
     report = f"```{REPORT_INFO}\nverdict: done\nresult: shipped\n```"

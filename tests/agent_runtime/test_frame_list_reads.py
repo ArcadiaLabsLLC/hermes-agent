@@ -343,7 +343,7 @@ def test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id(seeded):
 def _workspace_in(realm_id: str, name: str, used: str | None) -> str:
     from datetime import datetime
 
-    from agent_runtime.work_store.activity import record_chat_turn
+    from agent_runtime.work import record_chat_turn
 
     workspace_id = _result_of("runtime.workspace.create",
                               {"name": name, "idempotency_key": f"ws-{name}", "realm_id": realm_id})["id"]

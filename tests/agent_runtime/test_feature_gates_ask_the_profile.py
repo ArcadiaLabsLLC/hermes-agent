@@ -1,11 +1,11 @@
 """A feature gate asks the installed profile, never module presence alone.
 
 RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON: the phone ships switched-off modules kept
-code imports unguarded (pinned: ``agent_runtime.work``, ``agent_runtime.vocabulary.git_cmd``, the batch dispatcher,
-``agent_runtime.messaging``, ``agent_runtime.providers.local_llama``, ``terminal_backends.process_registry``,
-``hermes_cli.local_runtime``), so ``module_presence.shipped`` answers True there and every gate that asked
-it started a feature the phone's profile switches off. ``module_presence.runs_here`` asks the profile
-(``installed_profile``, ``models``) first.
+code imports unguarded (pinned: the ``agent_runtime.work.boards`` modules, ``agent_runtime.vocabulary.git_cmd``,
+the batch dispatcher, ``agent_runtime.messaging``, ``agent_runtime.providers.local_llama``,
+``terminal_backends.process_registry``, ``hermes_cli.local_runtime``), so ``module_presence.shipped`` answers True
+there and every gate that asked it started a feature the phone's profile switches off. ``module_presence.runs_here``
+asks the profile (``installed_profile``, ``models``) first.
 
 * The source gate refuses a presence probe (``shipped`` / ``find_spec``) naming a module either bundle profile
   switches off. It over-approximates (an import guard trips it too) and proves a negative: no such probe is
@@ -95,10 +95,10 @@ def test_the_source_gate_sees_a_presence_probe_of_a_switched_off_module():
     """Positive control: a literal, a module constant and ``importlib.util.find_spec`` are each seen; a probe
     of a module no profile switches off is not."""
     source = ('import importlib.util\nDOOR = "agent_runtime.vocabulary.git_cmd"\n'
-              'if shipped("agent_runtime.work.store"): pass\nif shipped(DOOR): pass\n'
+              'if shipped("agent_runtime.work.boards.store"): pass\nif shipped(DOOR): pass\n'
               'importlib.util.find_spec("agent_runtime.messaging")\nshipped("agent_runtime.workspace_chat_fold")\n')
     assert _probe_sites("x.py", source, _switched_off()) == {
-        "x.py|agent_runtime.work.store", "x.py|agent_runtime.vocabulary.git_cmd", "x.py|agent_runtime.messaging"}
+        "x.py|agent_runtime.work.boards.store", "x.py|agent_runtime.vocabulary.git_cmd", "x.py|agent_runtime.messaging"}
 
 
 def test_no_feature_gate_probes_a_switched_off_module():
@@ -129,26 +129,26 @@ def test_a_module_is_switched_off_only_by_the_installed_bundle_profile(monkeypat
     assert installed_profile.installed_switched_off("agent_runtime.work") is False  # a developer install
     monkeypatch.setattr(installed_profile, "edition_bundled", lambda: True)
     assert installed_profile.installed_switched_off("agent_runtime.work") is True
-    assert installed_profile.installed_switched_off("agent_runtime.work.store") is True
+    assert installed_profile.installed_switched_off("agent_runtime.work.boards.store") is True
     assert installed_profile.installed_switched_off("agent_runtime.work_store") is False  # a sibling name
     assert bundled_toolsets.installed_switched_off("agent_runtime.work") is True  # the stores door delegates
 
 
 def test_runs_here_asks_the_profile_before_presence(phone):
-    assert module_presence.shipped("agent_runtime.work")  # it ships (here, and pinned on the phone)
-    assert not module_presence.runs_here("agent_runtime.work")
+    assert module_presence.shipped("agent_runtime.work.boards.service")  # it ships (here, and pinned on the phone)
+    assert not module_presence.runs_here("agent_runtime.work.boards.service")
     assert module_presence.runs_here("agent_runtime.workspace_chat_fold")  # not switched off: presence decides
     assert not module_presence.batch_dispatcher_runs_here()
 
 
 def test_runs_here_on_a_developer_install_is_presence():
-    assert module_presence.runs_here("agent_runtime.work")
+    assert module_presence.runs_here("agent_runtime.work.boards.service")
     assert module_presence.batch_dispatcher_runs_here()
     assert not module_presence.runs_here("agent_runtime.no_such_module")
 
 
 def _serve_start(monkeypatch) -> list[str]:
-    from agent_runtime.work_store import engine, persona_turn
+    from agent_runtime.work import engine, persona_turn
     from hermes_cli.harness_parts.serve import queued_turns
 
     started: list[str] = []

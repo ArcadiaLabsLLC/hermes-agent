@@ -125,7 +125,7 @@ def make_marked_realms_local() -> list[str]:
 def _detach_brains(realm_id: str) -> None:
     from agent_runtime.vocabulary import now_iso
     from .store import WorkspaceStore
-    from .work_store.default_brain import detach_left_remote
+    from agent_runtime.work import detach_left_remote
 
     realm = RealmStore().get(realm_id)
     held = [item.id for item in WorkspaceStore().list_all(include_archived=True) if item.realm_id == realm_id]

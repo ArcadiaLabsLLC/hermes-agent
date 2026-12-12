@@ -8,15 +8,15 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.batch import rpc as batch_rpc
+from agent_runtime.work.boards.batch import rpc as batch_rpc
 from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.serve_rpc import handle_request, method_tier
 from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
-from agent_runtime.work.model import WorkScope
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import WorkScope
+from agent_runtime.work import Reason, WorkRefused
 
 
 def test_six_console_methods_deferred(monkeypatch):
@@ -102,8 +102,8 @@ def test_the_serve_sessions_dispatcher_answers_and_none_refuses_door_unbound(sco
 
 
 def test_the_persona_turn_executor_reports_every_settle_to_every_listener():
-    from agent_runtime.work_store.executor import Outcome, Verdict
-    from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+    from agent_runtime.work import Outcome, Verdict
+    from agent_runtime.work import PersonaTurnExecutor
 
     heard, executor = [], PersonaTurnExecutor()
     first = lambda run, outcome: heard.append(("engine", run.request_id))
@@ -121,8 +121,8 @@ def test_plan_rows_plans_only_those(scope):
     ``BatchDispatcher.plan`` ignores ``rows`` (plans every READY row) -> the lanes hold all four, red."""
     from dataclasses import replace
 
-    from agent_runtime.batch.planner import Member
-    from agent_runtime.work_store.grammar import Claim
+    from agent_runtime.work import Member
+    from agent_runtime.work import Claim
 
     from batch_support import NOTE, dispatcher, qrow
     from contract_fakes import FakeSource
@@ -164,8 +164,8 @@ def test_status_prices_each_lane_run():
     always -> the unpriced case is red."""
     from dataclasses import replace
 
-    from agent_runtime.batch.planner import Member
-    from agent_runtime.batch.usage import lane_usage, usage_index
+    from agent_runtime.work import Member
+    from agent_runtime.work import lane_usage, usage_index
 
     from batch_support import WS, dispatcher, qrow
     from contract_fakes import FakeExecutor, FakeSource
@@ -199,7 +199,7 @@ def test_status_over_the_serve_names_what_each_batch_and_lane_offers(scope):
     """RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW: ``runtime.batch.status``, sent as
     the serve receives it, answers each batch's ``offers`` (land / approve / abort) and each lane's (stop) as
     ``{offered, reason, detail}``; the verb then refuses with the very reason shown."""
-    from agent_runtime.batch.planner import Member
+    from agent_runtime.work import Member
 
     from batch_support import dispatcher, qrow
     from contract_fakes import FakeSource

@@ -2,7 +2,7 @@
 its task moves, in the same commit (RT-A-ROW-CLOSED-FROM-THE-BOARD-LEAVES-ITS-TASK-AND-WAITING-ROWS-AS-THEY-WERE,
 review w1118a.48 D1b). The owner's close from Eternia's board (``runtime.work.close``), an agent's
 ``runtime.work.done`` and the engine's done are each one ``Op.CLOSE`` through :class:`Writer`; the writer and
-``scripts/work_row.py close`` share :func:`agent_runtime.work_store.close_step.close_and_step`.
+``scripts/work_row.py close`` share :func:`agent_runtime.work.boards.work_store.close_step.close_and_step`.
 """
 
 from __future__ import annotations
@@ -13,11 +13,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.work_store.board import boards
-from agent_runtime.work_store.close_step import brain_siblings, close_and_step
-from agent_runtime.work_store.grammar import Op, RowRef, parse_note
-from agent_runtime.work_store.tasks import BRAIN_QUEUE_DIRS, SIBLING_QUEUE_DIRS
-from agent_runtime.work_store.writer import RowOp, Writer
+from agent_runtime.work.boards.work_store.board import boards
+from agent_runtime.work import brain_siblings, close_and_step
+from agent_runtime.work import Op, RowRef, parse_note
+from agent_runtime.work import BRAIN_QUEUE_DIRS, SIBLING_QUEUE_DIRS
+from agent_runtime.work import RowOp, Writer
 
 from work_store_support import bind_here, declare_slots, slot_decl
 

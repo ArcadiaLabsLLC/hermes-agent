@@ -15,7 +15,7 @@ from agent_runtime.install_roots import brain_paths, brain_remote
 import pytest
 
 from agent_runtime.install_roots import RemoteCheck, check_brain, pull_checkout
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Reason, WorkRefused
 
 ID = ("-c", "user.name=t", "-c", "user.email=t@t.invalid")
 
@@ -406,7 +406,7 @@ def test_capabilities_carry_each_bound_project_checkouts_offer(tmp_path, monkeyp
     from types import SimpleNamespace
 
     from agent_runtime.work import service
-    from agent_runtime.work_store import board as boards_store
+    from agent_runtime.work import board as boards_store
 
     _FakeGitHub(tmp_path / "host", monkeypatch)
     repo = _project(tmp_path)
@@ -671,7 +671,7 @@ def test_with_no_git_identity_the_first_commit_carries_hermes_own(tmp_path, monk
     default brain's identity. Mutation: return ``()`` always from ``_commit_identity`` -> the commit carries
     git's guessed identity or is refused, red."""
     from agent_runtime.install_roots import make_checkout_remote
-    from agent_runtime.work_store import default_brain
+    from agent_runtime.work import default_brain
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     _isolated_identity(tmp_path, monkeypatch, name=None)

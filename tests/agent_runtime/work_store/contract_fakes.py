@@ -12,14 +12,14 @@ from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
-from agent_runtime.work_store.board import Board
-from agent_runtime.work_store.executor import (
+from agent_runtime.work import Board
+from agent_runtime.work import (
     Assignment, ExecutorKind, Outcome, Run, RunStatus, StopReason,
 )
-from agent_runtime.work_store.grammar import Claim, Op, Row, RowRef, Status
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.source import Claimant
-from agent_runtime.work_store.writer import Receipt
+from agent_runtime.work import Claim, Op, Row, RowRef, Status
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import Claimant
+from agent_runtime.work import Receipt
 
 DATE = "2026-10-18"
 

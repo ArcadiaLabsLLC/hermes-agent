@@ -33,8 +33,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import operator_session_controls, session_controls
-from ..work_store.persona_turn import PersonaTurnExecutor
-from ..work_store.receipts import emit
+from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work import emit
 from .bindings import BindingStore
 from .models import Platform, Reason
 from .operators import OperatorStore

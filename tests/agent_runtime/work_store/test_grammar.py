@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.work_store import grammar
-from agent_runtime.work_store.grammar import Op, Status
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import grammar
+from agent_runtime.work import Op, Status
+from agent_runtime.work import Reason, WorkRefused
 from tests.tooling.test_work_queue_row_grammar import STRICTER_HERE, row_defects as lint_defects
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "work_queue"

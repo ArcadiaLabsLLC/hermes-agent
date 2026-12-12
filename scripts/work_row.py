@@ -33,7 +33,7 @@ removed, the status replaced by ONE outcome, the line appended to
 ``<brain>/80 — Archive/Queues/<queue stem>-<YYYY-MM>.md`` (created with its head) and dropped from the queue — both
 files in one commit, ``queue(<stem>): close <ID> <outcome>``. Every row of this brain BLOCKED on ``<ID>`` (reason
 ``hermes`` or ``another lane``) is woken in the same commit: back to ``READY <date>`` with an ``unblocked`` segment
-naming the close (``agent_runtime/work_store/wake.py``; launcher row BRAIN-QUEUE-CLOSE-WAKES-DEPENDENTS);
+naming the close (``agent_runtime/work/boards/work_store/wake.py``; launcher row BRAIN-QUEUE-CLOSE-WAKES-DEPENDENTS);
 ``--no-wake`` leaves them (and says so on stderr: a row left BLOCKED on an archived row reds the queue gate). A row
 whose block lists several rows (``— `A` then `B`, `C`: why``) is woken only by the close of the last one still
 open; until then a close of one of them re-points it at the rest, ``--no-wake`` or not. A later row of the list
@@ -42,20 +42,20 @@ each is resolved in its own brain, so a hermes close steps every row listing it 
 reason, and a row another brain's row still holds is re-pointed at it, never woken. Rows in the launcher or backend
 brains are theirs to wake — the launcher's ``dart tool/queue/waits_on.dart <ID> --in hermes`` lists them. A
 DEFERRED (or BLOCKED) row in any brain read whose ``waits:`` field names ``<ID>`` is LISTED for review, never
-re-statused (``agent_runtime/work_store/waits.py``, FH-QUEUE-WAITS-FIELD): an owner deferral stays the owner's.
+re-statused (``agent_runtime/work/boards/work_store/waits.py``, FH-QUEUE-WAITS-FIELD): an owner deferral stays the owner's.
 
 A close also moves the row's TASK (launcher plan ``EterniaLauncher/docs/mission_control/planned/
 QUEUE_TASKS_AND_SUBTASKS_2026-11-09.md`` D3 amended, D7; the launcher's ``tool/queue/close_row.dart``;
-``agent_runtime/work_store/tasks.py``), judged with the launcher's and the backend's queues checked out beside this
+``agent_runtime/work/boards/work_store/tasks.py``), judged with the launcher's and the backend's queues checked out beside this
 repository: ``--done`` on a subtask whose task is DEFERRED, a DECISION or BLOCKED on an owner decision of its own is refused, naming the
 task (an owner close still goes); the last open subtask's close archives a task in this brain in the same commit
 (``DONE <date> <sha> · result: all N subtasks closed``); otherwise the task of the closed row and of every woken row
 follows its subtasks — READY with an ``unblocked`` segment once one is startable, ``BLOCKED`` on the first waiting
-one when none is (:func:`agent_runtime.work_store.tasks.task_status_after_close`). A task in a sibling brain is that
+one when none is (:func:`agent_runtime.work.boards.work_store.tasks.task_status_after_close`). A task in a sibling brain is that
 brain's to move — the close prints what to set there; with a sibling brain not checked out the task is left open. A close that archives a task prints the live rows under
 ``<slug>-followups`` in every brain read, with one line saying to read them together (nothing when there are none).
 ``claim`` refuses a subtask whose task holds its subtasks back (``task_not_ready``).
-The archive, the wake and the task step are :func:`agent_runtime.work_store.close_step.close_and_step`, which the
+The archive, the wake and the task step are :func:`agent_runtime.work.boards.work_store.close_step.close_and_step`, which the
 Work writer's close runs too — the owner's close from Eternia's board, an agent's ``runtime.work.done`` and the
 engine's done step the queue as this close does (row
 RT-A-ROW-CLOSED-FROM-THE-BOARD-LEAVES-ITS-TASK-AND-WAITING-ROWS-AS-THEY-WERE).
@@ -65,7 +65,7 @@ A claim names its place (ADR 0025's 2026-10-26 amendment): ``**TAKEN <date> <lan
 checkout's ``git config user.name``, ``--worktree`` to the checkout's folder name; a part that cannot
 be read refuses ``invalid`` rather than writing a claim the grammar rejects.
 
-The edit is ``agent_runtime.work_store.grammar.apply`` — the same one-line, by-ID edit the Work
+The edit is ``agent_runtime.work.boards.work_store.grammar.apply`` — the same one-line, by-ID edit the Work
 writer makes (plan ``docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`` §5, §6.2):
 a session that races the engine re-applies its op here instead of resolving a text conflict.
 The row is found across ``*_Brain/20 — Active Initiatives/*.md`` (or ``--note``); the commit is
@@ -107,17 +107,17 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agent_runtime.work_store.close_step import brains as _brains, close_and_step, live_rows as _live_rows
-from agent_runtime.work_store.grammar import (
+from agent_runtime.work import brains as _brains, close_and_step, live_rows as _live_rows
+from agent_runtime.work import (
     ROW, SEPARATOR, Op, OutcomeKind, Row, apply, claim_mark, find, is_queue, parse_note, row_defects, split_segments,
 )
-from agent_runtime.work_store.queue_notes import is_note_file, note_label, note_paths, queue_dir_of
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.tasks import (
+from agent_runtime.work import is_note_file, note_label, note_paths, queue_dir_of
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import (
     SIBLING_QUEUE_DIRS, SIBLING_REPOS, owning_task, parked_task, sibling_checkout, sibling_has_commit, sibling_rows,
     siblings_visible, subtasks_of, task_of, task_refuses_done, write_task_defects,
 )
-from agent_runtime.work_store.waits import field_waiters_of, listing_line
+from agent_runtime.work import field_waiters_of, listing_line
 
 COMMANDS = {"claim": Op.CLAIM, "release": Op.RELEASE, "set-status": Op.SET_STATUS, "delete": Op.DELETE,
             "append": Op.APPEND, "close": Op.CLOSE}
@@ -205,7 +205,7 @@ def close_payload(args: argparse.Namespace) -> dict:
 def refuse_task_defects(repo: Path, written: dict[Path, tuple[str, str]], texts: dict[Path, str],
                         siblings: dict[str, list[Row]]) -> None:
     """Refuse a write whose CHANGED rows break the task rules, naming each defect, before anything is written
-    (RT-QUEUE-TASK-RULES-AT-WRITE; :func:`agent_runtime.work_store.tasks.write_task_defects`)."""
+    (RT-QUEUE-TASK-RULES-AT-WRITE; :func:`agent_runtime.work.boards.work_store.tasks.write_task_defects`)."""
 
     brain = _live_rows({path: text for path, text in texts.items() if path not in written})
     defects = write_task_defects({str(path): pair for path, pair in written.items()}, brain,

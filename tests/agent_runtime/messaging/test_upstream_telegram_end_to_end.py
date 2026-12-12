@@ -25,7 +25,7 @@ from agent_runtime.messaging.operators import Operator, OperatorStore
 from agent_runtime.messaging.refused import RefusedSenders
 from agent_runtime.messaging.approvals import CALLBACK_PREFIX
 from agent_runtime.messaging.upstream_adapter_transport import TelegramUpstreamAdapterTransport
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+from agent_runtime.work import PersonaTurnExecutor
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
 from tests.agent_runtime.messaging._telegram_extra import require_telegram_extra
 

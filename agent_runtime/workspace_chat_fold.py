@@ -155,7 +155,7 @@ def fold(home: Any, folder: Path) -> dict[str, Any]:
 
     from persistence.conversation.messages import NewMessage
 
-    from .work_store import receipts
+    from agent_runtime.work import receipts
 
     home = _home(home)
     offsets = _offsets(home)
@@ -287,7 +287,7 @@ def _chats_shared(homes: list[Any]) -> list[Any]:
 def _fold_each(homes: list[Any], *, deferred: list[Any]) -> dict[str, Any]:
     """Fetch-and-fold each home; a refused or unbound one is accounted in ``skipped``, never raised."""
 
-    from .work_store.reasons import WorkRefused
+    from agent_runtime.work import WorkRefused
     from agent_runtime.workspaces import SlotRefused
 
     folded: list[dict[str, Any]] = []
@@ -308,7 +308,7 @@ def _fold_each(homes: list[Any], *, deferred: list[Any]) -> dict[str, Any]:
 def drop_chats(home: Any, *, reason: str) -> dict[str, Any]:
     """Delete the home's shared store, its fold offsets and its export cursors — and nothing else."""
 
-    from .work_store import receipts
+    from agent_runtime.work import receipts
 
     home = _home(home)
     store_home = paths.workspace_chat_store_home(home.id)

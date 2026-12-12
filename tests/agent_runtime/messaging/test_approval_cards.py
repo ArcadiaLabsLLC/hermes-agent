@@ -23,7 +23,7 @@ from agent_runtime.messaging.models import Platform
 from agent_runtime.messaging.operators import Operator, OperatorStore
 from agent_runtime.operator_conversation import OperatorConversationRefused
 from agent_runtime.session_controls import APPROVAL_CHOICES, approval_notifiers, session_approval_scope
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+from agent_runtime.work import PersonaTurnExecutor
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
 from tests.waiting import wait_until
 

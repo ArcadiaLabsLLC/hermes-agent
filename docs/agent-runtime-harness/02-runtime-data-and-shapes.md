@@ -1110,7 +1110,7 @@ tasks on the workspace's boards carrying a claim, unclaimed tasks waiting on the
 row or a row no task on those boards owns. All three are null until the Work engine has read every board
 of the workspace on this machine whole (a workspace with no board is 0 / 0 / null). The snapshot path
 reads ONE sidecar per workspace (``<work>/<workspace>/activity.json``,
-``agent_runtime/work_store/activity.py``), written by the engine's tick from the boards it already reads —
+``agent_runtime/work/boards/work_store/activity.py``), written by the engine's tick from the boards it already reads —
 no board walk and no git call in a build. A changed count appends ``workspace.updated``
 (``change: task_activity``); a moved ``last_activity_at`` alone appends nothing and rides the next build.
 ``last_activity_at`` is the newer of that task time and the workspace's last chat turn

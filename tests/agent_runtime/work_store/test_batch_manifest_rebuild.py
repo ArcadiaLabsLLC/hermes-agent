@@ -18,23 +18,23 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agent_runtime.install_roots import paths
-from agent_runtime.batch.board_source import BoardSource
-from agent_runtime.batch.dispatcher import BatchDispatcher
-from agent_runtime.batch.machine import BatchState, LaneState
-from agent_runtime.batch.manifest import (
+from agent_runtime.work import BoardSource
+from agent_runtime.work import BatchDispatcher
+from agent_runtime.work import BatchState, LaneState
+from agent_runtime.work import (
     BATCHES_DIR, BrainManifestStore, entry_line, fold, held_refs, manifest_path, parse,
 )
-from agent_runtime.batch.planner import Member
+from agent_runtime.work import Member
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
-from agent_runtime.work.store import synced
-from agent_runtime.work_store.board import Board
-from agent_runtime.work_store.engine import WorkEngine
-from agent_runtime.work_store.executor import Outcome, RunStatus, Verdict
-from agent_runtime.work_store.grammar import RowRef
+from agent_runtime.work import synced
+from agent_runtime.work import Board
+from agent_runtime.work import WorkEngine
+from agent_runtime.work import Outcome, RunStatus, Verdict
+from agent_runtime.work import RowRef
 from agent_runtime.workspaces import machine_id
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 

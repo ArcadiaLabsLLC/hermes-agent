@@ -38,19 +38,19 @@ import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import paths
-from agent_runtime.batch.gate import GATE_NONE, GATES_BY_TOOLCHAIN_KIND, GateRunner, require_green
-from agent_runtime.batch.lane_executor import BatchLaneExecutor, render_lane_brief
-from agent_runtime.batch.lane_git import Clone, LaneGit, Site
-from agent_runtime.batch.lander import GitLander
-from agent_runtime.batch.machine import BatchState, LaneState
-from agent_runtime.batch.planner import LANDING_GATE, Member
+from agent_runtime.work import GATE_NONE, GATES_BY_TOOLCHAIN_KIND, GateRunner, require_green
+from agent_runtime.work import BatchLaneExecutor, render_lane_brief
+from agent_runtime.work import Clone, LaneGit, Site
+from agent_runtime.work import GitLander
+from agent_runtime.work import BatchState, LaneState
+from agent_runtime.work import LANDING_GATE, Member
 from agent_runtime.store.locks import batch_landing_lock
 from agent_runtime.chat_turn import RUN_WORKDIR_ARG, WORKDIR_SOURCE_RUN_OVERRIDE, MissionChatWorkdir, RunWorkdirRefused, with_run_override
-from agent_runtime.work_store.executor import Assignment, Outcome, Verdict
-from agent_runtime.work_store.grammar import RowRef
-from agent_runtime.work_store.models import Brief
-from agent_runtime.work_store.persona_turn import BRIEF_MAX_LINES, REPORT_INFO, PersonaTurnExecutor
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Assignment, Outcome, Verdict
+from agent_runtime.work import RowRef
+from agent_runtime.work import Brief
+from agent_runtime.work import BRIEF_MAX_LINES, REPORT_INFO, PersonaTurnExecutor
+from agent_runtime.work import Reason, WorkRefused
 
 from batch_support import WS, FakeManifests, dispatcher, qrow
 from contract_fakes import FakeExecutor, FakeSource

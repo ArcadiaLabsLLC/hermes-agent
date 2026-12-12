@@ -5,7 +5,7 @@ import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.work import service
-from agent_runtime.work.model import Reason, WorkRefused
+from agent_runtime.work import Reason, WorkRefused
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 from tests.agent_runtime.test_work_service import call, rows_of, start, work
 

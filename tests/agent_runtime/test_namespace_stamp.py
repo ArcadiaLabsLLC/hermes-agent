@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime.serve_registry import list_serve_instances, register_serve_instance
 from agent_runtime.serve_socket.owner_lock import SocketOwnerLock, read_socket_owner, socket_owner_path
-from agent_runtime.work_store import receipts
+from agent_runtime.work import receipts
 from hermes_cli import _namespace_bootstrap as ns_boot
 
 NS = "acct-0123456789abcdef"

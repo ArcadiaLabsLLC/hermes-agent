@@ -19,7 +19,7 @@ from agent_runtime.chat_turn import GoalOp
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, \
     defer_or_refuse, err, ok
 from agent_runtime.serve_rpc.registry import method
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Reason, WorkRefused
 
 __layer__ = "lanes"
 __all__ = ["GOAL_METHOD_PREFIX", "REFUSAL_CODES"]
@@ -39,7 +39,7 @@ def _goal_reply(rid: Any, op: str, params: dict) -> dict:
     try:
         reply = execute(op, params)
         if op in (GoalOp.PAUSE, GoalOp.CLEAR):
-            from agent_runtime.work_store.goal_turns import stop_with_goal
+            from agent_runtime.work import stop_with_goal
 
             # MUTATION: drop this call and test_chat_goal_rpc's pause-stops-the-run row reddens.
             stop_with_goal(str(params.get("session_id")))

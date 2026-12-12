@@ -3,7 +3,7 @@
 
 **These three act on what is RUNNING NOW, not on board tasks** (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS,
 owner 2026-11-12: "Task" for a board item, "Running now" for what is executing). They share the
-``runtime.work.`` prefix with the Task methods (``agent_runtime/work/rpc.py``: ``runtime.work.list``,
+``runtime.work.`` prefix with the Task methods (``agent_runtime/work/boards/rpc.py``: ``runtime.work.list``,
 ``.claim``, ``.done`` … — rows of a workspace board) only by history. Their ``work_id`` is a running-now
 id (``<kind>:<id>`` from the ``running_work`` projection — ``terminal:``, ``build:``, ``delegation:``,
 ``chat_turn:``, ``tool_call:``); a Task is named by ``(slot, ID)``. The id spaces are disjoint and each
@@ -107,7 +107,7 @@ def _runtime_work_background_promote(rid, params, context=None):
 
 
 # ── what is running now: the list and the peek (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-
-# RUNNING-HERMES). ``runtime.work.list`` is the BOARD's (``agent_runtime/work/rpc.py``); these two are
+# RUNNING-HERMES). ``runtime.work.list`` is the BOARD's (``agent_runtime/work/boards/rpc.py``); these two are
 # ``running.``-named so the two id spaces never share a method.
 
 _RUNNING_LIST_PARAMS = frozenset({"kind", "limit", "sort"})

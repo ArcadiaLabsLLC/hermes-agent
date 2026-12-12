@@ -16,14 +16,14 @@ from agent_runtime.chat_turn import chat_turn_settles
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import SettledTurnOutcome as TurnOutcome
-from agent_runtime.work_store.executor import (
+from agent_runtime.work import (
     Assignment, Brief, GoalMode, RunStatus, StopReason, Verdict,
 )
-from agent_runtime.work_store.grammar import RowRef
-from agent_runtime.work_store.persona_turn import (
+from agent_runtime.work import RowRef
+from agent_runtime.work import (
     BRIEF_MAX_LINES, PersonaTurnExecutor, parse_work_report, render_brief,
 )
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Reason, WorkRefused
 
 ROOT = "persona_chat_root_work"
 REF = RowRef("repo", "Repo_Brain/20 — Active Initiatives/q.md", "RT-A")
@@ -182,8 +182,8 @@ def test_a_turn_that_ran_out_of_time_says_so_instead_of_no_work_report():
     """RT-WORK-TURN-OUT-OF-TIME-READS-FAILED: a hard-walled turn (no reply) and a checkpoint reply with
     no report both end ``FAILED`` with ``cause=out_of_time``; a checkpoint reply that reports is believed."""
 
-    from agent_runtime.work_store.executor import CAUSE_OUT_OF_TIME
-    from agent_runtime.work_store.persona_turn import outcome_of
+    from agent_runtime.work import CAUSE_OUT_OF_TIME
+    from agent_runtime.work import outcome_of
 
     wall = {"total_seconds": 240.0, "trigger": "wall_budget_timer"}
     hard = outcome_of(2, {"ok": False, "error_kind": "chat_turn_budget_exhausted", "budget_exhausted": True,
@@ -208,7 +208,7 @@ def test_an_until_done_run_queues_on_the_pass_budget_and_a_single_turn_run_on_th
     arguments are the template of every continuation, so the budget queued here is each pass's."""
 
     from agent_runtime.chat_turn import chat_goal
-    from agent_runtime.work_store import goal_turns
+    from agent_runtime.work import goal_turns
     from tests.agent_runtime.work_store.contract_fakes import FakeGoals
 
     assert goal_turns.pass_max_seconds() == 1800.0
@@ -304,7 +304,7 @@ def test_an_until_done_continuation_requeues_the_runs_lent_skills():
 
     from agent_runtime.chat_turn import chat_goal
     from agent_runtime.skills import pending_skills_for_next_turn
-    from agent_runtime.work_store import goal_turns
+    from agent_runtime.work import goal_turns
 
     args = {"persona_id": "neko", "persona_instance_id": "inst-1",
             send_queue.ORIGIN_ARG: {"work": "r1", goal_turns.SKILLS_ORIGIN: ["git-workflow"]}}

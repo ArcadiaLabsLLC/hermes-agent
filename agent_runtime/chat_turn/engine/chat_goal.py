@@ -28,7 +28,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import write_json_atomic
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Reason, WorkRefused
 
 __layer__ = "stores"
 __all__ = [

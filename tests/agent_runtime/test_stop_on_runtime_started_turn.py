@@ -28,7 +28,7 @@ from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.running_work import forge_delivery_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.work_store.persona_turn import _turn_args
+from agent_runtime.work import _turn_args
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_call, operator_params
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,

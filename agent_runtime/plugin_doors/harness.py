@@ -46,9 +46,9 @@ DOOR: dict[str, str] = {
     # tools
     "skill_search": "agent_runtime.skills",
     "check_skills_requirements": "tools.skills_tool",
-    "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work_store.schedule_tool",
-    "SCHEDULE_TOOLSET": "agent_runtime.work_store.schedule_tool",
-    "handle_schedule_manage": "agent_runtime.work_store.schedule_tool",
+    "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work.boards.work_store.schedule_tool",
+    "SCHEDULE_TOOLSET": "agent_runtime.work.boards.work_store.schedule_tool",
+    "handle_schedule_manage": "agent_runtime.work.boards.work_store.schedule_tool",
     "register_phone_file_tools": "agent_runtime.phone",
     # request / turn hooks
     "route_persona_cache": "agent_runtime.providers",

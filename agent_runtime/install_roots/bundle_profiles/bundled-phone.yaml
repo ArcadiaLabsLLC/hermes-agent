@@ -381,8 +381,12 @@ packaging:
     - cron
     # Local LLM and the speech service (OS speech and the OS model on phones).
     - hermes_cli.local_runtime
-    - agent_runtime.work
-    - agent_runtime.batch
+    - agent_runtime.work.boards.context
+    - agent_runtime.work.boards.model
+    - agent_runtime.work.boards.rpc
+    - agent_runtime.work.boards.service
+    - agent_runtime.work.boards.store
+    - agent_runtime.work.boards.batch
     - agent_runtime.messaging     # p10-messaging: the headless gateway is never a phone feature
     - agent_runtime.providers.local_llama
     - agent_runtime.speech.service

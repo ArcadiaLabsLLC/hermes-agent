@@ -14,13 +14,13 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.work import model as work_model
-from agent_runtime.work_store import executor, scheduler, source
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.scheduler import (
+from agent_runtime.work import executor, scheduler, source
+from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import (
     ManualScheduler, PersonaPrompt, StartBatch, Trigger, TriggerKind,
 )
-from agent_runtime.work_store.source import Claimant, Domain, domain_of
+from agent_runtime.work import Claimant, Domain, domain_of
 
 from tests.agent_runtime.work_store.contract_fakes import FakeExecutor, FakeSource, row
 

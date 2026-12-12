@@ -37,9 +37,9 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chat_turn import live_turn
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.work_store.executor import Assignment, Brief, GoalMode, Verdict
-from agent_runtime.work_store.grammar import RowRef
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+from agent_runtime.work import Assignment, Brief, GoalMode, Verdict
+from agent_runtime.work import RowRef
+from agent_runtime.work import PersonaTurnExecutor
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
 )

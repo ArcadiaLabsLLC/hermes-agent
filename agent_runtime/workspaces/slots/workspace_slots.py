@@ -285,7 +285,7 @@ def declare(workspace_id: str, slots: Any, *, issued_at: str, machine: str) -> d
     document["workspace_id"] = workspace_id
     write_document(workspace_id, document)
     from agent_runtime.workspaces.slots.persona_slots import drop_removed_slots
-    from agent_runtime.work_store.writer import drop_worktrees
+    from agent_runtime.work import drop_worktrees
 
     # A removed slot leaves every assignment in the same write (build plan §3.3), and Hermes's worktrees of it.
     dropped_from = drop_removed_slots(workspace_id, frozenset(tombstoned))

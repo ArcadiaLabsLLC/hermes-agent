@@ -131,8 +131,8 @@ def _ensure_work_methods():
 
     # MUTATION: back to a presence probe and test_feature_gates_ask_the_profile's verb case reddens (the
     # phone ships Work pinned).
-    if "runtime.work.capabilities" not in _METHODS and runs_here("agent_runtime.work"):
-        from ..work.rpc import register
+    if "runtime.work.capabilities" not in _METHODS and runs_here("agent_runtime.work.boards.service"):
+        from agent_runtime.work.boards.rpc import register
         register(method)
 
 
@@ -140,8 +140,8 @@ def _ensure_batch_methods():
     # The batch dispatcher rides Work (dispatcher plan §3); the phone's profile switches both off.
     from agent_runtime.install_roots import batch_dispatcher_runs_here, runs_here
 
-    if "runtime.batch.plan" not in _METHODS and batch_dispatcher_runs_here() and runs_here("agent_runtime.work"):
-        from ..batch.rpc import register
+    if "runtime.batch.plan" not in _METHODS and batch_dispatcher_runs_here() and runs_here("agent_runtime.work.boards.service"):
+        from agent_runtime.work.boards.batch.rpc import register
         register(method)
 
 
@@ -292,8 +292,8 @@ def manifest() -> dict[str, Any]:
     # The Work read params ride beside the Work methods: where the profile switches Work off (the
     # phone's, bundled-phone.yaml) there are neither, as ``_ensure_work_methods`` registers none.
     WORK_READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
-    if runs_here("agent_runtime.work"):
-        from ..work.model import READ_METHOD_PARAMS as WORK_READ_METHOD_PARAMS
+    if runs_here("agent_runtime.work.boards.service"):
+        from agent_runtime.work import READ_METHOD_PARAMS as WORK_READ_METHOD_PARAMS
     LOCAL_LLAMA_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
     if runs_here("agent_runtime.providers.local_llama"):
         from agent_runtime.providers import LOCAL_LLAMA_METHOD_PARAMS

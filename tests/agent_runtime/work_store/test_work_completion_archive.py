@@ -3,15 +3,15 @@ from dataclasses import replace
 from types import SimpleNamespace
 import pytest
 
-from agent_runtime.batch.board_source import BoardSource
+from agent_runtime.work import BoardSource
 from agent_runtime.work import store
-from agent_runtime.work.store import Synced
-from agent_runtime.work_store.board import archive_notes, board_rows
-from agent_runtime.work_store.executor import Outcome, Verdict
-from agent_runtime.work_store.grammar import Op, RowRef, parse_note
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.models import Claimant
-from agent_runtime.work_store.writer import Writer
+from agent_runtime.work import Synced
+from agent_runtime.work import archive_notes, board_rows
+from agent_runtime.work import Outcome, Verdict
+from agent_runtime.work import Op, RowRef, parse_note
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import Claimant
+from agent_runtime.work import Writer
 from test_writer import NOTE, edit_and_push, note_text, op, recording, repo
 
 

@@ -222,7 +222,7 @@ def checkout(credential: RealmSyncCredential, *,
     """
 
     from agent_runtime.workspaces import AdoptRefused, adopt_remote
-    from .work_store.receipts import emit
+    from agent_runtime.work import emit
 
     course = admit(credential)
     git = _Git(credential, run)
@@ -353,7 +353,7 @@ def commit(credential: RealmSyncCredential, *, persona_id: str, branch: str, mes
     repo root (``course_path_invalid``). A pushed branch that moved under it refuses ``course_branch_diverged``.
     """
 
-    from .work_store.receipts import emit
+    from agent_runtime.work import emit
 
     course = admit(credential)
     full = f"agent/{_segment(persona_id, 'persona_id')}/{_segment(branch, 'branch')}"
@@ -436,7 +436,7 @@ def pull_request(credential: RealmSyncCredential, *, persona_id: str, branch: st
     ``git_authorization`` is the ``Authorization`` header and never reaches the receipt, a refusal or a log.
     """
 
-    from .work_store.receipts import emit
+    from agent_runtime.work import emit
 
     course = admit(credential)
     full = f"agent/{_segment(persona_id, 'persona_id')}/{_segment(branch, 'branch')}"

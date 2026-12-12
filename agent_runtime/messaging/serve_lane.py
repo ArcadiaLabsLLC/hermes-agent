@@ -48,7 +48,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from agent_runtime.store import harness_setting
-from ..work_store.receipts import emit
+from agent_runtime.work import emit
 from . import credentials
 from .models import MessagingRefused, Platform, Reason
 from .status_feed import LaneMark, Sink, StatusFeed, lane_wire
@@ -268,7 +268,7 @@ class MessagingLane:
         from .approvals import ApprovalCards
         from .bridge import MessagingBridge
 
-        from ..work_store.engine import home_scope
+        from agent_runtime.work import home_scope
 
         executor = self.session.work_executor
         try:
@@ -296,7 +296,7 @@ class MessagingLane:
         """The transport's callback: nothing is handled once the drain began or the platform stopped."""
         if not running.polling or self._draining():
             return
-        from ..work_store.engine import home_scope
+        from agent_runtime.work import home_scope
 
         with home_scope(self.home):
             running.bridge.inbound(update)
@@ -305,7 +305,7 @@ class MessagingLane:
 
     def run(self) -> None:
         """Tick every ``tick_seconds``, at once on :meth:`poke` or when the drain begins; close on the stop."""
-        from ..work_store.engine import home_scope
+        from agent_runtime.work import home_scope
 
         # The first tick waits one interval (or a poke): the boot's own threads start first, and a config read
         # here would only compete with them for the GIL (measured: it moved the lens watcher's first tick).

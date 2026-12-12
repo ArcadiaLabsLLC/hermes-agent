@@ -28,9 +28,9 @@ from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.running_work import build_running_work, cancel_work
 from agent_runtime.running_work import KIND_CHAT_TURN, PHASE_CHECKING
-from agent_runtime.work_store.executor import Assignment, Brief, GoalMode
-from agent_runtime.work_store.grammar import RowRef
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+from agent_runtime.work import Assignment, Brief, GoalMode
+from agent_runtime.work import RowRef
+from agent_runtime.work import PersonaTurnExecutor
 from tests.agent_runtime.held_model_turn import Running
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # fixtures
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures

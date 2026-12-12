@@ -145,7 +145,7 @@ class RunnerPolicy:
     stream: Callable[[queue.QueuedSend], ContextManager[TurnStream]] | None = None
     #: Told once per TERMINAL settle, after it is recorded (never for a "queued" answer):
     #: ``(entry, exit_code, payload)``. The serve's Work executor reads its runs' endings here
-    #: (``agent_runtime/work_store/persona_turn.py::PersonaTurnExecutor.settled``).
+    #: (``agent_runtime/work/boards/work_store/persona_turn.py::PersonaTurnExecutor.settled``).
     on_settle: Callable[[queue.QueuedSend, int, dict | None], None] | None = None
     #: The lanes by origin key, and the journal half of a lane entry's idle check.
     lanes: Mapping[str, EntryLane] = field(default_factory=lambda: ORIGIN_LANES)

@@ -111,8 +111,8 @@ def _batch_hooks(session: Any) -> dict[str, Any]:
     the engine skips the rows a batch lane holds, and the engine's tick advances owned batches. Kept on
     ``session.batch_dispatcher`` for the scheduler's ``StartBatch`` door (:func:`_start_batch_door`)."""
 
-    from agent_runtime.batch.dispatcher import default_dispatcher
-    from agent_runtime.batch.manifest import held_refs
+    from agent_runtime.work import default_dispatcher
+    from agent_runtime.work import held_refs
 
     dispatcher = session.batch_dispatcher = default_dispatcher(persona=session.work_executor)
     return {"held": held_refs, "after_tick": dispatcher.tick}
@@ -146,13 +146,13 @@ def start_serve_work_engine(session: Any) -> Any:
 
     from agent_runtime.chat_tools import shipped
     from agent_runtime.install_roots import batch_dispatcher_runs_here, runs_here
-    from agent_runtime.work_store.engine import WorkEngine, home_scope, start_work_engine
-    from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+    from agent_runtime.work import WorkEngine, home_scope, start_work_engine
+    from agent_runtime.work import PersonaTurnExecutor
 
     home = getattr(session, "serve_request_home", None)
     with home_scope(home):
         session.work_executor = PersonaTurnExecutor(draining=lambda: session.drain_state is not None)
-        # MUTATION: back to shipped("agent_runtime.batch") and the phone closure check in
+        # MUTATION: back to shipped("agent_runtime.work.boards.batch") and the phone closure check in
         # test_phone_bundle_turn_closure's work-engine case reddens; to a presence probe of the dispatcher's
         # modules and test_feature_gates_ask_the_profile's serve-start case reddens.
         hooks = _batch_hooks(session) if batch_dispatcher_runs_here() else {}
@@ -180,8 +180,8 @@ def start_serve_scheduler(session: Any) -> Any:
     reports; it fires nothing once the drain begins. Returns the scheduler.
     """
 
-    from agent_runtime.work_store.engine import home_scope
-    from agent_runtime.work_store.serve_scheduler import ServeTickScheduler, start_schedule_ticker
+    from agent_runtime.work import home_scope
+    from agent_runtime.work import ServeTickScheduler, start_schedule_ticker
 
     home = getattr(session, "serve_request_home", None)
     with home_scope(home):
@@ -205,7 +205,7 @@ def start_brain_remote_ticker(*, stop_event: Any, interval_s: float | None = Non
     import threading
 
     from agent_runtime.install_roots import REMOTE_TICK_S, RemoteCheck
-    from agent_runtime.work_store.engine import home_scope
+    from agent_runtime.work import home_scope
 
     wait = REMOTE_TICK_S if interval_s is None else interval_s
     state = check or RemoteCheck()
@@ -235,7 +235,7 @@ def start_realmless_fold_ticker(*, stop_event: Any, interval_s: float | None = N
     import threading
 
     from agent_runtime.workspace_chat_fold import REALMLESS_FOLD_TICK_S, fold_realmless_workspaces
-    from agent_runtime.work_store.engine import home_scope
+    from agent_runtime.work import home_scope
 
     wait = REALMLESS_FOLD_TICK_S if interval_s is None else interval_s
 

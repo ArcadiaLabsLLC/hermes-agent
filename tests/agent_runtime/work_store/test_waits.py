@@ -1,10 +1,10 @@
-"""``agent_runtime/work_store/waits.py`` and the grammar's ``waits:`` arm (FH-QUEUE-WAITS-FIELD, task
+"""``agent_runtime/work/boards/work_store/waits.py`` and the grammar's ``waits:`` arm (FH-QUEUE-WAITS-FIELD, task
 TASK-WAITS-ARE-A-FIELD; the twin of the launcher's ``test/tool/queue_waits_test.dart``)."""
 
 from __future__ import annotations
 
-from agent_runtime.work_store.grammar import WaitTarget, parse_note, parse_waits, row_defects
-from agent_runtime.work_store.waits import field_waiters_of, missing_waits
+from agent_runtime.work import WaitTarget, parse_note, parse_waits, row_defects
+from agent_runtime.work import field_waiters_of, missing_waits
 
 HEAD = "---\ntype: queue\nprogram: test\n---\n\n"
 

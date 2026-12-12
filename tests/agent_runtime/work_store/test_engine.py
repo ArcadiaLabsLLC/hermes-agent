@@ -14,16 +14,16 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.work.store import Synced
-from agent_runtime.work_store import engine as engine_mod
-from agent_runtime.work_store.board import Board
-from agent_runtime.work_store.engine import RecordState, WorkEngine, records
-from agent_runtime.work_store.executor import (
+from agent_runtime.work import Synced
+from agent_runtime.work import engine as engine_mod
+from agent_runtime.work import Board
+from agent_runtime.work import RecordState, WorkEngine, records
+from agent_runtime.work import (
     ExecutorKind, Outcome, RowEnding, Run, RunStatus, StopReason, Verdict,
 )
-from agent_runtime.work_store.grammar import Op, Status, apply as apply_line, archive_note_for, find, parse_note, row_defects
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.writer import Receipt
+from agent_runtime.work import Op, Status, apply as apply_line, archive_note_for, find, parse_note, row_defects
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import Receipt
 
 WS = "ws_work_test"
 BRAIN = "Repo_Brain/20 — Active Initiatives"
@@ -161,7 +161,7 @@ def test_tick_never_claims_a_ready_row(board, caplog):
     assigned = f"- **`RT-C` — assigned** · assignee: persona:inst-1 · READY {DATE}"
     writer, b = board(_row("RT-A"), _row("RT-B", status=f"BLOCKED {DATE}: hermes — RT-X"), assigned)
     engine, executor = _engine(writer, b)
-    with caplog.at_level(logging.WARNING, logger="agent_runtime.work_store.engine"):
+    with caplog.at_level(logging.WARNING, logger="agent_runtime.work.boards.work_store.engine"):
         assert engine.tick() == {}
     assert caplog.records == [], "the tick read the board cleanly"
     assert executor.started == [] and writer.ops == [] and records() == []
@@ -171,7 +171,7 @@ def test_tick_never_claims_a_ready_row(board, caplog):
 def test_cap_limits_running_per_workspace(board, caplog):
     writer, b = board(*(_row(f"RT-{c}", f"persona:inst-{c}") for c in "ABC"))
     engine, executor = _engine(writer, b, cap_for=lambda ws: 2)
-    with caplog.at_level(logging.INFO, logger="agent_runtime.work_store.receipts"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.work.boards.work_store.receipts"):
         counts = engine.tick()
     assert counts == {"started": 2, "refused": 1}
     assert "cap_reached" in caplog.text
@@ -185,7 +185,7 @@ def test_a_refused_start_leaves_the_row_and_emits_a_receipt(board, caplog):
     before = (writer.worktree / NOTE).read_text(encoding="utf-8")
     engine, executor = _engine(writer, b)
     executor.refuse = Reason.PERSONA_UNAVAILABLE
-    with caplog.at_level(logging.INFO, logger="agent_runtime.work_store.receipts"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.work.boards.work_store.receipts"):
         engine.tick()
         engine.tick()
     assert executor.started == [] and records() == [] and writer.ops == []
@@ -205,7 +205,7 @@ ENDINGS = {
 def test_an_out_of_time_runs_row_says_it_ran_out_of_time(board):
     """RT-WORK-TURN-OUT-OF-TIME-READS-FAILED: the row's write-back names the time budget, not a missing report."""
 
-    from agent_runtime.work_store.executor import CAUSE_OUT_OF_TIME
+    from agent_runtime.work import CAUSE_OUT_OF_TIME
 
     writer, b = board(_row("RT-T", "persona:inst-RT-T"))
     engine, executor = _engine(writer, b)
@@ -387,10 +387,10 @@ class _OriginExecutor(FakeExecutor):
 def _scheduled(board, *rows):
     from datetime import UTC, datetime
 
-    from agent_runtime.work_store.executor import Assignment, Brief
-    from agent_runtime.work_store.grammar import RowRef
-    from agent_runtime.work_store.scheduler import RunAssignment, Trigger
-    from agent_runtime.work_store.serve_scheduler import ServeTickScheduler
+    from agent_runtime.work import Assignment, Brief
+    from agent_runtime.work import RowRef
+    from agent_runtime.work import RunAssignment, Trigger
+    from agent_runtime.work import ServeTickScheduler
 
     writer, b = board(*rows)
     engine, executor = _engine(writer, b, executor=_OriginExecutor())
@@ -430,9 +430,9 @@ def test_a_scheduled_assignment_on_a_row_another_claimant_holds_is_refused(board
 def _task_schedule(board, *rows, minutes=5, goal_mode="none"):
     from datetime import UTC, datetime, timedelta
 
-    from agent_runtime.work_store.executor import GoalMode
-    from agent_runtime.work_store.scheduler import RunTask, Trigger
-    from agent_runtime.work_store.serve_scheduler import ServeTickScheduler
+    from agent_runtime.work import GoalMode
+    from agent_runtime.work import RunTask, Trigger
+    from agent_runtime.work import ServeTickScheduler
 
     writer, b = board(*rows)
     engine, executor = _engine(writer, b, executor=_OriginExecutor())
@@ -469,7 +469,7 @@ def test_a_repeating_scheduled_task_stays_open_and_each_fire_reads_the_row_as_it
 
 
 def test_a_scheduled_task_whose_row_is_gone_removes_its_schedule(board):
-    from agent_runtime.work_store import schedule_store
+    from agent_runtime.work import schedule_store
 
     writer, _eng, executor, scheduler, (t1, _t2, _t3) = _task_schedule(board, _row("RT-OTHER"))
     [receipt] = scheduler.tick(t1)
@@ -481,7 +481,7 @@ def test_a_scheduled_task_whose_board_cannot_be_read_keeps_its_schedule(board):
     """A sync refusal is that fire's refusal, never "the row is gone".
     Killing mutation: ``_locate`` ignores ``view.refused`` → the fire reads ``row_gone`` and abandons, red."""
 
-    from agent_runtime.work_store import schedule_store
+    from agent_runtime.work import schedule_store
 
     _writer, engine, executor, scheduler, (t1, _t2, _t3) = _task_schedule(board, _row("RT-S"))
     engine._sync = lambda ws: Synced([], {}, False, {"repo": WorkRefused(Reason.UNAVAILABLE, "fetch failed")})
@@ -504,8 +504,8 @@ def test_a_scheduled_task_fire_while_its_last_run_is_live_starts_no_second_run(b
 def test_a_scheduled_run_s_ending_is_its_schedule_s_last_result(board):
     """Killing mutation: ``_record_ending`` never calls ``_note_schedule`` → ``last_result`` stays None, red."""
 
-    from agent_runtime.work_store import schedule_store
-    from agent_runtime.work_store.executor import CAUSE_OUT_OF_TIME
+    from agent_runtime.work import schedule_store
+    from agent_runtime.work import CAUSE_OUT_OF_TIME
 
     _writer, engine, executor, scheduler, (t1, t2, t3) = _task_schedule(board, _row("RT-S"))
     scheduler.tick(t1)
@@ -531,7 +531,7 @@ def test_a_repeating_schedule_waits_for_the_owners_answer_before_it_runs_the_tas
     re-run every fire; the fire is skipped (no count) until the row is answered. A FAILED run's row
     (NEEDS PLAN) is retried — that is what a repeat is for."""
 
-    from agent_runtime.work_store import schedule_store
+    from agent_runtime.work import schedule_store
 
     writer, engine, executor, scheduler, (t1, t2, t3) = _task_schedule(board, _row("RT-S"))
     scheduler.tick(t1)
@@ -556,8 +556,8 @@ def test_a_repeating_schedule_waits_for_the_owners_answer_before_it_runs_the_tas
 
 
 def test_a_claim_that_asked_for_it_runs_until_done_judged_against_the_tasks_text_and_tests(board):
-    from agent_runtime.work_store import until_done
-    from agent_runtime.work_store.executor import GoalMode
+    from agent_runtime.work import until_done
+    from agent_runtime.work import GoalMode
 
     writer, b = board(_row("RT-A", "persona:inst-1"), _row("RT-B", "persona:inst-2"))
     rows = _rows(writer)

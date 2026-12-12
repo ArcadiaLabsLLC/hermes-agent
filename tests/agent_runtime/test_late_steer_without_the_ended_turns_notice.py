@@ -30,7 +30,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import WallBudgetCheckpoint
-from agent_runtime.work_store.persona_turn import _turn_args
+from agent_runtime.work import _turn_args
 from tests.agent_runtime.held_model_turn import Running
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # fixtures
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures: a chat, a held model

@@ -142,7 +142,7 @@ def _work_engine_tick():
     from types import SimpleNamespace
 
     from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
-    from agent_runtime.work_store.engine import WorkEngine
+    from agent_runtime.work import WorkEngine
     from agent_runtime.workspaces import bind, declare
 
     # The emulator's workspace: the default one, a project folder bound in it (a board with no brain yet,

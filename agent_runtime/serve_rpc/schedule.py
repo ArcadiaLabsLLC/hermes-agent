@@ -18,8 +18,8 @@ from agent_runtime.serve_rpc.protocol import (
     ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_or_refuse, err, ok,
 )
 from agent_runtime.serve_rpc.registry import method
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.schedule_ops import OPS
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import OPS
 
 __layer__ = "lanes"
 __all__ = ["REFUSAL_CODES", "SCHEDULE_METHOD_PREFIX", "SCHEDULE_OPS"]
@@ -31,7 +31,7 @@ REFUSAL_CODES: dict[Reason, int] = {Reason.INVALID: ERR_INVALID_PARAMS, Reason.S
 
 
 def _schedule_reply(rid: Any, op: str, params: dict) -> dict:
-    from agent_runtime.work_store.schedule_ops import execute
+    from agent_runtime.work import execute
 
     try:
         return ok(rid, execute(op, params, armed_by="operator"))

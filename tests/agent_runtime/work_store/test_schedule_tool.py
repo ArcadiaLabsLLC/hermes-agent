@@ -15,8 +15,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agent_runtime.serve_rpc import _METHODS, _METHOD_TIERS
-from agent_runtime.work_store import schedule_store
-from agent_runtime.work_store.schedule_tool import SCHEDULE_TOOLSET, handle_schedule_manage
+from agent_runtime.work import schedule_store
+from agent_runtime.work import SCHEDULE_TOOLSET, handle_schedule_manage
 
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 

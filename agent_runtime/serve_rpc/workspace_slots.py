@@ -300,7 +300,7 @@ def _content_verb(handler):
     """:func:`_guarded`, plus the chats folder's git publication refusal (push, worktree, fence)."""
 
     def run(rid, params, context=None):
-        from agent_runtime.work_store.reasons import WorkRefused
+        from agent_runtime.work import WorkRefused
 
         try:
             return _guarded(handler)(rid, params, context)

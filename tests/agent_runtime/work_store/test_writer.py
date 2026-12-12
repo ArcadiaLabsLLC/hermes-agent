@@ -13,11 +13,11 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.vocabulary import run_git
-from agent_runtime.work_store.board import boards
-from agent_runtime.work_store.default_brain import ensure_default_brain
-from agent_runtime.work_store.grammar import Op, RowRef, parse_note
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.writer import OPERATOR, RowOp, Writer
+from agent_runtime.work.boards.work_store.board import boards
+from agent_runtime.work import ensure_default_brain
+from agent_runtime.work import Op, RowRef, parse_note
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import OPERATOR, RowOp, Writer
 
 from work_store_support import ISSUED, LATER, bind_here, declare_slots, slot_decl
 
@@ -384,7 +384,7 @@ ARCHIVE = "Harness_Brain/80 — Archive/Queues/q-2026-11.md"
 def test_a_close_creates_the_month_file_appends_the_next_and_drops_the_live_line_in_one_commit(repo):
     """RT-QUEUE-ARCHIVE-GRAMMAR. Mutation: skip the live-line drop in ``Writer._close`` -> the row is both live
     and archived, red; write the archive without its head -> the note is not a queue-archive, red."""
-    from agent_runtime.work_store.grammar import is_queue_archive
+    from agent_runtime.work import is_queue_archive
 
     writer = Writer(repo.board, machine_id="m1")
     first = writer.apply(op(Op.CLOSE, outcome="DONE", commit="3f9c2a1", date="2026-11-03", result="shipped"))

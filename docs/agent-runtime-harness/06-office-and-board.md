@@ -1319,7 +1319,7 @@ The write path (plan §5), in six lines:
    tip already carries the commit.
 3. The op's precondition is read at the tip (claim: present and untaken; release: held by `who`;
    re-status / delete / assign: a taken row answers only its holder or the operator).
-4. The edit is one line by ID (`agent_runtime/work_store/grammar.py::apply`), never a text merge; a note
+4. The edit is one line by ID (`agent_runtime/work/boards/work_store/grammar.py::apply`), never a text merge; a note
    whose rows fail the grammar is never edited (`grammar_invalid`).
 5. The commit carries hermes's identity as `-c` pairs (`Eternia Harness <harness+<machine>@eternia.local>`);
    the push is fast-forward only, and a rejection replays from the fetch, at most 8 times
@@ -1328,9 +1328,9 @@ The write path (plan §5), in six lines:
    answers as the gone row's `ending`.
 
 Receipts are log lines, one per write: `work.row_append | row_claim | row_release | row_set_status |
-row_delete | row_assign`, `work.brain_create` and `work.default_brain_move` (`agent_runtime/work_store/receipts.py`).
+row_delete | row_assign`, `work.brain_create` and `work.default_brain_move` (`agent_runtime/work/boards/work_store/receipts.py`).
 
-The worker engine (plan §6.3, `agent_runtime/work_store/engine.py`) runs in the socket-owning serve only and
+The worker engine (plan §6.3, `agent_runtime/work/boards/work_store/engine.py`) runs in the socket-owning serve only and
 never claims: every 15 s it hands each row `**TAKEN <date> persona:<instance_id>**` with no live run to
 that instance as ONE chat turn — `PersonaTurnExecutor` (`persona_turn.py`, behind the dispatcher's EXECUTOR
 contract `executor.py`) enqueues the brief on the instance's chat root through the busy-root send queue, so

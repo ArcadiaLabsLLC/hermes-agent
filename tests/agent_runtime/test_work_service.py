@@ -13,9 +13,10 @@ from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.work import rpc, service
-from agent_runtime.work.model import Reason, WorkRefused, WorkScope
-from agent_runtime.work_store.grammar import WORK_ID
+from agent_runtime.work.boards import rpc
+from agent_runtime.work import service
+from agent_runtime.work import Reason, WorkRefused, WorkScope
+from agent_runtime.work import WORK_ID
 from tests.agent_runtime.persona_instance_mint import mint_free_floating, mint_placed_instance
 
 
@@ -512,7 +513,7 @@ def test_an_agents_todo_is_a_view_over_every_board_it_can_see(work):
 def test_list_reads_a_notes_commit_time_once_not_once_per_row(work, monkeypatch):
     # RT-WORK-LIST-OWNER-SIZE-5S: a `git log` per ROW was ~5 s on a 622-row board; every row of a
     # note shares the note's commit time, so the list asks once per note (plus the board's own).
-    from agent_runtime.work_store.writer import Writer
+    from agent_runtime.work import Writer
 
     ids = [start(work, f"q{n}", title=f"Row {n}")["task"]["id"] for n in range(4)]
     asked = []
@@ -581,8 +582,8 @@ def test_capabilities_say_a_run_can_keep_going_until_done(work):
 def test_a_claim_keeps_the_goal_mode_it_asked_for_and_refuses_an_unknown_one(work):
     """Killing mutation: ``store.claim`` never calls ``until_done.keep`` → the kept mode reads ``none``, red."""
 
-    from agent_runtime.work_store import until_done
-    from agent_runtime.work_store.grammar import RowRef
+    from agent_runtime.work import until_done
+    from agent_runtime.work import RowRef
 
     alice = mint_free_floating("alice")
     task = start(work)["task"]
@@ -612,8 +613,8 @@ def test_the_mode_is_kept_before_the_claim_lands(work, monkeypatch):
     Killing mutation: ``store.claim`` keeps the mode after ``_row_write`` → the read at the write is ``none``.
     """
 
-    from agent_runtime.work_store import until_done
-    from agent_runtime.work_store.writer import Writer
+    from agent_runtime.work import until_done
+    from agent_runtime.work import Writer
 
     alice = mint_free_floating("alice")
     task = start(work)["task"]
@@ -638,8 +639,8 @@ def test_a_refused_claim_leaves_the_holders_mode_as_it_was(work):
     Killing mutation: ``store.claim`` drops its undo on a refused write → the holder's kept mode reads ``none``.
     """
 
-    from agent_runtime.work_store import until_done
-    from agent_runtime.work_store.grammar import RowRef
+    from agent_runtime.work import until_done
+    from agent_runtime.work import RowRef
 
     alice, bob = mint_free_floating("alice"), mint_free_floating("bob")
     task = start(work)["task"]
@@ -666,8 +667,8 @@ def test_domain_notes_claim_and_close_on_one_board(work):
     """The board lists, claims and archives by full note name, including its parent task's last close."""
     from subprocess import run
 
-    from agent_runtime.work_store.board import DEFAULT_BRAIN_QUEUE_DIR
-    from agent_runtime.work_store.default_brain import QUEUE_NOTE
+    from agent_runtime.work import DEFAULT_BRAIN_QUEUE_DIR
+    from agent_runtime.work import QUEUE_NOTE
 
     checkout = paths.default_brain_dir(work.ws)
     live = checkout / DEFAULT_BRAIN_QUEUE_DIR

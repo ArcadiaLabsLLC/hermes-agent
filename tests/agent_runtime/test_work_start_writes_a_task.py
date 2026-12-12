@@ -35,8 +35,8 @@ from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.serve_rpc import handle_request
 from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.work_store import tasks
-from agent_runtime.work_store.grammar import parse_note
+from agent_runtime.work import tasks
+from agent_runtime.work import parse_note
 from tests.tooling.test_work_queue_row_grammar import queue_rows
 
 NOTE = "Work_Brain/20 — Active Initiatives/work-queue.md"

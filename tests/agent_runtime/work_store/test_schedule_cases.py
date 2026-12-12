@@ -22,9 +22,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.work_store import schedule_ops, schedule_store
-from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work_store.serve_scheduler import ServeTickScheduler
+from agent_runtime.work import schedule_ops, schedule_store
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work import ServeTickScheduler
 
 CASES = json.loads((Path(__file__).parents[2] / "fixtures" / "schedule_cases.json").read_text(encoding="utf-8"))
 #: A turn door that queues nothing: the cases read when a schedule fires, not what the fire runs.

@@ -2,8 +2,8 @@ from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.install_roots import execution_identity
 from agent_runtime.serve_rpc import handle_request, method_tier
 from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext
-from agent_runtime.work import rpc as work
-from agent_runtime.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work.boards import rpc as work
+from agent_runtime.work import Reason, WorkRefused
 
 
 def test_work_family_private_deferred_and_execution_guarded(monkeypatch):

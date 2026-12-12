@@ -62,7 +62,7 @@ def settle_task_activity() -> None:
 
     from types import SimpleNamespace
 
-    from agent_runtime.work_store.activity import record_view
+    from agent_runtime.work import record_view
 
     no_boards = SimpleNamespace(boards=[], writers={}, refused=None)
     for workspace in WorkspaceStore().list_all(include_archived=True):

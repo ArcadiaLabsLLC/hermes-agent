@@ -293,8 +293,8 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
 def chats_writer(home: ChatHome | str) -> tuple[Any, str]:
     """``(Writer, path of the chats folder relative to the writer's root)`` or a typed refusal."""
 
-    from .work_store.board import Board
-    from .work_store.writer import Writer
+    from agent_runtime.work import Board
+    from agent_runtime.work import Writer
     from agent_runtime.workspaces import category, source_controlled
     from agent_runtime.workspaces import live_slots, machine_id
 
@@ -317,8 +317,8 @@ def chats_writer(home: ChatHome | str) -> tuple[Any, str]:
 
 
 def _publish_chat_turns(home: ChatHome, session_id: str, request_id: str, payload: dict[str, Any]) -> Any:
-    from .work_store.grammar import Op, RowRef
-    from .work_store.writer import RowOp
+    from agent_runtime.work import Op, RowRef
+    from agent_runtime.work import RowOp
 
     writer, folder = chats_writer(home)
     rooted = {key: {f"{folder}/{rel}" if folder != "." else rel: body for rel, body in value.items()}
@@ -338,7 +338,7 @@ def export_session(home: ChatHome | str, session_id: str, session_db: Any, *,
                    persona_instance_id: str | None = None) -> dict[str, Any]:
     """Append this chat's new active messages to this writer's file and publish them; the counts."""
 
-    from .work_store import receipts
+    from agent_runtime.work import receipts
 
     home = home_of(home)
     cursor = load_cursor(home, session_id)
@@ -386,7 +386,7 @@ def share(home: ChatHome | str, session_id: str, shared: Any, *, session_db: Any
 
 
 def _unshare(home: ChatHome, session_id: str) -> dict[str, Any]:
-    from .work_store import receipts
+    from agent_runtime.work import receipts
 
     receipt = None
     if load_cursor(home, session_id) is not None:
@@ -409,14 +409,14 @@ def export_after_turn(session_db: Any, session_id: str | None, *, persona_instan
     ``workspace_id`` — the workspace the turn's persona instance is placed in — and every home."""
 
     homes = shared_homes_of(session_id) if session_id else []
-    from .work_store.activity import record_chat_turn
+    from agent_runtime.work import record_chat_turn
 
     record_chat_turn([workspace_id, *(home.id for home in homes)])
     if not homes:
         return None
 
     def run() -> None:
-        from .work_store import receipts
+        from agent_runtime.work import receipts
 
         from .workspace_chat_fold import fold_from_remote
 

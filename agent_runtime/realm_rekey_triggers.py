@@ -136,7 +136,7 @@ def _a_turn_is_running(_workspaces: set[str]) -> bool:
 
 
 def _a_work_run_is_open(workspaces: set[str]) -> bool:
-    from .work_store.engine import RecordState, records
+    from agent_runtime.work import RecordState, records
 
     open_states = {RecordState.STARTING, RecordState.RUNNING}
     return any(record.workspace_id in workspaces and record.state in open_states for record in records())

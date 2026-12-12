@@ -28,7 +28,7 @@ from agent_runtime.messaging.operators import Operator, OperatorStore
 from agent_runtime.messaging.refused import RefusedSenders
 from agent_runtime.messaging.serve_lane import MessagingLane
 from agent_runtime.messaging.transport import MessageRef, SendResult
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+from agent_runtime.work import PersonaTurnExecutor
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
 from tests.agent_runtime.messaging.test_upstream_telegram_end_to_end import GATE_ENV, _wait
 from tests.agent_runtime.messaging._telegram_extra import require_telegram_extra
@@ -275,7 +275,7 @@ def live(monkeypatch):
 
 def _receipts(caplog, kind):
     return [json.loads(r.getMessage()) for r in caplog.records
-            if r.name == "agent_runtime.work_store.receipts" and f'"kind": "{kind}"' in r.getMessage()]
+            if r.name == "agent_runtime.work.boards.work_store.receipts" and f'"kind": "{kind}"' in r.getMessage()]
 
 
 def test_the_lane_runs_upstreams_adapter_and_an_operators_message_is_a_queued_turn(live):

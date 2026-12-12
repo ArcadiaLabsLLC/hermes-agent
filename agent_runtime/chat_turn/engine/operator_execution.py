@@ -84,7 +84,7 @@ def execution_status(session_id: str, turn_id: str, *, stop: bool = False) -> di
 def _run_pass_stopping(session_id: str, turn_id: str) -> bool:
     """The turn is a pass of an until-done Work run that has been told to stop (it holds no receipt to say so)."""
 
-    from agent_runtime.work_store.goal_turns import stopping_pass
+    from agent_runtime.work import stopping_pass
 
     return stopping_pass(session_id, str(turn_id or ""))
 

@@ -8,8 +8,8 @@ RED receipt "no gate declared"), never a skip. Killing mutation, red recorded in
 
 from __future__ import annotations
 
-from agent_runtime.batch.gate import GATE_NONE, GATES_BY_TOOLCHAIN_KIND, slot_gate
-from agent_runtime.batch.planner import LANDING_GATE
+from agent_runtime.work import GATE_NONE, GATES_BY_TOOLCHAIN_KIND, slot_gate
+from agent_runtime.work import LANDING_GATE
 
 
 def test_slot_gate_order_declared_kind_brain_none():
@@ -36,8 +36,8 @@ def test_the_serve_reads_each_boards_gate_from_its_slot(monkeypatch):
     from types import SimpleNamespace
 
     from agent_runtime.workspaces import workspace_slots
-    from agent_runtime.batch import dispatcher
-    from agent_runtime.work_store import board
+    from agent_runtime.work import dispatcher
+    from agent_runtime.work import board
 
     slots = {"hermes": {"toolchain": {"kind": "python"}, "context": {}},
              "site": {"toolchain": {"kind": "rust"}, "context": {"gate": ["cargo test"]}},

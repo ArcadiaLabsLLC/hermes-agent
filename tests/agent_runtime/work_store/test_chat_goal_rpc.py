@@ -18,9 +18,9 @@ from agent_runtime.chat_turn import chat_goal
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.serve_rpc import _METHODS, _METHOD_TIERS
-from agent_runtime.work_store.executor import Assignment, Brief, GoalMode
-from agent_runtime.work_store.grammar import RowRef
-from agent_runtime.work_store.persona_turn import PersonaTurnExecutor
+from agent_runtime.work import Assignment, Brief, GoalMode
+from agent_runtime.work import RowRef
+from agent_runtime.work import PersonaTurnExecutor
 
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.work_store.contract_fakes import FakeGoals, decision
