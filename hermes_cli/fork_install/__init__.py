@@ -56,6 +56,8 @@ A name is looked up on its module at each access, so a test patches the module t
 """
 
 import importlib
+import importlib.util
+import sys
 
 # public name -> the module that owns it: a bare name is a module of this package, a dotted one is
 # absolute. The single source of truth for __all__ and __getattr__ (``scripts/bundle_profile_closure.py``
@@ -160,6 +162,10 @@ def __getattr__(name: str):
     if module is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     target = module if "." in module else f"{__name__}.{module}"
+    # Bootstrap's optional relaunch runs before dependency activation. An embedded phone has
+    # no relaunch module, so report absence to bootstrap's recovery path before importing.
+    if name == "relaunch_if_needed" and target not in sys.modules and importlib.util.find_spec(target) is None:
+        raise ModuleNotFoundError(f"No module named {target!r}", name=target)
     return getattr(importlib.import_module(target), _RENAMED.get(name, name))
 
 

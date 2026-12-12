@@ -135,7 +135,7 @@ def test_a_module_is_switched_off_only_by_the_installed_bundle_profile(monkeypat
 
 
 def test_runs_here_asks_the_profile_before_presence(phone):
-    assert module_presence.shipped("agent_runtime.work.boards.service")  # it ships (here, and pinned on the phone)
+    assert module_presence.shipped("agent_runtime.work.boards.service")  # the test runs in a full checkout
     assert not module_presence.runs_here("agent_runtime.work.boards.service")
     assert module_presence.runs_here("agent_runtime.chats.workspace_shared.workspace_chat_fold")  # not switched off: presence decides
     assert not module_presence.batch_dispatcher_runs_here()
@@ -211,6 +211,21 @@ def test_a_phone_has_no_local_engine(monkeypatch, phone):
     assert managed_local_floor.managed_local_marker() is None
     assert markers._is_local_llama_provider("llamacpp") is False
     assert isinstance(runner._local_engine_turn_scope(SimpleNamespace()), contextlib.nullcontext)
+
+
+def test_a_phone_refuses_managed_llama_before_opening_its_binding(monkeypatch, phone):
+    from agent_runtime.providers.local_llama import binding, provider
+    from agent_runtime.providers.local_llama.config import LocalLlamaError
+
+    def unexpected_binding(**_):
+        pytest.fail("managed llama binding ran in the phone profile")
+
+    monkeypatch.setattr(binding, "get_manager", unexpected_binding)
+    with pytest.raises(LocalLlamaError, match="switched off"):
+        provider.resolve("preset")
+    request = SimpleNamespace(provider="llamacpp", runtime_root=None)
+    with pytest.raises(LocalLlamaError, match="switched off"), provider.turn_scope(request):
+        pytest.fail("a managed llama turn ran in the phone profile")
 
 
 def test_a_phone_lists_no_local_runtime_row_and_drains_no_background_process(monkeypatch, phone):

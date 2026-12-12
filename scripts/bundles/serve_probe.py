@@ -142,7 +142,7 @@ def _spawned_modules(path: Path) -> list[str]:
     return found
 
 
-def serve_import_table(modules: set[str], index: dict[str, Path]) -> dict:
+def serve_import_table(modules: set[str], index: dict[str, Path], *, switched_off=()) -> dict:
     """What the probe imports, read from the code: each shipped module's lazy unguarded
     first-party imports, and every ``-m <module>`` a shipped module spawns."""
     lazy: dict[str, list[str]] = {}
@@ -152,7 +152,8 @@ def serve_import_table(modules: set[str], index: dict[str, Path]) -> dict:
         if path is None:
             continue
         targets: list[str] = []
-        for dotted, eager, guarded, _line in _imports(path, module, path.name == "__init__.py"):
+        for dotted, eager, guarded, _line in _imports(path, module, path.name == "__init__.py",
+                                                     switched_off=switched_off):
             owner = _owner(dotted, index)
             if not eager and not guarded and owner in modules and owner != module and owner not in targets:
                 targets.append(owner)
@@ -186,7 +187,7 @@ def serve_import_problems(out: Path, first_party: set[str], index: dict[str, Pat
         return [f"serve import probe needs a CPython {want} interpreter (--python); {python} is {have or '?'}"]
     with tempfile.TemporaryDirectory(prefix="hermes-serve-probe-") as scratch:
         table = Path(scratch) / "table.json"
-        table.write_text(json.dumps(serve_import_table(first_party, index)), encoding="utf-8")
+        table.write_text(json.dumps(serve_import_table(first_party, index, switched_off=switched_off)), encoding="utf-8")
         env = {k: v for k, v in os.environ.items() if not k.startswith(("HERMES", "PYTHON"))}
         env["HERMES_HOME"] = str(Path(scratch) / "home")
         done = subprocess.run([str(python), "-I", "-S", "-B", "-c", _SERVE_IMPORT_PROBE, str(out / "app"),

@@ -76,3 +76,45 @@ def test_the_walk_reads_the_target_and_caches_per_target(tmp_path, monkeypatch):
     linux, windows = imported("linux-x64"), imported("win32-x64")
     assert "portalocker" not in linux and "fcntl" in linux
     assert "portalocker" in windows and "fcntl" not in windows
+
+
+def test_the_walk_follows_only_proven_profile_switches(tmp_path):
+    path = tmp_path / "boot.py"
+    path.write_text(textwrap.dedent('''
+        from agent_runtime.install_roots import runs_here
+
+        def wire(registry, requested):
+            if registry and runs_here("features.desktop.registration"):
+                import desktop_registration
+            if not runs_here("features.desktop"):
+                return
+            import desktop_manager
+
+        def retained(requested):
+            if runs_here(requested):
+                import dynamically_selected
+            if runs_here("features.desktop") or uses_another_feature():
+                import shared_handler
+            if runs_here("features.desktop_extra"):
+                import similarly_named
+    '''), encoding="utf-8")
+
+    def imports(off):
+        return {name for name, *_ in closure._imports(path, "boot", False, switched_off=off)}
+
+    assert imports(()) - imports(("features.desktop",)) == {"desktop_registration", "desktop_manager"}
+    assert {"dynamically_selected", "shared_handler", "similarly_named"} <= imports(("features.desktop",))
+
+
+def test_a_shadowed_probe_does_not_prune_imports(tmp_path):
+    path = tmp_path / "other.py"
+    path.write_text(textwrap.dedent('''
+        from agent_runtime.install_roots import runs_here
+
+        def wire(runs_here):
+            if runs_here("features.desktop"):
+                import required
+    '''), encoding="utf-8")
+    assert "required" in {name for name, *_ in closure._imports(
+        path, "other", False, switched_off=("features.desktop",),
+    )}

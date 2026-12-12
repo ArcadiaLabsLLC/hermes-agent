@@ -1,14 +1,14 @@
 """Local serve lifetime. Recovery coordinates discovery and operator restart."""
 
-from .registration import registration_lock, remove_observed_registration
+from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "lanes"
-__all__ = ["recover_serve", "registration_lock", "remove_observed_registration"]
 
+_LAZY_EXPORTS = {
+    "recover_serve": "agent_runtime.serve_lifecycle.recovery",
+    "registration_lock": "agent_runtime.serve_lifecycle.registration",
+    "remove_observed_registration": "agent_runtime.serve_lifecycle.registration",
+}
 
-def __getattr__(name: str):
-    if name == "recover_serve":
-        from .recovery import recover_serve
-
-        return recover_serve
-    raise AttributeError(name)
+__all__ = sorted(_LAZY_EXPORTS)
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
