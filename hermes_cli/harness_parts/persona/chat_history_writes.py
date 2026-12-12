@@ -143,7 +143,7 @@ def stored_step_row_id(session_db, session_id: str | None, tool_call_id: str | N
     said before it are already that row (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID):
     the live segment ending there names it, as ``turn.end`` names the reply's row."""
 
-    from agent_runtime.persona_chat_history.curation import stored_row_id
+    from agent_runtime.chats import stored_row_id
 
     if session_db is None or not session_id or not tool_call_id:
         return None

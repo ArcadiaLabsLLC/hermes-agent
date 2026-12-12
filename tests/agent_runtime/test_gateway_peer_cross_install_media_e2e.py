@@ -71,7 +71,7 @@ GUESSED_HANDLE = "sha256:" + "9" * 64
 _SEED_ON_B = f"""
 import json, sys
 from pathlib import Path
-from agent_runtime import chat_live_log
+from agent_runtime.chats import chat_live_log
 from agent_runtime.devices.media_handles.scope import build_media_scope
 
 root = chat_live_log.capture_chat_live_log_root()
