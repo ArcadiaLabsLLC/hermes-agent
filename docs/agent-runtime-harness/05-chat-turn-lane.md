@@ -1181,7 +1181,7 @@ through, and `turn_run_budget_metadata` (`:419`) the one adapter turning "the ru
 ended" into the journal fragment a settle point splices in (`run_budget.py:46`) — both
 absence-preserving. Neither is the only code that touches the block: two live consumers read it
 straight off the record they were handed (`agent_runtime/chats/console/operator_channels/contract.py::_dedupe_conversation_messages`,
-`agent_runtime/persona_chat_history/curation.py:475`). **An attended turn has no wall
+`agent_runtime/persona_chat_history/curation.py::_AgentCurator`). **An attended turn has no wall
 clock** (owner 2026-11-12, `RT-CHAT-TURN-FOUR-MINUTE-CLOCK`): a turn a person sent
 (`turn_attendance.attended_for_requester` — the console, the argv default, a paired device) that
 states no `--max-seconds` resolves no budget at all (`config.resolve_mission_chat_turn_seconds`
