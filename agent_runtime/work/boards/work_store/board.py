@@ -9,7 +9,7 @@ hermes's own worktree of the slot (§5 steps 1–3) instead of the operator's ch
 The default brain is NOT a declared slot (owner ruling 2026-10-18, ``RT-WORK-DEFAULT-BRAIN-REALM``):
 it is a machine-local binding, ``<work_workspace_dir(ws)>/default_brain.json``, listed as slot
 ``brain`` — the workspace's own brain, kept beside every bound repo brain (RT-WORK-WORKSPACE-BRAIN-KEPT;
-a ``retired_into`` an older build wrote is no longer read). Promotion (``default_brain.promote_default_brain``, p10-work §2.5) writes
+a ``retired_into`` an older build wrote is no longer read). Promotion (``brain_promotion.promote_default_brain``, p10-work §2.5) writes
 ``remote_url`` and a ``declaration``: while it is ``pending`` (a server-bound realm; the Launcher's next
 credentialed ``slots.declare`` carries the entry) the default board is listed with its remote
 (``local=False``: the writer fetches and pushes); once ``declared`` the declared slot ``brain`` lists it.

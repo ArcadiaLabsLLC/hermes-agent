@@ -8,7 +8,11 @@ models: the value types the lower layers share (``Verdict``, ``Brief``, ``Domain
 grammar: the Python twin of the launcher's ``WorkQueueRowParser`` and the pure one-line row edit;
 queue_notes: the shared live and archive note layout on disk and in a Git tree;
 board: a workspace's boards (one per live slot) and the rows read from them;
-default_brain: the brain a workspace with no repo brain gets, and the commit identity pairs;
+default_brain: the brain a workspace with no repo brain gets;
+brain_skeleton: the local brain on disk (skeleton, commit identity pairs, binding);
+brain_naming: the brain repository's name;
+brain_promotion: promotion to a remote, when asked;
+brain_remote: what the remote looks like from here;
 writer: the one write path (§5) — a row op per commit in hermes's own worktree, pushed fast-forward;
 receipts: the one log line each write emits;
 source: the SOURCE contract (dispatcher plan §2.1) — rows from the boards, the batching ``Domain``;

@@ -37,7 +37,7 @@ from agent_runtime.work.boards.work_store.board import Board, board_rows, ids_in
 from agent_runtime.work.boards.work_store.checked_out import advance
 from agent_runtime.work.boards.work_store.close_step import brain_of_folder, brain_siblings, close_and_step
 from agent_runtime.work.boards.work_store.commit_times import NoteCommitTimes
-from agent_runtime.work.boards.work_store.default_brain import IDENTITY_PAIRS
+from agent_runtime.work.boards.work_store.brain_skeleton import IDENTITY_PAIRS
 from agent_runtime.work.boards.work_store.grammar import Op, Row, RowRef, apply as apply_line, find, is_queue, local_day, parse_note, row_defects
 from agent_runtime.work.boards.work_store.models import OPERATOR
 from agent_runtime.work.boards.work_store.queue_notes import is_note_file

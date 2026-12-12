@@ -47,7 +47,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from agent_runtime.work.boards.work_store import receipts
-from agent_runtime.work.boards.work_store.default_brain import this_machine
+from agent_runtime.work.boards.work_store.brain_skeleton import this_machine
 from agent_runtime.work.boards.work_store.executor import (
     CAUSE_OUT_OF_TIME, OPERATOR_STOP_REASON, Assignment, Executor, Outcome, RowEnding, Run, RunStatus, StopReason,
     Verdict,
