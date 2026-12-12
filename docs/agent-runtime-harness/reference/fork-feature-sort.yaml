@@ -214,6 +214,7 @@ sorts:
   - paths:
       - agent_runtime/upstream_doors/__init__.py
       - agent_runtime/upstream_doors/sessions.py
+      - agent_runtime/upstream_doors/checkpoints.py
       - agent_runtime/upstream_doors/mcp_client.py
       - agent_runtime/upstream_doors/tool_guards.py
       - agent_runtime/upstream_doors/skill_lookups.py

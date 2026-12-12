@@ -11,6 +11,8 @@ Each door imports its upstream name at CALL time, so a stub on the upstream modu
 
 Its modules, by upstream area:
 - ``sessions``: the session store's handle and holder, and the SQL pieces of upstream's conversation store.
+- ``checkpoints``: the checkpoint store's git runner and timeout, store paths, a project's ref and index, the path
+  check, the file hash and the agent-write ledger.
 - ``mcp_client``: the MCP client's server cache, keys, session wait and tool re-registration.
 - ``tool_guards``: tool search's BM25 scorer, the terminal's guards and timeouts, file-tool paths, the approval verdict.
 - ``skill_lookups``: the skills tools' lookups and sync hash.
@@ -32,7 +34,7 @@ Fork modules upstream lines call into (the other direction: upstream reaches the
 - ``docs/upstream_sync_workflow.md``: how a release merge is checked against these doors.
 
 Layer ``models``, the lowest, so every layer may use a door without an upward import (W0-G6). The surface is exported
-lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the sixteen.
+lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the seventeen.
 """
 
 import importlib
@@ -60,6 +62,16 @@ _LAZY_EXPORTS: dict[str, str] = {
     "auth_persist_provider_state": "agent_runtime.upstream_doors.sign_in",
     "auth_store_lock": "agent_runtime.upstream_doors.sign_in",
     "auth_store_paths": "agent_runtime.upstream_doors.sign_in",
+    "checkpoint_base": "agent_runtime.upstream_doors.checkpoints",
+    "checkpoint_file_sha256": "agent_runtime.upstream_doors.checkpoints",
+    "checkpoint_git": "agent_runtime.upstream_doors.checkpoints",
+    "checkpoint_git_timeout": "agent_runtime.upstream_doors.checkpoints",
+    "checkpoint_ledger": "agent_runtime.upstream_doors.checkpoints",
+    "checkpoint_path_error": "agent_runtime.upstream_doors.checkpoints",
+    "checkpoint_project_index": "agent_runtime.upstream_doors.checkpoints",
+    "checkpoint_project_ref": "agent_runtime.upstream_doors.checkpoints",
+    "checkpoint_save_ledger": "agent_runtime.upstream_doors.checkpoints",
+    "checkpoint_store": "agent_runtime.upstream_doors.checkpoints",
     "classify_exhausted_status": "agent_runtime.upstream_doors.credentials",
     "clear_transparent_rgb": "agent_runtime.upstream_doors.pet_art",
     "codex_access_token_is_expiring": "agent_runtime.upstream_doors.credentials",
