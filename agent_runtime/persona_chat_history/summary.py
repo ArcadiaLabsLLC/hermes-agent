@@ -40,7 +40,8 @@ __all__ = [
 ]
 
 
-def persona_chat_frame_history(*, timings: dict[str, int] | None = None, **kwargs: Any) -> list[dict[str, Any]]:
+def persona_chat_frame_history(*, timings: dict[str, int] | None = None, also_pinned: frozenset[str] = frozenset(),
+                               **kwargs: Any) -> list[dict[str, Any]]:
     """The snapshot frame's chat history: :data:`FRAME_RECENT_CHATS` recent chats, live ones pinned.
 
     The ONE call the core (``snapshot.sections``) and the ``persona_chat_turn`` overlay
@@ -52,6 +53,9 @@ def persona_chat_frame_history(*, timings: dict[str, int] | None = None, **kwarg
     is always pinned, so a chat absent from the frame waits for nothing, and Eternia's chat list
     reads the flag here instead of one ``conversation.read`` per chat. Titles only still holds:
     the token, never the question.
+
+    ``also_pinned`` pins more chats beside the live ones, each read by id: the one-chat read
+    (``chat_list.read_persona_chat``) pins its chat so an old one still gets its frame row.
     """
 
     started = time.perf_counter()
@@ -62,7 +66,8 @@ def persona_chat_frame_history(*, timings: dict[str, int] | None = None, **kwarg
     # Titles only (owner ruling 2026-11-23): the frame's rows carry no transcript, so neither the
     # core nor a turn's overlay reads one (RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT).
     rows = persona_chat_history_summary(
-        limit=FRAME_RECENT_CHATS, pinned_session_ids=live.roots, keep_every_pin=True, transcript=False, **kwargs)
+        limit=FRAME_RECENT_CHATS, pinned_session_ids=live.roots | also_pinned, keep_every_pin=True, transcript=False,
+        **kwargs)
     for row in rows:
         if isinstance(row, dict):
             # MUTATION: stamp ``None`` here and test_a_waiting_question_puts_its_token_on_its_chats_row reddens.

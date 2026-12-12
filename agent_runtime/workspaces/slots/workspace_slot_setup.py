@@ -179,8 +179,7 @@ _IN_PROCESS_RUNS: set[str] = set()
 def _clones_in_process() -> bool:
     """True where this device starts no process: its realm-sync git is the pure-Python one."""
 
-    from agent_runtime.realm_sync.git import SyncGitBackend, sync_git_backend
-    from agent_runtime.realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync import RealmSyncError, SyncGitBackend, sync_git_backend
 
     try:
         return sync_git_backend() is SyncGitBackend.DULWICH
@@ -189,8 +188,7 @@ def _clones_in_process() -> bool:
 
 
 def _port(folder: Path):
-    from agent_runtime.realm_sync.git import sync_git
-    from agent_runtime.realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync import RealmSyncError, sync_git
 
     try:
         return sync_git(folder)
@@ -201,7 +199,7 @@ def _port(folder: Path):
 def _finish_in_process_clone(run_id: str, url: str, dest: Path) -> dict[str, Any] | None:
     """Clone ``url`` into ``dest`` through the port, then end the run: bound here on success."""
 
-    from agent_runtime.realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync import RealmSyncError
 
     try:
         try:

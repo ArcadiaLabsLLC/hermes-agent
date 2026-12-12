@@ -8,6 +8,10 @@ Entry points (what calls in):
 * ``sidecar.read_realm_sync_sidecar`` and ``sidecar.build_realm_publish_states`` (every realm's
   publish/drift row) — the only surfaces ``build_snapshot``, prompt observability and the skills
   inventory's caller may read (zero git, zero artifact resolution).
+* ``git.may_publish`` — the publish right, asked by every feature that writes a realm-synced
+  artifact (slot declarations, workspace categories and skills, a move out of a shared realm);
+  ``git.sync_git`` / ``sync_git_backend`` and the ``git_port`` / ``git_binary`` verbs — the git
+  other features (workspace slots, project files) run through realm sync's port.
 * ``models`` / ``families`` — what ``realm_membership``, ``sync_admission`` and
   ``profile_artifact_sync`` import back; neither imports an applier, so the
   lazy cycles with the per-family appliers stay lazy.
@@ -96,16 +100,26 @@ from agent_runtime.realm_sync.ledgers import (
     merge_deleted_workspace_ledgers,
     merge_workspace_lift_ledgers,
 )
+from agent_runtime.realm_sync.git_port import (
+    FetchOutcome,
+    PushOutcome,
+    SyncGit,
+)
 from agent_runtime.realm_sync.git import (
+    SyncGitBackend,
     _git,
     _git_clone,
     _realm_subtree,
     _redact_text,
     _sync_repo_path,
     is_skill_folder_junk,
+    may_publish,
     realm_has_clone,
     realm_skills_dir,
+    sync_git,
+    sync_git_backend,
 )
+from agent_runtime.realm_sync.git_binary import BinarySyncGit
 from agent_runtime.realm_sync.publish_scans import (
     BoardPublishScan,
     LevelPublishScan,
@@ -177,6 +191,14 @@ from agent_runtime.realm_sync.status import (
 
 __layer__ = "lanes"
 __all__ = [
+    "sync_git_backend",
+    "sync_git",
+    "may_publish",
+    "SyncGitBackend",
+    "SyncGit",
+    "PushOutcome",
+    "FetchOutcome",
+    "BinarySyncGit",
     "BASELINE_FAMILIES",
     "BASE_PROFILE_NAME",
     "DRIFT_FAMILY_BOARD",

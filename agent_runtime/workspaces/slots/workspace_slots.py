@@ -432,21 +432,20 @@ def declare_as_publisher(workspace_id: str, slots: Any, *, issued_at: str, crede
 def require_publish_right(workspace_id: str, credential: Any = None) -> None:
     """``slots.declare`` — whoever may PUBLISH the realm (call 8a).
 
-    The existing ``realm_sync.git._authorize(realm, "publish", membership)`` decision: a
-    server-less realm answers the local allow stub; a server-bound realm needs the
-    launcher-brokered credential and fails CLOSED without one. A workspace in no realm has
-    nothing to publish, so its declaration is this machine's own.
+    The realms door's answer (``realm_sync.may_publish``): a server-less realm answers the
+    local allow stub; a server-bound realm needs the launcher-brokered credential and fails
+    CLOSED without one. A workspace in no realm has nothing to publish, so its declaration is
+    this machine's own.
     """
 
-    from agent_runtime.realm_sync.git import _authorize
-    from agent_runtime.realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync import RealmSyncError, may_publish
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     workspace = WorkspaceStore().get(workspace_id)
     if not workspace.realm_id:
         return
     try:
-        _authorize(RealmStore().get(workspace.realm_id), "publish", None, credential)
+        may_publish(RealmStore().get(workspace.realm_id), credential)
     except RealmSyncError as exc:
         raise SlotRefused(REASON_REALM_PUBLISH_DENIED, exc.code) from exc
 

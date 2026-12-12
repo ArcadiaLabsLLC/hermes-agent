@@ -15,11 +15,13 @@ class SkillGrantReason(str, Enum):
     SKILL_NOT_FOUND = "skill_not_found"
     SKILL_STAYS_LOCAL = "skill_stays_local"
     SKILL_NAME_TAKEN = "skill_name_taken"
+    PUBLISH_RIGHT_REQUIRED = "publish_right_required"
 
 
 class SkillGrantRefused(Exception):
     """A skill write (or a realm-folder read) that changed nothing; ``reason`` says why, ``detail`` is the share
-    check's own code when ``reason`` is ``skill_stays_local``."""
+    check's own code when ``reason`` is ``skill_stays_local``, the realm's publish refusal code when it is
+    ``publish_right_required``."""
 
     def __init__(self, reason: SkillGrantReason, message: str, *, detail: str | None = None):
         super().__init__(message)
