@@ -36,7 +36,8 @@
 #                    shows the feature's extraction in progress; done is read from the tree
 #   fixed_homes      files of the feature that live outside its home for good (optional): each a
 #                    `path` (same patterns as paths) and a `reason` from one closed set: package
-#                    root, upstream discovery path, upstream data folder, native crate. The map reads
+#                    root, upstream discovery path (a path upstream finds or recognises code by, as a
+#                    built-in tool's registrar in tools/), upstream data folder, native crate. The map reads
 #                    them as home for the done state; --check refuses a reason outside the set, a
 #                    path naming no file of the feature, or one naming a file sorted dead
 # A part leaves out layer, home, door and truth when they are its feature's. Two levels at
@@ -690,6 +691,11 @@ features:
     door: agent_runtime/board/__init__.py
     truth: hermes
     extraction: RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH
+    fixed_homes:
+      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
+      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
+      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
+      - {path: tools/board_tool.py, reason: upstream discovery path}
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: board.cards
@@ -748,6 +754,11 @@ features:
     door: agent_runtime/running_work/__init__.py
     truth: hermes
     extraction: RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    fixed_homes:
+      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
+      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
+      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
+      - {path: tools/agent_chat_tool.py, reason: upstream discovery path}
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES
@@ -786,6 +797,11 @@ features:
     door: agent_runtime/work/__init__.py
     truth: hermes
     extraction: RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    fixed_homes:
+      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
+      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
+      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
+      - {path: tools/course_tool.py, reason: upstream discovery path}
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES
