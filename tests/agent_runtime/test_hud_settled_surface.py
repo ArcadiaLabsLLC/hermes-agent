@@ -37,7 +37,7 @@ def registry(monkeypatch):
     from agent_runtime.chats import runtime_registry
 
     reg = PersonaChatRuntimeRegistry()
-    monkeypatch.setattr(runtime_registry, "_REGISTRY", reg)
+    monkeypatch.setattr(runtime_registry._SLOT, "registry", reg)
     return reg
 
 
@@ -82,7 +82,7 @@ def test_a_not_computed_receipt_and_no_registry_cost_the_line_never_the_turn(reg
         def resident_agent(self, *_a, **_k):
             raise RuntimeError("registry torn down")
 
-    monkeypatch.setattr(runtime_registry, "_REGISTRY", _TornDown())
+    monkeypatch.setattr(runtime_registry._SLOT, "registry", _TornDown())
     assert settled_surface_receipt("chat-root-1", signature="sig") is None
     context = _build()
     assert _LINE not in context.volatile_tail.content and context.volatile_tail.content

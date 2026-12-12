@@ -45,14 +45,14 @@ def _tools_loaded():
 @pytest.fixture
 def no_resident_registry(monkeypatch):
     """A CLI one-shot: no process-owned resident-actor registry."""
-    monkeypatch.setattr(runtime_registry, "_REGISTRY", None)
+    monkeypatch.setattr(runtime_registry._SLOT, "registry", None)
 
 
 @pytest.fixture
 def resident_registry(monkeypatch):
     """The serve's registry, owned by this process."""
     registry_ = runtime_registry.PersonaChatRuntimeRegistry()
-    monkeypatch.setattr(runtime_registry, "_REGISTRY", registry_)
+    monkeypatch.setattr(runtime_registry._SLOT, "registry", registry_)
     return registry_
 
 
@@ -278,7 +278,7 @@ def test_the_verb_is_answered_by_the_running_serve_over_its_argv_lane(no_residen
 
     with running_serve(dispatch=_run_cli):
         serve_registry = runtime_registry.PersonaChatRuntimeRegistry()
-        monkeypatch.setattr(runtime_registry, "_REGISTRY", serve_registry)
+        monkeypatch.setattr(runtime_registry._SLOT, "registry", serve_registry)
         serve_registry.transition(QA_ROOT, "busy")
         reply = answer_routed("live_qa")
 

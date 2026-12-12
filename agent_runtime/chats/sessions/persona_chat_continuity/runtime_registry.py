@@ -442,53 +442,55 @@ class PersonaChatRuntimeRegistry:
             self._record_transition(key, "cold", "evicted")
 
 
-_REGISTRY: PersonaChatRuntimeRegistry | None = None
-_REGISTRY_RESET_LOCK = threading.Lock()
-#: The serve set the registry up (resident chats on or off); the idle keeper arms on it.
-_INITIALIZED = False
+class _RegistrySlot:
+    """The serve's one resident-chat registry (``None``: resident chats off, or no serve),
+    and whether the serve set it up (on or off); the idle keeper arms on the latter."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.registry: PersonaChatRuntimeRegistry | None = None
+        self.initialized = False
+
+    def install(self, registry: PersonaChatRuntimeRegistry | None, *, initialized: bool) -> None:
+        """Hold ``registry`` and close the one it replaces."""
+
+        with self._lock:
+            previous, self.registry, self.initialized = self.registry, registry, initialized
+        if previous is not None:
+            previous.close()
+
+    def reset(self) -> None:
+        self.install(None, initialized=False)
+
+
+_SLOT = _RegistrySlot()
+register_process_state(__name__, _SLOT.reset, holds=("_SLOT",))
 
 
 def initialize_persona_chat_runtime_registry(
     *, enabled: bool = True, max_entries: int = 8, ttl_seconds: float = 1800.0
 ) -> PersonaChatRuntimeRegistry | None:
-    global _REGISTRY, _INITIALIZED
-    with _REGISTRY_RESET_LOCK:
-        previous, _REGISTRY = _REGISTRY, None
-        if previous is not None:
-            previous.close()
-        _INITIALIZED = True
-        _REGISTRY = (
-            PersonaChatRuntimeRegistry(max_entries=max_entries, ttl_seconds=ttl_seconds)
-            if enabled
-            else None
-        )
-        # h-idle-turn: the idle keeper (policy) asks this store whether the serve set it up.
-        # Resident chats on or off (owner ruling 2026-10-16): a serve without them pays a
-        # handshake after every 20 s pause otherwise.
-        from agent_runtime.chat_turn import idle_turn_keeper
+    _SLOT.install(
+        PersonaChatRuntimeRegistry(max_entries=max_entries, ttl_seconds=ttl_seconds) if enabled else None,
+        initialized=True,
+    )
+    # h-idle-turn: the idle keeper (policy) asks this store whether the serve set it up.
+    # Resident chats on or off (owner ruling 2026-10-16): a serve without them pays a
+    # handshake after every 20 s pause otherwise.
+    from agent_runtime.chat_turn import idle_turn_keeper
 
-        idle_turn_keeper.bind_registry_live(
-            lambda: _INITIALIZED, resident=lambda: persona_chat_runtime_registry() is not None
-        )
-        return _REGISTRY
+    idle_turn_keeper.bind_registry_live(lambda: _SLOT.initialized, resident=lambda: _SLOT.registry is not None)
+    return _SLOT.registry
 
 
 def persona_chat_runtime_registry() -> PersonaChatRuntimeRegistry | None:
-    return _REGISTRY
+    return _SLOT.registry
 
 
 def reset_persona_chat_runtime_registry() -> None:
     """No resident-chat registry, the one a fresh import has; close what was there."""
 
-    global _REGISTRY, _INITIALIZED
-    with _REGISTRY_RESET_LOCK:
-        previous, _REGISTRY = _REGISTRY, None
-        _INITIALIZED = False
-    if previous is not None:
-        previous.close()
-
-
-register_process_state(__name__, reset_persona_chat_runtime_registry, holds=("_REGISTRY", "_INITIALIZED"))
+    _SLOT.reset()
 
 
 class RecordedRuntimeObserver:
@@ -528,7 +530,7 @@ _RECORDED_OBSERVER: ContextVar[RecordedRuntimeObserver | None] = ContextVar(
 def export_runtime_observations() -> dict[str, Any] | None:
     """This process's registry as a worker request carries it; ``None`` = no registry."""
 
-    registry = _REGISTRY
+    registry = _SLOT.registry
     return None if registry is None else registry.export_observations()
 
 
@@ -548,4 +550,4 @@ def persona_chat_runtime_observer() -> PersonaChatRuntimeRegistry | RecordedRunt
     worker build carries one, else this process's registry."""
 
     recorded = _RECORDED_OBSERVER.get()
-    return recorded if recorded is not None else _REGISTRY
+    return recorded if recorded is not None else _SLOT.registry
