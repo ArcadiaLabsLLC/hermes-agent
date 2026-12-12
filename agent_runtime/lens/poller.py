@@ -41,7 +41,10 @@ Each :meth:`LensPoller.tick` polls every due feed of every ENABLED monitor once:
   feed of that monitor is read at most ``remaining / 4`` apart (never under
   :data:`ADAPTIVE_FLOOR_MS`, never slower than its own interval); and a deadline
   rule the CLOCK would fire is first given a confirming read of its feed this
-  tick, so an extended deadline never opens an Episode on a stale read.
+  tick, so an extended deadline never opens an Episode on a stale read;
+* after a pass, each monitor it wrote a reading (or a gap) for is announced once
+  (``LensStore.announce_reading``: ``runtime.lens.changed`` kind ``reading``), so an open
+  Lens panel re-reads without the frame.
 
 The serve runs this on a daemon thread; the module keeps the watcher's state
 (running / since / last tick) for the fold.
@@ -145,6 +148,7 @@ class LensPoller:
         """Record one ``watcher_offline`` gap per enabled feed that went unwatched."""
 
         store, now, recorded = self.store_factory(), self.clock(), 0
+        wrote: dict[str, None] = {}
         for monitor_id, manifest in self._enabled(store):
             for feed in manifest["feeds"]:
                 if is_push_feed(feed):
@@ -157,13 +161,16 @@ class LensPoller:
                                             offline_from=from_ms(latest["observed_ms"]), now=now)
                     store.record(monitor_id, feed["id"], observed_at=now, received_at=now, value=None,
                                  reason=ReadReason.WATCHER_OFFLINE.value)
+                    wrote[monitor_id] = None
                     recorded += 1
+        _announce_readings(store, wrote)
         return recorded
 
     def tick(self) -> int:
         """Poll every due feed once. Returns how many reads were made (confirming reads included)."""
 
         store, now, reads = self.store_factory(), self.clock(), 0
+        wrote: dict[str, None] = {}  # the monitors this pass wrote a reading for, in order
         for monitor_id, manifest in self._enabled(store):
             record_due_schedule(store, monitor_id, manifest, now)  # a sealed schedule's due run (§2)
             deadline = self._deadline(store, monitor_id, manifest, now)
@@ -174,16 +181,18 @@ class LensPoller:
                 clock = self._clocks.setdefault((monitor_id, feed["id"]), _FeedClock())
                 if clock.last_read is not None and now < clock.last_read + clock.period(feed, deadline):
                     continue
-                if self._admitted(store, monitor_id, feed, clock, now):
+                if self._admitted(store, monitor_id, feed, clock, now, wrote):
                     self._read(store, monitor_id, manifest, feed, now)
+                    wrote[monitor_id] = None
                     reads += 1
-        reads += self._clock_rules(store, now)
+        reads += self._clock_rules(store, now, wrote)
+        _announce_readings(store, wrote)
         self._retention(store, now)
         WATCHER.last_tick = now
         return reads
 
     def _admitted(self, store: LensStore, monitor_id: str, feed: dict[str, Any], clock: _FeedClock,
-                  now: datetime) -> bool:
+                  now: datetime, wrote: dict[str, None]) -> bool:
         """True when the feed's host budget admits a read now (W3). A refusal defers it, never
         drops it; a defer past the continuity limit records one ``host_budget_deferred`` gap."""
 
@@ -196,6 +205,7 @@ class LensPoller:
         elif now - clock.deferred_since >= continuity_limit(timedelta(milliseconds=feed["interval_ms"])):
             store.record(monitor_id, feed["id"], observed_at=now, received_at=now, value=None,
                          reason=ReadReason.HOST_BUDGET_DEFERRED.value)
+            wrote[monitor_id] = None
             clock.deferred_since = now
         return False
 
@@ -308,7 +318,7 @@ class LensPoller:
         values = [row["value"] for row in rows if row["value"] is not None]
         return values[-1] if values else None
 
-    def _clock_rules(self, store: LensStore, now: datetime) -> int:
+    def _clock_rules(self, store: LensStore, now: datetime, wrote: dict[str, None]) -> int:
         """W7: a deadline rule moves with the runtime clock, not only when its feed is read.
 
         A rule the clock would newly fire is first given a confirming read of its feed,
@@ -326,10 +336,11 @@ class LensPoller:
                 if pulled and (clock is None or clock.last_read != now) and self._would_open(
                         store, monitor_id, manifest, rule, now):
                     clock = self._clocks.setdefault((monitor_id, feed["id"]), _FeedClock())
-                    if not self._admitted(store, monitor_id, feed, clock, now):
+                    if not self._admitted(store, monitor_id, feed, clock, now, wrote):
                         # No confirming read the host allows: judge it next tick, never on a stale read.
                         continue
                     self._read(store, monitor_id, manifest, feed, now)
+                    wrote[monitor_id] = None
                     reads += 1
                 self._evaluate(store, monitor_id, manifest, rule, now)
         return reads
@@ -401,6 +412,15 @@ class LensPoller:
                 stop_event.wait(TICK_SECONDS)
         finally:
             WATCHER.running = False
+
+
+def _announce_readings(store: LensStore, wrote: dict[str, None]) -> None:
+    """One ``runtime.lens.changed`` kind ``reading`` per monitor a pass wrote readings for, after the pass:
+    each names its monitor, so only the accounts that may read that monitor hear it."""
+
+    # MUTATION: return here and test_a_poll_pass_that_writes_a_reading_pushes_one_reading_notice reddens.
+    for monitor_id in wrote:
+        store.announce_reading(monitor_id)
 
 
 def _move_episode(store: LensStore, monitor_id: str, rule_id: str,

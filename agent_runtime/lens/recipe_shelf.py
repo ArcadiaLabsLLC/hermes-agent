@@ -39,7 +39,8 @@ What is here:
   namespace and ``automation.actions`` removed.
 * :func:`recipe_summary`, :func:`recipe_state`, :func:`changed_here` — the derived row fields
   Eternia draws.
-* :func:`announce` — the ``lens.recipe.changed`` event (``decision_contract_registry``).
+* :func:`announce` — the ``lens.recipe.changed`` event (``decision_contract_registry``) and the
+  ``runtime.lens.changed`` push (kind ``recipe``), which a pull that moved the shelf also sends once.
 
 Pinned by ``tests/agent_runtime/lens/test_lens_recipe_shelf.py``.
 """
@@ -69,6 +70,7 @@ from ..realm_sync.document_family import (
     validate_document,
 )
 from ..realm_sync.families import SyncFamily
+from .changes import lens_changed
 from .feed import FeedKind, address_parts, feed_address
 from .host_budget import is_private_reader
 from .manifest import read_manifest
@@ -361,8 +363,10 @@ def apply_lens_recipe_pull(realm_id: str, subtree, workspace_ids) -> LensRecipeP
     """Adopt, keep or HOLD each pulled recipe ON THE SHELF. Nothing is created, sealed or enabled:
     a recipe becomes a DRAFT only through ``runtime.lens.recipe.add``."""
 
-    return apply_document_pull(LENS_RECIPE_FAMILY, realm_id, subtree,  # type: ignore[return-value]
-                               admit=realm_admit(workspace_ids))
+    summary = apply_document_pull(LENS_RECIPE_FAMILY, realm_id, subtree, admit=realm_admit(workspace_ids))
+    if summary.changed:
+        _push_recipe_change()  # one notice per pull that moved the shelf, not one per document
+    return summary  # type: ignore[return-value]
 
 
 def update_lens_recipe_baseline_after_publish(realm_id: str, hashes: dict[str, str]) -> None:
@@ -509,10 +513,19 @@ class RecipeChange(str, Enum):
 
 
 def announce(recipe: ShelfRecipe, change: RecipeChange) -> None:
-    """Append ``lens.recipe.changed`` for one shelf write or one Add; never raises."""
+    """Append ``lens.recipe.changed`` for one shelf write or one Add, and push it; never raises."""
 
     from agent_runtime.store import emit_store_event, EventLog
     emit_store_event(EventLog(), "lens.recipe.changed",
                      {"workspace_id": recipe.workspace_id, "recipe_id": recipe.recipe_id, "change": change.value,
                       "store_revision": lens_revision()},
                      domain="lens")
+    _push_recipe_change()
+
+
+def _push_recipe_change() -> None:
+    """``runtime.lens.changed`` kind ``recipe``: names no monitor (a shelf document is the workspace's), so every
+    Lens subscriber hears it and re-reads the shelf."""
+
+    # MUTATION: return here and test_a_shared_recipe_pushes_one_recipe_notice reddens.
+    lens_changed("recipe", lens_revision(), None, None)
