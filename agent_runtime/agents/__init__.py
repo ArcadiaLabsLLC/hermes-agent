@@ -121,6 +121,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "canonical_persona_id": "agent_runtime.agents.identity.personas",
     "canonical_persona_instance_id": "agent_runtime.agents.identity.persona_assignments.identity",
     "CHAR8": "agent_runtime.agents.characters.charsheet.spec",
+    "character_library": "agent_runtime.agents.characters.charsheet.draft.payloads",
     "CharacterAssignmentChange": "agent_runtime.agents.characters.character_assignment",
     "CharacterAssignmentMode": "agent_runtime.agents.characters.character_assignment",
     "CharacterAssignmentReason": "agent_runtime.agents.characters.character_assignment",

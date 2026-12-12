@@ -13,6 +13,7 @@ import json
 
 __layer__ = "lanes"
 __all__ = [
+    "character_library",
     "draft_summary",
     "draftsman",
     "installed_rows",
@@ -156,3 +157,10 @@ def installed_rows() -> list[dict]:
             }
         )
     return rows
+
+
+def character_library() -> dict:
+    """The library ``characters list`` answers: ``{drafts: [draft_summary row], characters: [installed row]}``."""
+    from agent_runtime.agents.characters.charsheet.draft.draft import CharacterDraft
+
+    return {"drafts": [draft_summary(draft) for draft in CharacterDraft.list_drafts()], "characters": installed_rows()}

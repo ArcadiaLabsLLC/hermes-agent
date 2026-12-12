@@ -82,15 +82,14 @@ def _cmd_characters_start(args) -> int:
 
 
 def _cmd_characters_list(args) -> int:
-    from agent_runtime.agents import CharacterDraft
-    from agent_runtime.agents import draft_summary, installed_rows
+    from agent_runtime.agents import character_library
 
     try:
-        drafts = [draft_summary(draft) for draft in CharacterDraft.list_drafts()]
-        installed = installed_rows()
+        library = character_library()
     except _CHARACTERS_EXPECTED as exc:
         return _characters_error(args, exc)
-    data = {"ok": True, "drafts": drafts, "characters": installed}
+    drafts, installed = library["drafts"], library["characters"]
+    data = {"ok": True, **library}
     lines = [f"{len(drafts)} draft(s), {len(installed)} installed character(s)"]
     lines += [f"  draft {row['id']}  {row['slug']}  stage={row['stage']}" for row in drafts]
     lines += [

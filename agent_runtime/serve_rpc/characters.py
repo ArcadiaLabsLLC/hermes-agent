@@ -131,15 +131,13 @@ def _draft_verb(rid: Any, draft_id: str, call) -> dict:
 @method("runtime.characters.list", tier=TIER_READ)
 def _runtime_characters_list(rid: Any, params: dict, context=None) -> dict:
     """``harness characters list --json``: ``{ok, drafts: [row], characters: [row]}``."""
-    from agent_runtime.agents import CharacterDraft
-    from agent_runtime.agents import draft_summary, installed_rows
+    from agent_runtime.agents import character_library
 
     try:
-        drafts = [draft_summary(draft) for draft in CharacterDraft.list_drafts()]
-        installed = installed_rows()
+        library = character_library()
     except _expected() as exc:
         return _charsheet_refusal(rid, exc)
-    return ok(rid, _payload({"ok": True, "drafts": drafts, "characters": installed}))
+    return ok(rid, _payload({"ok": True, **library}))
 
 
 @method("runtime.characters.recolour", tier=TIER_CONSOLE)
