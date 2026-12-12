@@ -16,11 +16,6 @@
    "unit": "agent_runtime/store/events.py|_archived_event_slices"
   },
   {
-   "depth": 1,
-   "lines": 154,
-   "unit": "agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py|_prepare"
-  },
-  {
    "depth": 5,
    "lines": 112,
    "unit": "agent_runtime/profile_artifact_sync.py|read_remote_profile_files"
