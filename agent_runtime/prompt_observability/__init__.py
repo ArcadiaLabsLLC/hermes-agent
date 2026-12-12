@@ -36,7 +36,11 @@ module here imports a layer above its own (W0-G6).
 from __future__ import annotations
 
 from .catalog_store import persist_prompt_observability_context, skills_catalog_by_hash
-from .context_store import load_chat_latest_context_row, load_persisted_context_row
+from .context_store import (
+    load_chat_latest_context_row,
+    load_latest_prompt_observability_contexts,
+    load_persisted_context_row,
+)
 from .mission_chat import mission_chat_prompt_observability
 from .revision import read_prompt_revision
 from .safe_views import turn_usage_from_result
@@ -52,6 +56,7 @@ __all__ = [
     "_SkillObservabilityResolver",
     "attach_prompt_observability_turn_results",
     "load_chat_latest_context_row",
+    "load_latest_prompt_observability_contexts",
     "load_persisted_context_row",
     "load_workspace_agents_context",
     "mission_chat_prompt_observability",
