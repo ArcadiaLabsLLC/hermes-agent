@@ -157,7 +157,7 @@ def _scope_use(rid: Any, params: dict, key: str, activate: Any) -> dict:
 _SET_DEFAULT_CODES = {"invalid_request": ERR_INVALID_PARAMS, "realm_not_found": ERR_NOT_FOUND}
 
 
-@method("runtime.realm.set_default", tier=TIER_CONSOLE)
+@method("runtime.realm.set_default", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_realm_set_default(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -203,7 +203,7 @@ def _realm_manage(rid: Any, params: dict, verb: str) -> dict:
     return ok(rid, dict(to_jsonable({**row, "changed": changed})))
 
 
-@method("runtime.realm.create", tier=TIER_CONSOLE)
+@method("runtime.realm.create", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_realm_create(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -230,7 +230,7 @@ def _runtime_realm_create(
     return ok(rid, dict(to_jsonable(realm_row(item))))
 
 
-@method("runtime.realm.archive", tier=TIER_CONSOLE)
+@method("runtime.realm.archive", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_realm_archive(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -247,7 +247,7 @@ def _runtime_realm_archive(
     return _realm_manage(rid, params, "archive_realm")
 
 
-@method("runtime.realm.unarchive", tier=TIER_CONSOLE)
+@method("runtime.realm.unarchive", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_realm_unarchive(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:

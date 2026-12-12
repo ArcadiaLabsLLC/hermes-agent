@@ -153,6 +153,9 @@ class DeviceCredential:
     bound_instances: tuple[str, ...] = ()
     #: The machine the minted row is bound to (``DeviceRecord.machine_id``); ``None`` for a channel.
     machine_id: str | None = None
+    #: The account the minted row is held to (``DeviceRecord.client_scope``); ``None`` when the code bound
+    #: none, and then the hello that redeemed it is refused (``peer_calls.serve_gateway_credentials.admitted_device``).
+    client_scope: str | None = None
 
     @property
     def ok(self) -> bool:

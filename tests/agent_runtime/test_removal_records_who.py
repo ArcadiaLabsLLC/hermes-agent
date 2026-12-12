@@ -55,7 +55,11 @@ def test_eternias_retire_records_the_operator_on_the_receipt_and_both_events(qa_
     assert [p["requested_by"] for p in _payloads("office.actor.removed")] == ["operator"]
 
 
-def test_a_paired_device_is_named_as_the_device(qa_persona, seeded_workspace):
+def test_a_paired_device_is_named_as_the_device(qa_persona, seeded_workspace, monkeypatch):
+    from agent_runtime.serve_rpc import channel
+
+    # A device paired for an account (one bound to none is refused every call).
+    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", "d" * 64))
     placed = _place()
     phone = RpcCaller(kind="device", transport="gateway", device_id="phone-7", device_tier="console")
 

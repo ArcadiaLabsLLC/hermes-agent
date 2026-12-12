@@ -34,7 +34,7 @@ def _workspace_row(answer) -> dict:
             "skills": [skill_pointer_row(pointer) for pointer in answer.skills]}
 
 
-@method("runtime.workspace.skills.list", tier=TIER_READ)
+@method("runtime.workspace.skills.list", tier=TIER_READ, takes_client_scope=False)
 def runtime_workspace_skills_list(rid, params, context=None):
     """``{workspace_id}`` -> ``{workspace_id, realm_id, skills}``: the workspace's own skills, sorted, each a
     pointer row ``{pointer, skill, source}``."""
@@ -44,7 +44,7 @@ def runtime_workspace_skills_list(rid, params, context=None):
                  lambda: _workspace_row(workspace_skills(params["workspace_id"])))
 
 
-@method("runtime.workspace.skills.add", tier=TIER_CONSOLE)
+@method("runtime.workspace.skills.add", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_skills_add(rid, params, context=None):
     """``{workspace_id, skill}`` -> ``{workspace_id, realm_id, skills, added}``: ``skill`` is a pointer
     (``local/<skill>`` or ``realm/<realm>/<skill>``; a bare name is ``invalid_request``) and joins the workspace's
@@ -58,7 +58,7 @@ def runtime_workspace_skills_add(rid, params, context=None):
     return _skill_call(rid, params, frozenset({"workspace_id", "skill"}), call)
 
 
-@method("runtime.workspace.skills.remove", tier=TIER_CONSOLE)
+@method("runtime.workspace.skills.remove", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_skills_remove(rid, params, context=None):
     """``{workspace_id, skill}`` -> ``{workspace_id, realm_id, skills, removed}``: ``skill`` is a pointer."""
     from agent_runtime.skills import remove_workspace_skill
@@ -70,7 +70,7 @@ def runtime_workspace_skills_remove(rid, params, context=None):
     return _skill_call(rid, params, frozenset({"workspace_id", "skill"}), call)
 
 
-@method("runtime.realm.skills.list", tier=TIER_READ)
+@method("runtime.realm.skills.list", tier=TIER_READ, takes_client_scope=False)
 def runtime_realm_skills_list(rid, params, context=None):
     """``{realm_id}`` -> ``{realm_id, skills}``: every skill package in the realm's skills folder, by name, each a
     pointer row ``{pointer, skill, source}`` plus ``description`` and ``changed`` (an uncommitted change the
@@ -81,7 +81,7 @@ def runtime_realm_skills_list(rid, params, context=None):
                        lambda: {"realm_id": params["realm_id"], "skills": realm_folder_skills(params["realm_id"])})
 
 
-@method("runtime.realm.skills.share", tier=TIER_CONSOLE)
+@method("runtime.realm.skills.share", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_realm_skills_share(rid, params, context=None):
     """``{realm_id, pointer}`` -> ``{old, new, agents_repointed, workspaces_repointed}``: ``pointer`` is a local
     skill (``local/<skill>``); its folder moves into the realm's skills folder and every persona, instance and

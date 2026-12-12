@@ -9,7 +9,7 @@ from agent_runtime.workspaces import create_workspace, WorkspaceCreationRefused,
 __layer__ = "lanes"
 
 
-@method("runtime.workspace.conversations", tier=TIER_CONSOLE)
+@method("runtime.workspace.conversations", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_conversations_workspace(rid, params, context=None):
     from agent_runtime.workspaces import conversations_workspace
 
@@ -26,7 +26,7 @@ _CREATE_REQUIRED = {"name", "idempotency_key"}
 _CREATE_OPTIONAL = {"realm_id", "template_workspace_id", "copy_scopes"}
 
 
-@method("runtime.workspace.create", tier=TIER_CONSOLE)
+@method("runtime.workspace.create", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_create(rid, params, context=None):
     """The argv verb's contract (``harness workspace create``): one
     implementation in ``agent_runtime.workspaces.manage.workspace_create``, fenced by the key."""
@@ -52,7 +52,7 @@ _ASSIGN_CODES = {"invalid_request": ERR_INVALID_PARAMS, "workspace_not_found": E
                  "realm_not_found": ERR_NOT_FOUND}
 
 
-@method("runtime.workspace.assign_realm", tier=TIER_CONSOLE)
+@method("runtime.workspace.assign_realm", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_assign_realm(rid, params, context=None):
     """Home a realm-less workspace in a realm (RT-WORKSPACE-REALM-ASSIGN-VERB): ``{workspace_id, realm_id}``
     -> the workspace row plus ``assigned`` (false when that realm already owned it whole)."""
@@ -101,7 +101,7 @@ def _manage(rid, keys, params, call, optional=frozenset()):
     return ok(rid, dict(to_jsonable({**row, **flags})))
 
 
-@method("runtime.workspace.rename", tier=TIER_CONSOLE)
+@method("runtime.workspace.rename", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_rename(rid, params, context=None):
     """Rename a workspace (argv twin ``harness workspace rename``): ``{workspace_id, name}`` -> the workspace
     row. Refusals: ``invalid_request`` (a blank name too), ``workspace_not_found``."""
@@ -112,7 +112,7 @@ def runtime_workspace_rename(rid, params, context=None):
                    lambda: rename_workspace(params["workspace_id"], params["name"]))
 
 
-@method("runtime.workspace.archive", tier=TIER_CONSOLE)
+@method("runtime.workspace.archive", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_archive(rid, params, context=None):
     """Put a workspace away, reversibly (argv twin ``harness workspace archive --yes``): ``{workspace_id}`` ->
     the full workspace row (``archived: true``). The confirm is the client's; the method is the acked intent.
@@ -122,7 +122,7 @@ def runtime_workspace_archive(rid, params, context=None):
     return _manage(rid, {"workspace_id"}, params, lambda: archive_workspace(params["workspace_id"]))
 
 
-@method("runtime.workspace.delete", tier=TIER_CONSOLE)
+@method("runtime.workspace.delete", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_delete(rid, params, context=None):
     """Delete a workspace for good (argv twin ``harness workspace delete --yes``): ``{workspace_id}`` -> the
     store's delete row; deleting the active workspace moves the pointer to its realm's default. Refusals:
@@ -134,7 +134,7 @@ def runtime_workspace_delete(rid, params, context=None):
     return _manage(rid, {"workspace_id"}, params, lambda: delete_workspace(params["workspace_id"]))
 
 
-@method("runtime.workspace.unarchive", tier=TIER_CONSOLE)
+@method("runtime.workspace.unarchive", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_unarchive(rid, params, context=None):
     """Bring an archived workspace back (RT-WORKSPACE-UNARCHIVE; argv twin ``harness workspace unarchive``):
     ``{workspace_id}`` -> the full workspace row (``archived: false``) plus ``restored`` (false when it was not
@@ -148,7 +148,7 @@ def runtime_workspace_unarchive(rid, params, context=None):
     return _manage(rid, {"workspace_id"}, params, call)
 
 
-@method("runtime.workspace.move_realm", tier=TIER_CONSOLE)
+@method("runtime.workspace.move_realm", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_move_realm(rid, params, context=None):
     """Move a workspace into another realm (RT-WORKSPACE-MOVE-REALM; argv twin ``harness workspace move-realm``):
     ``{workspace_id, realm_id}`` plus, for a move OUT of a server-bound realm (RT-WORKSPACE-MOVE-OUT-OF-SERVER-REALM),

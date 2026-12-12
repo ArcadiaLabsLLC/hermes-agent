@@ -50,7 +50,7 @@ def _invalid(rid: Any, field: str, **data: Any) -> dict:
                {"reason": "invalid_parameters", "field": field, **data})
 
 
-@method(RUNNING_WORK_SCOPED_METHOD, tier=TIER_CONSOLE)
+@method(RUNNING_WORK_SCOPED_METHOD, tier=TIER_CONSOLE, takes_client_scope=False)
 def running_work_scoped(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The scope's running work, lean, or ``unchanged``."""
 
@@ -88,7 +88,7 @@ def running_work_scoped(rid: Any, params: dict, context: RpcContext | None = Non
     return defer_read(rid, RUNNING_WORK_SCOPED_METHOD, context, answer)
 
 
-@method(SETTLED_DISPATCHES_METHOD, tier=TIER_CONSOLE)
+@method(SETTLED_DISPATCHES_METHOD, tier=TIER_CONSOLE, takes_client_scope=False)
 def settled_dispatches(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The settled agent requests since a revision: ``{rows: [{dispatch_id, persona_instance_id, session_id,
     state, notify_operator, completed_at}], revision}`` (``running_work.settled_dispatches``). Params, both

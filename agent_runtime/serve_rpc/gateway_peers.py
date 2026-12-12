@@ -195,7 +195,7 @@ def _setting_refused(rid: Any, exc: Any, message: str) -> dict:
     return err(rid, _LISTEN_CODES.get(exc.reason.value, ERR_CONFLICT), message, data)
 
 
-@method("runtime.gateway.listen.set", tier=TIER_CONSOLE)
+@method("runtime.gateway.listen.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_gateway_listen_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The LAN gateway's listen pair, and NOTHING else (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-
     RUNNING-HERMES; the twin of Eternia's two ``hermes config set`` children).
@@ -216,7 +216,7 @@ def _runtime_gateway_listen_set(rid: Any, params: dict, context: RpcContext | No
         return _setting_refused(rid, exc, "The gateway listen setting was not changed.")
 
 
-@method("runtime.gateway.access.set", tier=TIER_CONSOLE)
+@method("runtime.gateway.access.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_gateway_access_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """"Allow access" — whether your paired devices and installs may USE this computer, and NOTHING else
     (hermes row ``RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-STAYS-REACHABLE-BUT-LETS-NONE-OF-YOUR-DEVICES-USE-IT``).

@@ -277,7 +277,7 @@ def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcConte
     return _list_read(rid, {}, context, method_name, read)
 
 
-@method("runtime.persona.list", tier=TIER_READ)
+@method("runtime.persona.list", tier=TIER_READ, takes_client_scope=False)
 def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The agent templates as lean rows: id, name, readiness (and Home's mark). New local
     profiles are admitted as personas first, at most once per discovery window, as a frame
@@ -549,7 +549,7 @@ def _runtime_persona_chat_trace(rid: Any, params: dict, context: RpcContext | No
     return _detail_read(rid, context, method_name, "trace", "persona_instance_id", instance_id, read)
 
 
-@method("runtime.operator.channel.list", tier=TIER_READ)
+@method("runtime.operator.channel.list", tier=TIER_READ, takes_client_scope=False)
 def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Every agent's operator channel as a lean row, in the frame's order (one per agent, so unscoped)."""
 
@@ -673,7 +673,7 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
     return _list_read(rid, {}, context, method_name, read)
 
 
-@method("runtime.skills.installed.list", tier=TIER_READ)
+@method("runtime.skills.installed.list", tier=TIER_READ, takes_client_scope=False)
 def _runtime_skills_installed_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Every installed skill as a lean row, by name (install-wide, so unscoped)."""
 

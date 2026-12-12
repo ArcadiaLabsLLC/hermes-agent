@@ -156,7 +156,7 @@ def _add_gateway_pairing_verbs(gateway_subs) -> None:
         "--client-scope",
         dest="client_scope",
         default=None,
-        help="The owning account's client-scope digest (64 hex; --kind channel only): the channel's conversations list under that account",
+        help="The account the redeemed credential is held to (64 hex), a person's device or a channel (required for a channel): a device paired with none is refused at hello",
     )
     _add_stage42_global_args(gateway_pair)
     gateway_pair.set_defaults(func=gateway_commands.cmd_gateway_pair)

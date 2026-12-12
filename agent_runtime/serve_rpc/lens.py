@@ -316,7 +316,7 @@ def _runtime_lens_guidance_default_get(rid: Any, params: dict, context: RpcConte
     return _lens_call(rid, lambda: workspace_guidance(_store(), _default_workspace(params)))
 
 
-@method("runtime.lens.guidance.default.set", tier=TIER_CONSOLE)
+@method("runtime.lens.guidance.default.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_guidance_default_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.guidance import set_workspace_guidance
@@ -393,7 +393,7 @@ def _runtime_lens_episodes_close_orphans(rid: Any, params: dict, context: RpcCon
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.episode.close", tier=TIER_CONSOLE)
+@method("runtime.lens.episode.close", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_episode_close(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from datetime import UTC, datetime
@@ -408,7 +408,7 @@ def _runtime_lens_episode_close(rid: Any, params: dict, context: RpcContext | No
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.episode.decide", tier=TIER_CONSOLE)
+@method("runtime.lens.episode.decide", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_episode_decide(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from datetime import UTC, datetime
@@ -432,7 +432,7 @@ def _runtime_lens_fold(rid: Any, params: dict, context: RpcContext | None = None
     return _lens_call(rid, lambda: lens_fold(workspace_id=workspace_param(params)))
 
 
-@method("runtime.lens.subscribe", tier=TIER_CONSOLE)
+@method("runtime.lens.subscribe", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Watch the Lens: ``runtime.lens.changed`` per transition, so Eternia re-reads ``fold`` without the frame."""
 
@@ -455,7 +455,7 @@ def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None =
     return _lens_call(rid, lambda: {"subscribed": True})
 
 
-@method("runtime.lens.credential.set", tier=TIER_CONSOLE)
+@method("runtime.lens.credential.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_credential_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.credentials import (
@@ -514,7 +514,7 @@ def _runtime_lens_receipts(rid: Any, params: dict, context: RpcContext | None = 
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.actions", tier=TIER_CONSOLE)
+@method("runtime.lens.actions", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_actions(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.store_actions import MAXIMUM_ACTIONS_PAGE, actions
@@ -532,7 +532,7 @@ def _runtime_lens_actions(rid: Any, params: dict, context: RpcContext | None = N
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.proposal.answer", tier=TIER_CONSOLE)
+@method("runtime.lens.proposal.answer", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_proposal_answer(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens import store_actions
@@ -558,7 +558,7 @@ def _runtime_lens_proposal_answer(rid: Any, params: dict, context: RpcContext | 
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.undo", tier=TIER_CONSOLE)
+@method("runtime.lens.undo", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_undo(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens import store_actions
@@ -571,7 +571,7 @@ def _runtime_lens_undo(rid: Any, params: dict, context: RpcContext | None = None
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.artifact", tier=TIER_CONSOLE)
+@method("runtime.lens.artifact", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_artifact(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.artifacts import read_artifact
@@ -583,7 +583,7 @@ def _runtime_lens_artifact(rid: Any, params: dict, context: RpcContext | None = 
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.ingress.register", tier=TIER_CONSOLE)
+@method("runtime.lens.ingress.register", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_ingress_register(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.ingress_routes import register_route
@@ -607,7 +607,7 @@ def _runtime_lens_ingress_list(rid: Any, params: dict, context: RpcContext | Non
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.ingress.revoke", tier=TIER_CONSOLE)
+@method("runtime.lens.ingress.revoke", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_ingress_revoke(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.ingress_routes import revoke_route
@@ -618,7 +618,7 @@ def _runtime_lens_ingress_revoke(rid: Any, params: dict, context: RpcContext | N
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.ingress.bind", tier=TIER_CONSOLE)
+@method("runtime.lens.ingress.bind", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_ingress_bind(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.ingress import bind_ingress
@@ -630,7 +630,7 @@ def _runtime_lens_ingress_bind(rid: Any, params: dict, context: RpcContext | Non
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.budget.get", tier=TIER_CONSOLE)
+@method("runtime.lens.budget.get", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_budget_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from datetime import UTC, datetime
@@ -642,7 +642,7 @@ def _runtime_lens_budget_get(rid: Any, params: dict, context: RpcContext | None 
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.budget.set", tier=TIER_CONSOLE)
+@method("runtime.lens.budget.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_budget_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.budget import set_limits

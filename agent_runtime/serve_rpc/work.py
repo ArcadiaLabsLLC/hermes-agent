@@ -113,7 +113,7 @@ def _runtime_work_background_promote(rid, params, context=None):
 _RUNNING_LIST_PARAMS = frozenset({"kind", "limit", "sort"})
 
 
-@method("runtime.work.running.list", tier=TIER_CONSOLE)
+@method("runtime.work.running.list", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_work_running_list(rid, params, context=None):
     """What is running now (argv twin ``harness work list``): params ``kind``, ``limit`` (a positive int),
     ``sort`` (all optional) -> the argv verb's JSON envelope, verbatim — ``{schema_version, kind: "list",
@@ -137,7 +137,7 @@ def runtime_work_running_list(rid, params, context=None):
         return err(rid, ERR_INVALID_PARAMS, str(exc), {"reason": "invalid_request", "supported": exc.supported})
 
 
-@method("runtime.work.running.peek", tier=TIER_CONSOLE)
+@method("runtime.work.running.peek", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_work_running_peek(rid, params, context=None):
     """A bounded read-only look at one running thing (argv twin ``harness work peek``): exactly
     ``work_id`` -> ``running_work.peek_work``'s payload (``work_id``, ``work_kind``, ``found: true``,

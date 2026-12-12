@@ -248,6 +248,7 @@ def _issued(device_id: str, token: str, tier: str, name: str, row: dict[str, Any
         kind=record.kind if record else DEVICE_KIND_DEVICE,
         bound_instances=record.bound_instances if record else (),
         machine_id=record.machine_id if record else None,
+        client_scope=record.client_scope if record else None,
     )
 
 

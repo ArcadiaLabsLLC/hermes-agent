@@ -266,7 +266,7 @@ def _update_profile(params):
     return update_profile_operation_result(params)
 
 
-@method("runtime.persona.instance.update_profile", tier=TIER_CONSOLE)
+@method("runtime.persona.instance.update_profile", tier=TIER_CONSOLE, takes_client_scope=False)
 def instance_update_profile(rid, params, context=None):
     """``harness persona instance update-profile``'s twin: ``{persona_instance_id, display_name?,
     current_chat_goal?, goal_id?, skills?: [id], clear_skills?, inherit_skills?}`` -> the argv payload
@@ -286,7 +286,7 @@ def _persona_template_skills(params):
     return set_skills_operation_result(params)
 
 
-@method("runtime.persona.set_skills", tier=TIER_CONSOLE)
+@method("runtime.persona.set_skills", tier=TIER_CONSOLE, takes_client_scope=False)
 def persona_set_skills(rid, params, context=None):
     """``harness persona set-skills``'s twin: ``{persona_id, skills?: [id], clear_skills?, issued_at?}`` -> the
     argv payload (``ok, status, applied, changed, scope, cleared, persona_id, applied_to_persona_id, skills,
@@ -307,7 +307,7 @@ def _skills_sync(params):
     return {"installed": [asdict(result) for result in results], "all_ok": all(result.ok for result in results)}
 
 
-@method("runtime.harness.skills.sync", tier=TIER_CONSOLE)
+@method("runtime.harness.skills.sync", tier=TIER_CONSOLE, takes_client_scope=False)
 def harness_skills_sync(rid, params, context=None):
     """``harness install-harness-skills``'s twin: ``{active_profile_only?}`` -> ``{installed: [{skill, changed,
     ok, …}], all_ok}``. Rewrites this machine's installed Harness skill copies, so local console only."""
@@ -333,7 +333,7 @@ def _flow_apply(params):
         return {"ok": False, "reason": "invalid_flow_graph", "error": str(exc)}
 
 
-@method("runtime.flow.apply", tier=TIER_CONSOLE)
+@method("runtime.flow.apply", tier=TIER_CONSOLE, takes_client_scope=False)
 def flow_apply(rid, params, context=None):
     """``harness flow set --graph``'s twin: ``{graph: {graph_id, nodes, edges, …} | JSON text}`` -> the ingest
     report (``graph_id, owner_instance_id, changed_count, failed_count, bound_agent_count, reconciled, …``). An
@@ -349,7 +349,7 @@ def _flow_get(params):
     return read_flow_chart(_console_text(params, "graph_id", required=True))
 
 
-@method("runtime.flow.get", tier=TIER_CONSOLE)
+@method("runtime.flow.get", tier=TIER_CONSOLE, takes_client_scope=False)
 def flow_get(rid, params, context=None):
     """``harness flow show``'s twin: ``{graph_id}`` -> ``{found: true, graph_id, owner_instance_id, doc,
     updated_at}``, the chart as ``runtime.flow.apply`` stored it; a miss is ``{found: false, graph_id}``."""
@@ -363,7 +363,7 @@ def _flow_list(params):
     return {"flow_charts": read_flow_chart_list(instance_id=_console_text(params, "instance_id", empty_ok=False))}
 
 
-@method("runtime.flow.list", tier=TIER_CONSOLE)
+@method("runtime.flow.list", tier=TIER_CONSOLE, takes_client_scope=False)
 def flow_list(rid, params, context=None):
     """``harness flow list``'s twin, lean and scoped: ``{instance_id?}`` -> ``{flow_charts: [{graph_id,
     owner_instance_id, updated_at}]}`` newest first: the charts binding that agent (or its own); unscoped,
