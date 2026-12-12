@@ -4,6 +4,9 @@ from contextlib import closing
 import pytest
 
 from agent_runtime import serve_rpc
+from agent_runtime.prompt_observability import chat_context_fill, persist_prompt_observability_context
+from agent_runtime.serve_rpc import RpcContext
+from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.install_roots import paths
 from agent_runtime.discussions import NativeContext
 from agent_runtime.discussions import execute_discussion as execute
@@ -34,7 +37,7 @@ def native_room(placed_agent, catalog):
     install = ensure_install_identity(paths.store_root()).install_id
     seed_workspace_record("ws_conversations")
     context = NativeContext(paths.store_root(), get_hermes_home(), install)
-    service = DiscussionService(context, **room_timings())
+    service = DiscussionService(context, **room_timings(), context_fill=chat_context_fill)
     service.start()
     try:
         run = execute(service, "run.start_room", dict(workspace_id="ws_conversations",
@@ -94,3 +97,23 @@ def test_native_member_model_refuses_foreign_owner_and_unsettled_turn(native_roo
         model_call(service, run, member, **choice)
     with closing(default_persona_session_db()) as db:
         assert _chat_model_override_from_config(chat_session_model_config(db, member["session_id"])) is None
+
+
+
+def test_member_model_answer_says_how_full_its_context_is(native_room):
+    service, run, (first, second) = native_room
+
+    def usage(member, **values):  # through runtime.discussion.run.member_model(s), as Eternia calls it
+        reply = serve_rpc.handle_request(dict(jsonrpc="2.0", id="m", params=dict(
+            workspace_id=run["workspace_id"], run_id=run["run_id"], member_id=member["member_id"],
+            client_scope=OWNER, **values), method="runtime.discussion.run.member_model" + ("" if values else "s")),
+            RpcContext(caller=STDIO_OWNER, discussions=lambda: service))
+        return {k: v for k, v in reply["result"]["facts"]["usage"].items() if k.startswith("context_")}
+
+    assert usage(first) == {}
+    with service.context.scope():  # the row a member's turn persists; Details draws the same budget
+        persist_prompt_observability_context({"context_id": "ctx-first", "persona_instance_id": first["instance_id"],
+            "session_id": first["session_id"], "context_budget": {"used_tokens": 1200, "window_tokens": 200000}})
+    fill = {"context_used": 1200, "context_max": 200000}
+    assert usage(first) == usage(first, model_id=model_key(PROVIDER, "first")) == fill
+    assert usage(second) == {}
