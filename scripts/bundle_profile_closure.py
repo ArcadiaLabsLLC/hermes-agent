@@ -373,7 +373,7 @@ def _imports(path: Path, module: str, is_pkg: bool, *, switched_off: tuple[str, 
     return rows
 
 
-def _parse_imports(path: Path, module: str, is_pkg: bool, switched_off: tuple[str, ...]):
+def _parse_imports(path: Path, module: str, is_pkg: bool, switched_off: tuple[str, ...] = ()):
     """Yield :func:`_imports`'s rows from one parse of ``path``; an import a platform branch makes
     unreachable on :data:`TARGET_ENV` is not yielded."""
     try:
