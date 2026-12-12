@@ -225,5 +225,5 @@ def test_a_workspace_whose_chats_are_not_shared_refuses_the_share_and_the_fold(c
 def test_the_content_verbs_are_console_verbs_in_the_manifest_and_the_fold_stays_on_this_machine():
     manifest = serve_rpc.manifest()
     assert {manifest["tiers"][verb] for verb in CONTENT_VERBS} == {"console"}
-    assert manifest["params"]["runtime.workspace.chat.share"] == ["workspace_id", "session_id", "shared", "credential"]
+    assert manifest["params"]["runtime.workspace.chat.share"] == ["workspace_id", "session_id", "shared", "credential", "client_scope"]
     assert "runtime.workspace.chat.fold" in LOCAL_CONSOLE_METHODS
