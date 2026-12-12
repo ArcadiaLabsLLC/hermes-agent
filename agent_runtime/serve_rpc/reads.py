@@ -396,7 +396,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.chat.trace": ("persona_instance_id", "client_scope"),
     "runtime.operator.channel.get": ("channel_id",),
     "runtime.operator.channel.deliveries.subscribe": ("watch",),
-    "runtime.lists.subscribe": ("watch",),
+    "runtime.lists.subscribe": ("watch", "client_scope"),
     "runtime.prompt_observability.revision": ("instance_id",),
     "runtime.persona.instance.resolve": ("persona_instance_ids",),
     "runtime.skills.installed.get": ("skill",),
@@ -649,10 +649,11 @@ def _runtime_operator_channel_deliveries_subscribe(rid: Any, params: dict, conte
 def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Watch every list Eternia reads by call: ``{subscribed}``, then ``runtime.lists.changed {kind, ...}``
     each time one moves (``serve.list_changes`` names the kinds and their ids); re-read only that list.
-    ``watch: false`` stops it; a caller with no push channel is refused (``no_push_channel``)."""
+    ``watch: false`` stops it; a caller with no push channel is refused (``no_push_channel``). The
+    connection hears only of the chats its account (``client_scope``, a paired device's bound one) may read."""
 
     import agent_runtime.serve  # registers the push on the stores' listener lists
-    from agent_runtime.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY
+    from agent_runtime.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, watch_as_account
 
     method_name = "runtime.lists.subscribe"
     refused = _params_refused(rid, method_name, params)
@@ -665,7 +666,10 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     if not watching:
         LIST_SUBSCRIPTIONS.unwatch(key, LIST_WATCH_KEY)
         return ok(rid, {"subscribed": False})
-    if context is None or not LIST_SUBSCRIPTIONS.register(key, context.emit, LIST_WATCH_KEY):
+    good, asker = _client_scope_param(params)
+    if not good:
+        return _bad_param(rid, "client_scope")
+    if context is None or not watch_as_account(LIST_SUBSCRIPTIONS, key, context.emit, LIST_WATCH_KEY, asker):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "the lists by call instead.", {"reason": "no_push_channel"})
     return ok(rid, {"subscribed": True})

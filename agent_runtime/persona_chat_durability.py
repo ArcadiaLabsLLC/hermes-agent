@@ -261,7 +261,7 @@ def ensure_persona_chat_session(
         )
     if existing is None and (instance_id := ownership.get("persona_instance_id")):
         # MUTATION: drop this and test_a_new_chat_pushes_one_chats_notice reddens.
-        chat_listed(instance_id, session_id)
+        chat_listed(instance_id, session_id, ownership.get("client_scope"))
 
     safe_title = safe_assignment_text(title, limit=120)
     if not safe_title:

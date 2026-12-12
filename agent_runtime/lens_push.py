@@ -10,21 +10,21 @@ Observations and an active Episode's ticks send nothing, as they append no event
 from __future__ import annotations
 
 from agent_runtime.lens.changes import add_lens_change_listener
-from agent_runtime.serve_workspace_subscriptions import LENS_SUBSCRIPTIONS, LENS_WATCH_KEY
+from agent_runtime.serve_workspace_subscriptions import LENS_SUBSCRIPTIONS, publish_lens_notice
 
 __layer__ = "lanes"
 
 __all__ = ["publish_lens_change"]
 
 
-def publish_lens_change(kind: str, store_revision: int, monitor_id: str | None) -> int:
-    """Push one Lens change to every subscribed connection; with none, nothing is built."""
+def publish_lens_change(kind: str, store_revision: int, monitor_id: str | None, owner: str | None) -> int:
+    """Push one Lens change to every subscribed connection whose account may read the monitor (``owner``,
+    its sealing account; a change naming no monitor reaches all); with none, nothing is built."""
 
     if not LENS_SUBSCRIPTIONS.has_subscribers():
         return 0
     # MUTATION: return 0 here and test_a_lens_write_pushes_one_notice_to_a_subscriber reddens.
-    return LENS_SUBSCRIPTIONS.publish(LENS_WATCH_KEY, {"store_revision": store_revision, "kind": kind,
-                                                       "monitor_id": monitor_id})
+    return publish_lens_notice({"store_revision": store_revision, "kind": kind, "monitor_id": monitor_id}, owner)
 
 
 # The store calls down into nothing: it keeps the listener list and this lane registers into it when it

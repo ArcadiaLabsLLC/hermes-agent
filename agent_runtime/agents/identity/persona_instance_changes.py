@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 _LISTENERS: list[Callable[[str], None]] = []
 _LISTING_LISTENERS: list[Callable[[str, tuple[str, ...]], None]] = []
-_CHAT_LISTENERS: list[Callable[[str, str], None]] = []
+_CHAT_LISTENERS: list[Callable[[str, str, "str | None"], None]] = []
 
 
 def add_instance_change_listener(listener: Callable[[str], None]) -> None:
@@ -58,7 +58,7 @@ def add_listing_listener(listener: Callable[[str, tuple[str, ...]], None]) -> No
         _LISTING_LISTENERS.append(listener)
 
 
-def add_chat_listed_listener(listener: Callable[[str, str], None]) -> None:
+def add_chat_listed_listener(listener: Callable[[str, str, "str | None"], None]) -> None:
     if listener not in _CHAT_LISTENERS:
         _CHAT_LISTENERS.append(listener)
 
@@ -75,11 +75,12 @@ def instance_listing_changed(persona_instance_id: str, workspace_ids: Iterable[s
             logger.warning("persona instance listing listener failed for %s", persona_instance_id, exc_info=True)
 
 
-def chat_listed(persona_instance_id: str, session_id: str) -> None:
-    """A new chat of the agent's exists: tell every listener the agent and the chat."""
+def chat_listed(persona_instance_id: str, session_id: str, client_scope: str | None) -> None:
+    """A new chat of the agent's exists: tell every listener the agent, the chat and its recorded owner
+    (``None``: untagged)."""
 
     for listener in tuple(_CHAT_LISTENERS):
         try:
-            listener(persona_instance_id, session_id)
+            listener(persona_instance_id, session_id, client_scope)
         except Exception:  # health: allow BLE001 -- a listener is a notification, never the write it reports
             logger.warning("chat listed listener failed for %s", session_id, exc_info=True)
