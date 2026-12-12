@@ -44,7 +44,7 @@ def _handlers(service, monkeypatch) -> dict:
     def err(rid, code, message, data):
         return {"id": rid, "error": {"code": code, "message": message, "data": data}}
 
-    monkeypatch.setattr(discussion_methods, "discussion_service", lambda: service)
+    monkeypatch.setattr(CONTEXT, "discussions", lambda: service, raising=False)
     discussion_methods.register(method, ok, err)
     return registered
 

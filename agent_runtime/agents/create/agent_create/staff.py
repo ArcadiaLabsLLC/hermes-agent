@@ -74,7 +74,7 @@ class _Staffing:
 
 
 def running_group_chat_seats(install_id: str) -> frozenset[str] | None:
-    """The bound discussion service's seated instances; ``None`` when this process holds none."""
+    """Instances seated in a running discussion room (read from the head home's store); ``None`` with no store."""
 
     from agent_runtime.discussions import running_room_seats
 

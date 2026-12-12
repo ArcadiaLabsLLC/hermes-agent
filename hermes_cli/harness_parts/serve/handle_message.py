@@ -889,6 +889,7 @@ class MessageHandling:
                 console_suggestions=self._console_suggestions_service,
                 provider_signins=self._provider_signins_service,
                 speech=self._speech_service,
+                discussions=partial(getattr, self, "discussion_owner", None),
                 reverse_lanes=partial(getattr, self, "reverse_lanes", None),
                 close_remote_callers=partial(drop_session_remote_callers, self),
             ),

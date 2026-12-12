@@ -39,8 +39,9 @@ CHANGE_KEYS = {"workspace_id", "run_id", "revision", "phase", "latest_seq"}
 
 
 def _serve(service, ctx, monkeypatch) -> None:
-    """The RPC handlers reach this service, and the fixture's context knows a second workspace."""
-    monkeypatch.setattr(discussion_methods, "discussion_service", lambda: service)
+    """The serve binds this service (its RPC handlers reach it), and the fixture's context knows a second workspace."""
+    import agent_runtime.discussions as discussions_door
+    monkeypatch.setattr(discussions_door, "bind_discussions", lambda *_a, **_k: service, raising=False)
     known = ctx.workspace
     monkeypatch.setattr(ctx, "workspace", lambda w: SimpleNamespace(id=w, archived=False) if w == "other" else known(w))
 
@@ -126,11 +127,10 @@ def test_a_caller_with_no_push_channel_is_refused(engine, monkeypatch):
     def method(name, *, tier):
         return lambda fn: registered.setdefault(name, fn)
 
-    monkeypatch.setattr(discussion_methods, "discussion_service", lambda: service)
     discussion_methods.register(method, lambda rid, result: {"result": result},
                  lambda rid, code, message, data: {"error": {"code": code, "data": data}})
     context = SimpleNamespace(caller=SimpleNamespace(kind="console", device_id="d"), launcher_request=None,
-                              connection_key=None, emit=None)
+                              connection_key=None, emit=None, discussions=lambda: service)
 
     reply = registered["runtime.discussion.subscribe"](1, {"workspace_id": "ws"}, context)
 

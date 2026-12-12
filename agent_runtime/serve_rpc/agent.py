@@ -87,7 +87,7 @@ def _runtime_agent_idle_instances(rid: Any, params: dict, context: RpcContext | 
 
 
 def _running_group_chat_seats(install_id: str) -> frozenset[str] | None:
-    """The bound discussion service's seated instances; ``None`` when this process holds none."""
+    """Instances seated in a running discussion room (read from the head home's store); ``None`` with no store."""
     from agent_runtime.agents import running_group_chat_seats
 
     return running_group_chat_seats(install_id)

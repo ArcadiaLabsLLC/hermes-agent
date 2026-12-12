@@ -6,13 +6,12 @@ running room between that member's turns. Both facts are derived from their one 
 discussion run store), so each test writes the owner's record and reads ``runtime.agent.directory``.
 """
 from contextlib import closing
-from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.install_roots import paths
-from agent_runtime.discussions import service as discussion_service
+from agent_runtime.install_roots import get_hermes_head_home, paths
+from agent_runtime.discussions import running_room_seats
 from agent_runtime.discussions import DefinitionStore
 from agent_runtime.discussions import RoomSpec
 from agent_runtime.discussions import RunStore
@@ -63,28 +62,30 @@ def test_last_used_is_the_newest_turn_start_on_that_instance(placed_agent):
 
 
 def test_seated_instances_follow_a_room_from_open_to_end(engine):
-    """Mutations (run, red): drop the run-phase rule from ``seated_instances`` (``WHERE 1=1``) -> the after-end
+    """Mutations (run, red): drop the run-phase rule from ``running_room_seats`` (``WHERE 1=1``) -> the after-end
     assert reds; void the ``install_id`` match (``OR 1``) -> the other-install assert reds."""
     service, _context = engine
     room = service.begin_room("ws", spec(), key="room", topic="Review", actor_id="operator")
     wait_until(lambda: settled(service, room))
     assert service.runs.get(room["run_id"])["phase"] == "open"
-    assert service.runs.seated_instances("install_A") == {"personainst_0", "personainst_1"}
-    assert service.runs.seated_instances("install_B") == frozenset()
+    home = service.db_path.parent
+    assert running_room_seats("install_A", home=home) == {"personainst_0", "personainst_1"}
+    assert running_room_seats("install_B", home=home) == frozenset()
     command(service, room, "end")
     wait_until(lambda: service.view("ws", room["run_id"])["run"]["phase"] == "ended")
-    assert service.runs.seated_instances("install_A") == frozenset()
+    assert running_room_seats("install_A", home=home) == frozenset()
 
 
-def test_directory_says_seated_only_while_the_room_runs(placed_agent, tmp_path, monkeypatch):
-    """Mutations (run, red): ``False`` instead of ``None`` with no bound service -> the first assert reds; every
+def test_directory_says_seated_only_while_the_room_runs(placed_agent):
+    """Mutations (run, red): ``False`` instead of ``None`` with no discussion store -> the first assert reds; every
     instance seated -> the canonical assert reds; the RPC door passes no ``seated`` -> the seated assert reds;
     drop the run-phase rule -> the after-end assert reds."""
     install_id = ensure_install_identity(paths.store_root()).install_id
     placed, canonical = instances()
     assert {row["in_running_group_chat"] for row in directory().values()} == {None}
-    runs = RunStore(DefinitionStore(tmp_path / "state.db"))
-    monkeypatch.setattr(discussion_service, "_owner", SimpleNamespace(runs=runs))
+    runs = RunStore(DefinitionStore(get_hermes_head_home() / "state.db"))
+    with closing(runs.connect()):
+        pass  # the store exists now, with no room: nobody is seated
     assert {row["in_running_group_chat"] for row in directory().values()} == {False}
     other = "personainst_elsewhere"
     room = RoomSpec.parse({"name": "Review", "settings": spec().settings.to_dict(), "participants": [

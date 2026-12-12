@@ -101,6 +101,8 @@ class DiscussionService:
 
     def close(self) -> None:
         with self._lock:
+            if self._closed:
+                return
             self._closed = True
         self.executions.close()
         self.context.launcher.close()
@@ -374,43 +376,9 @@ class DiscussionService:
                 and (include_owned or room_client_scope(run) is None)
                 and (client_scope is None or room_client_scope(run) == client_scope)]
 
-_owner_lock = threading.RLock()
-_owner: DiscussionService | None = None
-
-
 def bind(root: Path, home: Path, install_id: str, *, feed: WorkspaceSubscriptions | None = None) -> DiscussionService:
-    """Called only by the serve that owns the root: the socket-owner lock's holder, or the embedded serve
-    (an app process holds one serve and no socket lane). ``feed`` is the serve's change subscriptions."""
-    global _owner
-    with _owner_lock:
-        if _owner is not None:
-            if (_owner.context.root, _owner.context.home) != (root.resolve(), home.resolve()):
-                raise DiscussionError("runtime_owner_conflict")
-            return _owner
-        _owner = DiscussionService(NativeContext(root, home, install_id), feed=feed)
-        return _owner
-
-
-def get_service() -> DiscussionService:
-    with _owner_lock:
-        if _owner is None:
-            raise DiscussionError("discussion_service_unavailable")
-        return _owner
-
-
-def running_room_seats(install_id: str) -> frozenset[str] | None:
-    """Instances of *install_id* seated in a running room of the bound service; ``None`` when this process
-    holds no discussion service."""
-    with _owner_lock:
-        owner = _owner
-    return None if owner is None else owner.runs.seated_instances(install_id)
-
-
-def shutdown(*, root: Path) -> None:
-    global _owner
-    with _owner_lock:
-        owner = _owner
-        if owner is None or owner.context.root != root.resolve():
-            return
-        _owner = None
-    owner.close()
+    """The discussion service for the serve that owns *root*: the socket-owner lock's holder, or the embedded serve
+    (an app process holds one serve and no socket lane). The serve holds it (``discussion_owner``), hands it to the
+    ``runtime.discussion.*`` methods as ``RpcContext.discussions`` and closes it at shutdown; no process global keeps
+    it. ``feed`` is the serve's change subscriptions."""
+    return DiscussionService(NativeContext(root, home, install_id), feed=feed)

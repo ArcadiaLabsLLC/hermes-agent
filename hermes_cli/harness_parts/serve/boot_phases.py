@@ -206,6 +206,8 @@ class BootPhases:
 
         import logging as _owner_logging
 
+        if self.discussion_owner is not None:
+            return  # this serve holds its one service already
         try:
             from agent_runtime.discussions import bind_discussions
             from agent_runtime.install_roots import get_hermes_head_home

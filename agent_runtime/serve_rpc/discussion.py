@@ -25,7 +25,6 @@ from agent_runtime.discussions import (
     console_actor_id,
     discussion_subscription,
     execute_discussion,
-    discussion_service,
     requesting_launcher,
 )
 from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
@@ -39,6 +38,14 @@ logger = logging.getLogger(__name__)
 _DEFINITION_CONFLICTS = frozenset({"stale_revision", "stale_preset_revision", "definition_deleted", "table_busy"})
 
 
+def _service(context):
+    """The serve's bound discussion service (``RpcContext.discussions``); refused when none is bound."""
+    service = context.discussions() if context.discussions is not None else None
+    if service is None:
+        raise DiscussionError("discussion_service_unavailable")
+    return service
+
+
 def register(method, ok, err) -> None:
     for operation, (tier, _required, _optional) in DISCUSSION_METHODS.items():
         def handler(rid, params, context, operation=operation):
@@ -46,7 +53,7 @@ def register(method, ok, err) -> None:
                 account_access = authorize_call(TIER_CONSOLE, context.caller,
                                                 method=DISCUSSION_PREFIX + operation).ok
                 if operation == "subscribe":
-                    watch = discussion_subscription(discussion_service(), params, account_access=account_access)
+                    watch = discussion_subscription(_service(context), params, account_access=account_access)
                     if not DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit,
                                                              watch.workspace_id, watch.accepts):
                         return err(rid, -32000, "runtime.discussion.subscribe needs a connection that can be pushed "
@@ -54,7 +61,7 @@ def register(method, ok, err) -> None:
                     return ok(rid, {"contract_version": DISCUSSION_CONTRACT_VERSION, "subscribed": True,
                                     "workspace_id": watch.workspace_id, "runs": watch.runs()})
                 with requesting_launcher(context.launcher_request):
-                    result = execute_discussion(discussion_service(), operation, params,
+                    result = execute_discussion(_service(context), operation, params,
                                                 actor_id=console_actor_id(context.caller),
                                                 account_access=account_access)
                 return ok(rid, {"contract_version": DISCUSSION_CONTRACT_VERSION, **result})

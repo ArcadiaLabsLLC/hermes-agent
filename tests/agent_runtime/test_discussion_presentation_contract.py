@@ -111,11 +111,10 @@ def test_subscribed_discussion_hears_attempt_changes_at_an_unchanged_watermark(c
         return lambda handler: handlers.setdefault(name, handler)
 
     discussion_methods.register(method, lambda _rid, result: result, lambda *args: pytest.fail(str(args)))
-    monkeypatch.setattr(discussion_methods, "discussion_service", lambda: service)
     changes = Queue()
     key = object()
     peer = SimpleNamespace(caller=SimpleNamespace(kind="console", device_id="operator"),
-                           connection_key=key, emit=changes.put)
+                           connection_key=key, emit=changes.put, discussions=lambda: service)
     try:
         subscribed = handlers["runtime.discussion.subscribe"]("watch", {"workspace_id": "ws"}, peer)
         watermark, = subscribed["runs"]
