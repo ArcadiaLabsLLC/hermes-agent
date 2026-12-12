@@ -33,7 +33,7 @@ def test_the_mission_chat_lane_token_is_one_spelling_in_two_files():
     from agent_runtime.chat_tools import terminal_envelope
 
     assert mcp_admission.LANE_MISSION_CHAT == terminal_envelope.LANE_MISSION_CHAT, (
-        "LANE_MISSION_CHAT has drifted: agent_runtime/mcp_admission.py and "
+        "LANE_MISSION_CHAT has drifted: agent_runtime/mcp/admission/ and "
         "agent_runtime/chat_tools/terminal_envelope.py must spell the mission-chat lane "
         "token identically. Admission stamps one value onto its decisions and "
         "the terminal slice gates on the other, so a one-sided edit here means "

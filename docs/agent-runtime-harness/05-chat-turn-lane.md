@@ -940,7 +940,7 @@ Measured on a one-slot persona carrying this repository's own `CLAUDE.md` + `AGE
 
 ## 5. MCP admission — the profile declares the server
 
-`agent_runtime/mcp_admission.py` turns the lane's honest refusal into a per-run, per-persona
+`agent_runtime/mcp/admission/` turns the lane's honest refusal into a per-run, per-persona
 admission. The invariants it holds (`:19-63`):
 
 1. **The lane blanket never flips.** `discover_mcp_tools()` is never called from here; admission is

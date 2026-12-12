@@ -39,7 +39,7 @@ admitted the day it shipped.
    assertions now fail, the launcher changed which tools a restricted profile may
    call: decide deliberately whether hermes adopts the change, then update
    `READ_ONLY_INCLUDED_TOOLS` / `READ_ONLY_EXCLUDED_TOOLS` in
-   `agent_runtime/mcp_admission.py` **with a written security note**, or record
+   `agent_runtime/mcp/admission/` **with a written security note**, or record
    the divergence in
    `docs/agent-runtime-harness/mission-chat-mcp-admission.md`. Never silently
    widen the include list to make a test pass.
