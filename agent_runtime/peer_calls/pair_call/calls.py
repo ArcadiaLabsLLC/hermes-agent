@@ -23,7 +23,11 @@ Row ``RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPE
   lane ids — so carrying two directions on one socket admits nobody new.
 
 The wire reasons stay the reverse lane's two (``reverse_lane_refused`` / ``reverse_lane_absent``): the
-reverse lane is one lane of the call, and no new reject word is added to the serve-frame mirror.
+reverse lane is one lane of the call, and no new reject word is added to the serve-frame mirror. One
+exception relays an existing word: an attach with no call, whose dial the far device refused with a
+word only a new pairing cures (``device_account_unbound``), answers that word, so the owner's Eternia says
+Pair again rather than Unreachable (row
+``RT-PKG-A-DEVICE-REFUSED-BY-ITS-PAIRED-DEVICE-SAYS-PAIR-AGAIN-NOT-UNREACHABLE``).
 """
 
 from __future__ import annotations
@@ -37,7 +41,8 @@ from typing import Any, Callable
 
 from agent_runtime.devices import answer_address_refusal, hello_address_refusal, install_address, own_namespace
 from agent_runtime.serve_socket.hello import HelloAuthOutcome
-from agent_runtime.serve_socket.vocabulary import REJECT_BAD_PROOF, REJECT_REVERSE_LANE_ABSENT, REJECT_REVERSE_LANE_REFUSED
+from agent_runtime.serve_socket.vocabulary import (REJECT_BAD_PROOF, REJECT_DEVICE_ACCOUNT_UNBOUND,
+                                                   REJECT_REVERSE_LANE_ABSENT, REJECT_REVERSE_LANE_REFUSED)
 from .call import LaneClient, PairCall, _close_quietly
 from .dialer import CallDialer
 from .envelope import ID_PATTERN, MISMATCH_INSTALL, Endpoint, mint_id
@@ -53,6 +58,10 @@ _ID_LIMIT = 128
 #: The hello fields a lane's caller may not carry: each names another credential or another lane.
 _FOREIGN = ("pairing_code", "peer_code", "peer_install_id", "reverse_lane", "reverse_attach", "pair_call",
             "call_attach")
+#: The far device's hello refusals an attach with no call relays in place of ``reverse_lane_absent``: only a
+#: new pairing cures them, and none charges an auth limiter (``bad_proof`` would charge this serve's own,
+#: against its owner's Eternia, so it stays absent).
+_RELAYED_FAR_REFUSALS = frozenset({REJECT_DEVICE_ACCOUNT_UNBOUND})
 
 
 @dataclass(frozen=True, slots=True)
@@ -362,7 +371,7 @@ class PairCalls:
 
         call = self.registry.get(str(far_install or ""))
         if call is None:
-            return REJECT_REVERSE_LANE_ABSENT
+            return self._far_refusal(str(far_install or "")) or REJECT_REVERSE_LANE_ABSENT
         try:
             lane_id = call.open_lane("eternia")
             connection.sock.settimeout(None)
@@ -372,6 +381,15 @@ class PairCalls:
             return REJECT_REVERSE_LANE_ABSENT
         call.bridge(lane_id, connection.sock, reader.take_buffered())
         return None
+
+    def _far_refusal(self, far_install: str) -> str | None:
+        """The far device's last refusal of this side's dial, when it is one :data:`_RELAYED_FAR_REFUSALS` names."""
+
+        with self._lock:
+            dialer = self._dialers.get(far_install)
+        word = dialer.far_refusal if dialer is not None else None
+        # MUTATION: answer None here and test_pair_call's unbound-pairing attach reads reverse_lane_absent.
+        return word if word in _RELAYED_FAR_REFUSALS else None
 
     # ── lanes the far side opens ────────────────────────────────────────────
 
