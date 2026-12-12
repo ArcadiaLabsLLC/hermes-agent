@@ -8,6 +8,7 @@ from hermes_time import now
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import CategoryContext, load_category_context, set_instance_slots
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
@@ -35,7 +36,7 @@ def _setup(tmp_path, *names):
 
 
 def _context():
-    return load_category_context(PersonaInstanceStore().get("personainst_a")) or CategoryContext()
+    return load_category_context(PersonaInstanceStore().get("personainst_a"), load_workspace_agents_context) or CategoryContext()
 
 
 def test_only_the_listed_documents_load_as_sections(tmp_path):

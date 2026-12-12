@@ -20,9 +20,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done; wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chat-turn, chats, console, install-roots, realms, skills, store, upstream-doors, vocabulary.
-- Waited on by: harness-cli, serve, snapshot, workspaces.
+- Waited on by: harness-cli, serve, snapshot.
 - Uses (links): vocabulary (34), skills (25), chat-turn (7), install-roots (3), upstream-doors (3), chats (2), console (2), realms (2), store (2), snapshot (1).
-- Used by (links): harness-cli (9), serve (9), workspaces (3, up), chat-turn (2, up), snapshot (2).
+- Used by (links): harness-cli (10), serve (10), chat-turn (2, up), snapshot (2).
 
 ### Upward edges it owns
 
@@ -47,4 +47,4 @@ None.
 | `agent_runtime/prompt_observability/snapshot_frame.py` |  | 364 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds the prompt_observability section of the whole-state snapshot frame, which per-fact reads replace. |  |  |
 | `agent_runtime/prompt_observability/spans.py` |  | 128 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. |  |  |
 | `agent_runtime/prompt_observability/turn_results.py` |  | 211 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. |  |  |
-| `agent_runtime/prompt_observability/workspace_agents.py` |  | 90 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. | workspaces |  |
+| `agent_runtime/prompt_observability/workspace_agents.py` |  | 90 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. |  |  |

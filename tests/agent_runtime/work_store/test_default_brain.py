@@ -11,6 +11,7 @@ import subprocess
 
 import pytest
 
+from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import workspace_slots
 from agent_runtime.install_roots import paths
 from agent_runtime.work_store import board, default_brain
@@ -51,7 +52,7 @@ def test_ensure_default_brain_inits_commits_and_records_a_machine_local_binding(
     assert _git(root, "rev-parse", "--abbrev-ref", "HEAD").strip() == "main"
     assert _git(root, "remote").strip() == "" and _git(root, "status", "--porcelain") == ""
     assert "brain" not in (load_document(workspace).get("slots") or {})
-    assert "brain" not in workspace_slots.show(workspace)["here"]
+    assert "brain" not in workspace_slots.show(workspace, load=load_workspace_agents_context)["here"]
     record = json.loads(board.binding_path(workspace).read_text(encoding="utf-8"))
     assert record == {"slot": "brain", "path": str(root), "brain_dir": "Work_Brain/20 — Active Initiatives",
                       "default_branch": "main", "created_at": ISSUED, "machine": install_id(),

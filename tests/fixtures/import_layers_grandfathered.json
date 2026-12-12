@@ -34,9 +34,6 @@
   "serve|snapshot": 46,
   "snapshot|install-and-update": 2,
   "snapshot|serve": 4,
-  "workspaces|install-and-update": 2,
-  "workspaces|prompt-observability": 3,
-  "workspaces|serve": 2,
   "work|harness-cli": 3,
   "work|serve": 9,
   "work|snapshot": 10

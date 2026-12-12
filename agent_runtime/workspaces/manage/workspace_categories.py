@@ -239,15 +239,13 @@ def _category_label(workspace_id: str) -> str:
         return workspace_id
 
 
-def category_context(workspace_id: str) -> tuple[list[tuple[str, str, str]], list[dict[str, Any]]]:
+def category_context(workspace_id: str, load: Any) -> tuple[list[tuple[str, str, str]], list[dict[str, Any]]]:
     """``(sections, receipts)`` the workspace offers its agents: the documents' listed files, then guidance.
 
     A section is ``(heading, file, content)`` — :class:`persona_slots.SlotContextSection`'s fields. Only
     the files ``categories.documents.context_files`` names load, each headed ``<workspace>/documents``;
     the guidance loads as one section headed by the workspace's name, only while its share is on.
     """
-
-    from agent_runtime.prompt_observability.workspace_agents import load_workspace_agents_context
 
     document = load_document(workspace_id)
     label = _category_label(workspace_id)
@@ -261,7 +259,7 @@ def category_context(workspace_id: str) -> tuple[list[tuple[str, str, str]], lis
         if folder is None:
             receipts.append({**base, "included": False, "status": "folder_not_here"})
             continue
-        loaded = load_workspace_agents_context(str(folder / file), allowed_names=None)
+        loaded = load(str(folder / file), allowed_names=None)
         receipt = dict(getattr(loaded, "receipt", None) or {})
         receipt.pop("preview", None)
         receipts.append({**receipt, **base})

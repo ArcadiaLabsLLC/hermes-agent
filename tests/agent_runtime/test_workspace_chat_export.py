@@ -12,6 +12,7 @@ import pytest
 from agent_runtime import workspace_chat_export as export
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import set_category
+from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import SlotRefused, bind, declare, show
 
 T0 = "2026-10-29T10:00:00+00:00"
@@ -139,15 +140,15 @@ def test_slots_show_answers_which_chats_this_machine_shares_into_the_workspace(t
     """RT-PROJECT-CHAT-SHARE-READ: the share state survives a relaunch because ``show`` reads the cursors."""
 
     ws = team["ws"]
-    assert show(ws)["shared_chats"] == []
+    assert show(ws, load=load_workspace_agents_context)["shared_chats"] == []
     export.share(ws, "chat_1", True, session_db=chat)
-    assert show(ws)["shared_chats"] == ["chat_1"] and [h.id for h in export.shared_homes_of("chat_1")] == [ws]
+    assert show(ws, load=load_workspace_agents_context)["shared_chats"] == ["chat_1"] and [h.id for h in export.shared_homes_of("chat_1")] == [ws]
     # A cursor that does not say ``shared`` is not a share (control: the same file with the flag is one).
     cursor = export.cursor_path(ws, "chat_1")
     record = json.loads(cursor.read_text(encoding="utf-8"))
     cursor.write_text(json.dumps({**record, "shared": False}), encoding="utf-8")
-    assert show(ws)["shared_chats"] == [] and export.shared_homes_of("chat_1") == []
+    assert show(ws, load=load_workspace_agents_context)["shared_chats"] == [] and export.shared_homes_of("chat_1") == []
     cursor.write_text(json.dumps(record), encoding="utf-8")
-    assert show(ws)["shared_chats"] == ["chat_1"]
+    assert show(ws, load=load_workspace_agents_context)["shared_chats"] == ["chat_1"]
     export.share(ws, "chat_1", False, session_db=None)
-    assert show(ws)["shared_chats"] == []
+    assert show(ws, load=load_workspace_agents_context)["shared_chats"] == []

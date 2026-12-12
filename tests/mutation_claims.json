@@ -2578,11 +2578,11 @@
     },
     {
       "id": "ws4-the-supersede-basis-reaches-the-store",
-      "path": "agent_runtime/workspaces/manage/scope_activation.py",
-      "symbol": "perform_scope_activation",
+      "path": "agent_runtime/serve_rpc/scope.py",
+      "symbol": "_scope_use",
       "operator": "drop-the-issued-at",
-      "find": "        row = perform(scope_id, issued_at=issued_at)",
-      "replace": "        row = perform(scope_id, issued_at=None)",
+      "find": "        row = activate(scope_id, issued_at=issued_at)",
+      "replace": "        row = activate(scope_id, issued_at=None)",
       "test": [
         "{python}",
         "-m",
@@ -2593,8 +2593,8 @@
     },
     {
       "id": "ws4-the-method-result-goes-through-one-serializer",
-      "path": "agent_runtime/workspaces/manage/scope_activation.py",
-      "symbol": "perform_scope_activation",
+      "path": "agent_runtime/serve_rpc/scope.py",
+      "symbol": "_scope_use",
       "operator": "skip-the-serialization",
       "find": "    result = dict(to_jsonable(row))",
       "replace": "    result = dict(row)",

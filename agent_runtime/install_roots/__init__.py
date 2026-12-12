@@ -56,6 +56,7 @@ __layer__ = "models"
 # last segment exports the module itself (``model_downloads`` is the module under ``bundle_profiles/``).
 _LAZY_EXPORTS: dict[str, str] = {
     "active_profile_name": "agent_runtime.install_roots.profile_identity",
+    "BASE_ID": "agent_runtime.install_roots.namespace",
     "BATCH_DISPATCHER_MODULES": "agent_runtime.install_roots.module_presence",
     "BuildStamp": "agent_runtime.install_roots.process_stamp",
     "CANONICAL_SHARED_SKILL_IDS": "agent_runtime.install_roots.profile_home",

@@ -44,9 +44,14 @@ import logging
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 __layer__ = "stores"
+
+#: The turn's context-file loader, ``load(path, allowed_names=None)`` -> a loaded file with ``content`` and
+#: ``receipt``: prompt-observability's ``load_workspace_agents_context``, passed in by the caller (the turn
+#: resolvers, the slots show), so this store-layer module never imports that higher layer.
+ContextLoader = Callable[..., Any]
 
 logger = logging.getLogger(__name__)
 
@@ -407,7 +412,7 @@ def default_context_choice(agents: str | None, claude: str | None) -> tuple[str 
     return None, DEFAULT_AGENTS_ABSENT
 
 
-def default_context_files(record: dict[str, Any], path: Path | str) -> list[str]:
+def default_context_files(record: dict[str, Any], path: Path | str, load: ContextLoader) -> list[str]:
     """The files a bound slot loads when the instance made NO pick: the declaration's
     ``context.files``, else the one file :func:`default_context_choice` picks (read through the
     turn loader, so its byte cap counts) — what ``workspace.slots.show`` reports as
@@ -417,16 +422,14 @@ def default_context_files(record: dict[str, Any], path: Path | str) -> list[str]
     files = (record.get("context") or {}).get("files")
     if files:
         return [str(name) for name in files]
-    from agent_runtime.prompt_observability.workspace_agents import load_workspace_agents_context
-
     root = Path(path)
-    agents = getattr(load_workspace_agents_context(str(root / "AGENTS.md"), allowed_names=None), "content", None)
-    claude = getattr(load_workspace_agents_context(str(root / "CLAUDE.md"), allowed_names=None), "content", None)
+    agents = getattr(load(str(root / "AGENTS.md"), allowed_names=None), "content", None)
+    claude = getattr(load(str(root / "CLAUDE.md"), allowed_names=None), "content", None)
     chosen, _reason = default_context_choice(agents, claude)
     return [chosen] if chosen else []
 
 
-def _default_file_receipts(slot: str, path: Path, load: Any) -> tuple[list[dict[str, Any]], list[SlotContextSection]]:
+def _default_file_receipts(slot: str, path: Path, load: ContextLoader) -> tuple[list[dict[str, Any]], list[SlotContextSection]]:
     """The one-file default for one bound slot: the chosen file loaded, the other one's receipt saying why not."""
 
     loaded = {"AGENTS.md": load(str(path / "AGENTS.md"), allowed_names=None)}
@@ -448,7 +451,7 @@ def _default_file_receipts(slot: str, path: Path, load: Any) -> tuple[list[dict[
 
 
 def _override_file_receipts(slot: str, path: Path, override: dict[str, Any],
-                            load: Any) -> tuple[list[dict[str, Any]], list[SlotContextSection]]:
+                            load: ContextLoader) -> tuple[list[dict[str, Any]], list[SlotContextSection]]:
     """The agent's own pick for one bound slot: each toggled-on file and the custom ``.md`` loaded, each
     toggled-off file's receipt saying so; every receipt names the override as its reason."""
 
@@ -506,7 +509,7 @@ class CategoryContext:
         return sections_text(self.sections)
 
 
-def load_category_context(instance: Any) -> CategoryContext | None:
+def load_category_context(instance: Any, load: ContextLoader) -> CategoryContext | None:
     """The instance's workspace's category context, or None when the workspace has nothing to offer."""
 
     from agent_runtime.workspaces.manage.workspace_categories import category_context
@@ -514,17 +517,15 @@ def load_category_context(instance: Any) -> CategoryContext | None:
     workspace_id = getattr(instance, "workspace_id", None)
     if not workspace_id:
         return None
-    sections, receipts = category_context(workspace_id)
+    sections, receipts = category_context(workspace_id, load)
     if not sections and not receipts:
         return None
     return CategoryContext(tuple(SlotContextSection(slot, file, content) for slot, file, content in sections),
                           tuple(receipts))
 
 
-def load_slot_context(instance: Any) -> SlotContext | None:
+def load_slot_context(instance: Any, load: ContextLoader) -> SlotContext | None:
     """The turn's slot context, or None when the instance has no assignment (EMPTY ⇒ nothing, never all)."""
-
-    from agent_runtime.prompt_observability.workspace_agents import load_workspace_agents_context
 
     assigned = list(getattr(instance, "assigned_slots", None) or [])
     workspace_id = getattr(instance, "workspace_id", None)
@@ -546,18 +547,18 @@ def load_slot_context(instance: Any) -> SlotContext | None:
         override = context_files_override(instance, slot)
         if override is not None:
             override_receipts, override_sections = _override_file_receipts(
-                slot, Path(path), override, load_workspace_agents_context)
+                slot, Path(path), override, load)
             receipts.extend(override_receipts)
             sections.extend(override_sections)
             continue
         files = (held.record.get("context") or {}).get("files")
         if not files:
-            default_receipts, default_sections = _default_file_receipts(slot, Path(path), load_workspace_agents_context)
+            default_receipts, default_sections = _default_file_receipts(slot, Path(path), load)
             receipts.extend(default_receipts)
             sections.extend(default_sections)
             continue
         for file in files:
-            loaded = load_workspace_agents_context(str(Path(path) / file), allowed_names=None)
+            loaded = load(str(Path(path) / file), allowed_names=None)
             receipts.append(_file_receipt(slot, file, loaded))
             if getattr(loaded, "content", None):
                 sections.append(SlotContextSection(slot, file, loaded.content))

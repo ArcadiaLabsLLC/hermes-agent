@@ -46,7 +46,7 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.workspaces import REALM_USE_METHOD, WORKSPACE_USE_METHOD, activate_realm, activate_workspace, perform_scope_activation
+from agent_runtime.workspaces import REALM_USE_METHOD, WORKSPACE_USE_METHOD, activate_realm, activate_workspace
 from agent_runtime.serve_rpc import RpcContext
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -401,20 +401,18 @@ def test_an_unknown_id_is_not_found_and_writes_nothing(scope, method, key, entit
 # ── the shared implementation, called directly ───────────────────────────────
 
 
-def test_the_shim_and_the_shared_function_agree(scope):
-    """``perform_scope_activation`` adds params validation and serialization and
-    nothing else. If it ever grew a decision of its own, this would diverge."""
+def test_the_method_and_the_shared_function_agree(scope):
+    """The method adds params validation and serialization and nothing else. If it
+    ever grew a decision of its own, this would diverge."""
 
     direct = activate_workspace(scope["ws_a"].id)
     WorkspaceStore().set_active(None)
-    through_shim = perform_scope_activation(
-        {"workspace_id": scope["ws_a"].id}, verb=WORKSPACE_USE_METHOD
-    )
+    reply = _call(WORKSPACE_USE_METHOD, {"workspace_id": scope["ws_a"].id})
 
     from agent_runtime.vocabulary import to_jsonable
 
-    assert through_shim.refusal is None
-    assert through_shim.result == to_jsonable(direct)
+    assert "error" not in reply
+    assert reply["result"] == to_jsonable(direct)
 
 
 def test_the_method_lane_inherits_WS1s_scope_patch_for_free(scope, monkeypatch):

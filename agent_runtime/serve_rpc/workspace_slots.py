@@ -94,9 +94,10 @@ def _guarded(handler):
 @method("runtime.workspace.slots.show", tier=TIER_CONSOLE)
 @_guarded
 def _slots_show(params):
+    from agent_runtime.prompt_observability import load_workspace_agents_context
     from agent_runtime.workspaces import show
 
-    return show(_workspace(params))
+    return show(_workspace(params), load=load_workspace_agents_context)
 
 
 @method("runtime.workspace.slots.declare", tier=TIER_CONSOLE)

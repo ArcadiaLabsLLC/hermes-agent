@@ -17,6 +17,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import load_slot_context
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -66,7 +67,7 @@ def _set(instance_id, slots, *, context_files=None, issued_at=T1):
 
 
 def _loaded(instance_id):
-    return load_slot_context(PersonaInstanceStore().get(instance_id))
+    return load_slot_context(PersonaInstanceStore().get(instance_id), load_workspace_agents_context)
 
 
 def test_no_override_keeps_the_one_file_default_and_shows_null(tmp_path):
@@ -168,5 +169,6 @@ def test_a_namespace_instance_without_the_fields_reads_as_no_override(tmp_path):
     """The loader reads the record through ``getattr`` — an instance shape that predates the fields loads as today."""
     workspace = _workspace(tmp_path, {"launcher": {"CLAUDE.md": "claude rules"}})
     context = load_slot_context(types.SimpleNamespace(workspace_id=workspace, assigned_slots=["launcher"],
-                                                      primary_slot=None))
+                                                      primary_slot=None),
+                                load_workspace_agents_context)
     assert context.content == "## launcher — CLAUDE.md\n\nclaude rules"

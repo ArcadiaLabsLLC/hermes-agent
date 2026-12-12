@@ -65,7 +65,7 @@ __all__ = [
 # as it does for an agent retire.
 #
 # The argv verbs STAY (CLI parity, scripts, and an older launcher), and both
-# doors call ``agent_runtime.workspaces.manage.scope_activation`` so there is one decision and one
+# doors call the workspaces door's ``activate_workspace`` / ``activate_realm`` so there is one decision and one
 # row. The launcher's argv lowering for these two is marked for delete in the
 # plan's retirement ledger, gated on manifest membership being universal.
 
@@ -98,13 +98,9 @@ def _runtime_workspace_use(
     magnitude under the chat turn that made the worker pool necessary.
     """
 
-    from agent_runtime.workspaces import WORKSPACE_USE_METHOD, perform_scope_activation
+    from agent_runtime.workspaces import activate_workspace
 
-    outcome = perform_scope_activation(params, verb=WORKSPACE_USE_METHOD)
-    if outcome.refusal is not None:
-        denial = outcome.refusal
-        return err(rid, denial.code, denial.message, denial.data)
-    return ok(rid, outcome.result)
+    return _scope_use(rid, params, "workspace_id", activate_workspace)
 
 
 @method("runtime.realm.use", tier=TIER_CONSOLE)
@@ -124,13 +120,38 @@ def _runtime_realm_use(
     call can emit two events, and a client that folds them must expect both.
     """
 
-    from agent_runtime.workspaces import REALM_USE_METHOD, perform_scope_activation
+    from agent_runtime.workspaces import activate_realm
 
-    outcome = perform_scope_activation(params, verb=REALM_USE_METHOD)
-    if outcome.refusal is not None:
-        denial = outcome.refusal
-        return err(rid, denial.code, denial.message, denial.data)
-    return ok(rid, outcome.result)
+    return _scope_use(rid, params, "realm_id", activate_realm)
+
+
+def _scope_use(rid: Any, params: dict, key: str, activate: Any) -> dict:
+    """One scope verb: check the id, call the workspaces door, shape the row.
+
+    A missing id and an unknown id are the only refusals, the argv lane's own two failures. A DECLINED
+    activation (``applied: false``) is a result, not an error. ``issued_at`` is the supersede basis the
+    argv verb takes as ``--issued-at``, threaded through unchanged. ``to_jsonable`` is the serializer the
+    argv lane's printer applies to the same row (it carries a ``datetime``).
+    """
+
+    from agent_runtime.vocabulary import NotFound, safe_id, to_jsonable
+
+    scope_id = safe_id(params.get(key) if isinstance(params, dict) else None)
+    if not scope_id:
+        return err(rid, ERR_INVALID_PARAMS, f"{key} is required", {"reason": f"{key}_required"})
+    issued_at = params.get("issued_at")
+    issued_at = issued_at if isinstance(issued_at, str) and issued_at.strip() else None
+    try:
+        row = activate(scope_id, issued_at=issued_at)
+    except NotFound:
+        entity = key.removesuffix("_id")
+        return err(rid, ERR_NOT_FOUND, f"{entity} not found: {scope_id}",
+                   {"reason": f"{entity}_not_found", key: scope_id})
+    result = dict(to_jsonable(row))
+    correlation_id = params.get("correlation_id")
+    if isinstance(correlation_id, str) and correlation_id.strip():
+        result["correlation_id"] = correlation_id.strip()
+    return ok(rid, result)
 
 
 _SET_DEFAULT_CODES = {"invalid_request": ERR_INVALID_PARAMS, "realm_not_found": ERR_NOT_FOUND}

@@ -112,7 +112,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "normalize_declaration": "agent_runtime.workspaces.slots.workspace_slots",
     "patch": "agent_runtime.workspaces.project_files.writer",
     "patterns": "agent_runtime.workspaces.project_files.patterns",
-    "perform_scope_activation": "agent_runtime.workspaces.manage.scope_activation",
     "persona_slots": "agent_runtime.workspaces.slots.persona_slots",
     "plan_workspace_create": "agent_runtime.workspaces.manage.workspace_create",
     "private_repo_url": "agent_runtime.workspaces.slots.git_host_account",

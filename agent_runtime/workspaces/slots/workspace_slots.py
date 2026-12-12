@@ -173,7 +173,7 @@ def legacy_machine_key() -> str | None:
 def report_namespace() -> str:
     """The namespace a report is written from: ``HERMES_NAMESPACE``, ``base`` for the base root."""
 
-    from hermes_cli._namespace_bootstrap import BASE_ID, namespace_stamp
+    from agent_runtime.install_roots import BASE_ID, namespace_stamp
 
     return namespace_stamp() or BASE_ID
 
@@ -598,7 +598,7 @@ def unbind(workspace_id: str, slot: str) -> dict[str, Any]:
     return {"slot": slot, "bound_here": False}
 
 
-def show(workspace_id: str) -> dict[str, Any]:
+def show(workspace_id: str, *, load: Any) -> dict[str, Any]:
     """The document plus THIS machine's fill per slot — never another machine's path.
 
     ``shared_chats`` is the sessions this machine shares into the workspace's chats folder.
@@ -610,6 +610,7 @@ def show(workspace_id: str) -> dict[str, Any]:
     its folder is gone — distinct from never set up here (``path`` null). ``default_context_files`` (bound
     rows only) is what loads for an instance with no pick (``persona_slots.default_context_files``). ``default_clone_path`` is where
     Clone lands by default (``workspace_slot_clone_home``), null when the slot is ready here or has no URL.
+    ``load`` is the turn's context-file loader (``persona_slots.ContextLoader``).
     """
 
     import time
@@ -629,7 +630,7 @@ def show(workspace_id: str) -> dict[str, Any]:
                "fill": fill_shape(workspace_id, name)}
         if bound_here:
             # What loads with no pick, by the turn loader's own rule (the sheet's switch reads it).
-            row["default_context_files"] = default_context_files(record, path)
+            row["default_context_files"] = default_context_files(record, path, load)
         else:
             index = UnknownsIndex()
             machines = binding_machines(document, name)

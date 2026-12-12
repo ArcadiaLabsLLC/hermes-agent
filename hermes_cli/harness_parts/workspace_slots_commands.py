@@ -51,9 +51,11 @@ def _emit_workspace_slot_verb(args, kind: str, action) -> int:
 
 
 def _cmd_workspace_slots_show(args) -> int:
+    from agent_runtime.prompt_observability import load_workspace_agents_context
     from agent_runtime.workspaces import show
 
-    return _emit_workspace_slot_verb(args, "workspace_slots", lambda: show(str(args.workspace_id)))
+    return _emit_workspace_slot_verb(args, "workspace_slots",
+                                     lambda: show(str(args.workspace_id), load=load_workspace_agents_context))
 
 
 def _cmd_workspace_slots_declare(args) -> int:

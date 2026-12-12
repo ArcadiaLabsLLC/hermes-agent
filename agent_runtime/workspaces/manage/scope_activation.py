@@ -61,8 +61,7 @@ switch. Neither arm hand-writes a pointer file.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -72,12 +71,9 @@ __all__ = [
     "REALM_USE_METHOD",
     "RECONCILE_KEPT",
     "WORKSPACE_USE_METHOD",
-    "ScopeActivationOutcome",
-    "ScopeActivationRefusal",
     "activate_realm",
     "activate_workspace",
     "activation_outcome_row",
-    "perform_scope_activation",
     "realm_row",
     "reconcile_active_workspace_to_realm",
     "workspace_row",
@@ -429,97 +425,3 @@ def activate_realm(realm_id: str, *, issued_at: str | None = None) -> dict:
     row = realm_row(item)
     row["applied"] = True
     return row
-
-
-# ── the method lane's shim (plan WS4) ────────────────────────────────────────
-
-
-@dataclass(frozen=True)
-class ScopeActivationRefusal:
-    """A typed refusal, in the shape ``serve_rpc.err`` wants."""
-
-    code: int
-    message: str
-    data: dict[str, Any]
-
-
-@dataclass(frozen=True)
-class ScopeActivationOutcome:
-    """Exactly one of the two is set."""
-
-    result: dict[str, Any] | None = None
-    refusal: ScopeActivationRefusal | None = None
-
-
-#: verb -> (params key, the function that performs it). A MAP rather than a
-#: branch, for the reason the method registry is a dict: a test can iterate it
-#: and assert both verbs are covered, and adding a third scope pointer (there is
-#: no third today) is a row rather than an arm.
-_VERBS: dict[str, tuple[str, Callable[..., dict]]] = {
-    WORKSPACE_USE_METHOD: ("workspace_id", activate_workspace),
-    REALM_USE_METHOD: ("realm_id", activate_realm),
-}
-
-
-def perform_scope_activation(params: dict, *, verb: str) -> ScopeActivationOutcome:
-    """The method lane's door onto :func:`activate_workspace` /
-    :func:`activate_realm`.
-
-    Params: the id (``workspace_id`` or ``realm_id``, required);
-    ``issued_at`` and ``correlation_id`` optional. ``issued_at`` is the SAME
-    supersede basis the argv verb takes as ``--issued-at``, threaded through
-    unchanged — the launcher stamps it once at the gesture and both lanes
-    present the original instant, so a late-delivered switch loses to a newer
-    applied one instead of clobbering it (Stage 13 write-path integrity).
-
-    A DECLINED activation is a RESULT, not a refusal, exactly as it is on the
-    argv lane where both arms exit 0. ``superseded`` and ``duplicate`` are
-    protocol outcomes the client is expected to read off ``applied``; rendering
-    them as JSON-RPC errors would make the launcher's accept path treat a
-    correctly-ordered switch as a failure and raise the R-A parked-elsewhere
-    surface for something that worked.
-
-    A missing id and an unknown id are the only refusals, and they are the argv
-    lane's own two failures: ``harness workspace use`` with no positional is an
-    argparse error, and one naming an id the store has no row for raises
-    ``NotFound``.
-    """
-
-    from agent_runtime.vocabulary import NotFound
-    from agent_runtime.vocabulary import safe_id, to_jsonable
-    from agent_runtime.serve_rpc import ERR_INVALID_PARAMS, ERR_NOT_FOUND
-
-    key, perform = _VERBS[verb]
-    raw = params.get(key) if isinstance(params, dict) else None
-    scope_id = safe_id(raw)
-    if not scope_id:
-        return ScopeActivationOutcome(
-            refusal=ScopeActivationRefusal(
-                code=ERR_INVALID_PARAMS,
-                message=f"{key} is required",
-                data={"reason": f"{key}_required"},
-            )
-        )
-    issued_at = params.get("issued_at")
-    issued_at = issued_at if isinstance(issued_at, str) and issued_at.strip() else None
-    try:
-        row = perform(scope_id, issued_at=issued_at)
-    except NotFound:
-        entity = key.removesuffix("_id")
-        return ScopeActivationOutcome(
-            refusal=ScopeActivationRefusal(
-                code=ERR_NOT_FOUND,
-                message=f"{entity} not found: {scope_id}",
-                data={"reason": f"{entity}_not_found", key: scope_id},
-            )
-        )
-    # ``to_jsonable`` is the SAME serialization the argv lane's Stage-42 printer
-    # applies to this row (``emit_json`` -> ``to_jsonable``), called here rather
-    # than inside :func:`activate_workspace` so the two doors render one row
-    # through one serializer. The row carries a ``datetime`` (``updated_at``);
-    # without this the method lane would answer a frame ``json.dumps`` refuses.
-    result = dict(to_jsonable(row))
-    correlation_id = params.get("correlation_id")
-    if isinstance(correlation_id, str) and correlation_id.strip():
-        result["correlation_id"] = correlation_id.strip()
-    return ScopeActivationOutcome(result=result)

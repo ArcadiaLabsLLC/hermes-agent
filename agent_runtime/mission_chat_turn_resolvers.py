@@ -62,22 +62,24 @@ def _default_build_preloaded_skills_prompt(
     return prompt, loaded, list(missing or [])
 
 
-def _default_load_workspace_agents(agents_file: Any) -> Any:
+def _default_load_workspace_agents(agents_file: Any, **options: Any) -> Any:
+    """prompt-observability's context-file loader; also the loader the slot and category contexts read through."""
+
     from .prompt_observability import load_workspace_agents_context
 
-    return load_workspace_agents_context(agents_file)
+    return load_workspace_agents_context(agents_file, **options)
 
 
 def _default_load_slot_context(instance: Any) -> Any:
     from agent_runtime.workspaces import load_slot_context
 
-    return load_slot_context(instance)
+    return load_slot_context(instance, _default_load_workspace_agents)
 
 
 def _default_load_category_context(instance: Any) -> Any:
     from agent_runtime.workspaces import load_category_context
 
-    return load_category_context(instance)
+    return load_category_context(instance, _default_load_workspace_agents)
 
 
 def _default_mission_chat_workdir(
