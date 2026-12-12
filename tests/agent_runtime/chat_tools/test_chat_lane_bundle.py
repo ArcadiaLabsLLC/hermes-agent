@@ -509,7 +509,7 @@ def test_a_degraded_bundle_is_served_to_this_turn_and_then_thrown_away(monkeypat
     one transient failure becomes a permanent wrong answer that no input change
     can clear."""
 
-    from agent_runtime.runtime_hud import capability_account
+    from agent_runtime.console import capability_account
 
     faults: list[int] = []
 

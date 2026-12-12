@@ -301,7 +301,7 @@ def test_the_mcp_line_stays_its_own_voice_on_the_volatile_tail():
     are resolved at different lifecycle points and gated differently, and giving
     one fact two voices is how an agent learns to discount both."""
 
-    from agent_runtime.runtime_hud import render_capability_block
+    from agent_runtime.console import render_capability_block
 
     capability_block = render_capability_block(
         {

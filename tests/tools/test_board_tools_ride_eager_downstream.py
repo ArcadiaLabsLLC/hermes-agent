@@ -1,7 +1,7 @@
 """The board tools ride eager: an agent the HUD tells a board exists can see how to use it.
 
 ``RT-BOARD-TOOLS-NOT-EVIDENT``. The runtime HUD's "- Board: …" line advertises a workspace board
-(``agent_runtime.runtime_hud.hud``); the tools that act on it are upstream plugin tools in the
+(``agent_runtime.console.hud.hud``); the tools that act on it are upstream plugin tools in the
 ``board`` toolset, which the bridge would otherwise defer behind ``tool_search``. They are on the
 fork's never-defer set, which wins over a curated or a per-persona defer list.
 """

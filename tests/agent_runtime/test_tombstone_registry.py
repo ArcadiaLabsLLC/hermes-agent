@@ -1005,7 +1005,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the task-only HUD preview lost both entry points; the scoped AST gate replaces raw source scans",
         "mission_hud_preview",
         "mission_hud",
-        scope=("agent_runtime.prompt_observability", "agent_runtime.runtime_hud"),
+        scope=("agent_runtime.prompt_observability", "agent_runtime.console.hud"),
     ),
     *rows(
         "s23",
@@ -2230,7 +2230,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the rendered HUD wrapper had zero production callers",
         "situational_hud_content_for_instance",
-        scope=("agent_runtime.runtime_hud",),
+        scope=("agent_runtime.console.hud",),
     ),
     *rows(
         "s58",

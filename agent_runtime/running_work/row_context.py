@@ -84,7 +84,7 @@ class RowContext:
     def _read_workspace(self, handle: str) -> tuple[str | None, str | None]:
         try:
             from agent_runtime.agents import PersonaInstanceStore
-            from ..runtime_hud.ambient import lane_workspace_for_instance
+            from agent_runtime.console import lane_workspace_for_instance
 
             instance = PersonaInstanceStore().get(handle)
             if self._store is None:

@@ -547,7 +547,7 @@ def chat_lane_bundle(persona: Any, *, session_id: str | None) -> ChatLaneBundle:
 def _build_bundle(
     persona: Any, *, session_id: str | None, permission: Any, key: str
 ) -> ChatLaneBundle:
-    from agent_runtime.runtime_hud.capability_account import capability_block_for_persona
+    from agent_runtime.console import capability_block_for_persona
     from agent_runtime.chat_tools.tool_permissions import permission_state_for_chat
 
     _note_bundle_build()

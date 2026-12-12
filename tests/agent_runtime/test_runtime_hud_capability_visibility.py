@@ -36,7 +36,7 @@ from agent_runtime.chat_tools.chat_lane_toolsets import (
     chat_lane_tool_drops,
     chat_lane_toolset_drops,
 )
-from agent_runtime.runtime_hud import (
+from agent_runtime.console import (
     CAPABILITY_HUD_KEY,
     SITUATIONAL_HUD_CAPABILITY_CAP,
     capability_block_for_persona,

@@ -28,7 +28,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import mission_chat_turns, runtime_hud, turn_budget, vocabulary
+from agent_runtime import mission_chat_turns, turn_budget, vocabulary
+from agent_runtime import console as runtime_hud
 from agent_runtime.mission_chat_turns import (
     INFLIGHT_TURN_STATES,
     TERMINAL_TURN_STATES,

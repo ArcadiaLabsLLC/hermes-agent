@@ -22,7 +22,8 @@ import inspect
 
 import pkgutil
 
-from agent_runtime import prompt_observability, runtime_hud, snapshot
+from agent_runtime import prompt_observability, snapshot
+from agent_runtime import console as runtime_hud
 from agent_runtime.prompt_observability import snapshot_frame
 
 #: ``prompt_observability`` is a package since lane R2's MOVE: the absence scan

@@ -26,7 +26,7 @@ from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.runtime_hud import resolve_situational_hud
+from agent_runtime.console import resolve_situational_hud
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness_parts.persona import instance_commands, lifecycle_commands
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

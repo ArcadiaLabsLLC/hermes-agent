@@ -21,7 +21,7 @@ import types
 
 import pytest
 
-from agent_runtime.runtime_hud import (
+from agent_runtime.console import (
     CAPABILITY_HUD_KEY,
     HUD_FIELDS,
     is_volatile_hud_key,

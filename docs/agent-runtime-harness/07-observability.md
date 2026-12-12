@@ -548,7 +548,7 @@ the rest, never deletes (`PROMPT_OBSERVABILITY_RETAIN_PER_LANE`, `:1314-1316`);
 an absent catalog is honest absence, never a fake empty list (`:1346-1348`).
 The row's `workspace_id` / `workspace_name` are the workspace the turn RESOLVED:
 the lane's own pointer, else the active workspace
-(`agent_runtime/runtime_hud/ambient.py::lane_workspace_for_instance`, the same
+(`agent_runtime/console/hud/ambient.py::lane_workspace_for_instance`, the same
 resolution the Runtime Situation scope line is named from, carried on the turn
 context as `lane_workspace`). The `--workspace-id` / `--workspace-name` a client
 passes on `mission-chat message` never decide it (2026-10-05): a client knows

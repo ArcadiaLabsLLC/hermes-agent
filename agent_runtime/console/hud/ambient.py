@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.runtime_hud.hud import resolve_situational_hud
+from agent_runtime.console.hud.hud import resolve_situational_hud
 
 __layer__ = "lanes"
 
@@ -77,7 +77,7 @@ def lane_workspace_for_instance(instance: Any, *, workspace_store: Any = None) -
         return LaneWorkspace()
     try:
         if workspace_store is None:
-            from ..store import WorkspaceStore
+            from agent_runtime.store import WorkspaceStore
 
             workspace_store = WorkspaceStore()
         return lane_workspace(
@@ -114,7 +114,7 @@ def situational_hud_for_instance(
         # stores, and daemon all pull sizeable graphs).
         from agent_runtime.workspaces import workspace_scope
         from agent_runtime.agents import PersonaInstanceStore
-        from ..store import RealmStore, WorkspaceStore
+        from agent_runtime.store import RealmStore, WorkspaceStore
 
         # The FULL roster stays available for identity (steering) resolution; the
         # ADDRESSABLE roster fed to advertising/thread-count is scoped to this

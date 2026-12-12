@@ -16,12 +16,7 @@ from agent_runtime.vocabulary import parse_iso_utc
 from agent_runtime.vocabulary import looks_like_persona_instance_id
 from agent_runtime.vocabulary import optional_text
 
-from agent_runtime.runtime_hud.fields import (
-    CAPABILITY_HUD_KEY,
-    SITUATIONAL_HUD_ROSTER_CAP,
-    section,
-    stable_hud_fields,
-)
+from agent_runtime.console.hud.fields import CAPABILITY_HUD_KEY, SITUATIONAL_HUD_ROSTER_CAP, section, stable_hud_fields
 
 __layer__ = "policy"
 

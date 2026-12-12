@@ -4,11 +4,7 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from agent_runtime.runtime_hud import (
-    SITUATIONAL_HUD_ROSTER_CAP,
-    render_situational_hud_block,
-    resolve_situational_hud,
-)
+from agent_runtime.console import SITUATIONAL_HUD_ROSTER_CAP, render_situational_hud_block, resolve_situational_hud
 from datetime import UTC
 
 
@@ -341,7 +337,7 @@ def test_mission_chat_user_message_is_bare_message_without_hud():
 
 
 def test_runtime_context_revision_is_canonical_and_changes_with_snapshot():
-    from agent_runtime.runtime_hud import situational_hud_revision
+    from agent_runtime.console import situational_hud_revision
 
     left = {"scope": {"workspace": "alpha", "realm": "default"}, "preview": True}
     reordered = {"preview": True, "scope": {"realm": "default", "workspace": "alpha"}}
@@ -720,7 +716,7 @@ def test_installs_block_drops_when_no_peer_is_paired():
     line — which is also why the committed stream goldens' HUD bytes are
     untouched by this field."""
 
-    from agent_runtime.runtime_hud import resolve_situational_hud
+    from agent_runtime.console import resolve_situational_hud
 
     hud = resolve_situational_hud(_peer_instance(), roster=[_peer_instance()], installs=[])
 
@@ -732,10 +728,7 @@ def test_the_hud_carries_install_lines_and_a_cached_roster_and_dials_nothing():
     dialled would make every turn's opening depend on a machine that might be
     asleep."""
 
-    from agent_runtime.runtime_hud import (
-        render_situational_hud_block,
-        resolve_situational_hud,
-    )
+    from agent_runtime.console import render_situational_hud_block, resolve_situational_hud
 
     hud = resolve_situational_hud(
         _peer_instance(),
@@ -775,10 +768,7 @@ def test_a_locally_resident_instance_also_on_a_far_install_carries_the_residency
     because an agent acts on it.
     """
 
-    from agent_runtime.runtime_hud import (
-        render_situational_hud_block,
-        resolve_situational_hud,
-    )
+    from agent_runtime.console import render_situational_hud_block, resolve_situational_hud
 
     local = _peer_instance(instance_id="personainst_dev_agent_2", display_name="Dev")
     hud = resolve_situational_hud(
@@ -805,7 +795,7 @@ def test_a_locally_resident_instance_also_on_a_far_install_carries_the_residency
 
 
 def test_a_name_collision_does_not_produce_a_residency_claim():
-    from agent_runtime.runtime_hud import resolve_situational_hud
+    from agent_runtime.console import resolve_situational_hud
 
     local = _peer_instance(instance_id="personainst_qa", display_name="Dev")
     hud = resolve_situational_hud(
@@ -827,7 +817,7 @@ def test_the_unreachable_age_is_rendered_from_the_stamp_and_not_stored():
     purpose: a phrase that moved every second would defeat the revision hash the
     stable block is delivered under."""
 
-    from agent_runtime.runtime_hud.hud import _age_phrase
+    from agent_runtime.console import _age_phrase
 
     from datetime import datetime, timedelta, timezone
 
@@ -847,7 +837,7 @@ def test_the_installs_field_is_stable_so_it_rides_the_hashed_body():
     once per turn. So hashing it is cheap and correct — an agent whose paired
     installs did not move gets the cached body."""
 
-    from agent_runtime.runtime_hud import HUD_FIELDS, stable_hud_fields
+    from agent_runtime.console import HUD_FIELDS, stable_hud_fields
 
     assert {field.key: field for field in HUD_FIELDS}["installs"].volatile is False
     hud = {"preview": True, "installs": [_install_row()]}
@@ -861,7 +851,7 @@ def test_residency_is_stamped_by_handle_and_never_by_display_name_in_one_roster(
     with a far row gains nothing — so a stamp keyed on the name cannot stay
     green, and neither can one that stamps nobody."""
 
-    from agent_runtime.runtime_hud import resolve_situational_hud
+    from agent_runtime.console import resolve_situational_hud
 
     resident = _peer_instance(instance_id="personainst_dev_agent_2", display_name="Dev")
     namesake = _peer_instance(instance_id="personainst_other", display_name="Twin", persona_id="twin")
@@ -889,7 +879,7 @@ def test_age_phrase_reads_a_naive_stamp_and_a_z_stamp_as_utc():
 
     from datetime import datetime, timedelta, timezone
 
-    from agent_runtime.runtime_hud.hud import _age_phrase
+    from agent_runtime.console import _age_phrase
 
     now = datetime.now(UTC)
     naive = (now - timedelta(minutes=12)).replace(tzinfo=None).isoformat()
@@ -902,7 +892,7 @@ def test_a_hud_that_predates_steering_renders_no_steering_line():
     """Absent ``steering`` is "this HUD predates steering" and says nothing; an
     EMPTY block is the honest "standalone" answer. Both arms, one test."""
 
-    from agent_runtime.runtime_hud import render_situational_hud_block
+    from agent_runtime.console import render_situational_hud_block
 
     absent = render_situational_hud_block({"preview": True})
     standalone = render_situational_hud_block({"preview": True, "steering": {"steered_by": [], "steers": []}})
@@ -949,7 +939,7 @@ def _two_workspaces(active):
 
 
 def test_the_lane_workspace_wrapper_reads_the_lanes_own_workspace_from_the_store():
-    from agent_runtime.runtime_hud import lane_workspace_for_instance
+    from agent_runtime.console import lane_workspace_for_instance
     from agent_runtime.workspaces import LaneWorkspace
 
     placed = _instance(id="personainst_dev", persona_id="dev", workspace_id="ws_a")
@@ -959,7 +949,7 @@ def test_the_lane_workspace_wrapper_reads_the_lanes_own_workspace_from_the_store
 
 
 def test_the_lane_workspace_wrapper_falls_back_to_the_active_workspace():
-    from agent_runtime.runtime_hud import lane_workspace_for_instance
+    from agent_runtime.console import lane_workspace_for_instance
     from agent_runtime.workspaces import LaneWorkspace
 
     global_row = _instance(id="personainst_neko", workspace_id=None)
@@ -969,7 +959,7 @@ def test_the_lane_workspace_wrapper_falls_back_to_the_active_workspace():
 
 
 def test_an_unreadable_workspace_store_answers_no_workspace_rather_than_failing_a_turn():
-    from agent_runtime.runtime_hud import lane_workspace_for_instance
+    from agent_runtime.console import lane_workspace_for_instance
     from agent_runtime.workspaces import LaneWorkspace
 
     placed = _instance(id="personainst_dev", persona_id="dev", workspace_id="ws_a")
@@ -988,7 +978,7 @@ def test_the_scope_line_and_the_lane_workspace_name_the_same_workspace_from_real
     this file and the three beside it stayed green.
     """
 
-    from agent_runtime.runtime_hud import lane_workspace_for_instance, situational_hud_for_instance
+    from agent_runtime.console import lane_workspace_for_instance, situational_hud_for_instance
     from agent_runtime.store import WorkspaceStore
     from tests.agent_runtime.office_seed import seed_workspace_record
 

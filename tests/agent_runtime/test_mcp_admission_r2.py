@@ -873,9 +873,7 @@ def test_the_line_rides_the_volatile_tail_and_never_the_hud_revision():
     would show the agent a STALE capability claim.
     """
 
-    from agent_runtime.runtime_hud import (
-        situational_hud_revision,
-    )
+    from agent_runtime.console import situational_hud_revision
     from agent_runtime.vocabulary import render_runtime_context_envelope
 
     hud = {"agent": "qa", "goal": "g"}

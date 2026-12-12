@@ -106,7 +106,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from . import persona_chat_identity as identity
 from .mission_chat_turn_resolvers import DEFAULT_RESOLVERS, PRELOAD_SURFACE, MissionChatTurnResolvers
-from .runtime_hud import (
+from agent_runtime.console import (
     render_capability_block,
     render_situational_hud_block,
     situational_hud_revision,

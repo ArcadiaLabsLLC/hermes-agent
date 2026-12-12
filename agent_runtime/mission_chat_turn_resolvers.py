@@ -111,7 +111,7 @@ def _default_settled_tool_surface(session_id: str, *, signature: str) -> dict[st
 def _default_situational_hud(
     instance: Any, *, turn_budget: dict[str, Any], capability: dict[str, Any]
 ) -> dict[str, Any]:
-    from .runtime_hud import situational_hud_for_instance
+    from agent_runtime.console import situational_hud_for_instance
 
     return situational_hud_for_instance(
         instance, turn_budget=turn_budget, capability=capability
@@ -119,7 +119,7 @@ def _default_situational_hud(
 
 
 def _default_lane_workspace(instance: Any) -> LaneWorkspace:
-    from .runtime_hud import lane_workspace_for_instance
+    from agent_runtime.console import lane_workspace_for_instance
 
     return lane_workspace_for_instance(instance)
 
