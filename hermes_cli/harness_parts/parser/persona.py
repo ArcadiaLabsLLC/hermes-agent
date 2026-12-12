@@ -206,7 +206,7 @@ def _add_persona_chat_and_model_verbs(persona_subs) -> None:
     # typed `nothing_to_write` refusal (see `_cmd_persona_set_skills`). Keeping
     # `default=None` is what lets the handler tell the two apart; `default=[]`
     # would hand a transport-mangled argv a silent clear-every-skill.
-    persona_set_skills.add_argument("--skill", dest="skills", action="append", default=None, help="Skill id for the persona default set (repeatable); the flags given REPLACE the stored set")
+    persona_set_skills.add_argument("--skill", dest="skills", action="append", default=None, help="Skill pointer for the persona default set, local/<skill> or realm/<realm>/<skill> (repeatable); the flags given REPLACE the stored set")
     persona_set_skills.add_argument("--clear-skills", action="store_true", help="Write an empty default set: every future inheriting placement starts with no skills")
     persona_set_skills.add_argument("--issued-at", default=None, help="ISO-8601 issue timestamp; stale writes are superseded instead of applied")
     persona_set_skills.add_argument("--requested-by", default="operator")
@@ -369,7 +369,7 @@ def _add_persona_instance_steering_verbs(persona_instance_subs) -> None:
     persona_instance_update.add_argument("--display-name", default=None)
     persona_instance_update.add_argument("--current-chat-goal", default=None)
     persona_instance_update.add_argument("--goal", dest="goal_id", default=None)
-    persona_instance_update.add_argument("--skill", dest="skills", action="append", default=None)
+    persona_instance_update.add_argument("--skill", dest="skills", action="append", default=None, help="Skill pointer, local/<skill> or realm/<realm>/<skill> (repeatable)")
     persona_instance_update.add_argument("--clear-skills", action="store_true", help="Pin this agent to NO skills — an explicit empty set, not the template's")
     persona_instance_update.add_argument("--inherit-skills", dest="inherit_skills", action="store_true", help="Drop this agent's own skill set so it follows its persona template again, live")
     persona_instance_update.add_argument("--requested-by", default="operator")

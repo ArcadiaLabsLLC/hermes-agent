@@ -92,13 +92,13 @@ def test_whole_row_update_that_moves_the_model_tier_ships_a_patch(isolate_agent_
 def test_patch_fields_writes_only_the_named_fields_onto_a_fresh_read(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
     instance = _chat_instance(store)
-    store.update_profile(instance.id, display_name="Alice Lead", skills=["technical-writing"])
+    store.update_profile(instance.id, display_name="Alice Lead", skills=["local/technical-writing"])
 
     written = store.patch_fields(instance.id, skill_manifest_hash="abc123")
 
     assert written.skill_manifest_hash == "abc123"
     assert written.display_name == "Alice Lead"
-    assert written.skill_overrides == ["technical-writing"]
+    assert written.skill_overrides == ["local/technical-writing"]
     with pytest.raises(AttributeError):
         store.patch_fields(instance.id, not_a_field=1)
 

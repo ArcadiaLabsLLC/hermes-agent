@@ -48,20 +48,20 @@ def sample_persona(
 def sample_personas() -> list[AgentPersona]:
     neko = sample_persona(
         "neko_supervisor",
-        skills=["harness-runtime-model"],
+        skills=["local/harness-runtime-model"],
     )
     neko.display_name = "Neko Mission Lead"
     dev = sample_persona(
         "dev",
         hermes_profile="gpt-launcher",
-        skills=["harness-runtime-model", "harness-dev-delivery", "harness-qa-verdict", "launcher-mcp-operations"],
+        skills=["local/harness-runtime-model", "local/harness-dev-delivery", "local/harness-qa-verdict", "local/launcher-mcp-operations"],
     )
     dev.display_name = "Launcher Dev Agent"
     dev.repo_scope_label = "EterniaLauncher"
     backend = sample_persona(
         "backend_dev",
         hermes_profile="backend-dev",
-        skills=["harness-runtime-model", "harness-dev-delivery"],
+        skills=["local/harness-runtime-model", "local/harness-dev-delivery"],
     )
     backend.display_name = "Backend Dev Agent"
     backend.repo_scope = "X:/Unreal Engine/Engine/EterniaBackend/eternia-backend"
@@ -69,7 +69,7 @@ def sample_personas() -> list[AgentPersona]:
     qa = sample_persona(
         "qa",
         hermes_profile="qa",
-        skills=["harness-qa-verdict", "launcher-mcp-operations"],
+        skills=["local/harness-qa-verdict", "local/launcher-mcp-operations"],
     )
     qa.display_name = "QA Agent"
     return [neko, dev, backend, qa, sample_persona("base", hermes_profile="base")]

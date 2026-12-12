@@ -63,7 +63,7 @@ def instance_with_two_overrides():
             provider=None,
             api_mode=None,
             system_prompt_path="",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         )
     )
     store = PersonaInstanceStore()
@@ -75,11 +75,11 @@ def instance_with_two_overrides():
         workspace_id="ws_upskills",
     )
     store.update_profile(
-        instance.id, skills=["harness-qa-verdict", "harness-continuity"]
+        instance.id, skills=["local/harness-qa-verdict", "local/harness-continuity"]
     )
     assert store.get(instance.id).skill_overrides == [
-        "harness-qa-verdict",
-        "harness-continuity",
+        "local/harness-qa-verdict",
+        "local/harness-continuity",
     ]
     return instance.id
 
@@ -134,8 +134,8 @@ def test_a_display_name_edit_leaves_both_skill_overrides_in_place(
     )
     # ...and the one nobody asked for did not.
     assert _overrides(instance_with_two_overrides) == [
-        "harness-qa-verdict",
-        "harness-continuity",
+        "local/harness-qa-verdict",
+        "local/harness-continuity",
     ]
 
 
@@ -162,8 +162,8 @@ def test_an_edit_that_touches_nothing_skill_shaped_still_leaves_them(
 
     assert code == 0
     assert _overrides(instance_with_two_overrides) == [
-        "harness-qa-verdict",
-        "harness-continuity",
+        "local/harness-qa-verdict",
+        "local/harness-continuity",
     ]
 
 
@@ -183,14 +183,14 @@ def test_the_flag_still_REPLACES_when_it_is_given(
         [
             "harness", "persona", "instance", "update-profile",
             instance_with_two_overrides,
-            "--skill", "harness-continuity",
+            "--skill", "local/harness-continuity",
             "--json",
         ]
     )
     capsys.readouterr()
 
     assert code == 0
-    assert _overrides(instance_with_two_overrides) == ["harness-continuity"]
+    assert _overrides(instance_with_two_overrides) == ["local/harness-continuity"]
 
 
 def test_clear_skills_still_clears(instance_with_two_overrides, capsys):
@@ -256,7 +256,7 @@ def test_inherit_skills_hands_the_agent_back_to_its_persona_default(
 
     instance = PersonaInstanceStore().get(instance_with_two_overrides)
     resolved = apply_instance_model_overrides(AgentStore().get("qa"), instance)
-    assert resolved.skills == ["harness-qa-verdict"]
+    assert resolved.skills == ["local/harness-qa-verdict"]
 
 
 def test_inherit_is_not_the_same_write_as_clear(
@@ -300,7 +300,7 @@ def test_inherit_is_not_the_same_write_as_clear(
     inheriting = apply_instance_model_overrides(
         AgentStore().get("qa"), PersonaInstanceStore().get(instance_with_two_overrides)
     )
-    assert inheriting.skills == ["harness-qa-verdict"]
+    assert inheriting.skills == ["local/harness-qa-verdict"]
 
 
 def test_inherit_and_a_skill_set_in_one_argv_is_refused(
@@ -320,7 +320,7 @@ def test_inherit_and_a_skill_set_in_one_argv_is_refused(
             "harness", "persona", "instance", "update-profile",
             instance_with_two_overrides,
             "--inherit-skills",
-            "--skill", "harness-continuity",
+            "--skill", "local/harness-continuity",
             "--json",
         ]
     )
@@ -331,8 +331,8 @@ def test_inherit_and_a_skill_set_in_one_argv_is_refused(
     assert "inherit_skills" in data["error"]
     # Untouched: a refused write writes nothing.
     assert _overrides(instance_with_two_overrides) == [
-        "harness-qa-verdict",
-        "harness-continuity",
+        "local/harness-qa-verdict",
+        "local/harness-continuity",
     ]
 
 
@@ -356,6 +356,6 @@ def test_inherit_and_clear_in_one_argv_is_refused(
     assert code == 2
     assert data["ok"] is False
     assert _overrides(instance_with_two_overrides) == [
-        "harness-qa-verdict",
-        "harness-continuity",
+        "local/harness-qa-verdict",
+        "local/harness-continuity",
     ]

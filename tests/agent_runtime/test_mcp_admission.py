@@ -583,10 +583,17 @@ def test_unbounded_chat_lane_resolution_is_scoped_end_to_end(
 # without its manual is the gap these pin closed.
 
 
+def _names(skills):
+    """The granted skill names the admission reads, from a stored pointer list."""
+    from agent_runtime.skills import skill_pointers
+
+    return [pointer.skill for pointer in skill_pointers(skills)]
+
+
 def _qa_with_manual(*servers: str):
     persona = _declaring("qa", *servers)
     return dataclasses.replace(
-        persona, skills=[*persona.skills, "launcher-mcp-operations"]
+        persona, skills=[*persona.skills, "local/launcher-mcp-operations"]
     )
 
 
@@ -597,7 +604,7 @@ def test_an_admitted_server_resolves_its_operating_manual(qa_profile):
 
     assert admission.server_names == ("launcher_qa",)
     assert admitted_operating_skill_ids(
-        admission, granted_skills=_qa_with_manual().skills
+        admission, granted_skills=_names(_qa_with_manual().skills)
     ) == ["launcher-mcp-operations"]
 
 
@@ -617,7 +624,7 @@ def test_the_manual_is_never_invented_for_a_persona_that_was_not_granted_it(qa_p
         skills=[
             skill
             for skill in _persona("qa").skills
-            if skill != "launcher-mcp-operations"
+            if skill != "local/launcher-mcp-operations"
         ],
     )
 
@@ -626,8 +633,8 @@ def test_the_manual_is_never_invented_for_a_persona_that_was_not_granted_it(qa_p
     )
 
     assert admission.server_names == ("launcher_qa",)
-    assert "launcher-mcp-operations" not in revoked.skills
-    assert admitted_operating_skill_ids(admission, granted_skills=revoked.skills) == []
+    assert "local/launcher-mcp-operations" not in revoked.skills
+    assert admitted_operating_skill_ids(admission, granted_skills=_names(revoked.skills)) == []
 
 
 def test_no_admission_object_resolves_no_manual():
@@ -684,7 +691,7 @@ def test_an_admitted_launcher_qa_run_resolves_the_level_editing_manual_beside_th
     from agent_runtime.chat_tools import chat_lane_bundle
 
     _enable_root_admission(monkeypatch)
-    both = dataclasses.replace(_qa_with_manual(), skills=[*_qa_with_manual().skills, "eternia-level-editing"])
+    both = dataclasses.replace(_qa_with_manual(), skills=[*_qa_with_manual().skills, "local/eternia-level-editing"])
 
     assert chat_lane_bundle.mission_chat_operating_skills(both, session_id=None) == [
         "launcher-mcp-operations",
@@ -705,7 +712,7 @@ def test_the_seeded_dev_persona_grants_the_admitted_surfaces_manual():
     Launcher Dev and ship no manual — the 2026-07-29 gap, one persona over.
     """
 
-    assert "launcher-mcp-operations" in _persona("dev").skills
+    assert "local/launcher-mcp-operations" in _persona("dev").skills
 
 
 def test_an_admitted_manual_loads_on_demand_not_in_the_preload(qa_profile, monkeypatch):
@@ -752,7 +759,7 @@ def test_a_non_qa_persona_resolves_the_same_surfaces_manual(qa_profile, monkeypa
     _enable_root_admission(monkeypatch)
     dev = dataclasses.replace(
         _declaring("dev", "launcher_qa"),
-        skills=["harness-dev-delivery", "launcher-mcp-operations"],
+        skills=["local/harness-dev-delivery", "local/launcher-mcp-operations"],
     )
 
     assert chat_lane_bundle.mission_chat_operating_skills(dev, session_id=None) == ["launcher-mcp-operations"]

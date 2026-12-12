@@ -387,7 +387,7 @@ def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate
         display_name="Alice Mission Lead",
         current_chat_goal="Keep the operator channel warm.",
         goal_id="task_123",
-        skills=["agent-runtime-harness", "technical-writing", "technical-writing"],
+        skills=["local/agent-runtime-harness", "local/technical-writing", "local/technical-writing"],
     )
 
     assert updated.id == instance.id
@@ -397,14 +397,18 @@ def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate
     assert updated.current_chat_goal == "Keep the operator channel warm."
     assert updated.goal_id == "task_123"
     assert updated.current_task_id is None  # RT-TASK-BOUND-UPDATE-GOAL-STAMP: the goal is not a task
-    assert updated.skill_overrides == ["agent-runtime-harness", "technical-writing"]
+    assert updated.skill_overrides == ["local/agent-runtime-harness", "local/technical-writing"]
 
     summary = persona_instance_summary(updated)
     assert summary["display_name"] == "Alice Mission Lead"
     assert summary["backing_profile"] == "alice"
     assert summary["current_chat_goal"] == "Keep the operator channel warm."
-    assert summary["skills"] == ["agent-runtime-harness", "technical-writing"]
-    assert summary["skill_overrides"] == ["agent-runtime-harness", "technical-writing"]
+    rows = [
+        {"pointer": "local/agent-runtime-harness", "skill": "agent-runtime-harness", "source": "local"},
+        {"pointer": "local/technical-writing", "skill": "technical-writing", "source": "local"},
+    ]
+    assert summary["skills"] == rows
+    assert summary["skill_overrides"] == rows
 
 
 def test_persona_chat_history_summary_ignores_task_bound_worker_sessions(isolate_agent_runtime_root):

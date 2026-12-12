@@ -451,7 +451,7 @@ class OperatorTurn:
             tool_execution_scope,
         )
         from agent_runtime.chat_tools import terminal_envelope_scope
-        from agent_runtime.skills import skill_runtime_scope
+        from agent_runtime.skills import skill_pointer_scope, skill_pointers, skill_runtime_scope
         from agent_runtime.session_controls import session_approval_scope
 
         with (
@@ -488,6 +488,10 @@ class OperatorTurn:
                 surface=request.skill_surface,
                 root_node_mode=request.skill_root_node_mode,
             ),
+            # The agent's skill pointers (``request.skills``: its effective list and its workspace's): a name
+            # one of them points at resolves in that pointer's folder for the whole run, ``skill_view`` included.
+            # MUTATION: bind () here and test_a_realm_pointed_skill_loads_from_the_realm_folder_in_a_turn reddens.
+            skill_pointer_scope(skill_pointers(request.skills)),
             # The admitted MCP registry scope belongs to THIS run. Entered last
             # so it unwinds FIRST — teardown therefore runs while the run still
             # holds its root lock and is still inside persona_profile_context,

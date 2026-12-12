@@ -43,7 +43,7 @@ def owner_shaped_root():
     store = AgentStore()
     store.save(AgentPersona(
         "base", "Base Agent", "profile", None, None, "codex_responses", hermes_profile="base",
-        skills=["harness-runtime-model", "harness-charsheet-authoring"], include_profile_memory=True,
+        skills=["local/harness-runtime-model", "local/harness-charsheet-authoring"], include_profile_memory=True,
     ))
     store.save(AgentPersona(
         NEKO, "Neko Mission Lead", "alice_supervisor", "gpt-5.6-luna", "openai-codex", "codex_responses",

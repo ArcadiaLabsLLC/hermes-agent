@@ -16,7 +16,8 @@ from agent_runtime.agents.identity.persona_assignments import persona_instance_v
 from agent_runtime.persona_chat_history.vocabulary import _SECRET_RE
 from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
 from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
-from agent_runtime.vocabulary import register_process_state
+from agent_runtime.vocabulary import register_process_state, skill_pointer_row
+from agent_runtime.skills import skill_pointers
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
 from agent_runtime.readiness_demand import READINESS_NOT_CHECKED
 from agent_runtime.chat_tools import profile_readiness_for_visibility, resolve_tool_visibility
@@ -62,7 +63,7 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
         "hermes_profile": agent.hermes_profile,
         "profile_readiness": readiness["readiness"],
         "readiness_summary": readiness["summary"],
-        "skills": list(agent.skills),
+        "skills": [skill_pointer_row(pointer) for pointer in skill_pointers(agent.skills)],
         "missing_skills": readiness.get("missing_skills", []),
         "required_mcp_servers": list(agent.required_mcp_servers),
         "effective_required_mcp_servers": readiness.get("effective_required_mcp_servers", []),

@@ -379,10 +379,11 @@ def test_accessible_skill_receipt_preserves_instance_policy_and_load_state(
         encoding="utf-8",
     )
     monkeypatch.setattr(skill_utils, "get_shared_skills_dir", lambda: shared)
+    monkeypatch.setattr("agent_runtime.install_roots.get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
 
     rows = po.skills_resolver._accessible_skills_context(
-        SimpleNamespace(id="dev", hermes_profile="dev", skills=["instance-skill"]),
+        SimpleNamespace(id="dev", hermes_profile="dev", skills=["local/instance-skill"]),
         "dev",
         loaded_skill_names={"instance-skill"},
         instance_override_names={"instance-skill"},

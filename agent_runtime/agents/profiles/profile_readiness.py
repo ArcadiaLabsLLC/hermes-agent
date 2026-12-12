@@ -9,7 +9,8 @@ from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from agent_runtime.mcp_server_templates import mcp_server_issues
 from agent_runtime.store import cached_yaml_file
 from agent_runtime.agents.profiles.profile_context import persona_profile_context, resolve_persona_profile
-from agent_runtime.skills import SKILL_HASH_MISMATCH, harness_skill_hash_states
+from agent_runtime.skills import SKILL_HASH_MISMATCH, harness_skill_hash_states, skill_pointers
+from agent_runtime.vocabulary import skill_pointer_row
 
 __layer__ = "stores"
 
@@ -57,6 +58,11 @@ _SEVERITY = {
     READINESS_MISSING_SKILL: 10,
     READINESS_READY: 0,
 }
+
+
+def _local_skill_names(persona) -> list[str]:
+    """The skill names ``persona``'s pointers name in this machine's shared folder (``local/<skill>``)."""
+    return [pointer.skill for pointer in skill_pointers(persona.skills) if pointer.realm_id is None]
 
 
 def _skill_hash_split(skills: list[str]) -> tuple[list[str], list[str]]:
@@ -170,7 +176,7 @@ def profile_readiness_for_persona(
                     list(persona.skills), skill_resolver=skill_resolver
                 )
                 missing_skills = _missing_skill_ids(skill_resolutions)
-                skill_hash_mismatches, skill_hash_absent = _skill_hash_split(list(persona.skills))
+                skill_hash_mismatches, skill_hash_absent = _skill_hash_split(_local_skill_names(persona))
                 cfg_path = binding.profile_home / "config.yaml"
                 raw = cached_yaml_file(cfg_path, default={}) or {}
                 configured_mcp = _configured_mcp_server_names(raw or {})
@@ -218,7 +224,7 @@ def profile_readiness_for_persona(
             list(persona.skills), skill_resolver=skill_resolver
         )
         missing_skills = _missing_skill_ids(skill_resolutions)
-        skill_hash_mismatches, skill_hash_absent = _skill_hash_split(list(persona.skills))
+        skill_hash_mismatches, skill_hash_absent = _skill_hash_split(_local_skill_names(persona))
         if effective_required_mcp:
             missing_mcp = list(effective_required_mcp)
         runtime_issue = _runtime_dependency_issue(persona)
@@ -263,7 +269,7 @@ def profile_readiness_for_persona(
         "readiness": readiness,
         "summary": summary,
         "hermes_profile": binding.hermes_profile,
-        "skills": list(persona.skills),
+        "skills": [skill_pointer_row(pointer) for pointer in skill_pointers(persona.skills)],
         "missing_skills": missing_skills,
         "skill_hash_mismatches": skill_hash_mismatches,
         # The companion that makes the line above a positive claim: without
@@ -544,26 +550,23 @@ def _persona_path_token_issues(persona) -> list[dict[str, Any]]:
 def _resolve_skill_names(
     skill_names: list[str], *, skill_resolver=None
 ) -> list[dict[str, Any]]:
-    from agent_runtime.skills import resolve_skills, skill_package_content_hash, skill_runtime_compatibility
+    from agent_runtime.skills import skill_package_content_hash, skill_runtime_compatibility
     from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
     from agent_runtime.skills import harness_skill_source
 
-    cleaned = [name for name in (str(item).strip() for item in skill_names) if name]
-    if not cleaned:
+    from agent_runtime.skills import resolve_skill_pointer
+
+    # Each pointer resolved in the folder it names (a stored bare name is no pointer and is not checked). A
+    # caller's resolver shares its per-root registry map, one walk per folder.
+    pointers = skill_pointers(skill_names)
+    if not pointers:
         return []
-    # ONE registry walk for every assigned name. ``resolve_skills`` is the
-    # batched form of ``resolve_skill`` (same authoritative resolver semantics,
-    # same per-name candidates/status) — the per-name loop below was measured at
-    # 102 recursive rglob/scandir walks × ~104ms across one snapshot core
-    # (2026-07-23). Iterate over ``cleaned`` (not the deduped resolver keys) so
-    # a name repeated in ``persona.skills`` still yields one row per occurrence,
-    # exactly as the old per-name loop did.
-    resolutions = (
-        skill_resolver.resolve(cleaned)
-        if skill_resolver is not None
-        else resolve_skills(cleaned)
-    )
+    registries = getattr(skill_resolver, "_root_registries", None)
+    resolutions = {str(pointer): resolve_skill_pointer(pointer, _root_registries=registries) for pointer in pointers}
+    canonical = {str(pointer): pointer.skill for pointer in pointers
+                 if pointer.realm_id is None and pointer.skill in CANONICAL_SHARED_SKILL_IDS}
+    cleaned = list(resolutions)
     rows: list[dict[str, Any]] = []
     for clean in cleaned:
         resolution = resolutions.get(clean)
@@ -586,8 +589,8 @@ def _resolve_skill_names(
                 else skill_package_content_hash(selected.skill_dir, selected.skill_md)
             )
         expected_hash = None
-        if clean in CANONICAL_SHARED_SKILL_IDS:
-            expected_manifest = harness_skill_source(clean)
+        if clean in canonical:
+            expected_manifest = harness_skill_source(canonical[clean])
             if expected_manifest.is_file():
                 expected_hash = skill_package_content_hash(
                     expected_manifest.parent, expected_manifest

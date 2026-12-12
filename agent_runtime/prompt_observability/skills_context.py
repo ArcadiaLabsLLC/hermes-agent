@@ -155,6 +155,10 @@ def _skill_row(
     )
     if content_hash is None and hash_unassigned:
         content_hash = _skill_candidate_content_hash(selected)
+    # Where the skill lives: one in this machine's shared folder is ``local`` with the pointer an agent's list
+    # holds for it; one from another root (profile, external) has no pointer and says its root kind.
+    source_kind = selected.source_kind if selected else None
+    in_shared_folder = source_kind == "shared_core"
     return {
         "name": name,
         "kind": "skill",
@@ -166,7 +170,8 @@ def _skill_row(
         )
         or ("assigned_not_loaded" if accessible else "catalog_only"),
         "hash_tracked": content_hash is not None,
-        "source": "installed_skill_catalog",
+        "source": "local" if in_shared_folder else source_kind,
+        "pointer": f"local/{name}" if in_shared_folder else None,
         "category": safe_assignment_token(skill.get("category")) or "skills",
         "description": safe_assignment_text(skill.get("description"), limit=220) or "",
         "loadable": bool(

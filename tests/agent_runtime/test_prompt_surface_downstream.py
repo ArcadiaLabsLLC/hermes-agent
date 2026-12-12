@@ -56,7 +56,7 @@ def test_compact_categories_are_every_top_category_without_a_kept_skill(tmp_path
 
 def test_a_persona_with_no_declared_skills_is_not_scoped():
     assert chat_lane_index_skills(SimpleNamespace(skills=[]), ["launcher-mcp-operations"]) is None
-    assert chat_lane_index_skills(SimpleNamespace(skills=["b", "a"]), ["c", "a"]) == ("a", "b", "c")
+    assert chat_lane_index_skills(SimpleNamespace(skills=["local/b", "local/a"]), ["c", "a"]) == ("a", "b", "c")
 
 
 def test_apply_stamps_the_attribute_and_none_leaves_the_agent_alone(tmp_path, monkeypatch):

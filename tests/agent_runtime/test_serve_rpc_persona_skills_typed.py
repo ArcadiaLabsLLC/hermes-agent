@@ -27,20 +27,20 @@ def test_update_profile_renames_and_sets_skills_on_the_instance():
     stay unset, red."""
     instance = mint_free_floating("profile:lead")
     reply = _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id,
-                 display_name="Lead Renamed", skills=["harness-qa-verdict"])
+                 display_name="Lead Renamed", skills=["local/harness-qa-verdict"])
     assert "result" in reply, reply
     assert reply["result"]["ok"] is True and reply["result"]["persona_instance_id"] == instance.id
     stored = PersonaInstanceStore().get(instance.id)
     assert stored.display_name == "Lead Renamed"
-    assert stored.skill_overrides == ["harness-qa-verdict"]
+    assert stored.skill_overrides == ["local/harness-qa-verdict"]
 
 
 def test_update_profile_without_skills_leaves_them_alone():
     """Mutation: default ``skills`` to ``[]`` in the shim -> a rename clears the overrides, red."""
     instance = mint_free_floating("profile:lead")
-    _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id, skills=["a-skill"])
+    _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id, skills=["local/a-skill"])
     _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id, display_name="Only a rename")
-    assert PersonaInstanceStore().get(instance.id).skill_overrides == ["a-skill"]
+    assert PersonaInstanceStore().get(instance.id).skill_overrides == ["local/a-skill"]
 
 
 @pytest.mark.parametrize("params", [
@@ -67,9 +67,11 @@ def test_set_skills_writes_the_template_and_refuses_nothing_to_write(qa_persona)
     ``nothing_to_write`` instead of applied, red."""
     from agent_runtime.agents import AgentStore
 
-    reply = _rpc("runtime.persona.set_skills", persona_id="qa", skills=["harness-qa-verdict"])
-    assert reply["result"]["status"] == "applied" and reply["result"]["skills"] == ["harness-qa-verdict"]
-    assert list(AgentStore().get("qa").skills) == ["harness-qa-verdict"]
+    reply = _rpc("runtime.persona.set_skills", persona_id="qa", skills=["local/harness-qa-verdict"])
+    assert reply["result"]["status"] == "applied" and reply["result"]["skills"] == [
+        {"pointer": "local/harness-qa-verdict", "skill": "harness-qa-verdict", "source": "local"}
+    ]
+    assert list(AgentStore().get("qa").skills) == ["local/harness-qa-verdict"]
 
     nothing = _rpc("runtime.persona.set_skills", persona_id="qa")
     assert nothing["error"]["code"] == serve_rpc.ERR_CONFLICT

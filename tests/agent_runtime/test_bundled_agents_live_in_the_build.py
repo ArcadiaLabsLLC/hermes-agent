@@ -81,11 +81,11 @@ def test_a_changed_shipped_soul_reaches_the_next_turn_with_no_store_write(fresh_
     neko_home = get_profile_dir("neko")
     profile_before = (neko_home / "SOUL.md").read_bytes()
 
-    _ship_update(monkeypatch, tmp_path, soul="You are Neko, rewritten by the next build.", skills=["harness-runtime-model", "new-skill"])
+    _ship_update(monkeypatch, tmp_path, soul="You are Neko, rewritten by the next build.", skills=["local/harness-runtime-model", "local/new-skill"])
 
     neko = AgentStore().get(NEKO)
     assert _mission_chat_soul_overlay(neko) == "You are Neko, rewritten by the next build."
-    assert neko.skills == ["harness-runtime-model", "new-skill"]
+    assert neko.skills == ["local/harness-runtime-model", "local/new-skill"]
     assert _store_bytes() == before
     assert (neko_home / "SOUL.md").read_bytes() == profile_before
 
@@ -111,16 +111,16 @@ def test_the_directory_carries_origin_agent_name_and_locally_changed(fresh_root)
 
 def test_a_local_edit_is_kept_and_flagged_until_the_next_update_resets_it(fresh_root, monkeypatch, tmp_path):
     store = AgentStore()
-    store.save(replace(store.get(NEKO), skills=["my-own-skill"]))
+    store.save(replace(store.get(NEKO), skills=["local/my-own-skill"]))
     (get_profile_dir("neko") / "SOUL.md").write_text("My own Neko.", encoding="utf-8")
 
-    assert store.get(NEKO).skills == ["my-own-skill"]
+    assert store.get(NEKO).skills == ["local/my-own-skill"]
     assert _mission_chat_soul_overlay(store.get(NEKO)) == "My own Neko."
     assert _directory()[NEKO]["locally_changed"] is True
 
     newer = _ship_update(monkeypatch, tmp_path, soul="Neko from the next build.")
 
-    assert store.get(NEKO).skills == ["harness-runtime-model"]
+    assert store.get(NEKO).skills == ["local/harness-runtime-model"]
     assert _mission_chat_soul_overlay(store.get(NEKO)) == "Neko from the next build."
     assert _directory()[NEKO]["locally_changed"] is False
     assert _raw(NEKO)["bundled_version"] == newer.version  # the directory read synced it
@@ -141,7 +141,7 @@ def test_settings_stay_the_installs_and_are_not_a_local_change(fresh_root, monke
 
 
 def test_a_users_own_record_under_a_shipped_id_is_left_alone(monkeypatch, tmp_path):
-    mine = AgentPersona(NEKO, "My Neko", "alice_supervisor", None, None, None, skills=["mine"])
+    mine = AgentPersona(NEKO, "My Neko", "alice_supervisor", None, None, None, skills=["local/mine"])
     AgentStore().save(mine)
 
     _ship_update(monkeypatch, tmp_path, soul="Neko, updated.")

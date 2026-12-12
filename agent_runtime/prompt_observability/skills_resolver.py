@@ -179,9 +179,16 @@ def _accessible_skills_context(
     bodies). Hash-tracked harness skills surface drift; the rest are reported as
     accessible so Mission Control can distinguish the catalog from actual
     turn-level skill use.
-    Falls back to the profile skills snapshot when the persona declares none.
+    Falls back to the profile skills snapshot when the persona points at none.
+
+    The persona's skills are pointers (``local/<skill>``, ``realm/<realm>/<skill>``), each resolved in the folder
+    it names; a stored bare name is no pointer and is not listed.
     """
-    declared = [str(item).strip() for item in (getattr(persona, "skills", None) or []) if str(item).strip()]
+    from agent_runtime.skills import resolve_skill_pointer, skill_pointers
+
+    pointers = skill_pointers(getattr(persona, "skills", None))[:80]
+    declared = [pointer.skill for pointer in pointers]
+    pointer_texts = {pointer.skill: str(pointer) for pointer in pointers}
     source_label = "persona_definition"
     if not declared:
         declared = _profile_snapshot_skill_names(profile)
@@ -222,12 +229,23 @@ def _accessible_skills_context(
     loaded_skill_names = loaded_skill_names or set()
     queued_skill_names = queued_skill_names or set()
     instance_override_names = instance_override_names or set()
-    bounded_declared = declared[:80]
-    resolutions = (
-        skill_resolver.resolve(bounded_declared)
-        if skill_resolver is not None
-        else resolve_skills(bounded_declared)
-    )
+    bounded_declared = list(dict.fromkeys(declared[:80]))
+    if pointers:
+        # Two pointers naming one skill are that agent's collision, as its turn's scope answers it.
+        resolutions = {}
+        for pointer in pointers:
+            hit = resolve_skill_pointer(
+                pointer, _root_registries=getattr(skill_resolver, "_root_registries", None))
+            resolutions[pointer.skill] = (
+                hit if pointer.skill not in resolutions
+                else type(hit)(pointer.skill, "collision", (*resolutions[pointer.skill].candidates, *hit.candidates))
+            )
+    else:
+        resolutions = (
+            skill_resolver.resolve(bounded_declared)
+            if skill_resolver is not None
+            else resolve_skills(bounded_declared)
+        )
     for name in bounded_declared:
         token = safe_assignment_token(name) or name
         resolution = resolutions.get(name)
@@ -242,7 +260,7 @@ def _accessible_skills_context(
             "instance_override"
             if token in instance_override_names
             else "explicit_addition"
-            if name in explicit_additions
+            if pointer_texts.get(name, name) in explicit_additions
             else str(compatibility.get("load_policy") or "recommended")
         )
         load_state = (

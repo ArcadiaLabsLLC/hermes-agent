@@ -16,7 +16,8 @@ Installed skills
 Resolution and freshness
 - ``resolution``: which file backs a skill name (a duplicate is a collision, never a winner), and the preloads.
 - ``pointers``: which folder a skill pointer (``local/<skill>``, ``realm/<realm>/<skill>``) names, and its skill there
-  (a realm package the admission scan refuses does not resolve).
+  (a realm package the admission scan refuses does not resolve); the pointers in a stored skill list (a bare name
+  dropped); a turn's pointer scope, inside which a pointed name resolves in its pointer's folder.
 - ``root_registry``: one skill root's manifests and aliases, kept per root and rebuilt when its markdown changes.
 - ``policy``: a root's provenance and whether a skill may load on this turn's surface and mode.
 - ``content_hash``: a skill package's content hash (its bytes, or its content line endings aside), and the files
@@ -54,6 +55,7 @@ __layer__ = "stores"
 _LAZY_EXPORTS: dict[str, str] = {
     "activity": "agent_runtime.skills.activity",
     "add_workspace_skill": "agent_runtime.skills.workspace",
+    "agent_skill_pointers": "agent_runtime.skills.workspace",
     "approve_staged": "agent_runtime.skills.review_pending",
     "archive_package": "agent_runtime.skills.install",
     "arm_review_prompts": "agent_runtime.skills.review_prompts",
@@ -62,6 +64,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "build_skills_inventory": "agent_runtime.skills.inventory",
     "cached_skill_frontmatter": "agent_runtime.skills.frontmatter",
     "consume_skills_for_next_turn": "agent_runtime.skills.queued",
+    "current_skill_pointers": "agent_runtime.skills.pointers",
     "current_skill_runtime_context": "agent_runtime.skills.policy",
     "external_links": "agent_runtime.skills.external_links",
     "fold_review_timing": "agent_runtime.skills.review_prompts:on_post_tool_call",
@@ -128,6 +131,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_package_content_hash": "agent_runtime.skills.content_hash",
     "skill_package_sync_hash": "agent_runtime.skills.content_hash",
     "skill_pointer_folder": "agent_runtime.skills.pointers",
+    "skill_pointer_scope": "agent_runtime.skills.pointers",
+    "skill_pointers": "agent_runtime.skills.pointers",
     "skill_root_manifests": "agent_runtime.skills.root_registry",
     "skill_root_registry_scope": "agent_runtime.skills.root_registry",
     "skill_runtime_compatibility": "agent_runtime.skills.policy",

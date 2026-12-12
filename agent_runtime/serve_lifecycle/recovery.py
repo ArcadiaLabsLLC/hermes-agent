@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +26,7 @@ def recover_serve(
     expected_boot_id: str | None,
     parent_pid: int | None,
     timeout: float,
+    replacement_prefix: Sequence[str],
 ) -> dict[str, Any]:
     """Answer from the register and an authenticated boot. Serialize restart requests per root."""
     started = time.monotonic()
@@ -37,7 +38,7 @@ def recover_serve(
         with hold_file_lock(root / ".serve-recovery.lock", timeout_seconds=timeout):
             pruned = prune_stale_serve_instances(root)["deleted_count"]
             try:
-                result = _recover(root, restart, expected, parent_pid, started + timeout)
+                result = _recover(root, restart, expected, parent_pid, started + timeout, replacement_prefix)
             except (OSError, ServeHelloProtocolError):
                 result = _result("unavailable", "serve_transport_unavailable", previous_boot_id=expected)
             return {"schema_version": 1, "runtime_root": str(root), "pruned": pruned, **result}
@@ -47,7 +48,8 @@ def recover_serve(
 
 
 def _recover(
-    root: Path, restart: bool, expected: str | None, parent_pid: int | None, deadline: float,
+    root: Path, restart: bool, expected: str | None, parent_pid: int | None,
+    deadline: float, replacement_prefix: Sequence[str],
 ) -> dict[str, Any]:
     target = resolve_socket_target(root, allow_stale=True)
     if target is None or (
@@ -89,7 +91,7 @@ def _recover(
 
     # The new serve competes for the same socket lock as every regular boot.
     # A concurrent winner is verified by the same handshake as our own child.
-    _spawn_replacement_serve(parent_pid=parent_pid if bound else None)
+    _spawn_replacement_serve(replacement_prefix, parent_pid=parent_pid if bound else None)
     while time.monotonic() < deadline:
         replacement = resolve_socket_target(root)
         if replacement is not None and replacement.boot_id != expected:
@@ -161,8 +163,8 @@ def _request_restart_drain(connection: ServeSocketClient, expected: str, deadlin
     return _result("pending", "drain_unconfirmed", previous_boot_id=expected)
 
 
-def _spawn_replacement_serve(*, parent_pid: int | None) -> None:
-    argv = [sys.executable, "-m", "hermes_cli.main", "harness", "serve", "--ndjson", "--service"]
+def _spawn_replacement_serve(prefix: Sequence[str], *, parent_pid: int | None) -> None:
+    argv = [*prefix, "harness", "serve", "--ndjson", "--service"]
     if parent_pid is not None:
         argv.extend(("--parent-pid", str(parent_pid)))
     detach = {"creationflags": subprocess.DETACHED_PROCESS} if os.name == "nt" else {"start_new_session": True}

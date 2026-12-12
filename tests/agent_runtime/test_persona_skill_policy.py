@@ -25,7 +25,7 @@ def _persona(**overrides) -> AgentPersona:
         "provider": None,
         "api_mode": "codex_responses",
         "system_prompt_path": "personas/dev/system.md",
-        "skills": ["aaa-feature-delivery", "test-driven-development"],
+        "skills": ["local/aaa-feature-delivery", "local/test-driven-development"],
     }
     data.update(overrides)
     return AgentPersona(**data)
@@ -39,14 +39,14 @@ def test_dev_role_allows_skills_toolset_for_alice_style_loading():
 def test_harness_personas_expose_mission_dev_and_qa_skills():
     personas = {persona.id: persona for persona in sample_personas()}
 
-    assert "harness-runtime-model" in personas["neko_supervisor"].skills
-    assert "harness-dev-delivery" in personas["dev"].skills
-    assert "harness-runtime-model" in personas["dev"].skills
-    assert "harness-qa-verdict" in personas["dev"].skills
-    assert "harness-dev-delivery" in personas["backend_dev"].skills
-    assert "harness-runtime-model" in personas["backend_dev"].skills
-    assert "launcher-mcp-operations" not in personas["backend_dev"].skills
-    assert "harness-qa-verdict" in personas["qa"].skills
+    assert "local/harness-runtime-model" in personas["neko_supervisor"].skills
+    assert "local/harness-dev-delivery" in personas["dev"].skills
+    assert "local/harness-runtime-model" in personas["dev"].skills
+    assert "local/harness-qa-verdict" in personas["dev"].skills
+    assert "local/harness-dev-delivery" in personas["backend_dev"].skills
+    assert "local/harness-runtime-model" in personas["backend_dev"].skills
+    assert "local/launcher-mcp-operations" not in personas["backend_dev"].skills
+    assert "local/harness-qa-verdict" in personas["qa"].skills
 
 
 
@@ -66,8 +66,8 @@ def test_the_two_ruled_preloads_declare_required_preload(skill_id):
 def test_harness_install_uses_persona_declared_skills_not_role_map():
     from agent_runtime.skills import harness_required_skills_for_persona
 
-    dev_without_harness = _persona(id="dev", skills=["aaa-feature-delivery"])
-    dev_with_harness = _persona(id="dev", skills=["aaa-feature-delivery", "harness-dev-delivery"])
+    dev_without_harness = _persona(id="dev", skills=["local/aaa-feature-delivery"])
+    dev_with_harness = _persona(id="dev", skills=["local/aaa-feature-delivery", "local/harness-dev-delivery"])
 
     assert harness_required_skills_for_persona(dev_without_harness) == []
     assert harness_required_skills_for_persona(dev_with_harness) == ["harness-dev-delivery"]
@@ -709,7 +709,7 @@ def test_harness_skill_install_allows_readiness_from_temp_home(tmp_path, monkeyp
     results = install_harness_skills()
     assert all(result.ok for result in results)
 
-    qa = _persona(id="qa", role="qa", system_prompt_path="personas/qa/system.md", skills=["harness-qa-verdict"])
+    qa = _persona(id="qa", role="qa", system_prompt_path="personas/qa/system.md", skills=["local/harness-qa-verdict"])
     readiness = profile_readiness_for_persona(qa)
 
     assert readiness["missing_skills"] == []
@@ -845,7 +845,7 @@ def _create_with_skills(*skills: str, placement: str, key: str):
             "idempotency_key": key,
             "display_name": f"Agent {key}",
             "placement_id": placement,
-            "skills": list(skills),
+            "skills": [skill if "/" in skill else f"local/{skill}" for skill in skills],
         }
     )
 
@@ -879,13 +879,13 @@ def test_agent_create_installs_and_verifies_canonical_skill(skills_create_fixtur
 
     assert outcome.refusal is None
     assert harness_skill_hash_mismatches([skill]) == []
-    assert outcome.result["skills"]["assigned"] == [skill]
+    assert outcome.result["skills"]["assigned"] == [{"pointer": f"local/{skill}", "skill": skill, "source": "local"}]
 
     from agent_runtime.agents import PersonaInstanceStore
 
     assert PersonaInstanceStore().get(
         outcome.result["persona_instance_id"]
-    ).skill_overrides == [skill]
+    ).skill_overrides == [f"local/{skill}"]
 
 
 def test_agent_create_refuses_unresolved_skill(skills_create_fixture):
@@ -905,55 +905,10 @@ def test_agent_create_refuses_unresolved_skill(skills_create_fixture):
 
     assert outcome.refusal is not None
     assert outcome.refusal.data["reason"] == "skill_unresolved"
-    assert outcome.refusal.data["skill"] == "definitely-not-a-skill"
+    assert outcome.refusal.data["skill"] == "local/definitely-not-a-skill"
     assert outcome.refusal.data["status"] == "missing"
     assert outcome.refusal.data["phase"] == "skills"
     assert outcome.refusal.data["rolled_back"] is False
-
-
-def test_the_status_is_the_resolvers_and_not_a_constant(
-    skills_create_fixture, monkeypatch
-):
-    """``invalid_source`` reaches the client unchanged.
-
-    ``_skill_resolution_status`` answers ``invalid_source`` for a CANONICAL id
-    whose only candidate is not the shared root — a repo checkout, a profile-local
-    copy — and that distinction is the operator's whole diagnosis: "you have this
-    skill, in the wrong place" is a different instruction from "you do not have
-    it". Reached honestly by planting the canonical id in the PROFILE-local root
-    and pointing the shared root somewhere that does not hold it, then patching
-    the install away so the gate cannot repair the shape the test is about.
-    """
-
-    from agent_runtime.skills import install as skill_install
-    from hermes_constants import get_skills_dir
-
-    skill = "harness-qa-verdict"
-    local = get_skills_dir() / skill
-    local.mkdir(parents=True, exist_ok=True)
-    (local / "SKILL.md").write_text(
-        f"---\nname: {skill}\n---\nlocal copy\n", encoding="utf-8"
-    )
-    def _no_install(name):
-        # The install is what would move this id into the shared root and make
-        # it ``resolved``; stubbing it is what keeps the subject visible.
-        class _Receipt:
-            skill = name
-            changed = False
-            installed_hash = None
-
-        return _Receipt()
-
-    monkeypatch.setattr(
-        skill_install, "install_and_verify_harness_skill", _no_install
-    )
-    outcome = _create_with_skills(
-        skill, placement="qa_invsrc_agent_2", key="skills-invalid-source"
-    )
-
-    assert outcome.refusal is not None
-    assert outcome.refusal.data["reason"] == "skill_unresolved"
-    assert outcome.refusal.data["status"] == "invalid_source"
 
 
 def test_a_copy_that_never_lands_is_a_divergence_and_not_a_clean_bill(
@@ -1092,6 +1047,6 @@ def test_the_verb_writes_the_INSTANCE_tier_and_never_the_persona_template(
     from agent_runtime.agents import PersonaInstanceStore
 
     assert PersonaInstanceStore().get("personainst_qa_tier_agent_2").skill_overrides == [
-        "harness-qa-verdict"
+        "local/harness-qa-verdict"
     ]
 

@@ -88,7 +88,7 @@ def _test_credential(realm_id: str = "realm_test", *, expires_at: str = "2999-01
 def test_harness_runtime_model_is_hash_tracked():
     assert "harness-runtime-model" in HARNESS_SKILLS
     personas = {persona.id: persona for persona in ensure_persisted_personas(load_agent_runtime_config())}
-    assert "harness-runtime-model" in personas["neko_supervisor"].skills
+    assert "local/harness-runtime-model" in personas["neko_supervisor"].skills
 
 
 def test_publish_dry_run_is_allowlisted_and_excludes_state(isolate_agent_runtime_root, tmp_path):

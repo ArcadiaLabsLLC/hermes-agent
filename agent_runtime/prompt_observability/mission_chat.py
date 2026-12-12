@@ -273,7 +273,10 @@ class MissionChatObservability:
         self.required_names = _tokens(self.required_preload_skills)
         self.loaded_names = _tokens(self.preloaded_skills_loaded)
         self.missing_names = _tokens(self.preloaded_skills_missing)
-        self.override_names = set(_tokens(self.instance_skill_overrides))
+        from agent_runtime.skills import skill_pointers
+
+        # The names the instance's override pointers name (the rows are keyed by skill name).
+        self.override_names = {pointer.skill for pointer in skill_pointers(self.instance_skill_overrides)}
 
     def skills(self) -> None:
         skill_profile_context = _skill_profile_context(self.persona)
@@ -282,7 +285,10 @@ class MissionChatObservability:
         # below is the skill half of ``observability_built − context_built``.
         _reset_observability_spans()
         _skill_block_started = time.monotonic()
-        with skill_profile_context:
+        from agent_runtime.skills import skill_pointer_scope, skill_pointers
+
+        # A used skill's receipt resolves a pointed name in its pointer's folder, as the turn loaded it.
+        with skill_profile_context, skill_pointer_scope(skill_pointers(getattr(self.persona, "skills", None))):
             self._skill_rows()
             self.used_skills = used_skills_context(
                 final_model_input=self.final_model_input,
@@ -331,10 +337,9 @@ class MissionChatObservability:
             for item in _installed_skill_catalog()
             if isinstance(item, dict) and safe_assignment_token(item.get("name"))
         ]
-        skill_resolver.resolve([
-            *installed_names,
-            *(getattr(persona, "skills", None) or []),
-        ])
+        # The installed catalog's names, resolved by root search; the persona's pointers resolve in their own
+        # folders (``_accessible_skills_context``).
+        skill_resolver.resolve(installed_names)
         self.accessible_skills = _accessible_skills_context(
             persona,
             self.profile,

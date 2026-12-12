@@ -13,15 +13,14 @@ forbidden path among its files) resolves ``refused`` and no agent loads it.
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
-from agent_runtime.install_roots import get_shared_skills_dir
-from agent_runtime.realm_sync import realm_skills_dir
 from agent_runtime.skills.content_hash import skill_package_content_hash
-from agent_runtime.skills.resolution import SkillResolution, resolve_skill
-from agent_runtime.store import RealmStore
-from agent_runtime.sync_admission import refuse_package
-from agent_runtime.vocabulary import NotFound, SkillPointer, register_process_state
+from agent_runtime.skills.resolution import SkillResolution, register_pointer_lookup, resolve_skill_unscoped
+from agent_runtime.vocabulary import NotFound, SkillPointer, SkillPointerError, parse_skill_pointer, register_process_state
 
 __layer__ = "stores"
 
@@ -48,7 +47,13 @@ register_process_state(__name__, clear_admission_cache, holds=("_ADMISSION_CACHE
 def skill_pointer_folder(pointer: SkillPointer) -> Path | None:
     """The folder ``pointer`` names on this machine; None when it names a realm this machine does not know."""
     if pointer.realm_id is None:
-        return get_shared_skills_dir()
+        from agent_runtime import install_roots  # read through the door each call (the shared folder may move)
+
+        return install_roots.get_shared_skills_dir()
+    # Imported here: a stored list's pointers are read (``skill_pointers``) on paths that never open a realm.
+    from agent_runtime.realm_sync import realm_skills_dir
+    from agent_runtime.store import RealmStore
+
     try:
         realm = RealmStore().get(pointer.realm_id)
     except NotFound:
@@ -61,6 +66,8 @@ def _admission_refuses(skill: str, package_dir: Path, skill_md: Path) -> bool:
     content = skill_package_content_hash(package_dir, skill_md)
     refused = _ADMISSION_CACHE.get(content)
     if refused is None:
+        from agent_runtime.sync_admission import refuse_package
+
         refusal = refuse_package(skill, package_dir)
         if refusal is not None:
             logger.warning("realm skill package refused at resolution: %s (%s)", skill, refusal.code)
@@ -71,13 +78,14 @@ def _admission_refuses(skill: str, package_dir: Path, skill_md: Path) -> bool:
     return refused
 
 
-def resolve_skill_pointer(pointer: SkillPointer) -> SkillResolution:
+def resolve_skill_pointer(pointer: SkillPointer, *, _root_registries: dict | None = None) -> SkillResolution:
     """The skill ``pointer`` names, looked up in its own folder alone: ``missing`` for an unknown realm,
-    ``refused`` for a realm package the admission scan refuses."""
+    ``refused`` for a realm package the admission scan refuses. ``_root_registries`` is a caller's shared
+    per-root registry map (one walk per folder across many pointers)."""
     folder = skill_pointer_folder(pointer)
     if folder is None:
         return SkillResolution(str(pointer), "missing", ())
-    resolution = resolve_skill(pointer.skill, roots=[folder])
+    resolution = resolve_skill_unscoped(pointer.skill, roots=[folder], _root_registries=_root_registries)
     candidate = resolution.candidate
     # MUTATION: drop this gate and test_a_realm_pointer_to_a_package_holding_a_secret_does_not_resolve reddens.
     if pointer.realm_id is not None and candidate is not None and candidate.skill_dir is not None:
@@ -86,4 +94,61 @@ def resolve_skill_pointer(pointer: SkillPointer) -> SkillResolution:
     return resolution
 
 
-__all__ = ["clear_admission_cache", "resolve_skill_pointer", "skill_pointer_folder"]
+def skill_pointers(entries: Iterable[object] | None) -> tuple[SkillPointer, ...]:
+    """The pointers in a stored skill list, in order, each once. An entry that is not pointer text (a bare
+    name from before pointers) is dropped, never guessed: it stops resolving and the user re-assigns it
+    (owner ruling 2026-12-11: no converter for old lists)."""
+    found: dict[SkillPointer, None] = {}
+    for entry in entries or ():
+        if isinstance(entry, SkillPointer):
+            found.setdefault(entry, None)
+            continue
+        try:
+            found.setdefault(parse_skill_pointer(str(entry)), None)
+        except SkillPointerError:
+            # MUTATION: read the entry as local/<entry> here and test_a_bare_name_on_a_persona_list_no_longer_loads
+            # reddens.
+            continue
+    return tuple(found)
+
+
+#: The pointers of the agent whose turn is running: a name one of them points at resolves in its folder.
+_TURN_POINTERS: ContextVar[tuple[SkillPointer, ...]] = ContextVar("skill_turn_pointers", default=())
+
+
+@contextmanager
+def skill_pointer_scope(pointers: Iterable[SkillPointer]) -> Iterator[tuple[SkillPointer, ...]]:
+    """Bind the running agent's skill pointers: inside, ``resolve_skill`` resolves a pointed name in the folder
+    its pointer names, and a name two of them point at is a collision."""
+    bound = skill_pointers(pointers)
+    token = _TURN_POINTERS.set(bound)
+    try:
+        yield bound
+    finally:
+        _TURN_POINTERS.reset(token)
+
+
+def current_skill_pointers() -> tuple[SkillPointer, ...]:
+    """The pointers bound by the innermost :func:`skill_pointer_scope`; empty outside one."""
+    return _TURN_POINTERS.get()
+
+
+def _pointed_resolution(name: str) -> SkillResolution | None:
+    """The scope's answer for ``name``: None when no bound pointer names it (it resolves as before)."""
+    pointed = [pointer for pointer in _TURN_POINTERS.get() if pointer.skill == name]
+    if not pointed:
+        return None
+    if len(pointed) > 1:
+        candidates = tuple(c for pointer in pointed for c in resolve_skill_pointer(pointer).candidates)
+        return SkillResolution(name, "collision", candidates)
+    resolution = resolve_skill_pointer(pointed[0])
+    return SkillResolution(name, resolution.status, resolution.candidates)
+
+
+register_pointer_lookup(_pointed_resolution)
+
+
+__all__ = [
+    "clear_admission_cache", "current_skill_pointers", "resolve_skill_pointer", "skill_pointer_folder",
+    "skill_pointer_scope", "skill_pointers",
+]

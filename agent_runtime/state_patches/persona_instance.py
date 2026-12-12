@@ -68,8 +68,14 @@ def _persona_instance_wire_row(instance: Any, persona: Any) -> dict[str, Any]:
     from agent_runtime.store import load_agent_runtime_config
     from ..persona_chat_session import next_turn_model_selection
 
+    from agent_runtime.skills import skill_pointers
+    from agent_runtime.vocabulary import skill_pointer_row
+
     overrides = instance.skill_overrides
-    persona_skills = list(getattr(persona, "skills", []) or [])
+    override_rows = (
+        [skill_pointer_row(pointer) for pointer in skill_pointers(overrides)] if overrides is not None else None
+    )
+    persona_rows = [skill_pointer_row(pointer) for pointer in skill_pointers(getattr(persona, "skills", None))]
     # The agent's own answer (no chat yet: a draft), through the one resolver every chat reads.
     selection = next_turn_model_selection(
         session_db=None, session_id=None, persona=persona, config=load_agent_runtime_config(), instance=instance,
@@ -92,8 +98,8 @@ def _persona_instance_wire_row(instance: Any, persona: Any) -> dict[str, Any]:
         "display_name": instance.display_name,
         "agent_profile_display_name": instance.display_name,
         "current_chat_goal": instance.current_chat_goal,
-        "skill_overrides": list(overrides) if overrides is not None else None,
-        "skills": list(overrides) if overrides is not None else persona_skills,
+        "skill_overrides": override_rows,
+        "skills": override_rows if override_rows is not None else persona_rows,
         "model": instance.model,
         "effective_model": effective_model,
         "provider": instance.provider,

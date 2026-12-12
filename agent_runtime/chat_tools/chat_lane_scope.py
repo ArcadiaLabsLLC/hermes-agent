@@ -202,28 +202,25 @@ def _chat_lane_skill_surface_drops(persona: AgentPersona) -> tuple[ChatLaneDrop,
     must not fail the turn or the preview it rides.
     """
 
-    declared = [
-        str(name).strip()
-        for name in (getattr(persona, "skills", None) or ())
-        if str(name or "").strip()
-    ]
-    if not declared:
-        return ()
     try:
-        from agent_runtime.skills import resolve_skills, skill_runtime_compatibility
+        from agent_runtime.skills import resolve_skill_pointer, skill_pointers, skill_runtime_compatibility
 
-        resolutions = resolve_skills(declared)
+        # Each pointed skill resolved in the folder its pointer names; a stored bare name is no pointer.
+        pointers = skill_pointers(getattr(persona, "skills", None))
+        if not pointers:
+            return ()
+        resolutions = {pointer: resolve_skill_pointer(pointer) for pointer in pointers}
         verdicts = [
             (
-                name,
+                pointer.skill,
                 skill_runtime_compatibility(
-                    resolutions[name].candidate,
+                    resolution.candidate,
                     surface=PERSONA_SKILL_SURFACE,
                     root_node_mode=PERSONA_ROOT_NODE_MODE,
                 ),
             )
-            for name in dict.fromkeys(declared)
-            if resolutions.get(name) is not None and resolutions[name].status == "resolved"
+            for pointer, resolution in resolutions.items()
+            if resolution.status == "resolved"
         ]
     except Exception:
         logger.debug("chat-lane skill surface accounting failed", exc_info=True)
@@ -231,6 +228,13 @@ def _chat_lane_skill_surface_drops(persona: AgentPersona) -> tuple[ChatLaneDrop,
     return chat_lane_skill_drops(
         verdicts, surface=PERSONA_SKILL_SURFACE, root_node_mode=PERSONA_ROOT_NODE_MODE
     )
+
+
+def _pointed_skill_names(persona: AgentPersona) -> list[str]:
+    """The skill names ``persona``'s pointers name, in order (a stored bare name is no pointer)."""
+    from agent_runtime.skills import skill_pointers
+
+    return [pointer.skill for pointer in skill_pointers(getattr(persona, "skills", None))]
 
 
 def mission_chat_admission_line(
@@ -282,7 +286,7 @@ def mission_chat_admission_line(
     # granted manual is checked, so a persona with no admission reads nothing new.
     from agent_runtime.skills import stale_skills
 
-    manuals = admitted_operating_skill_ids(admission, granted_skills=getattr(persona, "skills", None) or ())
+    manuals = admitted_operating_skill_ids(admission, granted_skills=_pointed_skill_names(persona))
     return line + render_stale_manual_clause(stale_skills(manuals))
 
 
@@ -319,9 +323,7 @@ def mission_chat_operating_skills(
         )
     except Exception:  # pragma: no cover - a context input must never fail a turn
         return []
-    return admitted_operating_skill_ids(
-        admission, granted_skills=getattr(persona, "skills", None) or ()
-    )
+    return admitted_operating_skill_ids(admission, granted_skills=_pointed_skill_names(persona))
 
 
 def apply_chat_lane_tool_scope(

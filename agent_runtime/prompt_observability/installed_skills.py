@@ -24,8 +24,9 @@ from .skills_resolver import _SkillObservabilityResolver
 __layer__ = "stores"
 __all__ = ["INSTALLED_SKILL_LIST_FIELDS", "read_installed_skill", "read_installed_skill_list"]
 
-#: A lean installed-skill row: the id, a one-line reminder of what it is, and whether an agent can load it.
-INSTALLED_SKILL_LIST_FIELDS = ("name", "category", "description", "source_kind", "loadable")
+#: A lean installed-skill row: the id, a one-line reminder of what it is, whether an agent can load it, and
+#: where it lives (``source``: ``local`` with its ``pointer`` for the shared folder, else the root kind).
+INSTALLED_SKILL_LIST_FIELDS = ("name", "category", "description", "source_kind", "loadable", "source", "pointer")
 
 
 def _installed_rows() -> list[dict[str, Any]]:
