@@ -109,7 +109,7 @@ def record_chat_message(
 
     normalized_role = _normalized_role(role)
     client_key = _logical_client_key(client_message_id)
-    if client_key and _already_recorded(token, path, (normalized_role, client_key)):
+    if client_key and _already_recorded(path, (normalized_role, client_key)):
         return True
 
     payload: dict[str, Any] = {
@@ -134,7 +134,7 @@ def record_chat_message(
     if not _append_line(path, payload):
         return False
     if client_key:
-        _mark_recorded(token, (normalized_role, client_key))
+        _mark_recorded(path, (normalized_role, client_key))
     return True
 
 

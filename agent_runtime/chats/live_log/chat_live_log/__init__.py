@@ -65,7 +65,7 @@ Contract
   belt-and-braces, because "the caller already did it" is how a redaction
   boundary rots.
 * **Best effort, counted.** A mirror write must NEVER fail a chat turn. IO
-  failures are swallowed but tallied (``files._failures``; no production
+  failures are swallowed but tallied (``files._STATE.failures``; no production
   surface reads the tally, tests read it through
   ``tests/_downstream/_seams.py``) and logged ONCE per process, so a silently
   broken mirror is still discoverable.

@@ -1,10 +1,10 @@
-"""The mirror on disk and the process-wide state over it.
+"""The mirror on disk and the process state over it.
 
 The captured root (+ its source, + the capture ladder) and the path it gives
 each session; the claim + atomic publish and the bounded wait for someone
 else's; append + rotate; the replay-dedupe index seeded from the file tail; the
-failure tally. The three functions that ``global``-rebind a name live here WITH
-the names — a ``global`` cannot rebind another module's variable.
+failure tally. The state lives in one :class:`_MirrorState` (``_STATE``); the
+dedupe index is keyed by the mirror file, so two roots never share it.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import path_exists_safe, unlink_quietly
+from agent_runtime.vocabulary import register_process_state
 
 from agent_runtime.chats.live_log.chat_live_log.lines import (
     _decode_lines,
@@ -52,13 +53,31 @@ _CLAIM_WAIT_SECONDS = 1.0
 #: A claim older than this belonged to a process that died mid-write.
 _CLAIM_STALE_SECONDS = 120.0
 
-_state_lock = threading.RLock()
-_captured_root: Path | None = None
-_captured_source: str | None = None
-_seen_keys: dict[str, set[tuple[str, str]]] = {}
-_seeded_sessions: set[str] = set()
-_failures = 0
-_failure_logged = False
+
+
+class _MirrorState:
+    """The captured root and its source, the replay-dedupe index and the failure tally.
+
+    ``seen`` maps a mirror file to the ``(role, client_message_id)`` keys it holds; a
+    file present in it has been seeded from its tail. Every field is read and written
+    under ``lock``.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.RLock()
+        self.reset()
+
+    def reset(self) -> None:
+        with self.lock:
+            self.root: Path | None = None
+            self.source: str | None = None
+            self.seen: dict[Path, set[tuple[str, str]]] = {}
+            self.failures = 0
+            self.failure_logged = False
+
+
+_STATE = _MirrorState()
+register_process_state(__name__, _STATE.reset, holds=("_STATE",))
 
 
 # ── root capture ────────────────────────────────────────────────────────────
@@ -72,8 +91,6 @@ def capture_chat_live_log_root(*, session_db: Any = None, head_home: Any = None)
     (the database's own directory is the stronger answer). Never raises.
     """
 
-    global _captured_root, _captured_source
-
     candidate: Path | None = None
     source = ""
     if head_home is not None:
@@ -83,21 +100,19 @@ def capture_chat_live_log_root(*, session_db: Any = None, head_home: Any = None)
         candidate = _root_from_session_db(session_db)
         source = "session_db"
     if candidate is None:
-        with _state_lock:
-            if _captured_root is not None:
-                return _captured_root
+        with _STATE.lock:
+            if _STATE.root is not None:
+                return _STATE.root
         candidate = _root_from_scope()
         source = "chat_session_scope"
     if candidate is None:
         return None
 
-    with _state_lock:
-        if _captured_root is None or (
-            source in {"explicit", "session_db"} and _captured_source == "chat_session_scope"
-        ):
-            _captured_root = candidate / CHAT_LIVE_LOG_DIRNAME
-            _captured_source = source
-        return _captured_root
+    with _STATE.lock:
+        if _STATE.root is None or (source in {"explicit", "session_db"} and _STATE.source == "chat_session_scope"):
+            _STATE.root = candidate / CHAT_LIVE_LOG_DIRNAME
+            _STATE.source = source
+        return _STATE.root
 
 
 def chat_live_log_path(session_id: Any, *, session_db: Any = None) -> Path | None:
@@ -171,10 +186,9 @@ def _publish(path: Path, claim: Path, lines: list[dict[str, Any]]) -> Path | Non
     except OSError as exc:
         _note_failure("publish", exc)
         return None
-    with _state_lock:
+    with _STATE.lock:
         # The file's identity changed underneath any cached dedupe index.
-        _seeded_sessions.discard(path.stem)
-        _seen_keys.pop(path.stem, None)
+        _STATE.seen.pop(path, None)
     return path
 
 
@@ -216,14 +230,7 @@ def _backfill_pending(path: Path) -> bool:
 def reset_chat_live_log_state() -> None:
     """Drop the captured root and dedupe caches. TESTS ONLY."""
 
-    global _captured_root, _captured_source, _failures, _failure_logged
-    with _state_lock:
-        _captured_root = None
-        _captured_source = None
-        _seen_keys.clear()
-        _seeded_sessions.clear()
-        _failures = 0
-        _failure_logged = False
+    _STATE.reset()
 
 
 # ── internals ───────────────────────────────────────────────────────────────
@@ -298,10 +305,10 @@ def _rotate_if_needed(path: Path, incoming_bytes: int) -> None:
         _note_failure("rotate", exc)
 
 
-def _already_recorded(session_id: str, path: Path, key: tuple[str, str]) -> bool:
-    with _state_lock:
-        if session_id in _seeded_sessions:
-            return key in _seen_keys.get(session_id, set())
+def _already_recorded(path: Path, key: tuple[str, str]) -> bool:
+    with _STATE.lock:
+        if path in _STATE.seen:
+            return key in _STATE.seen[path]
     seen = _seed_from_tail(path)
     # A rotation moves recent turns into the ``.1`` sibling, leaving the live
     # file's tail empty; a fresh process would then happily re-append a resend
@@ -309,16 +316,15 @@ def _already_recorded(session_id: str, path: Path, key: tuple[str, str]) -> bool
     rotated = path.with_name(path.name + ".1")
     if path_exists_safe(rotated):
         seen |= _seed_from_tail(rotated)
-    with _state_lock:
-        _seen_keys.setdefault(session_id, set()).update(seen)
-        _seeded_sessions.add(session_id)
-        return key in _seen_keys[session_id]
+    with _STATE.lock:
+        keys = _STATE.seen.setdefault(path, set())
+        keys |= seen
+        return key in keys
 
 
-def _mark_recorded(session_id: str, key: tuple[str, str]) -> None:
-    with _state_lock:
-        _seen_keys.setdefault(session_id, set()).add(key)
-        _seeded_sessions.add(session_id)
+def _mark_recorded(path: Path, key: tuple[str, str]) -> None:
+    with _STATE.lock:
+        _STATE.seen.setdefault(path, set()).add(key)
 
 
 def _seed_from_tail(path: Path) -> set[tuple[str, str]]:
@@ -350,11 +356,10 @@ def _note_failure(step: str, exc: Exception | None = None) -> bool:
     running count is the honest middle.
     """
 
-    global _failures, _failure_logged
-    with _state_lock:
-        _failures += 1
-        should_log = not _failure_logged
-        _failure_logged = True
+    with _STATE.lock:
+        _STATE.failures += 1
+        should_log = not _STATE.failure_logged
+        _STATE.failure_logged = True
     if should_log:
         logger.warning(
             "chat live-log mirror write failed (%s): %s — the transcript itself is "

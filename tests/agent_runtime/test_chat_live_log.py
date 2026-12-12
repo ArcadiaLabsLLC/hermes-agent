@@ -105,6 +105,26 @@ def test_session_db_directory_wins_over_a_scope_capture(tmp_path, monkeypatch):
     assert (db_home / "chat_live_logs" / "persona_chat_s1.jsonl").exists()
 
 
+def test_a_message_recorded_under_one_root_is_still_written_under_another(tmp_path, monkeypatch):
+    # The replay-dedupe index is keyed by the mirror file: the same session and client id
+    # under a second root is a different file and is written there.
+    scope_home = tmp_path / "scope"
+    scope_home.mkdir()
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(scope_home))
+    assert record_chat_message(session_id="persona_chat_s1", role="user", text="hi", client_message_id="cm-1")
+
+    db_home = tmp_path / "dbhome"
+    db_home.mkdir()
+    from persistence_assembly import open_persistence, profile_scope
+
+    with open_persistence(profile_scope(home=db_home)) as db:
+        assert record_chat_message(
+            session_id="persona_chat_s1", role="user", text="hi", client_message_id="cm-1", session_db=db
+        )
+    assert [row["text"] for row in _messages(scope_home / "chat_live_logs" / "persona_chat_s1.jsonl")] == ["hi"]
+    assert [row["text"] for row in _messages(db_home / "chat_live_logs" / "persona_chat_s1.jsonl")] == ["hi"]
+
+
 def test_secrets_are_masked_per_line_on_write(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
     record_chat_message(

@@ -91,15 +91,15 @@ def active_workspace_lifts(realm):
 def chat_live_log_failures() -> int:
     """How many live-log mirror writes failed in this process (0 when healthy).
 
-    The tally itself stays in production (``chat_live_log.files._failures``,
+    The tally itself stays in production (``chat_live_log.files._STATE.failures``,
     bumped by ``_note_failure`` next to the once-per-process log line); only
     this reader moved — no production surface ever read it.
     """
 
     from agent_runtime.chats.live_log.chat_live_log import files
 
-    with files._state_lock:
-        return files._failures
+    with files._STATE.lock:
+        return files._STATE.failures
 
 
 # =============================================================================
