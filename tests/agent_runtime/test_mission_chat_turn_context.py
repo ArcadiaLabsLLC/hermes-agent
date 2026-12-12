@@ -1528,7 +1528,7 @@ def _slot_workspace(tmp_path, files_by_slot, *, context_files=None):
         for name, body in files.items():
             (checkout / name).write_text(body, encoding="utf-8")
         roots[slot] = str(checkout)
-    write_machine_roots(roots, dry_run=False)
+    write_machine_roots({}, workspace_roots={workspace: roots}, dry_run=False)
     context = {"context": {"files": context_files}} if context_files is not None else {}
     declare(workspace, [{"name": slot, "repo": {"clone_url": f"https://x/{slot}.git"}, **context} for slot in files_by_slot],
             issued_at="2026-10-04T12:00:00+00:00", machine="mach_test")

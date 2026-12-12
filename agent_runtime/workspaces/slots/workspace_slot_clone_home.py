@@ -139,11 +139,12 @@ class _Bindings:
     """This machine's slot bindings, each with the normalized clone URL its workspace declares for it."""
 
     def __init__(self) -> None:
-        from agent_runtime.workspaces.slots.workspace_slots import live_slots, load_document, scoped_roots
+        from agent_runtime.install_roots import load_machine_roots
+        from agent_runtime.workspaces.slots.workspace_slots import live_slots, load_document
         from agent_runtime.workspaces.slots.workspace_slots_probe import _normalize_remote
 
         self.rows: list[tuple[str, Path, str]] = []  # (workspace id, bound path, normalized url)
-        for workspace_id, fills in scoped_roots().workspace_roots.items():
+        for workspace_id, fills in load_machine_roots().workspace_roots.items():
             declared = live_slots(load_document(workspace_id))
             for slot, path in fills.items():
                 url = str(((declared.get(slot) or {}).get("repo") or {}).get("clone_url") or "")

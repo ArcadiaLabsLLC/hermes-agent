@@ -16,10 +16,8 @@ never a path.
 workspaces that both declare ``brain`` bind two paths. A binding never writes a config root:
 ``${roots.launcher}`` expands to the slot folder of the config's own workspace, or — read with no
 workspace — the one folder every binding agrees on, else a typed ``root_ambiguous``
-(``machine_roots._resolve_root``). A legacy registry's ``roots.<slot>`` is migrated
-into ``workspace_roots`` once (``scoped_roots``), which is how a root an operator bound by
-hand before any workspace declared the name is ADOPTED as the fill
-(``adopted_existing_root`` in the first report, call 8g).
+(``machine_roots._resolve_root``). A slot the first report finds already bound here is marked
+``adopted_existing_root`` (call 8g).
 
 **No hard limits anywhere** (owner refinement 2026-10-04): no cap on slots, keys, tools or
 machines. The document lives at ``paths.workspace_slots_path`` (``store/workspace_slots/
@@ -32,22 +30,15 @@ from __future__ import annotations
 import json
 import re
 import time
-from dataclasses import dataclass, replace
-from datetime import datetime, timezone, UTC
+from dataclasses import dataclass
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any, NamedTuple
 
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from agent_runtime.install_roots import (
-    ROOT_NAME_RE,
-    MACHINE_ROOTS_MIRRORED_SCHEMA_VERSION,
-    MACHINE_ROOTS_SCHEMA_VERSION,
-    MachineRoots,
-    load_machine_roots,
-    write_machine_roots,
-)
+from agent_runtime.install_roots import ROOT_NAME_RE, load_machine_roots, write_machine_roots
 from agent_runtime.workspaces.slots.workspace_slot_recipe import text_carries_credential, url_carries_credential
 
 __layer__ = "stores"
@@ -161,35 +152,12 @@ def install_id() -> str:
     return str(identity.install_id)
 
 
-def legacy_machine_key() -> str | None:
-    """The pre-RT-MACHINE-ID ``machines`` key this namespace reported under (its install id), unminted."""
-
-    from agent_runtime.devices import read_install_identity
-
-    identity = read_install_identity(paths.store_root())
-    return str(identity.install_id) if identity.ok and identity.install_id else None
-
-
 def report_namespace() -> str:
     """The namespace a report is written from: ``HERMES_NAMESPACE``, ``base`` for the base root."""
 
     from agent_runtime.install_roots import BASE_ID, namespace_stamp
 
     return namespace_stamp() or BASE_ID
-
-
-def rekey_legacy_report(document: dict[str, Any], me: str, legacy: str | None) -> bool:
-    """Move this namespace's report from its install-id key to the machine id, once. True when moved.
-
-    Idempotent: nothing moves when the machine key already holds a report or there is no legacy one.
-    Another namespace's install-id key is left alone — only the namespace that wrote it can say so.
-    """
-
-    machines = document.setdefault("machines", {})
-    if not legacy or legacy == me or legacy not in machines or me in machines:
-        return False
-    machines[me] = machines.pop(legacy)
-    return True
 
 
 # ── the document ─────────────────────────────────────────────────────────────
@@ -449,79 +417,12 @@ def declare_one_slot(workspace_id: str, entry: Any, *, issued_at: str, machine: 
 # ── this machine's fill ──────────────────────────────────────────────────────
 
 
-def scoped_roots(*, refresh: bool = True, migrate: bool = True) -> MachineRoots:
-    """The registry the slot readers use: ``workspace_roots`` is THE fill, keyed by workspace.
-
-    A legacy registry (schema 1, no ``workspace_roots``) is upgraded here, once, on the first slot
-    read — ``slot_census`` (detection, the board, the probe) and every ``bound_path`` reach it. With
-    ``migrate=False`` (the snapshot, which writes nothing) the upgraded view is answered unwritten.
-    """
-
-    current = load_machine_roots(refresh=refresh)
-    if current.schema_version >= MACHINE_ROOTS_SCHEMA_VERSION:
-        return current
-    if current.schema_version >= MACHINE_ROOTS_MIRRORED_SCHEMA_VERSION:
-        scoped = {ws: dict(fills) for ws, fills in current.workspace_roots.items()}
-        config, ambiguous = _without_slot_mirrors(current.roots, scoped), []
-    else:
-        (scoped, ambiguous), config = _legacy_fills(current), dict(current.roots)
-    if not migrate:
-        return replace(current, roots=config, workspace_roots=scoped)
-    write_machine_roots(config, workspace_roots=scoped, dry_run=False)
-    from agent_runtime.work_store import receipts
-
-    for entry in ambiguous:
-        receipts.emit("machine_roots.migration_ambiguous", **entry)
-    receipts.emit("machine_roots.migrated", workspaces=len(scoped), slots=sum(len(s) for s in scoped.values()),
-                  from_schema=current.schema_version, to_schema=MACHINE_ROOTS_SCHEMA_VERSION,
-                  config_roots=len(config), mirrors_dropped=len(current.roots) - len(config))
-    return load_machine_roots(refresh=True)
-
-
-def _without_slot_mirrors(roots: dict[str, str], scoped: dict[str, dict[str, str]]) -> dict[str, str]:
-    """Schema 2's ``roots`` minus each entry that is exactly the mirror of a single slot binding (plan §2.4)."""
-
-    kept = {}
-    for name, value in roots.items():
-        bindings = [slots[name] for slots in scoped.values() if slots.get(name)]
-        if not (len(bindings) == 1 and bindings[0] == value):
-            kept[name] = value
-    return kept
-
-
-def _legacy_fills(current: MachineRoots) -> tuple[dict[str, dict[str, str]], list[dict[str, Any]]]:
-    """Each legacy ``roots.<slot>`` (a directory) as the fill of every workspace declaring that slot.
-
-    A name declared by several workspaces goes to the ones whose declared ``repo.clone_url`` matches the
-    checkout's ``origin``; the rest stay UNBOUND with a ``migration_ambiguous`` entry (never a guess).
-    """
-
-    from agent_runtime.workspaces.slots.workspace_slots_probe import origin_matches
-
-    claims: dict[str, list[tuple[str, dict[str, Any]]]] = {}
-    for workspace_id in realm_workspace_ids():
-        for name, slot in live_slots(load_document(workspace_id)).items():
-            if current.roots.get(name) and Path(current.roots[name]).is_dir():
-                claims.setdefault(name, []).append((workspace_id, slot))
-    scoped = {ws: dict(fills) for ws, fills in current.workspace_roots.items()}
-    ambiguous: list[dict[str, Any]] = []
-    for name, claimants in sorted(claims.items()):
-        path = current.roots[name]
-        won = [ws for ws, slot in claimants if len(claimants) == 1 or origin_matches(Path(path), slot)]
-        for workspace_id in won:
-            scoped.setdefault(workspace_id, {}).setdefault(name, path)
-        unbound = sorted(ws for ws, _ in claimants if ws not in won)
-        if unbound:
-            ambiguous.append({"slot": name, "workspaces": sorted(ws for ws, _ in claimants), "unbound": unbound})
-    return scoped, ambiguous
-
-
 def bound_path(slot: str, *, workspace_id: str | None = None) -> Path | None:
     """This machine's fill of ``slot`` in ``workspace_id`` (``slot_folders[ws][slot]``), when bound."""
 
     if workspace_id is None:
         return None
-    return scoped_roots().workspace_root(workspace_id, slot)
+    return load_machine_roots().workspace_root(workspace_id, slot)
 
 
 class ResolvedSlot(NamedTuple):
@@ -544,7 +445,7 @@ def _write_fill(slot: str, path: str | None, *, workspace_id: str) -> None:
     """THE slot fill write: ``slot_folders[ws][slot]``. It never writes a config root (plan
     machine-roots-two-halves §2.2): ``${roots.<slot>}`` reads the slot folder itself."""
 
-    current = scoped_roots()
+    current = load_machine_roots()
     scoped = {ws: dict(slots) for ws, slots in current.workspace_roots.items()}
     fills = scoped.setdefault(str(workspace_id), {})
     if path is None:
@@ -691,7 +592,7 @@ def slot_census() -> SlotCensus:
 
     declared: set[tuple[str, str]] = set()
     bound: list[BoundSlot] = []
-    roots = scoped_roots()
+    roots = load_machine_roots()
     for workspace_id in realm_workspace_ids():
         for name in live_slots(load_document(workspace_id)):
             declared.add((f"workspace:{workspace_id}", name))
@@ -737,14 +638,11 @@ __all__ = [
     "declare",
     "declare_one_slot",
     "install_id",
-    "legacy_machine_key",
     "live_slots",
     "load_document",
     "machine_id",
-    "rekey_legacy_report",
     "report_namespace",
     "resolve_slot",
-    "scoped_roots",
     "show",
     "slot_census",
     "slot_for_path",
@@ -797,10 +695,9 @@ def snapshot_slots(workspace_id: str, *, machine: str | None) -> dict[str, Any]:
 
     document = load_document(workspace_id)
     machines = document.get("machines") or {}
-    # Until this namespace reports again its last report may still sit under its install id.
-    mine = (machines.get(machine) if machine else None) or machines.get(legacy_machine_key() or "") or {}
+    mine = (machines.get(machine) if machine else None) or {}
     reported = mine.get("slots") or {}
-    roots = scoped_roots(refresh=False, migrate=False)
+    roots = load_machine_roots(refresh=False)
     slots = {}
     for name in sorted(live_slots(document)):
         last = reported.get(name) or {}

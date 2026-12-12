@@ -187,11 +187,11 @@ def set_guidance(workspace_id: str, *, description: Any, instructions: Any, issu
 def category_folder(workspace_id: str, name: str, document: dict[str, Any] | None = None) -> Path | None:
     """This machine's folder for a workspace category: the slot's fill / ``subpath``, or None when it has none here."""
 
-    from agent_runtime.workspaces.slots.workspace_slots import scoped_roots
+    from agent_runtime.install_roots import load_machine_roots
 
     document = load_document(workspace_id) if document is None else document
     return folder_under(category(document, name), live_slots(document),
-                        lambda slot: scoped_roots().workspace_root(workspace_id, slot))
+                        lambda slot: load_machine_roots().workspace_root(workspace_id, slot))
 
 
 def folder_under(held: dict[str, Any], live: dict[str, Any], root_of) -> Path | None:

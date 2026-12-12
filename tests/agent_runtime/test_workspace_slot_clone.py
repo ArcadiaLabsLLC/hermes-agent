@@ -192,7 +192,7 @@ def test_clone_refusals_are_typed(workspace, registry, tmp_path):
     assert refused("nowhere", str(tmp_path / "n")) == "slot_not_declared"
     bound = tmp_path / "bound"
     bound.mkdir()
-    write_machine_roots({"launcher": str(bound)}, dry_run=False)
+    write_machine_roots({}, workspace_roots={workspace: {"launcher": str(bound)}}, dry_run=False)
     assert refused("launcher", str(tmp_path / "x")) == "slot_already_bound"
     assert registry.spawned == []
 

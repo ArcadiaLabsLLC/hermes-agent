@@ -95,13 +95,13 @@ EXCLUDED_FUNCTIONS = frozenset(
 #: ships on the wire and governs nothing, and here is why we keep it".
 #: Adding a field without a reader and without an entry here fails the gate.
 REPORT_ONLY: dict[str, str] = {
-    # NOTE: ``store_root``, ``personas`` and ``schema_version`` were candidates
-    # here and are NOT listed, because the scan DOES resolve them: each name is
-    # read as an attribute elsewhere in production (``schema_version`` through
-    # its namesake ``MachineRoots.schema_version`` in
-    # ``workspace_slots.py::scoped_roots``). The over-collecting resolver is
-    # why — see its docstring. Listing them would have made live-enough fields
-    # look like declared debt.
+    # NOTE: ``store_root`` and ``personas`` were candidates here and are NOT
+    # listed, because the scan DOES resolve them: each name is read as an
+    # attribute elsewhere in production. The over-collecting resolver is why —
+    # see its docstring.
+    "schema_version": "the config file's format version: validate_runtime_config refuses an unsupported "
+                      "one and the summary reports it; nothing else branches on it (its namesake read in "
+                      "workspace_slots' retired machine-roots migration hid this until that migration went)",
 }
 
 #: PRE-EXISTING dead-config debt this gate MEASURED but was not ruled to fix.

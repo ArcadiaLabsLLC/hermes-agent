@@ -54,15 +54,6 @@ def test_the_slot_key_is_the_machine_id_not_the_store_roots_install_id():
     assert ws.known_machine_id() == me
 
 
-def test_a_legacy_install_id_report_is_rekeyed_once_and_never_another_namespaces():
-    legacy, other = "bbdb8120-legacy", "e2f5da6d-other"
-    document = {"machines": {legacy: {"reported_at": "x", "slots": {"a": {}}}, other: {"reported_at": "y", "slots": {}}}}
-    assert ws.rekey_legacy_report(document, "mach_1", legacy) is True
-    assert set(document["machines"]) == {"mach_1", other}
-    assert document["machines"]["mach_1"]["slots"] == {"a": {}}
-    assert ws.rekey_legacy_report(document, "mach_1", legacy) is False  # idempotent
-
-
 def test_a_peer_report_may_carry_its_namespace_and_a_bad_one_is_refused():
     entry = {"reported_at": "2026-10-25T00:00:00+00:00", "namespace": "acct-0123456789abcdef", "slots": {}}
     assert _held_machine(entry, 4e9, [], "m")["namespace"] == "acct-0123456789abcdef"

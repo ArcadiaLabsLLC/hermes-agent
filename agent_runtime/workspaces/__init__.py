@@ -156,7 +156,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "rules": "agent_runtime.workspaces.project_files.rules",
     "run_step": "agent_runtime.workspaces.slots.workspace_slot_setup",
     "runs_path": "agent_runtime.workspaces.slots.workspace_slot_runs",
-    "scoped_roots": "agent_runtime.workspaces.slots.workspace_slots",
     "SearchCancelled": "agent_runtime.workspaces.project_files.native_match",
     "secret_keys": "agent_runtime.workspaces.slots.workspace_slots",
     "set_category": "agent_runtime.workspaces.manage.workspace_categories",

@@ -61,7 +61,6 @@ switch. Neither arm hand-writes a pointer file.
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from agent_runtime.store import RealmStore, WorkspaceStore
 

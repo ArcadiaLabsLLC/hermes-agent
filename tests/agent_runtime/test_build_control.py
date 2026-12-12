@@ -131,7 +131,7 @@ def slot(tmp_path):
     workspace = WorkspaceStore().create(name="Builds").id
     checkout = tmp_path / "launcher"
     checkout.mkdir()
-    write_machine_roots({"launcher": str(checkout)}, dry_run=False)
+    write_machine_roots({}, workspace_roots={workspace: {"launcher": str(checkout)}}, dry_run=False)
     declare(workspace, [{"name": "launcher", "repo": {"clone_url": "https://x/launcher.git"},
                          "toolchain": {"env_keys": [{"key": "FLUTTER_ROOT"}]}}], issued_at=STARTED, machine="m")
     set_slot_fill(workspace, "launcher", env={"FLUTTER_ROOT": "C:/flutter"}, path_prepend=["C:/flutter/bin"],
