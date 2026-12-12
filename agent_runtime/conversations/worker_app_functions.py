@@ -8,7 +8,7 @@ from functools import wraps
 import sys
 
 from agent_runtime.console import launcher_app_functions as app
-from agent_runtime.launcher_client_requests import resolve_response
+from agent_runtime.vocabulary import resolve_response
 
 __layer__ = "lanes"
 METHOD = "eternia.launcher"

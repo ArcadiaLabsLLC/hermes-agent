@@ -62,7 +62,7 @@ IN_MODULE_SEAMS = (
     "agent_runtime/chat_turn_settles.py::read_settle",
     "agent_runtime/demote_core_reuse.py::reset_process_state",
     "agent_runtime/store/events.py::_event_view_cache_clear",
-    "agent_runtime/launcher_client_requests.py::ClientRequests.open_count",
+    "agent_runtime/vocabulary/client_requests.py::ClientRequests.open_count",
     "agent_runtime/store/parse_cache.py::clear_parse_cache",
     "agent_runtime/agents/profiles/profile_readiness.py::_provider_issue_cache_clear",
     "agent_runtime/skills/root_registry.py::clear_root_registry_cache",

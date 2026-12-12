@@ -14,13 +14,13 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 
 - Waits on: chat-turn, chats, install-roots, store, upstream-doors, vocabulary, work.
 - Waited on by: agents, harness-cli, serve.
-- Uses (links): vocabulary (18), chats (13), install-roots (6), serve (4, up), store (3), chat-turn (2), upstream-doors (1), work (1).
+- Uses (links): vocabulary (19), chats (13), install-roots (6), serve (3, up), store (3), chat-turn (2), upstream-doors (1), work (1).
 - Used by (links): harness-cli (3), agents (2), serve (1).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 4): `agent_runtime/discussions/app_functions.py` 7; `agent_runtime/discussions/rpc.py` 56; `agent_runtime/discussions/service.py` 309, 340
+- to **serve** (L4, 3): `agent_runtime/discussions/rpc.py` 56; `agent_runtime/discussions/service.py` 309, 340
 
 ## Files
 

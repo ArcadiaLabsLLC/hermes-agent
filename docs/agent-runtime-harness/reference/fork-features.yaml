@@ -113,7 +113,7 @@ features:
           - agent_runtime/vocabulary/event_model.py
       - id: vocabulary.process
         name: Process helpers
-        does: Clocks, file locks, git and child-process pipes, each with one owner.
+        does: Clocks, file locks, git and child-process pipes, the watch on a parent process and the requests a process sends its client, each with one owner.
         paths:
           - agent_runtime/vocabulary/clock.py
           - agent_runtime/vocabulary/file_locks.py
@@ -123,6 +123,8 @@ features:
           - agent_runtime/vocabulary/lazy_door.py
           - agent_runtime/vocabulary/process_start.py
           - agent_runtime/vocabulary/process_notifications.py
+          - agent_runtime/vocabulary/parent_watch.py
+          - agent_runtime/vocabulary/client_requests.py
           - agent_runtime/vocabulary/process_env_defaults.py
           - agent_runtime/vocabulary/windows_system_path.py
           # turn_binding.py moved down from chat-turn's persona_turn_binding (skills slice 4b): the turn's
@@ -1157,7 +1159,6 @@ features:
           - agent_runtime/serve_workspace_subscriptions.py
           - agent_runtime/stream/
           - agent_runtime/stream_resume.py
-          - agent_runtime/launcher_client_requests.py
           - agent_runtime/request_control.py
       - id: serve.registry
         name: Which serves run
@@ -1166,7 +1167,6 @@ features:
           - agent_runtime/serve_registry.py
           - agent_runtime/serve_starter.py
           - agent_runtime/serve_auth.py
-          - agent_runtime/parent_watch.py
           - agent_runtime/boot_timeline.py
       - id: serve.lifecycle
         name: Local serve recovery

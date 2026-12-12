@@ -4,7 +4,7 @@ from contextvars import ContextVar
 from threading import RLock
 
 from agent_runtime.console import LauncherLink, ORIGIN_LOCAL, bind_launcher_link, reset_launcher_link, refresh_app_function_tools
-from agent_runtime.launcher_client_requests import resolve_response
+from agent_runtime.vocabulary import resolve_response
 from agent_runtime.console import launcher_invocation
 
 __layer__ = "stores"

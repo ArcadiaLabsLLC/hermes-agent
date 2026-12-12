@@ -20,7 +20,7 @@ import time
 
 import pytest
 
-from agent_runtime import parent_watch
+from agent_runtime.vocabulary import parent_watch
 from agent_runtime.serve_registry import read_serve_ended
 from hermes_cli.harness_parts import serve as serve_module
 from hermes_cli.harness_parts.serve import serve_loop

@@ -801,7 +801,7 @@ executor against one store that nothing discovers and nothing can stop.
 **Owned (`--parent-pid <pid>`, 2026-09-28).** A bundled runtime belongs to its Launcher
 (embedded-hermes D1: a Launcher crash leaves no bundled Hermes running), and a crash runs no
 stop verb. So the Launcher passes its OWN pid as `harness serve --ndjson [--service]
---parent-pid <pid>`; after the pool starts, `agent_runtime/parent_watch.py` watches it (Windows:
+--parent-pid <pid>`; after the pool starts, `agent_runtime/vocabulary/parent_watch.py` watches it (Windows:
 a `SYNCHRONIZE` handle opened at arm time, so a reused pid is never mistaken for the owner;
 POSIX: `kill(pid, 0)` plus reparenting, polled every second). When it exits the runtime emits
 `{"event":"parent_exited","pid":…,"boot_id":…,"parent_pid":…}` (stdio, if anyone is left, and

@@ -202,7 +202,7 @@ until it needs them). `params._meta.origin` is a separate word — `local` or
 `paired_device`, who started the turn — and never carries ids: the Launcher's
 reach check fails closed on anything else.
 
-The wire lane itself (`agent_runtime/launcher_client_requests.py`) asks
+The wire lane itself (`agent_runtime/vocabulary/client_requests.py`) asks
 `launcher.app_functions.list` ONCE per admitted connection: the catalog is
 cached by sink and forgotten on the serve's one disconnect path
 (`_on_connection_closed` → `forget_launcher_connection`) and on a

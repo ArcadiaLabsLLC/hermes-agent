@@ -25,7 +25,7 @@ what the Launcher listed — a set the Launcher keeps behind a gate (the Studio
 functions) is absent from the list while the gate is closed, and nothing here
 knows those names, so no runtime setting can offer them.
 
-The request lane is :mod:`agent_runtime.launcher_client_requests`: server→client
+The request lane is :mod:`agent_runtime.vocabulary.client_requests`: server→client
 requests on the serve NDJSON wire, each answered by a response frame with the
 same ``id``.
 
@@ -47,7 +47,7 @@ from functools import partial
 from typing import Any, Iterable, Mapping
 
 from agent_runtime.console.app_functions.launcher_app_function_answers import refusal_result, success_result
-from agent_runtime.launcher_client_requests import _METHOD_NOT_FOUND, CLIENT_REQUESTS, ClientRequestFailed
+from agent_runtime.vocabulary import _METHOD_NOT_FOUND, CLIENT_REQUESTS, ClientRequestFailed
 
 __layer__ = "stores"
 

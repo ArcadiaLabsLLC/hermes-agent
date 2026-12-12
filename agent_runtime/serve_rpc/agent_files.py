@@ -202,7 +202,7 @@ def _ask_virtual(rid: Any, params: Any, context: RpcContext | None, name: str, v
 
     from agent_runtime.chat_tools import is_machine_owner
     from agent_runtime.console import ORIGIN_LOCAL, ORIGIN_PAIRED_DEVICE, device_local_launcher_link
-    from agent_runtime.launcher_client_requests import ClientRequestFailed
+    from agent_runtime.vocabulary import ClientRequestFailed
     from agent_runtime.serve_rpc.protocol import defer_or_inline
 
     params = params if isinstance(params, dict) else {}

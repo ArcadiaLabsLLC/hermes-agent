@@ -21,14 +21,14 @@ Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 
 - Waits on: board, chats, install-and-update, install-roots, office, serve, snapshot, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (32), store (13), install-roots (5), serve (5, up), board (2), chats (2), upstream-doors (2), install-and-update (1, up), office (1), snapshot (1, up), work (1).
+- Uses (links): vocabulary (36), store (13), install-roots (5), board (2), chats (2), upstream-doors (2), install-and-update (1, up), office (1), serve (1, up), snapshot (1, up), work (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 5): `agent_runtime/console/app_functions/launcher_app_functions.py` 50; `agent_runtime/console/drafts/store.py` 36; `agent_runtime/console/supervision/watchdog.py` 39
 - to **install-and-update** (L5, 1): `agent_runtime/console/drafts/settings.py` 32
+- to **serve** (L4, 1): `agent_runtime/console/drafts/store.py` 36
 - to **snapshot** (L3, 1): `agent_runtime/console/doctor/run.py` 13
 
 ## Files
@@ -37,7 +37,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/console/app_functions/__init__.py` | app-functions | 11 | not sorted yet |  |  |  |  |
 | `agent_runtime/console/app_functions/launcher_app_function_answers.py` | app-functions | 155 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
-| `agent_runtime/console/app_functions/launcher_app_functions.py` | app-functions | 549 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other, plugin-doors |  |
+| `agent_runtime/console/app_functions/launcher_app_functions.py` | app-functions | 549 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/app_functions/launcher_invocation.py` | app-functions | 34 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/doctor/__init__.py` | doctor | 92 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/doctor/census.py` | doctor | 691 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
@@ -46,13 +46,13 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/console/doctor/probes.py` | doctor | 269 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/doctor/run.py` | doctor | 254 | needs rewrite | rewrite | Layer violation: harness doctor runner imports agent_runtime.snapshot.build, upward (grandfathered). | other |  |
 | `agent_runtime/console/drafts/__init__.py` | drafts | 2 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/console/drafts/generation.py` | drafts | 45 | needs rewrite | rewrite | Module-level mutable dict of plugin contexts keyed by home (_contexts here, _plugin_contexts in text_summary.py): the same registration holder written twice, with no chokepoint. | other, plugin-doors |  |
+| `agent_runtime/console/drafts/generation.py` | drafts | 45 | needs rewrite | rewrite | Module-level mutable dict of plugin contexts keyed by home (_contexts here, _plugin_contexts in text_summary.py): the same registration holder written twice, with no chokepoint. | other |  |
 | `agent_runtime/console/drafts/next_message.py` | drafts | 48 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/drafts/notifications.py` | drafts | 44 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/drafts/service.py` | drafts | 437 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/drafts/settings.py` | drafts | 174 | needs rewrite | rewrite | Suggestion mode and the enabled flag are the same fact stored twice and kept in step by a compatibility line, so a Manual mode must be guarded from turning into Auto. | other |  |
 | `agent_runtime/console/drafts/store.py` | drafts | 151 | needs rewrite | rewrite | Store code imports the upward serve_registry layer (grandfathered layer violation). | other |  |
-| `agent_runtime/console/drafts/text_summary.py` | drafts | 261 | needs rewrite | rewrite | Module-level mutable dict of plugin contexts keyed by home (_contexts here, _plugin_contexts in text_summary.py): the same registration holder written twice, with no chokepoint. | other, plugin-doors |  |
+| `agent_runtime/console/drafts/text_summary.py` | drafts | 261 | needs rewrite | rewrite | Module-level mutable dict of plugin contexts keyed by home (_contexts here, _plugin_contexts in text_summary.py): the same registration holder written twice, with no chokepoint. | other |  |
 | `agent_runtime/console/hud/__init__.py` | hud | 87 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/hud/ambient.py` | hud | 163 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/hud/capability.py` | hud | 345 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |

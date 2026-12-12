@@ -15,7 +15,7 @@ import threading
 import pytest
 
 from agent_runtime.console import launcher_app_functions as laf
-from agent_runtime import launcher_client_requests as lcr
+from agent_runtime.vocabulary import client_requests as lcr
 from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
 from hermes_cli.harness_parts.serve.handle_message import MessageHandling
 from hermes_cli.harness_parts.serve.lanes import ArgvLanes

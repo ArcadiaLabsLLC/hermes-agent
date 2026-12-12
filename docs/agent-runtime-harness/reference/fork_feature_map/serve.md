@@ -10,7 +10,7 @@ The long-running Hermes process Eternia talks to: its socket, its named calls an
 - **socket** (The socket and its stream): One durable socket per runtime root, its stream hub and resume, and its pushes.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery): Reconciles one local runtime root and reports the authenticated boot or replaces it on request from Eternia's Hermes connection.
-Kinds (files / lines): dead 10 / 4,466; copy 0 / 0; needs rewrite 9 / 3,792; good 86 / 18,950; not sorted yet 0 / 0.
+Kinds (files / lines): dead 10 / 4,466; copy 0 / 0; needs rewrite 9 / 3,792; good 84 / 18,615; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.events.after`: hermes-connection.snapshot-read-model
@@ -22,8 +22,8 @@ Extraction: not started; wave 12 of the [extraction order](../fork-feature-map.m
 
 - Waits on: board, chat-turn, chats, discussions, install-roots, lens, messaging, office, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work.
 - Waited on by: console, devices, harness-cli, peer-calls.
-- Uses (links): vocabulary (376), lens (120), chats (87), realms (51), snapshot (46, up), chat-turn (43), work (38), install-roots (26), providers (25), office (21), store (21), skills (16), harness-cli (15, up), peer-calls (12), board (10), prompt-observability (10), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), speech (1).
-- Used by (links): harness-cli (88), peer-calls (36), chats (13, up), work (9, up), messaging (7, up), install-roots (6, up), console (5, up), discussions (4, up), snapshot (4, up), chat-turn (3, up), devices (3, up), realms (3, up), lens (2, up).
+- Uses (links): vocabulary (378), lens (120), chats (87), realms (51), snapshot (46, up), chat-turn (43), work (38), install-roots (26), providers (25), office (21), store (21), skills (16), harness-cli (15, up), peer-calls (12), board (10), prompt-observability (10), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), speech (1).
+- Used by (links): harness-cli (86), peer-calls (36), chats (12, up), work (9, up), messaging (7, up), install-roots (6, up), snapshot (4, up), chat-turn (3, up), devices (3, up), discussions (3, up), realms (3, up), lens (2, up), console (1, up).
 
 ### Upward edges it owns
 
@@ -41,8 +41,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/gateway/contract_catalog_data.py` | rpc | 308 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/gateway/contract_seam.py` | rpc | 83 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | chats, harness-cli, messaging, upstream | tui_gateway/ (3) |
 | `agent_runtime/gateway/rendered_contracts.py` | rpc | 50 | needs rewrite | rewrite | Renders the contract catalog as a side effect of import (the footprint ledger names its import-time catalog), so loading the module changes shared registry state. | upstream | tui_gateway/ (1) |
-| `agent_runtime/launcher_client_requests.py` | socket | 161 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | chats, console, discussions, harness-cli |  |
-| `agent_runtime/parent_watch.py` | registry | 174 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | console |  |
 | `agent_runtime/request_control.py` | socket | 47 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | harness-cli, snapshot |  |
 | `agent_runtime/serve_auth.py` | registry | 265 | needs rewrite | rewrite | Its docstring still says the secret is not yet wired to anything, yet six files read it, and it keeps its own _mint copy of a body grandfathered as duplicated in the gateway identity and TLS files. | harness-cli |  |
 | `agent_runtime/serve_lifecycle/__init__.py` | lifecycle | 14 | good | move whole | The local command calls the one recovery facade and returns its result. | harness-cli |  |

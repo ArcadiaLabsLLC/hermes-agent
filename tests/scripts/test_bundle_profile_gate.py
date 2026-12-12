@@ -290,7 +290,7 @@ def test_a_spawn_in_a_function_the_phone_entry_rebinds_is_answered_at_run_time(t
 _BROKENY = """
 import subprocess
 
-import agent_runtime.parent_watch  # switched off on the phone: this module cannot import there
+import agent_runtime.vocabulary.parent_watch  # switched off on the phone: this module cannot import there
 
 def spawner():
     subprocess.run(["git"])
@@ -314,7 +314,7 @@ def test_a_kept_module_the_phone_cannot_import_is_a_finding_and_the_probe_goes_o
 
     refused = [f for f in kept if f["kind"] == "closure"]
     assert [f["module"] for f in refused] == ["brokeny"]
-    assert "agent_runtime.parent_watch" in refused[0]["subject"]
+    assert "agent_runtime.vocabulary.parent_watch" in refused[0]["subject"]
     assert answered == {"spawny": ["5: rebound", "13: Owner.meth", "17: outer"]}
 
 

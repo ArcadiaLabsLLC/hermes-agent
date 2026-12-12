@@ -95,13 +95,13 @@ Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md
 
 - Waits on: chat-turn, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: agents, chat-tools, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, workspaces.
-- Uses (links): vocabulary (265), chat-turn (117), upstream-doors (58), install-roots (38), work (33), store (21), providers (14), serve (13, up), skills (8), snapshot (2, up), harness-cli (1, up), observability (1).
+- Uses (links): vocabulary (266), chat-turn (117), upstream-doors (58), install-roots (38), work (33), store (21), providers (14), serve (12, up), skills (8), snapshot (2, up), harness-cli (1, up), observability (1).
 - Used by (links): harness-cli (113), serve (87), chat-turn (73), agents (42), snapshot (23), work (15), discussions (13), devices (8), lens (5), messaging (5), workspaces (4), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 13): `agent_runtime/conversations/in_process_peer.py` 125; `agent_runtime/conversations/worker_app_functions.py` 11, 36; `agent_runtime/conversations/worker_permissions.py` 75; `agent_runtime/conversations/worker_skills.py` 126; `agent_runtime/conversations/worker_subagents.py` 112; `agent_runtime/persona_open_chat.py` 135, 291, 305, 329
+- to **serve** (L4, 12): `agent_runtime/conversations/in_process_peer.py` 125; `agent_runtime/conversations/worker_app_functions.py` 36; `agent_runtime/conversations/worker_permissions.py` 75; `agent_runtime/conversations/worker_skills.py` 126; `agent_runtime/conversations/worker_subagents.py` 112; `agent_runtime/persona_open_chat.py` 135, 291, 305, 329
 - to **snapshot** (L3, 2): `agent_runtime/persona_chat_history/summary.py` 16; `agent_runtime/persona_chat_history/trace.py` 11
 - to **harness-cli** (L5, 1): `agent_runtime/operator_session_models.py` 353
 

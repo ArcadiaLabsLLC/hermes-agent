@@ -24,7 +24,7 @@ import pytest
 
 from agent_runtime.console import launcher_app_function_answers as answers
 from agent_runtime.console import launcher_app_functions as laf
-from agent_runtime import launcher_client_requests as lcr
+from agent_runtime.vocabulary import client_requests as lcr
 from tests.agent_runtime.test_launcher_app_functions import _TOOLS, _Launcher, _declare
 
 _CONFIRM_TOOL = {

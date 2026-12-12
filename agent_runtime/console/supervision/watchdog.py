@@ -36,7 +36,7 @@ import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from agent_runtime import parent_watch
+from agent_runtime.vocabulary import parent_watch
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.console.supervision.contract import LauncherBeat, LauncherState

@@ -55,6 +55,8 @@ Process helpers
 - ``turn_binding``: The persona agent of the turn running in this context, bound around the turn and read by
   whatever runs inside it.
 - ``windows_system_path``: Append-only Windows system-tooling PATH policy for local child environments.
+- ``parent_watch``: Watch the process that owns this runtime; say when it is gone.
+- ``client_requests``: Server→client requests on the serve wire, settled by id on the asking sink.
 
 The surface is served lazily (PEP 562): nearly every fork module imports this door, most for one or two names,
 and an eager load would pull every module here (yaml, git, redaction) into each of them; a name is imported on
@@ -69,6 +71,7 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "_coerce": "agent_runtime.vocabulary.serde",
+    "_METHOD_NOT_FOUND": "agent_runtime.vocabulary.client_requests",
     "ACTIVE_ASSIGNMENT_STATES": "agent_runtime.vocabulary.states",
     "ACTIVE_LANE_STATES": "agent_runtime.vocabulary.states",
     "ActorArchived": "agent_runtime.vocabulary.errors",
@@ -109,6 +112,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "classify_three_way_pull": "agent_runtime.vocabulary.sync_merge",
     "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
     "cli_format": "agent_runtime.vocabulary.cli_format",
+    "CLIENT_REQUESTS": "agent_runtime.vocabulary.client_requests",
+    "client_requests": "agent_runtime.vocabulary.client_requests",
+    "ClientRequestFailed": "agent_runtime.vocabulary.client_requests",
     "clip_display_text": "agent_runtime.vocabulary.redaction",
     "clock": "agent_runtime.vocabulary.clock",
     "ComposedUserRow": "agent_runtime.vocabulary.row_envelopes",
@@ -169,6 +175,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Incident": "agent_runtime.vocabulary.run_records",
     "is_hex": "agent_runtime.vocabulary.serde",
     "is_profile_subject": "agent_runtime.vocabulary.permission_modes",
+    "is_response_frame": "agent_runtime.vocabulary.client_requests",
     "is_secret_field_name": "agent_runtime.vocabulary.redaction",
     "iso_stamp": "agent_runtime.vocabulary.clock",
     "iso_timestamp": "agent_runtime.vocabulary.clock",
@@ -205,6 +212,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "optional_str": "agent_runtime.vocabulary.serde",
     "optional_text": "agent_runtime.vocabulary.serde",
     "param_readers": "agent_runtime.vocabulary.param_readers",
+    "parent_watch": "agent_runtime.vocabulary.parent_watch",
     "parse": "agent_runtime.vocabulary.address",
     "parse_cursor": "agent_runtime.vocabulary.journal_cursor",
     "parse_iso": "agent_runtime.vocabulary.clock",
@@ -231,6 +239,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "positive_float": "agent_runtime.vocabulary.serde",
     "positive_int": "agent_runtime.vocabulary.serde",
     "ProbeIsolationViolation": "agent_runtime.vocabulary.errors",
+    "process_alive": "agent_runtime.vocabulary.parent_watch",
     "process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
     "process_notifications": "agent_runtime.vocabulary.process_notifications",
     "process_start": "agent_runtime.vocabulary.process_start",
@@ -266,6 +275,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "render_runtime_context_envelope": "agent_runtime.vocabulary.row_envelopes",
     "render_skill_preload_envelope": "agent_runtime.vocabulary.row_envelopes",
     "reset_all_process_state": "agent_runtime.vocabulary.process_state",
+    "resolve_response": "agent_runtime.vocabulary.client_requests",
     "RESTRICTION_PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
     "ROUTE_MACHINE_KIND": "agent_runtime.vocabulary.callers",
     "ROUTE_MACHINE_NOT_PROVEN": "agent_runtime.vocabulary.callers",

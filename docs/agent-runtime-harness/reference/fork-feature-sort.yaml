@@ -2009,8 +2009,6 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/boot_timeline.py
-      - agent_runtime/launcher_client_requests.py
-      - agent_runtime/parent_watch.py
       - agent_runtime/request_control.py
       - agent_runtime/serve_rpc/__init__.py
       - agent_runtime/serve_rpc/admission.py
@@ -2089,6 +2087,8 @@ sorts:
       - agent_runtime/serve_peer_directory_subscriptions.py
       - agent_runtime/serve_starter.py
       - agent_runtime/serve_workspace_subscriptions.py
+      - agent_runtime/vocabulary/client_requests.py
+      - agent_runtime/vocabulary/parent_watch.py
     kind: good
     why: "One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself)."
     by: sort sweep (w1127m-hmsort1)
