@@ -15,7 +15,8 @@ from agent_runtime.agents.characters.character_assignment import resolve_charact
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template
 from agent_runtime.agents.profiles.persona_profiles import declared_lane_toolsets, effective_toolsets
-from agent_runtime.vocabulary import safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token, skill_pointer_row
+from agent_runtime.skills import skill_pointers
 from agent_runtime.vocabulary import ACTIVE_LANE_STATES
 from agent_runtime.chat_tools import (
     default_permission_mode,
@@ -180,11 +181,12 @@ def persona_instance_summary(
     instance_id = instance_id or instance.id
     visibility_persona = persona or _profile_visibility_persona(instance, roster)
     profile_id = instance.profile_id or getattr(visibility_persona, "hermes_profile", None)
-    skills = (
-        list(instance.skill_overrides)
+    # Each skill as its pointer row ({pointer, skill, source}); a stored bare name is no pointer and drops out.
+    skills = [skill_pointer_row(pointer) for pointer in skill_pointers(
+        instance.skill_overrides
         if instance.skill_overrides is not None
-        else list(getattr(visibility_persona, "skills", []) or [])
-    )
+        else getattr(visibility_persona, "skills", None)
+    )]
     tool_options = (
         _chat_lane_tool_options(instance, visibility_persona)
         if visibility_persona is not None
@@ -205,7 +207,10 @@ def persona_instance_summary(
         "backing_profile": profile_id,
         "repo_scope_label": getattr(persona, "repo_scope_label", None),
         "skills": skills,
-        "skill_overrides": list(instance.skill_overrides) if instance.skill_overrides is not None else None,
+        "skill_overrides": (
+            [skill_pointer_row(pointer) for pointer in skill_pointers(instance.skill_overrides)]
+            if instance.skill_overrides is not None else None
+        ),
         # Instance model-override tier (None = inherit persona live). The
         # effective_* pair is the agent-level value (override or persona
         # default); the config-default tier below persona resolves at runtime.

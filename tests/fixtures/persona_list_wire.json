@@ -251,7 +251,11 @@
       "skill_manifest_hash": null,
       "skill_overrides": null,
       "skills": [
-        "plan"
+        {
+          "pointer": "local/plan",
+          "skill": "plan",
+          "source": "local"
+        }
       ],
       "source_persona_id": "sprocket",
       "source_profile_id": "alpha",

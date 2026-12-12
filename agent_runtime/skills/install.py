@@ -89,11 +89,11 @@ def sync_harness_skills(*, active_profile_only: bool = False) -> list[SkillInsta
 
 
 def harness_required_skills_for_persona(persona) -> list[str]:
-    selected: list[str] = []
-    for skill in [skill for skill in getattr(persona, "skills", []) or [] if skill in HARNESS_SKILLS]:
-        if skill not in selected:
-            selected.append(skill)
-    return selected
+    """The Harness skills ``persona``'s list points at in this machine's shared folder (``local/<skill>``)."""
+    from agent_runtime.skills.pointers import skill_pointers
+
+    return [pointer.skill for pointer in skill_pointers(getattr(persona, "skills", None))
+            if pointer.realm_id is None and pointer.skill in HARNESS_SKILLS]
 
 
 def install_harness_skill(skill: str) -> SkillInstallResult:

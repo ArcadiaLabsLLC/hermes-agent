@@ -146,16 +146,13 @@ def run_skills_phase(
     Returns the ack block ``{assigned, installed}``; raises
     :class:`AgentCreateSkillsRefused` on every refusal.
 
-    **Every id must survive BOTH sanitizers unchanged before any root is
-    walked.** ``safe_id`` is D5's named gate; ``safe_assignment_token`` is the
-    one the persona-instance store applies on the way in
-    (``_safe_skill_overrides``), and it is the stricter of the two — it maps
-    ``:`` to ``_`` where ``safe_id`` keeps it. Requiring identity under both is
-    what makes the ack's ``assigned`` list the list the store actually HOLDS
-    rather than a request the store quietly re-spelled, and it is also what
-    makes "never path-joined from input" true: no separator, no drive letter and
-    no leading dot survives either function, so the name handed to
-    ``resolve_skills`` cannot address anything outside a skills root.
+    **Every entry must be a skill pointer before any folder is walked**
+    (``local/<skill>`` or ``realm/<realm>/<skill>``, :func:`parse_skill_pointer`,
+    the parse the persona-instance store applies on the way in through
+    ``_safe_skill_overrides``). A bare name is refused, never guessed. The
+    pointer's tokens hold no separator, drive letter or leading dot, so a pointer
+    cannot address anything outside the one folder it names, and the ack's
+    ``assigned`` list is the list the store actually HOLDS.
 
     **Install BEFORE resolve, deliberately.** D5 lists the resolve gate first
     and the install gate second, and the code runs them the other way round
@@ -190,6 +187,7 @@ class SkillsPhase:
 
     def __init__(self, skills: Any, *, instance_id: str, requested_by: str) -> None:
         self.ids = [str(item) for item in (skills or ())]
+        self.pointers: list[Any] = []
         self.instance_id = instance_id
         self.requested_by = requested_by
 
@@ -200,28 +198,26 @@ class SkillsPhase:
         return self.write(installed)
 
     def gate_spelling(self) -> None:
-        """Gate 0 — the spelling, asked before any root is walked."""
+        """Gate 0 — every entry is a skill pointer, asked before any folder is walked."""
 
-        from agent_runtime.vocabulary import safe_assignment_token
-        from agent_runtime.vocabulary import safe_id
+        from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer
 
         for identifier in self.ids:
-            if (
-                safe_id(identifier) != identifier
-                or safe_assignment_token(identifier) != identifier
-            ):
+            try:
+                self.pointers.append(parse_skill_pointer(identifier))
+            except SkillPointerError:
                 raise AgentCreateSkillsRefused(
                     ERR_INVALID_PARAMS,
-                    f"skill id cannot be resolved: {identifier!r}",
+                    f"skill is not a pointer (local/<skill> or realm/<realm>/<skill>): {identifier!r}",
                     {
                         "reason": "skill_unresolved",
                         "skill": identifier,
                         # ``missing`` and not a fourth status: the resolver's own
-                        # vocabulary is {missing, collision, invalid_source} and a
-                        # name no skill root can hold is missing from all of them.
+                        # vocabulary is {missing, collision, invalid_source} and text
+                        # that names no folder is missing from all of them.
                         "status": "missing",
                     },
-                )
+                ) from None
 
     def gate_installed(self) -> list[dict[str, Any]]:
         """Gate 1 — the canonical ids are installed and PROVEN hash-equal."""
@@ -229,13 +225,13 @@ class SkillsPhase:
         from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 
         installed: list[dict[str, Any]] = []
-        for identifier in self.ids:
-            if identifier not in CANONICAL_SHARED_SKILL_IDS:
-                # A non-canonical id has no repo package to compare against, so
-                # there is nothing to install and nothing to verify — it is
-                # answered by the resolver alone.
+        for pointer in self.pointers:
+            if pointer.realm_id is not None or pointer.skill not in CANONICAL_SHARED_SKILL_IDS:
+                # A realm or non-canonical skill has no repo package to compare
+                # against, so there is nothing to install and nothing to verify —
+                # it is answered by its pointer's folder alone.
                 continue
-            installed.append(self._install(identifier))
+            installed.append(self._install(pointer.skill))
         return installed
 
     def _install(self, identifier: str) -> dict[str, Any]:
@@ -279,23 +275,21 @@ class SkillsPhase:
         }
 
     def gate_resolved(self) -> None:
-        """Gate 2 — every id resolves, in the runtime this create is answering out of."""
+        """Gate 2 — every pointer resolves in the folder it names, in the runtime this create answers out of."""
 
-        if not self.ids:
+        if not self.pointers:
             return
-        from agent_runtime.skills import resolve_skills
+        from agent_runtime.skills import resolve_skill_pointer
 
-        resolutions = resolve_skills(list(self.ids))
-        for identifier in self.ids:
-            resolution = resolutions.get(identifier)
-            status = getattr(resolution, "status", "missing")
+        for pointer in self.pointers:
+            status = resolve_skill_pointer(pointer).status
             if status != "resolved":
                 raise AgentCreateSkillsRefused(
                     ERR_INVALID_PARAMS,
-                    f"skill does not resolve: {identifier} ({status})",
+                    f"skill does not resolve: {pointer} ({status})",
                     {
                         "reason": "skill_unresolved",
-                        "skill": identifier,
+                        "skill": str(pointer),
                         "status": status,
                     },
                 )
@@ -309,10 +303,12 @@ class SkillsPhase:
         """
 
         from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+        from agent_runtime.skills import skill_pointers
+        from agent_runtime.vocabulary import skill_pointer_row
 
         try:
             updated = PersonaInstanceStore().update_profile(
-                self.instance_id, skills=list(self.ids), requested_by=self.requested_by
+                self.instance_id, skills=[str(pointer) for pointer in self.pointers], requested_by=self.requested_by
             )
         except Exception as exc:
             raise AgentCreateSkillsRefused(
@@ -325,7 +321,8 @@ class SkillsPhase:
             # Read BACK off the row rather than echoed from the request. Gate 0
             # already guarantees the two agree; reading the store is what keeps
             # that a guarantee instead of a claim.
-            "assigned": list(updated.skill_overrides or []),
+            # Each as its pointer row ({pointer, skill, source}).
+            "assigned": [skill_pointer_row(pointer) for pointer in skill_pointers(updated.skill_overrides)],
             "installed": installed,
             # This phase RAN, so the instance now carries its own overrides —
             # whatever the list turned out to be, including an explicitly empty
@@ -408,7 +405,8 @@ def _observed_skills(result: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     raise.
     """
 
-    from agent_runtime.skills import installed_harness_skill_hash
+    from agent_runtime.skills import installed_harness_skill_hash, skill_pointers
+    from agent_runtime.vocabulary import skill_pointer_row
 
     recorded = dict(result.get("skills") or {})
     instance_id = result.get("persona_instance_id")
@@ -419,7 +417,7 @@ def _observed_skills(result: dict[str, Any]) -> tuple[dict[str, Any], bool]:
 
         instance = PersonaInstanceStore().get(str(instance_id))
         refreshed = dict(recorded)
-        refreshed["assigned"] = list(instance.skill_overrides or [])
+        refreshed["assigned"] = [skill_pointer_row(pointer) for pointer in skill_pointers(instance.skill_overrides)]
         refreshed["installed"] = [
             {**dict(entry), "installed_hash": installed_harness_skill_hash(str(entry.get("skill") or ""))}
             for entry in (recorded.get("installed") or [])

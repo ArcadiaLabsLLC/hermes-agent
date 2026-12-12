@@ -32,12 +32,15 @@ COMPACT_ATTR = "_chat_lane_compact_skill_categories"
 def chat_lane_index_skills(persona: Any, operating_skills: Iterable[str] = ()) -> tuple[str, ...] | None:
     """The skills whose categories stay in full on this persona's chat lane, or None.
 
-    The persona's declared ``skills`` and the turn's operating manuals (the admitted MCP surface's skills,
+    The skills the persona's pointers name and the turn's operating manuals (the admitted MCP surface's skills,
     ``chat_lane_bundle.operating_skills``). None when the persona declares none —
     the lane is then left unscoped, which already lists every skill.
     """
 
-    declared = [str(s).strip() for s in (getattr(persona, "skills", None) or ()) if str(s or "").strip()]
+    from agent_runtime.skills import skill_pointers
+
+    # The names the persona's pointers name (a stored bare name is no pointer and scopes nothing).
+    declared = [pointer.skill for pointer in skill_pointers(getattr(persona, "skills", None))]
     if not declared:
         return None
     extra = [str(s).strip() for s in (operating_skills or ()) if str(s or "").strip()]

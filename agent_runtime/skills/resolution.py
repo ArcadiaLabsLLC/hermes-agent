@@ -3,6 +3,7 @@ collision rather than a winner picked, and which assigned skills a turn must pre
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -113,6 +114,22 @@ def _resolve_names(
     return result
 
 
+#: The running agent's pointer lookup, registered by ``pointers`` (which owns the scope and the folders, and
+#: imports this module): a name the bound pointers name resolves in its pointer's folder alone.
+_POINTER_LOOKUP: list[Callable[[str], "SkillResolution | None"]] = []
+
+
+def register_pointer_lookup(lookup: Callable[[str], "SkillResolution | None"]) -> None:
+    """Install the pointer scope's lookup; ``None`` from it means the name is not pointed and resolves as before."""
+    _POINTER_LOOKUP[:] = [lookup]
+
+
+def _pointed(name: str) -> SkillResolution | None:
+    # MUTATION: return None here and
+    # test_a_local_and_a_realm_skill_with_one_name_each_resolve_for_the_agent_pointing_at_it reddens.
+    return _POINTER_LOOKUP[0](name) if _POINTER_LOOKUP else None
+
+
 def resolve_skill(
     identifier: str,
     *,
@@ -127,7 +144,25 @@ def resolve_skill(
     and legacy flat-file forms.  Duplicate candidates produce ``collision``;
     root ordering is descriptive only and never silently selects a winner.
     ``categorized_identifier`` adds one more path form, never an alias.
+
+    Inside a turn's pointer scope (``pointers.skill_pointer_scope``) a name the agent's pointers name resolves
+    in that pointer's folder alone, whatever ``roots`` says; two pointers naming it are a collision.
     """
+    name = str(identifier or "").strip()
+    if (pointed := _pointed(name)) is not None:
+        return pointed
+    return resolve_skill_unscoped(name, roots=roots, categorized_identifier=categorized_identifier,
+                                  _root_registries=_root_registries)
+
+
+def resolve_skill_unscoped(
+    identifier: str,
+    *,
+    roots: list[Path] | None = None,
+    categorized_identifier: str | None = None,
+    _root_registries: dict[str, SkillRootRegistry] | None = None,
+) -> SkillResolution:
+    """:func:`resolve_skill` over ``roots`` alone, the pointer scope not consulted (a pointer's own lookup)."""
     name = str(identifier or "").strip()
     categorized = str(categorized_identifier or "").strip()
     forms = (name, categorized) if categorized and categorized != name else (name,)
@@ -140,9 +175,12 @@ def resolve_skills(
     roots: list[Path] | None = None,
     _root_registries: dict[str, SkillRootRegistry] | None = None,
 ) -> dict[str, SkillResolution]:
-    """Resolve many bare/path identifiers with one registry walk."""
+    """Resolve many bare/path identifiers with one registry walk (a pointed name through its pointer)."""
     names = [name for name in dict.fromkeys(str(item or "").strip() for item in identifiers) if name]
-    return _resolve_names({name: (name,) for name in names}, roots, registries_for_call(_root_registries))
+    pointed = {name: hit for name in names if (hit := _pointed(name)) is not None}
+    rest = [name for name in names if name not in pointed]
+    found = _resolve_names({name: (name,) for name in rest}, roots, registries_for_call(_root_registries)) if rest else {}
+    return {name: pointed[name] if name in pointed else found[name] for name in names}
 
 
 def _skill_resolution_status(
@@ -167,7 +205,10 @@ def required_preload_skill_ids(
     root_node_mode: bool = False,
     _root_registries: dict[str, SkillRootRegistry] | None = None,
 ) -> list[str]:
-    """Return assigned skills whose resolved policy requires model loading.
+    """Return the names of the assigned skills whose resolved policy requires model loading.
+
+    ``identifiers`` is a stored skill list: each entry a pointer (``local/<skill>``, ``realm/<realm>/<skill>``),
+    resolved in the folder it names; an entry that is not a pointer (a bare name) is dropped, never guessed.
 
     ``_root_registries`` is chat-turn-prep CP-5's shared walk: the mission-chat
     handler hands the same map to this call and to the prompt-observability
@@ -175,12 +216,12 @@ def required_preload_skill_ids(
     ONE registry snapshot per physical root per turn instead of one each.
     """
 
-    names = list(dict.fromkeys(str(item or "").strip() for item in identifiers))
-    names = [name for name in names if name]
-    resolutions = resolve_skills(names, _root_registries=_root_registries)
+    # Imported here: ``pointers`` imports this module.
+    from agent_runtime.skills.pointers import resolve_skill_pointer, skill_pointers
+
     required: list[str] = []
-    for name in names:
-        resolution = resolutions[name]
+    for pointer in skill_pointers(identifiers):
+        resolution = resolve_skill_pointer(pointer, _root_registries=_root_registries)
         compatibility = skill_runtime_compatibility(
             resolution.candidate,
             surface=surface,
@@ -192,12 +233,13 @@ def required_preload_skill_ids(
             resolution.status == "resolved"
             and compatibility.get("compatible")
             and compatibility.get("load_policy") == "required_preload"
+            and pointer.skill not in required
         ):
-            required.append(name)
+            required.append(pointer.skill)
     return required
 
 
 __all__ = [
-    "SkillResolution", "SkillResolutionCandidate", "required_preload_skill_ids", "resolve_skill", "resolve_skills",
-    "skill_search_roots",
+    "SkillResolution", "SkillResolutionCandidate", "register_pointer_lookup", "required_preload_skill_ids",
+    "resolve_skill", "resolve_skill_unscoped", "resolve_skills", "skill_search_roots",
 ]

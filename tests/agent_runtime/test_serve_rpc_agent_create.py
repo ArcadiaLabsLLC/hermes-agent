@@ -1772,15 +1772,15 @@ def test_the_skills_param_is_assigned_to_the_new_instance(qa_persona, isolated_s
         _params(
             idempotency_key="rpc-skills",
             placement_id="qa_sk_rpc_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         )
     )["result"]
 
-    assert result["skills"]["assigned"] == ["harness-qa-verdict"]
+    assert result["skills"]["assigned"] == [{"pointer": "local/harness-qa-verdict", "skill": "harness-qa-verdict", "source": "local"}]
     assert result["skills"]["inherited"] is False
     assert set(result["skills"]) == {"assigned", "installed", "inherited"}
     assert PersonaInstanceStore().get("personainst_qa_sk_rpc_agent_2").skill_overrides == [
-        "harness-qa-verdict"
+        "local/harness-qa-verdict"
     ]
 
 

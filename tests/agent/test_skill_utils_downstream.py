@@ -114,6 +114,7 @@ def test_required_preload_policy_uses_resolver_and_compatibility(tmp_path, monke
     shared = tmp_path / "shared"
     shared.mkdir()
     monkeypatch.setattr(policy, "get_shared_skills_dir", lambda: shared)
+    monkeypatch.setattr("agent_runtime.install_roots.get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
     _write_skill(
         shared,
@@ -123,7 +124,7 @@ def test_required_preload_policy_uses_resolver_and_compatibility(tmp_path, monke
     )
 
     assert required_preload_skill_ids(
-        ["harness-runtime-model"], surface="mission_chat"
+        ["local/harness-runtime-model"], surface="mission_chat"
     ) == ["harness-runtime-model"]
 
 

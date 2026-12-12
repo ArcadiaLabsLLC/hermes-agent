@@ -101,7 +101,7 @@ def test_the_admission_line_tells_the_agent_its_admitted_manual_is_stale(tmp_pat
     stale = chat_lane_scope.mission_chat_admission_line(qa, session_id=None)
     assert stale.startswith(fresh) and MCP_OPERATING_SKILL_STALE in stale and "\n" not in stale
     # A persona never granted the manual is never told about it.
-    ungranted = dataclasses.replace(qa, skills=["harness-qa-verdict"])
+    ungranted = dataclasses.replace(qa, skills=["local/harness-qa-verdict"])
     assert chat_lane_scope.mission_chat_admission_line(ungranted, session_id=None) == fresh
 
 
@@ -123,7 +123,7 @@ def test_the_level_editing_manual_is_held_to_the_same_freshness_check(tmp_path, 
     monkeypatch.setattr(chat_lane_scope, "permission_options_for_chat",
                         lambda *_a, **_k: types.SimpleNamespace(permission_mode="profile_default"))
     qa = {persona.id: persona for persona in sample_personas()}["qa"]
-    qa = dataclasses.replace(qa, skills=[*qa.skills, level])
+    qa = dataclasses.replace(qa, skills=[*qa.skills, f"local/{level}"])
     _package(get_shared_skills_dir(), "1.0.0", slug=level)
     _shipped(tmp_path, "1.1.0", slug=level)
 

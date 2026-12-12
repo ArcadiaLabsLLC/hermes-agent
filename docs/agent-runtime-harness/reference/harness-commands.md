@@ -19,6 +19,9 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness auth set-key](#hermes-harness-auth-set-key)
 - [hermes harness auth login](#hermes-harness-auth-login)
 - [hermes harness init](#hermes-harness-init)
+- [hermes harness update](#hermes-harness-update)
+- [hermes harness update check](#hermes-harness-update-check)
+- [hermes harness update apply](#hermes-harness-update-apply)
 - [hermes harness roots](#hermes-harness-roots)
 - [hermes harness roots list](#hermes-harness-roots-list)
 - [hermes harness roots set](#hermes-harness-roots-set)
@@ -227,13 +230,14 @@ before changing state. Alias paths share the canonical command's flags.
 
 ```text
 usage: hermes harness [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color] [--fields FIELDS]
-                      {execution-identity,auth,init,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters} ...
+                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters} ...
 
 positional arguments:
-  {execution-identity,auth,init,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters}
+  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters}
     execution-identity  Identify this Hermes installation without starting a service
     auth                Connect a provider without a terminal prompt
     init                Initialize the harness store
+    update              Check or apply the selected source checkout's origin update
     roots               Machine-local logical roots that make ${roots.<name>} config paths portable
     gateway             This runtime root's remote-gateway install identity — the name and id a
                         phone's install picker shows
@@ -360,6 +364,48 @@ usage: hermes harness init [-h] [--json]
 options:
   -h, --help  show this help message and exit
   --json
+```
+
+## hermes harness update
+
+```text
+usage: hermes harness update [-h] {check,apply} ...
+
+positional arguments:
+  {check,apply}
+    check        Read the current and origin revisions
+    apply        Apply exactly the update returned by check
+
+options:
+  -h, --help     show this help message and exit
+```
+
+## hermes harness update check
+
+```text
+usage: hermes harness update check [-h] --json
+
+options:
+  -h, --help  show this help message and exit
+  --json      Return a JSON response
+```
+
+## hermes harness update apply
+
+```text
+usage: hermes harness update apply [-h] --json --expected-checkout EXPECTED_CHECKOUT
+                                   --expected-branch EXPECTED_BRANCH --expected-head EXPECTED_HEAD
+                                   --expected-target EXPECTED_TARGET
+                                   [--mode {fast-forward,preserve-and-reset}]
+
+options:
+  -h, --help            show this help message and exit
+  --json                Return a JSON response
+  --expected-checkout EXPECTED_CHECKOUT
+  --expected-branch EXPECTED_BRANCH
+  --expected-head EXPECTED_HEAD
+  --expected-target EXPECTED_TARGET
+  --mode {fast-forward,preserve-and-reset}
 ```
 
 ## hermes harness roots
@@ -2673,8 +2719,8 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --skill SKILLS        Skill id for the persona default set (repeatable); the flags given REPLACE
-                        the stored set
+  --skill SKILLS        Skill pointer for the persona default set, local/<skill> or
+                        realm/<realm>/<skill> (repeatable); the flags given REPLACE the stored set
   --clear-skills        Write an empty default set: every future inheriting placement starts with no
                         skills
   --issued-at ISSUED_AT
@@ -2953,7 +2999,7 @@ options:
   --display-name DISPLAY_NAME
   --current-chat-goal CURRENT_CHAT_GOAL
   --goal GOAL_ID
-  --skill SKILLS
+  --skill SKILLS        Skill pointer, local/<skill> or realm/<realm>/<skill> (repeatable)
   --clear-skills        Pin this agent to NO skills — an explicit empty set, not the template's
   --inherit-skills      Drop this agent's own skill set so it follows its persona template again,
                         live
@@ -3088,10 +3134,11 @@ usage: hermes harness mission-chat message [-h] --persona PERSONA_ID
                                            [--requested-by REQUESTED_BY]
                                            [--client-message-id CLIENT_MESSAGE_ID]
                                            [--idempotency-key IDEMPOTENCY_KEY]
-                                           [--input-mode {typed,voice}] [--interrupted]
-                                           [--retry-of RETRY_OF] [--turn-provider TURN_PROVIDER]
-                                           [--turn-model TURN_MODEL] [--image IMAGES] [--file FILES]
-                                           [--skill SKILLS] [--stream] [--max-seconds MAX_SECONDS]
+                                           [--input-mode {typed,voice}] [--prepare-spoken-reply]
+                                           [--interrupted] [--retry-of RETRY_OF]
+                                           [--turn-provider TURN_PROVIDER] [--turn-model TURN_MODEL]
+                                           [--image IMAGES] [--file FILES] [--skill SKILLS]
+                                           [--stream] [--max-seconds MAX_SECONDS]
                                            [--compression-threshold-tokens COMPRESSION_THRESHOLD_TOKENS]
                                            [--compression-protect-first-n COMPRESSION_PROTECT_FIRST_N]
                                            [--compression-protect-last-n COMPRESSION_PROTECT_LAST_N]
@@ -3135,6 +3182,8 @@ options:
   --input-mode {typed,voice}
                         How the operator made this message (typed | voice; absent = typed); recorded
                         on the turn and carried on its history row
+  --prepare-spoken-reply
+                        Include prepared speech sentences on this turn's stream
   --interrupted         This message cut off the agent's previous reply (a voice call's talk-over):
                         the turn tells the model so with hermes's own SPEECH_INTERRUPTED_NOTE, on
                         this turn only

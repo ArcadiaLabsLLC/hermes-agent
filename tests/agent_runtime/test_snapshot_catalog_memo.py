@@ -117,10 +117,15 @@ def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
         )
 
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [root])
+    monkeypatch.setattr("agent_runtime.install_roots.get_shared_skills_dir", lambda: root)
     real_resolve_skills = skill_resolution.resolve_skills
     real_content_hash = content_hash.skill_package_content_hash
     resolve_calls = 0
     hash_calls = 0
+
+    from agent_runtime.skills import root_registry
+
+    root_registry.reset_skill_root_walks_for_tests()
 
     def counting_resolve(identifiers, *, roots=None, **kwargs):
         nonlocal resolve_calls
@@ -141,14 +146,15 @@ def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
             SimpleNamespace(
                 id=f"persona-{index}",
                 hermes_profile="base",
-                skills=names,
+                skills=[f"local/{name}" for name in names],
             ),
             "base",
             skill_resolver=resolver,
         )
         assert len(rows) == 60
 
-    assert resolve_calls == 1
+    # Pointers resolve each in its own folder (resolve_skill_pointer), so the physical walks are the witness.
+    assert root_registry.skill_root_walks_this_thread() == 1
     assert hash_calls == 60
 
 

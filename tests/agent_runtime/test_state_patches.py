@@ -412,14 +412,14 @@ def test_inherit_skills_refuses_to_ride_with_a_set_or_a_clear(isolate_agent_runt
 
     store = PersonaInstanceStore()
     instance = mint_free_floating("profile_reviewer", store=store)
-    store.update_profile(instance.id, skills=["harness-qa-verdict"])
+    store.update_profile(instance.id, skills=["local/harness-qa-verdict"])
 
     with pytest.raises(ValueError):
         store.update_profile(instance.id, inherit_skills=True, clear_skills=True)
     with pytest.raises(ValueError):
-        store.update_profile(instance.id, inherit_skills=True, skills=["harness-continuity"])
+        store.update_profile(instance.id, inherit_skills=True, skills=["local/harness-continuity"])
     # A refused write writes nothing.
-    assert store.get(instance.id).skill_overrides == ["harness-qa-verdict"]
+    assert store.get(instance.id).skill_overrides == ["local/harness-qa-verdict"]
 
 
 def test_flag_off_profile_update_emits_no_patch(set_delta_patches, isolate_agent_runtime_root):

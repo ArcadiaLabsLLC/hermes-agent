@@ -47,6 +47,7 @@ def skill_root(tmp_path, monkeypatch):
     _manifest(shared, "root-node-only", "    modes: [root_node]\n")
     monkeypatch.setattr(skill_utils, "get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr("agent_runtime.skills.policy.get_shared_skills_dir", lambda: shared)
+    monkeypatch.setattr("agent_runtime.install_roots.get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
     return shared
 
@@ -61,7 +62,7 @@ def _skill_drops(drops):
 
 
 def test_an_assigned_skill_the_surface_excludes_is_a_typed_drop(skill_root):
-    persona = _qa(["chat-ok", "worker-only", "root-node-only", "not-installed"])
+    persona = _qa(["local/chat-ok", "local/worker-only", "local/root-node-only", "local/not-installed"])
     drops = _skill_drops(
         CLB.chat_lane_capability_drops(
             persona, session_id="s1", permission_mode=PERMISSION_MODE_UNBOUNDED

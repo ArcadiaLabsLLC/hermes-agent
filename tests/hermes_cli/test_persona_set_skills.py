@@ -93,6 +93,10 @@ def _dispatch(argv: list[str]) -> int:
     return args.func(args)
 
 
+def _row(name: str) -> dict[str, str]:
+    return {"pointer": f"local/{name}", "skill": name, "source": "local"}
+
+
 def _set_skills(persona_id: str, *flags: str) -> list[str]:
     return ["harness", "persona", "set-skills", persona_id, *flags, "--json"]
 
@@ -137,7 +141,7 @@ def test_omitted_skill_flag_is_a_refusal_not_a_clear(capsys):
     handler that printed the old set while writing ``[]`` still fails.
     """
 
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
 
     code = _dispatch(_set_skills("qa"))
     data = json.loads(capsys.readouterr().out)
@@ -146,21 +150,21 @@ def test_omitted_skill_flag_is_a_refusal_not_a_clear(capsys):
     assert data["ok"] is False
     assert data["error_code"] == "nothing_to_write"
     assert data["scope"] == "persona_template"
-    assert _row_on_disk()["skills"] == ["seeded-skill"]
+    assert _row_on_disk()["skills"] == ["local/seeded-skill"]
 
 
 def test_both_flags_at_once_is_a_conflict_refusal(capsys):
     """``--skill`` and ``--clear-skills`` are two different writes; guessing
     which one the operator meant is how a template loses its set silently."""
 
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
 
-    code = _dispatch(_set_skills("qa", "--skill", "alpha", "--clear-skills"))
+    code = _dispatch(_set_skills("qa", "--skill", "local/alpha", "--clear-skills"))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 2
     assert data["error_code"] == "conflicting_args"
-    assert _row_on_disk()["skills"] == ["seeded-skill"]
+    assert _row_on_disk()["skills"] == ["local/seeded-skill"]
 
 
 def test_a_skill_flag_whose_every_value_is_rejected_is_not_a_clear(capsys):
@@ -170,18 +174,18 @@ def test_a_skill_flag_whose_every_value_is_rejected_is_not_a_clear(capsys):
     rather than a second route to the same damage.
     """
 
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
 
     code = _dispatch(_set_skills("qa", "--skill", "   "))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 2
     assert data["error_code"] == "invalid_value"
-    assert _row_on_disk()["skills"] == ["seeded-skill"]
+    assert _row_on_disk()["skills"] == ["local/seeded-skill"]
 
 
 def test_unknown_persona_is_refused_before_any_write(capsys):
-    code = _dispatch(_set_skills("definitely_not_a_persona_xyz", "--skill", "alpha"))
+    code = _dispatch(_set_skills("definitely_not_a_persona_xyz", "--skill", "local/alpha"))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 2
@@ -214,7 +218,7 @@ def test_a_config_only_persona_is_refused_not_promoted(monkeypatch, capsys):
     monkeypatch.setattr(model_and_skills_commands, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(runtime_commands, "load_agent_runtime_config", lambda: cfg)
 
-    code = _dispatch(_set_skills("catalog_only", "--skill", "alpha"))
+    code = _dispatch(_set_skills("catalog_only", "--skill", "local/alpha"))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 2
@@ -227,26 +231,26 @@ def test_a_config_only_persona_is_refused_not_promoted(monkeypatch, capsys):
 
 
 def test_profile_id_targets_the_single_backing_store_row(capsys):
-    _seed_persona("qa", skills=["seeded-skill"])
+    _seed_persona("qa", skills=["local/seeded-skill"])
 
-    code = _dispatch(_set_skills("profile_qa", "--skill", "alpha"))
+    code = _dispatch(_set_skills("profile_qa", "--skill", "local/alpha"))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 0
     assert data["applied_to_persona_id"] == "qa"
-    assert _row_on_disk()["skills"] == ["alpha"]
+    assert _row_on_disk()["skills"] == ["local/alpha"]
 
 
 def test_an_ambiguous_profile_is_refused_and_names_the_candidates(capsys):
-    _seed_persona("qa", skills=["seeded-skill"])
-    _seed_persona("qa_twin", skills=["seeded-skill"])
+    _seed_persona("qa", skills=["local/seeded-skill"])
+    _seed_persona("qa_twin", skills=["local/seeded-skill"])
     from agent_runtime.agents import AgentStore
 
     twin = AgentStore().get("qa_twin")
     twin.hermes_profile = "qa"
     AgentStore().save(twin)
 
-    code = _dispatch(_set_skills("profile_qa", "--skill", "alpha"))
+    code = _dispatch(_set_skills("profile_qa", "--skill", "local/alpha"))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 2
@@ -267,9 +271,9 @@ def test_the_write_lands_on_the_store_row_and_stamps_its_own_clock(capsys):
     that never reached disk fails exactly where a dropped save does.
     """
 
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
 
-    code = _dispatch(_set_skills("qa", "--skill", "alpha", "--skill", "beta"))
+    code = _dispatch(_set_skills("qa", "--skill", "local/alpha", "--skill", "local/beta"))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 0
@@ -277,15 +281,15 @@ def test_the_write_lands_on_the_store_row_and_stamps_its_own_clock(capsys):
     assert data["changed"] is True
     assert data["scope"] == "persona_template"
     assert data["persistence"] == "agent_store"
-    assert data["skills"] == ["alpha", "beta"]
+    assert data["skills"] == [_row("alpha"), _row("beta")]
 
     row = _row_on_disk()
-    assert row["skills"] == ["alpha", "beta"]
+    assert row["skills"] == ["local/alpha", "local/beta"]
     assert row["skills_override_issued_at"], "the template skills clock must advance on a write"
 
 
 def test_clear_skills_writes_an_empty_set(capsys):
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
 
     code = _dispatch(_set_skills("qa", "--clear-skills"))
     data = json.loads(capsys.readouterr().out)
@@ -297,10 +301,10 @@ def test_clear_skills_writes_an_empty_set(capsys):
 
 
 def test_the_write_emits_persona_updated_at_the_store_chokepoint(capsys):
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
     before = len(_events("persona.updated"))
 
-    assert _dispatch(_set_skills("qa", "--skill", "alpha")) == 0
+    assert _dispatch(_set_skills("qa", "--skill", "local/alpha")) == 0
     capsys.readouterr()
 
     assert len(_events("persona.updated")) > before
@@ -313,19 +317,19 @@ def test_ids_are_deduped_and_capped_at_forty(capsys):
     when the instance tier would have kept 40.
     """
 
-    _seed_persona(skills=["seeded-skill"])
-    flags: list[str] = ["--skill", "dupe", "--skill", "dupe"]
+    _seed_persona(skills=["local/seeded-skill"])
+    flags: list[str] = ["--skill", "local/dupe", "--skill", "local/dupe"]
     for index in range(45):
-        flags += ["--skill", f"skill-{index:02d}"]
+        flags += ["--skill", f"local/skill-{index:02d}"]
 
     code = _dispatch(_set_skills("qa", *flags))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 0
     assert len(data["skills"]) == 40
-    assert data["skills"][0] == "dupe"
-    assert data["skills"].count("dupe") == 1
-    assert _row_on_disk()["skills"] == data["skills"]
+    assert data["skills"][0] == _row("dupe")
+    assert data["skills"].count(_row("dupe")) == 1
+    assert _row_on_disk()["skills"] == [row["pointer"] for row in data["skills"]]
 
 
 def test_unresolvable_ids_warn_in_the_ack_and_are_still_written(capsys):
@@ -337,14 +341,14 @@ def test_unresolvable_ids_warn_in_the_ack_and_are_still_written(capsys):
     persona uneditable on any machine that lacks one of its skills.
     """
 
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
 
-    code = _dispatch(_set_skills("qa", "--skill", "no-such-skill-anywhere"))
+    code = _dispatch(_set_skills("qa", "--skill", "local/no-such-skill-anywhere"))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 0
-    assert data["unresolved"] == ["no-such-skill-anywhere"]
-    assert _row_on_disk()["skills"] == ["no-such-skill-anywhere"], (
+    assert data["unresolved"] == [_row("no-such-skill-anywhere")]
+    assert _row_on_disk()["skills"] == ["local/no-such-skill-anywhere"], (
         "an unresolved id is a warning, not a rejected write"
     )
 
@@ -361,20 +365,20 @@ def test_a_stale_issued_at_is_superseded_not_applied(capsys):
     and, on the row, ``assert ['stale'] == ['fresh']``.
     """
 
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
     newer = datetime.now(UTC)
     older = newer - timedelta(seconds=45)
 
-    assert _dispatch(_set_skills("qa", "--skill", "fresh", "--issued-at", newer.isoformat())) == 0
+    assert _dispatch(_set_skills("qa", "--skill", "local/fresh", "--issued-at", newer.isoformat())) == 0
     capsys.readouterr()
 
-    code = _dispatch(_set_skills("qa", "--skill", "stale", "--issued-at", older.isoformat()))
+    code = _dispatch(_set_skills("qa", "--skill", "local/stale", "--issued-at", older.isoformat()))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 0
     assert data["status"] == "superseded"
     assert data["changed"] is False
-    assert _row_on_disk()["skills"] == ["fresh"]
+    assert _row_on_disk()["skills"] == ["local/fresh"]
 
 
 def test_the_skills_clock_is_independent_of_the_model_clock(capsys):
@@ -387,7 +391,7 @@ def test_the_skills_clock_is_independent_of_the_model_clock(capsys):
     subsequent skills write stamped EARLIER.
     """
 
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
     early = datetime.now(UTC) - timedelta(seconds=60)
     late = datetime.now(UTC)
 
@@ -397,13 +401,13 @@ def test_the_skills_clock_is_independent_of_the_model_clock(capsys):
     ]) == 0
     capsys.readouterr()
 
-    code = _dispatch(_set_skills("qa", "--skill", "alpha", "--issued-at", early.isoformat()))
+    code = _dispatch(_set_skills("qa", "--skill", "local/alpha", "--issued-at", early.isoformat()))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 0
     assert data["status"] == "applied", "a model write must not supersede a skills write"
     row = _row_on_disk()
-    assert row["skills"] == ["alpha"]
+    assert row["skills"] == ["local/alpha"]
     assert row["model"] == "model-late", "the skills write must not disturb the model lane"
 
 
@@ -466,8 +470,8 @@ def test_a_new_placement_with_no_skill_flag_carries_the_new_template_set(
     is read where the runtime reads it, through the overlay.
     """
 
-    _seed_persona(skills=["seeded-skill"])
-    assert _dispatch(_set_skills("qa", "--skill", "alpha", "--skill", "beta")) == 0
+    _seed_persona(skills=["local/seeded-skill"])
+    assert _dispatch(_set_skills("qa", "--skill", "local/alpha", "--skill", "local/beta")) == 0
     capsys.readouterr()
 
     created = _create_agent("qa", "pl_fresh_agent_2")
@@ -482,7 +486,7 @@ def test_a_new_placement_with_no_skill_flag_carries_the_new_template_set(
     assert PersonaInstanceStore().get(instance_id).skill_overrides is None, (
         "an absent --skill must leave the instance INHERITING, not pin a copy"
     )
-    assert _resolved_skills(instance_id) == ["alpha", "beta"]
+    assert _resolved_skills(instance_id) == ["local/alpha", "local/beta"]
 
 
 def test_a_pre_existing_non_overridden_instance_follows_the_template_live(
@@ -495,16 +499,16 @@ def test_a_pre_existing_non_overridden_instance_follows_the_template_live(
     again afterwards.
     """
 
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
     created = _create_agent("qa", "pl_early_agent_2")
     capsys.readouterr()
     instance_id = created["persona_instance_id"]
-    assert _resolved_skills(instance_id) == ["seeded-skill"]
+    assert _resolved_skills(instance_id) == ["local/seeded-skill"]
 
-    assert _dispatch(_set_skills("qa", "--skill", "alpha", "--skill", "beta")) == 0
+    assert _dispatch(_set_skills("qa", "--skill", "local/alpha", "--skill", "local/beta")) == 0
     capsys.readouterr()
 
-    assert _resolved_skills(instance_id) == ["alpha", "beta"]
+    assert _resolved_skills(instance_id) == ["local/alpha", "local/beta"]
 
 
 def test_an_instance_with_its_own_overrides_is_untouched_by_the_template_write(
@@ -520,7 +524,7 @@ def test_an_instance_with_its_own_overrides_is_untouched_by_the_template_write(
     all.
     """
 
-    _seed_persona(skills=["seeded-skill"])
+    _seed_persona(skills=["local/seeded-skill"])
     created = _create_agent("qa", "pl_over_agent_2")
     capsys.readouterr()
     instance_id = created["persona_instance_id"]
@@ -528,17 +532,17 @@ def test_an_instance_with_its_own_overrides_is_untouched_by_the_template_write(
 
     assert _dispatch([
         "harness", "persona", "instance", "update-profile", instance_id,
-        "--skill", "seeded-skill", "--json",
+        "--skill", "local/seeded-skill", "--json",
     ]) == 0
     capsys.readouterr()
 
-    assert _dispatch(_set_skills("qa", "--skill", "alpha", "--skill", "beta")) == 0
+    assert _dispatch(_set_skills("qa", "--skill", "local/alpha", "--skill", "local/beta")) == 0
     capsys.readouterr()
 
     from agent_runtime.agents import PersonaInstanceStore
 
-    assert PersonaInstanceStore().get(instance_id).skill_overrides == ["seeded-skill"]
-    assert _resolved_skills(instance_id) == ["seeded-skill"]
+    assert PersonaInstanceStore().get(instance_id).skill_overrides == ["local/seeded-skill"]
+    assert _resolved_skills(instance_id) == ["local/seeded-skill"]
 
 
 def test_the_placement_lane_and_the_roster_row_both_see_the_write(capsys):
@@ -554,10 +558,10 @@ def test_the_placement_lane_and_the_roster_row_both_see_the_write(capsys):
     from agent_runtime.agents import _agent_summary
     from agent_runtime.agents import AgentStore
 
-    _seed_persona(skills=["seeded-skill"])
-    assert _dispatch(_set_skills("qa", "--skill", "alpha", "--skill", "beta")) == 0
+    _seed_persona(skills=["local/seeded-skill"])
+    assert _dispatch(_set_skills("qa", "--skill", "local/alpha", "--skill", "local/beta")) == 0
     capsys.readouterr()
 
     resolved = {persona.id: persona for persona in ensure_persisted_personas()}
-    assert resolved["qa"].skills == ["alpha", "beta"]
-    assert _agent_summary(AgentStore().get("qa"))["skills"] == ["alpha", "beta"]
+    assert resolved["qa"].skills == ["local/alpha", "local/beta"]
+    assert _agent_summary(AgentStore().get("qa"))["skills"] == [_row("alpha"), _row("beta")]

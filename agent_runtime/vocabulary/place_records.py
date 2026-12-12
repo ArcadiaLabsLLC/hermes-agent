@@ -22,8 +22,8 @@ class Workspace:
     max_concurrent_lanes: int | None = None
     realm_id: str | None = None
     archived: bool = False
-    # The workspace's own skills, sorted slugs (``agent_runtime.skills``: adding one also puts it in
-    # the workspace's realm, whose list its agents are granted).
+    # The workspace's own skills, sorted skill-pointer texts (``local/<skill>``, ``realm/<realm>/<skill>``;
+    # ``agent_runtime.skills``). A write touches the workspace only, never its realm.
     skills: list[str] = field(default_factory=list)
     schema_version: int = 1
 

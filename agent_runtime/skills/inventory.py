@@ -144,7 +144,9 @@ def build_skills_inventory(cfg=None, *, realms: list[dict[str, Any]]) -> dict[st
     """
     from agent_runtime.agents import ensure_persisted_personas
 
+    from agent_runtime.skills.pointers import skill_pointers
     from agent_runtime.skills.publishability import build_publishability_rows
+    from agent_runtime.vocabulary import skill_pointer_row
 
     root, exists, catalog = build_shared_catalog()
     catalog_slugs = {entry["slug"] for entry in catalog}
@@ -152,7 +154,9 @@ def build_skills_inventory(cfg=None, *, realms: list[dict[str, Any]]) -> dict[st
     persona_rows: list[dict[str, Any]] = []
     shadowed_by: dict[str, set[str]] = {}
     for persona in ensure_persisted_personas(cfg):
-        declared = sorted({s.strip() for s in (getattr(persona, "skills", None) or []) if s and s.strip()})
+        # Each pointer as its row ({pointer, skill, source}), sorted by pointer; a stored bare name drops out.
+        declared = [skill_pointer_row(pointer)
+                    for pointer in sorted(skill_pointers(getattr(persona, "skills", None)), key=str)]
         local = _persona_local_skill_slugs(persona)
         for slug in local & catalog_slugs:
             shadowed_by.setdefault(slug, set()).add(persona.id)

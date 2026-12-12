@@ -160,11 +160,11 @@ def test_a_definition_write_to_a_shipped_agent_succeeds_and_is_flagged(shipped_n
 
     root = argparse.ArgumentParser(prog="hermes")
     harness.build_parser(root.add_subparsers(dest="command"))
-    args = root.parse_args(["harness", "persona", "set-skills", NEKO, "--skill", "my-skill", "--json"])
+    args = root.parse_args(["harness", "persona", "set-skills", NEKO, "--skill", "local/my-skill", "--json"])
     assert args.func(args) == 0
     assert json.loads(capsys.readouterr().out)["status"] == "applied"
 
-    assert AgentStore().get(NEKO).skills == ["my-skill"]
+    assert AgentStore().get(NEKO).skills == ["local/my-skill"]
     ensure_install_identity(paths.store_root())
     PersonaInstanceStore().add_instance(persona_id=NEKO, placement_id="neko_agent_1", workspace_id="ws_default")
     rows = _rpc("runtime.agent.directory")["result"]["agents"]

@@ -971,13 +971,13 @@ def test_an_idempotent_replay_re_reads_the_skills_block_instead_of_echoing_the_r
         _params(
             idempotency_key=key,
             placement_id="qa_skills_replay_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
     assert first.refusal is None
     instance_id = first.result["persona_instance_id"]
-    assert first.result["skills"]["assigned"] == ["harness-qa-verdict"]
+    assert first.result["skills"]["assigned"] == [{"pointer": "local/harness-qa-verdict", "skill": "harness-qa-verdict", "source": "local"}]
     assert first.result["skills_fresh"] is True
     recorded_hash = first.result["skills"]["installed"][0]["installed_hash"]
     assert recorded_hash
@@ -996,7 +996,7 @@ def test_an_idempotent_replay_re_reads_the_skills_block_instead_of_echoing_the_r
         _params(
             idempotency_key=key,
             placement_id="qa_skills_replay_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
@@ -1041,7 +1041,7 @@ def test_a_replay_whose_instance_is_gone_returns_the_recorded_skills_unchanged(
         _params(
             idempotency_key=key,
             placement_id="qa_skills_gone_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
@@ -1054,7 +1054,7 @@ def test_a_replay_whose_instance_is_gone_returns_the_recorded_skills_unchanged(
         _params(
             idempotency_key=key,
             placement_id="qa_skills_gone_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
@@ -1170,7 +1170,7 @@ def test_skill_refusal_keeps_placement_and_resumes(
         _params(
             idempotency_key=key,
             placement_id="qa_skills_resume_agent_2",
-            skills=["not-a-skill-anyone-has"],
+            skills=["local/not-a-skill-anyone-has"],
         ),
         persona=qa_persona,
     )
@@ -1178,7 +1178,7 @@ def test_skill_refusal_keeps_placement_and_resumes(
     assert refused.refusal is not None
     data = refused.refusal.data
     assert data["reason"] == "skill_unresolved"
-    assert data["skill"] == "not-a-skill-anyone-has"
+    assert data["skill"] == "local/not-a-skill-anyone-has"
     assert data["status"] == "missing"
     assert data["phase"] == "skills"
     # The field the launcher branches on, and here it is the literal truth.
@@ -1205,15 +1205,15 @@ def test_skill_refusal_keeps_placement_and_resumes(
         _params(
             idempotency_key=key,
             placement_id="qa_skills_resume_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
 
     assert resumed.refusal is None
     assert resumed.result["persona_instance_id"] == "personainst_qa_skills_resume_agent_2"
-    assert resumed.result["skills"]["assigned"] == ["harness-qa-verdict"]
-    assert _overrides("personainst_qa_skills_resume_agent_2") == ["harness-qa-verdict"]
+    assert resumed.result["skills"]["assigned"] == [{"pointer": "local/harness-qa-verdict", "skill": "harness-qa-verdict", "source": "local"}]
+    assert _overrides("personainst_qa_skills_resume_agent_2") == ["local/harness-qa-verdict"]
     # No second roster row, and no second placement write.
     assert len(_actors()) == len(actors)
     assert _actors()[placed[0].actor_key].revision == 1
@@ -1243,7 +1243,7 @@ def test_a_retry_that_is_still_wrong_refuses_again_and_still_keeps_the_agent(
         _params(
             idempotency_key=key,
             placement_id="qa_retry_wrong_agent_2",
-            skills=["still-not-a-skill"],
+            skills=["local/still-not-a-skill"],
         ),
         persona=qa_persona,
     )
@@ -1253,14 +1253,14 @@ def test_a_retry_that_is_still_wrong_refuses_again_and_still_keeps_the_agent(
         _params(
             idempotency_key=key,
             placement_id="qa_retry_wrong_agent_2",
-            skills=["also-not-a-skill"],
+            skills=["local/also-not-a-skill"],
         ),
         persona=qa_persona,
     )
 
     assert again.refusal is not None
     # The SECOND id, so the resume read the current request and not the receipt.
-    assert again.refusal.data["skill"] == "also-not-a-skill"
+    assert again.refusal.data["skill"] == "local/also-not-a-skill"
     assert again.refusal.data["phase"] == "skills"
     assert again.refusal.data["rolled_back"] is False
     # Still standing, still resumable.
@@ -1316,7 +1316,7 @@ def test_a_resumed_placed_create_reports_the_actor_as_it_is(
         _params(
             idempotency_key=key,
             placement_id="qa_resume_moved_agent_2",
-            skills=["not-a-skill-anyone-has"],
+            skills=["local/not-a-skill-anyone-has"],
         ),
         persona=qa_persona,
     )
@@ -1355,7 +1355,7 @@ def test_a_resumed_placed_create_reports_the_actor_as_it_is(
         _params(
             idempotency_key=key,
             placement_id="qa_resume_moved_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
@@ -1364,7 +1364,7 @@ def test_a_resumed_placed_create_reports_the_actor_as_it_is(
     # This attempt DID work, so it is not a replay — and that is precisely why
     # the actor it reports has to be the live one.
     assert resumed.result["idempotent_replay"] is False
-    assert resumed.result["skills"]["assigned"] == ["harness-qa-verdict"]
+    assert resumed.result["skills"]["assigned"] == [{"pointer": "local/harness-qa-verdict", "skill": "harness-qa-verdict", "source": "local"}]
 
     # The three keys a client adopts, all as the row is NOW, and all different
     # from what the receipt froze.
@@ -1422,7 +1422,7 @@ def test_a_resumed_create_whose_actor_is_gone_says_so_instead_of_inventing_one(
         _params(
             idempotency_key=key,
             placement_id="qa_resume_gone_agent_2",
-            skills=["not-a-skill-anyone-has"],
+            skills=["local/not-a-skill-anyone-has"],
         ),
         persona=qa_persona,
     )
@@ -1434,7 +1434,7 @@ def test_a_resumed_create_whose_actor_is_gone_says_so_instead_of_inventing_one(
         _params(
             idempotency_key=key,
             placement_id="qa_resume_gone_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
@@ -1446,7 +1446,7 @@ def test_a_resumed_create_whose_actor_is_gone_says_so_instead_of_inventing_one(
     assert resumed.result["position"] == recorded["position"]
     assert resumed.result["revision"] == recorded["revision"]
     # The phase this retry existed to run still ran.
-    assert resumed.result["skills"]["assigned"] == ["harness-qa-verdict"]
+    assert resumed.result["skills"]["assigned"] == [{"pointer": "local/harness-qa-verdict", "skill": "harness-qa-verdict", "source": "local"}]
 
 
 def test_every_ok_exit_answers_one_observation_of_the_live_row(
@@ -1512,7 +1512,7 @@ def test_every_ok_exit_answers_one_observation_of_the_live_row(
         _params(
             idempotency_key=resume_key,
             placement_id="qa_one_obs_b_agent_2",
-            skills=["not-a-skill-anyone-has"],
+            skills=["local/not-a-skill-anyone-has"],
         ),
         persona=qa_persona,
     )
@@ -1620,12 +1620,12 @@ def test_the_skills_block_says_whether_the_agent_inherits_or_was_overridden(
         _params(
             idempotency_key="inh-set",
             placement_id="qa_inh_set_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
     assert overridden.refusal is None
-    assert _overrides("personainst_qa_inh_set_agent_2") == ["harness-qa-verdict"]
+    assert _overrides("personainst_qa_inh_set_agent_2") == ["local/harness-qa-verdict"]
     assert overridden.result["skills"]["inherited"] is False
 
 
@@ -1646,7 +1646,7 @@ def test_a_resume_that_sends_no_skills_renders_the_same_block(
         _params(
             idempotency_key=key,
             placement_id="qa_inh_resume_agent_2",
-            skills=["not-a-skill-anyone-has"],
+            skills=["local/not-a-skill-anyone-has"],
         ),
         persona=qa_persona,
     )
@@ -1736,7 +1736,7 @@ def test_the_ack_reports_the_install_it_actually_did(
         _params(
             idempotency_key="skills-receipt-1",
             placement_id="qa_receipt_1_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
@@ -1749,7 +1749,7 @@ def test_the_ack_reports_the_install_it_actually_did(
         _params(
             idempotency_key="skills-receipt-2",
             placement_id="qa_receipt_2_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
@@ -1766,9 +1766,10 @@ def test_a_traversal_shaped_skill_id_never_reaches_the_filesystem(
 
     ANTI-VACUITY, and this is the only shape that works: the refusal alone
     proves nothing, because a resolver walk that joined the path and found
-    nothing ALSO refuses ``missing``. So ``resolve_skills`` is replaced with a
-    function that raises, and the test asserts the refusal arrives anyway —
-    i.e. the id was rejected before any root was consulted.
+    nothing ALSO refuses ``missing``. So the resolver's root walk is replaced
+    with a function that raises, and the test asserts the refusal arrives
+    anyway — i.e. the text was refused as no pointer before any folder was
+    consulted.
     """
 
     from agent_runtime.agents import agent_create
@@ -1778,7 +1779,7 @@ def test_a_traversal_shaped_skill_id_never_reaches_the_filesystem(
     def _never(*args, **kwargs):
         raise AssertionError("a traversal-shaped id reached the skill resolver")
 
-    monkeypatch.setattr("agent_runtime.skills.resolution.resolve_skills", _never)
+    monkeypatch.setattr("agent_runtime.skills.resolution._resolve_names", _never)
 
     outcome = perform_agent_create(
         _params(
@@ -1810,7 +1811,7 @@ def test_the_skills_phase_is_billed_in_phases(qa_persona, isolated_shared_skills
         _params(
             idempotency_key="skills-phases",
             placement_id="qa_phases_agent_2",
-            skills=["harness-qa-verdict"],
+            skills=["local/harness-qa-verdict"],
         ),
         persona=qa_persona,
     )
@@ -1937,7 +1938,7 @@ def test_a_new_agent_copies_portable_settings_into_its_own_profile(qa_persona):
     (source / "memories" / "MEMORY.md").write_text("Private history.", encoding="utf-8")
     qa_persona.hermes_profile = "source-agent"
     qa_persona.system_prompt_path = "personas/role.md"
-    qa_persona.skills = ["example-skill"]
+    qa_persona.skills = ["local/example-skill"]
     qa_persona.repo_scope = "/machine/only"
     AgentStore().save(qa_persona)
 
@@ -1953,7 +1954,7 @@ def test_a_new_agent_copies_portable_settings_into_its_own_profile(qa_persona):
     assert (instance.persona_id, instance.profile_id) == (first["persona_id"], first["profile_id"])
     persona = AgentStore().get(instance.persona_id)
     assert persona.hermes_profile == first["profile_id"]
-    assert persona.skills == ["example-skill"]
+    assert persona.skills == ["local/example-skill"]
     assert persona.repo_scope is None
     observed = _ensure_hidden_copies(PersonaInstanceStore(), [persona])
     assert [row.id for row in observed if row.persona_id == persona.id] == [instance.id]

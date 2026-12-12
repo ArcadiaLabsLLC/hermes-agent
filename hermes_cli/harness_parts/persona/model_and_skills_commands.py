@@ -12,7 +12,8 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chat_tools import review_coordinator_budget
 from agent_runtime.agents import _safe_skill_overrides, PersonaInstanceStore, StaleModelOverrideWrite
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import SkillPointer, safe_assignment_text, safe_assignment_token, skill_pointer_row
+from agent_runtime.skills import skill_pointers
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.agents import AgentStore
 from hermes_cli.fork_install import list_flag_or_absent
@@ -440,15 +441,16 @@ def _validated_set_skills_request(args) -> dict:
             "nothing_to_write",
             "pass --skill (repeatable) to replace the persona's default skill set, or --clear-skills to empty it",
         )
-    skills = [] if clear else _safe_skill_overrides([str(item) for item in raw_skills])
+    try:
+        # Each --skill is a pointer (local/<skill> or realm/<realm>/<skill>); a bare name is refused, never guessed.
+        skills = [] if clear else _safe_skill_overrides([str(item) for item in raw_skills])
+    except ValueError as exc:
+        raise _SetModelRequestError("invalid_value", str(exc)) from None
     if not clear and not skills:
-        # Every id the operator supplied was dropped by token safety (or they
-        # were all blank). Writing the survivors here would be an empty set —
-        # i.e. the clear the previous branch just refused to infer — so it gets
-        # the same answer rather than a different route to the same damage.
+        # An empty --skill list would be the clear the previous branch just refused to infer.
         raise _SetModelRequestError(
             "invalid_value",
-            "every --skill value was rejected by token safety; pass --clear-skills to deliberately empty the set",
+            "pass at least one --skill pointer (local/<skill> or realm/<realm>/<skill>), or --clear-skills to empty the set",
         )
     return {
         "skills": skills,
@@ -525,7 +527,8 @@ def _cmd_persona_set_skills(args) -> int:
         if changed:
             target.skills_override_issued_at = issued_at or datetime.now(UTC)
             store.save(target)
-    stored_skills = list(target.skills or [])
+    stored_pointers = skill_pointers(target.skills)
+    stored_skills = [str(pointer) for pointer in stored_pointers]
     data = attach_root_observability({
         "ok": True,
         "status": status,
@@ -535,8 +538,8 @@ def _cmd_persona_set_skills(args) -> int:
         "cleared": bool(request["clear"]) and status == "applied",
         "persona_id": persona_id,
         "applied_to_persona_id": str(target.id),
-        "skills": stored_skills,
-        "unresolved": _unresolvable_skill_ids(stored_skills),
+        "skills": [skill_pointer_row(pointer) for pointer in stored_pointers],
+        "unresolved": [skill_pointer_row(pointer) for pointer in _unresolvable_skill_pointers(stored_pointers)],
         "persistence": "agent_store",
         "next_expected": (
             "a newer skills write already applied for this persona; refresh the Harness snapshot for current truth"
@@ -567,8 +570,8 @@ def set_skills_operation_result(params: dict) -> dict:
     return json.loads(emit_json(rows[0]))
 
 
-def _unresolvable_skill_ids(skills: list[str]) -> list[str]:
-    """Which of these ids no skills root on THIS machine can resolve.
+def _unresolvable_skill_pointers(pointers: tuple[SkillPointer, ...]) -> list[SkillPointer]:
+    """Which of these pointers do not resolve in the folder each names on THIS machine.
 
     A WARNING, never a refusal (plan R3). The instance tier does not refuse
     them either; placement-time strictness already lives in the create verb's
@@ -581,19 +584,14 @@ def _unresolvable_skill_ids(skills: list[str]) -> list[str]:
     problem must not turn a successful write into a non-zero exit.
     """
 
-    if not skills:
+    if not pointers:
         return []
     try:
-        from agent_runtime.skills import resolve_skills
+        from agent_runtime.skills import resolve_skill_pointer
 
-        resolutions = resolve_skills(list(skills))
+        return [pointer for pointer in pointers if resolve_skill_pointer(pointer).status != "resolved"]
     except Exception:  # advisory warning list, never a gate
         return []
-    return [
-        name
-        for name in skills
-        if str(getattr(resolutions.get(name), "status", "missing")) != "resolved"
-    ]
 
 
 def model_operation_result(params: dict, *, instance: bool) -> dict:

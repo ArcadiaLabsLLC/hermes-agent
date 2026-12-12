@@ -74,7 +74,8 @@ def test_an_installed_skill_row_is_lean(installed):
 
     meadow = next(row for row in skills if row["name"] == "meadow-mowing")
     assert meadow == {"name": "meadow-mowing", "category": meadow["category"], "description": SKILLS["meadow-mowing"],
-                      "source_kind": meadow["source_kind"], "loadable": meadow["loadable"]}
+                      "source_kind": meadow["source_kind"], "loadable": meadow["loadable"],
+                      "source": meadow["source_kind"], "pointer": None}
     assert all(set(row) == set(INSTALLED_SKILL_LIST_FIELDS) for row in skills)
 
 

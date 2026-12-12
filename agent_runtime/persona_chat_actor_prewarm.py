@@ -635,6 +635,8 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
     lane_bundle = chat_lane_bundle(persona, session_id=root)
     envelope_scope = mission_chat_envelope_scope(persona, root, lane_bundle)
 
+    from agent_runtime.skills import agent_skill_pointers
+
     request = AgentRunRequest(
         prewarm_only=True,
         profile=binding.hermes_profile,
@@ -655,6 +657,9 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
         system_message=_first_turn_system_message(persona, instance, workspace=workspace),
         skill_surface="mission_chat",
         skill_root_node_mode=False,
+        # The agent's skill pointers, bound for the run (``operator_turn_policy``): its list, then its workspace's.
+        skills=[str(pointer) for pointer in agent_skill_pointers(
+            getattr(persona, "skills", None), getattr(instance, "workspace_id", None))],
         session_id=active_session_id,
         **_prompt_surface_kwargs(persona, instance, root, lane_bundle),
         tool_execution_scope_id=root,

@@ -125,9 +125,9 @@
       "id": "s4-skills-id-gate-lets-a-respelling-through",
       "path": "agent_runtime/agents/create/agent_create/phases.py",
       "symbol": "SkillsPhase.gate_spelling",
-      "operator": "drop-id-sanitizer-gate",
-      "find": "            if (\n                safe_id(identifier) != identifier\n                or safe_assignment_token(identifier) != identifier\n            ):",
-      "replace": "            if False:",
+      "operator": "read-a-non-pointer-as-a-local-pointer",
+      "find": "                self.pointers.append(parse_skill_pointer(identifier))",
+      "replace": "                from agent_runtime.vocabulary import SkillPointer; self.pointers.append(SkillPointer(identifier.rsplit('/', 1)[-1]))",
       "test": [
         "{python}",
         "-m",
@@ -141,8 +141,8 @@
       "path": "agent_runtime/agents/create/agent_create/phases.py",
       "symbol": "SkillsPhase.gate_installed",
       "operator": "skip-install-gate",
-      "find": "            if identifier not in CANONICAL_SHARED_SKILL_IDS:",
-      "replace": "            if True or identifier not in CANONICAL_SHARED_SKILL_IDS:",
+      "find": "            if pointer.realm_id is not None or pointer.skill not in CANONICAL_SHARED_SKILL_IDS:",
+      "replace": "            if True or pointer.skill not in CANONICAL_SHARED_SKILL_IDS:",
       "test": [
         "{python}",
         "-m",
@@ -4008,7 +4008,7 @@
       "path": "agent_runtime/agents/create/agent_create/phases.py",
       "symbol": "_observed_skills",
       "operator": "echo-assigned-from-the-receipt",
-      "find": "        refreshed[\"assigned\"] = list(instance.skill_overrides or [])",
+      "find": "        refreshed[\"assigned\"] = [skill_pointer_row(pointer) for pointer in skill_pointers(instance.skill_overrides)]",
       "replace": "        refreshed[\"assigned\"] = list(recorded.get(\"assigned\") or [])",
       "test": [
         "{python}",

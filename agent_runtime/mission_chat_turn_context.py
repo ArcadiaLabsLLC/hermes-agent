@@ -748,9 +748,11 @@ def _resolve_skill_preload(
             # h-chatperf: the loader resolves through upstream's ``skill_view``,
             # which takes no registry map; the scope hands it the turn's, so the
             # roots the policy just validated are not walked a second time.
-            from agent_runtime.skills import skill_root_registry_scope
+            from agent_runtime.skills import skill_pointer_scope, skill_pointers, skill_root_registry_scope
 
-            with skill_root_registry_scope(root_registries):
+            # A pointed name loads from the folder its pointer names (``skill_view`` resolves through the scope).
+            with skill_root_registry_scope(root_registries), skill_pointer_scope(
+                    skill_pointers(getattr(persona, "skills", None))):
                 prompt, loaded, missing = resolvers.build_preloaded_skills_prompt(
                     to_preload,
                     task_id=session_id,

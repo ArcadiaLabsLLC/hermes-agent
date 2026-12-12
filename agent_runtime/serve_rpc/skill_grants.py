@@ -24,12 +24,16 @@ def _skill_call(rid, params, keys: frozenset[str], call):
 
 
 def _workspace_row(answer) -> dict:
-    return {"workspace_id": answer.workspace_id, "realm_id": answer.realm_id, "skills": list(answer.skills)}
+    from agent_runtime.vocabulary import skill_pointer_row
+
+    return {"workspace_id": answer.workspace_id, "realm_id": answer.realm_id,
+            "skills": [skill_pointer_row(pointer) for pointer in answer.skills]}
 
 
 @method("runtime.workspace.skills.list", tier=TIER_READ)
 def runtime_workspace_skills_list(rid, params, context=None):
-    """``{workspace_id}`` -> ``{workspace_id, realm_id, skills}``: the workspace's own skills, sorted."""
+    """``{workspace_id}`` -> ``{workspace_id, realm_id, skills}``: the workspace's own skills, sorted, each a
+    pointer row ``{pointer, skill, source}``."""
     from agent_runtime.skills import workspace_skills
 
     return _skill_call(rid, params, frozenset({"workspace_id"}),
@@ -38,7 +42,8 @@ def runtime_workspace_skills_list(rid, params, context=None):
 
 @method("runtime.workspace.skills.add", tier=TIER_CONSOLE)
 def runtime_workspace_skills_add(rid, params, context=None):
-    """``{workspace_id, skill}`` -> ``{workspace_id, realm_id, skills, added}``: the skill joins the workspace's
+    """``{workspace_id, skill}`` -> ``{workspace_id, realm_id, skills, added}``: ``skill`` is a pointer
+    (``local/<skill>`` or ``realm/<realm>/<skill>``; a bare name is ``invalid_request``) and joins the workspace's
     own list; its realm is not touched."""
     from agent_runtime.skills import add_workspace_skill
 
@@ -51,7 +56,7 @@ def runtime_workspace_skills_add(rid, params, context=None):
 
 @method("runtime.workspace.skills.remove", tier=TIER_CONSOLE)
 def runtime_workspace_skills_remove(rid, params, context=None):
-    """``{workspace_id, skill}`` -> ``{workspace_id, realm_id, skills, removed}``."""
+    """``{workspace_id, skill}`` -> ``{workspace_id, realm_id, skills, removed}``: ``skill`` is a pointer."""
     from agent_runtime.skills import remove_workspace_skill
 
     def call():
