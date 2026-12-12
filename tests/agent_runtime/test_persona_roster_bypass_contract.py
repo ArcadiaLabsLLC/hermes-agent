@@ -59,6 +59,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PERSONA_TAKING_ENTRY_POINTS = {
     "perform_agent_create": ("persona", None),
     "normalize_agent_create": ("persona", None),
+    "_known_persona_id": ("persona", 1),
     "require_known_persona": ("persona", 1),
     "_persona_is_unknown": ("persona", 1),
 }
@@ -82,6 +83,7 @@ STRICT_RESOLVERS = {
 #: themselves rows here.
 PERSONA_ARGUMENT_CONTRACT = {
     ("agent_runtime/agents/create/agent_create/request.py", "normalize_agent_create", "param:persona"),
+    ("agent_runtime/agents/create/agent_create/request.py", "_known_persona_id", "param:persona"),
     ("agent_runtime/agents/create/agent_create/gates.py", "parse_request", "param:persona"),
     ("agent_runtime/agents/create/agent_create/request.py", "require_known_persona", "param:persona"),
     ("agent_runtime/serve_rpc/agent.py", "_runtime_agent_create", "absent"),
