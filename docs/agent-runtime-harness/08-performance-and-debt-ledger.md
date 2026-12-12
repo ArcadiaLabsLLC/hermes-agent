@@ -237,7 +237,7 @@ depth counter that does not.
   that costs what the body costs is the same mistake wearing a hat.* Argument written at
   `agent_runtime/agents/profiles/profile_readiness.py`.
 - **Bounded concurrency in the prewarm worker**
-  (`agent_runtime/persona_prewarm.py:62-88`). N threads would each find the `check_fn`
+  (`agent_runtime/chat_turn/warmup/persona_prewarm.py:62-88`). N threads would each find the `check_fn`
   TTL cache cold and each run the full toolset sweep — N concurrent `docker version`
   subprocesses, N playwright imports. A second worker cannot shorten the 2,172 ms item;
   it can only run the already-free ones alongside, buying at best 16 ms.
@@ -249,7 +249,7 @@ depth counter that does not.
   import the first create would otherwise pay inline. The worker earns its keep on
   warm #1 alone, so it STAYS, together with the `runtime.persona.prewarm` verb and
   the launcher trigger; a retirement was built against A6b's number and deliberately
-  dropped at landing. Argument written at `agent_runtime/persona_prewarm.py`.
+  dropped at landing. Argument written at `agent_runtime/chat_turn/warmup/persona_prewarm.py`.
 
 ### Closed on verification, 2026-08-22
 

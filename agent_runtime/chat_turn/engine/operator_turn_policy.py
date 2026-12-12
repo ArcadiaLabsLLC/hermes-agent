@@ -29,14 +29,14 @@ from threading import Event, Timer
 import time
 from typing import Any
 
-from agent_runtime import idle_turn_keeper
+import agent_runtime.chat_turn.warmup.idle_turn_keeper as idle_turn_keeper
 import agent_runtime.chat_turn.engine.live_turns as live_turns
 import agent_runtime.chat_turn.engine.turn_budget as turn_budget
 from agent_runtime.upstream_doors import sanitize_surrogates
-from agent_runtime.first_turn_warmup import warm_first_turn_paths
+from agent_runtime.chat_turn.warmup.first_turn_warmup import warm_first_turn_paths
 import agent_runtime.chat_turn.engine.operator_turn_runtime as operator_turn_runtime
 from agent_runtime.chat_turn.engine.operator_turn_runtime import _FIRST_TURN_STORE_STEPS, _blocked_tool_names_for_run, _cleanup_agent_ready, _enabled_toolsets_for_run, _local_engine_construction_kwargs, _local_engine_prewarm_scope, _notify_agent_ready, _qa_silence, _run_conversation_with_usage_ledger, _run_transport
-from agent_runtime.prewarmed_system_prompt import stash_prewarmed_system_prompt
+from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import stash_prewarmed_system_prompt
 from agent_runtime.chat_turn.engine.turn_lock_wait import log_root_lock_wait
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding

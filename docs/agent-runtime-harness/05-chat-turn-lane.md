@@ -469,7 +469,7 @@ closed set a reader may see. `visibility_bundle_builds` landed 2026-08-23 with t
 steady-state turn, `1` when a keyed input moved, and anything above `1` means something is
 re-resolving what the bundle holds. `prewarm_overlapped` landed with prep-cost Stage 6 and is
 sampled exactly as `builds_overlapped` is — monotonic spans intersected with the turn's window,
-counted by `agent_runtime/persona_chat_actor_prewarm.py` — because the other thing measured
+counted by `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` — because the other thing measured
 stealing a turn's pre-admit span is a chat-open actor prewarm for the operator's own root
 (5,750 ms across a whole pre-admit span, 2026-09-07).
 
@@ -882,7 +882,7 @@ does not re-apply it on reuse. Full receipt: `planned/chat-turn-prep-cost.md` §
 
 With reuse finally working, the whole of §2.3's construction cost collapsed onto the FIRST turn
 of each chat root — the one turn an operator is watching, and the only turn a new chat ever has.
-`agent_runtime/persona_chat_actor_prewarm.py` moves it off: at serve boot (third on the one
+`agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` moves it off: at serve boot (third on the one
 prewarm thread) and at chat-open (both arms of `persona instance open-chat`), a background worker
 builds that root's agent through `ProfileAgentRunner.prewarm` and registers it under the same
 `acquire()`, so the first message arrives to an already-resident entry. Full mechanism and its

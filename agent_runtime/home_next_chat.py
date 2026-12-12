@@ -206,7 +206,7 @@ def _retire(record: dict) -> str:
 def ensure_ready_chat(params: dict, *, caller: Any = None, launcher_link: Any = None) -> dict:
     """``runtime.home.next_chat.ensure``: the account's ONE ready chat, for ``persona_id``."""
 
-    from agent_runtime.persona_chat_actor_prewarm import request_chat_actor_prewarm
+    from agent_runtime.chat_turn import request_chat_actor_prewarm
 
     scope = _scope(params)
     persona_id = _text(params, "persona_id")
@@ -285,7 +285,7 @@ def rewarm_if_ready(session_id: str | None, *, launcher_link: Any = None) -> str
     try:
         if _scope_of(str(session_id or "")) is None:
             return None
-        from agent_runtime.persona_chat_actor_prewarm import request_chat_actor_prewarm
+        from agent_runtime.chat_turn import request_chat_actor_prewarm
 
         return request_chat_actor_prewarm(session_id, launcher_link=launcher_link)
     except Exception:

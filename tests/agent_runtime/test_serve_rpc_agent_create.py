@@ -1795,7 +1795,7 @@ def test_a_create_queues_the_prewarm_of_the_chat_root_it_minted(qa_persona, monk
     root — and exactly once; a refused create queues nothing.
     """
 
-    import agent_runtime.persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
 
     queued: list[str] = []
     monkeypatch.setattr(
@@ -1814,7 +1814,7 @@ def test_a_create_queues_the_prewarm_of_the_chat_root_it_minted(qa_persona, monk
 
 
 def test_a_prewarm_that_cannot_queue_never_fails_the_create(qa_persona, monkeypatch):
-    import agent_runtime.persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
 
     def _boom(root, *, launcher_link=None):
         raise RuntimeError("queue gone")

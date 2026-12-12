@@ -626,7 +626,7 @@ directions (a token no row names, a row naming a token no writer emits); and
 
 ## Stage 9 — persona prewarm
 
-`agent_runtime/persona_prewarm.py`. Not a boot stage — it is **gesture-triggered**, via the
+`agent_runtime/chat_turn/warmup/persona_prewarm.py`. Not a boot stage — it is **gesture-triggered**, via the
 JSON-RPC verb `runtime.persona.prewarm` (`agent_runtime/serve_rpc/chat.py::_runtime_persona_prewarm`), which the launcher
 fires per persona chip when the palette opens.
 
@@ -655,7 +655,7 @@ below does not have that shape — every warm after the first costs 109-375 ms, 
 in a cold process still costs 1,418–1,543 ms of registry import that the first create would
 otherwise pay inline, while the SECOND costs 1–2 ms. So the worker, the verb and the
 launcher trigger all stay, and any per-persona warm beyond the first is ruled OUT. The
-argument and both measurements are in `agent_runtime/persona_prewarm.py`; the refusal is
+argument and both measurements are in `agent_runtime/chat_turn/warmup/persona_prewarm.py`; the refusal is
 listed in doc 08.
 
 Receipt, format-pinned by `tests/agent_runtime/test_persona_prewarm.py` —
@@ -678,7 +678,7 @@ is the gate that reds if the line is removed.
 
 ## Stage 9a — persona-chat actor prewarm (2026-08-23)
 
-`agent_runtime/persona_chat_actor_prewarm.py`. Both a boot stage and a gesture-triggered one,
+`agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py`. Both a boot stage and a gesture-triggered one,
 and the only warmup in the harness that constructs a real agent.
 
 **What it removes.** `write_ahead → agent_ready` is bimodal: 60-600 ms on turn 2+ of a chat

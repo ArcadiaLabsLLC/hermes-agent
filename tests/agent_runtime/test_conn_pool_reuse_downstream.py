@@ -193,7 +193,7 @@ def test_a_prewarmed_first_turn_finds_the_spinner_catalog_warm(server):
     # The lead-in stamp this test once read (h-turn1 A5) is retired (RT-REMOVE-H-TURN1-A5,
     # live read 2026-10-25: first-turn laps 9 ms, equal to warm turns); the warm cache is the claim.
     from agent import i18n
-    from agent_runtime.first_turn_warmup import PREWARM_FIRST_TURN_WARMUP_MS, warm_first_turn_paths
+    from agent_runtime.chat_turn import PREWARM_FIRST_TURN_WARMUP_MS, warm_first_turn_paths
 
     agent = _agent(server)
     i18n.reset_language_cache()

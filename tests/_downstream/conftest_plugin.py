@@ -514,7 +514,7 @@ def _reset_snapshot_catalog_memos():
     reset_all_process_state()
     yield
     # The idle keeper's thread must not outlive the test that armed it.
-    keeper_module = sys.modules.get("agent_runtime.idle_turn_keeper")
+    keeper_module = sys.modules.get("agent_runtime.chat_turn.warmup.idle_turn_keeper")
     if keeper_module is not None:
         keeper_module.stop()
 

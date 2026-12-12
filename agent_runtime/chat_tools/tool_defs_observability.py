@@ -37,12 +37,12 @@ def ensure_plugin_tools_discovered(enabled_toolsets=None) -> bool:
     the plugin's tools — so the caller re-keys its memo AFTER it; keyed before, the first list
     of a home was stored under a generation that no longer exists and built a second time.
 
-    In a process that loads only the plugins its agents use (``agent_runtime.plugin_uses``:
+    In a process that loads only the plugins its agents use (``agent_runtime.chat_turn.warmup.plugin_uses``:
     the serve and the snapshot worker), ``enabled_toolsets`` are admitted first (``None`` =
     every toolset), so the list never misses a plugin it asks for; elsewhere a no-op.
     """
     try:
-        from agent_runtime.plugin_uses import admit_for_toolsets
+        from agent_runtime.chat_turn import admit_for_toolsets
         from hermes_cli.plugins import discover_plugins
         from tools.registry import registry
 

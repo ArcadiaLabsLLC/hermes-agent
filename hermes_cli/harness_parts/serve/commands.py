@@ -141,7 +141,7 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
     # This process loads only the plugins its readied agents use, each once
     # (owner 2026-11-23): installed before anything discovers, widened by every
     # tool list and persona prewarm. Production wiring only, like the warmups.
-    from agent_runtime.plugin_uses import enable_selective_load
+    from agent_runtime.chat_turn import enable_selective_load
 
     enable_selective_load(serve=True)
     if harness_parser is not None:

@@ -176,7 +176,7 @@ def _runtime_persona_prewarm(
     readiness — are exactly what moves to the worker, which is the point.
     """
 
-    from agent_runtime.persona_prewarm import request_persona_prewarm
+    from agent_runtime.chat_turn import request_persona_prewarm
 
     outcome = request_persona_prewarm(params)
     if outcome.refusal is not None:
@@ -293,7 +293,7 @@ def _ready_on_first_message(params: dict) -> None:
     message readies it" reddens.
     """
 
-    from agent_runtime.persona_prewarm import request_persona_prewarm
+    from agent_runtime.chat_turn import request_persona_prewarm
 
     try:
         request_persona_prewarm({"persona_id": params.get("persona_id")})

@@ -405,15 +405,7 @@ features:
         calls:
           - runtime.persona.prewarm
         paths:
-          - agent_runtime/persona_chat_actor_prewarm.py
-          - agent_runtime/persona_prewarm.py
-          - agent_runtime/first_turn_warmup.py
-          - agent_runtime/idle_turn_keeper.py
-          - agent_runtime/prewarmed_system_prompt.py
-          - agent_runtime/launcher_link_prewarm.py
-          - agent_runtime/readiness_demand.py
-          - agent_runtime/plugin_uses.py
-          - agent_runtime/plugin_uses.json
+          - agent_runtime/chat_turn/warmup/
       - id: chat-turn.record
         name: What a turn left behind
         does: What one turn cost, produced, changed and showed, and where its context came from.

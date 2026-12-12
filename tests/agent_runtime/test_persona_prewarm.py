@@ -38,7 +38,8 @@ import time
 
 import pytest
 
-from agent_runtime import persona_prewarm, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.chat_turn import persona_prewarm
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_persona_prewarm_test"

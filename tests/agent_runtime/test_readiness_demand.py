@@ -29,14 +29,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import readiness_demand
-from agent_runtime.readiness_demand import (
-    READINESS_NOT_CHECKED,
-    home_agent_persona_id,
-    mark_readied,
-    readied_persona_ids,
-    recorded_readied,
-)
+from agent_runtime.chat_turn import readiness_demand
+from agent_runtime.chat_turn import READINESS_NOT_CHECKED, home_agent_persona_id, mark_readied, readied_persona_ids, recorded_readied
 
 
 def _persona(persona_id: str, profile: str | None = None):
@@ -139,7 +133,7 @@ def test_a_not_checked_agent_resolves_no_tools(three_agents, monkeypatch):
 
 
 def test_a_prewarm_readies_the_agent_for_every_later_build(three_agents, monkeypatch):
-    from agent_runtime import persona_prewarm
+    from agent_runtime.chat_turn import persona_prewarm
 
     monkeypatch.setattr(persona_prewarm, "_ensure_worker", lambda: None)
     outcome = persona_prewarm.request_persona_prewarm({"persona_id": "qa_helper"})
@@ -156,7 +150,7 @@ def test_a_prewarm_readies_the_agent_for_every_later_build(three_agents, monkeyp
 
 def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
     from agent_runtime.chat_turn import chat_turn
-    from agent_runtime import persona_prewarm
+    from agent_runtime.chat_turn import persona_prewarm
     from agent_runtime.serve_rpc import chat
 
     monkeypatch.setattr(persona_prewarm, "_ensure_worker", lambda: None)

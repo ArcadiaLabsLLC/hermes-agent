@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from agent import ssl_verify
 import model_tools
-from agent_runtime import first_turn_warmup
+from agent_runtime.chat_turn import first_turn_warmup
 from agent_runtime import upstream_doors
 from hermes_cli.harness_parts.serve import boot as serve_boot
 

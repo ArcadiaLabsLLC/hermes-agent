@@ -71,7 +71,7 @@ Pinned semantics (do not "tidy" these)
   :data:`identity.ACTOR_CONFIG_IDENTITY_FIELDS`) rather than hashing the whole record or
   the whole document. See those constants for the live receipt that forced each.
   It is PUBLIC because
-  :mod:`agent_runtime.persona_chat_actor_prewarm` must compute the SAME key
+  :mod:`agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm` must compute the SAME key
   (not an equal one) when it builds a chat's resident actor ahead of the first
   turn — see its docstring.
 * **A rebuild NAMES the input that moved.** The signature is composed once as a
@@ -907,7 +907,7 @@ def mission_chat_runtime_signature(
     2026-08-23T21:38:29Z receipt.
 
     PUBLIC because a second caller now needs the SAME key rather than an equal
-    one: :mod:`agent_runtime.persona_chat_actor_prewarm` builds a chat's
+    one: :mod:`agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm` builds a chat's
     resident actor before its first turn arrives, and a pre-built actor whose
     signature does not BYTE-MATCH the next turn's is discarded by
     ``PersonaChatRuntimeRegistry.acquire`` — which would make the prewarm pure

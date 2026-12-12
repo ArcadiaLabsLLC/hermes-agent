@@ -1,6 +1,6 @@
 """The snapshot worker loads only the plugins the readied agents use (owner 2026-11-22).
 
-``agent_runtime/plugin_uses.json`` records what every plugin registers, and the
+``agent_runtime/chat_turn/warmup/plugin_uses.json`` records what every plugin registers, and the
 worker holds a plugin back only when that record proves no readied agent needs
 it. The record must never forget a registration: ``eternia-harness`` registers
 ``skill_search`` into the builtin ``skills`` toolset, which no manifest names,
@@ -41,8 +41,8 @@ import json
 
 import pytest
 
-from agent_runtime import plugin_uses
-from agent_runtime.plugin_uses import committed_plugin_uses, needed
+from agent_runtime.chat_turn import plugin_uses
+from agent_runtime.chat_turn import committed_plugin_uses, needed
 
 
 @pytest.fixture(autouse=True)
@@ -211,7 +211,7 @@ def test_a_plugin_outside_the_committed_record_is_recorded_on_first_load_then_he
     assert "register_hook" in local["p-hook"]["registers"]
 
     _new_process()
-    caplog.set_level("INFO", logger="agent_runtime.plugin_uses")
+    caplog.set_level("INFO", logger="agent_runtime.chat_turn.warmup.plugin_uses")
     plugin_uses.enable_selective_load(serve=True)
     plugin_mod.discover_plugins()
     assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-hook", "p-lens"], \
@@ -281,6 +281,6 @@ def test_the_serves_warm_up_loads_only_home_agents_plugins(monkeypatch):
     monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **kw: asked.append(kw))
     monkeypatch.setattr(boot, "_home_agent_toolsets", lambda: ["skills", "file"])
     monkeypatch.setattr("agent_runtime.upstream_doors.load_openai_cls", lambda: None)
-    monkeypatch.setattr("agent_runtime.first_turn_warmup.warm_process_once_costs", dict)
+    monkeypatch.setattr("agent_runtime.chat_turn.warmup.first_turn_warmup.warm_process_once_costs", dict)
     boot._provider_warm_steps()
     assert asked == [{"enabled_toolsets": ["skills", "file"], "quiet_mode": True}]

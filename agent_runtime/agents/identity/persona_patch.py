@@ -96,7 +96,7 @@ def _is_home_agent(persona: Any) -> bool:
 
     from agent_runtime.agents.identity.agent_store import AgentStore
     from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
-    from agent_runtime.readiness_demand import home_agent_persona_id
+    from agent_runtime.chat_turn import home_agent_persona_id
 
     persona_id = str(getattr(persona, "id", "") or "")
     agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]
@@ -143,7 +143,7 @@ def persona_create_is_foldable(persona: Any) -> bool:
 def _create_row(persona: Any) -> dict[str, Any] | None:
     """The create's lossless ``upsert`` row, or ``None`` when it must degrade to a refresh."""
 
-    from agent_runtime.readiness_demand import mark_readied
+    from agent_runtime.chat_turn import mark_readied
 
     # Making an agent is opening it: every later core walks it too, so the
     # walked row this patch carries is the row the next core lists.

@@ -17,7 +17,7 @@ from tests.agent.test_system_prompt_restore import _make_agent
 
 
 class TestPrewarmedPromptSeam:
-    """``agent_runtime.prewarmed_system_prompt``'s stash, consumed by the one
+    """``agent_runtime.chat_turn.warmup.prewarmed_system_prompt``'s stash, consumed by the one
     guarded block before the first-turn build. Killing mutation: delete that
     block (always build) -> ``test_a_matching_stash_is_adopted`` reds."""
 
@@ -45,7 +45,7 @@ class TestPrewarmedPromptSeam:
         assert "conversation_system_prompt_prewarmed" in self._steps(agent)
         assert "conversation_system_prompt_build" not in self._steps(agent)
         # h-turn1-conn: the adopted prompt's persist is held until the request is sent, then runs once.
-        from agent_runtime.prewarmed_system_prompt import run_deferred_turn_persist
+        from agent_runtime.chat_turn import run_deferred_turn_persist
 
         db.update_system_prompt.assert_not_called()
         assert run_deferred_turn_persist(agent) is True

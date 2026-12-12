@@ -257,7 +257,7 @@ def _hold_for_turn_prep(lane: str, label: str, origin: str = "-") -> int:
     (``idle_turn_keeper.turn_window_open``). Returns the milliseconds held.
     """
 
-    from agent_runtime.idle_turn_keeper import turn_window_open
+    from agent_runtime.chat_turn import turn_window_open
     from agent_runtime.chat_turn import chat_turns_accepted
 
     started = time.monotonic()

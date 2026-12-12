@@ -175,7 +175,7 @@ def test_failed_construction_or_publication_releases_pin(canonical_scope, monkey
 
 @pytest.mark.parametrize("mode", ["warmed", "refused", "yield", "yield-after-pin", "failed", "registry-off"])
 def test_prewarm_request_owner_releases_or_transfers_to_resident(canonical_scope, monkeypatch, mode):
-    from agent_runtime import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
     from agent_runtime.chat_turn import PrewarmYielded
     actors = residents.initialize_persona_chat_runtime_registry(enabled=mode != "registry-off")
     opened = []
@@ -262,7 +262,7 @@ def test_resident_refuses_unowned_writer_before_constructor(canonical_scope):
 
 
 def test_actual_prewarm_runner_and_first_run_keep_constructor_writer(canonical_scope, monkeypatch):
-    from agent_runtime import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
     from agent_runtime.chat_turn import ProfileAgentRunner
     from tests.agent_runtime.test_persona_chat_actor_prewarm import _Agent, _request
     import agent_runtime.chat_session_scope as scopes

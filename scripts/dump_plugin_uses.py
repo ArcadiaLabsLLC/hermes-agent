@@ -1,7 +1,7 @@
-"""Record what every plugin registers into ``agent_runtime/plugin_uses.json``.
+"""Record what every plugin registers into ``agent_runtime/chat_turn/warmup/plugin_uses.json``.
 
 The snapshot worker loads only the plugins a readied agent uses
-(``agent_runtime.plugin_uses``), and it reads that off this record. The record is
+(``agent_runtime.chat_turn.warmup.plugin_uses``), and it reads that off this record. The record is
 taken LIVE: every plugin in this tree and every bundled backend is enabled in a
 throwaway Hermes home and loaded with its registrations traced. A plugin that
 cannot load here (a missing optional dependency, another OS) is kept from the
@@ -40,7 +40,7 @@ def live_record(home: Path) -> dict:
     (home / "config.yaml").write_text(
         json.dumps({"plugins": {"enabled": keys}}), encoding="utf-8"
     )
-    from agent_runtime.plugin_uses import record_plugin_uses
+    from agent_runtime.chat_turn import record_plugin_uses
 
     return record_plugin_uses()
 
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args(argv)
-    from agent_runtime.plugin_uses import PLUGIN_USES_PATH, PLUGIN_USES_SCHEMA_VERSION
+    from agent_runtime.chat_turn import PLUGIN_USES_PATH, PLUGIN_USES_SCHEMA_VERSION
 
     try:
         committed = json.loads(PLUGIN_USES_PATH.read_text(encoding="utf-8-sig")).get("plugins") or {}

@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,359; good 84 / 16,300; not sorted yet 3 / 652.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,359; good 84 / 16,300; not sorted yet 3 / 697.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -42,13 +42,13 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 - to **serve** (L4, 3): `agent_runtime/chat_turn/engine/chat_turn.py` 873
 - to **snapshot** (L3, 3): `agent_runtime/chat_turn/engine/turn_section_read.py` 116, 119; `agent_runtime/turn_section_reuse.py` 55
 - to **prompt-observability** (L3, 2): `agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py` 68; `agent_runtime/chat_turn/engine/operator_turn_runtime.py` 55
-- to **harness-cli** (L5, 1): `agent_runtime/persona_chat_actor_prewarm.py` 542
+- to **harness-cli** (L5, 1): `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` 542
 
 ## Files
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` | engine | 544 | not sorted yet |  |  | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, providers, realms, serve, snapshot, upstream, work, workspaces | agent/ (2), terminal_backends/ (1), tui_gateway/ (11) |
+| `agent_runtime/chat_turn/__init__.py` | engine | 589 | not sorted yet |  |  | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, other, prompt-observability, providers, realms, serve, snapshot, upstream, work, workspaces | agent/ (3), terminal_backends/ (1), tui_gateway/ (11) |
 | `agent_runtime/chat_turn/engine/__init__.py` | engine | 87 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
@@ -140,16 +140,16 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/turn_token_budget.py` | engine | 189 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/voice_call_rules.py` | engine | 96 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/volatile_tail.py` | engine | 334 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
-| `agent_runtime/idle_turn_keeper.py` | warmup | 263 | needs rewrite | rewrite | Module-level _LIVE is a process global holding per-chat keeper state (allowlisted, reason owed). | chats, harness-cli, prompt-observability |  |
-| `agent_runtime/launcher_link_prewarm.py` | warmup | 59 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/warmup/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/warmup/idle_turn_keeper.py` | warmup | 263 | needs rewrite | rewrite | Module-level _LIVE is a process global holding per-chat keeper state (allowlisted, reason owed). |  |  |
+| `agent_runtime/chat_turn/warmup/launcher_link_prewarm.py` | warmup | 59 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` | warmup | 1125 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. |  |  |
+| `agent_runtime/chat_turn/warmup/persona_prewarm.py` | warmup | 552 | needs rewrite | rewrite | Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches. |  |  |
+| `agent_runtime/chat_turn/warmup/plugin_uses.json` | warmup | 242 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/warmup/plugin_uses.py` | warmup | 516 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/warmup/prewarmed_system_prompt.py` | warmup | 211 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/warmup/readiness_demand.py` | warmup | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/patch_diff_artifacts.py` | record | 199 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/persona_chat_actor_prewarm.py` | warmup | 1125 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. | chats, harness-cli, serve |  |
-| `agent_runtime/persona_prewarm.py` | warmup | 552 | needs rewrite | rewrite | Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches. | serve |  |
-| `agent_runtime/plugin_uses.json` | warmup | 242 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/plugin_uses.py` | warmup | 516 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chat-tools, harness-cli, snapshot |  |
-| `agent_runtime/prewarmed_system_prompt.py` | warmup | 211 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | upstream | agent/ (1) |
-| `agent_runtime/readiness_demand.py` | warmup | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, harness-cli, other, snapshot |  |
 | `agent_runtime/summary_call_usage.py` | record | 194 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/tool_turn_history.py` | record | 161 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chat-tools, harness-cli |  |
 | `agent_runtime/turn_outcome.py` | record | 312 | needs rewrite | rewrite | Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git). | chats, harness-cli, plugin-doors |  |

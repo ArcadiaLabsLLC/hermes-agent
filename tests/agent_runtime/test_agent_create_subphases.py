@@ -51,7 +51,7 @@ import logging
 
 import pytest
 
-from agent_runtime import persona_prewarm
+from agent_runtime.chat_turn import persona_prewarm
 from agent_runtime.agents import agent_create_phases
 from agent_runtime.agents import NO_PHASES, PHASE_ORDER, CreateSubphases
 from tests.agent_runtime.office_seed import seed_workspace_record

@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import idle_turn_keeper
+from agent_runtime.chat_turn import idle_turn_keeper
 from agent_runtime.store import parse_cache
 from agent_runtime.install_roots import paths
 from agent_runtime.skills import resolution as sr

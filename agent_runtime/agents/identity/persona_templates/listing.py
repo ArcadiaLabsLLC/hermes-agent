@@ -34,7 +34,7 @@ from agent_runtime.agents.identity.persona_assignments.identity_lookup import in
 from agent_runtime.agents.identity.persona_assignments.roster import offered_persona_instances, runtime_personas_by_id
 from agent_runtime.agents.identity.persona_templates import rows
 from agent_runtime.agents.profiles.profile_persona_discovery import admit_new_profile_personas
-from agent_runtime.readiness_demand import home_agent_persona_id, not_checked_readiness, readied_persona_ids
+from agent_runtime.chat_turn import home_agent_persona_id, not_checked_readiness, readied_persona_ids
 
 __layer__ = "lanes"
 
@@ -76,7 +76,7 @@ def persona_readiness(
     """
 
     from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
-    from agent_runtime.plugin_uses import admit_for_toolsets
+    from agent_runtime.chat_turn import admit_for_toolsets
     from agent_runtime.agents.profiles.profile_readiness import profile_readiness_for_persona, readiness_walk_scope
 
     home = home_agent_persona_id(agents)

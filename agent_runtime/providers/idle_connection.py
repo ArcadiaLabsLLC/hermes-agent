@@ -4,7 +4,7 @@ h-idle-turn (2026-10-07): once the keep-warm has stopped, the pool reaps the las
 after a turn, and the first turn after a pause handshook (``conn=new``). Each actor's
 :class:`~agent_runtime.providers.connection_target.ConnectionTarget` is remembered here (the
 pre-connect's, or resolved on the keeper's first tick: h-idle-socket, a chat never pre-connected
-read ``socket=no_target`` on every tick), and the idle keeper (``agent_runtime.idle_turn_keeper``)
+read ``socket=no_target`` on every tick), and the idle keeper (``agent_runtime.chat_turn.warmup.idle_turn_keeper``)
 sends ONE ``HEAD`` on the most recently active chat's connection (:func:`refresh_idle_connection`).
 The table is keyed by the actor object itself and holds it weakly: an actor that is gone leaves
 it, and a later actor never reads a dead one's record.

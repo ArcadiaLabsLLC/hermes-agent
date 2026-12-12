@@ -334,7 +334,7 @@ class _SendPathImports:
     cold build-stamp resolve inside a turn (``run_provenance.ran_by`` -> ``build_stamp._resolve``).
 
     Count, not time: every one is a lazy import the chat-open prewarm could have paid
-    (``agent_runtime.first_turn_warmup.FIRST_TURN_MODULES``); live turn 1 paid 111-422 ms
+    (``agent_runtime.chat_turn.warmup.first_turn_warmup.FIRST_TURN_MODULES``); live turn 1 paid 111-422 ms
     of them (h-send-window).
     """
 

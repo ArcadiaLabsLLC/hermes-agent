@@ -31,22 +31,12 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
-from agent_runtime import persona_chat_actor_prewarm as prewarm_module
+from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime.store import config as runtime_config
 from agent_runtime import persona_chat_continuity
 from agent_runtime.chat_turn import profile_runner
 from agent_runtime.agents import persona_assignments
-from agent_runtime.persona_chat_actor_prewarm import (
-    OUTCOME_ALREADY_RESIDENT,
-    OUTCOME_REGISTRY_OFF,
-    OUTCOME_SKIPPED_NO_CHAT_ROOT,
-    OUTCOME_SKIPPED_TURN_ACTIVE,
-    OUTCOME_WARMED,
-    _boot_candidates,
-    prewarm_chat_actor,
-    prewarm_chat_actors_on_boot,
-    request_chat_actor_prewarm,
-)
+from agent_runtime.chat_turn import OUTCOME_ALREADY_RESIDENT, OUTCOME_REGISTRY_OFF, OUTCOME_SKIPPED_NO_CHAT_ROOT, OUTCOME_SKIPPED_TURN_ACTIVE, OUTCOME_WARMED, _boot_candidates, prewarm_chat_actor, prewarm_chat_actors_on_boot, request_chat_actor_prewarm
 from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, agent_runs_in_flight
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -876,7 +866,7 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
     stand-downs.
     """
 
-    from agent_runtime import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
     from agent_runtime.chat_turn import turn_activity
 
     registry = PersonaChatRuntimeRegistry()
@@ -932,7 +922,7 @@ def test_admission_during_prepare_skips_before_construction(stub_runtime, monkey
     first yield precisely so that truth survives.
     """
 
-    from agent_runtime import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
     from agent_runtime.chat_turn import turn_activity
 
     registry = PersonaChatRuntimeRegistry()

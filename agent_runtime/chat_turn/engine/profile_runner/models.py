@@ -123,7 +123,7 @@ class AgentRunRequest:
     mcp_admission: Any | None = None
     # Build this run's agent, register it in the resident-chat registry, and
     # STOP — no conversation, no provider call, no `agent_ready` notification.
-    # Set only by `agent_runtime.persona_chat_actor_prewarm`, which pays §2.3's
+    # Set only by `agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm`, which pays §2.3's
     # 3.0-3.6 s construction on a background worker so the operator's first
     # message of a chat finds an already-registered resident entry. The whole
     # point is that it rides the SAME `_execute_agent_run` body — same

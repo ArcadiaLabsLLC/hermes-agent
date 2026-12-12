@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Any, Iterable
 
-from .. import idle_turn_keeper
+from agent_runtime.chat_turn import idle_turn_keeper
 from agent_runtime.vocabulary import register_process_state
 from agent_runtime.upstream_doors import skills_walker
 from agent_runtime.vocabulary import safe_assignment_token
@@ -349,7 +349,7 @@ def _persona_skill_assignment_removals(persona: Any) -> list[str]:
 # h-idle-turn: a refresh started at a read INSIDE a turn's anchor -> request_sent window ran beside
 # that turn (the first turn after an idle pause: the walk held the GIL through turn_context_built).
 # Such a read queues the refresh to the turn's request_sent instead, and between turns the idle
-# keeper (``agent_runtime.idle_turn_keeper``) re-walks the memo before it lapses.
+# keeper (``agent_runtime.chat_turn.warmup.idle_turn_keeper``) re-walks the memo before it lapses.
 _SKILL_CATALOG_TTL_SECONDS = 15.0
 
 

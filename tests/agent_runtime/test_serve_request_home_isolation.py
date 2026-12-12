@@ -12,7 +12,7 @@ answers the written home. ``_env_flip`` below stands in for such a write.
 
 Measured on the operator's screen, 2026-08-27. The launcher's serve child was
 booted onto ``profiles\\alice`` and ran its boot actor prewarm
-(``agent_runtime.persona_chat_actor_prewarm``) across every placed persona at
+(``agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm``) across every placed persona at
 20:56:06-20:56:14 — four instances bound to the profile ``launcher-qa``, the
 first bind held for 11.25 s. A concurrent argv request on the serve's stdio
 lane, ``harness characters status --draft 20260827-150945-7ba0cb``, resolved its

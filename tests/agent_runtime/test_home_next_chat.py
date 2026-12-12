@@ -53,7 +53,7 @@ def _listed_ids() -> set[str]:
 @pytest.fixture
 def prewarms(monkeypatch):
     calls: list[str] = []
-    from agent_runtime import persona_chat_actor_prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm
 
     monkeypatch.setattr(persona_chat_actor_prewarm, "request_chat_actor_prewarm",
                         lambda root, **_: calls.append(root) or "queued")
@@ -165,7 +165,7 @@ def test_an_unselected_ready_chat_is_prewarmed_for_its_owner(placed_agent, prewa
     its prewarm answered ``skipped_no_chat_root``; every first message rebuilt its agent."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_chat_actor_prewarm import _instance_for_root
+    from agent_runtime.chat_turn import _instance_for_root
 
     instance_id = placed_agent["persona_instance_id"]
     session_id = _ensure(PERSONA, instance_id)["session_id"]

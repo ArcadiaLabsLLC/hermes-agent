@@ -1,7 +1,7 @@
 """h-idle-turn: the first turn after an idle pause costs what a warm turn costs.
 
 Live 2026-10-07 00:44-00:45 the first turn after 35 s / 2.5 min idle sent in 1139 / 1729 ms on a
-NEW connection, the next one 481 ms on a pooled one (``agent_runtime.idle_turn_keeper``). This
+NEW connection, the next one 481 ms on a pooled one (``agent_runtime.chat_turn.warmup.idle_turn_keeper``). This
 drives the turn-cost guard's serve path (``test_turn_cost_guard_downstream``: the real argv lanes,
 handlers and ``AIAgent`` against a keep-alive loopback Responses server, the chat-open prewarm):
 three warm turns, then an idle pause past every TTL memo the turn window reads and past the
@@ -112,7 +112,7 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
     # turn; live 2026-10-15 6/6 turns read ``conn=new``. The keeper arms there too and keeps the
     # process-shared pool warm through a client of its own. Its warm turns pay an actor build
     # each, so only the connection and the HEAD statuses are judged, not the warm budgets.
-    from agent_runtime import idle_turn_keeper
+    from agent_runtime.chat_turn import idle_turn_keeper
     from agent_runtime.providers import idle_connection
     from agent_runtime.persona_chat_continuity.runtime_registry import (
         initialize_persona_chat_runtime_registry,

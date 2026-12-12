@@ -19,7 +19,7 @@ import time
 
 import pytest
 
-from agent_runtime import idle_turn_keeper
+from agent_runtime.chat_turn import idle_turn_keeper
 from agent_runtime.chat_turn import turn_activity
 from hermes_cli.harness_parts.serve import request_pool
 from hermes_cli.harness_parts.serve.request_pool import RequestPool

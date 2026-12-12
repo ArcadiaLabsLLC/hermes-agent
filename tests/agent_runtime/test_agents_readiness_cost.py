@@ -259,7 +259,7 @@ def test_the_snapshot_walk_asks_once_per_package_list_not_per_persona(
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.agents import AgentStore
 
-    from agent_runtime.readiness_demand import mark_readied
+    from agent_runtime.chat_turn import mark_readied
 
     for i in range(3):
         AgentStore().save(AgentPersona(

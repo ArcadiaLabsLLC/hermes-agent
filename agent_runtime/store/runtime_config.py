@@ -152,7 +152,7 @@ class PersonaChatConfig:
     idle_ttl_seconds: int = 1800
     # NO `prewarm_on_boot` KNOB, and that is a decision rather than an omission
     # (Stage 2, 2026-08-23). The background chat-actor prewarm
-    # (``agent_runtime.persona_chat_actor_prewarm``) is gated on
+    # (``agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm``) is gated on
     # ``hot_sessions_enabled`` alone: with no resident registry there is nowhere
     # to put a pre-built actor, so the switch that turns reuse off already turns
     # the prewarm off. A separate key was written and then withdrawn — every

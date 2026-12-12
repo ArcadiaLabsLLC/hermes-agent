@@ -161,7 +161,7 @@ def test_a_finder_fault_keeps_every_section(tmp_path, monkeypatch):
 def test_the_prewarm_builds_the_first_turns_system_message_and_receipt(tmp_path):
     """The resident actor adopts only a byte-equal system message and an equal signature receipt."""
 
-    from agent_runtime import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
 
     workspace, _roots = _git_slots(tmp_path, {
         "backend": {"AGENTS.md": "# Backend rules"},

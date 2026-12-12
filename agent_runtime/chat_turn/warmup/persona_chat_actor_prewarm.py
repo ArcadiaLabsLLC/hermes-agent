@@ -150,8 +150,8 @@ import threading
 import time
 from typing import Any, NamedTuple
 
-from .chat_session_writer import with_chat_session_writer_owner
-from .launcher_link_prewarm import LauncherLinkPreparation, launcher_link_prewarm_scope
+from agent_runtime.chat_session_writer import with_chat_session_writer_owner
+from agent_runtime.chat_turn.warmup.launcher_link_prewarm import LauncherLinkPreparation, launcher_link_prewarm_scope
 
 __layer__ = "lanes"
 
@@ -380,7 +380,7 @@ def prewarm_chat_actor(root_session_id: str, *, instance: Any = None) -> str:
     warm); the worker below is just a queue in front of it.
     """
 
-    from .persona_chat_continuity import persona_chat_runtime_registry
+    from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
 
     if persona_chat_runtime_registry() is None:
         return OUTCOME_REGISTRY_OFF
@@ -548,10 +548,10 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.chat_turn import mission_chat_runtime_signature_components, mission_chat_runtime_signature_digests, mission_chat_runtime_signature_from_components
     from agent_runtime.vocabulary import apply_instance_model_overrides
-    from .chat_session_scope import resolve_instance_chat_scope
-    from .persona_chat_durability import persona_session_db_for
+    from agent_runtime.chat_session_scope import resolve_instance_chat_scope
+    from agent_runtime.persona_chat_durability import persona_session_db_for
     from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
-    from .persona_chat_continuity import persona_chat_runtime_registry
+    from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
     from agent_runtime.agents import resolve_persona_profile
     from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
     from agent_runtime.providers import assert_provider_health_for_persona
@@ -709,7 +709,7 @@ def _instance_as_the_send_path_stamps_it(persona: Any, instance: Any, root: str)
     the prewarm re-reads the row as it is on disk. Fail-open: the instance as given.
     """
 
-    from .auxiliary_chat import is_auxiliary_chat
+    from agent_runtime.auxiliary_chat import is_auxiliary_chat
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agents import is_runtime_persona
 
@@ -906,7 +906,7 @@ def request_chat_actor_prewarm(
     :data:`PRIORITY_BOOT`, and a boot item yields to any open queued after it.
     """
 
-    from .persona_chat_continuity import persona_chat_runtime_registry
+    from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
 
     if persona_chat_runtime_registry() is None:
         return OUTCOME_REGISTRY_OFF
@@ -952,7 +952,7 @@ def prewarm_chat_actors_on_boot() -> dict[str, int]:
     started = time.monotonic()
     counts = {"candidates": 0, "queued": 0, "skipped": 0}
     try:
-        from .persona_chat_continuity import persona_chat_runtime_registry
+        from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
 
         if persona_chat_runtime_registry() is None:
             return counts
@@ -980,7 +980,7 @@ def _home_agent_id() -> str | None:
     """Home's agent: ``readiness_demand.home_agent_persona_id`` over the runtime personas."""
 
     from agent_runtime.agents import is_runtime_persona
-    from .readiness_demand import home_agent_persona_id
+    from agent_runtime.chat_turn.warmup.readiness_demand import home_agent_persona_id
     from agent_runtime.agents import AgentStore
 
     return home_agent_persona_id([agent for agent in AgentStore().list_all() if is_runtime_persona(agent)])
@@ -1002,7 +1002,7 @@ def _boot_candidates() -> list[str]:
         return []
     if not home:
         return []
-    from .home_next_chat import ready_session_ids_for
+    from agent_runtime.home_next_chat import ready_session_ids_for
 
     try:
         ready = ready_session_ids_for(home)

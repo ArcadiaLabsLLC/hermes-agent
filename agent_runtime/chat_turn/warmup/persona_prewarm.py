@@ -370,7 +370,7 @@ def _drain() -> None:
         try:
             # The serve loads only the plugins its readied agents use: this
             # agent's, before its warm reads the registry (``plugin_uses``).
-            from .plugin_uses import admit_for_agents
+            from agent_runtime.chat_turn.warmup.plugin_uses import admit_for_agents
 
             admit_for_agents([persona])
             warm_persona_memos(persona)
@@ -524,7 +524,7 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
     # publishes its readied row once the warm has filled the memos.
     # MUTATION: drop the ``mark_readied`` call and test_readiness_demand's
     # "a prewarm readies the agent for every later build" reddens.
-    from .readiness_demand import mark_readied
+    from agent_runtime.chat_turn.warmup.readiness_demand import mark_readied
 
     first_ask = mark_readied(persona_id)
     with _lock:

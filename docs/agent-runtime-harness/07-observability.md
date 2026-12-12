@@ -421,7 +421,7 @@ handler anchor in `hermes_cli/harness_parts/persona/chat_turn_message.py` and
 delta-counted at the ready callback, the flag and the two overlap counts set
 after `stream_done`, the overlaps themselves counted by
 `agent_runtime/snapshot_build_ledger.py` and (chat-turn-prep Stage 6)
-`agent_runtime/persona_chat_actor_prewarm.py`. `prewarm_overlapped` answers what
+`agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py`. `prewarm_overlapped` answers what
 `builds_overlapped` leaves open: on 2026-09-07 a chat-open actor prewarm for the
 operator's own root ran 5,750 ms across the whole of one turn's pre-admit span
 and nothing on the record could say so. Both overlap counters read ABSENT for a

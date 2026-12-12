@@ -670,7 +670,7 @@ def test_prewarm_overlapped_counts_a_construction_whose_span_intersects():
     has to exist first.
     """
 
-    from agent_runtime import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
 
     prewarm.reset_construction_spans_for_tests()
     try:
@@ -696,7 +696,7 @@ def test_a_prewarm_that_stood_DOWN_recorded_no_construction(monkeypatch):
     zero-cost refusal into the count that Stage 7's eviction question turns on.
     """
 
-    from agent_runtime import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
     from agent_runtime import persona_chat_continuity
 
     # The registry must be ON or the function answers ``registry_off`` before it ever

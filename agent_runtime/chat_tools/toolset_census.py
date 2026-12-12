@@ -53,7 +53,7 @@ def _plugin_registered_toolsets() -> set[str]:
     from tools.registry import registry
     from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
     from tools.toolsets import TOOLSETS
-    from agent_runtime.plugin_uses import held_toolsets
+    from agent_runtime.chat_turn import held_toolsets
 
     discover_plugins()
     builtin = set(builtin_toolset_names())

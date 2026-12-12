@@ -404,7 +404,7 @@ sorts:
       diffs, seeded and reported flags) instead of one state object, shared across profiles.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/persona_chat_actor_prewarm.py
+      - agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py
     kind: needs rewrite
     why: A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine
       module-level mutables, plus a 154-line prepare function.
@@ -1052,7 +1052,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chat-turn
   - paths:
-      - agent_runtime/persona_prewarm.py
+      - agent_runtime/chat_turn/warmup/persona_prewarm.py
     kind: needs rewrite
     why: "Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches."
     by: design sweep (w1127m-hmsort1)
@@ -1062,7 +1062,7 @@ sorts:
     why: "Module-level _turns registry is a process global holding per-chat turn state (allowlisted, reason owed)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/idle_turn_keeper.py
+      - agent_runtime/chat_turn/warmup/idle_turn_keeper.py
     kind: needs rewrite
     why: "Module-level _LIVE is a process global holding per-chat keeper state (allowlisted, reason owed)."
     by: design sweep (w1127m-hmsort1)
@@ -1114,8 +1114,8 @@ sorts:
       - agent_runtime/chat_turn/engine/chat_turn_reservations.py
       - agent_runtime/chat_turn/engine/chat_turn_settles.py
       - agent_runtime/chat_turn/engine/clarify_waiting.py
-      - agent_runtime/first_turn_warmup.py
-      - agent_runtime/launcher_link_prewarm.py
+      - agent_runtime/chat_turn/warmup/first_turn_warmup.py
+      - agent_runtime/chat_turn/warmup/launcher_link_prewarm.py
       - agent_runtime/chat_turn/engine/mission_chat_clarify.py
       - agent_runtime/chat_turn/engine/mission_chat_persona.py
       - agent_runtime/chat_turn/engine/mission_chat_prompts.py
@@ -1133,10 +1133,10 @@ sorts:
       - agent_runtime/chat_turn/engine/operator_message.py
       - agent_runtime/patch_diff_artifacts.py
       - agent_runtime/chat_turn/engine/persona_turn_binding.py
-      - agent_runtime/plugin_uses.json
-      - agent_runtime/plugin_uses.py
+      - agent_runtime/chat_turn/warmup/plugin_uses.json
+      - agent_runtime/chat_turn/warmup/plugin_uses.py
       - agent_runtime/chat_turn/engine/preparation_reads.py
-      - agent_runtime/prewarmed_system_prompt.py
+      - agent_runtime/chat_turn/warmup/prewarmed_system_prompt.py
       - agent_runtime/chat_turn/engine/profile_runner/__init__.py
       - agent_runtime/chat_turn/engine/profile_runner/budget.py
       - agent_runtime/chat_turn/engine/profile_runner/dispatch_payloads.py
@@ -1151,7 +1151,7 @@ sorts:
       - agent_runtime/chat_turn/engine/prompt_guidance.py
       - agent_runtime/chat_turn/engine/prompt_sources.py
       - agent_runtime/chat_turn/engine/qa_turn_overrides.py
-      - agent_runtime/readiness_demand.py
+      - agent_runtime/chat_turn/warmup/readiness_demand.py
       - agent_runtime/observability/receipt_sink.py
       - agent_runtime/chat_turn/engine/reply_cut_off.py
       - agent_runtime/chat_turn/engine/repo_context.py

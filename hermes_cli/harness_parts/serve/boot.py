@@ -422,7 +422,7 @@ def _provider_warm_steps() -> None:
     except Exception:
         pass
     try:
-        from agent_runtime.plugin_uses import admit_for_toolsets
+        from agent_runtime.chat_turn import admit_for_toolsets
 
         home_toolsets = _home_agent_toolsets()
         # Admitted before ``model_tools``' import discovers, so the one sweep
@@ -444,7 +444,7 @@ def _provider_warm_steps() -> None:
         # h-prewarm-order: the 5.3 s the boot actor prewarm spent before its
         # pre-connect was process-once work (scratch prune, SDK resource import);
         # paid here, before the actor pass, it holds no chat's prewarm behind it.
-        from agent_runtime.first_turn_warmup import warm_process_once_costs
+        from agent_runtime.chat_turn import warm_process_once_costs
 
         warm_process_once_costs()
     except Exception:
@@ -456,7 +456,7 @@ def _home_agent_toolsets() -> list[str]:
 
     from agent_runtime.agents import is_runtime_persona
     from agent_runtime.agents import effective_toolsets
-    from agent_runtime.readiness_demand import home_agent_persona_id
+    from agent_runtime.chat_turn import home_agent_persona_id
     from agent_runtime.agents import AgentStore
 
     agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]
@@ -486,7 +486,7 @@ def _prewarm_persona_chat_actors() -> None:
     """
 
     try:
-        from agent_runtime.persona_chat_actor_prewarm import prewarm_chat_actors_on_boot
+        from agent_runtime.chat_turn import prewarm_chat_actors_on_boot
 
         prewarm_chat_actors_on_boot()
     except Exception:

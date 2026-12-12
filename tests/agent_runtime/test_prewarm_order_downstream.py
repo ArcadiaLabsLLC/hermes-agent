@@ -19,18 +19,10 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
-from agent_runtime import persona_chat_actor_prewarm as prewarm_module
+from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime import persona_chat_continuity
 from agent_runtime.chat_turn import turn_activity
-from agent_runtime.persona_chat_actor_prewarm import (
-    OUTCOME_PREEMPTED_BY_OPEN,
-    OUTCOME_SKIPPED_NO_CHAT_ROOT,
-    OUTCOME_SKIPPED_TURN_ACTIVE,
-    OUTCOME_WARMED,
-    PRIORITY_BOOT,
-    prewarm_chat_actor,
-    request_chat_actor_prewarm,
-)
+from agent_runtime.chat_turn import OUTCOME_PREEMPTED_BY_OPEN, OUTCOME_SKIPPED_NO_CHAT_ROOT, OUTCOME_SKIPPED_TURN_ACTIVE, OUTCOME_WARMED, PRIORITY_BOOT, prewarm_chat_actor, request_chat_actor_prewarm
 from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
 
 

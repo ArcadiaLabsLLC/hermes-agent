@@ -138,7 +138,7 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     """The real prewarm assembly derives the scope, the index skills and the system
     message through the turn's own helpers — flag off and flag on."""
 
-    from agent_runtime import persona_chat_actor_prewarm as prewarm_module
+    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
     from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides

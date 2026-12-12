@@ -12,7 +12,7 @@ toolset, which no manifest field says. Two records say it, both taken the same
 way (:func:`_trace_registrations`: each ``PluginContext.register_*`` call, a
 tool with its toolset, and every other piece of manager state a load grew):
 
-* the COMMITTED record, ``agent_runtime/plugin_uses.json``, for the plugins in
+* the COMMITTED record, ``agent_runtime/chat_turn/warmup/plugin_uses.json``, for the plugins in
   Hermes's own tree (``scripts/dump_plugin_uses.py``;
   ``tests/agent_runtime/test_plugin_uses.py`` re-records it live);
 * each home's LOCAL record, ``<home>/state/plugin_uses.json``, for every other

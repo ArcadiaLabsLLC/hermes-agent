@@ -709,7 +709,7 @@ def _prewarm_constructions_overlapped(marks, *, until_ms):
     if until_ms is None:
         return None
     try:
-        from agent_runtime import persona_chat_actor_prewarm
+        from agent_runtime.chat_turn import persona_chat_actor_prewarm
 
         anchor = marks.anchor_monotonic
         return persona_chat_actor_prewarm.overlapping_constructions(

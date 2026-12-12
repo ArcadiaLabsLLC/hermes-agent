@@ -29,11 +29,7 @@ import pytest
 from agent_runtime import snapshot_build_ledger as ledger
 from agent_runtime import snapshot_turn_yield as yielding
 from agent_runtime.chat_turn import turn_activity
-from agent_runtime.persona_chat_actor_prewarm import (
-    _ConstructionSpan,
-    overlapping_constructions,
-    reset_construction_spans_for_tests,
-)
+from agent_runtime.chat_turn import _ConstructionSpan, overlapping_constructions, reset_construction_spans_for_tests
 
 
 @pytest.fixture(autouse=True)
