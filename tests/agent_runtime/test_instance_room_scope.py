@@ -2,9 +2,9 @@
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.discussions.definitions import ParticipantRef
-from agent_runtime.discussions.native_context import NativeContext
-from agent_runtime.discussions.run_values import DiscussionError
+from agent_runtime.discussions import ParticipantRef
+from agent_runtime.discussions import NativeContext
+from agent_runtime.discussions import DiscussionError
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import AgentStore
 from agent_runtime.workspaces import conversations_workspace

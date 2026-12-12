@@ -1,11 +1,11 @@
 """The RPC, journal and existing native worker honor the same message intent."""
 import pytest
 
-from agent_runtime.discussions.contract import validate_params
-from agent_runtime.discussions.definitions import DefinitionError
-from agent_runtime.discussions.rpc import execute
-from agent_runtime.discussions.run_store import DiscussionError
-from agent_runtime.discussions.room_definition import RoomSpec
+from agent_runtime.discussions import validate_params
+from agent_runtime.discussions import DefinitionError
+from agent_runtime.discussions import execute_discussion as execute
+from agent_runtime.discussions import DiscussionError
+from agent_runtime.discussions import RoomSpec
 from tests.agent_runtime.test_discussion_definitions import table_value
 from tests.agent_runtime.test_discussion_runtime import engine, begin, settled, wait_until, command
 

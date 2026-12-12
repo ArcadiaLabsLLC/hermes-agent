@@ -10,7 +10,7 @@ from agent_runtime.agents import persona_assignments as assignments_mod
 from agent_runtime.agents import persona_lifecycle as lifecycle_mod
 from agent_runtime.agents import profile_context as profile_mod
 from agent_runtime.workspaces import workspace_scope as scope_mod
-from agent_runtime.discussions.native_context import NativeContext
+from agent_runtime.discussions import NativeContext
 from tests._downstream.split_package_source import patch_where_bound
 
 
@@ -60,7 +60,7 @@ def test_the_roster_loads_the_runtime_config_once_for_every_instance(monkeypatch
 def test_a_single_resolve_still_loads_its_own_config(monkeypatch):
     """Positive control: the per-member door (``resolve`` without ``personas``) loads."""
 
-    from agent_runtime.discussions.definitions import ParticipantRef
+    from agent_runtime.discussions import ParticipantRef
 
     _rows, loads = _walk(monkeypatch, 1)
     loads.clear()

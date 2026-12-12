@@ -24,7 +24,7 @@ from gateway import hosted_rooms_common as common
 from gateway.hosted_room_context import scheduled_post_kind, validate_context
 from gateway.hosted_room_task_input import validate_task_input
 from gateway.hosted_rooms_common import compact_json
-from gateway.hosted_room_message_intent import ResponseMode, published_watermark, response_from_payload, response_guidance
+from agent_runtime.discussions import ResponseMode, published_watermark, response_from_payload, response_guidance
 from persistence.gateway.hosted_rooms import HostedTaskIdentity
 
 
@@ -100,8 +100,8 @@ class DiscussionReconstructionError(DiscussionPolicyError):
 
 
 # fork seam: below the names it reads at import. Upstream's own ``DiscussionLimits`` (scheduling ceilings
-# max_rounds/max_messages) is the fork's host-declared superset in ``gateway.hosted_room_limits``.
-from gateway.hosted_room_limits import DEFAULT_LIMITS, DiscussionLimits, _conclude, task_round_index
+# max_rounds/max_messages) is the fork's host-declared superset in ``agent_runtime.discussions.hosted_room_limits``.
+from agent_runtime.discussions import DEFAULT_LIMITS, DiscussionLimits, conclude_discussion as _conclude, task_round_index
 
 
 @dataclass(frozen=True)

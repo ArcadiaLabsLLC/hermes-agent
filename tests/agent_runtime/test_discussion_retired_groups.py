@@ -9,10 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.discussions.native_context import NativeContext
-from agent_runtime.discussions.rpc import execute
-from agent_runtime.discussions.run_values import DiscussionError, discussion_run_id
-from agent_runtime.discussions.service import DiscussionService
+from agent_runtime.discussions import NativeContext
+from agent_runtime.discussions import execute_discussion as execute
+from agent_runtime.discussions import DiscussionError, discussion_run_id
+from agent_runtime.discussions import DiscussionService
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from gateway import hosted_rooms as rooms
 from hermes_constants import get_hermes_home

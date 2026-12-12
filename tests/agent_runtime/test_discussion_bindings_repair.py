@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from agent_runtime.discussions.service import DiscussionService
+from agent_runtime.discussions import DiscussionService
 from gateway import hosted_rooms as rooms
 
 

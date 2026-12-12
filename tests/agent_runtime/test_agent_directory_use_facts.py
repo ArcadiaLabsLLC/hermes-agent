@@ -13,9 +13,9 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.discussions import service as discussion_service
-from agent_runtime.discussions.definition_store import DefinitionStore
-from agent_runtime.discussions.room_definition import RoomSpec
-from agent_runtime.discussions.run_store import RunStore
+from agent_runtime.discussions import DefinitionStore
+from agent_runtime.discussions import RoomSpec
+from agent_runtime.discussions import RunStore
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore

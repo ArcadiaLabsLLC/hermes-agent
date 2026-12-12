@@ -22,8 +22,8 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.discussions import attempt_store
-from agent_runtime.discussions.attempt_store import AttemptStore
-from agent_runtime.discussions.run_store import DiscussionError
+from agent_runtime.discussions import AttemptStore
+from agent_runtime.discussions import DiscussionError
 
 MEMBER = {"member_id": "m1", "session_id": "s1"}
 

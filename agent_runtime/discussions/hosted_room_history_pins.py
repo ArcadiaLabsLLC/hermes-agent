@@ -30,6 +30,9 @@ from persistence.sqlite.gateway._hosted_rooms_common import table_exists
 if TYPE_CHECKING:
     from persistence_assembly import Persistence
 
+__layer__ = "models"
+
+
 T = TypeVar("T")
 
 

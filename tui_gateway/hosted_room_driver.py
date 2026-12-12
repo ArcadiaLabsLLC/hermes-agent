@@ -18,7 +18,7 @@ from contextlib import suppress
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, ContextManager, Protocol, cast
 
-from agent_runtime.discussions.hosted_room_driver_ext import with_independent_members
+from agent_runtime.discussions import with_independent_members
 from gateway import hosted_room_driver as state
 from tui_gateway.hosted_room_lease_keeper import LeaseKeeper
 from persistence.gateway.hosted_rooms import (

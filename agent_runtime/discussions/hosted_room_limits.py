@@ -27,7 +27,10 @@ from types import ModuleType
 from gateway import hosted_room_driver as driver
 from gateway import hosted_rooms
 from gateway import hosted_rooms_common as common
-from gateway.hosted_room_message_intent import response_from_payload
+from .hosted_room_message_intent import response_from_payload
+
+
+__layer__ = "models"
 
 
 @dataclass(frozen=True)

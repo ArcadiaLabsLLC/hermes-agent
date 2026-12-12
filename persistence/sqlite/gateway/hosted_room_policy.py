@@ -266,7 +266,7 @@ def _apply_discussion_event(conn: sqlite3.Connection, event: Mapping[str, Any], 
         committed = _settled_message(conn, room_id, discussion_event_id, payload["message_event_id"])
         if committed is not None:
             # Late import, as this package's other gateway reads: a COMPARE peer is not observed by publishing first.
-            from gateway.hosted_room_message_intent import published_watermark
+            from agent_runtime.discussions import published_watermark
 
             source = conn.execute(
                 f"SELECT {_ROOM_EVENT_COLUMNS} FROM hosted_room_events WHERE room_id=? AND event_id=?",

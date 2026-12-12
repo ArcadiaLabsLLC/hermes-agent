@@ -13,11 +13,11 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chats import is_auxiliary_chat
-from agent_runtime.discussions.native_context import NativeContext
-from agent_runtime.discussions.run_store import DiscussionError
-from agent_runtime.discussions.service import DiscussionService
-from agent_runtime.discussions.definitions import DefinitionError, ParticipantRef
-from agent_runtime.discussions.rpc import execute
+from agent_runtime.discussions import NativeContext
+from agent_runtime.discussions import DiscussionError
+from agent_runtime.discussions import DiscussionService
+from agent_runtime.discussions import DefinitionError, ParticipantRef
+from agent_runtime.discussions import execute_discussion as execute
 from agent_runtime.chat_turn import transition_mission_chat_turn, MissionChatTurnPersistOutcome
 from gateway import hosted_rooms
 from agent_runtime.install_roots import get_hermes_head_home

@@ -7,7 +7,7 @@ from typing import Any, Mapping
 from gateway import hosted_room_discussion as policy
 from gateway import hosted_room_driver as driver
 from gateway import hosted_rooms as rooms
-from gateway import hosted_room_history_pins as pins
+from . import hosted_room_history_pins as pins
 from .definitions import identifier, revision
 from .room_definition import execution_spec
 from .room_display import room_display, task_display

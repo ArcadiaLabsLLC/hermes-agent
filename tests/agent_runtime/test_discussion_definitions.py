@@ -6,9 +6,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from agent_runtime.discussions.definitions import (
-    DefinitionError, PresetSpec, TableSpec, apply_preset, effective_capacity, plan_seats,
-)
+from agent_runtime.discussions import DefinitionError, PresetSpec, TableSpec, apply_preset, effective_capacity, plan_seats
 
 
 def table_value(count=2, capacity="auto"):

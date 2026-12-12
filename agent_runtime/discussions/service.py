@@ -17,7 +17,7 @@ from gateway import hosted_room_discussion as policy
 from gateway import hosted_room_driver as driver
 from gateway import hosted_rooms as rooms
 from gateway.hosted_room_policy_checkpoint import HostedRoomPolicyCheckpoint
-from gateway.hosted_room_message_intent import response_from_payload
+from .hosted_room_message_intent import response_from_payload
 from tui_gateway.hosted_room_driver import HostedRoomBinding, HostedRoomRuntime
 
 from .attempt_store import AttemptStore

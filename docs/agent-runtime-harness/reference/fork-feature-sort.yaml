@@ -338,8 +338,8 @@ sorts:
       so the leaf depends on its own consumer family.
     by: full sort
   - paths:
-      - gateway/hosted_room_history_pins.py
-      - gateway/hosted_room_limits.py
+      - agent_runtime/discussions/hosted_room_history_pins.py
+      - agent_runtime/discussions/hosted_room_limits.py
     kind: needs rewrite
     why: Reaches private underscore names of upstream hosted-room modules directly (grandfathered); 
       hosted_room_limits also accepts a limits argument that no longer bounds anything.
@@ -352,6 +352,8 @@ sorts:
       - agent_runtime/discussions/definitions.py
       - agent_runtime/discussions/executions.py
       - agent_runtime/discussions/hosted_room_driver_ext.py
+      - agent_runtime/discussions/hosted_room_message_intent.py
+      - agent_runtime/discussions/hosted_room_parallel_admission.py
       - agent_runtime/discussions/member_models.py
       - agent_runtime/discussions/member_schema.py
       - agent_runtime/discussions/native.py
@@ -367,8 +369,6 @@ sorts:
       - agent_runtime/discussions/run_rpc.py
       - agent_runtime/discussions/run_schema.py
       - agent_runtime/discussions/session_rpc.py
-      - gateway/hosted_room_message_intent.py
-      - gateway/hosted_room_parallel_admission.py
     kind: good
     why: Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, 
       no copy.

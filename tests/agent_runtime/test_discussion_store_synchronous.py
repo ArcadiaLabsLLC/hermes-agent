@@ -10,9 +10,9 @@ from __future__ import annotations
 import sys
 from contextlib import closing
 
-from agent_runtime.discussions.attempt_store import AttemptStore
-from agent_runtime.discussions.definition_store import DefinitionStore
-from agent_runtime.discussions.run_store import RunStore
+from agent_runtime.discussions import AttemptStore
+from agent_runtime.discussions import DefinitionStore
+from agent_runtime.discussions import RunStore
 from gateway import hosted_rooms
 from persistence.sqlite.gateway._hosted_rooms_schema import ROOMS_STEP
 from persistence.sqlite.gateway._hosted_store import _connect_shared

@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime.serve_rpc import discussion as discussion_methods
 from agent_runtime.serve_workspace_subscriptions import DISCUSSION_CHANGED_METHOD, DISCUSSION_SUBSCRIPTIONS
-from agent_runtime.discussions.service import DiscussionService
+from agent_runtime.discussions import DiscussionService
 from tests.agent_runtime.test_discussion_runtime import (
     ExecutionContext,
     begin,

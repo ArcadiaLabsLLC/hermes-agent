@@ -3,8 +3,8 @@ from dataclasses import replace
 
 import pytest
 
-from agent_runtime.discussions.definitions import DefinitionError
-from agent_runtime.discussions.service import DiscussionService
+from agent_runtime.discussions import DefinitionError
+from agent_runtime.discussions import DiscussionService
 from agent_runtime.chat_turn import transition_mission_chat_turn
 from tests.agent_runtime.test_discussion_runtime import engine, room_timings, wait_until, settled, command
 from tests.agent_runtime.test_native_discussion_room import spec

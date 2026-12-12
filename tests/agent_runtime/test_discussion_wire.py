@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.discussions.definitions import DefinitionError
-from agent_runtime.discussions.rpc import execute
-from agent_runtime.discussions.run_store import DiscussionError
+from agent_runtime.discussions import DefinitionError
+from agent_runtime.discussions import execute_discussion as execute
+from agent_runtime.discussions import DiscussionError
 from tests.agent_runtime.discussion_wire_cases import wire_cases
 from tests.agent_runtime.test_discussion_runtime import engine, begin
 from tests.agent_runtime.test_discussion_definitions import table_value

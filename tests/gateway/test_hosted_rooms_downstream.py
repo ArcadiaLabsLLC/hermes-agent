@@ -10,7 +10,7 @@ from __future__ import annotations
 import sqlite3
 import pytest
 from gateway import hosted_rooms as rooms
-from gateway import hosted_room_history_pins as pins
+from agent_runtime.discussions import hosted_room_history_pins as pins
 from persistence.sqlite.gateway import hosted_rooms as backend_rooms
 
 from tests.gateway.test_hosted_rooms import (  # upstream names the moved tests use

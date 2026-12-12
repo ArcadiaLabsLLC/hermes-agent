@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.discussions.definition_store import DefinitionKind, DefinitionStore
-from agent_runtime.discussions.definitions import MAX_REVISION, DefinitionError
+from agent_runtime.discussions import DefinitionKind, DefinitionStore
+from agent_runtime.discussions import MAX_REVISION, DefinitionError
 from tests.agent_runtime.test_discussion_definitions import table_value
 
 
