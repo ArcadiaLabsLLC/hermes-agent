@@ -43,7 +43,14 @@ def conversation_kwargs(turn: OperatorTurn) -> dict[str, Any]:
         conversation_kwargs["user_message"], conversation_kwargs["persist_user_message"] = native_user_message(
             request.user_message, request.user_image_paths)
     if request.stream_callback is not None:
-        conversation_kwargs["stream_callback"] = request.stream_callback
+        stream_callback, echo = request.stream_callback, turn.reply_echo
+
+        def hear(delta: str | None) -> None:
+            # The turn's reply echo hears each delta before the caller does (``thinking_echo``).
+            echo.said(delta)
+            stream_callback(delta)
+
+        conversation_kwargs["stream_callback"] = hear
     return conversation_kwargs
 
 

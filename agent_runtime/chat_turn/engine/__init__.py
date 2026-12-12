@@ -104,7 +104,7 @@ budgets it, and pushes when it settles. Its modules:
 - ``run_context``: The run's context-local process facts: what a turn used to publish through ``os.environ``.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
   AT-A-CHATS-FIRST-TURN).
-- ``thinking_echo``: The reply-echo marker: the thinking text being relayed right now IS the reply, not reasoning.
+- ``thinking_echo``: The reply echo: a thinking summary that only repeats the reply it came with is not reasoning.
 - ``title_upgrade_defer``: h-title-defer: a turn's title upgrade starts at its ``request_sent``, never before
   (2026-10-06).
 - ``tool_call_outcome``: How a finished tool call ended, carried from one record of it to the next.
