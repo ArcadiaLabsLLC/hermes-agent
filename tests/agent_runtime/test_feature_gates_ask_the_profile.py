@@ -96,7 +96,7 @@ def test_the_source_gate_sees_a_presence_probe_of_a_switched_off_module():
     of a module no profile switches off is not."""
     source = ('import importlib.util\nDOOR = "agent_runtime.vocabulary.git_cmd"\n'
               'if shipped("agent_runtime.work.boards.store"): pass\nif shipped(DOOR): pass\n'
-              'importlib.util.find_spec("agent_runtime.messaging")\nshipped("agent_runtime.workspace_chat_fold")\n')
+              'importlib.util.find_spec("agent_runtime.messaging")\nshipped("agent_runtime.chats.workspace_shared.workspace_chat_fold")\n')
     assert _probe_sites("x.py", source, _switched_off()) == {
         "x.py|agent_runtime.work.boards.store", "x.py|agent_runtime.vocabulary.git_cmd", "x.py|agent_runtime.messaging"}
 
@@ -137,7 +137,7 @@ def test_a_module_is_switched_off_only_by_the_installed_bundle_profile(monkeypat
 def test_runs_here_asks_the_profile_before_presence(phone):
     assert module_presence.shipped("agent_runtime.work.boards.service")  # it ships (here, and pinned on the phone)
     assert not module_presence.runs_here("agent_runtime.work.boards.service")
-    assert module_presence.runs_here("agent_runtime.workspace_chat_fold")  # not switched off: presence decides
+    assert module_presence.runs_here("agent_runtime.chats.workspace_shared.workspace_chat_fold")  # not switched off: presence decides
     assert not module_presence.batch_dispatcher_runs_here()
 
 

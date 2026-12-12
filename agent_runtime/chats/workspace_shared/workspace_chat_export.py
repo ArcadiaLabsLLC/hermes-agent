@@ -109,7 +109,7 @@ class ChatHome:
     def require_publish(self, credentials: dict[str, Any] | None) -> None:
         """The realm PUBLISH decision of the workspace's realm (``credentials`` keyed by realm id)."""
 
-        from .store import WorkspaceStore
+        from agent_runtime.store import WorkspaceStore
         from agent_runtime.workspaces import require_publish_right
 
         realm_id = WorkspaceStore().get(self.id).realm_id
@@ -418,7 +418,7 @@ def export_after_turn(session_db: Any, session_id: str | None, *, persona_instan
     def run() -> None:
         from agent_runtime.work import receipts
 
-        from .workspace_chat_fold import fold_from_remote
+        from agent_runtime.chats.workspace_shared.workspace_chat_fold import fold_from_remote
 
         for home in homes:
             try:

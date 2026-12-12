@@ -100,7 +100,7 @@ def test_a_device_of_another_account_sees_none_of_the_chats_turns_in_the_audit(t
 
 def test_a_device_of_another_account_cannot_share_the_chat_into_a_workspace(tmp_path, monkeypatch):
     """Kill-mutation: drop the owner check in ``workspace_slots._chat_share`` -> the chat is copied out, red."""
-    import agent_runtime.workspace_chat_export as export
+    from agent_runtime.chats import workspace_chat_export as export
     import agent_runtime.workspaces as workspaces
 
     target = _chat(tmp_path, monkeypatch, ACCOUNT_A)

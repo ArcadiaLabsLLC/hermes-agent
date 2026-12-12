@@ -1191,6 +1191,6 @@ registry.register(
     emoji="🔍")
 
 # fork seam: RT-PROJECT-CHAT-RECALL-ACROSS-STORES — the agent's call also recalls its workspace's shared store
-from agent_runtime.workspace_chat_recall import route_registered_handler
+from agent_runtime.chats import route_registered_handler
 
 route_registered_handler(registry)

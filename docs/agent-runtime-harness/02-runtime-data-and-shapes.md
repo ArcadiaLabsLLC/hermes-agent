@@ -1051,7 +1051,7 @@ is schema 2: ``workspaces.<id>.slots[]`` (``{slot, path, brain_dir, behind}``) r
 ``projects[].slots[]``, fixture ``tests/fixtures/brain_paths_v2.json``.
 
 54 KEPT (chat names, 2026-11-05, RT-WS-ABSORB-CHAT-NAMES-RESIDUE) — no snapshot key or wire name moved.
-The chat modules are ``agent_runtime/workspace_chat_export`` / ``workspace_chat_fold`` /
+The chat modules are ``agent_runtime/chats/workspace_shared/workspace_chat_export`` / ``workspace_chat_fold`` /
 ``workspace_chat_recall`` (the ``tools/session_search_tool.py`` seam imports the last), the store class
 is ``workspace_chat_fold.WorkspaceSharedSessionDB``, and the log receipts are ``workspace_chat.exported``
 / ``.unshared`` / ``.export_failed`` / ``.folded`` / ``.store_dropped`` / ``.export_hook_failed``. Kept
@@ -1093,7 +1093,7 @@ refuses each recall-ON instance row ``unexpected_key`` until it pulls — the ro
 unaffected.
 
 An operator turn runs `session_search` through `agent.inline_tool_executors` and
-`agent_runtime.workspace_chat_recall.recall_session_search`. Local searches keep the agent's
+`agent_runtime.chats.workspace_shared.workspace_chat_recall.recall_session_search`. Local searches keep the agent's
 own persistence handle and current lineage. Discovery and links into the instance's workspace
 use that workspace's read-only handle when both the instance recall switch and chat sharing are on.
 Registry callers reach the same policy through `route_registered_handler`. The

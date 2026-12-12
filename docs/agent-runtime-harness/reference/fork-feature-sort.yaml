@@ -1065,9 +1065,9 @@ sorts:
       - agent_runtime/session_lineage_stamp.py
       - agent_runtime/session_model_catalog.py
       - agent_runtime/chats/history/turn_checkpoints.py
-      - agent_runtime/workspace_chat_export.py
-      - agent_runtime/workspace_chat_fold.py
-      - agent_runtime/workspace_chat_recall.py
+      - agent_runtime/chats/workspace_shared/workspace_chat_export.py
+      - agent_runtime/chats/workspace_shared/workspace_chat_fold.py
+      - agent_runtime/chats/workspace_shared/workspace_chat_recall.py
     kind: good
     why: Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs).
     by: sort sweep (w1127m-hmsort1)

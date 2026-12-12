@@ -149,7 +149,7 @@ def show(workspace_id: str, *, load: Any) -> dict[str, Any]:
 
     for name, default in default_clone_paths(workspace_id, document, here).items():
         here[name]["default_clone_path"] = default
-    from agent_runtime.workspace_chat_export import ChatHome, shared_sessions_of
+    from agent_runtime.chats import ChatHome, shared_sessions_of
 
     return {"document": document, "here": here, "shared_chats": shared_sessions_of(ChatHome.workspace(workspace_id))}
 

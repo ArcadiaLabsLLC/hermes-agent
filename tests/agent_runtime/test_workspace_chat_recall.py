@@ -19,10 +19,10 @@ from agent_runtime.install_roots import paths
 from agent_runtime.console import launcher_invocation
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.workspace_chat_fold import fold
+from agent_runtime.chats import fold
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_chat_recall import recall_session_search
+from agent_runtime.chats import recall_session_search
 from agent_runtime.workspaces import set_category
 from agent_runtime.workspaces import declare
 
@@ -180,13 +180,13 @@ def test_no_module_but_the_fold_and_recall_opens_the_shared_stores():
     Positive control: the walk finds the two modules that ARE allowed, so it is reading the tree.
     """
     pattern = re.compile(r"\b(?:workspace_chat_store_(?:path|home)|open_shared_store|shared_store_reader)\b")
-    allowed = {"agent_runtime/workspace_chat_fold.py", "agent_runtime/workspace_chat_recall.py", "agent_runtime/install_roots/paths.py"}
+    allowed = {"agent_runtime/chats/workspace_shared/workspace_chat_fold.py", "agent_runtime/chats/workspace_shared/workspace_chat_recall.py", "agent_runtime/install_roots/paths.py"}
     hits = set()
     for root in ("agent_runtime", "agent", "tools", "hermes_cli", "plugins"):
         for path in (REPO / root).rglob("*.py"):
             if pattern.search(path.read_text(encoding="utf-8", errors="replace")):
                 hits.add(path.relative_to(REPO).as_posix())
-    assert {"agent_runtime/workspace_chat_fold.py", "agent_runtime/workspace_chat_recall.py"} <= hits
+    assert {"agent_runtime/chats/workspace_shared/workspace_chat_fold.py", "agent_runtime/chats/workspace_shared/workspace_chat_recall.py"} <= hits
     assert hits <= allowed, sorted(hits - allowed)
     assert "agent/background_review.py" not in hits
 

@@ -7,7 +7,7 @@ import json
 
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_session_scope import is_canonical_session_persistence
-from agent_runtime.workspace_chat_fold import (
+from agent_runtime.chats import (
     LEGACY_SHARED_SOURCE, LEGACY_UNIQUE_UID_INDEX, SHARED_SOURCE, UNIQUE_UID_INDEX, drop_chats, fold,
     shared_store_reader)
 from agent_runtime.store import WorkspaceStore
@@ -174,7 +174,7 @@ def _shared_workspace_with_a_peer_turn(tmp_path, name, text, realm_id=None):
 def test_a_realmless_shared_workspace_folds_on_the_serve_tick_and_a_realm_held_one_is_left_to_the_pull(tmp_path):
     """RT-PROJECT-CHAT-FOLD-REALMLESS. Positive control: the realm-held workspace's turn IS there to fold."""
 
-    from agent_runtime.workspace_chat_fold import fold_from_remote, fold_realmless_workspaces, realmless_shared_homes
+    from agent_runtime.chats import fold_from_remote, fold_realmless_workspaces, realmless_shared_homes
     from agent_runtime.store import RealmStore
 
     solo = _shared_workspace_with_a_peer_turn(tmp_path, "solo", "no realm")
@@ -188,7 +188,7 @@ def test_a_realmless_shared_workspace_folds_on_the_serve_tick_and_a_realm_held_o
 
 
 def test_the_realmless_tick_is_bounded_and_round_robin(tmp_path):
-    from agent_runtime.workspace_chat_fold import fold_realmless_workspaces
+    from agent_runtime.chats import fold_realmless_workspaces
 
     first_ws, second_ws = sorted(_shared_workspace_with_a_peer_turn(tmp_path, name, name) for name in ("pa", "pb"))
     first = fold_realmless_workspaces(limit=1)

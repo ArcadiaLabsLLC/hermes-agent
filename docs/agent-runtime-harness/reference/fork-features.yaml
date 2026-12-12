@@ -365,7 +365,7 @@ features:
           - runtime.workspace.chat.*
           - runtime.workspace.conversations
         paths:
-          - agent_runtime/workspace_chat_*.py
+          - agent_runtime/chats/workspace_shared/
       - id: chats.live-log
         name: Live chat log and chat verbs
         does: A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.

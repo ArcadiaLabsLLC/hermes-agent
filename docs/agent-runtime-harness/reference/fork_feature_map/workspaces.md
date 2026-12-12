@@ -45,9 +45,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: held: row closed, 8 files outside its home (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: board, chat-turn, chats, install-roots, office, realms, running-work, store, vocabulary, work.
+- Waits on: board, chat-turn, install-roots, office, realms, running-work, store, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): store (30), vocabulary (28), install-roots (23), realms (21), work (5), chats (4), running-work (4), board (3), chat-turn (2), office (2).
+- Uses (links): vocabulary (32), store (30), install-roots (23), realms (21), work (5), running-work (4), board (3), chat-turn (2), office (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns

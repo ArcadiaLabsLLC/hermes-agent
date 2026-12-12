@@ -156,7 +156,7 @@ def test_a_turn_end_stamps_the_instances_workspace_and_a_workspaceless_turn_stam
     drop ``record_chat_turn`` from ``export_after_turn`` -> red."""
     from types import SimpleNamespace
 
-    from agent_runtime import workspace_chat_export
+    from agent_runtime.chats import workspace_chat_export
     from hermes_cli.harness_parts.persona.chat_turn_commit import run
 
     assert workspace_chat_export.export_after_turn(None, "chat_free") is None
