@@ -611,7 +611,7 @@ def test_the_gate_refuses_to_guess_a_root_instead_of_targeting_the_shadow_tree(
     monkeypatch.delenv("HERMES_HOME", raising=False)
     # No machine declaration either — the config rung answers nothing.
     monkeypatch.setattr(
-        "agent_runtime.chat_session_scope.declared_chat_head_home", lambda: None
+        "agent_runtime.chats.sessions.chat_session_scope.declared_chat_head_home", lambda: None
     )
 
     assert main(["--check"]) == 2
@@ -639,7 +639,7 @@ def test_the_gate_reads_the_machine_declaration_before_it_would_ever_guess(
     declared = tmp_path / "declared-home"
     declared.mkdir()
     monkeypatch.setattr(
-        "agent_runtime.chat_session_scope.declared_chat_head_home", lambda: declared
+        "agent_runtime.chats.sessions.chat_session_scope.declared_chat_head_home", lambda: declared
     )
 
     monkeypatch.delenv("ETERNIA_HERMES_HOME", raising=False)

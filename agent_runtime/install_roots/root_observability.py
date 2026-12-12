@@ -12,7 +12,7 @@ is the one attach point:
 * ``resolution`` — :func:`agent_runtime.install_roots.runtime_resolution.resolution_payload`:
   the resolved store root, which ladder rung won, and the trace.
 * ``chat_scope`` (chat lanes only) —
-  :meth:`agent_runtime.chat_session_scope.ChatSessionScope.payload`: which
+  :meth:`agent_runtime.chats.sessions.chat_session_scope.ChatSessionScope.payload`: which
   chat ``state.db`` the answer read, and how that head was named.
   ``source: "ambient_home"`` beside an empty result is the tell the incident
   lacked entirely.
@@ -70,7 +70,7 @@ def attach_root_observability(
             }
     if chat_scope and "chat_scope" not in payload:
         try:
-            from agent_runtime.chat_session_scope import resolve_process_chat_scope
+            from agent_runtime.chats import resolve_process_chat_scope
 
             # The PROCESS frame of reference. A per-conversation stamp
             # would be a different fact, and lanes that own one (e.g.

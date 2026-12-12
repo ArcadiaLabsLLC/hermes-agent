@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.persona_chat_durability import default_persona_session_db
+from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from agent_runtime.chats import SessionControlStore
 from agent_runtime.chats import apply_session_speed, resolved_session_controls, speed_options

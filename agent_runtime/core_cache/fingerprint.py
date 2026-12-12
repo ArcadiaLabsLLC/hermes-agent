@@ -215,7 +215,7 @@ def _collect_session_db(entries: list[FingerprintEntry]) -> bool:
     """
 
     try:
-        from ..chat_session_scope import chat_session_db_path
+        from agent_runtime.chats import chat_session_db_path
 
         # PINNED, for the same cross-thread reason as class 2: the scope ladder
         # asks ``hermes_head_home_is_authoritative()`` first — a ContextVar read

@@ -93,7 +93,7 @@ def _canonical_db():
 def test_the_double_actually_reaches_the_guards(isolate_agent_runtime_root):
     """Anti-vacuity: if this fails, every fence assertion below proves nothing."""
 
-    from agent_runtime.chat_session_scope import is_canonical_session_persistence
+    from agent_runtime.chats import is_canonical_session_persistence
 
     assert is_canonical_session_persistence(_canonical_db()) is True
 

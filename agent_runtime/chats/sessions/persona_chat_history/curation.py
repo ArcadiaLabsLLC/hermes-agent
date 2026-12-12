@@ -25,7 +25,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.running_work import parse_harness_delivery_marker, parse_lens_episode_marker, parse_relay_sender_marker
 from agent_runtime.running_work import delivery_reader_parts
 from agent_runtime.chats.sessions.persona_chat_history.operator_envelopes import strip_operator_envelopes
-from agent_runtime.transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
+from agent_runtime.chats.sessions.transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
 from agent_runtime.chat_turn import persisted_row_is_reply, printable_reply_text
 from agent_runtime.chats.sessions.persona_chat_history.markers import (
     _carry_run_budget,
@@ -302,7 +302,7 @@ def _typed_iteration_limit_nudge(
 def _read_raw_messages(session_db: Any, session_id: str) -> Any:
     """The chat's persisted rows across its native compression lineage (raises on a failed read)."""
 
-    from agent_runtime.chat_session_scope import is_canonical_session_persistence
+    from agent_runtime.chats.sessions.chat_session_scope import is_canonical_session_persistence
 
     lineage_loader = getattr(session_db, "get_messages_as_conversation", None)
     from agent_runtime.upstream_doors import session_store

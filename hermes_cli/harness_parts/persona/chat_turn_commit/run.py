@@ -16,7 +16,7 @@ from agent_runtime.chat_turn import with_file_lines
 from agent_runtime.chat_turn import with_media_lines
 from agent_runtime.running_work import relay_policy
 from agent_runtime.install_roots import paths
-from agent_runtime.auxiliary_chat import is_auxiliary_chat
+from agent_runtime.chats import is_auxiliary_chat
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import resolve_mission_chat_turn_seconds
 from agent_runtime.observability import ContextBuildLaps
@@ -61,7 +61,7 @@ from ..chat_history_writes import (
     _resolve_relay_sender_marker,
     stored_step_row_id,
 )
-from agent_runtime.persona_chat_session import (
+from agent_runtime.chats import (
     _persona_chat_native_history,
     _persona_chat_native_revision_of_read,
     _persona_chat_native_tip,
@@ -105,7 +105,7 @@ def _resident_native_history(runtime_registry, session_db, root_session_id: str)
 
     if runtime_registry is None:
         return None
-    from agent_runtime.session_lineage_stamp import lineage_stamp
+    from agent_runtime.chats import lineage_stamp
 
     try:
         stamp = lineage_stamp(session_db, root_session_id)

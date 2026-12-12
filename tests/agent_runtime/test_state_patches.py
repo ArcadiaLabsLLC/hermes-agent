@@ -758,7 +758,7 @@ def test_open_chat_never_emits_a_patchless_covered_event(
 
     # Move ONLY ``chat_head_home``: same session, same name, no scope — the one
     # remaining tracked field, re-stamped by an authoritative process scope.
-    from agent_runtime import chat_session_scope
+    from agent_runtime.chats import chat_session_scope
 
     monkeypatch.setattr(
         chat_session_scope,

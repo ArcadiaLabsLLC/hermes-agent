@@ -82,7 +82,7 @@ def chat_owner_refusal_frame(rid: Any, params: dict, session_id: str) -> dict | 
     """The error frame when the request's ``client_scope`` may not use chat ``session_id``, else ``None``:
     the one owner rule (``persona_chat_history.messages.chat_owner_refusal``) as a reply, 4090
     ``conversation_owner_changed`` for another account's chat. The chat reads and the goal verbs share it."""
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.chats import ConversationOwnerError, request_client_scope
     from agent_runtime.chats import chat_owner_refusal
 
     try:

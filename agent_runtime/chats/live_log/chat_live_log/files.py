@@ -244,7 +244,7 @@ def _root_from_session_db(session_db: Any) -> Path | None:
 
 def _root_from_scope() -> Path | None:
     try:
-        from agent_runtime.chat_session_scope import resolve_process_chat_scope
+        from agent_runtime.chats.sessions.chat_session_scope import resolve_process_chat_scope
 
         # Process-wide log directory: no conversation is in hand here.
         return Path(resolve_process_chat_scope().head_home)

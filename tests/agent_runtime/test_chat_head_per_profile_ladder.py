@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_session_scope import (
+from agent_runtime.chats import (
     CHAT_HEAD_MISSING,
     ChatHeadSource,
     SessionDbAccess,
@@ -19,7 +19,7 @@ from agent_runtime.chat_session_scope import (
     resolve_chat_session_scope,
     resolve_instance_chat_scope,
 )
-from agent_runtime.chat_heads import chat_head_for
+from agent_runtime.chats import chat_head_for
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
 from agent_runtime.agents import PersonaInstanceStore
 

@@ -481,7 +481,7 @@ class ServeSession(
         # the transcript where the cockpit never looks while writing the binding
         # into the shared store (the 2026-07-27 read-lane gap). No-op when this
         # process named no head of its own, and best effort by contract.
-        from agent_runtime.chat_session_scope import publish_chat_head_home
+        from agent_runtime.chats import publish_chat_head_home
 
         publish_chat_head_home()
         # A serve nothing names a head for (no HERMES_HEAD_HOME, no pointer, no
@@ -489,7 +489,7 @@ class ServeSession(
         # head of its requests (``process_home_scope(head_home=...)``), context-locally:
         # the boot frame still reports ``head.outcome = no_explicit_head`` and nothing is
         # declared machine-wide. Captured here, like ``serve_request_home``.
-        from agent_runtime.chat_session_scope import resolve_process_chat_scope
+        from agent_runtime.chats import resolve_process_chat_scope
 
         self.serve_head_home = (
             None if resolve_process_chat_scope().authoritative else self.serve_request_home

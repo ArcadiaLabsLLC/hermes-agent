@@ -456,7 +456,7 @@ class PersonaChatClarifyTicketStore:
 def _ticket_question(question: Any, choices: Any) -> dict[str, Any]:
     """``question`` and ``choices`` as the turn journal bounds them, or nothing for no question."""
 
-    from agent_runtime.auxiliary_chat import safe_auxiliary_result
+    from agent_runtime.chats.sessions.auxiliary_chat import safe_auxiliary_result
 
     bounded = safe_auxiliary_result({"clarify": {"question": question, "choices": choices or []}})
     clarify = (bounded or {}).get("clarify")

@@ -35,7 +35,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any, Mapping
 
-from agent_runtime import persona_chat_identity as identity
+from agent_runtime.chats import persona_chat_identity as identity
 from agent_runtime.chat_turn.engine.mission_chat_turn_resolvers import MissionChatTurnResolvers
 
 __layer__ = "lanes"

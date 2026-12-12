@@ -502,7 +502,7 @@ def test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_o
 def test_snapshot_preserves_open_chat_and_emits_history(monkeypatch, isolate_agent_runtime_root):
     from agent_runtime.chats import persona_chat_history as history
     import agent_runtime.snapshot as snapshot_module
-    from agent_runtime import chat_session_scope
+    from agent_runtime.chats import chat_session_scope
 
     cfg = _assignment_config()
     monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)

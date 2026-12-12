@@ -24,7 +24,7 @@ from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_durability import default_persona_session_db
+from agent_runtime.chats import default_persona_session_db
 from agent_runtime.realm_rekey_agents import parked_agents_dir, restore_parked_agents
 from agent_runtime.realm_rekey import PlaceClass, RekeyState, leftover_ids, owe_rekey, place_class, rekey_realm
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync

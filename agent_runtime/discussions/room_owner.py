@@ -1,7 +1,7 @@
 """Opaque account scope on the existing room admission record."""
 from __future__ import annotations
 
-from agent_runtime.conversation_owner import client_scope, ConversationOwnerError
+from agent_runtime.chats import client_scope, ConversationOwnerError
 from .run_values import DiscussionError, digest
 from .definitions import identifier
 

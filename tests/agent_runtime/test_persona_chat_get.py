@@ -47,7 +47,7 @@ def _not_found(reply: dict, session_id: str) -> bool:
 def chats(tmp_path, monkeypatch):
     """The agent's bound chat (owned by A) and an old unbound chat of its (untagged), under newer chats."""
 
-    from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+    from agent_runtime.chats import ensure_persona_chat_session
 
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     old = target["session_id"].replace("123456abcdef", "0000000000ab")

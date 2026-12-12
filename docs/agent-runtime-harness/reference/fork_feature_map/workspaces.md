@@ -43,7 +43,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: held: row closed, 8 files outside its home (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: held: row closed, 8 files outside its home (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: board, chat-turn, install-roots, office, realms, running-work, store, vocabulary, work.
 - Waited on by: nothing.

@@ -12,7 +12,7 @@ from collections import Counter
 from typing import Any
 
 from agent_runtime.chat_turn import turn_budget as _turn_budget
-from agent_runtime.auxiliary_chat import auxiliary_result_metadata, is_auxiliary_chat
+from agent_runtime.chats import auxiliary_result_metadata, is_auxiliary_chat
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, FinalizationWarningKind, classify_turn_failure, refusal_never_left_hermes
 from agent_runtime.chat_turn import with_media_lines
 from agent_runtime.chat_turn import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY, TURN_TIMING_KEY as MISSION_CHAT_TURN_TIMING_KEY, turn_timing_block
@@ -22,7 +22,7 @@ from agent_runtime.chat_turn import TURN_OUTCOME_KEY as MISSION_CHAT_TURN_OUTCOM
 from agent_runtime.chat_turn import TURN_WORKDIR_KEY as MISSION_CHAT_TURN_WORKDIR_KEY
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_OUTCOME_UNKNOWN, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+from agent_runtime.chats import PersonaChatPersistenceError
 from agent_runtime.prompt_observability import slim_chat_final_observability
 from agent_runtime.chat_turn import CUT_OFF_KEY, reply_cut_off
 from agent_runtime.chat_turn import turn_run_budget_metadata
@@ -49,7 +49,7 @@ from ..chat_request import (
     _mission_chat_clarify_request_payload,
     _settle_mission_chat_clarify_binding,
 )
-from agent_runtime.persona_chat_session import _persona_chat_native_read, _persona_chat_native_revision_of_read
+from agent_runtime.chats import _persona_chat_native_read, _persona_chat_native_revision_of_read
 from ..chat_target import _maybe_auto_title_persona_chat
 
 logger = logging.getLogger(__name__)
@@ -738,7 +738,7 @@ class _SettlePhases:
                 assistant_response=reply_text,
             )
             if sessions.get_title(session_id) != title_before:
-                from agent_runtime.conversation_owner import ConversationOwnerError, session_client_scope
+                from agent_runtime.chats import ConversationOwnerError, session_client_scope
 
                 try:
                     owner = session_client_scope(session_db.get_session(session_id) or {})

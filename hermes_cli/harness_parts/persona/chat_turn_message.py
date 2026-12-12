@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import time
 import uuid
-from agent_runtime.chat_session_scope import (
+from agent_runtime.chats import (
     is_canonical_session_persistence,
 )
-from agent_runtime.chat_heads import resolve_conversation_chat_scope
+from agent_runtime.chats import resolve_conversation_chat_scope
 from agent_runtime.chat_turn import ChatTurnPresence
-from agent_runtime.chat_session_writer import (
+from agent_runtime.chats import (
     current_chat_session_writer_owner,
     with_chat_session_writer_owner,
 )
@@ -30,9 +30,9 @@ from agent_runtime.chats import (
     mint_chat_root,
     persona_chat_root_lease,
 )
-from agent_runtime.conversation_owner import ConversationOwnerError, session_client_scope
-from agent_runtime.persona_chat_mints import PersonaChatMintError
-from agent_runtime.persona_chat_durability import (
+from agent_runtime.chats import ConversationOwnerError, session_client_scope
+from agent_runtime.chats import PersonaChatMintError
+from agent_runtime.chats import (
     PersonaChatPersistenceError,
     default_persona_session_db as _default_persona_session_db,
     persona_session_db_for,
@@ -54,7 +54,7 @@ from .chat_request import (
     _resolve_mission_chat_clarify_binding,
     _retired_persona_instance_payload,
 )
-from agent_runtime.persona_chat_session import _persona_chat_session_owner
+from agent_runtime.chats import _persona_chat_session_owner
 from agent_runtime.agents import display_name_for_profile
 from .chat_send_queue import _mission_chat_queue_gate, _wake_queued_send_runner
 from .chat_turn_commit import _mission_chat_commit_turn
@@ -97,7 +97,7 @@ def _cmd_mission_chat_message(args) -> int:
     # h-prereq-window: the send_prep_receipt's join key, the one chat_turn_accept_to_anchor carries.
     turn_phases.receipt_turn = getattr(args, "client_message_id", None)
     # Home's ready chat becomes a visible chat with its first message (RT-HOME-KEEPS-ONE-HIDDEN-CHAT-READY-...).
-    from agent_runtime.home_next_chat import promote_on_send
+    from agent_runtime.chats import promote_on_send
 
     promote_on_send(getattr(args, "session_id", None))
     # Baseline for Stage 4's ``registry_probe_rounds``. The registry's counter
@@ -577,7 +577,7 @@ def _cmd_mission_chat_message(args) -> int:
         # Provenance decided in ONE place (owner id + observer kind from the
         # same serve-request fact) — see _mission_chat_lease_provenance for the
         # two diagnostic lies this line used to tell.
-        from agent_runtime.auxiliary_chat import independent_chat_scope
+        from agent_runtime.chats import independent_chat_scope
 
         lease_owner_id, lease_observer_kind = _mission_chat_lease_provenance()
         with persona_chat_root_lease(
@@ -636,7 +636,7 @@ def _dispatching_chat_owner(session_db, requested_by_session) -> str | None:
     try:
         row = session_db.get_session(requested_by_session)
         if row is None:
-            from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
+            from agent_runtime.chats import SessionDbAccess, open_chat_session_db
 
             sender_db = open_chat_session_db(
                 resolve_conversation_chat_scope(session_id=requested_by_session),

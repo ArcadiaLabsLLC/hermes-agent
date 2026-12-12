@@ -10,7 +10,7 @@ transcript row is not copied and its id does not change. So "minted for" and
 "held by" can now differ, and this ledger is where the difference is written.
 
 One writer: :func:`record_chat_move`, called only by the move lane
-(``agent_runtime.persona_chat_move.move_chat``), which also rewrites the
+(``agent_runtime.chats.sessions.persona_chat_move.move_chat``), which also rewrites the
 transcript's own ``persona_instance_id``. The ledger answers the checks that see
 only the instance store and a chat id — the bind's sibling-steal refusal and the
 default-chat resolver; the transcript's field answers everything that reads the

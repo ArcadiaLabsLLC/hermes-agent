@@ -43,7 +43,7 @@ fork's composed-envelope limits remain in
 the admitted operator message is preserved in full, with the remaining space
 shared by the runtime HUD and skill preload.
 
-`agent_runtime/native_persistence.py::project_native_message` feeds the live
+`agent_runtime/chats/sessions/native_persistence.py::project_native_message` feeds the live
 message and the SQLite row, so both must preserve the upstream-selected result
 and canonical arguments. Spill paths retain upstream's cache lifecycle; they are
 not a durable recovery promise. The real flush/replay, spill, redaction and
@@ -126,7 +126,7 @@ whose page ends at the hit. Upstream's FTS `search_messages` was not used: it re
 session filter (L5.05).
 
 The existing SQLite flush seam calls
-`agent_runtime/native_persistence.py::project_native_sidecar` after upstream has
+`agent_runtime/chats/sessions/native_persistence.py::project_native_sidecar` after upstream has
 assembled `api_content`, including synthesized sidecars. New native writes use
 the same redaction policy as live/cold replay; non-native persistence and opaque
 reasoning fields remain upstream-owned. This does not rewrite historical rows.
@@ -629,7 +629,7 @@ An older Launcher ignores the keys; no contract integer moves.
 ## 3. Model selection
 
 Four tiers, highest wins, resolved once in `_chat_effective_model_payload`
-(`agent_runtime/persona_chat_session.py::_chat_effective_model_payload`):
+(`agent_runtime/chats/sessions/persona_chat_session.py::_chat_effective_model_payload`):
 
 ```
 chat-session override  >  instance override  >  persona default  >  config default
@@ -642,10 +642,10 @@ several dispatches back) — the model the sticky policy would have continued wi
 tier; and, when every tier is still empty, the dispatcher's own chat override (`requested_by_session`)
 as the last tier, so a relay never refuses `model_unset` while its sender has a model. Read every turn,
 never copied; the turn's model receipt names the tier `dispatch_predecessor` / `dispatcher`
-(`agent_runtime/persona_chat_session.py::_resolve_turn_model_selection`, RT-RELAY-DISPATCH-THREAD-NO-MODEL).
+(`agent_runtime/chats/sessions/persona_chat_session.py::_resolve_turn_model_selection`, RT-RELAY-DISPATCH-THREAD-NO-MODEL).
 
 The chat-session override persists under `mission_control_chat_model_override`
-(`agent_runtime/persona_chat_session.py::_resolve_chat_model_override`, key spelled once as `agent_runtime/chats/sessions/persona_chat_history/vocabulary.py::_CHAT_MODEL_OVERRIDE_CONFIG_KEY`) via
+(`agent_runtime/chats/sessions/persona_chat_session.py::_resolve_chat_model_override`, key spelled once as `agent_runtime/chats/sessions/persona_chat_history/vocabulary.py::_CHAT_MODEL_OVERRIDE_CONFIG_KEY`) via
 `_resolve_chat_model_override`. Its scope is literally
 `mission_control_chat_session` (`:7085`, inside `_chat_effective_model_payload`) — per-thread,
 not per-instance. Values validate against
@@ -1235,7 +1235,7 @@ found any; the receipt is `long_tool_call_receipt {event: "lost", …}`.
 
 ## 8. Session scope and continuity
 
-`agent_runtime/chat_session_scope.py` is the ONE authority for *which* chat `SessionDB` is
+`agent_runtime/chats/sessions/chat_session_scope.py` is the ONE authority for *which* chat `SessionDB` is
 operator-visible. It exists because the persona-instance store deliberately collapses per-profile
 homes onto the shared runtime root while the chat SessionDB did not — so a CLI-lane turn minted its
 transcript into `profiles/<active>/state.db` while writing the binding into the shared store, and

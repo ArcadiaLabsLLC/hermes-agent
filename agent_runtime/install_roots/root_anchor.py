@@ -13,7 +13,7 @@ very ambient home the pointer exists to correct. The machine-level fact "this
 operator's runtime root is elsewhere" was recorded nowhere the platform
 default could see.
 
-The fix mirrors :func:`agent_runtime.chat_session_scope.publish_chat_head_home`
+The fix mirrors :func:`agent_runtime.chats.sessions.chat_session_scope.publish_chat_head_home`
 one level down: ``resolve_runtime``'s ladder already has a config rung —
 ``agent_runtime.store_root`` in ``<home>/config.yaml``, above the
 platform-default rung — that nothing ever wrote. At ``harness serve`` boot
@@ -35,7 +35,7 @@ string in a Dart client, learned only by launcher-spawned processes. Everything
 else degraded down the ladder.
 
 So when ``harness serve`` boots with an EXPLICIT head (env or relay — the
-``explicitly_named`` posture of :mod:`agent_runtime.chat_session_scope`), it
+``explicitly_named`` posture of :mod:`agent_runtime.chats.sessions.chat_session_scope`), it
 declares that head in the same platform-default ``config.yaml`` under the same
 write-only-while-absent contract. The chat-scope ladder grows a
 ``CONFIG_DECLARED`` rung that reads it, below the shared-root pointer and above
@@ -374,7 +374,7 @@ def _head_plan(
 ) -> _LanePlan:
     """Decide whether this process's EXPLICIT head home may be declared.
 
-    Mirrors :func:`agent_runtime.chat_session_scope.publish_chat_head_home` one
+    Mirrors :func:`agent_runtime.chats.sessions.chat_session_scope.publish_chat_head_home` one
     level down, exactly as ``_store_plan`` mirrors the pointer for the store
     root: the pointer lives at ``<store_root>/chat_head_home.json`` and can only
     be found by a process that already resolved the right store root, so the
@@ -445,7 +445,7 @@ def _resolved_chat_scope() -> Any:
     """
 
     try:
-        from agent_runtime.chat_session_scope import resolve_process_chat_scope
+        from agent_runtime.chats import resolve_process_chat_scope
 
         return resolve_process_chat_scope()
     except Exception:  # pragma: no cover - defensive

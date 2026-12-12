@@ -13,10 +13,10 @@ from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 from agent_runtime.vocabulary import positive_int
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import chat_session_held_by
-from agent_runtime.persona_chat_durability import (
+from agent_runtime.chats import (
     persona_chat_persistence_failed as _persona_chat_persistence_failed,
 )
-from agent_runtime.persona_chat_session import _persona_chat_native_history, _persona_chat_native_tip
+from agent_runtime.chats import _persona_chat_native_history, _persona_chat_native_tip
 
 __layer__ = "lanes"
 __all__ = [
@@ -143,7 +143,7 @@ def stored_step_row_id(session_db, session_id: str | None, tool_call_id: str | N
     said before it are already that row (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID):
     the live segment ending there names it, as ``turn.end`` names the reply's row."""
 
-    from agent_runtime.persona_chat_history.curation import stored_row_id
+    from agent_runtime.chats import stored_row_id
 
     if session_db is None or not session_id or not tool_call_id:
         return None

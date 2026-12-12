@@ -20,13 +20,13 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.chat_session_scope import resolve_process_chat_scope
+from agent_runtime.chats import resolve_process_chat_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.instance_history import list_instance_conversations
+from agent_runtime.chats import list_instance_conversations
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+from agent_runtime.chats import ensure_persona_chat_session
 from agent_runtime.agents import AgentStore
 from hermes_cli.profiles import get_profile_dir
 from tests.agent_runtime.office_seed import seed_workspace_record

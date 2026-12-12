@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from agent_runtime.persona_chat_session import _CHAT_MODEL_OVERRIDE_CONFIG_KEY, _resolve_turn_model_selection
+from agent_runtime.chats import _CHAT_MODEL_OVERRIDE_CONFIG_KEY, _resolve_turn_model_selection
 
 CONFIG = SimpleNamespace(default_provider=None, default_model=None)
 

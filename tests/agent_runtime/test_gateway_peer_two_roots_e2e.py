@@ -475,7 +475,7 @@ def _seed_persona(install: _Install) -> None:
 _SEED_THREAD_SOURCE = """
 import json, secrets
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-from agent_runtime.persona_chat_durability import (
+from agent_runtime.chats.sessions.persona_chat_durability import (
     default_persona_session_db, ensure_persona_chat_session,
 )
 

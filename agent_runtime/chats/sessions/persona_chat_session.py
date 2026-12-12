@@ -582,7 +582,7 @@ def _persona_chat_native_read(session_db, root_session_id: str):
     what a fresh read returns. ``stamp`` is ``None`` when the store carries none
     (lineage-stamp plan S3).
     """
-    from .session_lineage_stamp import lineage_stamp
+    from agent_runtime.chats.sessions.session_lineage_stamp import lineage_stamp
 
     try:
         stamp = lineage_stamp(session_db, root_session_id)

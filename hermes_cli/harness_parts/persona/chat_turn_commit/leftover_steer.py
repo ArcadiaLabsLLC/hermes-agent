@@ -293,10 +293,10 @@ def requeue_dead_turn_steers() -> list[str]:
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chats import resolve_conversation_chat_scope
     from agent_runtime.chat_turn import roots_owing_steers
     from agent_runtime.chats import persona_chat_root_lease
-    from agent_runtime.persona_chat_durability import persona_session_db_for
+    from agent_runtime.chats import persona_session_db_for
 
     queued: list[str] = []
     for owed in roots_owing_steers(runtime_root=paths.store_root()):

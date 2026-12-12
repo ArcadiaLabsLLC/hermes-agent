@@ -266,7 +266,7 @@ def test_no_unsanctioned_root_reads(scanned: dict[str, list[int]]) -> None:
         + "\n\nA wrong root returns a well-formed EMPTY answer, so a second "
         "opinion here does not fail loudly — it just serves the wrong store. "
         "Take the root/scope as an argument from the authority "
-        "(agent_runtime.chat_session_scope, or the paths object the caller "
+        "(agent_runtime.chats.sessions.chat_session_scope, or the paths object the caller "
         "already holds).\n\nIf this module genuinely IS an authority or a "
         "raw-environment diagnostic, add it to ALLOWED with the reason — not "
         "a note that it is convenient."

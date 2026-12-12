@@ -17,7 +17,7 @@ from argparse import Namespace
 from datetime import datetime, timedelta, timezone, UTC
 
 import pytest
-from agent_runtime import persona_chat_session as chat_session
+from agent_runtime.chats import persona_chat_session as chat_session
 from tests._downstream.split_package_source import patch_where_bound
 from hermes_cli.harness_parts.persona import (
     chat_open,
@@ -826,7 +826,7 @@ def test_instance_summary_inherits_runtime_default(monkeypatch):
 def test_selection_profile_fallback_and_effort_are_one_authority(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from contextlib import nullcontext
-    from agent_runtime import persona_chat_session as selection
+    from agent_runtime.chats import persona_chat_session as selection
     from agent_runtime.agents import profile_context
     from agent_runtime.store import config
     monkeypatch.setattr(profile_context, "resolve_persona_profile",
@@ -885,7 +885,7 @@ def test_model_selection_receipt_names_the_provider(monkeypatch, capsys, caplog)
     """A Claude pick on opencode-zen and one on anthropic must read differently in the log."""
     import logging
 
-    caplog.set_level(logging.INFO, logger="agent_runtime.persona_chat_session")
+    caplog.set_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_session")
     _patched_harness(monkeypatch)
     store = PersonaInstanceStore()
     _, b = _two_instances(store, _persona())

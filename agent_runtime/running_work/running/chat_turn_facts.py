@@ -120,7 +120,7 @@ def _chat_titles(session_ids: set[str]) -> dict[str, str]:
     if not session_ids:
         return {}
     try:
-        from agent_runtime.chat_session_scope import resolve_chat_session_scope
+        from agent_runtime.chats import resolve_chat_session_scope
     except Exception:
         return {}
     by_home: dict[Path, list[str]] = {}

@@ -59,9 +59,9 @@ def _default_persona_session_db():
     # stream watchdog fingerprints (``open_chat_session_db``'s docstring).
     # The PROCESS head only: the history summary it feeds opens each
     # ``per_profile`` head beside it (``per_profile_read_heads``, plan §2.4).
-    from ..chat_session_scope import open_chat_session_db
+    from agent_runtime.chats import open_chat_session_db
 
-    from ..chat_session_scope import SessionDbAccess
+    from agent_runtime.chats import SessionDbAccess
 
     return open_chat_session_db(access=SessionDbAccess.READ)
 

@@ -14,8 +14,8 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import persona_instance_display_name
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import positive_int
-from agent_runtime.conversation_owner import session_client_scope
-from agent_runtime.persona_chat_durability import MINT_STUB_PROMPT_PREFIX, is_mint_stub_prompt
+from agent_runtime.chats.sessions.conversation_owner import session_client_scope
+from agent_runtime.chats.sessions.persona_chat_durability import MINT_STUB_PROMPT_PREFIX, is_mint_stub_prompt
 from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
 from agent_runtime.chats.sessions.persona_chat_history.text import _INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
 from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail

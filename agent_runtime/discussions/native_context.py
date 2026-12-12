@@ -147,10 +147,10 @@ class NativeContext:
         writer is this call's own (never a request owner's lease), so it closes here.
         """
         from hermes_state import SessionDB
-        from agent_runtime.chat_heads import resolve_conversation_chat_scope
-        from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
+        from agent_runtime.chats import resolve_conversation_chat_scope
+        from agent_runtime.chats import SessionDbAccess, open_chat_session_db
         from agent_runtime.upstream_doors import session_store
-        from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+        from agent_runtime.chats import ensure_persona_chat_session
         with self.scope():
             chat = resolve_conversation_chat_scope(session_id=member["session_id"],
                                                    persona_instance_id=member["instance_id"],

@@ -235,7 +235,7 @@ def _optional_text(value: Any, *, limit: int) -> str | None:
 def _client_scope(params: dict[str, Any]) -> str | None:
     """The conversation owner the request names, or ``invalid_client_scope``."""
 
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.chats import ConversationOwnerError, request_client_scope
 
     try:
         return request_client_scope(params)

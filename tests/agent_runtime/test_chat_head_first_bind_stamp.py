@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_session_scope import ChatHeadSource, resolve_chat_session_scope
+from agent_runtime.chats import ChatHeadSource, resolve_chat_session_scope
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 from agent_runtime.agents import PersonaInstanceStore
 

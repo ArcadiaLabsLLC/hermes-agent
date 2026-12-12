@@ -25,11 +25,11 @@ class SavedChat:
 def saved_chat(session_id: str, *, asker_scope: str | None, pinned_instance: str | None,
                pinned_persona: str | None) -> Iterator[SavedChat]:
     """Share the archive and title writers' exact account and holder checks."""
-    from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
+    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_session_owner
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.agents import PersonaInstanceStore, normalize_persona_or_template_id, personas_equal
-    from agent_runtime.persona_chat_durability import PersonaChatPersistenceError, _acquired_persona_session_db
-    from agent_runtime.persona_chat_session import _persona_chat_bound_owner, _persona_chat_session_owner
+    from agent_runtime.chats.sessions.persona_chat_durability import PersonaChatPersistenceError, _acquired_persona_session_db
+    from agent_runtime.chats.sessions.persona_chat_session import _persona_chat_bound_owner, _persona_chat_session_owner
 
     with ExitStack() as lease:
         try:

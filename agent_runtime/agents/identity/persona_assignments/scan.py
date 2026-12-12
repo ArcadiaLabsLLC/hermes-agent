@@ -104,7 +104,7 @@ def _session_presence_probe(session_db: Any | None = None) -> tuple[Any | None, 
     db = session_db
     if db is None:
         try:
-            from agent_runtime.chat_session_scope import (
+            from agent_runtime.chats import (
                 SessionDbAccess,
                 chat_session_store_exists,
                 open_chat_session_db,

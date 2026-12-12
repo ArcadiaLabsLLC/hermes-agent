@@ -1,7 +1,7 @@
 """Scoped console access through the native transcript reader."""
 from __future__ import annotations
 
-from .conversation_owner import ConversationOwnerError, request_client_scope
+from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope
 from agent_runtime.chats.sessions.persona_chat_history.messages import existing_persona_chat_messages
 
 __layer__ = "lanes"

@@ -28,7 +28,7 @@ from agent_runtime.chats import (
     _terminal_turn_marker_rows,
     _ordered_message_rows,
 )
-from agent_runtime.transcript_order import (
+from agent_runtime.chats import (
     TURN_SEQ_CONTENT,
     TURN_SEQ_OPERATOR,
     TURN_SEQ_TERMINAL,

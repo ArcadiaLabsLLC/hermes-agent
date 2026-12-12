@@ -449,7 +449,7 @@ def _max_seconds(params: dict) -> float | None:
 def normalize_chat_message(params: dict) -> ChatTurnRequest:
     """``runtime.chat.message`` params → the argv a local send would have used."""
 
-    from agent_runtime.conversation_owner import request_client_scope
+    from agent_runtime.chats import request_client_scope
 
     turn_request_id = _required_text(
         params, "turn_request_id", limit=MAX_TURN_REQUEST_ID_LENGTH
@@ -797,7 +797,7 @@ def normalize_peer_chat_execute(
 def normalize_chat_steer(params: dict) -> ChatTurnRequest:
     """``runtime.chat.steer`` params → ``harness mission-chat steer`` argv."""
 
-    from agent_runtime.conversation_owner import request_client_scope
+    from agent_runtime.chats import request_client_scope
 
     turn_request_id = _required_text(
         params, "turn_request_id", limit=MAX_TURN_REQUEST_ID_LENGTH
@@ -948,8 +948,8 @@ def _perform_chat_turn(
     lose.
     """
 
-    from agent_runtime.conversation_access import validate_conversation_access
-    from agent_runtime.conversation_owner import ConversationOwnerError
+    from agent_runtime.chats import validate_conversation_access
+    from agent_runtime.chats import ConversationOwnerError
 
     try:
         chat_verb = _CHAT_VERBS.get(verb)

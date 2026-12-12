@@ -13,8 +13,8 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.chat_heads import resolve_conversation_chat_scope
-from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
+from agent_runtime.chats import resolve_conversation_chat_scope
+from agent_runtime.chats import SessionDbAccess, open_chat_session_db
 from agent_runtime.discussions.native_context import NativeContext
 from agent_runtime.discussions.run_values import DiscussionError
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS

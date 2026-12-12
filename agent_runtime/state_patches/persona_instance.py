@@ -66,7 +66,7 @@ def _persona_instance_wire_row(instance: Any, persona: Any) -> dict[str, Any]:
     ``getattr(visibility_persona, ...)`` exactly."""
 
     from agent_runtime.store import load_agent_runtime_config
-    from ..persona_chat_session import next_turn_model_selection
+    from agent_runtime.chats import next_turn_model_selection
 
     from agent_runtime.skills import skill_pointers
     from agent_runtime.vocabulary import skill_pointer_row

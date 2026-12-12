@@ -70,7 +70,7 @@ def _stale_actors(office: Any, instance: Any) -> list[Any]:
 def _chat_scopes(instance: Any) -> list[Any]:
     """The instance's own chat head and the process head, each once (the history list reads both)."""
 
-    from agent_runtime.chat_session_scope import resolve_instance_chat_scope, resolve_process_chat_scope
+    from agent_runtime.chats import resolve_instance_chat_scope, resolve_process_chat_scope
 
     scopes: dict[str, Any] = {}
     for scope in (resolve_instance_chat_scope(instance), resolve_process_chat_scope()):
@@ -80,7 +80,7 @@ def _chat_scopes(instance: Any) -> list[Any]:
 
 @contextmanager
 def _seat_chat_db(scope: Any, *, write: bool) -> Iterator[Any]:
-    from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats import SessionDbAccess, open_chat_session_db
 
     db = open_chat_session_db(scope, access=SessionDbAccess.WRITE if write else SessionDbAccess.READ)
     if db is None:
@@ -110,7 +110,7 @@ def _stale_chat_ids(db: Any, instance: Any, moved_from: str) -> list[str]:
     (seen 2026-11-20: a probe instance's chat bound by an id-prefix match to ``personainst_qa``)."""
 
     from agent_runtime.upstream_doors import session_db_read_all
-    from agent_runtime.instance_sessions import instance_session_clause
+    from agent_runtime.chats import instance_session_clause
 
     clause, args = instance_session_clause(instance.id)
     rows = session_db_read_all(

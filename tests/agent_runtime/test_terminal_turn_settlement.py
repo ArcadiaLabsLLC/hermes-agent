@@ -30,7 +30,7 @@ from agent_runtime.chats import _safe_recent_messages
 from agent_runtime.chats import _terminal_turn_marker_rows
 from agent_runtime.chats import TERMINAL_TURN_MARKERS
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.transcript_order import TURN_SEQ_TERMINAL
+from agent_runtime.chats import TURN_SEQ_TERMINAL
 
 
 class FakeSessionDB:

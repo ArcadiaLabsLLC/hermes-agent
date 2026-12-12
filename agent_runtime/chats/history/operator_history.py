@@ -8,10 +8,10 @@ import json
 import re
 import uuid
 
-from agent_runtime import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.chats.history import history_controls
 from agent_runtime.chat_turn import unsettled_chat_receipts
-from agent_runtime.conversation_owner import require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import require_session_owner
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
 from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused

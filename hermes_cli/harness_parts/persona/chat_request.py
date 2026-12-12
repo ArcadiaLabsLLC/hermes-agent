@@ -15,7 +15,7 @@ from agent_runtime.store import mission_chat_clarify_token_binding
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, canonical_chat_instance_id
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats import PersonaChatClarifyTicketStore
-from agent_runtime.persona_chat_session import _safe_chat_model_override_value
+from agent_runtime.chats import _safe_chat_model_override_value
 
 __layer__ = "stores"
 __all__ = [

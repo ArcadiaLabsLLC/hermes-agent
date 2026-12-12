@@ -172,7 +172,7 @@ def _write_chat(home, persona_id: str, session_id: str, text: str, *, client_sco
 
     from hermes_state import SessionDB
 
-    from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+    from agent_runtime.chats import ensure_persona_chat_session
 
     with closing(SessionDB(db_path=home / "state.db")) as db:
         ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id=persona_id,
@@ -183,7 +183,7 @@ def _write_chat(home, persona_id: str, session_id: str, text: str, *, client_sco
 def _retired_profile_holder(profile_heads, *, client_scope: str | None = None) -> str:
     """``dev`` lives on the process head; ``qa``'s ONLY instance holds a chat in ``alice`` and is retired."""
 
-    from agent_runtime.chat_session_scope import resolve_instance_chat_scope
+    from agent_runtime.chats import resolve_instance_chat_scope
     from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     store = PersonaInstanceStore()
@@ -297,7 +297,7 @@ def _moved_events() -> list[dict]:
     import json
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_chat_move import CHAT_MOVED_EVENT
+    from agent_runtime.chats import CHAT_MOVED_EVENT
 
     log = paths.store_root() / "events.jsonl"
     lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
@@ -309,7 +309,7 @@ def test_a_retired_holders_chat_in_its_own_profile_moves_onto_a_live_instance_of
     ``retired_instance_row`` -> ``unknown_chat_session`` (the process store answered), red."""
     from contextlib import closing
 
-    from agent_runtime.persona_chat_session import _persona_chat_session_owner
+    from agent_runtime.chats import _persona_chat_session_owner
 
     holder = _retired_profile_holder(profile_heads)
     target = _live_profile_instance(profile_heads, "qa", "personainst_qa_agent_2", TARGET_CHAT)
@@ -336,7 +336,7 @@ def test_a_retired_holders_chat_in_its_own_profile_never_moves_to_a_different_ag
     green: the move lane's check still refuses, the two are defence in depth.)"""
     from contextlib import closing
 
-    from agent_runtime.persona_chat_session import _persona_chat_session_owner
+    from agent_runtime.chats import _persona_chat_session_owner
 
     holder = _retired_profile_holder(profile_heads)
     other = _live_profile_instance(profile_heads, "qb", "personainst_qb_agent_1",
@@ -356,7 +356,7 @@ def test_a_retired_holders_chat_in_its_own_profile_never_moves_for_another_accou
     ``require_session_owner`` in ``chat_open`` -> the other account's move goes through, red."""
     from contextlib import closing
 
-    from agent_runtime.persona_chat_session import _persona_chat_session_owner
+    from agent_runtime.chats import _persona_chat_session_owner
 
     holder = _retired_profile_holder(profile_heads, client_scope=OWNER_SCOPE)
     target = _live_profile_instance(profile_heads, "qa", "personainst_qa_agent_2", TARGET_CHAT)

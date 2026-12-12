@@ -62,7 +62,7 @@ def _seed_chat(root: str = ROOT, *, messages: int = 2):
     """A real instance bound to a real, durable chat root with real messages."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_chat_durability import (
+    from agent_runtime.chats import (
         default_persona_session_db,
         ensure_persona_chat_session,
     )
@@ -647,7 +647,7 @@ def test_the_watchdog_names_the_chat_rows_that_moved(isolate_agent_runtime_root,
     were an existing row → red on the ``minted`` assertion.
     """
 
-    from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
+    from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.stream.fingerprint import scope_move_attribution, scope_reading
 
     _seed_chat()
@@ -674,7 +674,7 @@ def test_the_watchdog_names_the_chat_rows_that_moved(isolate_agent_runtime_root,
 def test_an_archived_chat_is_a_membership_move_and_names_nothing(isolate_agent_runtime_root, home):
     import sqlite3
 
-    from agent_runtime.chat_session_scope import chat_session_db_path
+    from agent_runtime.chats import chat_session_db_path
     from agent_runtime.stream.fingerprint import scope_move_attribution, scope_reading
 
     _seed_chat()
@@ -801,7 +801,7 @@ def test_a_lane_below_an_inflight_claim_claims_its_own_read(isolate_agent_runtim
 def _write_state_meta(key: str) -> None:
     import sqlite3
 
-    from agent_runtime.chat_session_scope import chat_session_db_path
+    from agent_runtime.chats import chat_session_db_path
 
     connection = sqlite3.connect(chat_session_db_path())
     try:
@@ -834,7 +834,7 @@ def test_a_message_only_write_still_names_its_chat(isolate_agent_runtime_root, h
 
     import sqlite3
 
-    from agent_runtime.chat_session_scope import chat_session_db_path
+    from agent_runtime.chats import chat_session_db_path
     from agent_runtime.stream.fingerprint import scope_move_attribution, scope_reading
 
     _seed_chat()
@@ -857,7 +857,7 @@ def test_a_chat_db_move_that_changed_no_chat_row_appends_no_reconcile(isolate_ag
     ``state.reconciled`` with ``families: []`` is appended, and a full core is built for it.
     """
 
-    from agent_runtime.persona_chat_durability import default_persona_session_db
+    from agent_runtime.chats import default_persona_session_db
 
     _seed_chat()
     frames = stream_frames(poll_interval_seconds=0.01, heartbeat_interval_seconds=0.05)

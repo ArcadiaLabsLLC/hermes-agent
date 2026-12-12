@@ -116,7 +116,7 @@ def caller_client_scope(params: dict, caller: Any) -> str | None:
     (:func:`_device_identity`), never off the request (one with none bound is refused); every other caller kind holds this install's
     own credential and acts as the scope it names. Raises ``ConversationOwnerError``."""
 
-    from agent_runtime.conversation_owner import checked_client_scope
+    from agent_runtime.chats import checked_client_scope
     from agent_runtime.vocabulary import CALLER_DEVICE
 
     if getattr(caller, "kind", None) != CALLER_DEVICE:
@@ -129,7 +129,7 @@ def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str
 
     from agent_runtime.gateway_channel import channel_session_key
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_open_chat import perform_persona_instance_open_chat
+    from agent_runtime.chats import perform_persona_instance_open_chat
 
     try:
         instance = PersonaInstanceStore().get(instance_id)
@@ -168,8 +168,8 @@ def _stamp_source(instance: Any, session_id: Any, source: str, channel_key: str)
     from contextlib import closing
 
     from agent_runtime.upstream_doors import session_store
-    from agent_runtime.chat_heads import resolve_conversation_chat_scope
-    from agent_runtime.persona_chat_durability import default_persona_session_db, persona_session_db_for
+    from agent_runtime.chats import resolve_conversation_chat_scope
+    from agent_runtime.chats import default_persona_session_db, persona_session_db_for
 
     if not isinstance(session_id, str) or not session_id:
         return

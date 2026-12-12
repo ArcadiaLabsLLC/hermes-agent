@@ -22,7 +22,7 @@ from .chat_coordinator import (
     _coordinator_confirm_payload,
     _coordinator_scope,
 )
-from agent_runtime.persona_chat_session import _safe_chat_model_override_value, log_model_selection
+from agent_runtime.chats import _safe_chat_model_override_value, log_model_selection
 from agent_runtime.agents import persona_by_id
 
 __layer__ = "lanes"

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats.sessions.persona_chat_history.curation import _decode_history_cursor, _encode_history_cursor, _history_revision, _safe_curated_messages
 from agent_runtime.chats.sessions.persona_chat_history.messages import _cursor_refusal, _resolve_scope, _with_chat_scope, chat_owner_refusal

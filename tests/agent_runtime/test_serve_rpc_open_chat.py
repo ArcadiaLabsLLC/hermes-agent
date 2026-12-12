@@ -49,7 +49,7 @@ from agent_runtime.vocabulary import (
 )
 from agent_runtime.chat_turn import ChatErrorKind
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_open_chat import (
+from agent_runtime.chats import (
     OPEN_CHAT_METHOD,
     perform_persona_instance_open_chat,
     refusal_codes_by_kind,
@@ -320,7 +320,7 @@ def test_a_titled_new_session_is_titled_by_the_mint(placed_agent):
     (An untitled mint cannot serve as the control here — SessionDB titles are
     unique and the placement's own root already holds ``QA Agent chat``.)"""
 
-    from agent_runtime.persona_chat_durability import default_persona_session_db
+    from agent_runtime.chats import default_persona_session_db
 
     instance_id = placed_agent["persona_instance_id"]
     base = {"persona_id": PERSONA, "persona_instance_id": instance_id, "new_session": True}

@@ -265,7 +265,7 @@ def lens_root() -> Path:
     ``HERMES_HEAD_HOME`` → shared-root pointer → config declaration → ambient), so
     an un-headed process degrades to its own home exactly as before."""
 
-    from agent_runtime.chat_session_scope import resolve_process_chat_scope
+    from agent_runtime.chats import resolve_process_chat_scope
 
     return resolve_process_chat_scope().head_home / "lens"
 

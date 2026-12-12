@@ -19,8 +19,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.upstream_doors import session_db_read_all
-from agent_runtime.chat_heads import resolve_conversation_chat_scope
-from agent_runtime.chat_session_scope import (
+from agent_runtime.chats import resolve_conversation_chat_scope
+from agent_runtime.chats import (
     ChatHeadSource,
     SessionDbAccess,
     open_chat_session_db,

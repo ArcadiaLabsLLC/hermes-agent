@@ -64,7 +64,7 @@ def two_agents_chatting(monkeypatch):
     """Two agents, each with an open chat in one chat store the frame and the calls both read."""
 
     import agent_runtime.snapshot as snapshot_module
-    from agent_runtime import chat_session_scope
+    from agent_runtime.chats import chat_session_scope
     from agent_runtime.agents import PersonaInstanceStore
 
     db = _FakeSessionDB([
@@ -174,7 +174,7 @@ def test_an_unscoped_chat_list_is_the_five_newest(monkeypatch):
     """KILLING MUTATION (seen red): ``read_persona_chat_list`` keeping every row when unscoped."""
 
     import agent_runtime.snapshot as snapshot_module
-    from agent_runtime import chat_session_scope
+    from agent_runtime.chats import chat_session_scope
     from agent_runtime.agents import PersonaInstanceStore
 
     sessions = [

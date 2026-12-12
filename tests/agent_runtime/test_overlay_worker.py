@@ -219,7 +219,7 @@ def _session_root(index: int) -> str:
 def _seed_full_history():
     """The bound chat plus 49 idle chats: exactly the 50 rows the bound keeps."""
 
-    from agent_runtime.persona_chat_durability import (
+    from agent_runtime.chats import (
         default_persona_session_db,
         ensure_persona_chat_session,
     )
@@ -242,7 +242,7 @@ def test_a_new_chats_open_rides_the_overlay_and_names_the_evicted_root(
     open's ``chat_opened`` refuses the batch → a ``delta`` with a led core → red."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+    from agent_runtime.chats import ensure_persona_chat_session
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.vocabulary import to_jsonable
 

@@ -8,8 +8,8 @@ import pytest
 
 from agent_runtime.chat_turn import operator_gateway_session
 from agent_runtime.upstream_doors import session_store
-from agent_runtime.chat_session_scope import ChatHeadSource, ChatSessionScope
-from agent_runtime.chat_session_writer import ChatSessionWriterLease
+from agent_runtime.chats import ChatHeadSource, ChatSessionScope
+from agent_runtime.chats import ChatSessionWriterLease
 from agent_runtime.chats import InProcessPeer
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError
 from hermes_cli.profiles import get_profile_dir

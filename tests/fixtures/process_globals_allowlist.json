@@ -13,7 +13,7 @@
   "agent_runtime/chats/live_log/chat_live_log/files.py|_failures": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chats/live_log/chat_live_log/files.py|_seeded_sessions": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chats/live_log/chat_live_log/files.py|_seen_keys": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chat_session_scope.py|_SCRATCH_PURGED": "seeded 2026-10-16 from the census; reason owed",
+  "agent_runtime/chats/sessions/chat_session_scope.py|_SCRATCH_PURGED": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/store/config/persona_records.py|_LOGGED_LEGACY_KEYS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chats/sessions/conversations/in_process_peer.py|_installed": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chats/sessions/conversations/process_evidence.py|_IN_PROCESS": "seeded 2026-10-16 from the census; reason owed",

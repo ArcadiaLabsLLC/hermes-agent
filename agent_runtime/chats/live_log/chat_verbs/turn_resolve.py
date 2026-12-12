@@ -12,10 +12,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chat_heads import resolve_conversation_chat_scope
-from agent_runtime.persona_chat_durability import default_persona_session_db as _default_persona_session_db
-from agent_runtime.persona_chat_durability import persona_session_db_for
-from agent_runtime.persona_chat_session import _persona_chat_session_owner
+from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
+from agent_runtime.chats.sessions.persona_chat_durability import default_persona_session_db as _default_persona_session_db
+from agent_runtime.chats.sessions.persona_chat_durability import persona_session_db_for
+from agent_runtime.chats.sessions.persona_chat_session import _persona_chat_session_owner
 from agent_runtime.chat_turn import TurnResolution
 
 __layer__ = "lanes"
@@ -81,8 +81,8 @@ def _scope_refusal(session: str, client_scope: Any) -> dict | None:
     names a scope cannot abandon or dismiss a turn in a chat another scope owns, as it cannot send
     there; an unscoped operator (this install's own Eternia, the CLI) is unchanged.
     """
-    from agent_runtime.conversation_access import validate_conversation_access
-    from agent_runtime.conversation_owner import ConversationOwnerError
+    from agent_runtime.chats.sessions.conversation_access import validate_conversation_access
+    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
     from agent_runtime.chat_turn import ChatErrorKind
 
     if client_scope is None:

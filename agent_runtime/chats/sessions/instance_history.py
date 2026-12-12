@@ -6,11 +6,12 @@ import math
 from contextlib import closing
 from typing import Any
 
-from . import chat_heads, chat_session_scope
+from agent_runtime.chats.sessions import chat_heads
+from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all
-from .conversation_owner import ConversationOwnerError, request_client_scope, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope, require_session_owner
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
-from .instance_sessions import instance_session_clause
+from agent_runtime.chats.sessions.instance_sessions import instance_session_clause
 from agent_runtime.agents import PersonaInstanceStore, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
