@@ -51,9 +51,10 @@ from agent_runtime.chat_turn import ChatErrorKind
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import (
     OPEN_CHAT_METHOD,
+    PERSONA_ID_REQUIRED,
     perform_persona_instance_open_chat,
-    refusal_codes_by_kind,
 )
+from agent_runtime.serve_rpc.chat import open_chat_refusal_codes
 from agent_runtime.serve_rpc import (
     ERR_CONFLICT,
     ERR_INVALID_PARAMS,
@@ -488,7 +489,8 @@ def test_a_missing_persona_id_is_refused_before_the_handler_is_entered():
     outcome = perform_persona_instance_open_chat({})
 
     assert outcome.result is None
-    assert outcome.refusal.code == ERR_INVALID_PARAMS
+    assert outcome.refusal.error_kind == PERSONA_ID_REQUIRED
+    assert open_chat_refusal_codes()[outcome.refusal.error_kind] == ERR_INVALID_PARAMS
     assert outcome.refusal.data == {"reason": "persona_id_required"}
 
 
@@ -643,7 +645,7 @@ def test_every_code_in_the_refusal_table_is_one_serve_rpc_declares():
         serve_rpc.ERR_CONFLICT,
         serve_rpc.ERR_HANDLER_FAILED,
     }
-    table = refusal_codes_by_kind()
+    table = open_chat_refusal_codes()
 
     assert table, "an empty table would pass every membership assertion below"
     assert set(table.values()) <= declared

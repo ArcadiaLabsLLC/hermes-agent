@@ -152,7 +152,9 @@ def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str
         select_session=False,
     )
     if outcome.refusal is not None:
-        return err(rid, outcome.refusal.code, outcome.refusal.message, outcome.refusal.data)
+        from agent_runtime.serve_rpc.chat import open_chat_refused
+
+        return open_chat_refused(rid, outcome.refusal)
     result = dict(outcome.result or {})
     result["persona_id"] = instance.persona_id
     result["session_created"] = not bool(result.get("idempotent_replay"))

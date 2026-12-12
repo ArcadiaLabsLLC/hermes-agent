@@ -55,11 +55,16 @@ __layer__ = "lanes"
 
 __all__ = [
     "CREATE_CONVERSATION_METHOD",
+    "INSTALLATION_CHANGED",
+    "INVALID_CONVERSATION_OWNER",
+    "KILL_ACTIVE_RETIRED",
+    "MISSION_CHAT_DOOR_UNBOUND",
+    "OPEN_CHAT_PAYLOAD_MISSING",
+    "PERSONA_ID_REQUIRED",
     "OPEN_CHAT_METHOD",
     "PersonaOpenChatOutcome",
     "PersonaOpenChatRefusal",
     "perform_persona_instance_open_chat",
-    "refusal_codes_by_kind",
 ]
 
 
@@ -90,6 +95,15 @@ KILL_ACTIVE_RETIRED_MESSAGE = (
     "kill_active is retired: nothing is killed on open; stop a turn in flight with "
     "runtime.operator.conversation.stop")
 
+#: This module's own refusal kinds, for the cases that happen before (or
+#: around) the open-chat handler, so no handler row names them. A wire lane maps
+#: each to its code (``serve_rpc.chat.open_chat_refusal_codes``).
+INSTALLATION_CHANGED = "installation_changed"
+INVALID_CONVERSATION_OWNER = "invalid_conversation_owner"
+PERSONA_ID_REQUIRED = "persona_id_required"
+MISSION_CHAT_DOOR_UNBOUND = "mission_chat_door_unbound"
+OPEN_CHAT_PAYLOAD_MISSING = "open_chat_payload_missing"
+
 CREATE_CONVERSATION_METHOD = "runtime.agent.conversation.create"
 CREATE_CONVERSATION_METHOD_PARAMS = (
     "persona_id", "persona_instance_id", "idempotency_key", "client_scope", "install_id",
@@ -99,9 +113,15 @@ CREATE_CONVERSATION_METHOD_PARAMS = (
 
 @dataclass(frozen=True)
 class PersonaOpenChatRefusal:
-    """A typed refusal, in the shape ``serve_rpc.err`` wants."""
+    """A typed refusal: what went wrong, by kind, with no transport code.
 
-    code: int
+    ``error_kind`` is the refusal's own name (a ``ChatErrorKind`` value, a
+    mint code, or one of this module's own cases); a lane that answers it on
+    a wire maps the kind to its own code
+    (``serve_rpc.chat.open_chat_refusal_codes``).
+    """
+
+    error_kind: str
     message: str
     data: dict[str, Any]
 
@@ -112,61 +132,6 @@ class PersonaOpenChatOutcome:
 
     result: dict[str, Any] | None = None
     refusal: PersonaOpenChatRefusal | None = None
-
-
-def refusal_codes_by_kind() -> dict[str, int]:
-    """``error_kind`` -> JSON-RPC code, resolved against ``serve_rpc``'s numbers.
-
-    Every typed ``error_kind`` this verb's two arms can emit. A row whose kind
-    is not here (the untyped ``{"ok": False, "error": …}`` refusals — a missing
-    ``session_id``, and the ``--add-instance`` arm's own two, which this door
-    cannot reach) falls to ``ERR_INVALID_PARAMS``: an untyped refusal from this
-    handler is always the request being wrong rather than the runtime failing.
-
-    A MAP rather than a branch, for the reason the method registry is a dict: a
-    test can iterate it, and a kind this verb learns to emit later is a row.
-    The import is function-local so this module stays free of the dispatcher —
-    the same direction ``scope_activation`` and ``chat_turn`` import their codes
-    in, and the reason is the same: a service that imported the dispatcher at
-    module scope would make the dispatcher unimportable without the service.
-    """
-
-    from agent_runtime.chat_turn import ChatErrorKind
-    from agent_runtime.serve_rpc import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
-
-    codes = {
-        # -- the request was not sayable ------------------------------------
-        ChatErrorKind.INVALID_REQUEST: ERR_INVALID_PARAMS,
-        # ``PersonaChatMintError`` codes: the new-session arm's replay key.
-        # They are the mint's own strings, not ``ChatErrorKind`` members, and
-        # they reach the row through ``_emit_persona_open_chat_error``'s
-        # ``error_kind=exc.code``.
-        "idempotency_key_required": ERR_INVALID_PARAMS,
-        "idempotency_key_invalid": ERR_INVALID_PARAMS,
-        "invalid_client_scope": ERR_INVALID_PARAMS,
-        # -- the thing asked for is not there --------------------------------
-        ChatErrorKind.PERSONA_INSTANCE_NOT_FOUND: ERR_NOT_FOUND,
-        ChatErrorKind.UNKNOWN_CHAT_SESSION: ERR_NOT_FOUND,
-        "session_not_found": ERR_NOT_FOUND,
-        "session_db_unavailable": ERR_HANDLER_FAILED,
-        # -- it is there and it is somebody else's ---------------------------
-        ChatErrorKind.PERSONA_INSTANCE_MISMATCH: ERR_CONFLICT,
-        ChatErrorKind.FOREIGN_CHAT_SESSION: ERR_CONFLICT,
-        ChatErrorKind.RETIRED_PERSONA_INSTANCE: ERR_CONFLICT,
-        # ``move``: a turn is running in the chat, so it does not move.
-        ChatErrorKind.CHAT_BUSY: ERR_CONFLICT,
-        "mint_lock_unavailable": ERR_CONFLICT,
-        "conversation_owner_changed": ERR_CONFLICT,
-        "conversation_owner_unreadable": ERR_HANDLER_FAILED,
-        # -- the runtime could not do it -------------------------------------
-        ChatErrorKind.CHAT_SESSION_PERSIST_FAILED: ERR_HANDLER_FAILED,
-        ChatErrorKind.CHAT_SESSION_DB_UNAVAILABLE: ERR_HANDLER_FAILED,
-    }
-    # Plain strings out. ``ChatErrorKind`` is a ``StrEnum`` so a member already
-    # hashes and compares as its value, but the map is READ against a row's raw
-    # ``error_kind`` text and is iterated by tests — a mixed-type key set would
-    # be a shape nobody decided on.
-    return {str(kind): code for kind, code in codes.items()}
 
 
 def _first_text(params: dict, *names: str) -> str | None:
@@ -288,7 +253,6 @@ def perform_persona_instance_open_chat(
     """
 
     from agent_runtime.vocabulary import to_jsonable
-    from agent_runtime.serve_rpc import ERR_INVALID_PARAMS
     from agent_runtime.chats.sessions.conversation_owner import request_client_scope, ConversationOwnerError
     from agent_runtime.agents import verify_instance_install, opened_instance_identity, InstanceSelectionError
 
@@ -296,26 +260,25 @@ def perform_persona_instance_open_chat(
         params = {}
     if "kill_active" in params:
         return PersonaOpenChatOutcome(refusal=PersonaOpenChatRefusal(
-            code=ERR_INVALID_PARAMS, message=KILL_ACTIVE_RETIRED_MESSAGE, data={"reason": KILL_ACTIVE_RETIRED}))
+            error_kind=KILL_ACTIVE_RETIRED, message=KILL_ACTIVE_RETIRED_MESSAGE, data={"reason": KILL_ACTIVE_RETIRED}))
 
     try:
         verify_instance_install(params)
         owner = request_client_scope(params)
     except InstanceSelectionError as exc:
-        from agent_runtime.serve_rpc import ERR_CONFLICT
         return PersonaOpenChatOutcome(refusal=PersonaOpenChatRefusal(
-            code=ERR_CONFLICT, message="The selected installation changed.", data={"reason": str(exc)}))
+            error_kind=INSTALLATION_CHANGED, message="The selected installation changed.", data={"reason": str(exc)}))
     except ConversationOwnerError as exc:
         return PersonaOpenChatOutcome(refusal=PersonaOpenChatRefusal(
-            code=ERR_INVALID_PARAMS, message="Invalid conversation owner.", data={"reason": exc.reason}))
+            error_kind=INVALID_CONVERSATION_OWNER, message="Invalid conversation owner.", data={"reason": exc.reason}))
 
     persona_id = _first_text(params, "persona_id")
     if not persona_id:
         return PersonaOpenChatOutcome(
             refusal=PersonaOpenChatRefusal(
-                code=ERR_INVALID_PARAMS,
+                error_kind=PERSONA_ID_REQUIRED,
                 message="persona_id is required",
-                data={"reason": "persona_id_required"},
+                data={"reason": PERSONA_ID_REQUIRED},
             )
         )
 
@@ -326,16 +289,15 @@ def perform_persona_instance_open_chat(
     # CLI namespace: the door installs ``args.payload_sink`` and hands back the
     # last row. Unbound is a typed refusal on the wire, not an import.
     from agent_runtime.chat_turn import MissionChatDoorUnbound, run_open_chat
-    from agent_runtime.serve_rpc import ERR_HANDLER_FAILED
 
     try:
         exit_code, row = run_open_chat(args)
     except MissionChatDoorUnbound as exc:
         return PersonaOpenChatOutcome(
             refusal=PersonaOpenChatRefusal(
-                code=ERR_HANDLER_FAILED,
+                error_kind=MISSION_CHAT_DOOR_UNBOUND,
                 message=str(exc),
-                data={"reason": "mission_chat_door_unbound"},
+                data={"reason": MISSION_CHAT_DOOR_UNBOUND},
             )
         )
     if not isinstance(row, dict):
@@ -344,9 +306,9 @@ def perform_persona_instance_open_chat(
         # otherwise answer this lane with a silent success.
         return PersonaOpenChatOutcome(
             refusal=PersonaOpenChatRefusal(
-                code=ERR_HANDLER_FAILED,
+                error_kind=OPEN_CHAT_PAYLOAD_MISSING,
                 message="the open-chat handler exited without a payload",
-                data={"reason": "open_chat_payload_missing", "exit_code": exit_code},
+                data={"reason": OPEN_CHAT_PAYLOAD_MISSING, "exit_code": exit_code},
             )
         )
 
@@ -369,7 +331,7 @@ def perform_persona_instance_open_chat(
     message = _first_text(row, "error", "status") or f"open-chat refused: {reason}"
     return PersonaOpenChatOutcome(
         refusal=PersonaOpenChatRefusal(
-            code=refusal_codes_by_kind().get(reason, ERR_INVALID_PARAMS),
+            error_kind=reason,
             message=message,
             data=data,
         )
