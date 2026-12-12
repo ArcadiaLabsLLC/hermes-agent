@@ -133,8 +133,8 @@ first; no module imports one above it (W0-G6)::
                                 _default_registrar, classify_admission_transport,
                                 mcp_sdk_available, the live / parked reads, the parked wake,
                                 the warm re-registration
-      resident.py       stores  the resident registry scope (D1.01): ResidentScope, BudgetSlot,
-                                the per-home memo, its validity, partition / record / release
+      resident.py       stores  the resident registry scope: ResidentScope, BudgetSlot,
+                                RESIDENT_SCOPES (ResidentScopes: partition / record / release)
       registration.py   lanes   the registry scope's ends: admit_mcp_servers (Admission:
                                 acquire -> classify -> partition -> register_bounded -> bind
                                 budget -> outcome), release_mcp_admission (end of every run),

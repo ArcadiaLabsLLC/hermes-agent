@@ -15,8 +15,7 @@ from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
 from agent_runtime.vocabulary import positive_float
 
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget, McpTeardownOutcome
-from agent_runtime.mcp.admission import resident
-from agent_runtime.mcp.admission.resident import SLOT_ATTR, BudgetSlot, ResidentScope
+from agent_runtime.mcp.admission.resident import RESIDENT_SCOPES, SLOT_ATTR, BudgetSlot, ResidentScope, deregister_server_tools
 from agent_runtime.mcp.admission.transport import _default_registrar, classify_admission_transport, mcp_sdk_available
 from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, _MCP_TOOLSET_PREFIX, logger
 
@@ -242,7 +241,7 @@ class Admission:
         try:
             # D1.01: a server whose resident scope still stands for this admission is not
             # re-registered; only the rest reach the registrar.
-            reused, fresh = resident.partition_admission(self.servers)
+            reused, fresh = RESIDENT_SCOPES.partition(self.servers)
             self.reused = tuple(name for name in self.admission.server_names if name in reused)
             if fresh:
                 registrar = self.register or _default_registrar
@@ -453,7 +452,7 @@ def _bind_call_budget(
         slot = BudgetSlot()
         slot.bind(budget, on_exhausted)
         unmetered.extend(_meter_server(registry, server, slot))
-        resident.record_resident_scope(server, configs.get(server), slot)
+        RESIDENT_SCOPES.record(server, configs.get(server), slot)
     if unmetered:
         logger.warning(
             "MCP admission removed %d admitted tool(s) it could not meter: %s",
@@ -630,7 +629,7 @@ def release_mcp_admission(
     try:
         # Only a scope that no longer stands is deregistered (session gone or
         # replaced, a tool lost); a valid one is kept with its slot cleared.
-        removed = resident.release_slots(names, budget=budget)
+        removed = RESIDENT_SCOPES.release_slots(names, budget=budget)
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("MCP admission release failed: %s", exc, exc_info=True)
         failures.append(_registry_fault_denial(", ".join(names), exc))
@@ -656,7 +655,7 @@ def drop_resident_scopes(
     owns connections, ``tools.mcp.client.shutdown_mcp_servers``). Never raises.
     """
 
-    names = resident.resident_server_names() if servers is None else servers
+    names = RESIDENT_SCOPES.server_names() if servers is None else servers
     return teardown_mcp_admission(names, lock_timeout_seconds=lock_timeout_seconds)
 
 
@@ -749,7 +748,7 @@ def teardown_mcp_admission(
             )
         )
     try:
-        resident.forget(names)
+        RESIDENT_SCOPES.forget(names)
         removed = _deregister_toolset_scopes(names, failures)
     finally:
         if held:
@@ -784,7 +783,7 @@ def _deregister_toolset_scopes(
     removed: list[str] = []
     for name in names:
         try:
-            removed.extend(resident.deregister_server_tools(name, registry))
+            removed.extend(deregister_server_tools(name, registry))
         except Exception as exc:
             logger.warning("MCP admission teardown failed for %r: %s", name, exc, exc_info=True)
             failures.append(
