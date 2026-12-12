@@ -8,9 +8,9 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1592 | 354,205 |
+| Mapped fork files | 1592 | 354,208 |
 | ... owned by a feature | 1570 | 350,668 |
-| ... unowned | 22 | 3,537 |
+| ... unowned | 22 | 3,540 |
 | dead | 132 | 23,347 |
 | copy | 1 | 164 |
 | needs rewrite | 126 | 62,418 |
@@ -634,7 +634,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `agent_runtime/agents/identity/roster.py` (37 lines)
 - `agent_runtime/agents/identity/skill_repoint.py` (39 lines)
 - `agent_runtime/chat_tools/__init__.py` (249 lines)
-- `agent_runtime/console/__init__.py` (134 lines)
+- `agent_runtime/console/__init__.py` (137 lines)
 - `agent_runtime/devices/__init__.py` (185 lines)
 - `agent_runtime/install_roots/anchor_config.py` (269 lines)
 - `agent_runtime/install_roots/checkout_probe.py` (178 lines)
