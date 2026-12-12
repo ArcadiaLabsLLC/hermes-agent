@@ -9,10 +9,9 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from agent_runtime.install_roots import paths
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, write_json_atomic
 
 from agent_runtime.chats.sessions.persona_chat_continuity.clarify_index import CLARIFY_TICKET_OPEN, ClarifyTicketIndex, expired
-from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import _atomic_json
 
 __layer__ = "stores"
 
@@ -153,7 +152,7 @@ class PersonaChatClarifyTicketStore:
         path = self._path(token)
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            _atomic_json(path, record)
+            write_json_atomic(path, record)
         except OSError:
             return None
         # GC RUNS HERE, on the mint, because this is the only cold seam in the
@@ -242,7 +241,7 @@ class PersonaChatClarifyTicketStore:
             record["answered_at"] = record.get("answered_at") or time.time()
             record["bound_via"] = record.get("bound_via") or str(bound_via)
         try:
-            _atomic_json(self._path(str(record.get("clarify_token"))), record)
+            write_json_atomic(self._path(str(record.get("clarify_token"))), record)
         except OSError:
             pass
         # A settled ticket is no longer a candidate for the tokenless lookup, so
@@ -281,7 +280,7 @@ class PersonaChatClarifyTicketStore:
         record["state"] = CLARIFY_TICKET_DISMISSED
         record["dismissed_at"] = time.time()
         record["bound_via"] = CLARIFY_TICKET_DISMISSED
-        _atomic_json(self._path(str(record.get("clarify_token"))), record)
+        write_json_atomic(self._path(str(record.get("clarify_token"))), record)
         try:
             self.index.drop(root, str(record.get("clarify_token") or ""))
         except OSError:  # pragma: no cover - a stale pointer is dropped by the next lookup
@@ -289,7 +288,7 @@ class PersonaChatClarifyTicketStore:
         note_path = self._dismissal_note_path(root)
         try:
             note_path.parent.mkdir(parents=True, exist_ok=True)
-            _atomic_json(note_path, {
+            write_json_atomic(note_path, {
                 "schema_version": 1,
                 "chat_session_id": root,
                 "clarify_token": record.get("clarify_token"),

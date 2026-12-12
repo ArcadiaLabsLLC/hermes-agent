@@ -47,7 +47,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import _atomic_json
+from agent_runtime.vocabulary import write_json_atomic
 
 __layer__ = "stores"
 
@@ -183,7 +183,7 @@ class ClarifyTicketIndex:
             return True
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            _atomic_json(path, self.payload(chat_session_id, entries))
+            write_json_atomic(path, self.payload(chat_session_id, entries))
         except OSError:
             return False
         return True
@@ -285,11 +285,11 @@ class ClarifyTicketIndex:
                 merged = {entry["clarify_token"]: entry for entry in entries}
                 for entry in self.entries(root):
                     merged.setdefault(entry["clarify_token"], entry)
-                _atomic_json(
+                write_json_atomic(
                     self.path(root),
                     self.payload(root, list(merged.values())),
                 )
-            _atomic_json(
+            write_json_atomic(
                 self.state_path(), {"schema_version": 1, "rebuilt_at": time.time()}
             )
         except OSError:
