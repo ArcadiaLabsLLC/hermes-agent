@@ -2,7 +2,7 @@
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_console_suggestions_native import native
 from agent_runtime import serve_rpc
-from agent_runtime.console_suggestions.service import ConsoleSuggestions
+from agent_runtime.console import ConsoleSuggestions
 
 
 def test_manual_rpc_observation_click_and_owner_fences(native):

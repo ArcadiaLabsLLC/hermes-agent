@@ -65,7 +65,7 @@ profile_identity         lanes   ``runtime.profile.identity.get`` (the serve pro
                                  the terminal's sticky one; ``agent_runtime/install_roots/profile_identity.py``)
 speech                   lanes   ``runtime.speech.*`` (load, recognize, synthesize)
 text                     lanes   ``runtime.text.summarize`` (an auxiliary-task summary;
-                                 ``agent_runtime/text_summary.py``)
+                                 ``agent_runtime/console/drafts/text_summary.py``)
 local_inference          lanes   ``runtime.embed.texts`` / ``runtime.vision.tag`` (small
                                  local ONNX models; ``agent_runtime/providers/local_inference/``)
 admission                lanes   ``runtime.admission.*`` (the model memory budget)

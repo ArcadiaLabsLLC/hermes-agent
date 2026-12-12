@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import text_summary
+from agent_runtime.console import text_summary
 from agent_runtime.serve_rpc import handle_request
 
 

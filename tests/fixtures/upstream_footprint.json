@@ -1718,7 +1718,7 @@
         "deleted_lines": 986,
         "heavy": 2
       },
-      "reason": "hermes_cli/plugins_state.py: update_plugin_configuration moves to its one caller, agent_runtime/console_suggestions/settings.py, through the door agent_runtime._upstream_doors.plugin_config_write_lock (same locks, same order). hermes_cli/worktree_ops.py: a docstring-only edit dropped (PR #121640 still offers it upstream). tests/gateway/test_media_path_hardening.py: the fork-added case is already tests/gateway/test_platform_base_downstream.py::TestExtractMedia.",
+      "reason": "hermes_cli/plugins_state.py: update_plugin_configuration moves to its one caller, agent_runtime/console/drafts/settings.py, through the door agent_runtime._upstream_doors.plugin_config_write_lock (same locks, same order). hermes_cli/worktree_ops.py: a docstring-only edit dropped (PR #121640 still offers it upstream). tests/gateway/test_media_path_hardening.py: the fork-added case is already tests/gateway/test_platform_base_downstream.py::TestExtractMedia.",
       "owner_ruling": "2026-12-11 \u00b7 runtime-queue RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner to the coordinator: remove our modifications to upstream unless there is no other way)"
     },
     {

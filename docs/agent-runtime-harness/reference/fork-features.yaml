@@ -1079,10 +1079,14 @@ features:
           turn carries.
         paths:
           - agent_runtime/console/hud/
+      - id: console.drafts
+        name: Drafts and summaries
+        does: >-
+          The optional next-message draft in the Agent Console and one-shot text summaries, both
+          through the user's own model.
+        paths:
+          - agent_runtime/console/drafts/
     paths:
-      - agent_runtime/console_suggestions/
-      - agent_runtime/suggestions/
-      - agent_runtime/text_summary.py
       - agent_runtime/harness_doctor/
       - agent_runtime/doctor_extensions.py
       - agent_runtime/launcher_app_function*.py

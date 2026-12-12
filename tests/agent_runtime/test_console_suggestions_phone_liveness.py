@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 
-from agent_runtime.console_suggestions.store import SuggestionStore, single_process_probe
+from agent_runtime.console import SuggestionStore, single_process_probe
 
 SUBJECT = {"session_id": "s"}
 
@@ -23,7 +23,7 @@ _BINDING = """
 import sys
 if sys.argv[1] == "phone":
     sys.modules["agent_runtime.serve_registry"] = None
-from agent_runtime.console_suggestions import store
+from agent_runtime.console.drafts import store
 print(store.default_process_probe is store.single_process_probe)
 """
 

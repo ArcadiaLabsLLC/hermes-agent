@@ -606,7 +606,7 @@ def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_histo
     if wheel == "phone":
         assert (unseamed := _unseamed(result["attempted"])) == [], unseamed
         assert any(a["module"] == "agent_runtime.serve_registry" and
-                   a["site"] == "agent_runtime/console_suggestions/store.py" for a in result["attempted"]), result["attempted"]
+                   a["site"] == "agent_runtime/console/drafts/store.py" for a in result["attempted"]), result["attempted"]
         # The forced tree (lane G6): no directory scan — the tool registry's, the plugin loader's —
         # reached a forced module. Positive controls: the scan ran and imported the kept tools, and
         # the forced tree was there to find, through the path the entry mounted.

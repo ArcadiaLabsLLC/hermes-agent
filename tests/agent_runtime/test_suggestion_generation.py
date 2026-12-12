@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.suggestions.generation import clean_suggestion, generate_suggestion
-from agent_runtime.console_suggestions import generation as console
-from agent_runtime.console_suggestions.settings import SuggestionRefused, SuggestionSettings, suggestion_home
+from agent_runtime.console import next_message
+from agent_runtime.console import generation as console
+from agent_runtime.console import SuggestionRefused, SuggestionSettings, suggestion_home
 
 
 @pytest.mark.parametrize("raw,expected", [
@@ -19,7 +19,7 @@ from agent_runtime.console_suggestions.settings import SuggestionRefused, Sugges
     ('Show `x[0]`', 'Show `x[0]`'), ('I prefer the second option.', 'I prefer the second option.'),
 ])
 def test_cleaner_distinguishes_wrappers_and_sentinels_from_user_text(raw, expected):
-    assert clean_suggestion(raw) == expected
+    assert next_message.clean_suggestion(raw) == expected
 
 
 def test_shared_generation_accepts_only_supplied_context_and_returns_actual_usage():
@@ -30,7 +30,7 @@ def test_shared_generation_accepts_only_supplied_context_and_returns_actual_usag
         calls.append(kwargs)
         return SimpleNamespace(text='“ありがとう”', provider='actual-provider', model='actual-model',
                                usage=SimpleNamespace(total_tokens=17, cost_usd=None))
-    result = generate_suggestion(messages, complete)
+    result = next_message.generate_suggestion(messages, complete)
     assert messages == before
     assert result == {'text': 'ありがとう', 'provider': 'actual-provider', 'model': 'actual-model',
                       'usage': {'total_tokens': 17, 'cost_usd': None}}
@@ -45,13 +45,12 @@ def test_provider_error_reaches_existing_classifier_without_replacement():
     def fail(**kwargs):
         raise error
     with pytest.raises(TimeoutError) as caught:
-        generate_suggestion([], fail)
+        next_message.generate_suggestion([], fail)
     assert caught.value is error
 
 
 def test_codex_payload_keeps_complete_suggestion_policy_and_language():
     from agent.auxiliary_client import _CodexCompletionsAdapter
-    from agent_runtime.suggestions.generation import SYSTEM
     adapter = _CodexCompletionsAdapter(
         SimpleNamespace(base_url='https://chatgpt.com/backend-api/codex'), 'gpt-5.6-sol')
     payloads = []
@@ -59,9 +58,9 @@ def test_codex_payload_keeps_complete_suggestion_policy_and_language():
         payloads.append(adapter._build_responses_kwargs(kwargs)[0])
         return SimpleNamespace(text='好', provider='openai-codex', model='gpt-5.6-sol',
                                usage=SimpleNamespace(total_tokens=1))
-    generate_suggestion([{'role': 'user', 'content': '解释缓存'},
+    next_message.generate_suggestion([{'role': 'user', 'content': '解释缓存'},
                          {'role': 'assistant', 'content': 'A cache stores reusable data.'}], complete)
-    assert SYSTEM in payloads[0]['instructions']
+    assert next_message.SYSTEM in payloads[0]['instructions']
     assert 'even if the assistant replied' in payloads[0]['instructions']
 
 

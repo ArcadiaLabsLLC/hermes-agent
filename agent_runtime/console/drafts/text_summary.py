@@ -218,7 +218,7 @@ def _plugin_llm() -> Any:
 
 
 def _complete(request: SummaryRequest) -> Any:
-    from agent_runtime.console_suggestions.settings import suggestion_home
+    from agent_runtime.console.drafts.settings import suggestion_home
     from hermes_constants import get_hermes_home
 
     task = request.task
