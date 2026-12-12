@@ -10,8 +10,6 @@
   "agent_runtime/chats/sessions/chat_session_scope.py|_SCRATCH_PURGED": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/store/config/persona_records.py|_LOGGED_LEGACY_KEYS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chats/sessions/conversations/in_process_peer.py|_installed": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chats/sessions/conversations/process_evidence.py|_IN_PROCESS": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chats/sessions/conversations/process_evidence.py|_last_generation": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chats/sessions/conversations/worker_permissions.py|_pending": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/core_cache/convergence.py|_boot_streak_seed": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/core_cache/convergence.py|_boot_streak_seed_taken": "seeded 2026-10-16 from the census; reason owed",
