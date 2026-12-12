@@ -7,17 +7,17 @@ recovery, retention pins, and the observer reads (tree, proven file diff,
 metadata namespace). ``CheckpointManager`` inherits ``ReviewedRestoreMixin``;
 the native store, lock and writer stay upstream.
 
-Upstream module-private names are read through ``_cm`` at CALL time, so a
-patch of ``agent.checkpoints.manager.<name>`` reaches these bodies exactly as
-it reached them in place. Each is a named exception in
-``tests/fixtures/import_layers_grandfathered.json`` (ledger: "Stock files a
-fork module reads by private name").
+The native store's private helpers (git runner, paths, ledger, confinement
+check) are read only through ``agent_runtime.upstream_doors``' ``checkpoints``
+doors, which import them at CALL time, so a patch of
+``agent.checkpoints.manager.<name>`` still reaches these bodies.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import os
 import re
@@ -26,12 +26,32 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from agent_runtime.upstream_doors import (
+    checkpoint_base,
+    checkpoint_file_sha256,
+    checkpoint_git,
+    checkpoint_git_timeout,
+    checkpoint_ledger,
+    checkpoint_path_error,
+    checkpoint_project_index,
+    checkpoint_project_ref,
+    checkpoint_save_ledger,
+    checkpoint_store,
+)
+
 __layer__ = "stores"
+
+logger = logging.getLogger(__name__)
+
+
+def _normalized(working_dir) -> str:
+    """The canonical absolute form of a working directory, as the store keys it."""
+    return str(Path(working_dir).expanduser().resolve())
 
 
 def _history_safe_path(workdir, rel):
     path = Path(workdir) / rel
-    return not _cm._validate_file_path(rel, workdir) and not any(
+    return not checkpoint_path_error(rel, workdir) and not any(
         item.is_symlink() or getattr(item, "is_junction", lambda: False)()
         for item in (path, *path.parents) if item != Path(workdir))
 
@@ -54,7 +74,7 @@ def _history_current_blobs(workdir, rels):
     present = list(dict.fromkeys(rel for rel in rels if rel not in blobs))
     for start in range(0, len(present), _PATH_BATCH):
         chunk = present[start:start + _PATH_BATCH]
-        ok, out, _ = _cm._run_git(["hash-object", "--", *chunk], _cm._store_path(), workdir)
+        ok, out, _ = checkpoint_git(["hash-object", "--", *chunk], workdir)
         lines = out.split("\n") if ok else []
         if len(lines) != len(chunk):
             blobs.update(dict.fromkeys(chunk, "unreadable"))
@@ -77,8 +97,7 @@ def _tree_entries(workdir, commit, rels):
     calls += [[rel] for rel in unique if rel in ancestors]
     entries = {}
     for chunk in calls:
-        ok, out, _ = _cm._run_git(["--literal-pathspecs", "ls-tree", "-z", commit, "--", *chunk],
-                                  _cm._store_path(), workdir)
+        ok, out, _ = checkpoint_git(["--literal-pathspecs", "ls-tree", "-z", commit, "--", *chunk], workdir)
         if not ok:
             return None
         for record in filter(None, out.split("\x00")):
@@ -104,7 +123,7 @@ def restore_revision(result: dict) -> str:
 def pin_restore_checkpoints(workdir: str, operation_id: str, target: str, backup: str) -> bool:
     # Called inside the native store lock, before the command's first file write.
     for name, commit in (("target", target), ("backup", backup)):
-        ok, _, _ = _cm._run_git(["update-ref", f"refs/operator-restore/{operation_id}/{name}", commit], _cm._store_path(), workdir)
+        ok, _, _ = checkpoint_git(["update-ref", f"refs/operator-restore/{operation_id}/{name}", commit], workdir)
         if not ok:
             _release_restore_checkpoints_locked(operation_id)
             return False
@@ -115,24 +134,24 @@ def release_restore_checkpoints(operation_id: str) -> None:
     if re.fullmatch(r"[0-9a-f]{64}", operation_id or "") is None:
         raise ValueError("invalid restore operation")
     from agent.checkpoints.pruning import store_lock
-    with store_lock(_cm._resolve_checkpoint_base()):
+    with store_lock(checkpoint_base()):
         _release_restore_checkpoints_locked(operation_id)
 
 
 def _release_restore_checkpoints_locked(operation_id: str, base: Path | None = None) -> None:
-    base = base or _cm._resolve_checkpoint_base()
-    if not _cm._store_path(base).exists():
+    base = base or checkpoint_base()
+    if not checkpoint_store(base).exists():
         return
     # Release is idempotent and status polls repeat it: list the lease's refs
     # in one call and delete only those still held.
     prefix = f"refs/operator-restore/{operation_id}/"
-    ok, held, _ = _cm._run_git(["for-each-ref", "--format=%(refname)", prefix], _cm._store_path(base), str(base))
+    ok, held, _ = checkpoint_git(["for-each-ref", "--format=%(refname)", prefix], str(base), store=checkpoint_store(base))
     if not ok:
         raise OSError("checkpoint recovery reference could not be released")
     for name in ("target", "backup"):
         if prefix + name not in held.split():
             continue
-        ok, _, _ = _cm._run_git(["update-ref", "-d", prefix + name], _cm._store_path(base), str(base))
+        ok, _, _ = checkpoint_git(["update-ref", "-d", prefix + name], str(base), store=checkpoint_store(base))
         if not ok:
             raise OSError("checkpoint recovery reference could not be released")
 
@@ -141,7 +160,7 @@ def checkpoint_metadata_directory(namespace: str) -> Path:
     """Namespaced observer metadata beside the native snapshot store."""
     if re.fullmatch(r"[a-z][a-z0-9_]{0,63}", namespace) is None:
         raise ValueError("invalid checkpoint metadata namespace")
-    return _cm._resolve_checkpoint_base() / namespace
+    return checkpoint_base() / namespace
 
 
 def release_expired_restore_checkpoints(base: Path) -> None:
@@ -156,7 +175,7 @@ def release_expired_restore_checkpoints(base: Path) -> None:
             if type(expires) in (int, float) and math.isfinite(expires) and expires <= time.time():
                 _release_restore_checkpoints_locked(path.stem, base)
         except (OSError, ValueError, AttributeError, TypeError):
-            _cm.logger.warning("Checkpoint retention receipt unreadable: %s", path.name)
+            logger.warning("Checkpoint retention receipt unreadable: %s", path.name)
 
 
 class ReviewedRestoreMixin:
@@ -169,13 +188,12 @@ class ReviewedRestoreMixin:
         counts (up to ``max_snapshots`` git children); reviewed restore reads
         only identities, so it reads the same ``log`` window without them.
         """
-        abs_dir = str(_cm._normalize_path(working_dir))
-        store = _cm._store_path()
-        if not (store / "HEAD").exists():
+        abs_dir = _normalized(working_dir)
+        if not (checkpoint_store() / "HEAD").exists():
             return []
-        ok, stdout, _ = _cm._run_git(
-            ["log", _cm._ref_name(_cm._project_hash(abs_dir)), "--format=%H %T", "-n", str(self.max_snapshots)],
-            store, abs_dir, allowed_returncodes={128, 129})
+        ok, stdout, _ = checkpoint_git(
+            ["log", checkpoint_project_ref(abs_dir), "--format=%H %T", "-n", str(self.max_snapshots)],
+            abs_dir, allowed_returncodes={128, 129})
         if not ok:
             return []
         return [(row[0], row[1]) for row in map(str.split, stdout.splitlines()) if len(row) == 2]
@@ -186,7 +204,7 @@ class ReviewedRestoreMixin:
 
     def checkpoint_tree(self, working_dir: str, commit: str) -> Optional[str]:
         """Stable tree identity for an already admitted checkpoint observer."""
-        ok, tree, _ = _cm._run_git(["rev-parse", f"{commit}^{{tree}}"], _cm._store_path(), working_dir)
+        ok, tree, _ = checkpoint_git(["rev-parse", f"{commit}^{{tree}}"], working_dir)
         return tree.strip() if ok else None
 
     def recorded_file_diff(self, working_dir: str, before_tree: str, path: Path, evidence: dict) -> Optional[str]:
@@ -200,17 +218,17 @@ class ReviewedRestoreMixin:
         rel = path.relative_to(working_dir).as_posix()
         if not _history_safe_path(working_dir, rel) or self._exceeds_size_cap(path):
             return None
-        if _cm._hash_file(path) != evidence.get("sha256") or path.exists() == bool(evidence.get("deleted")):
+        if checkpoint_file_sha256(path) != evidence.get("sha256") or path.exists() == bool(evidence.get("deleted")):
             return None
-        with tempfile.TemporaryDirectory(prefix="observed-diff-", dir=_cm._resolve_checkpoint_base()) as temporary:
+        with tempfile.TemporaryDirectory(prefix="observed-diff-", dir=checkpoint_base()) as temporary:
             index = Path(temporary) / "index"
             for args in (["read-tree", before_tree], ["--literal-pathspecs", "add", "-A", "--", rel]):
-                ok, _, _ = _cm._run_git(args, _cm._store_path(), working_dir, index_file=index)
+                ok, _, _ = checkpoint_git(args, working_dir, index_file=index)
                 if not ok:
                     return None
-            ok, diff, _ = _cm._run_git(["--literal-pathspecs", "diff", "--cached", "--no-ext-diff", "--no-textconv",
-                                   "--no-renames", before_tree, "--", rel], _cm._store_path(), working_dir, index_file=index)
-            if not ok or _cm._hash_file(path) != evidence.get("sha256"):
+            ok, diff, _ = checkpoint_git(["--literal-pathspecs", "diff", "--cached", "--no-ext-diff", "--no-textconv",
+                                          "--no-renames", before_tree, "--", rel], working_dir, index_file=index)
+            if not ok or checkpoint_file_sha256(path) != evidence.get("sha256"):
                 return None
         return diff
 
@@ -221,8 +239,8 @@ class ReviewedRestoreMixin:
         restore. This preview describes the workspace, not a particular chat.
         """
         from agent.checkpoints.pruning import store_lock
-        with store_lock(_cm._resolve_checkpoint_base()):
-            return self._restore_preview_locked(str(_cm._normalize_path(working_dir)), commit_hash)
+        with store_lock(checkpoint_base()):
+            return self._restore_preview_locked(_normalized(working_dir), commit_hash)
 
     def _restore_preview_locked(self, working_dir: str, commit_hash: str, *, recovery_operation_id=None) -> dict:
         if not isinstance(commit_hash, str) or not re.fullmatch(r"[0-9a-f]{40}", commit_hash):
@@ -234,20 +252,20 @@ class ReviewedRestoreMixin:
                 return {"success": False, "reason": "redo_unavailable"}
         if reversal is None and commit_hash not in self.checkpoint_hashes(working_dir):
             return {"success": False, "reason": "checkpoint_unavailable"}
-        store = _cm._store_path()
-        index = _cm._index_path(store, _cm._project_hash(working_dir))
+        store = checkpoint_store()
+        index = checkpoint_project_index(store, working_dir)
         _, reason = self._checkpoint_candidates(store, working_dir, index)
         if reason:
             return {"success": False, "reason": reason}
         try:
-            ok, _, _ = _cm._run_git(["add", "-A"], store, working_dir, index_file=index)
+            ok, _, _ = checkpoint_git(["add", "-A"], working_dir, store=store, index_file=index)
             if not ok:
                 return {"success": False, "reason": "checkpoint_read_failed"}
-            ok, names, _ = _cm._run_git(["diff", "--name-only", "--no-renames", "-z", commit_hash, "--cached"],
-                                    store, working_dir, index_file=index)
+            ok, names, _ = checkpoint_git(["diff", "--name-only", "--no-renames", "-z", commit_hash, "--cached"],
+                                          working_dir, store=store, index_file=index)
             if not ok:
                 return {"success": False, "reason": "checkpoint_read_failed"}
-            ledger = _cm._load_ledger(store, self._ledger_key(working_dir))
+            ledger = checkpoint_ledger(self._ledger_key(working_dir))
             rels = list(filter(None, names.split("\x00")))
             entries = _tree_entries(working_dir, commit_hash, rels)
             files = [self._restore_file_preview(working_dir, commit_hash, rel, ledger, entries=entries)
@@ -260,8 +278,8 @@ class ReviewedRestoreMixin:
                 current = _history_current_blobs(working_dir, list(selected))
                 if any(current[rel] != original["target_blob"] for rel, original in selected.items()):
                     return {"success": False, "reason": "workspace_changed"}
-            ok, diff, _ = _cm._run_git(["diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-renames",
-                                    "-R", commit_hash], store, working_dir, index_file=index)
+            ok, diff, _ = checkpoint_git(["diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-renames",
+                                          "-R", commit_hash], working_dir, store=store, index_file=index)
             if not ok:
                 return {"success": False, "reason": "checkpoint_read_failed"}
             fingerprint = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
@@ -270,20 +288,20 @@ class ReviewedRestoreMixin:
                     "scope": "workspace", "max_file_size_mb": self.max_file_size_mb,
                     "ignored_files_included": False}
         finally:
-            _cm._run_git(["read-tree", _cm._ref_name(_cm._project_hash(working_dir))], store, working_dir, index_file=index)
+            checkpoint_git(["read-tree", checkpoint_project_ref(working_dir)], working_dir, store=store, index_file=index)
 
     def _restore_file_preview(self, working_dir: str, commit_hash: str, rel: str, ledger: dict,
                               *, entries=False) -> dict:
         """One file's plan row; ``entries`` is :func:`_tree_entries` over a batch holding ``rel``."""
         path = Path(working_dir) / rel
         reason = None
-        if _cm._validate_file_path(rel, working_dir) or path.is_symlink() or any(
+        if checkpoint_path_error(rel, working_dir) or path.is_symlink() or any(
                 parent.is_symlink() or getattr(parent, "is_junction", lambda: False)()
                 for parent in [path, *path.parents] if parent != Path(working_dir)):
             reason = "unsafe_path"
         elif self._exceeds_size_cap(path):
             reason = "oversize"
-        current = _cm._hash_file(path) if reason is None else None
+        current = checkpoint_file_sha256(path) if reason is None else None
         record = ledger.get(str(path))
         recorded = record.get("sha256") if isinstance(record, dict) else None
         recorded_absence = bool(recorded) and record.get("deleted") is True and not path.exists()
@@ -316,13 +334,13 @@ class ReviewedRestoreMixin:
         if (not re.fullmatch(r"[0-9a-f]{64}", operation_id or "") or not selected_paths
                 or len(selected_paths) != len(set(selected_paths))):
             return {"success": False, "reason": "invalid_restore_request"}
-        working_dir = str(_cm._normalize_path(working_dir))
+        working_dir = _normalized(working_dir)
         evidence = [working_dir, commit_hash, revision, sorted(selected_paths)]
         if recovery_operation_id is not None:
             evidence.append(recovery_operation_id)
         digest = hashlib.sha256(json.dumps(evidence).encode()).hexdigest()
-        with store_lock(_cm._resolve_checkpoint_base()):
-            receipt_path = _cm._resolve_checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
+        with store_lock(checkpoint_base()):
+            receipt_path = checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
             if receipt_path.exists():
                 receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
                 if receipt["request_digest"] != digest:
@@ -358,7 +376,7 @@ class ReviewedRestoreMixin:
             for rel in selected_paths:
                 row = by_path[rel]
                 checked = self._restore_file_preview(working_dir, commit_hash, rel,
-                    _cm._load_ledger(_cm._store_path(), self._ledger_key(working_dir)), entries=entries)
+                    checkpoint_ledger(self._ledger_key(working_dir)), entries=entries)
                 if not checked["eligible"] or checked["current_sha256"] != row["current_sha256"]:
                     result["failed_files"].append({"path": rel, "reason": "workspace_changed"})
                     self._write_restore_receipt(receipt_path, digest, result)
@@ -406,8 +424,8 @@ class ReviewedRestoreMixin:
         from agent.checkpoints.pruning import store_lock
         if re.fullmatch(r"[0-9a-f]{64}", operation_id or "") is None:
             raise ValueError("invalid restore operation")
-        with store_lock(_cm._resolve_checkpoint_base()):
-            path = _cm._resolve_checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
+        with store_lock(checkpoint_base()):
+            path = checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
             if not path.exists():
                 return {"success": False, "reason": "restore_receipt_unavailable"}
             receipt = json.loads(path.read_text(encoding="utf-8"))
@@ -431,13 +449,13 @@ class ReviewedRestoreMixin:
                 if not _history_safe_path(workdir, rel) or self._exceeds_size_cap(file):
                     result["failed_files"].append({"path": rel, "reason": "unsafe_path"})
                     continue
-                current_sha = _cm._hash_file(file)
+                current_sha = checkpoint_file_sha256(file)
                 current_blob = _history_current_blob(workdir, rel)
                 matches_before = current_sha == row["current_sha256"] and (current_sha is not None or not file.exists())
                 if not matches_before and current_blob != row["target_blob"]:
                     result["failed_files"].append({"path": rel, "reason": "changed_externally"})
                     continue
-                ok, tree, _ = _cm._run_git(["--literal-pathspecs", "ls-tree", "-z", commit, "--", rel], _cm._store_path(), workdir)
+                ok, tree, _ = checkpoint_git(["--literal-pathspecs", "ls-tree", "-z", commit, "--", rel], workdir)
                 entry = tree.split("\t", 1)[0].split() if tree else []
                 if not ok or (entry and (len(entry) != 3 or entry[0] not in ("100644", "100755"))):
                     result["failed_files"].append({"path": rel, "reason": "checkpoint_read_failed"})
@@ -469,10 +487,10 @@ class ReviewedRestoreMixin:
             raise OSError("restored content changed")
         path = Path(workdir) / rel
         ledger_key = self._ledger_key(workdir)
-        ledger = _cm._load_ledger(_cm._store_path(), ledger_key)
+        ledger = checkpoint_ledger(ledger_key)
         ledger[str(path)] = _agent_write_evidence(ledger.get(str(path), {}),
-            sha256=_cm._hash_file(path), deleted=target_blob is None)
-        _cm._save_ledger(_cm._store_path(), ledger_key, ledger)
+            sha256=checkpoint_file_sha256(path), deleted=target_blob is None)
+        checkpoint_save_ledger(ledger_key, ledger)
 
     def release_restore_checkpoints(self, operation_id: str) -> None:
         release_restore_checkpoints(operation_id)
@@ -482,8 +500,8 @@ class ReviewedRestoreMixin:
         from agent.checkpoints.pruning import store_lock
         if not re.fullmatch(r"[0-9a-f]{64}", operation_id or "") or not math.isfinite(until):
             raise ValueError("invalid restore retention")
-        with store_lock(_cm._resolve_checkpoint_base()):
-            path = _cm._resolve_checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
+        with store_lock(checkpoint_base()):
+            path = checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
             receipt = json.loads(path.read_text(encoding="utf-8"))
             if not receipt["result"].get("success"):
                 raise ValueError("unfinished restore cannot expire")
@@ -493,7 +511,7 @@ class ReviewedRestoreMixin:
     def _restore_reversal_source(self, working_dir: str, operation_id: str):
         if not re.fullmatch(r"[0-9a-f]{64}", operation_id or ""):
             return None
-        path = _cm._resolve_checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
+        path = checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
         if not path.is_file():
             return None
         receipt = json.loads(path.read_text(encoding="utf-8"))
@@ -501,15 +519,15 @@ class ReviewedRestoreMixin:
         if (request.get("working_dir") != working_dir or not result.get("success")
                 or result.get("reason") != "restored" or request.get("retain_until", 0) <= time.time()):
             return None
-        ok, saved, _ = _cm._run_git(["rev-parse", f"refs/operator-restore/{operation_id}/backup"],
-                                _cm._store_path(), working_dir, allowed_returncodes={128})
+        ok, saved, _ = checkpoint_git(["rev-parse", f"refs/operator-restore/{operation_id}/backup"],
+                                      working_dir, allowed_returncodes={128})
         return receipt if ok and saved.strip() == result["recovery_checkpoint"] else None
 
     def preview_restore_reversal(self, working_dir: str, operation_id: str) -> dict:
         """Review a completed restore's inverse through the same file plan/writer."""
         from agent.checkpoints.pruning import store_lock
-        working_dir = str(_cm._normalize_path(working_dir))
-        with store_lock(_cm._resolve_checkpoint_base()):
+        working_dir = _normalized(working_dir)
+        with store_lock(checkpoint_base()):
             source = self._restore_reversal_source(working_dir, operation_id)
             if source is None:
                 return {"success": False, "reason": "redo_unavailable"}
@@ -521,8 +539,8 @@ class ReviewedRestoreMixin:
         from agent.checkpoints.pruning import store_lock
         if not re.fullmatch(r"[0-9a-f]{64}", operation_id or ""):
             raise ValueError("invalid restore operation")
-        with store_lock(_cm._resolve_checkpoint_base()):
-            path = _cm._resolve_checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
+        with store_lock(checkpoint_base()):
+            path = checkpoint_base() / "restore_receipts" / f"{operation_id}.json"
             if not path.exists():
                 # The receipt precedes every write. A crash before it was saved
                 # can leave refs, but cannot leave applied workspace changes.
@@ -553,19 +571,20 @@ class ReviewedRestoreMixin:
         """
         if not paths:
             return True, "", ""
-        store = _cm._store_path()
-        index = _cm._index_path(store, _cm._project_hash(working_dir))
+        store = checkpoint_store()
+        index = checkpoint_project_index(store, working_dir)
+        timeout = checkpoint_git_timeout() * 2
         if literal:
             with tempfile.TemporaryDirectory(prefix="restore-select-", dir=store) as scratch:
                 spec_file = Path(scratch) / "pathspec"
                 spec_file.write_bytes(b"".join(os.fsencode(p) + b"\0" for p in paths))
-                return _cm._run_git(
+                return checkpoint_git(
                     ["checkout", commit_hash, f"--pathspec-from-file={spec_file}", "--pathspec-file-nul"],
-                    store, working_dir, timeout=_cm._GIT_TIMEOUT * 2, index_file=index,
+                    working_dir, store=store, timeout=timeout, index_file=index,
                     extra_env={"GIT_LITERAL_PATHSPECS": "1"},
                 )
-        return _cm._run_git(["checkout", commit_hash, "--", *paths], store, working_dir,
-                        timeout=_cm._GIT_TIMEOUT * 2, index_file=index)
+        return checkpoint_git(["checkout", commit_hash, "--", *paths], working_dir, store=store,
+                              timeout=timeout, index_file=index)
 
     @staticmethod
     def _delete_restore_file(working_dir: str, rel: str) -> None:
@@ -573,8 +592,3 @@ class ReviewedRestoreMixin:
         target = Path(working_dir) / rel
         if target.is_file() or target.is_symlink():
             target.unlink()
-
-
-# Bottom import: ``agent.checkpoints.manager`` imports this module for the mixin
-# base, so the reverse binding is made once both names can exist.
-import agent.checkpoints.manager as _cm
