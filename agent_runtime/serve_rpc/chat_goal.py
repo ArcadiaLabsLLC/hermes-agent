@@ -28,28 +28,13 @@ GOAL_METHOD_PREFIX = "runtime.chat.goal."
 REFUSAL_CODES: dict[Reason, int] = {Reason.INVALID: ERR_INVALID_PARAMS, Reason.NO_GOAL: ERR_NOT_FOUND}
 
 
-def _owner_refusal(rid: Any, params: dict) -> dict | None:
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
-    from agent_runtime.persona_chat_history.messages import chat_owner_refusal
-
-    try:
-        asker = request_client_scope(params)
-    except ConversationOwnerError as exc:
-        return err(rid, ERR_INVALID_PARAMS, "Invalid conversation owner.", {"reason": exc.reason})
-    session_id = str(params.get("session_id") or "").strip()
-    # MUTATION: return None here and test_chat_owner_reach's other-account goal verbs answer, red.
-    row = chat_owner_refusal(session_id, asker) if session_id else None
-    if row is None:
-        return None
-    reason = str(row["error_kind"])
-    return err(rid, ERR_CONFLICT if reason == "conversation_owner_changed" else ERR_HANDLER_FAILED,
-               row["error"], {"reason": reason})
-
-
 def _goal_reply(rid: Any, op: str, params: dict) -> dict:
     from agent_runtime.chat_turn import execute
+    from agent_runtime.serve_rpc.chat_prompt_context import chat_owner_refusal_frame
 
-    if (refused := _owner_refusal(rid, params)) is not None:
+    session_id = str(params.get("session_id") or "").strip()
+    # MUTATION: skip this check and test_chat_owner_reach's other-account goal verbs answer, red.
+    if session_id and (refused := chat_owner_refusal_frame(rid, params, session_id)) is not None:
         return refused
     try:
         reply = execute(op, params)
