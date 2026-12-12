@@ -34,7 +34,7 @@ from agent_runtime.snapshot.build_log import (
 )
 from agent_runtime.snapshot.sections import _build_snapshot_in_runtime_scope
 from agent_runtime.snapshot.details import persona_session_db_scope
-from agent_runtime.agents import _maybe_reconcile_profile_personas
+from agent_runtime.agents import admit_new_profile_personas
 
 __layer__ = "lanes"
 
@@ -101,7 +101,7 @@ def build_snapshot(
     # guessed by Launcher. Run it before the persisted-core fingerprint so a
     # newly promoted Persona invalidates that cache in this very request.
     # Injected-store builds above remain read-only fixture projections.
-    _maybe_reconcile_profile_personas()
+    admit_new_profile_personas()
     # The persisted core is consulted BEFORE the coalescer, deliberately. A
     # fingerprint check is ~50 ms of stat work with no shared state; putting it
     # behind the build lock would serialize the cheap answer behind whatever

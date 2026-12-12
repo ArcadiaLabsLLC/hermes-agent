@@ -18,7 +18,6 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import snapshot as snapshot_module
-from agent_runtime.agents.identity.persona_templates import rows as template_rows
 from agent_runtime.snapshot import build_snapshot
 
 _INJECTED_DELAY_SECONDS = 0.25
@@ -59,7 +58,7 @@ def _controlled_clock(mp) -> list[float]:
     from agent_runtime.persona_chat_history import summary as history_summary
 
     for module in (snapshot_module.build_log, snapshot_module.envelope, snapshot_module.sections,
-                   template_rows, history_summary):
+                   history_summary):
         mp.setattr(module, "time", fake)
     return clock
 

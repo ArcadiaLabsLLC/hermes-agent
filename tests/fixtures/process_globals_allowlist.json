@@ -75,7 +75,6 @@
   "agent_runtime/serve_rpc/registry.py|_METHODS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/serve_rpc/registry.py|_METHOD_TIERS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot/build_log.py|_RECEIPT_PID": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/agents/identity/persona_templates/rows.py|_profile_persona_reconcile_tick": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot_build_ledger.py|_next_token": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot_build_ledger.py|_observed_any": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/snapshot_build_ledger.py|_open": "seeded 2026-10-16 from the census; reason owed",

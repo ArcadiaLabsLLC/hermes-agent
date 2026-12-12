@@ -7,7 +7,7 @@ from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import reconcile_profile_personas
-from agent_runtime.agents.identity.persona_templates import rows as template_rows
+from agent_runtime.agents.profiles import profile_persona_discovery
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.agents import AgentStore
 from agent_runtime.install_roots import profile_home
@@ -103,8 +103,24 @@ def test_real_named_profile_is_admitted_before_snapshot_and_backs_template():
     second = profile_mod._get_profiles_root() / "second_agent"
     second.mkdir(parents=True)
     (second / "config.yaml").write_text("{}\n", encoding="utf-8")
-    template_rows._profile_persona_reconcile_tick["at"] = 0.0  # elapsed discovery window
+    profile_persona_discovery._admission_window.reset()  # elapsed discovery window
     refreshed = build_snapshot()
     assert {item["persona_id"] for item in refreshed["agents"]} == {
         "profile_sample_agent", "profile_second_agent"
     }
+
+
+def test_the_persona_list_call_admits_a_new_profile_before_any_frame():
+    """KILLING MUTATION (seen red): drop ``admit_new_profile_personas()`` from the ``runtime.persona.list``
+    method -- with no frame built, the list does not name the profile made since."""
+    from agent_runtime import serve_rpc
+
+    home = profile_mod._get_profiles_root() / "listed_agent"
+    home.mkdir(parents=True)
+    (home / "config.yaml").write_text("{}\n", encoding="utf-8")
+
+    reply = serve_rpc.handle_request(
+        {"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.list", "params": {}}
+    )
+
+    assert "profile_listed_agent" in {row["persona_id"] for row in reply["result"]["agents"]}

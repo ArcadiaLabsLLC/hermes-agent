@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from typing import TYPE_CHECKING
 
-from agent_runtime.vocabulary import AgentPersona
+from agent_runtime.install_roots import paths
+from agent_runtime.vocabulary import AgentPersona, register_process_state
 from agent_runtime.agents.identity.personas import AutonomyLevel
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
 
@@ -21,8 +23,59 @@ if TYPE_CHECKING:
     from agent_runtime.store import AgentRuntimeConfig
     from agent_runtime.agents.identity.agent_store import AgentStore
 
+__all__ = ["DISCOVERY_WINDOW_SECONDS", "admit_new_profile_personas", "reconcile_profile_personas"]
+
 _LOG = logging.getLogger(__name__)
 _DISCOVERY_LOCK = threading.Lock()
+
+#: How long one admission pass stands for its store root. A new profile appears on the
+#: first admitting read after the window lapses (a frame build, ``runtime.persona.list``).
+DISCOVERY_WINDOW_SECONDS = 15.0
+
+
+class _AdmissionWindow:
+    """When admission last succeeded, and for which store root. A failed pass does not
+    advance it, so the next admitting read retries."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.reset()
+
+    def reset(self) -> None:
+        self.root: str | None = None
+        self.at = 0.0
+
+    def open_for(self, root: str, at: float) -> bool:
+        return root != self.root or at - self.at >= DISCOVERY_WINDOW_SECONDS
+
+    def close(self, root: str, at: float) -> None:
+        self.root, self.at = root, at
+
+
+_admission_window = _AdmissionWindow()
+register_process_state(__name__, _admission_window.reset, holds=("_admission_window",))
+
+
+def admit_new_profile_personas() -> None:
+    """Admit new local profiles (:func:`reconcile_profile_personas`) at most once per store
+    root per :data:`DISCOVERY_WINDOW_SECONDS`.
+
+    The explicit write step a caller runs before it reads the roster: the snapshot build (before
+    its persisted-core fingerprint, so a newly admitted persona invalidates that cache in the same
+    request) and the ``runtime.persona.list`` method. Never raises: a failed scan is logged, does
+    not advance the window, and the read that follows serves the roster as it stands.
+    """
+    root = str(paths.store_root())
+    with _admission_window.lock:
+        at = time.monotonic()
+        if not _admission_window.open_for(root, at):
+            return
+        try:
+            reconcile_profile_personas()
+        except Exception:
+            _LOG.exception("Named Hermes profile auto-discovery failed")
+            return
+        _admission_window.close(root, at)
 
 
 def reconcile_profile_personas(

@@ -314,7 +314,7 @@ def _dominant_issue(issues: list[tuple[str, str]]) -> tuple[str, str]:
 # credential surfaces the SAME ``auth_attention`` answer it does today — just
 # without a per-build refresh. The memo also keys on the resolver's identity, so
 # a monkeypatched/hot-swapped ``resolve_runtime_provider`` invalidates the entry
-# immediately (same pattern as ``_profile_template_memo``/``_installed_skill_catalog``).
+# immediately (same pattern as ``_installed_skill_catalog``).
 #
 # The key MUST carry the active profile/auth scope, not just (provider, model):
 # ``_provider_issue`` runs inside ``persona_profile_context``, which diverts the

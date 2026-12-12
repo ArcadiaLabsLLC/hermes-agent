@@ -279,12 +279,15 @@ def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcConte
 
 @method("runtime.persona.list", tier=TIER_READ)
 def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """The agent templates as lean rows: id, name, readiness (and Home's mark)."""
+    """The agent templates as lean rows: id, name, readiness (and Home's mark). New local
+    profiles are admitted as personas first, at most once per discovery window, as a frame
+    build does, so the list names a profile made since the last frame."""
 
     def read() -> dict:
-        from agent_runtime.agents import read_persona_list
+        from agent_runtime.agents import admit_new_profile_personas, read_persona_list
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
+        admit_new_profile_personas()
         return read_persona_list(skill_resolver=_SkillObservabilityResolver(root_registries=None))
 
     return _list_read(rid, params, context, "runtime.persona.list", read)

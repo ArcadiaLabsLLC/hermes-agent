@@ -125,9 +125,6 @@ def test_a_slow_readiness_walk_lands_on_the_walk_number(one_runtime_persona):
         mp.setattr(snapshot_module.sections, "time", SimpleNamespace(
             **{**vars(time), "perf_counter": lambda: clock[0]}
         ))
-        mp.setattr(template_rows, "time", SimpleNamespace(
-            **{**vars(time), "perf_counter": lambda: clock[0]}
-        ))
         mp.setattr(
             profile_readiness_module, "profile_readiness_for_persona", slow
         )
@@ -156,9 +153,6 @@ def test_a_slow_summary_lands_on_the_tool_visibility_number(one_runtime_persona)
             **{**vars(time), "perf_counter": lambda: clock[0]}
         ))
         mp.setattr(snapshot_module.sections, "time", SimpleNamespace(
-            **{**vars(time), "perf_counter": lambda: clock[0]}
-        ))
-        mp.setattr(template_rows, "time", SimpleNamespace(
             **{**vars(time), "perf_counter": lambda: clock[0]}
         ))
         mp.setattr(template_rows, "_agent_summary", slow)

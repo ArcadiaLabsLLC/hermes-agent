@@ -63,9 +63,11 @@ def _dirty_and_read(module_name: str):
         return lambda: module._REFRESHES.__setitem__("leak", lambda: None), lambda: not module._REFRESHES
     if module_name == "agent_runtime.chat_tools.chat_lane_bundle":
         return lambda: module._memo.__setitem__(("leak", "leak"), None), lambda: not module._memo
+    if module_name == "agent_runtime.agents.profiles.profile_persona_discovery":
+        window = module._admission_window
+        return lambda: window.close("leak", 99.0), lambda: window.root is None and window.at == 0.0
     memo = {
         "agent_runtime.prompt_observability.skills_resolver": "_skill_catalog_memo",
-        "agent_runtime.agents.identity.persona_templates.rows": "_profile_template_memo",
     }[module_name]
     target = getattr(module, memo)
     return lambda: target.update(rows=["leak"], at=99.0), lambda: target["rows"] is None and target["at"] == 0.0
@@ -77,7 +79,7 @@ OWNERS = (
     "agent_runtime.idle_turn_keeper",
     "agent_runtime.persona_chat_continuity.runtime_registry",
     "agent_runtime.prompt_observability.skills_resolver",
-    "agent_runtime.agents.identity.persona_templates.rows",
+    "agent_runtime.agents.profiles.profile_persona_discovery",
 )
 
 

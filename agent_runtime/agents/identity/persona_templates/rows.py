@@ -1,22 +1,20 @@
 """The persona (agent template) wire rows: one ``agents[]`` row per persona, one
-``available_personas[]`` row per profile template, the profile-template memo, the
-profile-persona discovery tick, and the label sanitizers those rows pass through.
+``available_personas[]`` row per profile template, and the label sanitizers those
+rows pass through. A pure read: admitting new profiles as personas is the caller's
+explicit step (``profile_persona_discovery.admit_new_profile_personas``).
 """
 
 from __future__ import annotations
 
 import logging
 import re
-import threading
-import time
 
-from agent_runtime.install_roots import paths
 from agent_runtime.agents.create.bundled_agents import directory_fields
 from agent_runtime.agents.identity.persona_assignments import persona_instance_visibility_ref
 from agent_runtime.persona_chat_history.vocabulary import _SECRET_RE
 from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
 from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
-from agent_runtime.vocabulary import register_process_state, skill_pointer_row
+from agent_runtime.vocabulary import skill_pointer_row
 from agent_runtime.skills import skill_pointers
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
 from agent_runtime.readiness_demand import READINESS_NOT_CHECKED
@@ -25,15 +23,9 @@ from agent_runtime.chat_tools import profile_readiness_for_visibility, resolve_t
 __layer__ = "stores"
 
 __all__ = [
-    "_PROFILE_TEMPLATE_TTL_SECONDS",
     "_agent_summary",
     "available_persona_summary",
     "_display_name_for_profile",
-    "_maybe_reconcile_profile_personas",
-    "_profile_persona_reconcile_lock",
-    "_profile_persona_reconcile_tick",
-    "_profile_template_memo",
-    "_profile_templates_cached",
     "_safe_model_label",
     "_safe_repo_scope_label",
     "_safe_text",
@@ -159,76 +151,14 @@ def _first_chat_model(agent) -> dict[str, str | None]:
     }
 
 
-# Profile-template discovery re-parses every profile YAML (~0.7s of one
-# snapshot core, measured 2026-07-09) and the catalog changes only when the
-# operator installs/creates a profile. Same TTL-memo treatment as the skill
-# catalog in prompt_observability — observability rows, never authority; a
-# new profile appears on the first core built after the TTL lapses.
-_PROFILE_TEMPLATE_TTL_SECONDS = 15.0
-
-
-_profile_template_memo: dict = {"at": 0.0, "rows": None, "fn": None}
-
-
-def _reset_profile_template_memo() -> None:
-    _profile_template_memo.update(rows=None, at=0.0)
-
-
-register_process_state(__name__, _reset_profile_template_memo, holds=("_profile_template_memo",))
-
-
-_profile_persona_reconcile_lock = threading.Lock()
-
-
-_profile_persona_reconcile_tick: dict = {"root": None, "at": 0.0}
-
-
-def _maybe_reconcile_profile_personas() -> None:
-    """Admit new local profiles at most once per root per discovery window.
-
-    A failed scan does not advance the tick, so the next snapshot retries.
-    Other snapshot paths still work, with the failure visible in runtime logs.
-    """
-    root = str(paths.store_root())
-    with _profile_persona_reconcile_lock:
-        at = time.monotonic()
-        if (
-            root == _profile_persona_reconcile_tick["root"]
-            and at - _profile_persona_reconcile_tick["at"] < _PROFILE_TEMPLATE_TTL_SECONDS
-        ):
-            return
-        try:
-            from agent_runtime.agents.profiles.profile_persona_discovery import reconcile_profile_personas
-
-            reconcile_profile_personas()
-        except Exception:
-            logger.exception("Named Hermes profile auto-discovery failed")
-            return
-        _profile_persona_reconcile_tick.update(root=root, at=at)
-
-
-def _profile_templates_cached() -> list:
-    """Memo keyed on BOTH the TTL and the fetcher's identity: a
-    monkeypatched `available_profile_templates` invalidates the memo
-    immediately instead of being masked for a TTL window."""
-    import time
-
-    fetcher = available_profile_templates
-    now = time.monotonic()
-    if (
-        _profile_template_memo["rows"] is not None
-        and _profile_template_memo["fn"] is fetcher
-        and now - _profile_template_memo["at"] < _PROFILE_TEMPLATE_TTL_SECONDS
-    ):
-        return _profile_template_memo["rows"]
+def _profile_templates() -> list:
+    """The live profile templates; ``[]`` when they cannot be read, so the summary
+    degrades to no template rows instead of failing the read it rides on."""
     try:
-        rows = list(fetcher())
+        return list(available_profile_templates())
     except Exception:
-        rows = []
-    _profile_template_memo["rows"] = rows
-    _profile_template_memo["at"] = now
-    _profile_template_memo["fn"] = fetcher
-    return rows
+        logger.debug("profile template read failed", exc_info=True)
+        return []
 
 
 def available_persona_summary(agents) -> list[dict]:
@@ -275,7 +205,7 @@ def available_persona_summary(agents) -> list[dict]:
     persona it places is the same lie in a different field.
     """
 
-    templates = _profile_templates_cached()
+    templates = _profile_templates()
     if not templates:
         return []
     # Local import: ``agent_create`` reaches into the CLI's persona resolver,

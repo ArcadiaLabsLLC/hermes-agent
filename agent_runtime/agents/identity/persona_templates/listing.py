@@ -162,13 +162,12 @@ def read_persona_list(*, skill_resolver: Any) -> dict[str, Any]:
 
     ``agents`` are the runtime personas (no tool resolution, no placed instances — those
     are ``runtime.persona.instance.list``'s); ``available_personas`` the profile templates
-    it can place. Readiness follows the demand rule, as a frame build's. Admits new local
-    profiles first, at most once per discovery window, as a frame build does
-    (``rows._maybe_reconcile_profile_personas``). Each row of either list also carries its
+    it can place. Readiness follows the demand rule, as a frame build's. A pure read: the
+    ``runtime.persona.list`` method admits new local profiles first, as a frame build does
+    (``admit_new_profile_personas``). Each row of either list also carries its
     ``placements``, and the answer ``unlisted_instances`` (:func:`profile_placements`). *skill_resolver*
     is the caller's (the serve passes prompt observability's), as the frame build's is."""
 
-    rows._maybe_reconcile_profile_personas()
     agents = list(runtime_personas_by_id().values())
     home, readiness = persona_readiness(agents, skill_resolver=skill_resolver)
     templates = [_lean(row) for row in rows.available_persona_summary(agents)]
