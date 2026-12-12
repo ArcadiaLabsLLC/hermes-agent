@@ -46,13 +46,7 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.scope_activation import (
-    REALM_USE_METHOD,
-    WORKSPACE_USE_METHOD,
-    activate_realm,
-    activate_workspace,
-    perform_scope_activation,
-)
+from agent_runtime.workspaces import REALM_USE_METHOD, WORKSPACE_USE_METHOD, activate_realm, activate_workspace, perform_scope_activation
 from agent_runtime.serve_rpc import RpcContext
 from agent_runtime.store import RealmStore, WorkspaceStore
 

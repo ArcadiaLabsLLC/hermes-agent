@@ -2965,13 +2965,13 @@
   "test_cli_create_blank_stays_blank": [["agent_runtime","board_models"],["agent_runtime.board_store","BoardStore"],["agent_runtime.office_store","OfficeStore"]],
   "test_cli_create_from_workspace_copies_scoped_content_and_settings": [["agent_runtime","board_models"],["agent_runtime.board_store","BoardStore"],["agent_runtime.office_store","OfficeStore"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_cli_delete_requires_yes_and_deletes_with_yes": [["agent_runtime","paths"],["agent_runtime.store","WorkspaceStore"]],
-  "test_copy_workspace_content_copies_office_and_board": [["agent_runtime","board_models"],["agent_runtime.board_store","BoardStore"],["agent_runtime.office_store","OfficeStore"],["agent_runtime.store","WorkspaceStore"],["agent_runtime.workspace_template","copy_workspace_content"]],
+  "test_copy_workspace_content_copies_office_and_board": [["agent_runtime","board_models"],["agent_runtime.board_store","BoardStore"],["agent_runtime.office_store","OfficeStore"],["agent_runtime.store","WorkspaceStore"],["agent_runtime.workspaces.manage.workspace_template","copy_workspace_content"]],
   "test_delete_cascades_office_board_and_records_tombstone": [["agent_runtime","board_models"],["agent_runtime","paths"],["agent_runtime.events","EventLog"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_delete_clears_active_pointer": [["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_delete_clears_local_realm_default_pointer": [["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_delete_no_longer_checks_retired_goals": [["agent_runtime","paths"],["agent_runtime.store","TaskStore"],["agent_runtime.store","WorkspaceStore"]],
   "test_delete_refuses_server_realm_default_workspace": [["agent_runtime.errors","WorkspaceDeleteBlocked"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]],
-  "test_normalize_copy_scopes_defaults_to_all": [["agent_runtime.workspace_template","normalize_copy_scopes"]],
+  "test_normalize_copy_scopes_defaults_to_all": [["agent_runtime.workspaces.manage.workspace_template","normalize_copy_scopes"]],
   "test_resolve_artifacts_excludes_tombstoned_workspaces": [["agent_runtime.realm_sync","resolve_realm_sync_artifacts"],["agent_runtime.store","RealmStore"],["agent_runtime.store","WorkspaceStore"]]
  },
  "tests/agent_runtime/test_workspace_scope.py": {

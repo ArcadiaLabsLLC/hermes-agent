@@ -1,4 +1,4 @@
-"""Managing an existing workspace (``agent_runtime.workspace_manage``): unarchive and the realm move. Killing
+"""Managing an existing workspace (``agent_runtime.workspaces.manage.workspace_manage``): unarchive and the realm move. Killing
 mutations are named per test."""
 from types import SimpleNamespace
 
@@ -107,7 +107,7 @@ def test_move_takes_a_workspace_out_of_one_realm_and_into_another():
 
 
 def wc_create(name, realm_id):
-    from agent_runtime.workspace_create import apply_workspace_create, plan_workspace_create
+    from agent_runtime.workspaces import apply_workspace_create, plan_workspace_create
 
     return apply_workspace_create(plan_workspace_create(name, realm_id=realm_id))[0]
 

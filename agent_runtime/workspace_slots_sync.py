@@ -165,7 +165,7 @@ def merge_documents(local: dict[str, Any], remote: dict[str, Any]) -> dict[str, 
     guidance = _newer_decision(local.get("guidance"), remote.get("guidance"))
     if isinstance(guidance, dict):
         merged["guidance"] = guidance
-    from .workspace_categories import enforce_share_rule
+    from agent_runtime.workspaces import enforce_share_rule
 
     # A peer's share beside a local slot made local (or removed) cannot leave a category shared.
     enforce_share_rule(merged)
@@ -366,7 +366,7 @@ def _held_machines(raw: Any, *, me: str | None, now: float, refused: list[dict[s
 def _held_category(name: str, entry: Any, now: float) -> dict[str, Any] | None:
     """One peer category declaration rebuilt from its checked fields, or None (drop it)."""
 
-    from .workspace_categories import CATEGORIES, DOCUMENTS, GUIDANCE
+    from agent_runtime.workspaces import CATEGORIES, DOCUMENTS, GUIDANCE
 
     if name not in CATEGORIES or not isinstance(entry, dict):
         return None
@@ -391,7 +391,7 @@ def _held_category(name: str, entry: Any, now: float) -> dict[str, Any] | None:
 
 
 def _held_guidance(entry: Any, now: float) -> dict[str, Any] | None:
-    from .workspace_categories import GUIDANCE_MAX_CHARS
+    from agent_runtime.workspaces import GUIDANCE_MAX_CHARS
 
     if not isinstance(entry, dict):
         return None
@@ -407,7 +407,7 @@ def _held_guidance(entry: Any, now: float) -> dict[str, Any] | None:
 def _held_content(remote: dict[str, Any], now: float, refused: list[dict[str, str]]) -> dict[str, Any]:
     """The peer's ``categories`` and ``guidance``, each entry checked alone (``invalid_category`` / ``invalid_guidance``)."""
 
-    from .workspace_categories import CATEGORIES
+    from agent_runtime.workspaces import CATEGORIES
 
     out: dict[str, Any] = {}
     raw = remote.get("categories")

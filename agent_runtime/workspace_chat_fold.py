@@ -279,7 +279,7 @@ def fold_realmless_workspaces(*, limit: int = REALMLESS_FOLD_LIMIT, cursor: int 
 
 
 def _chats_shared(homes: list[Any]) -> list[Any]:
-    from .workspace_categories import category
+    from agent_runtime.workspaces import category
 
     return [home for home in homes if category(home.record(), "chats").get("shared")]
 

@@ -509,7 +509,7 @@ class CategoryContext:
 def load_category_context(instance: Any) -> CategoryContext | None:
     """The instance's workspace's category context, or None when the workspace has nothing to offer."""
 
-    from .workspace_categories import category_context
+    from agent_runtime.workspaces import category_context
 
     workspace_id = getattr(instance, "workspace_id", None)
     if not workspace_id:

@@ -354,7 +354,7 @@ def declare(workspace_id: str, slots: Any, *, issued_at: str, machine: str) -> d
     The second write site is :func:`declare_one_slot` (one name, nothing tombstoned).
     """
 
-    from .workspace_categories import enforce_share_rule
+    from agent_runtime.workspaces import enforce_share_rule
 
     document = _fresh_document(workspace_id, issued_at)
     declared, tombstoned = apply_declared_set(document, slots, issued_at=issued_at, machine=machine)
@@ -434,7 +434,7 @@ def declare_one_slot(workspace_id: str, entry: Any, *, issued_at: str, machine: 
     revision bump when the slot's decision changed; the document's ``issued_at`` is stamped.
     """
 
-    from .workspace_categories import enforce_share_rule
+    from agent_runtime.workspaces import enforce_share_rule
 
     name, body = normalize_declaration(entry)
     document = _fresh_document(workspace_id, issued_at)

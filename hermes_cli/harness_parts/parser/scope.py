@@ -6,7 +6,7 @@ contract fixture lists them; ``parser.PARSER_FAMILIES`` is the only reader.
 
 from __future__ import annotations
 
-from agent_runtime.workspace_template import COPY_SCOPES
+from agent_runtime.workspaces import COPY_SCOPES
 
 from .common_args import _add_stage42_global_args
 from .lazy import lazy_module

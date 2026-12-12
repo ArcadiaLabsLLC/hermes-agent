@@ -1,6 +1,6 @@
 """Pure resolution table for the workspace-scoping authority.
 
-``agent_runtime.workspace_scope`` decides which persona placements are
+``agent_runtime.workspaces.manage.workspace_scope`` decides which persona placements are
 addressable from a given workspace. The contract: a ``None`` workspace pointer
 is runtime-global (visible everywhere), a non-None pointer belongs to exactly
 one workspace, and a ``None`` scope disables filtering. No I/O, so the table is
@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import workspace_scope
+from agent_runtime.workspaces import workspace_scope
 
 
 def _inst(workspace_id="__unset__", **overrides):

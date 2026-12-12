@@ -142,7 +142,7 @@ class SnapshotFrame:
         return self.session_db if read is None else read.db
 
     def situational_for(self, instance: Any) -> dict[str, Any]:
-        from .. import workspace_scope
+        from agent_runtime.workspaces import workspace_scope
         from ..runtime_hud.hud import resolve_situational_hud
 
         try:

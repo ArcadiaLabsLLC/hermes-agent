@@ -544,7 +544,7 @@ def test_skill_preload_unchanged_stub_is_compact_and_projection_safe():
 
 
 def test_situational_hud_roster_scoped_to_target_workspace():
-    from agent_runtime import workspace_scope
+    from agent_runtime.workspaces import workspace_scope
 
     target = _instance(id="personainst_dev", persona_id="dev", display_name="Dev", workspace_id="ws_a")
     same_ws = _instance(id="personainst_qa", persona_id="qa", display_name="QA", workspace_id="ws_a")
@@ -563,7 +563,7 @@ def test_situational_hud_roster_scoped_to_target_workspace():
 
 
 def test_situational_hud_global_target_scopes_to_active_workspace():
-    from agent_runtime import workspace_scope
+    from agent_runtime.workspaces import workspace_scope
 
     # A runtime-global operator row (no pointer) viewed from active workspace
     # ws_a: its effective scope is ws_a, so it sees ws_a rows + global rows only.
@@ -584,7 +584,7 @@ def test_situational_hud_global_target_scopes_to_active_workspace():
 
 
 def test_situational_hud_steering_name_resolves_when_steerer_out_of_scope():
-    from agent_runtime import workspace_scope
+    from agent_runtime.workspaces import workspace_scope
 
     # The steerer (Neko) is in ws_a; the child is in ws_b. From the child's
     # scope Neko is NOT addressable, but its steering NAME must still resolve
@@ -613,7 +613,7 @@ def test_situational_hud_steering_name_resolves_when_steerer_out_of_scope():
 
 
 def test_situational_hud_thread_count_uses_scoped_roster():
-    from agent_runtime import workspace_scope
+    from agent_runtime.workspaces import workspace_scope
 
     # A goal with three threads, one of which is a duplicate placement in another
     # workspace. The thread count reflects only the sender-workspace threads, so
@@ -642,7 +642,7 @@ def test_situational_hud_on_level_omits_a_held_hidden_copy():
     # dropped from "On level" (and from the mission thread count), so the agent sees
     # the placement (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT). Composes the real
     # addressable_roster the HUD wrapper uses.
-    from agent_runtime import workspace_scope
+    from agent_runtime.workspaces import workspace_scope
 
     target = _instance(
         id="personainst_neko", persona_id="neko_supervisor", display_name="Neko Mission Lead",
@@ -950,7 +950,7 @@ def _two_workspaces(active):
 
 def test_the_lane_workspace_wrapper_reads_the_lanes_own_workspace_from_the_store():
     from agent_runtime.runtime_hud import lane_workspace_for_instance
-    from agent_runtime.workspace_scope import LaneWorkspace
+    from agent_runtime.workspaces import LaneWorkspace
 
     placed = _instance(id="personainst_dev", persona_id="dev", workspace_id="ws_a")
     lane = lane_workspace_for_instance(placed, workspace_store=_two_workspaces("ws_b"))
@@ -960,7 +960,7 @@ def test_the_lane_workspace_wrapper_reads_the_lanes_own_workspace_from_the_store
 
 def test_the_lane_workspace_wrapper_falls_back_to_the_active_workspace():
     from agent_runtime.runtime_hud import lane_workspace_for_instance
-    from agent_runtime.workspace_scope import LaneWorkspace
+    from agent_runtime.workspaces import LaneWorkspace
 
     global_row = _instance(id="personainst_neko", workspace_id=None)
     lane = lane_workspace_for_instance(global_row, workspace_store=_two_workspaces("ws_b"))
@@ -970,7 +970,7 @@ def test_the_lane_workspace_wrapper_falls_back_to_the_active_workspace():
 
 def test_an_unreadable_workspace_store_answers_no_workspace_rather_than_failing_a_turn():
     from agent_runtime.runtime_hud import lane_workspace_for_instance
-    from agent_runtime.workspace_scope import LaneWorkspace
+    from agent_runtime.workspaces import LaneWorkspace
 
     placed = _instance(id="personainst_dev", persona_id="dev", workspace_id="ws_a")
 

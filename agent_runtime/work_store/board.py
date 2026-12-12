@@ -129,7 +129,7 @@ def declared_boards(workspace_id: str, *, read_roots: Mapping[str, Path] | None 
     """One board per live DECLARED slot of the workspace's slot document, sorted by name, bound here or not
     (an unbound one is never read)."""
 
-    from ..workspace_categories import default_board_slot
+    from agent_runtime.workspaces import default_board_slot
     from ..workspace_slots import live_slots, load_document
 
     document = load_document(workspace_id)

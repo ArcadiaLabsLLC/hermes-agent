@@ -66,7 +66,7 @@ def set_default_realm(realm_id: Any) -> tuple[Realm, bool]:
 def default_realm_row(realm_id: Any) -> dict:
     """The row both doors answer: :func:`set_default_realm`, then the realm row (``realm_row``) plus
     ``default_realm_id`` (re-read after the write) and ``changed``."""
-    from .scope_activation import realm_row
+    from agent_runtime.workspaces import realm_row
 
     realm, changed = set_default_realm(realm_id)
     row = realm_row(realm)

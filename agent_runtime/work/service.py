@@ -261,7 +261,7 @@ def _agent_reach(install, token):
     of that id) still sees every owner here: it names the persona's instances wherever they stand.
     """
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.workspace_scope import effective_workspace_id
+    from agent_runtime.workspaces import effective_workspace_id
 
     try:
         instance = PersonaInstanceStore().get(token)

@@ -4,8 +4,8 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_create import create_workspace, WorkspaceCreationRefused
-from agent_runtime.workspace_manage import remove_workspace
+from agent_runtime.workspaces import create_workspace, WorkspaceCreationRefused
+from agent_runtime.workspaces import remove_workspace
 
 
 def test_concurrent_replay_uses_existing_store_and_never_changes_selection():
@@ -60,7 +60,7 @@ def test_archived_creation_is_not_presented_as_an_available_workspace():
 import json
 from types import SimpleNamespace
 
-from agent_runtime import workspace_create as wc
+from agent_runtime.workspaces import workspace_create as wc
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.store import RealmStore
 

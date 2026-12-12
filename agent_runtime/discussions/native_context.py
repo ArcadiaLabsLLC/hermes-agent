@@ -65,7 +65,7 @@ class NativeContext:
         from agent_runtime.agents import PersonaInstanceStore
         from agent_runtime.agents import resolve_persona_profile
         from agent_runtime.install_roots import active_profile_name
-        from agent_runtime.workspace_scope import effective_workspace_id
+        from agent_runtime.workspaces import effective_workspace_id
         from agent_runtime.agents import is_runtime_persona
 
         if ref.install_id != self.install_id:

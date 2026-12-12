@@ -1768,7 +1768,7 @@ replace. The same lane's WS4 gave the switch its accept verbs:
 arm, so a paired device of ANY tier (including `console`) is refused; that
 membership set, not the tier equality, is what enforces "a remote viewer
 never parks the harness pointer" (the launcher plan's R-B). Both verbs share
-one implementation with the argv CLI (`agent_runtime/scope_activation.py`);
+one implementation with the argv CLI (`agent_runtime/workspaces/manage/scope_activation.py`);
 neither joins `PEER_METHOD_ALLOWLIST`.
 
 `runtime.workspace.assign_realm` (`console` tier; RT-WORKSPACE-REALM-ASSIGN-VERB) homes a realm-less
@@ -1776,7 +1776,7 @@ workspace: params exactly `workspace_id`, `realm_id`; the answer is the workspac
 plus `assigned` (false when that realm already owned it whole; a missing forward entry is healed and
 answers true). It writes the workspace's `realm_id` back-reference, then the realm's `workspace_ids`
 forward entry (lifting a delete-ledger entry for it), under one lock
-(`agent_runtime/workspace_create.py::assign_workspace_realm`). Refusals ride `error.data.reason`:
+(`agent_runtime/workspaces/manage/workspace_create.py::assign_workspace_realm`). Refusals ride `error.data.reason`:
 `invalid_request` (-32602), `workspace_not_found` / `realm_not_found` (4001), and `workspace_archived`,
 `realm_archived`, or `workspace_owned_by_other_realm` (4090). An archived destination leaves both ownership
 records unchanged. An ownership conflict carries `owner_realm_id`: the workspace’s `realm_id` or another
@@ -1814,7 +1814,7 @@ false`) plus `restored` (false when it was not archived — nothing is written).
 its realm's delete ledger and heals a missing `workspace_ids` entry, so a copy realm sync archived
 (`workspace_tombstone_archived`) is not archived again by the next pull; it moves no active pointer. Refusals
 ride `error.data.reason`: `invalid_request` (-32602), `workspace_not_found` (4001), `realm_archived` (4090, with
-`realm_id` — the owning realm is archived). One implementation, `agent_runtime/workspace_manage.py`.
+`realm_id` — the owning realm is archived). One implementation, `agent_runtime/workspaces/manage/workspace_manage.py`.
 
 `runtime.workspace.move_realm` (`console` tier; RT-WORKSPACE-MOVE-REALM, RT-WORKSPACE-MOVE-OUT-OF-SERVER-REALM;
 argv twin `harness workspace move-realm <workspace_id> <realm_id> [--confirm-leave-realm <id or name>]
@@ -1885,7 +1885,7 @@ and at 4090 `realm_archived` (`realm_id`), `workspace_archived` (restore it firs
 realm and `confirm_leave_realm` is absent or names another realm; the client shows its confirm with that name and
 re-sends), and the source realm's publish gate with `retryable`: `sync_auth_failed` (no credential, or one for
 another realm), `role_insufficient`, `membership_denied`, `realm_revoked`, `sync_remote_unreachable`. The rules
-live in `agent_runtime/workspace_manage.py::move_workspace_realm`; a client draws the refusal, it never pre-judges
+live in `agent_runtime/workspaces/manage/workspace_manage.py::move_workspace_realm`; a client draws the refusal, it never pre-judges
 one.
 
 ## 5. Attachment receipts

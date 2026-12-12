@@ -26,7 +26,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from .workspace_slots import (
+from agent_runtime.workspace_slots import (
     REASON_INVALID_DECLARATION,
     REASON_SLOT_NOT_DECLARED,
     SlotRefused,
@@ -172,8 +172,8 @@ def set_category(workspace_id: str, name: str, *, slot: Any, subpath: Any, share
     document["workspace_id"] = workspace_id
     write_document(workspace_id, document)
     if name == CHATS and held.get("shared") and not shared:
-        from .workspace_chat_fold import drop_chats
-        from .workspace_chat_export import ChatHome
+        from agent_runtime.workspace_chat_fold import drop_chats
+        from agent_runtime.workspace_chat_export import ChatHome
 
         drop_chats(ChatHome.workspace(workspace_id), reason="chats_unshared")
     return {"workspace_id": workspace_id, "category": name, "record": document["categories"][name]}
@@ -197,7 +197,7 @@ def set_guidance(workspace_id: str, *, description: Any, instructions: Any, issu
 def category_folder(workspace_id: str, name: str, document: dict[str, Any] | None = None) -> Path | None:
     """This machine's folder for a workspace category: the slot's fill / ``subpath``, or None when it has none here."""
 
-    from .workspace_slots import scoped_roots
+    from agent_runtime.workspace_slots import scoped_roots
 
     document = load_document(workspace_id) if document is None else document
     return folder_under(category(document, name), live_slots(document),
@@ -241,7 +241,7 @@ def list_folder(folder: Path | None) -> dict[str, Any]:
 
 def _category_label(workspace_id: str) -> str:
     from agent_runtime.vocabulary import NotFound
-    from .store import WorkspaceStore
+    from agent_runtime.store import WorkspaceStore
 
     try:
         return str(WorkspaceStore().get(workspace_id).name or "").strip() or workspace_id
@@ -257,7 +257,7 @@ def category_context(workspace_id: str) -> tuple[list[tuple[str, str, str]], lis
     the guidance loads as one section headed by the workspace's name, only while its share is on.
     """
 
-    from .prompt_observability.workspace_agents import load_workspace_agents_context
+    from agent_runtime.prompt_observability.workspace_agents import load_workspace_agents_context
 
     document = load_document(workspace_id)
     label = _category_label(workspace_id)

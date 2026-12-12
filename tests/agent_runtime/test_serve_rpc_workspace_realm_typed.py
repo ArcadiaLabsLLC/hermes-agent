@@ -2,7 +2,7 @@
 
 Row ``RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-RUNNING-HERMES``, family "workspace and realm":
 ``runtime.workspace.rename`` / ``.archive`` / ``.delete`` and ``runtime.realm.create``, each a translation
-shim over the one implementation its argv verb calls (``agent_runtime.workspace_manage``, ``RealmStore.create``).
+shim over the one implementation its argv verb calls (``agent_runtime.workspaces.manage.workspace_manage``, ``RealmStore.create``).
 Witnesses are the stores, never the reply alone. Killing mutations are named per test.
 """
 
@@ -93,7 +93,7 @@ def test_a_delete_guard_answers_its_own_reason():
 
 def test_the_argv_delete_reaches_the_same_implementation(monkeypatch):
     """Mutation: put the argv handler's own ``store.delete`` back -> the spy is never asked, red."""
-    from agent_runtime import workspace_manage
+    from agent_runtime.workspaces import workspace_manage
     from hermes_cli.harness_parts import workspace_commands
 
     workspace = WorkspaceStore().create(name="Scratch")

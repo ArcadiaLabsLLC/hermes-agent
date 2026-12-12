@@ -11,7 +11,7 @@ from agent_runtime.workspace_chat_fold import (
     LEGACY_SHARED_SOURCE, LEGACY_UNIQUE_UID_INDEX, SHARED_SOURCE, UNIQUE_UID_INDEX, drop_chats, fold,
     shared_store_reader)
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_categories import set_category
+from agent_runtime.workspaces import set_category
 from agent_runtime.workspace_slots import bind, declare
 
 T0 = "2026-10-29T10:00:00+00:00"

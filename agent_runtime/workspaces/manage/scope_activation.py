@@ -64,7 +64,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from .store import RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
 
 __layer__ = "lanes"
 
@@ -125,7 +125,7 @@ def workspace_row(workspace, *, full: bool = False) -> dict:
     """
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.workspace_rows import workspace_summary
+    from agent_runtime.workspaces.manage.workspace_rows import workspace_summary
 
     summary = workspace_summary(workspace, persona_instances=PersonaInstanceStore().list_all())
     row = {
@@ -161,7 +161,7 @@ def realm_row(realm, *, full: bool = False) -> dict:
     scalars): ``sync_manifest_ref`` and ``created_at``.
     """
 
-    from agent_runtime.workspace_rows import realm_summary
+    from agent_runtime.workspaces.manage.workspace_rows import realm_summary
 
     summary = realm_summary(realm, workspaces=WorkspaceStore().list_all(include_archived=True))
     row = {
@@ -487,7 +487,7 @@ def perform_scope_activation(params: dict, *, verb: str) -> ScopeActivationOutco
 
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.vocabulary import safe_id, to_jsonable
-    from .serve_rpc import ERR_INVALID_PARAMS, ERR_NOT_FOUND
+    from agent_runtime.serve_rpc import ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
     key, perform = _VERBS[verb]
     raw = params.get(key) if isinstance(params, dict) else None

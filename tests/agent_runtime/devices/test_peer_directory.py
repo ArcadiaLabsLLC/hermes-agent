@@ -83,7 +83,7 @@ def test_the_roster_is_capped_and_says_truncated(monkeypatch):
         peer_directory.peer_roster_projection,
     )
     monkeypatch.setattr(
-        "agent_runtime.workspace_scope.addressable_roster",
+        "agent_runtime.workspaces.manage.workspace_scope.addressable_roster",
         lambda instances, **kwargs: [_Instance(i) for i in range(ROSTER_ROW_CAP + 5)],
     )
     monkeypatch.setattr(
