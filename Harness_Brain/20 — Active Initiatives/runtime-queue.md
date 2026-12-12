@@ -13,6 +13,7 @@ tags: [queue, program/mission-control, runtime]
 ## Filed on arrival — 2026-12-12 (Eternia lane w1127m-qatools5: the provider-mark live check; waits for a review batch)
 
 ## Filed on arrival — 2026-12-12 (lane w1127m-hmdoors-work-2: a red on main the touched-test run met; waits for a review batch)
+- **`RT-PKG-A-NEW-CHAT-OPENED-ON-AN-AGENT-ANSWERS-WITH-THE-CHATS-LIST-ROW` — A new chat opened on an agent answers with the chat's list row, so Mission Control adds it without re-reading the list** · group: hermes-runtime-packages · from: `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` · reported by Eternia lane w1127m-mcfacts18 (Eternia 7098e4bd4f, row `CORE-FU-MISSION-CONTROLS-CHATS-COME-FROM-ONE-CHAT-LIST-THAT-TAKES-HERMES-CREATE-AND-DELETE-ANSWERS`), read in code, not seen live: Mission Control's New chat calls `runtime.persona.instance.open_chat` with `new_session`, and hermes 345e105bfc added `chat_row` only to `runtime.agent.conversation.create` · do: `open_chat` with `new_session` also answers `chat_row` from `chat_list.read_chat_list_row`, the same shape and account-owner rule as create (null when the asking account may not read it); opening an existing chat is unchanged · architecture: fork feature `chats` behind `agent_runtime/chats/`; the serve_rpc method only shapes the answer · done when: a door test through the RPC shows a new-session open answering the row, red with `chat_row` dropped · size: S · READY 2026-12-12
 
 
 ## Filed on arrival — 2026-12-11 (lane w1127m-skillptr1: the owner's skill-pointer ruling, the Hermes half; waits for a review batch)
