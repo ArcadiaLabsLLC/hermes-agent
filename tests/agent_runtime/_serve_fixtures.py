@@ -28,6 +28,10 @@ import pytest
 
 from tests.agent_runtime._no_window import no_window
 
+#: What every harness process runs before anything else (a harness entry or a plugin load): the process globals,
+#: the peer dialler among them. A snippet stands in for such a process, so it runs them first.
+_PROCESS_ENTRY = "from agent_runtime.plugin_doors.harness import install_harness_globals\ninstall_harness_globals()\n"
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BOOT_TIMEOUT_SECONDS = 180.0
 CLI_TIMEOUT_SECONDS = 180.0
@@ -173,10 +177,13 @@ class _Install:
         parameterises the same snippet over a target spelling and a method
         name). Variadic and defaulted to nothing, so the Stage 6 snippets that
         read ``sys.argv[1] if len(sys.argv) > 1`` behave exactly as they did.
+
+        The snippet runs after the process globals every harness process installs (``_PROCESS_ENTRY``),
+        so a peer call in it dials through the dialler a real process entry installs.
         """
 
         completed = subprocess.run(
-            [sys.executable, "-c", source, *args],
+            [sys.executable, "-c", _PROCESS_ENTRY + source, *args],
             cwd=str(REPO_ROOT),
             creationflags=no_window(),
             env=self.env,
