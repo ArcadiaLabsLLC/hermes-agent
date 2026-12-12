@@ -27,17 +27,15 @@ cli_commands:
 # One reader, agent_runtime/store/harness_settings.py — which still reads the legacy
 # top-level remote_gateway.* / charsheet.* keys during the stated transition.
 config_schema:
-  console_suggestions_enabled:
-    type: bool
-    default: false
-    description: Legacy automatic follow-up preference; absent mode maps false to Off and true to Auto
+  # Defaults are checked against the runtime policy in test_console_suggestion_modes_native.py.
   console_suggestions_mode:
     type: str
-    description: Follow-up suggestions mode (off, manual, auto); absent preserves the legacy enabled preference
+    default: "off"
+    description: Follow-up suggestions mode (off, manual, auto)
   console_suggestions_max_context_messages:
     type: int
     default: 4
-    description: Recent user and final assistant messages used for suggestions (2–10)
+    description: Recent user and final assistant messages used for suggestions
   console_suggestions_cooldown_seconds:
     type: int
     default: 3
