@@ -72,7 +72,8 @@ def clean_bound_instances(values: Any) -> tuple[str, ...]:
 def external_access_on(env: Mapping[str, str] | None = None) -> bool:
     """True only while the base root's active record names this process's namespace. Never raises."""
 
-    from hermes_cli._namespace_bootstrap import base_root, namespace_stamp, read_active_record
+    from agent_runtime.install_roots import base_root, namespace_stamp
+    from hermes_cli._namespace_bootstrap import read_active_record  # RT-PKG-THE-EXTERNAL-ACCESS-SWITCH-IS-READ-BELOW-THE-INSTALL-CODE
 
     environ = os.environ if env is None else env
     namespace = namespace_stamp(environ)

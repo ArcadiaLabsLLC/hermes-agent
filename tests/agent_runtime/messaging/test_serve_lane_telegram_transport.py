@@ -22,7 +22,7 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import paths
 from agent_runtime.store import PLUGIN_ID
 from agent_runtime.messaging import credentials
-from agent_runtime.messaging import rpc
+from agent_runtime.messaging import messaging_status, run_messaging_verb
 from agent_runtime.messaging import serve_lane
 from agent_runtime.messaging import Binding, BindingStore
 from agent_runtime.messaging import Platform
@@ -99,7 +99,7 @@ def fakes(monkeypatch):
     monkeypatch.setitem(serve_lane.TRANSPORTS, TG, lambda token, scope: _Fake("upstream", timeline, token))
     monkeypatch.setattr(serve_lane, "_current", None)
     credentials.set_token(TG, TOKEN)
-    rpc.execute("platform.enable", {"platform": "telegram"}, by="test")
+    run_messaging_verb("platform.enable", {"platform": "telegram"}, by="test")
     return timeline
 
 
@@ -190,7 +190,7 @@ def test_a_serve_pointed_at_a_remote_host_starts_no_adapter_and_hands_it_no_toke
     monkeypatch.setattr(platform_registry, "create_adapter", lambda name, config: built.append(config))
     monkeypatch.setattr(serve_lane, "_current", None)
     credentials.set_token(TG, TOKEN)
-    rpc.execute("platform.enable", {"platform": "telegram"}, by="test")
+    run_messaging_verb("platform.enable", {"platform": "telegram"}, by="test")
     _set(API_BASE, "http://203.0.113.7:8081")
     lane = MessagingLane(_session())
     lane.tick()
@@ -237,7 +237,7 @@ def test_a_missing_telegram_library_starts_nothing(monkeypatch):
     monkeypatch.setattr(platform_registry, "create_adapter", lambda name, config: asked.append(name))
     monkeypatch.setattr(serve_lane, "_current", None)
     credentials.set_token(TG, TOKEN)
-    rpc.execute("platform.enable", {"platform": "telegram"}, by="test")
+    run_messaging_verb("platform.enable", {"platform": "telegram"}, by="test")
     lane = MessagingLane(_session())
     lane.tick()
     assert asked == ["telegram"]
@@ -265,7 +265,7 @@ def live(monkeypatch):
     credentials.set_token(TG, TOKEN)
     OperatorStore().allow(Operator(TG, "42", "Max", "rpc:stdio_owner", "2026-11-14T00:00:00+00:00"))
     BindingStore().set(Binding(TG, "42", None, "inst-alice", "rpc:stdio_owner", "2026-11-14T00:00:00+00:00"))
-    rpc.execute("platform.enable", {"platform": "telegram"}, by="test")
+    run_messaging_verb("platform.enable", {"platform": "telegram"}, by="test")
     lane = MessagingLane(_session())
     lane.tick()
     try:
@@ -304,5 +304,5 @@ def test_a_stranger_is_refused_at_the_adapter_and_listed_for_the_console_with_a_
     assert not send_queue.has_entries(ROOT)
     [receipt] = _receipts(caplog, "messaging.refused")
     assert receipt["reason"] == "unknown_operator" and receipt["user_id"] == "99"
-    listed = rpc.execute("refused.recent", {"platform": "telegram"}, by="rpc:stdio_owner")["refused"]["telegram"]
+    listed = run_messaging_verb("refused.recent", {"platform": "telegram"}, by="rpc:stdio_owner")["refused"]["telegram"]
     assert [r["user_id"] for r in listed] == ["99"]

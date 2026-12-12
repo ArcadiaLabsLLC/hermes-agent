@@ -17,7 +17,7 @@ from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import outcome_from_payload, record_settle
 from agent_runtime.messaging import bridge as bridge_module
-from agent_runtime.messaging import rpc
+from agent_runtime.messaging import messaging_status, run_messaging_verb
 from agent_runtime.messaging import Binding, BindingStore
 from agent_runtime.messaging import QUEUED_NOTICE, MessagingBridge
 from agent_runtime.messaging import Platform
@@ -168,7 +168,7 @@ def test_a_settle_of_another_platform_or_no_platform_sends_nothing(rig):
 
 def test_an_unbound_chat_gets_the_roster_and_persona_binds_it(rig, monkeypatch, caplog):
     caplog.set_level("INFO")
-    monkeypatch.setattr(rpc, "_instance_known", lambda instance_id: instance_id in {"inst-alice", "inst-bob"})
+    monkeypatch.setattr("agent_runtime.messaging.platforms.verbs._instance_known", lambda instance_id: instance_id in {"inst-alice", "inst-bob"})
     rig.api.push_message("hello?")
     _poll(rig)
     [roster] = rig.api.sent
@@ -206,7 +206,7 @@ def test_start_registers_the_listener_and_stop_removes_it(rig, monkeypatch):
 
 
 def _recent():
-    return rpc.execute("refused.recent", {"platform": "telegram"}, by="rpc:stdio_owner")["refused"]["telegram"]
+    return run_messaging_verb("refused.recent", {"platform": "telegram"}, by="rpc:stdio_owner")["refused"]["telegram"]
 
 
 def test_a_refused_stranger_is_listed_for_the_console_newest_first_once(rig):
@@ -242,5 +242,5 @@ def test_the_list_is_bounded_and_drops_a_user_allowed_since(rig):
     assert len(rows) == RECENT_MAX and rows[0]["user_id"] == str(100 + RECENT_MAX + 2)
     OperatorStore().allow(Operator(TG, rows[0]["user_id"], "", "rpc:stdio_owner", "2026-10-27T00:00:00+00:00"))
     assert [r["user_id"] for r in _recent()] == [r["user_id"] for r in rows[1:]]
-    everything = rpc.execute("refused.recent", {}, by="rpc:stdio_owner")["refused"]
+    everything = run_messaging_verb("refused.recent", {}, by="rpc:stdio_owner")["refused"]
     assert set(everything) == {platform.value for platform in Platform}

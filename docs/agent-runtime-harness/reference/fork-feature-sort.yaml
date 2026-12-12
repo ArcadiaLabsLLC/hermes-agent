@@ -375,10 +375,10 @@ sorts:
       no copy.
     by: full sort
   - paths:
-      - agent_runtime/messaging/platforms/rpc.py
-    kind: needs rewrite
-    why: 'Layer violation: messaging domain code imports agent_runtime.serve_rpc.protocol (grandfathered, 5 reaches).'
-    by: full sort
+      - agent_runtime/messaging/platforms/verbs.py
+    kind: good
+    why: 'The messaging verbs table and the status subscription, refusing with typed reasons; the runtime.messaging.* methods that shape them live in serve_rpc/messaging.py (rebuilt from rpc.py, which imported serve_rpc.protocol upward).'
+    by: full sort; rebuilt by w1127m-hmdoors-messaging
   - paths:
       - hermes_cli/gateway_downstream.py
     kind: copy
@@ -528,11 +528,10 @@ sorts:
       ladder), and the unsent remedies are one table keyed by failure reason.
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/messaging/platforms/rpc.py
-    kind: needs rewrite
-    why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
-      the RPC layer.
-    by: design sweep (fixtures, then read)
+      - agent_runtime/serve_rpc/messaging.py
+    kind: good
+    why: "RPC wiring: checks the params, calls the messaging door and shapes the answer (rebuilt out of messaging/rpc.py)"
+    by: lane w1127m-hmdoors-messaging
   - paths:
       - agent_runtime/serve_rpc/work_tasks.py
     kind: good

@@ -4,7 +4,7 @@ Plan ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md`` §2.3. T
 
 * **inbound** (:meth:`MessagingBridge.inbound`, the transport's ``on_update``): an update from a platform
   user with no operator row is dropped with ONE ``messaging.refused`` receipt and no reply (fail closed);
-  ``/persona <name>`` writes the chat's binding through the M1 service function (``rpc.execute``); an
+  ``/persona <name>`` writes the chat's binding through the M1 service function (``run_messaging_verb``); an
   unbound chat is answered with the roster; a bound chat's text is queued on the instance's CURRENT chat
   root by ``PersonaTurnExecutor.queue_inbound`` — the busy-root send queue, never the door — idempotent by
   the platform's update id (cmid ``msg-<platform>-<update_id>``), so a re-delivered update converges.
@@ -31,7 +31,7 @@ from agent_runtime.chats import chat_root_is_busy
 from agent_runtime.work import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, instance_runs_here
 from agent_runtime.work import WorkRefused
 from agent_runtime.work import emit
-from agent_runtime.messaging.platforms import rpc
+from agent_runtime.messaging.platforms.verbs import run_messaging_verb
 from agent_runtime.messaging.platforms.approvals import ApprovalCards
 from agent_runtime.messaging.platforms.bindings import BindingStore
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason
@@ -194,9 +194,9 @@ class MessagingBridge:
             return
         instance = picked[0]
         try:
-            rpc.execute("binding.set", {"platform": self.platform.value, "chat_id": msg.chat_id,
-                                        "thread_id": msg.thread_id, "persona_instance_id": instance.id},
-                        by=f"messaging:{self.platform.value}:{msg.user_id}")
+            run_messaging_verb("binding.set", {"platform": self.platform.value, "chat_id": msg.chat_id,
+                                               "thread_id": msg.thread_id, "persona_instance_id": instance.id},
+                               by=f"messaging:{self.platform.value}:{msg.user_id}")
         except MessagingRefused as refused:
             self._refuse(msg, refused.reason)
             self.roster_reply(msg, "That persona could not be bound.")

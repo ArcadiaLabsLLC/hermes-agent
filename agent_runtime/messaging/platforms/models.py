@@ -23,6 +23,9 @@ class Reason(StrEnum):
     #: The bridge's drops (M3/M4): a platform user with no operator row; a ``/persona`` naming no instance.
     UNKNOWN_OPERATOR = "unknown_operator"
     UNKNOWN_PERSONA = "unknown_persona"
+    #: The status feed's subscription: a connection that cannot take pushes; one whose last update is unsent.
+    NO_PUSH_CHANNEL = "no_push_channel"
+    SUBSCRIPTION_BUSY = "subscription_busy"
 
 
 class MessagingRefused(Exception):

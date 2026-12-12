@@ -11,7 +11,6 @@ import pytest
 from agent_runtime.store import binding as host_binding
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 from agent_runtime.messaging import credentials
-from agent_runtime.messaging import rpc
 from agent_runtime.messaging import MessagingRefused, Platform, Reason
 from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.vocabulary import STDIO_OWNER
@@ -79,7 +78,7 @@ def test_a_malformed_token_is_refused_without_echoing_it():
 
 
 def test_token_never_on_the_wire(caplog):
-    """Killing mutation: ``rpc._credential_set`` answers (or ``status`` reports, or a receipt carries) the
+    """Killing mutation: ``verbs._credential_set`` answers (or ``status`` reports, or a receipt carries) the
     token itself → red. Every reply, every receipt and every log line of the token's whole life is read."""
     caplog.set_level(logging.DEBUG)
     replies = [
@@ -101,5 +100,5 @@ def test_a_crash_answers_a_fixed_sentence(monkeypatch):
     def boom(*_a, **_k):
         raise RuntimeError(f"disk said {TOKEN}")
     monkeypatch.setattr(credentials, "set_token", boom)
-    reply = rpc._rpc_reply("r", "credential.set", {"platform": "telegram", "token": TOKEN}, "rpc:test")
+    reply = _call("runtime.messaging.credential.set", {"platform": "telegram", "token": TOKEN})
     assert reply["error"]["data"] == {"reason": "messaging_unavailable"} and TOKEN not in json.dumps(reply)
