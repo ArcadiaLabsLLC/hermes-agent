@@ -13,8 +13,8 @@ import pytest
 
 import hermes_yaml
 
-from agent_runtime.console_suggestions.generation import generate_suggestion
-from agent_runtime.console_suggestions.settings import SuggestionSettings, suggestion_home
+from agent_runtime.console import generate_suggestion
+from agent_runtime.console import SuggestionSettings, suggestion_home
 
 _HEAD = {"provider": "custom", "default": "head-fixture", "base_url": "http://127.0.0.1:9999/v1",
          "api_mode": "chat_completions"}

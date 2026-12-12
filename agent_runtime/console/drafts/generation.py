@@ -8,9 +8,9 @@ from __future__ import annotations
 from threading import RLock
 
 from functools import partial
-from agent_runtime.suggestions import generation as suggestions
+import agent_runtime.console.drafts.next_message as suggestions
 from hermes_constants import get_hermes_home
-from .settings import TASK, SuggestionRefused
+from agent_runtime.console.drafts.settings import TASK, SuggestionRefused
 
 __layer__ = "lanes"
 _contexts = {}

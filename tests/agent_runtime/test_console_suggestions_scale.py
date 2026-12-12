@@ -56,7 +56,7 @@ def test_thousand_off_roots_and_sixty_four_visible_subscribers_keep_two_real_cal
 def test_two_processes_claim_one_source_once(tmp_path):
     script = """from pathlib import Path
 import sys,time
-from agent_runtime.console_suggestions.store import SuggestionStore
+from agent_runtime.console.drafts.store import SuggestionStore
 s=SuggestionStore(Path(sys.argv[1]))
 print(s.claim('same-source', {'session_id':'same-chat'}, time.time()), flush=True)
 time.sleep(0.2)

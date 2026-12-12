@@ -83,8 +83,8 @@ DOOR: dict[str, str] = {
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
     # registration
-    "register_suggestion_task": "agent_runtime.console_suggestions.generation",
-    "register_summary_tasks": "agent_runtime.text_summary",
+    "register_suggestion_task": "agent_runtime.console.drafts.generation",
+    "register_summary_tasks": "agent_runtime.console.drafts.text_summary",
     "arm_summary_usage": "agent_runtime.summary_call_usage",
 }
 

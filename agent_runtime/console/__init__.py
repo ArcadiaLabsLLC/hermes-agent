@@ -4,6 +4,8 @@ The door of the fork feature ``console``: upstream code, the serve's RPC methods
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders so far:
 
 - ``hud/``: the Mission Control runtime strip (the situational HUD, capability and ambient blocks).
+- ``drafts/``: Agent Console draft suggestions (the optional next-message draft, its settings, store and notices) and
+  one-shot text summaries through the user's own model.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -22,19 +24,37 @@ _LAZY_EXPORTS: dict[str, str] = {
     "capability_account": "agent_runtime.console.hud.capability_account",
     "capability_block_for_persona": "agent_runtime.console.hud.capability_account",
     "CAPABILITY_HUD_KEY": "agent_runtime.console.hud.fields",
+    "CHAT_PREFIX": "agent_runtime.console.drafts.service",
+    "clean_suggestion": "agent_runtime.console.drafts.next_message",
+    "ConsoleSuggestions": "agent_runtime.console.drafts.service",
+    "generate_suggestion": "agent_runtime.console.drafts.generation",
+    "generation": "agent_runtime.console.drafts.generation",
     "HUD_FIELDS": "agent_runtime.console.hud.fields",
+    "IDENTITY_KEYS": "agent_runtime.console.drafts.service",
     "installs_block": "agent_runtime.console.hud.ambient",
     "is_volatile_hud_key": "agent_runtime.console.hud.fields",
     "lane_workspace_for_instance": "agent_runtime.console.hud.ambient",
+    "next_message": "agent_runtime.console.drafts.next_message",
+    "register_suggestion_task": "agent_runtime.console.drafts.generation",
     "render_capability_block": "agent_runtime.console.hud.capability",
     "render_situational_hud_block": "agent_runtime.console.hud.hud",
     "resolve_capability_block": "agent_runtime.console.hud.capability",
     "resolve_situational_hud": "agent_runtime.console.hud.hud",
+    "service": "agent_runtime.console.drafts.service",
+    "SETTINGS_PREFIX": "agent_runtime.console.drafts.service",
+    "single_process_probe": "agent_runtime.console.drafts.store",
     "SITUATIONAL_HUD_CAPABILITY_CAP": "agent_runtime.console.hud.fields",
     "situational_hud_for_instance": "agent_runtime.console.hud.ambient",
     "situational_hud_revision": "agent_runtime.console.hud.fields",
     "SITUATIONAL_HUD_ROSTER_CAP": "agent_runtime.console.hud.fields",
     "stable_hud_fields": "agent_runtime.console.hud.fields",
+    "suggestion_home": "agent_runtime.console.drafts.settings",
+    "SuggestionRefused": "agent_runtime.console.drafts.settings",
+    "SuggestionSettings": "agent_runtime.console.drafts.settings",
+    "SuggestionStore": "agent_runtime.console.drafts.store",
+    "summarize": "agent_runtime.console.drafts.text_summary",
+    "SummaryRefused": "agent_runtime.console.drafts.text_summary",
+    "text_summary": "agent_runtime.console.drafts.text_summary",
     "with_tool_surface": "agent_runtime.console.hud.capability",
 }
 

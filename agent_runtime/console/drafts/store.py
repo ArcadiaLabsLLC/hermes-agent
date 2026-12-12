@@ -11,7 +11,7 @@ import time
 from types import SimpleNamespace
 from uuid import uuid4
 
-from .settings import SuggestionRefused
+from agent_runtime.console.drafts.settings import SuggestionRefused
 
 #: This process's identity for the stand-in probe below: a pid alone cannot tell this process from
 #: an earlier one the OS gave the same pid.

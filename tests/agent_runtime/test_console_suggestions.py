@@ -6,11 +6,11 @@ import time
 
 import pytest
 
-from agent_runtime.console_suggestions.generation import register_suggestion_task
-from agent_runtime.suggestions.generation import clean_suggestion
-from agent_runtime.console_suggestions.settings import SuggestionRefused, SuggestionSettings, suggestion_home
-from agent_runtime.console_suggestions.store import SuggestionStore
-from agent_runtime.console_suggestions import service as lifecycle
+from agent_runtime.console import register_suggestion_task
+from agent_runtime.console import clean_suggestion
+from agent_runtime.console import SuggestionRefused, SuggestionSettings, suggestion_home
+from agent_runtime.console import SuggestionStore
+from agent_runtime.console import service as lifecycle
 
 
 @pytest.mark.parametrize("text", ["好", "[foo] を説明して", "NULL handling needs a test", "Show me `x[0]`", "Can we try another approach?", "ありがとう"])

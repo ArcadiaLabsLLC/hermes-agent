@@ -2,8 +2,8 @@
 from functools import partial
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.console_suggestions.service import CHAT_PREFIX, SETTINGS_PREFIX, IDENTITY_KEYS
-from agent_runtime.console_suggestions.settings import SuggestionRefused, suggestion_home
+from agent_runtime.console import CHAT_PREFIX, SETTINGS_PREFIX, IDENTITY_KEYS
+from agent_runtime.console import SuggestionRefused, suggestion_home
 from agent_runtime.operator_conversation import OperatorConversationRefused
 from .protocol import err, ok, defer_or_inline
 from .registry import method

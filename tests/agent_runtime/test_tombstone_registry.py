@@ -298,7 +298,7 @@ _RECORDS = tuple(f"agent_runtime.vocabulary.{m}" for m in (
 TOMBSTONES: tuple[Tombstone, ...] = (
     *rows("suggestion-separation", "2bcb797836", Form.ATTR,
         "Cleaner moved to shared suggestions; Console only binds the host route.",
-        "clean_suggestion", scope=("agent_runtime.console_suggestions.generation",)),
+        "clean_suggestion", scope=("agent_runtime.console.drafts.generation",)),
     # -- S1-S39 legacy removal contracts (Wave 4 registry migration) -----
     *rows(
         "s11",

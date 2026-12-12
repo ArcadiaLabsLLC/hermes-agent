@@ -499,7 +499,7 @@ class ServeSession(
         self.serve_suggestion_home = get_hermes_head_home() if self.serve_head_home is None else self.serve_head_home
 
     def _console_suggestions_service(self):
-        from agent_runtime.console_suggestions.service import ConsoleSuggestions
+        from agent_runtime.console import ConsoleSuggestions
 
         with self.inflight_lock:
             if self._suggestions is None:

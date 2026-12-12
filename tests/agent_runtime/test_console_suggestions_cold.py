@@ -1,6 +1,6 @@
 """Cold plugin discovery, contextual output and persona routing isolation."""
-from agent_runtime.console_suggestions.generation import generate_suggestion
-from agent_runtime.console_suggestions.settings import suggestion_home
+from agent_runtime.console import generate_suggestion
+from agent_runtime.console import suggestion_home
 
 
 def test_cold_manager_registers_task_and_uses_facade_without_persona(tmp_path, monkeypatch):
@@ -38,7 +38,7 @@ def test_real_facade_inherits_route_and_reports_actual_usage(tmp_path, monkeypat
     import json
     import httpx
     from hermes_cli.plugins import _reset_plugin_managers_for_tests
-    from agent_runtime.console_suggestions.settings import SuggestionSettings
+    from agent_runtime.console import SuggestionSettings
 
     home = tmp_path / "head"
     home.mkdir()
