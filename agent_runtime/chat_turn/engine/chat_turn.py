@@ -589,7 +589,7 @@ def _course_secrets(params: dict) -> dict[str, Any]:
     raw = params.get("course_credential")
     if raw is None:
         return {}
-    from agent_runtime.course_authoring import CourseRefused, parse_credential
+    from agent_runtime.work import CourseRefused, parse_credential
 
     try:
         credential = parse_credential(raw)

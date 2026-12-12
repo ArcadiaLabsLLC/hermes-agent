@@ -1,7 +1,7 @@
 """``course_checkout`` / ``course_commit`` / ``course_pull_request`` — a persona authors a git course.
 
 Plan ``docs/agent-runtime-harness/archive/course-turn-credential-2026-10-25.md`` §2.4 (row
-``RT-COURSE-PERSONA-TOOLS``). Each tool calls the shipped :mod:`agent_runtime.course_authoring` verb with the
+``RT-COURSE-PERSONA-TOOLS``). Each tool calls the shipped :mod:`agent_runtime.work.course.course_authoring` verb with the
 CURRENT turn's ``course_credential`` — the one the Launcher brokered on ``mission.chat.message``, held by
 :mod:`agent_runtime.chat_turn.engine.turn_secrets` for the turn's duration and never in argv. With no credential the tool
 refuses :data:`REASON_CREDENTIAL_MISSING`; the credential is never echoed, and its ``git_authorization``
@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 from typing import Any, Callable
 
-from .course_authoring import VERB_LOCK, CourseRefusal, CourseRefused
+from agent_runtime.work.course.course_authoring import VERB_LOCK, CourseRefusal, CourseRefused
 
 __layer__ = "lanes"
 __all__ = [
@@ -104,7 +104,7 @@ def _turn_credential(course_public_id: Any) -> Any:
     """The current turn's course credential, admitted for exactly ``course_public_id``."""
 
     from agent_runtime.chat_turn import turn_secrets
-    from .course_authoring import admit
+    from agent_runtime.work.course.course_authoring import admit
 
     credential = turn_secrets.get(CREDENTIAL_SECRET)
     if credential is None:
@@ -146,14 +146,14 @@ def _course_tool_answer(body: Callable[[], dict[str, Any]]) -> str:
 
 
 def _course_tool_checkout(args: dict[str, Any]) -> dict[str, Any]:
-    from .course_authoring import checkout
+    from agent_runtime.work.course.course_authoring import checkout
 
     receipt = checkout(_turn_credential(args.get("course_public_id")))
     return {"course": receipt.course, "outcome": receipt.outcome, "branch": receipt.branch, "head": receipt.head}
 
 
 def _course_tool_commit(args: dict[str, Any]) -> dict[str, Any]:
-    from .course_authoring import commit
+    from agent_runtime.work.course.course_authoring import commit
 
     files, deletes = args.get("files") or {}, args.get("deletes") or []
     if not isinstance(files, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in files.items()):
@@ -169,7 +169,7 @@ def _course_tool_commit(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _course_tool_pull_request(args: dict[str, Any]) -> dict[str, Any]:
-    from .course_authoring import pull_request
+    from agent_runtime.work.course.course_authoring import pull_request
 
     credential = _turn_credential(args.get("course_public_id"))
     persona_id, _name = _course_turn_persona()

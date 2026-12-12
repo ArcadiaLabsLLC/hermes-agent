@@ -7,6 +7,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``boards/``: the workspace todo boards over the console RPC lane (scope and refusals, the board and writer
   adapters, authorization, registration), the boards themselves (``boards/work_store/``: rows, claims, the
   writer, schedules, the Work engine) and the batch dispatcher that runs ready rows (``boards/batch/``).
+- ``course/``: an agent authoring a git course: the course's checkout, commits on an authoring branch and its pull
+  request, and the persona tools over them (registered by ``tools/course_tool.py``).
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -52,13 +54,19 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BRIEF_MAX_LINES": "agent_runtime.work.boards.work_store.persona_turn",
     "Budget": "agent_runtime.work.boards.batch.planner",
     "CAUSE_OUT_OF_TIME": "agent_runtime.work.boards.work_store.executor",
+    "checkout": "agent_runtime.work.course.course_authoring",
     "checkout_token": "agent_runtime.work.boards.work_store.writer",
     "Claim": "agent_runtime.work.boards.work_store.grammar",
     "claim_mark": "agent_runtime.work.boards.work_store.grammar",
     "Claimant": "agent_runtime.work.boards.work_store.models",
     "Clone": "agent_runtime.work.boards.batch.lane_git",
     "close_and_step": "agent_runtime.work.boards.work_store.close_step",
+    "commit": "agent_runtime.work.course.course_authoring",
     "count_tasks": "agent_runtime.work.boards.work_store.activity",
+    "course_authoring": "agent_runtime.work.course.course_authoring",
+    "course_tool": "agent_runtime.work.course.course_tool",
+    "CourseRefusal": "agent_runtime.work.course.course_authoring",
+    "CourseRefused": "agent_runtime.work.course.course_authoring",
     "declared_boards": "agent_runtime.work.boards.work_store.board",
     "default_board": "agent_runtime.work.boards.work_store.board",
     "default_brain": "agent_runtime.work.boards.work_store.default_brain",
@@ -132,6 +140,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "owning_task": "agent_runtime.work.boards.work_store.tasks",
     "parked_task": "agent_runtime.work.boards.work_store.tasks",
     "parse": "agent_runtime.work.boards.batch.manifest",
+    "parse_credential": "agent_runtime.work.course.course_authoring",
     "parse_note": "agent_runtime.work.boards.work_store.grammar",
     "parse_row": "agent_runtime.work.boards.work_store.grammar",
     "parse_waits": "agent_runtime.work.boards.work_store.grammar",
@@ -143,6 +152,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Plan": "agent_runtime.work.boards.batch.planner",
     "plan": "agent_runtime.work.boards.batch.planner",
     "preferred": "agent_runtime.work.boards.work_store.board",
+    "pull_request": "agent_runtime.work.course.course_authoring",
     "queue_dir_of": "agent_runtime.work.boards.work_store.queue_notes",
     "QUEUE_NOTE": "agent_runtime.work.boards.work_store.default_brain",
     "read_activity": "agent_runtime.work.boards.work_store.activity",
@@ -214,6 +224,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TriggerKind": "agent_runtime.work.boards.work_store.scheduler",
     "until_done": "agent_runtime.work.boards.work_store.until_done",
     "usage_index": "agent_runtime.work.boards.batch.usage",
+    "VERB_LOCK": "agent_runtime.work.course.course_authoring",
     "Verdict": "agent_runtime.work.boards.work_store.models",
     "WaitTarget": "agent_runtime.work.boards.work_store.grammar",
     "WORK_ID": "agent_runtime.work.boards.work_store.grammar",

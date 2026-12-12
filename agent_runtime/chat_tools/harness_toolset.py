@@ -32,7 +32,7 @@ HARNESS_CORE_INCLUDES: tuple[str, ...] = (
     # ``browser-use``; personas keep a browser (RULED owner 2026-11-10, FH-HARNESS-CORE-BROWSER-AFTER-V0231).
     "browser-use",
     "skills", "memory", "todo", "session_search", "vision", "code_execution",
-    # The course authoring tools (``agent_runtime.course_tool``): usable only in a turn that carries a
+    # The course authoring tools (``agent_runtime.work.course.course_tool``): usable only in a turn that carries a
     # course credential, so every persona may see them (plan course-turn-credential-2026-10-25 §2.4).
     "course",
 )

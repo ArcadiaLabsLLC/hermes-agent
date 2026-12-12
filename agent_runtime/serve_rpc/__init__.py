@@ -79,7 +79,7 @@ schedule                 lanes   ``runtime.schedule.arm/disarm/list`` (the serve
 realm                    lanes   ``runtime.realm.sync.*`` / ``.skills.*`` /
                                  ``.agents.*`` / ``.adopt`` (the realm argv twins)
 course                   lanes   ``runtime.course.*`` (agent authoring on a git
-                                 course; ``agent_runtime/course_authoring.py``)
+                                 course; ``agent_runtime/work/course/course_authoring.py``)
 characters               lanes   ``runtime.characters.list/status/thumb/sprite/recolour``
                                  (the character-sheet read twins; recolour writes)
 pets                     lanes   ``runtime.pets.thumb`` (a pet's idle-frame portrait,

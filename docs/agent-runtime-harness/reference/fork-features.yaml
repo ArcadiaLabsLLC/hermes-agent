@@ -815,8 +815,7 @@ features:
         name: Course authoring
         does: An agent authors a git course on a branch and opens its pull request.
         paths:
-          - agent_runtime/course_authoring.py
-          - agent_runtime/course_tool.py
+          - agent_runtime/work/course/
           - tools/course_tool.py
 
   - id: lens

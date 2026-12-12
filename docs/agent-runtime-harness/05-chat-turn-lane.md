@@ -794,7 +794,7 @@ resolves narrow, never wide. `harness_core` (`agent_runtime/chat_tools/harness_t
 upstream's `TOOLSETS` by `ensure_harness_core`) is a composite of 16 member
 toolsets — `agent_chat`, `board`, `clarify`, `delegation`, `terminal`, `file`, `web`, `browser`,
 `browser-cdp`, `skills`, `memory`, `todo`, `session_search`, `vision`, `code_execution`, `course` (the
-course persona tools, `agent_runtime/course_tool.py`, since 2026-10-26) — expanded
+course persona tools, `agent_runtime/work/course/course_tool.py`, since 2026-10-26) — expanded
 to those NAMES by `agent_runtime/chat_tools/toolset_names.py::expand_toolset_names` so the cost policy, which drops by name, still
 sees them. Measured 2026-09-03 on all four mission personas: **43 callable tools, 0 withheld**
 (was 79 / 17). `model_tool_tokens` read 1149 then, a names-only envelope (~12 tokens a tool); since

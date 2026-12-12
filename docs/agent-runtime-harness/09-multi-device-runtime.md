@@ -348,7 +348,7 @@ credentials never adopt. Acceptance:
 A `course:<course_public_id>` credential (the backend's git-course
 clone credential, `CredentialSubject.COURSE`) authors a course and nothing
 else: `realm_sync` refuses it, and the three `runtime.course.*` verbs
-(`agent_runtime/course_authoring.py`, console tier, credential inline per call)
+(`agent_runtime/work/course/course_authoring.py`, console tier, credential inline per call)
 refuse every other subject `credential_subject_mismatch`. `checkout` clones
 into `<store_root>/courses/<id>/repo`, `commit` pushes one commit on
 `agent/<persona_id>/<slug>` from a worktree beside it (never forced), and

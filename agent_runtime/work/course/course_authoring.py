@@ -36,7 +36,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import run_git
 
 if TYPE_CHECKING:  # the realm lane loads on the first verb, not with the method table
-    from .realm_membership import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
 __layer__ = "stores"
 __all__ = [
@@ -133,8 +133,8 @@ _ADOPT_REASONS: dict[str, CourseRefusal] = {
 def parse_credential(raw: object) -> RealmSyncCredential:
     """The inline credential, by the realm lane's own parser; an expired one is ``course_credential_expired``."""
 
-    from .realm_membership import RealmSyncCredential
-    from .realm_sync import RealmSyncError
+    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_sync import RealmSyncError
 
     try:
         return RealmSyncCredential.parse(raw)
@@ -147,7 +147,7 @@ def parse_credential(raw: object) -> RealmSyncCredential:
 def admit(credential: RealmSyncCredential) -> str:
     """The course id a credential authorizes; refused for any other subject, or once expired."""
 
-    from .realm_membership import CredentialSubject
+    from agent_runtime.realm_membership import CredentialSubject
 
     if credential.subject is not CredentialSubject.COURSE:
         raise CourseRefused(CourseRefusal.SUBJECT_MISMATCH,
@@ -176,7 +176,7 @@ class _Git:
         return self.call(repo, *args, config=self.auth)
 
     def scrub(self, text: object) -> str:
-        from .realm_sync.git import _scrub_config_values
+        from agent_runtime.realm_sync.git import _scrub_config_values
 
         secret = f"x={self.credential.git_authorization}"
         return _scrub_config_values(str(text or ""), (*self.auth, secret)).strip()[-_TAIL:]
@@ -222,7 +222,7 @@ def checkout(credential: RealmSyncCredential, *,
     """
 
     from agent_runtime.workspaces import AdoptRefused, adopt_remote
-    from agent_runtime.work import emit
+    from agent_runtime.work.boards.work_store.receipts import emit
 
     course = admit(credential)
     git = _Git(credential, run)
@@ -353,7 +353,7 @@ def commit(credential: RealmSyncCredential, *, persona_id: str, branch: str, mes
     repo root (``course_path_invalid``). A pushed branch that moved under it refuses ``course_branch_diverged``.
     """
 
-    from agent_runtime.work import emit
+    from agent_runtime.work.boards.work_store.receipts import emit
 
     course = admit(credential)
     full = f"agent/{_segment(persona_id, 'persona_id')}/{_segment(branch, 'branch')}"
@@ -436,7 +436,7 @@ def pull_request(credential: RealmSyncCredential, *, persona_id: str, branch: st
     ``git_authorization`` is the ``Authorization`` header and never reaches the receipt, a refusal or a log.
     """
 
-    from agent_runtime.work import emit
+    from agent_runtime.work.boards.work_store.receipts import emit
 
     course = admit(credential)
     full = f"agent/{_segment(persona_id, 'persona_id')}/{_segment(branch, 'branch')}"

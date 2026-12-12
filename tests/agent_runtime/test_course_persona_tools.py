@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import course_tool
+from agent_runtime.work import course_tool
 from agent_runtime.chat_turn import turn_secrets
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.test_course_authoring import COURSE, GITHUB_URL, SECRET, FakeGitHub, _credential, _url
@@ -99,7 +99,7 @@ def test_a_commit_is_authored_by_the_turns_persona_on_its_branch_and_never_echoe
 
 
 def test_a_pull_request_rides_the_turns_credential_and_persona(monkeypatch, persona):
-    from agent_runtime import course_authoring
+    from agent_runtime.work import course_authoring
 
     github = FakeGitHub()
     monkeypatch.setattr(course_authoring, "_github_request", lambda: github)

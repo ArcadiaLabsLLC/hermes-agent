@@ -1664,8 +1664,6 @@ sorts:
     why: "633 lines mixing skeleton, naming, promotion and remote-state jobs, with a module-level _free_names cache keyed by workspace and account."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/course_authoring.py
-      - agent_runtime/course_tool.py
       - agent_runtime/running_work/__init__.py
       - agent_runtime/running_work/dispatch/agent_chat/__init__.py
       - agent_runtime/running_work/dispatch/agent_chat/addressing.py
@@ -1767,6 +1765,8 @@ sorts:
       - agent_runtime/work/boards/work_store/until_done.py
       - agent_runtime/work/boards/work_store/waits.py
       - agent_runtime/work/boards/work_store/wake.py
+      - agent_runtime/work/course/course_authoring.py
+      - agent_runtime/work/course/course_tool.py
       - tools/agent_chat_tool.py
       - tools/course_tool.py
     kind: good
