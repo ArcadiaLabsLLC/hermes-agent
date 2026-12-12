@@ -12,7 +12,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.mission_chat_turns import persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
 from agent_runtime.persona_chat_history.suggestion_context import suggestion_context
-from agent_runtime.console import ConsoleSuggestions
+from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_state import SessionDB
 
@@ -69,7 +69,7 @@ def test_pending_manual_control_and_expired_turn_are_ineligible(native):
 
 def test_rpc_manifest_off_gate_identity_and_settings_cas(native):
     home, target = native
-    service = ConsoleSuggestions(home)
+    service = ConsoleSuggestions(home, probe=single_process_probe())
     context = serve_rpc.RpcContext(emit=lambda frame: None, console_suggestions=lambda: service)
     def call(method, params):
         return serve_rpc.handle_request(dict(jsonrpc="2.0", id="test", method=method, params=params), context)
@@ -84,9 +84,9 @@ def test_rpc_manifest_off_gate_identity_and_settings_cas(native):
         disabled = call("runtime.operator.conversation.suggestions.read", target)
         assert disabled["result"]["state"] == "disabled"
         assert not service.store.path.exists()
-        changed = call(prefix + ".set", {**target, "expected_revision": settings["settings_revision"], "enabled": True})
+        changed = call(prefix + ".set", {**target, "expected_revision": settings["settings_revision"], "mode": "auto"})
         assert changed["result"]["enabled"] is True, changed
-        assert call(prefix + ".set", {**target, "expected_revision": settings["settings_revision"], "enabled": False})["error"]["data"]["reason"] == "stale_revision"
+        assert call(prefix + ".set", {**target, "expected_revision": settings["settings_revision"], "mode": "off"})["error"]["data"]["reason"] == "stale_revision"
         assert call(prefix + ".get", {**target, "install_id": "other"})["error"]["data"]["reason"] == "installation_changed"
         denied = call("runtime.operator.conversation.suggestions.read", {**target, "client_scope": "b" * 64})
         assert denied["error"]["data"]["reason"] == "conversation_owner_changed", denied

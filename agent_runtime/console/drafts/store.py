@@ -32,13 +32,6 @@ def single_process_probe(pid: int | None = None, token: str | None = None):
                            cmdline=lambda _pid: None)
 
 
-try:
-    from agent_runtime.serve_registry import default_process_probe
-except ImportError as _probe_exc:  # the phone profile switches the desktop serve's pid registry off
-    if _probe_exc.name != "agent_runtime.serve_registry":
-        raise
-    default_process_probe = single_process_probe
-
 __layer__ = "stores"
 
 
@@ -47,37 +40,58 @@ def attempt_key(subject: dict, source: dict, revision: str) -> str:
                                     sort_keys=True).encode()).hexdigest()
 
 
+def suggestions_db(home: Path) -> Path:
+    """Where a Hermes home keeps its draft attempts."""
+    return Path(home) / "state" / "console_suggestions.sqlite3"
+
+
+def erase_session(path: Path, session_id: str) -> None:
+    """Forget every draft attempt of one chat (the chat was deleted); no liveness is read."""
+    if not path.exists():
+        return
+    with _transaction(path) as db:
+        db.execute("DELETE FROM attempts WHERE json_extract(subject, '$.session_id')=?", (session_id,))
+
+
+@contextmanager
+def _transaction(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path, timeout=0.2)
+    db.row_factory = sqlite3.Row
+    try:
+        # Every operation already takes a short SQLite write transaction.
+        # Changing journal mode on each connection races on a cold database;
+        # keep its existing/default mode and let SQLite serialize writers.
+        db.execute("CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, subject TEXT NOT NULL, "
+                   "source_time REAL NOT NULL, created REAL NOT NULL, state TEXT NOT NULL, "
+                   "entry_id TEXT NOT NULL, revision INTEGER NOT NULL, text TEXT, reason TEXT, "
+                   "pid INTEGER, started TEXT, usage TEXT)")
+        db.execute("BEGIN IMMEDIATE")
+        yield db
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 class SuggestionStore:
-    def __init__(self, path: Path, *, clock=time.time, receipt_limit=4096, payload_limit=256):
+    """The attempts of one home. *probe* says whether the process that left an attempt
+    ``generating`` still runs (``alive``, ``start_time``): the caller that owns process identity
+    hands it in -- the desktop serve its pid registry's probe, the phone :func:`single_process_probe`."""
+
+    def __init__(self, path: Path, *, probe, clock=time.time, receipt_limit=4096, payload_limit=256):
         self.path = path
         self.clock = clock
         self.receipt_limit = receipt_limit
         self.payload_limit = payload_limit
-        self.probe = default_process_probe()
+        self.probe = probe
         self.pid = os.getpid()
         self.started = None
 
-    @contextmanager
     def transaction(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(self.path, timeout=0.2)
-        db.row_factory = sqlite3.Row
-        try:
-            # Every operation already takes a short SQLite write transaction.
-            # Changing journal mode on each connection races on a cold database;
-            # keep its existing/default mode and let SQLite serialize writers.
-            db.execute("CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, subject TEXT NOT NULL, "
-                       "source_time REAL NOT NULL, created REAL NOT NULL, state TEXT NOT NULL, "
-                       "entry_id TEXT NOT NULL, revision INTEGER NOT NULL, text TEXT, reason TEXT, "
-                       "pid INTEGER, started TEXT, usage TEXT)")
-            db.execute("BEGIN IMMEDIATE")
-            yield db
-            db.commit()
-        except BaseException:
-            db.rollback()
-            raise
-        finally:
-            db.close()
+        return _transaction(self.path)
 
     def _prune(self, db):
         now = self.clock()
@@ -143,9 +157,3 @@ class SuggestionStore:
     def erase(self, subject: dict):
         with self.transaction() as db:
             db.execute("DELETE FROM attempts WHERE subject=?", (json.dumps(subject, sort_keys=True),))
-
-    def erase_session(self, session_id: str):
-        if not self.path.exists():
-            return
-        with self.transaction() as db:
-            db.execute("DELETE FROM attempts WHERE json_extract(subject, '$.session_id')=?", (session_id,))

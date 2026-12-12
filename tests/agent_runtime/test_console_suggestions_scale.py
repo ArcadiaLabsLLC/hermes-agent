@@ -37,7 +37,7 @@ def test_thousand_off_roots_and_sixty_four_visible_subscribers_keep_two_real_cal
             assert len(svc.pending) <= 32
             assert len(svc.subscriptions) == 64
         # Disabling does not release the slots held by actual provider calls.
-        svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "enabled": False})
+        svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "off"})
         enable(svc)
         svc.subscribe(caller("new"), subject("new"))
         with svc.condition:
@@ -57,7 +57,8 @@ def test_two_processes_claim_one_source_once(tmp_path):
     script = """from pathlib import Path
 import sys,time
 from agent_runtime.console.drafts.store import SuggestionStore
-s=SuggestionStore(Path(sys.argv[1]))
+from agent_runtime.console import single_process_probe
+s=SuggestionStore(Path(sys.argv[1]), probe=single_process_probe())
 print(s.claim('same-source', {'session_id':'same-chat'}, time.time()), flush=True)
 time.sleep(0.2)
 """

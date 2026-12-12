@@ -73,6 +73,21 @@ __all__ = ["ServeSession", "serve_loop"]
 _WORKER_JOIN_SECONDS = 3.0
 
 
+def suggestion_process_probe():
+    """The process probe console drafts read a left-over attempt's liveness with: the pid
+    registry's on the desktop, the single-process stand-in on the phone, whose wheel leaves
+    the registry out."""
+    try:
+        from agent_runtime.serve_registry import default_process_probe
+    except ImportError as exc:
+        if exc.name != "agent_runtime.serve_registry":
+            raise
+        from agent_runtime.console import single_process_probe
+
+        return single_process_probe()
+    return default_process_probe()
+
+
 class ServeSession(
     BootPhases, MessageHandling, SubscriptionLanes, ArgvLanes, DrainLane, SettlePush, LivenessPump,
     LauncherSupervision,
@@ -503,7 +518,8 @@ class ServeSession(
 
         with self.inflight_lock:
             if self._suggestions is None:
-                self._suggestions = ConsoleSuggestions(self.serve_suggestion_home, observe=self._observe_suggestion_changes)
+                self._suggestions = ConsoleSuggestions(self.serve_suggestion_home, probe=suggestion_process_probe(),
+                                                       observe=self._observe_suggestion_changes)
             return self._suggestions
 
     def _provider_signins_service(self):

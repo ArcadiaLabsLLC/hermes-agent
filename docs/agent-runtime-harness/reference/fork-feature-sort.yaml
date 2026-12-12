@@ -260,44 +260,28 @@ sorts:
     why: One published door per fork plugin, the only fork names on the plugin surface; live callers, no copy.
     by: full sort; split out of mcp by w1127m-hmdoors-mcp (coordinator 2026-12-11)
   - paths:
-      - agent_runtime/console/doctor/run.py
-    kind: needs rewrite
-    why: 'Layer violation: harness doctor runner imports agent_runtime.snapshot.build, upward (grandfathered).'
-    by: full sort
-  - paths:
-      - agent_runtime/console/drafts/store.py
-    kind: needs rewrite
-    why: Store code imports the upward serve_registry layer (grandfathered layer violation).
-    by: full sort
-  - paths:
-      - agent_runtime/console/drafts/settings.py
-    kind: needs rewrite
-    why: Suggestion mode and the enabled flag are the same fact stored twice and kept in step by a 
-      compatibility line, so a Manual mode must be guarded from turning into Auto.
-    by: full sort
-  - paths:
-      - agent_runtime/console/drafts/generation.py
-      - agent_runtime/console/drafts/text_summary.py
-    kind: needs rewrite
-    why: 'Module-level mutable dict of plugin contexts keyed by home (_contexts here, _plugin_contexts in text_summary.py):
-      the same registration holder written twice, with no chokepoint.'
-    by: full sort
-  - paths:
       - agent_runtime/console/doctor/__init__.py
       - agent_runtime/console/doctor/census.py
       - agent_runtime/console/doctor/doctor_extensions.py
       - agent_runtime/console/doctor/model.py
       - agent_runtime/console/doctor/probes.py
+      - agent_runtime/console/doctor/run.py
       - agent_runtime/console/drafts/__init__.py
+      - agent_runtime/console/drafts/generation.py
       - agent_runtime/console/drafts/next_message.py
       - agent_runtime/console/drafts/notifications.py
+      - agent_runtime/console/drafts/plugin_llm.py
       - agent_runtime/console/drafts/service.py
+      - agent_runtime/console/drafts/settings.py
+      - agent_runtime/console/drafts/store.py
+      - agent_runtime/console/drafts/text_summary.py
       - agent_runtime/console/hud/__init__.py
       - agent_runtime/console/hud/ambient.py
       - agent_runtime/console/hud/capability.py
       - agent_runtime/console/hud/capability_account.py
       - agent_runtime/console/hud/fields.py
       - agent_runtime/console/hud/hud.py
+      - agent_runtime/console/app_functions/__init__.py
       - agent_runtime/console/app_functions/launcher_app_function_answers.py
       - agent_runtime/console/app_functions/launcher_app_functions.py
       - agent_runtime/console/app_functions/launcher_invocation.py
@@ -532,7 +516,6 @@ sorts:
       the RPC layer.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/console/drafts/store.py
       - agent_runtime/conversations/process_index.py
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
@@ -565,7 +548,6 @@ sorts:
       are interwoven rather than one directed layer.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/console/doctor/run.py
       - agent_runtime/resident_core/read.py
       - agent_runtime/resident_core/sections.py
       - agent_runtime/snapshot_worker/child.py

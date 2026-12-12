@@ -17,7 +17,7 @@ from agent_runtime.operator_conversation import validate_operator_conversation
 from agent_runtime.persona_chat_history.suggestion_context import suggestion_context
 from agent_runtime.console.drafts.generation import generate_suggestion
 from agent_runtime.console.drafts.settings import SuggestionRefused, SuggestionSettings, suggestion_home
-from agent_runtime.console.drafts.store import SuggestionStore, attempt_key
+from agent_runtime.console.drafts.store import SuggestionStore, attempt_key, suggestions_db
 from agent_runtime.agents import OPERATOR_IDENTITY_PARAMS
 
 from agent_runtime.console.drafts.notifications import SuggestionNotifications
@@ -62,7 +62,7 @@ class Subscription:
 
 
 class ConsoleSuggestions:
-    def __init__(self, home: Path, *, context_reader=suggestion_context, generator=generate_suggestion, clock=time.time, observe=None):
+    def __init__(self, home: Path, *, probe, context_reader=suggestion_context, generator=generate_suggestion, clock=time.time, observe=None):
         self.home = Path(home)
         self.settings = SuggestionSettings(self.home)
         self.context_reader = context_reader
@@ -79,7 +79,7 @@ class ConsoleSuggestions:
         self.pool = None
         self.scheduler = None
         self.closed = False
-        self.store = SuggestionStore(self.home / "state" / "console_suggestions.sqlite3", clock=clock)
+        self.store = SuggestionStore(suggestions_db(self.home), probe=probe, clock=clock)
         self.notifications = SuggestionNotifications(self._deliver)
         self.observe = observe
         self.cancel_observation = None

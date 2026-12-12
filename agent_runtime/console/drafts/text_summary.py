@@ -17,12 +17,10 @@ data. The input cap is the backend's: 60 000 characters, the newest lines kept.
 from __future__ import annotations
 
 import re
-import threading
 from dataclasses import dataclass
-from functools import partial
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import register_process_state
+from agent_runtime.console.drafts.plugin_llm import hold_plugin_context, plugin_context
 
 __layer__ = "lanes"
 
@@ -93,42 +91,13 @@ SUMMARY_TASKS: dict[str, SummaryTask] = {
 }
 
 
-# ── the plugin LLM facade, per Hermes home ──────────────────────────────────
-
-_contexts_lock = threading.Lock()
-_plugin_contexts: dict[str, Any] = {}
-
-
-def _reset_contexts() -> None:
-    with _contexts_lock:
-        _plugin_contexts.clear()
-
-
-register_process_state(__name__, _reset_contexts, holds=("_plugin_contexts",))
-
-
-def _home_key() -> str:
-    from hermes_constants import get_hermes_home
-
-    return str(get_hermes_home().resolve())
-
-
-def _forget_context(key: str, ctx: Any) -> None:
-    with _contexts_lock:
-        if _plugin_contexts.get(key) is ctx:
-            del _plugin_contexts[key]
-
-
 def register_summary_tasks(ctx: Any) -> None:
     """Register every :data:`SUMMARY_TASKS` row as an auxiliary task of the harness plugin and keep
     its ``ctx.llm`` for :func:`summarize`. Called from the plugin's ``register``."""
     for task in SUMMARY_TASKS.values():
         ctx.register_auxiliary_task(task.key, display_name=task.display_name, description=task.description,
                                     inherit_from=task.inherit_from)
-    key = _home_key()
-    with _contexts_lock:
-        _plugin_contexts[key] = ctx
-    ctx.on_unload(partial(_forget_context, key, ctx))
+    hold_plugin_context(ctx)
 
 
 # ── params ──────────────────────────────────────────────────────────────────
@@ -207,11 +176,7 @@ def summary_request(params: Any) -> SummaryRequest:
 
 
 def _plugin_llm() -> Any:
-    from hermes_cli.plugins import get_plugin_manager
-
-    get_plugin_manager().discover_and_load()
-    with _contexts_lock:
-        ctx = _plugin_contexts.get(_home_key())
+    ctx = plugin_context()
     if ctx is None:
         raise SummaryRefused("plugin_unavailable", "unavailable", "the harness plugin is not loaded")
     return ctx.llm

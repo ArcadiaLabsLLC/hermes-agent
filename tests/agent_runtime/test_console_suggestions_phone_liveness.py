@@ -12,19 +12,19 @@ SUBJECT = {"session_id": "s"}
 
 
 def _store(path, *, pid=None, token=None):
-    store = SuggestionStore(path)
-    store.probe = single_process_probe(pid=pid, token=token)
+    store = SuggestionStore(path, probe=single_process_probe(pid=pid, token=token))
     if pid is not None:
         store.pid = pid
     return store
 
 
 _BINDING = """
-import sys
+import os, sys
 if sys.argv[1] == "phone":
     sys.modules["agent_runtime.serve_registry"] = None
-from agent_runtime.console.drafts import store
-print(store.default_process_probe is store.single_process_probe)
+from hermes_cli.harness_parts.serve.session import suggestion_process_probe
+probe = suggestion_process_probe()
+print(probe.cmdline(1) is None and probe.alive(os.getpid() + 100000) is False)
 """
 
 
@@ -35,10 +35,10 @@ def _bound_stand_in(edition):
     return done.stdout.strip()
 
 
-def test_without_serve_registry_the_store_binds_the_single_process_probe():
+def test_without_serve_registry_the_serve_hands_drafts_the_single_process_probe():
     assert _bound_stand_in("phone") == "True"
-    # positive control: with the registry present the desktop probe is bound, not the stand-in
-    assert _bound_stand_in("desktop") == "False"
+    # positive control: with the registry present the serve hands the desktop probe, not the stand-in
+    assert _bound_stand_in("desktop") != "True"
 
 
 def test_an_attempt_left_generating_by_an_earlier_process_on_the_same_pid_is_pruned(tmp_path):

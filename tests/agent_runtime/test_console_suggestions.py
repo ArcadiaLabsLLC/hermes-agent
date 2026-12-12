@@ -9,7 +9,7 @@ import pytest
 from agent_runtime.console import register_suggestion_task
 from agent_runtime.console import clean_suggestion
 from agent_runtime.console import SuggestionRefused, SuggestionSettings, suggestion_home
-from agent_runtime.console import SuggestionStore
+from agent_runtime.console import SuggestionStore, single_process_probe
 from agent_runtime.console import service as lifecycle
 
 
@@ -28,12 +28,12 @@ def test_policy_default_off_atomic_cas_and_independent_disable(tmp_path):
     first = settings.read()
     assert first["enabled"] is False
     assert not (tmp_path / "state").exists()
-    current = settings.write({"expected_revision": first["settings_revision"], "enabled": True,
+    current = settings.write({"expected_revision": first["settings_revision"], "mode": "auto",
         "auxiliary_override": {"provider": "openai", "model": "example"}, "cooldown_seconds": 100000})
     assert current["enabled"] is True
     with pytest.raises(SuggestionRefused, match="stale_revision"):
-        settings.write({"expected_revision": first["settings_revision"], "enabled": False})
-    disabled = settings.write({"expected_revision": current["settings_revision"], "enabled": False})
+        settings.write({"expected_revision": first["settings_revision"], "mode": "off"})
+    disabled = settings.write({"expected_revision": current["settings_revision"], "mode": "off"})
     assert disabled["enabled"] is False
     assert disabled["auxiliary_override"] == current["auxiliary_override"]
 
@@ -51,12 +51,12 @@ def test_route_reset_keeps_host_timeout_and_other_plugin_values(tmp_path):
 
 
 def test_invalid_saved_tuning_still_allows_independent_disable(tmp_path):
-    (tmp_path / "config.yaml").write_text("plugins:\n  entries:\n    eternia-harness:\n      settings:\n        console_suggestions_enabled: true\n        console_suggestions_cooldown_seconds: bad\n", encoding="utf-8")
+    (tmp_path / "config.yaml").write_text("plugins:\n  entries:\n    eternia-harness:\n      settings:\n        console_suggestions_mode: auto\n        console_suggestions_cooldown_seconds: bad\n", encoding="utf-8")
     settings = SuggestionSettings(tmp_path)
     current = settings.read()
     assert current["enabled"] is False and current["cooldown_seconds"] == 3
     assert current["reason"] == "config_invalid" and current["writable"]
-    assert settings.write({"expected_revision": current["settings_revision"], "enabled": False})["enabled"] is False
+    assert settings.write({"expected_revision": current["settings_revision"], "mode": "off"})["enabled"] is False
 
 
 def test_malformed_config_fail_closed_without_overwrite(tmp_path):
@@ -66,23 +66,23 @@ def test_malformed_config_fail_closed_without_overwrite(tmp_path):
     settings = SuggestionSettings(tmp_path)
     assert settings.read()["enabled"] is False
     with pytest.raises(Exception):
-        settings.write({"expected_revision": "invalid", "enabled": True})
+        settings.write({"expected_revision": "invalid", "mode": "auto"})
     assert path.read_text(encoding="utf-8") == original
 
 
 def test_receipts_prevent_repeat_calls_after_payload_eviction_and_restart(tmp_path):
-    store = SuggestionStore(tmp_path / "derived.db", payload_limit=1)
+    store = SuggestionStore(tmp_path / "derived.db", probe=single_process_probe(), payload_limit=1)
     for number in range(3):
         assert store.claim(str(number), {"session_id": str(number)}, time.time()) == "claimed"
         store.finish(str(number), text="What next?")
-    reopened = SuggestionStore(store.path)
+    reopened = SuggestionStore(store.path, probe=single_process_probe())
     assert reopened.read("0")["state"] == "none"
     assert reopened.claim("0", {"session_id": "0"}, time.time()) == "existing"
     assert reopened.read("2")["text"] == "What next?"
 
 
 def test_capacity_retains_live_receipts_and_provider_slots(tmp_path):
-    store = SuggestionStore(tmp_path / "derived.db", receipt_limit=2)
+    store = SuggestionStore(tmp_path / "derived.db", probe=single_process_probe(), receipt_limit=2)
     assert store.claim("a", {"session_id": "a"}, time.time()) == "claimed"
     assert store.claim("b", {"session_id": "a"}, time.time()) == "capacity_limited"
     assert store.claim("b", {"session_id": "b"}, time.time()) == "claimed"
@@ -98,7 +98,7 @@ def service(tmp_path, monkeypatch):
     monkeypatch.setattr(lifecycle, "authorize_call", lambda *a, **kw: SimpleNamespace(ok=True))
     source = {"source_turn_id": "turn", "source_revision": "revision", "source_time": time.time(),
         "messages": [{"role": "user", "content": "Question"}, {"role": "assistant", "content": "Answer"}]}
-    svc = lifecycle.ConsoleSuggestions(tmp_path, context_reader=lambda *a: deepcopy(source),
+    svc = lifecycle.ConsoleSuggestions(tmp_path, probe=single_process_probe(), context_reader=lambda *a: deepcopy(source),
         generator=lambda messages: {"text": "[foo] を説明して", "usage": {}})
     yield svc, source
     svc.close()
@@ -113,7 +113,7 @@ def caller(connection="connection"):
 
 
 def enable(svc):
-    return svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "enabled": True, "cooldown_seconds": 0})
+    return svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "auto", "cooldown_seconds": 0})
 
 
 def observed(svc, who):
@@ -137,7 +137,7 @@ def test_disable_during_context_read_does_not_dispatch(service):
     enable(svc)
     observed(svc, subject())
     def read(*args):
-        svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "enabled": False})
+        svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "off"})
         return deepcopy(source)
     svc.context_reader = read
     svc.generator = lambda *a: pytest.fail("disabled before dispatch")
@@ -160,7 +160,7 @@ def test_shared_observer_recovers_and_off_releases_it(service):
     assert len(releases) == 1
     svc.settings_read()
     assert len(attaches) == 2
-    svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "enabled": False})
+    svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "off"})
     assert len(releases) == 2
     assert not svc.store.path.exists()
     assert svc.subscribe(caller())["enabled"] is False
@@ -217,7 +217,7 @@ def test_disable_during_call_discards_result_and_keeps_attempt_receipt(service):
     enable(svc)
     observed(svc, subject())
     def generate(messages):
-        svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "enabled": False})
+        svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "off"})
         return {"text": "Should never appear", "usage": {}}
     svc.generator = generate
     svc._work(subject())
@@ -250,27 +250,18 @@ def test_task_registration_uses_host_defaults_without_model_override(tmp_path):
     assert "defaults" not in calls[0][1]
 
 
-@pytest.mark.parametrize("saved,expected", [(None, "off"), (False, "off"), (True, "auto")])
-def test_modes_preserve_legacy_preferences_without_writing(tmp_path, saved, expected):
-    path = tmp_path / "config.yaml"
-    if saved is not None:
-        path.write_text("plugins:\n  entries:\n    eternia-harness:\n      settings:\n        console_suggestions_enabled: " + str(saved).lower() + "\n", encoding="utf-8")
-    before = path.read_bytes() if path.exists() else None
-    assert SuggestionSettings(tmp_path).read()["mode"] == expected
-    assert (path.read_bytes() if path.exists() else None) == before
-
-
-def test_manual_mode_persists_and_old_enabled_writes_remain_compatible(tmp_path):
+def test_manual_mode_persists_as_the_one_stored_fact(tmp_path):
     settings = SuggestionSettings(tmp_path)
     current = settings.write({"expected_revision": settings.read()["settings_revision"], "mode": "manual"})
-    assert current["mode"] == "manual" and current["enabled"]
+    assert current["mode"] == "manual" and current["enabled"] is True
     assert SuggestionSettings(tmp_path).read()["mode"] == "manual"
     from hermes_cli.config import read_user_config_raw
     with suggestion_home(tmp_path):
         raw = read_user_config_raw()
-    assert raw["plugins"]["entries"]["eternia-harness"]["settings"]["console_suggestions_enabled"] is False
-    current = settings.write({"expected_revision": current["settings_revision"], "enabled": True})
-    assert current["mode"] == "auto"
+    saved = raw["plugins"]["entries"]["eternia-harness"]["settings"]
+    assert saved["console_suggestions_mode"] == "manual" and "console_suggestions_enabled" not in saved
+    with pytest.raises(SuggestionRefused, match="changes_required"):
+        settings.write({"expected_revision": current["settings_revision"], "enabled": True})
     with pytest.raises(SuggestionRefused, match="invalid_mode"):
         settings.write({"expected_revision": current["settings_revision"], "mode": "other"})
 
@@ -350,7 +341,7 @@ def test_disable_during_call_skips_the_post_call_context_read(service, fails):
     svc.context_reader = lambda *a: reads.append(a) or deepcopy(source)
 
     def generate(messages):
-        svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "enabled": False})
+        svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "off"})
         if fails:
             raise RuntimeError("provider down")
         return {"text": "Should never appear", "usage": {}}

@@ -13,9 +13,9 @@ Kinds (files / lines): dead 49 / 13,866; copy 0 / 0; needs rewrite 4 / 849; good
 Extraction: not started; wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: board, chat-turn, chats, install-roots, lens, observability, office, prompt-observability, providers, realms, skills, store, upstream-doors, vocabulary, work.
-- Waited on by: agents, console, harness-cli.
+- Waited on by: agents, harness-cli.
 - Uses (links): vocabulary (59), store (56), install-roots (38), chats (23), office (10), chat-turn (9), work (8), board (6), lens (5), realms (4), serve (4, up), providers (3), skills (3), upstream-doors (3), install-and-update (2, up), prompt-observability (2), observability (1).
-- Used by (links): serve (46, up), harness-cli (27), board (10, up), work (10, up), agents (8, up), office (6, up), chat-turn (3, up), chats (2, up), realms (2, up), console (1, up), prompt-observability (1).
+- Used by (links): serve (46, up), harness-cli (28), board (10, up), work (10, up), agents (8, up), office (6, up), chat-turn (3, up), chats (2, up), realms (2, up), prompt-observability (1).
 
 ### Upward edges it owns
 
@@ -57,7 +57,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/resident_core/threads.py` |  | 82 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. | serve |  |
 | `agent_runtime/snapshot/__init__.py` |  | 131 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Each builds, reuses, checkpoints or patches the whole-state frame (frame re-exports, offices frame projection, demote core reuse, per-actor checkpoint bundle, state.patched ops) that per-fact reads replace. | harness-cli |  |
 | `agent_runtime/snapshot/boards.py` |  | 42 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads each fact by its own call. |  |  |
-| `agent_runtime/snapshot/build.py` |  | 389 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads each fact by its own call. | console, harness-cli, serve |  |
+| `agent_runtime/snapshot/build.py` |  | 389 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads each fact by its own call. | harness-cli, serve |  |
 | `agent_runtime/snapshot/build_log.py` |  | 297 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads each fact by its own call. | serve |  |
 | `agent_runtime/snapshot/context.py` |  | 98 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads each fact by its own call. | harness-cli |  |
 | `agent_runtime/snapshot/details.py` |  | 179 | needs rewrite | rewrite | Live one-call reads (persona session scope, prompt-observability detail, runtime default summary) live under the snapshot frame package, a misleading home that makes domain modules import the snapshot upward. | chat-turn, harness-cli, serve |  |

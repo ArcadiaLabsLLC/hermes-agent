@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.console import text_summary
+from agent_runtime.console import plugin_context, text_summary
 from agent_runtime.serve_rpc import handle_request
 
 
@@ -98,7 +98,7 @@ def test_bad_params_are_refused_before_any_model_call(llm, params, reason):
     assert llm.calls == []
 
 
-def test_the_digest_task_inherits_compressions_route():
+def test_the_digest_task_inherits_compressions_route(monkeypatch):
     # Kill: drop ``inherit_from=task.inherit_from`` from register_summary_tasks -> red.
     registered, unloads = [], []
     ctx = SimpleNamespace(
@@ -106,6 +106,8 @@ def test_the_digest_task_inherits_compressions_route():
         on_unload=unloads.append, llm=object())
     text_summary.register_summary_tasks(ctx)
     assert [(key, kw["inherit_from"]) for key, kw in registered] == [("message_digest", "compression")]
-    assert text_summary._plugin_contexts[text_summary._home_key()] is ctx
+    monkeypatch.setattr("hermes_cli.plugins.get_plugin_manager",
+                        lambda: SimpleNamespace(discover_and_load=lambda: None))
+    assert plugin_context() is ctx
     unloads[0]()
-    assert text_summary._home_key() not in text_summary._plugin_contexts
+    assert plugin_context() is None

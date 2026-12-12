@@ -2,13 +2,13 @@
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_console_suggestions_native import native
 from agent_runtime import serve_rpc
-from agent_runtime.console import ConsoleSuggestions
+from agent_runtime.console import ConsoleSuggestions, single_process_probe
 
 
 def test_manual_rpc_observation_click_and_owner_fences(native):
     home, target = native
     calls = []
-    service = ConsoleSuggestions(home, generator=lambda messages: calls.append(messages) or {"text": "Show the next example.", "usage": {}})
+    service = ConsoleSuggestions(home, probe=single_process_probe(), generator=lambda messages: calls.append(messages) or {"text": "Show the next example.", "usage": {}})
     context = serve_rpc.RpcContext(emit=lambda frame: None, console_suggestions=lambda: service)
     prefix = "runtime.operator.conversation.suggestions"
     def call(method, **extra):

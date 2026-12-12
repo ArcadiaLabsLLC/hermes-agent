@@ -21,9 +21,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: not started; wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: board, chat-turn, chats, discussions, install-roots, lens, messaging, office, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work.
-- Waited on by: console, devices, harness-cli, peer-calls.
+- Waited on by: devices, harness-cli, peer-calls.
 - Uses (links): vocabulary (378), lens (120), chats (87), realms (51), snapshot (46, up), chat-turn (43), work (38), install-roots (26), providers (25), office (21), store (21), skills (16), harness-cli (15, up), peer-calls (12), board (10), prompt-observability (10), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), speech (1).
-- Used by (links): harness-cli (86), peer-calls (36), chats (12, up), work (9, up), messaging (7, up), install-roots (6, up), snapshot (4, up), chat-turn (3, up), devices (3, up), discussions (3, up), realms (3, up), lens (2, up), console (1, up).
+- Used by (links): harness-cli (87), peer-calls (36), chats (12, up), work (9, up), messaging (7, up), install-roots (6, up), snapshot (4, up), chat-turn (3, up), devices (3, up), discussions (3, up), realms (3, up), lens (2, up).
 
 ### Upward edges it owns
 
@@ -48,7 +48,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/serve_lifecycle/registration.py` | lifecycle | 23 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |
 | `agent_runtime/serve_office_subscriptions.py` | socket | 1122 | needs rewrite | rewrite | A 261-line subscription class that reaches up into serve_rpc, state_patches and the stream, mixing transport envelope, hub registration and office derivation in one file. | harness-cli |  |
 | `agent_runtime/serve_peer_directory_subscriptions.py` | socket | 71 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | harness-cli |  |
-| `agent_runtime/serve_registry.py` | registry | 1105 | needs rewrite | rewrite | Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties together as god files. | console, harness-cli, install-roots, realms |  |
+| `agent_runtime/serve_registry.py` | registry | 1105 | needs rewrite | rewrite | Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties together as god files. | harness-cli, install-roots, realms |  |
 | `agent_runtime/serve_rpc/__init__.py` | rpc | 265 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | chats |  |
 | `agent_runtime/serve_rpc/admission.py` | rpc | 92 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/agent.py` | rpc | 435 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
