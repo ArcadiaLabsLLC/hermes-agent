@@ -16,7 +16,7 @@ env being used."*
 
 **Chat turns already obey the persona binding, not the launcher env.** Every persona run
 enters `persona_profile_context(binding)` inside the serve child
-(`agent_runtime/profile_runner.py:798`), which redirects `HERMES_HOME` / `HOME` /
+(`agent_runtime/chat_turn/engine/profile_runner/runner.py`, `ProfileAgentRunner.run`), which redirects `HERMES_HOME` / `HOME` /
 `HERMES_AUTH_HOME` to the persona's bound profile home
 (`agent_runtime/agents/profiles/profile_context.py:176-233`). The launcher's global `HERMES_HOME` is
 already only the ambient default those turns swap away from. What the ruling asks for is

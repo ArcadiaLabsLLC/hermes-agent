@@ -351,7 +351,7 @@ def resolve_affected_repo_workdir(repo: str) -> Path | None:
         if resolved is not None and resolved.is_dir():
             return _git_root_for(resolved) or resolved
     if alias in _HARNESS_REPO_ALIASES:
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[3]
         if root.is_dir():
             return root
     return None

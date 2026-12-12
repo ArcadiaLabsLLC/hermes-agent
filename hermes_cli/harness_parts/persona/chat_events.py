@@ -747,7 +747,7 @@ class _ChatProtocolV2Emitter:
 
         The plan said "key by tool-call id". **There is no tool-call id here**:
         the runner's progress contract is `(event, tool_name, invocation,
-        result)` (`agent_runtime/profile_runner.py`
+        result)` (`agent_runtime/chat_turn/engine/profile_runner/progress.py`
         `_progress_payload_from_callback`) and carries no identifier at all. The
         identity that DOES reach both events is the invocation itself — rendered
         to the `tool_input` block for most tools, and to `command_full` /

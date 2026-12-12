@@ -30,7 +30,7 @@ def resolve_persona_system_prompt_path(persona: Any) -> Path | None:
             candidates.append(binding.profile_home / configured)
     except Exception:
         pass
-    candidates.append(Path(__file__).resolve().parent.parent / configured)
+    candidates.append(Path(__file__).resolve().parents[3] / configured)
 
     seen: set[Path] = set()
     for candidate in candidates:

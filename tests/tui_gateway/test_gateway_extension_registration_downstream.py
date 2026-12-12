@@ -26,7 +26,7 @@ def registration(monkeypatch, failure=None):
     monkeypatch.setitem(sys.modules, server.__name__, server)
     real_import = builtins.__import__
     def importing(name, globals=None, locals=None, fromlist=(), level=0):
-        if name in ("tui_gateway", "agent_runtime.gateway") or (not name and level == 1):
+        if name in ("tui_gateway", "agent_runtime.gateway", "agent_runtime.chat_turn") or (not name and level == 1):
             modules = {}
             for child in fromlist:
                 server.imported.append(child)
