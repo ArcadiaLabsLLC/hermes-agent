@@ -23,6 +23,7 @@ from agent_runtime.running_work import (
     PEER_UNREACHABLE_REASON,
     call_peer_method,
 )
+from agent_runtime.running_work import install_peer_dialler
 
 
 class _Connection:
@@ -44,10 +45,7 @@ class _Connection:
 
 
 def _dial(monkeypatch, connection):
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda root, peer, timeout_seconds=None: (connection, {"event": "hello_ok"}),
-    )
+    install_peer_dialler(lambda root, peer, timeout_seconds=None, **_: (connection, {"event": "hello_ok"}))
     return connection
 
 
@@ -106,10 +104,7 @@ def test_a_dead_port_is_a_typed_transport_refusal_within_the_dial_timeout(monkey
     condition — no endpoint answered, a revoked row, an expired credential — and
     each is a state a caller RENDERS rather than a fault it reports."""
 
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda *a, **k: (_ for _ in ()).throw(ConnectionError("nothing answered")),
-    )
+    install_peer_dialler(lambda *a, **k: (_ for _ in ()).throw(ConnectionError("nothing answered")))
 
     outcome = call_peer_method("/root", "inst_far", "peer.ping")
 

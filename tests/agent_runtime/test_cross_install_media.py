@@ -44,6 +44,7 @@ from agent_runtime.running_work import (
     remote_media_completions,
 )
 from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.running_work import install_peer_dialler
 
 PROOF_BYTES = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 5
 PROOF_HANDLE = "sha256:" + hashlib.sha256(PROOF_BYTES).hexdigest()
@@ -388,10 +389,7 @@ def test_the_remote_leg_puts_the_far_installs_map_on_the_row(store_home, monkeyp
         for line in json.dumps(payload, indent=2).split("\n")
     ]
     frames.append({"id": "chat-1", "event": "exit", "code": 0})
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda *_a, **_k: (_Connection(frames), {"event": "hello_ok"}),
-    )
+    install_peer_dialler(lambda *_a, **_k: (_Connection(frames), {"event": "hello_ok"}))
 
     agent_chat_dispatch._run_remote_dispatch(
         "dispatch-leg",

@@ -46,6 +46,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.running_work.dispatch.peer_dialler import dial_installed_peer
+
 __all__ = [
     "CAPABILITY_MISSING_REASON",
     "PEER_READ_DIAL_TIMEOUT_SECONDS",
@@ -104,16 +106,14 @@ def call_peer_method(
     length of every persona turn.
     """
 
-    from agent_runtime.devices import dial_peer
-
     request_id = f"peer-{method}-1"
     connection = None
     try:
-        connection, _hello = dial_peer(
+        connection, _hello = dial_installed_peer(
             store_root, peer_install_id, timeout_seconds=float(dial_timeout)
         )
     except ConnectionError as exc:
-        # The typed transport failure. ``dial_peer`` raises this for every
+        # The typed transport failure. The dialler raises this for every
         # not-reachable condition — no endpoint answered, a revoked row, an
         # expired credential — and each is a state a caller renders rather than
         # a fault it reports.

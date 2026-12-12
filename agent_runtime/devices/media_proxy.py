@@ -207,10 +207,11 @@ def fetch_remote_artifact(
 
 
 def _dial_peer(peer_install_id: str):
-    from .gateway_peers import dial_peer
+    from agent_runtime.running_work import dial_installed_peer
+
     from .gateway_targets import peer_store_root
 
-    connection, hello = dial_peer(
+    connection, hello = dial_installed_peer(
         peer_store_root(),
         peer_install_id,
         client="hermes-media-proxy",

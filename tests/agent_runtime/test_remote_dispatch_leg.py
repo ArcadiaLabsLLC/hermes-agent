@@ -48,6 +48,7 @@ from agent_runtime.running_work import (
 from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
 from agent_runtime.running_work import agent_chat_dispatch
 from tools.agent_chat_tool import agent_chat_send
+from agent_runtime.running_work import install_peer_dialler
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 
@@ -255,10 +256,7 @@ def test_a_paired_send_returns_at_once_and_the_far_answer_arrives_as_its_own_mes
         [_ack(f"peer-exec-{result['dispatch_id']}")]
         + _turn_frames("chat-1", {"ok": True, "reply": "suite is green on B", "session_id": "root-on-b"})
     )
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda root, install_id, *, timeout_seconds: (connection, {"event": "hello_ok"}),
-    )
+    install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (connection, {"event": "hello_ok"}))
     agent_chat_dispatch._run_remote_dispatch(turn["dispatch_id"], turn["spec"])
     assert connection.sent[0]["method"] == "peer.agent_chat.execute"
 
@@ -384,8 +382,7 @@ def test_a_far_question_is_answered_by_its_token_only_to_the_agent_that_asked(
         "ok": True, "reply": "launcher or backend?", "session_id": "root-on-b",
         "clarify_request": {"question": "launcher or backend?", "clarify_token": token},
     }))
-    monkeypatch.setattr("agent_runtime.devices.gateway_peers.dial_peer",
-                        lambda root, install_id, *, timeout_seconds: (connection, {"event": "hello_ok"}))
+    install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (connection, {"event": "hello_ok"}))
     agent_chat_dispatch._run_remote_dispatch(queued[0]["dispatch_id"], queued[0]["spec"])
     delivered = queue_deliveries(monkeypatch, lambda root: ("neko_supervisor", "personainst_neko"))
     assert f"clarify_token={token}" in delivered[0]["message"]
@@ -562,11 +559,11 @@ def test_an_offline_install_converges_after_the_cap_and_the_sender_is_told(
 ):
     dials = []
 
-    def dead_dial(root, install_id, *, timeout_seconds):
+    def dead_dial(root, install_id, *, timeout_seconds, **_):
         dials.append(timeout_seconds)
         raise ConnectionError(f"no endpoint on the {install_id!r} row answered")
 
-    monkeypatch.setattr("agent_runtime.devices.gateway_peers.dial_peer", dead_dial)
+    install_peer_dialler(dead_dial)
 
     agent_chat_dispatch._run_remote_dispatch(remote_row, _spec(remote_row))
 
@@ -596,7 +593,7 @@ def test_a_refusal_from_the_far_install_settles_on_the_first_attempt(
 
     connections = []
 
-    def dial(root, install_id, *, timeout_seconds):
+    def dial(root, install_id, *, timeout_seconds, **_):
         rid = f"peer-exec-{remote_row}"
         connection = _FakeConnection(
             [
@@ -614,7 +611,7 @@ def test_a_refusal_from_the_far_install_settles_on_the_first_attempt(
         connections.append(connection)
         return connection, {"event": "hello_ok"}
 
-    monkeypatch.setattr("agent_runtime.devices.gateway_peers.dial_peer", dial)
+    install_peer_dialler(dial)
 
     agent_chat_dispatch._run_remote_dispatch(remote_row, _spec(remote_row))
 
@@ -639,10 +636,7 @@ def test_a_completed_remote_turn_lands_on_the_row_like_a_local_one(
     }
     connection = _FakeConnection([_ack(rid)] + _turn_frames("chat-1", payload))
 
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda root, install_id, *, timeout_seconds: (connection, {"event": "hello_ok"}),
-    )
+    install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (connection, {"event": "hello_ok"}))
 
     agent_chat_dispatch._run_remote_dispatch(remote_row, _spec(remote_row))
 
@@ -674,10 +668,7 @@ def test_an_edge_that_dies_mid_turn_retries_with_the_same_request_id(
     alive = _FakeConnection([_ack(rid)] + _turn_frames("chat-1", payload))
     dialled = [dead, alive]
 
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda root, install_id, *, timeout_seconds: (dialled.pop(0), {"event": "hello_ok"}),
-    )
+    install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (dialled.pop(0), {"event": "hello_ok"}))
 
     agent_chat_dispatch._run_remote_dispatch(remote_row, _spec(remote_row))
 
@@ -719,10 +710,7 @@ def test_a_settled_replay_terminates_instead_of_waiting_for_frames_that_are_gone
             }
         ]
     )
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda root, install_id, *, timeout_seconds: (connection, {"event": "hello_ok"}),
-    )
+    install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (connection, {"event": "hello_ok"}))
 
     agent_chat_dispatch._run_remote_dispatch(remote_row, _spec(remote_row))
 
@@ -750,10 +738,7 @@ def test_an_unsettled_replay_means_it_is_still_running_over_there_and_retries(
     dialled = [_FakeConnection([running]) for _ in range(MAX_DELIVERY_ATTEMPTS)]
     seen = list(dialled)
 
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda root, install_id, *, timeout_seconds: (dialled.pop(0), {"event": "hello_ok"}),
-    )
+    install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (dialled.pop(0), {"event": "hello_ok"}))
 
     agent_chat_dispatch._run_remote_dispatch(remote_row, _spec(remote_row))
 
@@ -774,10 +759,7 @@ def test_a_turn_with_no_payload_is_unknown_rather_than_an_empty_reply(
     connection = _FakeConnection(
         [_ack(rid), {"id": "chat-1", "event": "exit", "code": 3}]
     )
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda root, install_id, *, timeout_seconds: (connection, {"event": "hello_ok"}),
-    )
+    install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (connection, {"event": "hello_ok"}))
 
     agent_chat_dispatch._run_remote_dispatch(remote_row, _spec(remote_row))
 
@@ -801,10 +783,7 @@ def test_frames_for_another_request_on_the_same_socket_are_ignored(
         *_turn_frames("chat-1", payload),
     ]
     connection = _FakeConnection(frames)
-    monkeypatch.setattr(
-        "agent_runtime.devices.gateway_peers.dial_peer",
-        lambda root, install_id, *, timeout_seconds: (connection, {"event": "hello_ok"}),
-    )
+    install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (connection, {"event": "hello_ok"}))
 
     agent_chat_dispatch._run_remote_dispatch(remote_row, _spec(remote_row))
 

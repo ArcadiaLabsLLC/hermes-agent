@@ -8,7 +8,8 @@ only the names in ``__all__``; the modules here import one another, never this d
   settled reads, approval and process presence, with the chat-approval push feed), its builds (``running/builds/``), and cancelling or restarting it.
 - ``dispatch/``: work agents hand each other: the agent-chat tool's handlers and its dispatch execution, the
   dispatch store, the delivery drain that brings a reply back to the sender (with its push feed), and the routing, target, relay and
-  session policies a dispatch follows.
+  session policies a dispatch follows, with the one peer-dialler slot every call to another install dials through
+  (the process entry installs the transport's dialler there).
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -72,6 +73,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "derive_dispatch_title": "agent_runtime.running_work.dispatch.dispatch_session_policy",
     "detect": "agent_runtime.running_work.running.builds.detect",
     "DetectScan": "agent_runtime.running_work.running.builds.detect",
+    "dial_installed_peer": "agent_runtime.running_work.dispatch.peer_dialler",
     "dispatch_db_path": "agent_runtime.running_work.dispatch.dispatch_store.db",
     "DISPATCH_DELIVERIES_CHANGED_METHOD": "agent_runtime.running_work.dispatch.delivery_feed",
     "dispatch_delivery": "agent_runtime.running_work.dispatch.dispatch_delivery",
@@ -106,6 +108,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "HARNESS_DELIVERY_UNKNOWN_STATE": "agent_runtime.running_work.dispatch.relay_policy",
     "HARNESS_QUERY_SCHEMA": "agent_runtime.running_work.dispatch.agent_chat.query",
     "history": "agent_runtime.running_work.running.builds.history",
+    "install_peer_dialler": "agent_runtime.running_work.dispatch.peer_dialler",
     "install_process_presence": "agent_runtime.running_work.running.process_presence",
     "KIND_CHAT_TURN": "agent_runtime.running_work.running.vocabulary",
     "KIND_CRON_JOB": "agent_runtime.running_work.running.vocabulary",

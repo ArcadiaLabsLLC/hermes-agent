@@ -23,6 +23,7 @@ from agent_runtime.running_work import (
 )
 from agent_runtime.running_work import cancel_work
 from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.running_work import install_peer_dialler
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 DISPATCH_ID = "dispatch-remote1"
@@ -68,7 +69,7 @@ def _dial_with(monkeypatch, *connections, on_dial=None):
     dials: list[str] = []
     queue = list(connections)
 
-    def dial(root, install_id, *, timeout_seconds):
+    def dial(root, install_id, *, timeout_seconds, **_):
         dials.append(install_id)
         if on_dial is not None:
             on_dial()
@@ -76,7 +77,7 @@ def _dial_with(monkeypatch, *connections, on_dial=None):
             raise ConnectionError("no endpoint answered")
         return queue.pop(0), {"event": "hello_ok"}
 
-    monkeypatch.setattr("agent_runtime.devices.gateway_peers.dial_peer", dial)
+    install_peer_dialler(dial)
     return dials
 
 

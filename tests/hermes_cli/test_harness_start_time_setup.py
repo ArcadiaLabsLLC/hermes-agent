@@ -176,3 +176,21 @@ def test_closing_a_chat_in_a_fresh_process_runs_no_start_time_migration(tmp_path
     assert seen["closed"] and seen["ran"] == []
     # Positive control: the close DID load the plugin, whose register installed harness_core.
     assert seen["harness_core"]
+
+
+def test_the_globals_install_the_dialler_a_call_to_another_install_dials_through(counted, tmp_path):
+    """RT-PKG-WORKS-REMOTE-DISPATCH-TAKES-ITS-DIAL-FROM-THE-TRANSPORT: running-work never imports the transport's dial;
+    every harness entry and plugin load installs it. Before, a peer call refuses as unreachable; after, the call reaches
+    the real dial, whose guard answers. Killed by dropping ``install_peer_dialler(dial_peer)`` from the globals."""
+
+    from agent_runtime.running_work import call_peer_method
+
+    before = call_peer_method(tmp_path, "inst_never_paired", "peer.ping")
+    assert before["refusal"]["reason"] == "peer_unreachable"
+    assert before["refusal"]["message"] == "no peer dialler is installed in this process"
+
+    start_time.install_harness_globals()
+
+    after = call_peer_method(tmp_path, "inst_never_paired", "peer.ping")
+    assert after["refusal"] == {"reason": "peer_unreachable",
+                                "message": "no install 'inst_never_paired' is paired with this root"}

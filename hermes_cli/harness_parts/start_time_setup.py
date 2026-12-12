@@ -7,7 +7,7 @@ Two calls, two owners (``RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS``):
   seed ONCE per process for one set of stores (:func:`_stores_key`). No retired-format migration runs
   (``RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS``).
 * :func:`install_harness_globals` is what the plugin's ``register(ctx)`` installs on every load: the
-  mission-chat door, ``harness_core``, process presence and the guard's filesystem-read names. Each is
+  mission-chat door, ``harness_core``, process presence, the peer dialler and the guard's filesystem-read names. Each is
   idempotent and is what any process that resolves the plugin's tools needs. A plugin load runs NO
   migration: discovery happens at unpredictable points (the first chat close of a conversation process ran
   them inside ``_close_session_by_id``), and the serve, a harness verb, owns the stores' start-time rewrites.
@@ -92,6 +92,10 @@ def install_harness_globals() -> None:
     from agent_runtime.running_work import install_process_presence
 
     install_process_presence()  # RT-EMIT-RUNNING-WORK-CHAT: process spawn/exit -> running_work events
+    from agent_runtime.devices import dial_peer
+    from agent_runtime.running_work import install_peer_dialler
+
+    install_peer_dialler(dial_peer)  # every peer call (chat, dispatch, cancel, media, announce) dials through it
     from agent_runtime.mcp import add_registry_spelled_filesystem_reads
 
     add_registry_spelled_filesystem_reads()  # the no-progress guard reads mcp__filesystem__* names
