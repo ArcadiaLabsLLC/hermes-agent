@@ -23,7 +23,6 @@
   "providers|install-and-update": 13,
   "realms|serve": 3,
   "realms|snapshot": 2,
-  "running-work|harness-cli": 2,
   "running-work|serve": 3,
   "serve|harness-cli": 14,
   "serve|install-and-update": 1,
