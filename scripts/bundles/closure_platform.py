@@ -1,8 +1,7 @@
 """Platform branches the bundle closure walk prunes for its target.
 
-An import under ``if os.name == "nt":`` (or after ``if os.name == "posix": ...; return``) is no
-load a Linux or macOS bundle must satisfy: the walk reads :func:`dead_for_target` with the target's
-marker environment and skips what it buries (PKG-CLOSURE-PLATFORM-GUARDED-IMPORTS).
+The walk skips imports behind a platform branch that cannot run on the target, or behind
+``agent_runtime.install_roots.runs_here`` when the selected profile switches the feature off.
 """
 
 from __future__ import annotations
@@ -25,13 +24,6 @@ def _platform_value(node: ast.expr, env: dict) -> str | None:
     return None
 
 
-def _not_truth(test: ast.UnaryOp, env: dict) -> bool | None:
-    if not isinstance(test.op, ast.Not):
-        return None
-    inner = _platform_truth(test.operand, env)
-    return None if inner is None else not inner
-
-
 def _compare_truth(test: ast.Compare, env: dict) -> bool | None:
     if not (len(test.ops) == 1 and isinstance(test.ops[0], (ast.Eq, ast.NotEq))
             and isinstance(test.comparators[0], ast.Constant) and isinstance(test.comparators[0].value, str)):
@@ -50,28 +42,77 @@ def _startswith_truth(test: ast.Call, env: dict) -> bool | None:
     return None if value is None else value.startswith(test.args[0].value)
 
 
-#: Branch-test node type -> the rule that reads it as a platform test.
-_TRUTH_BY_NODE = {ast.UnaryOp: _not_truth, ast.Compare: _compare_truth, ast.Call: _startswith_truth}
+def _uses_profile_probe(tree: ast.AST) -> bool:
+    """Trust only an unambiguous import of the profile's own ``runs_here``."""
+    found = False
+    for node in ast.walk(tree):
+        match node:
+            case ast.Import(names=names) | ast.ImportFrom(names=names):
+                for alias in names:
+                    if (alias.asname or alias.name.split(".")[0]) != "runs_here":
+                        continue
+                    if not (isinstance(node, ast.ImportFrom) and not node.level
+                            and node.module == "agent_runtime.install_roots" and alias.name == "runs_here"):
+                        return False
+                    found = True
+            case (ast.Name(id="runs_here", ctx=ast.Store() | ast.Del())
+                  | ast.FunctionDef(name="runs_here") | ast.AsyncFunctionDef(name="runs_here")
+                  | ast.ClassDef(name="runs_here") | ast.ExceptHandler(name="runs_here")
+                  | ast.MatchAs(name="runs_here") | ast.MatchStar(name="runs_here")
+                  | ast.MatchMapping(rest="runs_here") | ast.arg(arg="runs_here")):
+                return False
+    return found
 
 
-def _platform_truth(test: ast.expr, env: dict) -> bool | None:
-    """Whether a branch test on the platform holds for the target; None when it is not one.
+def _not_truth(test: ast.UnaryOp, env: dict, switched_off: tuple[str, ...]) -> bool | None:
+    if not isinstance(test.op, ast.Not):
+        return None
+    inner = _branch_truth(test.operand, env, switched_off)
+    return None if inner is None else not inner
 
-    ``os.name == "nt"``, ``sys.platform != "win32"``, ``platform.system() == "Windows"``,
-    ``sys.platform.startswith("win")`` and their ``not``."""
-    rule = _TRUTH_BY_NODE.get(type(test))
-    return None if rule is None else rule(test, env)
+
+def _bool_truth(test: ast.BoolOp, env: dict, switched_off: tuple[str, ...]) -> bool | None:
+    decisive = isinstance(test.op, ast.Or)
+    values = [_branch_truth(value, env, switched_off) for value in test.values]
+    if decisive in values:
+        return decisive
+    return None if None in values else not decisive
+
+
+def _call_truth(test: ast.Call, env: dict, switched_off: tuple[str, ...]) -> bool | None:
+    match test:
+        case ast.Call(func=ast.Name(id="runs_here"), args=[ast.Constant(value=str(module))], keywords=[]):
+            if any(module == off or module.startswith(off + ".") for off in switched_off):
+                return False
+            # A module that the profile permits might still be absent.
+            return None
+        case _:
+            return _startswith_truth(test, env)
+
+
+_BRANCH_TRUTH = {
+    ast.UnaryOp: _not_truth,
+    ast.BoolOp: _bool_truth,
+    ast.Call: _call_truth,
+    ast.Compare: lambda test, env, _off: _compare_truth(test, env),
+}
+
+
+def _branch_truth(test: ast.expr, env: dict, switched_off: tuple[str, ...]) -> bool | None:
+    rule = _BRANCH_TRUTH.get(type(test))
+    return None if rule is None else rule(test, env, switched_off)
 
 
 def _terminates(body: list[ast.stmt]) -> bool:
     return bool(body) and isinstance(body[-1], (ast.Return, ast.Raise))
 
 
-def dead_for_target(tree: ast.AST, env: dict) -> set[int]:
-    """ids of every node a platform branch makes unreachable on the target: the false arm of an
+def dead_for_target(tree: ast.AST, env: dict, switched_off: tuple[str, ...] = ()) -> set[int]:
+    """Ids of every node a platform or profile branch makes unreachable: the untaken arm of an
     ``if`` on the platform, and the statements after an arm that holds and always returns/raises
     (``if os.name == "posix": ...; return`` then the Windows path). A lazy ``import portalocker`` on
     the Windows path is no load a Linux bundle must satisfy (PKG-CLOSURE-PLATFORM-GUARDED-IMPORTS)."""
+    off = switched_off if switched_off and _uses_profile_probe(tree) else ()
     dead: set[int] = set()
 
     def bury(stmts) -> None:
@@ -84,7 +125,7 @@ def dead_for_target(tree: ast.AST, env: dict) -> set[int]:
             if not isinstance(stmts, list):
                 continue
             for index, stmt in enumerate(stmts):
-                if not isinstance(stmt, ast.If) or (truth := _platform_truth(stmt.test, env)) is None:
+                if not isinstance(stmt, ast.If) or (truth := _branch_truth(stmt.test, env, off)) is None:
                     continue
                 live, gone = (stmt.body, stmt.orelse) if truth else (stmt.orelse, stmt.body)
                 bury(gone)

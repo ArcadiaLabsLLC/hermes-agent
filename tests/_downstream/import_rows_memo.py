@@ -11,7 +11,7 @@ A row set is keyed on what it is a function of, and nothing else:
 * the file's BYTES (sha256), so an edited file is parsed again however its mtime moved, and an unchanged
   file in a fresh lane tree (new mtimes, same bytes) is a hit;
 * the module name and whether it is a package (relative imports resolve against them);
-* the target's platform markers (``dead_for_target`` buries branches by them);
+* the target's platform markers and the profile's switched-off modules (``dead_for_target`` prunes those branches);
 * the parser's own source (``scripts/bundle_profile_closure.py``, ``scripts/bundles/closure_platform.py``),
   so a change to how rows are read drops every row.
 
@@ -80,23 +80,23 @@ def memoized_import_rows(memo: Path | None = None):
     added = False
     real = closure._parse_imports
 
-    def _parse_imports(path: Path, module: str, is_pkg: bool):
+    def _parse_imports(path: Path, module: str, is_pkg: bool, switched_off: tuple[str, ...] = ()):
         nonlocal added
         platform = [closure.TARGET_ENV.get(k) for k in ("os_name", "sys_platform", "platform_system")]
         try:
             content = hashlib.sha256(Path(path).read_bytes()).hexdigest()
         except OSError:
-            return real(path, module, is_pkg)
+            return real(path, module, is_pkg, switched_off)
         # MUTATION: key on the path instead of ``content`` and
         # test_an_edited_file_is_parsed_again_and_an_unchanged_one_is_not reddens (the stale rows come back).
-        key = json.dumps([content, module, is_pkg, platform])
+        key = json.dumps([content, module, is_pkg, platform, switched_off])
         rows = rows_by_key.get(key)
         if rows is not None:
             counts["hits"] += 1
             used[key] = rows
             return iter(tuple(row) for row in rows)
         counts["misses"] += 1
-        fresh = [list(row) for row in real(path, module, is_pkg)]
+        fresh = [list(row) for row in real(path, module, is_pkg, switched_off)]
         rows_by_key[key] = used[key] = fresh
         added = True
         return iter(tuple(row) for row in fresh)

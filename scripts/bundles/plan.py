@@ -38,7 +38,7 @@ class Plan:
     sibling: set[str] = field(default_factory=set)
 
 
-def _eager_first_party_closure(start: set[str], index: dict[str, Path]) -> set[str]:
+def _eager_first_party_closure(start: set[str], index: dict[str, Path], *, switched_off=()) -> set[str]:
     """Modules loaded by importing ``start``: follow MODULE-LEVEL first-party imports only."""
     done: set[str] = set()
     facades = facade_exports()
@@ -53,7 +53,8 @@ def _eager_first_party_closure(start: set[str], index: dict[str, Path]) -> set[s
         queue.extend(p for p in (".".join(parts[:i]) for i in range(1, len(parts)))
                      if p in index and p not in done)
         path = index[module]
-        for dotted, eager, _guarded, _line in _imports(path, module, path.name == "__init__.py"):
+        for dotted, eager, _guarded, _line in _imports(path, module, path.name == "__init__.py",
+                                                     switched_off=switched_off):
             owner = resolve_owner(dotted, index, facades)
             if eager and owner and owner not in done:
                 queue.append(owner)
@@ -93,7 +94,7 @@ def forced_modules(walk, index: dict[str, Path]) -> set[str]:
     # MUTATION: drop ``walk.profile_forced`` here and the custom-endpoint resume case of
     # test_phone_bundle_turn_closure's call paths reddens (hermes_cli.local_runtime.recovery is missing).
     forced = set(walk.pinned) | {row["target"] for row in walk.unguarded_into_pruned} | set(getattr(walk, "profile_forced", ()))
-    return _eager_first_party_closure(forced, index) - walk.kept
+    return _eager_first_party_closure(forced, index, switched_off=getattr(walk, "switched_off", ())) - walk.kept
 
 
 def forced_tree_plan(manifest, first_party: set[str], pinned: set[str]) -> set[str]:

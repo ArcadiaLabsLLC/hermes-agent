@@ -126,6 +126,7 @@ FACADE_TABLES = {
     "gateway": "_EXPORTS",
     "hermes_cli.local_runtime": "_SOURCE",
     "agent_runtime.serve_socket": "_EXPORTS",
+    "agent_runtime.serve_lifecycle": "_LAZY_EXPORTS",
     "agent_runtime.plugin_doors.harness": "DOOR",
     "hermes_cli.fork_install": "_EXPORTS",
     "agent_runtime.devices": "_LAZY_EXPORTS",
@@ -358,21 +359,21 @@ def _literal_fromlist(node: ast.Call) -> tuple[str, ...]:
     return tuple(n.value for n in names.elts if isinstance(n, ast.Constant) and isinstance(n.value, str))
 
 
-def _imports(path: Path, module: str, is_pkg: bool) -> tuple:
+def _imports(path: Path, module: str, is_pkg: bool, *, switched_off: tuple[str, ...] = ()) -> tuple:
     """``(dotted, eager, guarded, lineno)`` for every import in the file; eager = at module level.
 
     Parsed once per process per file version (:data:`_IMPORTS_CACHE`)."""
     stat = path.stat()
     platform = tuple(TARGET_ENV.get(k) for k in ("os_name", "sys_platform", "platform_system"))
-    key = (str(path), stat.st_mtime_ns, stat.st_size, module, is_pkg, platform)
+    key = (str(path), stat.st_mtime_ns, stat.st_size, module, is_pkg, platform, switched_off)
     rows = _IMPORTS_CACHE.get(key)
     if rows is None:
         COUNTS["parses"] += 1
-        rows = _IMPORTS_CACHE[key] = tuple(_parse_imports(path, module, is_pkg))
+        rows = _IMPORTS_CACHE[key] = tuple(_parse_imports(path, module, is_pkg, switched_off))
     return rows
 
 
-def _parse_imports(path: Path, module: str, is_pkg: bool):
+def _parse_imports(path: Path, module: str, is_pkg: bool, switched_off: tuple[str, ...] = ()):
     """Yield :func:`_imports`'s rows from one parse of ``path``; an import a platform branch makes
     unreachable on :data:`TARGET_ENV` is not yielded."""
     try:
@@ -386,7 +387,7 @@ def _parse_imports(path: Path, module: str, is_pkg: bool):
         if isinstance(stmt, (ast.If, ast.Try)):
             top_level.update(id(n) for n in ast.walk(stmt))
     guarded = _guarded_ids(tree)
-    dead = dead_for_target(tree, TARGET_ENV)
+    dead = dead_for_target(tree, TARGET_ENV, switched_off)
     package = module if is_pkg else module.rpartition(".")[0]
     for node in ast.walk(tree):
         if id(node) in dead:
@@ -441,6 +442,7 @@ class Walk:
         packaging step (``scripts/bundle_profile_package.py``) and the profile gate walk with it,
         because what they ship is what the bundle imports."""
         COUNTS["walks"] += 1
+        self.switched_off = tuple(sorted(pruned))
         self.kept: set[str] = set()
         self.tops: dict[str, list[str]] = {}
         self.pinned: set[str] = set()
@@ -470,7 +472,8 @@ class Walk:
                     package = package.rpartition(".")[0]
             dynamic = ((target, False, False, 0)
                        for target in (*DYNAMIC_IMPORTS.get(module, ()), *scanned_modules(module, index)))
-            for dotted, eager, guarded, line in (*_imports(path, module, path.name == "__init__.py"), *dynamic):
+            imports = _imports(path, module, path.name == "__init__.py", switched_off=self.switched_off)
+            for dotted, eager, guarded, line in (*imports, *dynamic):
                 owner = resolve_owner(dotted, index, facades)
                 if owner is None:
                     top = dotted.split(".")[0]
@@ -498,11 +501,12 @@ def walk(roots, pruned, index, first_party_tops):
     return result.kept, result.tops, result.pinned
 
 
-def eager_tops(modules, index, first_party_tops) -> set[str]:
+def eager_tops(modules, index, first_party_tops, switched_off=()) -> set[str]:
     tops = set()
     for module in modules:
         path = index[module]
-        for dotted, eager, _guarded, _line in _imports(path, module, path.name == "__init__.py"):
+        for dotted, eager, _guarded, _line in _imports(path, module, path.name == "__init__.py",
+                                                     switched_off=switched_off):
             top = dotted.split(".")[0]
             if eager and _owner(dotted, index) is None and top not in first_party_tops \
                     and top not in sys.stdlib_module_names:
@@ -769,7 +773,7 @@ class WalkFacts:
         self.first_party = {m.split(".")[0] for m in self.index}
         self.roots = (*manifest.packaging_roots, *plugin_roots(manifest))
         self.pruned = manifest.switched_off_modules
-        self.pinned_tops = eager_tops(self.result.pinned, self.index, self.first_party)
+        self.pinned_tops = eager_tops(self.result.pinned, self.index, self.first_party, self.result.switched_off)
         self.tops = dict(self.result.tops)
         for top in self.pinned_tops:
             self.tops.setdefault(top, ["(pinned module)"])
