@@ -30,8 +30,9 @@ The profile-scoped conversation owner the serve used to bind beside the discussi
 (`ConversationService` and its binding) is retired with its turn path (owner 2026-11-21
 "yea retire the old path"); the serve binds only the discussion service
 (`boot_phases._bind_discussion_owner`), and neither the drain, the idle claim nor the `busy` frame
-counts a conversation owner any more. A saved profile-group room is no longer adopted into an agent
-room (no-legacy rule, 2026-12-10): it runs nothing and refuses work (`profile_group_retired`).
+counts a conversation owner any more. The discussions feature keeps no code for saved profile-group
+rooms (no-legacy rule, 2026-12-10/12-12): such a room just stops working, and a discussion store
+older than run schema 4 refuses to open (`unsupported_run_schema`) rather than upgrade.
 
 ---
 

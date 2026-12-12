@@ -37,10 +37,6 @@ __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
 
-#: Why a legacy profile-group room refuses work (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT).
-RETIRED_GROUP = "profile_group_retired"
-#: What a legacy profile group still accepts: ending it, never work.
-_RETIRED_GROUP_COMMANDS = frozenset({"stop", "end", "abandon"})
 
 
 class DiscussionService:
@@ -143,24 +139,9 @@ class DiscussionService:
         return [run for run in self.runs.owned() if not self._quiescent_run(run)]
 
     def _quiescent_run(self, run: Mapping[str, Any]) -> bool:
-        """A paused room, or an open profile group with no planned work.
-
-        Never inferred from an empty task list: a queued command, a live or
-        unresolved task, or a planner decision of ``task`` keeps the group
-        pending; an unreadable room cannot prove idle.
-        """
-        if self.runs.pending(run["run_id"]) or self.state.unresolved(run["run_id"]):
-            return False
-        if run["phase"] == "paused":
-            return True
-        if "group" not in (run.get("initial") or {}) or run["phase"] != "open":
-            return False
-        try:
-            decision = self._plan(run, self.state.room(run))
-        except Exception:
-            logger.warning("Discussion idle check could not plan %s", run["run_id"], exc_info=True)
-            return False
-        return decision.status != "task"
+        """A paused room with no queued command and no live or unresolved task."""
+        return (run["phase"] == "paused" and not self.runs.pending(run["run_id"])
+                and not self.state.unresolved(run["run_id"]))
 
     def _plan(self, run: Mapping[str, Any], room: Mapping[str, Any]) -> policy.DiscussionDecision:
         snapshot = self.checkpoints.snapshot(room_id=run["run_id"], latest_seq=room["latest_seq"])
@@ -219,8 +200,6 @@ class DiscussionService:
 
     def _bring_to_hosted(self, run) -> bool:
         """Bring one owned run to its hosted state; False when it is not (yet, or any longer) a room to bind."""
-        if _never_opened_legacy_group(run):
-            return False  # it has no room to keep, and none is made for it now
         if run["phase"] == "initializing":
             self.state.initialize(run)
         elif run["phase"] == "ending" and self._room_disbanded(run):
@@ -293,7 +272,6 @@ class DiscussionService:
             continuation = operation in {"answer", "stop", "end", "remove", "abandon"}
             if self._closed or not self._started or (self._draining and not continuation):
                 raise DiscussionError("runtime_stopping")
-            self._refuse_work_on_a_retired_group(workspace_id, run_id, operation)
             if operation == "send" and (response := response_from_payload(body)) is not None:
                 response.validate_audience((m["member_id"] for m in self.runs.members(run_id) if m["status"] == "active"),
                                            error=lambda _: DiscussionError("member_not_found"))
@@ -365,11 +343,6 @@ class DiscussionService:
         """Every live run a subscriber of ``workspace_id`` would hear about, as the notification names it."""
         return [self._change(run) for run in self._active_runs(workspace_id, client_scope, include_owned)]
 
-    def _refuse_work_on_a_retired_group(self, workspace_id: str, run_id: str, operation: str) -> None:
-        """A legacy profile group runs nothing any more: it can be stopped or ended, never sent to."""
-        if "group" in self.runs.get(run_id, workspace_id)["initial"] and operation not in _RETIRED_GROUP_COMMANDS:
-            raise DiscussionError(RETIRED_GROUP)
-
     def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100) -> dict[str, Any]:
         return self.state.view(workspace_id, run_id, since_seq=since_seq, limit=limit, accepting=self.accepting)
 
@@ -379,7 +352,6 @@ class DiscussionService:
             if self._closed or not self._started:
                 raise DiscussionError("runtime_stopping")
             run_id, workspace_id = body["run_id"], body["workspace_id"]
-            self._refuse_work_on_a_retired_group(workspace_id, run_id, "respond")
             result = body["result"]
             if set(result) != {"choice"} or not isinstance(result["choice"], str):
                 raise DiscussionError("unsupported_answer")
@@ -401,10 +373,6 @@ class DiscussionService:
         return [run for run in self.runs.owned() if run["workspace_id"] == workspace_id
                 and (include_owned or room_client_scope(run) is None)
                 and (client_scope is None or room_client_scope(run) == client_scope)]
-
-def _never_opened_legacy_group(run: Mapping[str, Any]) -> bool:
-    return "group" in run["initial"] and run["phase"] == "initializing"
-
 
 _owner_lock = threading.RLock()
 _owner: DiscussionService | None = None

@@ -18,8 +18,7 @@ def read_run_record(conn: sqlite3.Connection, run_id: str, workspace_id: str | N
         raise DiscussionError("run_not_found")
     result = dict(row)
     result["initial"] = json.loads(result.pop("initial_json"))
-    if workspace_id is not None and workspace_id not in (
-            result["workspace_id"], result["initial"].get("legacy_group", {}).get("workspace_id")):
+    if workspace_id is not None and workspace_id != result["workspace_id"]:
         raise DiscussionError("run_not_found")
     result.pop("request_digest")
     return result

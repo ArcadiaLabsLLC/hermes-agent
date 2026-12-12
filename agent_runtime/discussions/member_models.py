@@ -15,9 +15,6 @@ def member_models(service, params, *, select=False):
                    if m["member_id"] == params["member_id"] and m["status"] == "active"), None)
     if member is None:
         raise DiscussionError("member_not_found")
-    if "group" in run["initial"]:
-        # A legacy profile group's member ran on the retired profile-scoped conversation: no model to show.
-        raise DiscussionError("profile_group_retired")
     return {"member_id": member["member_id"],
             "facts": _instance_models(service, run, member, params, select=select)}
 

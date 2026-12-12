@@ -113,10 +113,8 @@ class RunStore:
             identifier(after, "after")
         with closing(self.connect()) as conn:
             ids = conn.execute("""SELECT run_id FROM mc_discussion_runs WHERE workspace_id=? AND run_id>?
-                AND (? OR COALESCE(json_extract(initial_json,'$.client_scope'),
-                    json_extract(initial_json,'$.group.client')) IS NULL)
-                AND (? IS NULL OR COALESCE(json_extract(initial_json,'$.client_scope'),
-                    json_extract(initial_json,'$.group.client'))=?) ORDER BY run_id LIMIT ?""",
+                AND (? OR json_extract(initial_json,'$.client_scope') IS NULL)
+                AND (? IS NULL OR json_extract(initial_json,'$.client_scope')=?) ORDER BY run_id LIMIT ?""",
                                (workspace_id, after, include_owned, client_scope, client_scope, limit)).fetchall()
             return [read_run_record(conn, row[0]) for row in ids]
 
@@ -128,8 +126,7 @@ class RunStore:
     def seated_instances(self, install_id: str) -> frozenset[str]:
         """Instances of *install_id* holding a seat in a running room (RT-AGENT-INSTANCE-SAYS-WHEN-IT-SITS-IN-A-RUNNING-GROUP-CHAT).
 
-        Running is ``owned``'s own phase rule; a seat is a member row not yet ``removed``. Profile-group
-        members carry no instance and never match."""
+        Running is ``owned``'s own phase rule; a seat is a member row not yet ``removed``."""
         with closing(self.connect()) as conn:
             rows = conn.execute("SELECT DISTINCT m.instance_id FROM mc_discussion_members m JOIN mc_discussion_runs r"
                                 " ON r.run_id=m.run_id WHERE r." + _RUNNING + " AND m.status!='removed'"

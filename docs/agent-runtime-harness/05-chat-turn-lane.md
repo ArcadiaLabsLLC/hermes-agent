@@ -167,8 +167,7 @@ the operator root remains independent. An Intelligence conversation with one age
 agent's operator chat (the shared Agent Console); there is no second, profile-scoped
 conversation engine — `ConversationService` and `runtime.conversation.*` are retired
 (`RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT`, owner 2026-11-21 "yea retire the old
-path"), and a saved profile group reads as failed `profile_group_retired` until it is adopted
-(`executions.RetiredGroupTurns`; doc 04 § The in-process engine).
+path"); saved profile groups are not kept working (doc 04 § The in-process engine).
 
 ## One turn engine for the operator chat
 
