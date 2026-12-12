@@ -8,7 +8,7 @@ through the saved-turn bound only (``mission_chat_turns._safe_todo_state``) with
 values scrubbed; anything not a list is dropped. Pinned through the real chain:
 producer -> ``ChatProgressSink`` -> stream emitter element -> saved turn.
 
-KILLING MUTATION: drop ``"todo_state"`` from ``_SAFE_PROGRESS_KEYS`` —
+KILLING MUTATION: drop the ``"todo_state"`` row from ``_PROGRESS_FIELD_RULES`` —
 ``test_a_nested_plan_write_reaches_the_live_element_and_the_saved_turn`` goes red
 (KeyError: the element has no ``todo_state``), all three red. Skipping the value scrub in
 ``progress._safe_plan`` (``return plan``) reds ``test_only_the_bounded_plan_shape_passes_the_sink``.

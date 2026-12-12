@@ -7,7 +7,7 @@ saved-turn bound (``mission_chat_turns.safe_plan_progress``), the live ``tool.fi
 and the turn store saves it. Pinned through the real chain: producer -> ``ChatProgressSink`` -> stream
 emitter -> saved turn.
 
-KILLING MUTATIONS: drop ``"plan_progress"`` from ``_SAFE_PROGRESS_KEYS`` (or stop the producer setting it)
+KILLING MUTATIONS: drop the ``"plan_progress"`` row from ``_PROGRESS_FIELD_RULES`` (or stop the producer setting it)
 -> ``test_a_reopened_plan_arrives_with_hermes_count_and_follows_a_step`` red; drop the persist in
 ``records._tool_fields`` -> the same test red on the saved element; skip the scrub in
 ``progress._safe_plan_count`` -> ``test_only_a_whole_count_passes_the_sink`` red.

@@ -54,18 +54,6 @@
    "site": "agent_runtime/profile_artifact_sync.py|apply_profile_artifact_pull|ladder|decision.action"
   },
   {
-   "arms": 5,
-   "site": "agent_runtime/agents/identity/progress.py|_observe_value|isinstance|value"
-  },
-  {
-   "arms": 17,
-   "site": "agent_runtime/agents/identity/progress.py|_safe_progress_payload|isinstance|value"
-  },
-  {
-   "arms": 15,
-   "site": "agent_runtime/agents/identity/progress.py|_safe_progress_payload|ladder|key"
-  },
-  {
    "arms": 3,
    "site": "agent_runtime/realm_revert.py|classify_revert|ladder|kind"
   },
