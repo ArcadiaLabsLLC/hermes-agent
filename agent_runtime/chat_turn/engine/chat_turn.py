@@ -61,6 +61,7 @@ length of it. Accept-and-hand-off is the only shape the lane admits.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from functools import partial
 
@@ -78,6 +79,8 @@ from agent_runtime.chat_turn.engine.operator_message import MAX_MESSAGE_LENGTH
 from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInvalid, normalize_operator_message
 
 __layer__ = "lanes"
+
+logger = logging.getLogger(__name__)
 
 #: The two method names, spelled once so the manifest test, the serve wiring and
 #: the handlers cannot drift.
@@ -859,10 +862,29 @@ class _ChatVerb:
 
     normalize: Callable[[dict, str], ChatTurnRequest]
     admission_scope: Callable[[str], str]
+    on_accepted: Callable[[dict], None] | None = None
 
 
 def _own_scope(session_scope: str) -> str:
     return session_scope
+
+
+def _ready_on_first_message(params: dict) -> None:
+    """An agent's first accepted message readies it (owner 2026-11-22).
+
+    The same demand as a selection's prewarm, queued behind the turn (the warm
+    waits out a live turn), so the send pays nothing. A refusal (an id that
+    names no roster persona) leaves the readiness where it was.
+    MUTATION: drop the call and test_readiness_demand's "an agent's first
+    message readies it" reddens.
+    """
+
+    from agent_runtime.chat_turn.warmup.persona_prewarm import request_persona_prewarm
+
+    try:
+        request_persona_prewarm({"persona_id": params.get("persona_id")})
+    except Exception:
+        logger.debug("ready-on-first-message skipped", exc_info=True)
 
 
 def _peer_target_scope(session_scope: str) -> str:
@@ -876,7 +898,9 @@ def _peer_target_scope(session_scope: str) -> str:
 #: with its own typed reason, so there is one place that decides what "no proven
 #: peer" means. The other two ignore the peer id.
 _CHAT_VERBS: Mapping[str, _ChatVerb] = {
-    CHAT_MESSAGE_METHOD: _ChatVerb(lambda params, _peer: normalize_chat_message(params), _own_scope),
+    CHAT_MESSAGE_METHOD: _ChatVerb(
+        lambda params, _peer: normalize_chat_message(params), _own_scope, _ready_on_first_message,
+    ),
     CHAT_STEER_METHOD: _ChatVerb(lambda params, _peer: normalize_chat_steer(params), _own_scope),
     PEER_CHAT_EXECUTE_METHOD: _ChatVerb(
         lambda params, peer: normalize_peer_chat_execute(params, peer_install_id=peer),
@@ -886,6 +910,23 @@ _CHAT_VERBS: Mapping[str, _ChatVerb] = {
 
 
 def perform_chat_turn(
+    params: dict,
+    *,
+    verb: str,
+    spawn: Callable[[str, list[str], str], None] | None,
+    peer_install_id: str | None = None,
+) -> ChatTurnOutcome:
+    """Validate, dedupe, and hand ONE chat turn to a worker; then run the verb's
+    accept step (a message readies its agent) when the turn was not refused."""
+
+    outcome = _perform_chat_turn(params, verb=verb, spawn=spawn, peer_install_id=peer_install_id)
+    chat_verb = _CHAT_VERBS.get(verb)
+    if outcome.refusal is None and chat_verb is not None and chat_verb.on_accepted is not None:
+        chat_verb.on_accepted(params)
+    return outcome
+
+
+def _perform_chat_turn(
     params: dict,
     *,
     verb: str,
