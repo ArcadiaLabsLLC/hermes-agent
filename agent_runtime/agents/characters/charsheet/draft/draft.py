@@ -260,8 +260,7 @@ class CharacterDraft:
 
         **What it means when it disagrees with the home resolving now.** It is
         provenance about a PAST fact — the home hermes recorded when the draft
-        was created, or the source home a ``migrate-home`` run stamped it with
-        on the way into the library. A draft authored under one profile still
+        was created. A draft authored under one profile still
         names that profile when read from every other one, and that is the field
         being honest. Nothing rewrites a value once it is here.
         """
