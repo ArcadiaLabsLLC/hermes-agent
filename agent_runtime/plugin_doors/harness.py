@@ -63,7 +63,7 @@ DOOR: dict[str, str] = {
     "arm_review_prompts": "agent_runtime.skills",
     "fold_review_timing": "agent_runtime.skills",
     "record_review_skill_change": "agent_runtime.skills",
-    "fold_turn_outcome": "agent_runtime.chat_turn.record.turn_outcome:on_post_tool_call",
+    "fold_turn_outcome": "agent_runtime.chat_turn.record.turn_outcome_hook:on_post_tool_call",
     "generated_tree_write_refusal": "agent_runtime.chat_tools",
     "generated_tree_read_result": "agent_runtime.chat_tools",
     "flutter_build_refusal": "agent_runtime.chat_tools",

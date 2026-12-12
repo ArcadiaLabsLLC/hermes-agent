@@ -294,7 +294,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "note_turn_payload": "agent_runtime.chat_turn.engine.chat_turn_settles",
     "OK_EXECUTION_STATES": "agent_runtime.chat_turn.engine.mission_chat_outcome",
     "on_post_api_request": "agent_runtime.chat_turn.record.usage_ledger",
-    "on_post_tool_call": "agent_runtime.chat_turn.record.turn_outcome",
+    "on_post_tool_call": "agent_runtime.chat_turn.record.turn_outcome_hook",
     "on_provider_call": "agent_runtime.chat_turn.engine.turn_token_budget",
     "on_request_sent": "agent_runtime.chat_turn.engine.mission_chat_phases",
     "operator_execution": "agent_runtime.chat_turn.engine.operator_execution",

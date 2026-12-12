@@ -4,7 +4,8 @@ Derived in a plugin hook, never in the upstream executor (``RULED 2026-10-10``,
 ``RT-TURN-LEFT-BEHIND-RECORD``; plan ``archive/p10-turn-2026-10-19.md`` §1). The
 persona runner binds a :class:`TurnOutcomeFold` around ``run_conversation``
 (:func:`bind_turn_outcome`); the eternia-harness plugin's ``post_tool_call``
-hook folds each terminal call into it (:func:`on_post_tool_call`). Tool calls run
+hook folds each terminal call into it (``turn_outcome_hook.on_post_tool_call``, the IO half:
+the call's cwd and a quiet commit's HEAD). Tool calls run
 under ``contextvars.copy_context().run`` (``tools/daemon_pool.py``), so the bound
 fold is visible inside the hook — the same path ``usage_ledger`` rides. Nothing
 is recorded when no fold is bound.
@@ -20,10 +21,7 @@ which is the truth about it.
 from __future__ import annotations
 
 import copy
-import json
-import os
 import re
-import subprocess
 import threading
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -32,8 +30,6 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
-
-from agent_runtime.vocabulary import run_git
 
 __layer__ = "policy"
 
@@ -59,10 +55,6 @@ TERMINAL_TOOL = "terminal"
 # A git commit's own ``[<branch> <sha>]`` line (``[main (root-commit) abc1234]`` too).
 _COMMIT_SHA_RE = re.compile(r"^\[[^\]\n]*?\b([0-9a-f]{7,40})\]", re.MULTILINE)
 SHA_RE = re.compile(r"[0-9a-f]{7,40}")
-# ``git -C <dir>`` on the commit line: the repository the commit landed in.
-_GIT_DIR_RE = re.compile(r"""\bgit\s+-C\s+("[^"]+"|'[^']+'|\S+)""")
-#: Bound on the post-commit ``rev-parse`` (RT-TURN-OUTCOME-QUIET-COMMIT-SHA).
-HEAD_PROBE_TIMEOUT_S = 5.0
 
 # The git subcommand position: ``git``, then global options (``-C <dir>``, ``-c k=v``,
 # ``--no-pager``), then the verb — so ``git commit -m "push fix"`` is not a push.
@@ -117,20 +109,6 @@ def verdict_for_exit(exit_code: int | None) -> str:
     return VERDICT_PASSED if exit_code == 0 else VERDICT_FAILED
 
 
-def _terminal_payload(result: Any) -> dict[str, Any]:
-    # Guarded exactly as agent/turn_summary.py::_extract_line_deltas reads a result.
-    payload: Any = result
-    if isinstance(payload, str):
-        text = payload.strip()
-        if not text.startswith("{"):
-            return {}
-        try:
-            payload = json.loads(text, strict=False)
-        except Exception:
-            return {}
-    return payload if isinstance(payload, dict) else {}
-
-
 @dataclass
 class TurnOutcomeFold:
     """One turn's accumulating record. Tool calls may run on pool threads: locked."""
@@ -148,12 +126,12 @@ class TurnOutcomeFold:
             rows.append(row)
 
     def fold_terminal(self, command: str, exit_code: int | None, output: str,
-                      cwd: str | None = None) -> None:
+                      read_head: Callable[[], str | None] | None = None) -> None:
         kinds = classify_command(command)
-        # A quiet commit (``-q``) prints no ``[<branch> <sha>]`` line: read HEAD from the
-        # repository instead, outside the lock (RT-TURN-OUTCOME-QUIET-COMMIT-SHA).
-        head = (_head_after_commit(command, cwd)
-                if CommandKind.COMMIT in kinds and exit_code == 0
+        # A quiet commit (``-q``) prints no ``[<branch> <sha>]`` line: the hook's *read_head*
+        # reads HEAD from the repository instead, outside the lock (RT-TURN-OUTCOME-QUIET-COMMIT-SHA).
+        head = (read_head()
+                if read_head is not None and CommandKind.COMMIT in kinds and exit_code == 0
                 and _COMMIT_SHA_RE.search(output or "") is None else None)
         with self._lock:
             for kind in kinds:
@@ -178,32 +156,6 @@ class TurnOutcomeFold:
                 "files": [dict(row) for row in self.files],
                 "truncated": self.truncated,
             }
-
-
-def _repo_dir(command: str, cwd: str | None) -> str | None:
-    """The directory the commit ran against: ``git -C <dir>`` (relative to ``cwd``), else ``cwd``."""
-
-    match = _GIT_DIR_RE.search(command or "")
-    named = match.group(1).strip("\"'") if match else ""
-    if named and os.path.isabs(named):
-        return named
-    if not cwd:
-        return None
-    return os.path.join(cwd, named) if named else cwd
-
-
-def _head_after_commit(command: str, cwd: str | None) -> str | None:
-    """``git -C <repo> rev-parse HEAD`` after a commit that exited 0; None when it cannot say. Never raises."""
-
-    repo = _repo_dir(command, cwd)
-    if not repo or not os.path.isdir(repo):
-        return None
-    try:
-        done = run_git(["rev-parse", "HEAD"], repo=repo, timeout=HEAD_PROBE_TIMEOUT_S)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    sha = (done.stdout or "").strip()
-    return sha if done.returncode == 0 and SHA_RE.fullmatch(sha) else None
 
 
 def _test_row(fold: TurnOutcomeFold, command: str, exit_code: int | None, _output: str,
@@ -249,55 +201,6 @@ def bind_turn_outcome() -> Iterator[TurnOutcomeFold]:
         yield fold
     finally:
         _FOLD.reset(token)
-
-
-def _terminal_cwd(payload: Mapping[str, Any], args: Mapping[str, Any], task_id: Any) -> str | None:
-    """Where the terminal call ran: the result's changed ``cwd``, the call's ``workdir``, the
-    session's recorded cwd (keyed as ``terminal_tool`` keys it), else ``TERMINAL_CWD``."""
-
-    for value in (payload.get("cwd"), args.get("workdir")):
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    try:
-        from approval.gate import get_current_session_key
-        from tools.terminal_tool import get_session_cwd
-
-        recorded = get_session_cwd(get_current_session_key(default="") or str(task_id or ""))
-    except Exception:
-        recorded = None
-    if recorded:
-        return recorded
-    configured = os.environ.get("TERMINAL_CWD", "").strip()
-    return configured if configured and os.path.isabs(configured) else None
-
-
-def on_post_tool_call(tool_name: Any = None, args: Any = None, result: Any = None,
-                      status: Any = None, task_id: Any = None, **_context: Any) -> None:
-    """``post_tool_call`` hook: a terminal call or a file write becomes a row of the bound fold."""
-
-    fold = _FOLD.get()
-    if fold is None:
-        return
-    # Read here, not at import: ``running_work``'s package imports ``mission_chat_turns``
-    # (``running_work/ended.py``), whose ``records`` imports this module, so a module-level
-    # import makes ``import agent_runtime.chat_turn.record.turn_outcome`` alone a circular ImportError.
-    from agent_runtime.running_work.rows import bounded_operator_text
-
-    args = args if isinstance(args, dict) else {}
-    if tool_name == TERMINAL_TOOL:
-        command = bounded_operator_text(args.get("command"), limit=TURN_OUTCOME_TEXT_LIMIT)
-        if command:
-            payload = _terminal_payload(result)
-            output = payload.get("output")
-            fold.fold_terminal(command, _exit_code(payload.get("exit_code")),
-                               output if isinstance(output, str) else "",
-                               cwd=_terminal_cwd(payload, args, task_id))
-        return
-    op = FILE_TOOL_OPS.get(str(tool_name or ""))
-    if op is not None and status == "ok":
-        path = bounded_operator_text(args.get("path"), limit=TURN_OUTCOME_TEXT_LIMIT)
-        if path:
-            fold.fold_file(path, op)
 
 
 def turn_outcome_block(record: Mapping[str, Any] | None) -> dict[str, Any] | None:

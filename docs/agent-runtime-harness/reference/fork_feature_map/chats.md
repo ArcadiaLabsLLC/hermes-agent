@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,095; good 89 / 17,168; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,095; good 89 / 17,203; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -96,7 +96,7 @@ Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md
 - Waits on: chat-turn, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: agents, chat-tools, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, workspaces.
 - Uses (links): vocabulary (264), chat-turn (105), upstream-doors (58), install-roots (38), work (29), store (21), providers (14), serve (12, up), skills (8), snapshot (2, up), harness-cli (1, up), observability (1).
-- Used by (links): harness-cli (113), serve (85), chat-turn (72), agents (42), snapshot (23), work (15), discussions (13), devices (8), lens (5), messaging (5), workspaces (4), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
+- Used by (links): harness-cli (115), serve (88), chat-turn (72), agents (42), snapshot (23), work (15), discussions (13), devices (8), messaging (5), workspaces (4), lens (3), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
 
 ### Upward edges it owns
 
@@ -134,7 +134,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/checkpoint_reviewed_restore.py` | history | 580 | needs rewrite | rewrite | A 580-line restore file listed in import_layers_grandfathered.json: it imports across layers the layering rule forbids. | upstream | agent/ (2) |
 | `agent_runtime/compression_metadata.py` | sessions | 22 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | upstream | agent/ (1) |
 | `agent_runtime/conversation_access.py` | sessions | 26 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn |  |
-| `agent_runtime/conversation_owner.py` | sessions | 53 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, devices, discussions, harness-cli, lens, serve |  |
+| `agent_runtime/conversation_owner.py` | sessions | 88 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | agents, chat-turn, devices, discussions, harness-cli, serve |  |
 | `agent_runtime/conversations/__init__.py` | sessions | 3 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/conversations/in_process_peer.py` | sessions | 327 | needs rewrite | rewrite | Module-level install flag and open-peer set are process globals listed in the process-globals allowlist, and the file patches the native gateway at install time. | chat-turn |  |
 | `agent_runtime/conversations/model.py` | sessions | 106 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn, discussions, snapshot |  |

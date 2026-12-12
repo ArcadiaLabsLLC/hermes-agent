@@ -1168,6 +1168,7 @@ sorts:
       - agent_runtime/chat_turn/engine/turn_interruption_note.py
       - agent_runtime/chat_turn/engine/turn_lock_wait.py
       - agent_runtime/chat_turn/record/turn_outcome.py
+      - agent_runtime/chat_turn/record/turn_outcome_hook.py
       - agent_runtime/chat_turn/engine/turn_secrets.py
       - agent_runtime/chat_turn/engine/turn_stop.py
       - agent_runtime/chat_turn/engine/turn_token_budget.py
