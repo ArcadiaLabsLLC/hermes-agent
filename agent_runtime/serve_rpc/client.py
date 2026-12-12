@@ -2,7 +2,7 @@
 
 The serve wire carries requests in both directions: a client calls ``runtime.*`` methods,
 and this runtime asks the Launcher its app functions (``launcher.*``, Stage 7 —
-:mod:`agent_runtime.launcher_app_functions`). A client that never answers them would leave a
+:mod:`agent_runtime.console.app_functions.launcher_app_functions`). A client that never answers them would leave a
 turn waiting on silence, and a client with no such handler must never see the frame at all,
 so the runtime asks only a connection that DECLARED it answers the namespace — the same
 rule ``tui_gateway``'s ``client.capabilities {server_requests}`` applies on the TUI wire.
@@ -18,7 +18,7 @@ from typing import Any
 
 from agent_runtime.chat_tools import is_machine_owner
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.launcher_app_functions import METHOD_PREFIX, declare_answerer
+from agent_runtime.console import METHOD_PREFIX, declare_answerer
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext, err, ok
 from agent_runtime.serve_rpc.registry import method
 

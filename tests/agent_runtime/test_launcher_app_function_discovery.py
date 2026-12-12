@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import launcher_app_functions as app
+from agent_runtime.console import launcher_app_functions as app
 from tests.agent_runtime.test_launcher_app_functions import _Launcher
 from agent_runtime.chat_tools.downstream_schema import brief_request_tools
 from tools.deferral import ToolSearchConfig, assemble_tool_defs, dispatch_tool_describe

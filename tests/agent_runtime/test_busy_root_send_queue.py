@@ -363,7 +363,7 @@ def test_a_queued_send_gets_the_same_app_function_tools_as_a_direct_send(
 ):
     import dataclasses
 
-    from agent_runtime import launcher_app_functions
+    from agent_runtime.console import launcher_app_functions
     from hermes_cli.harness_parts.serve import queued_turn_origin
     from hermes_cli.harness_parts.serve.queued_turns import queued_turn_runner_policy
 

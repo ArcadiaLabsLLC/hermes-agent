@@ -1093,9 +1093,14 @@ features:
           checks `hermes doctor` shows.
         paths:
           - agent_runtime/console/doctor/
+      - id: console.app-functions
+        name: Eternia's app functions as tools
+        does: >-
+          Eternia's app functions offered to agents as tools, their answers and the caller's
+          placement.
+        paths:
+          - agent_runtime/console/app_functions/
     paths:
-      - agent_runtime/launcher_app_function*.py
-      - agent_runtime/launcher_invocation.py
       - agent_runtime/launcher_supervision/
 
   - id: peer-calls

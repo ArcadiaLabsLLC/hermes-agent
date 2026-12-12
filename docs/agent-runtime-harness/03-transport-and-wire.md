@@ -192,8 +192,8 @@ or default is required. [Verification](../downstream/reasoning-capabilities-2026
 
 ## Launcher generated-output invocation identity
 
-`agent_runtime/launcher_invocation.py` binds runtime-owned placement coordinates;
-`LauncherLink.request` in `agent_runtime/launcher_app_functions.py` stamps them
+`agent_runtime/console/app_functions/launcher_invocation.py` binds runtime-owned placement coordinates;
+`LauncherLink.request` in `agent_runtime/console/app_functions/launcher_app_functions.py` stamps them
 as `params._meta.invocation`, after stripping model-supplied metadata. Fields are
 `channel`, `session_id`, `turn_id` and optional `client_scope`,
 `persona_instance_id` and `profile` (the operator lane stamps the last two; the
@@ -210,7 +210,7 @@ cached by sink and forgotten on the serve's one disconnect path
 connection that closes with requests open has them failed at once with
 `data.refusal: connection_closed`; nothing is resent on the next connection.
 The Launcher's eight typed refusals and the confirmation outcome reach the model
-through `agent_runtime/launcher_app_function_answers.py` (one reading: `retry`
+through `agent_runtime/console/app_functions/launcher_app_function_answers.py` (one reading: `retry`
 and `detail` per word, `confirmed: true|false` on a `confirm` entry), and a
 session held at `read_only` blocks every entry the Launcher marks
 `requires_confirmation` through the same `permission_options_for_chat`

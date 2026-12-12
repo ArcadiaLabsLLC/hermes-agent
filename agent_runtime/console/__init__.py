@@ -8,6 +8,8 @@ only the names in ``__all__``; the modules here import one another, never this d
   one-shot text summaries through the user's own model.
 - ``doctor/``: the harness doctor (the diagnostics census, its probes and runner) and the downstream checks upstream's
   ``hermes doctor`` runs.
+- ``app_functions/``: Eternia's app functions offered to agents as tools, their answers, and who is calling (the
+  invocation placement).
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -29,7 +31,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_duplicate_placement_reason": "agent_runtime.console.doctor.census",
     "_persona_binding_report": "agent_runtime.console.doctor.probes",
     "_root_config_misplacement_report": "agent_runtime.console.doctor.probes",
+    "always_loaded_app_function_tools": "agent_runtime.console.app_functions.launcher_app_functions",
     "ambient": "agent_runtime.console.hud.ambient",
+    "answers_launcher_requests": "agent_runtime.console.app_functions.launcher_app_functions",
+    "app_function_tool_scope": "agent_runtime.console.app_functions.launcher_app_functions",
+    "app_function_tools_registered": "agent_runtime.console.app_functions.launcher_app_functions",
+    "APP_FUNCTIONS_TOOLSET": "agent_runtime.console.app_functions.launcher_app_functions",
+    "AppFunctionEntry": "agent_runtime.console.app_functions.launcher_app_functions",
+    "bind_launcher_link": "agent_runtime.console.app_functions.launcher_app_functions",
     "capability_account": "agent_runtime.console.hud.capability_account",
     "capability_block_for_persona": "agent_runtime.console.hud.capability_account",
     "CAPABILITY_HUD_KEY": "agent_runtime.console.hud.fields",
@@ -38,9 +47,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "check_gateway_launcher": "agent_runtime.console.doctor.doctor_extensions",
     "clean_suggestion": "agent_runtime.console.drafts.next_message",
     "ConsoleSuggestions": "agent_runtime.console.drafts.service",
+    "current_invocation": "agent_runtime.console.app_functions.launcher_invocation",
+    "current_launcher_link": "agent_runtime.console.app_functions.launcher_app_functions",
+    "declare_answerer": "agent_runtime.console.app_functions.launcher_app_functions",
+    "device_local_launcher_link": "agent_runtime.console.app_functions.launcher_app_functions",
     "doctor": "agent_runtime.console.doctor",
     "doctor_detail_sources": "agent_runtime.console.doctor.run",
     "DoctorSection": "agent_runtime.console.doctor.model",
+    "forget_launcher_connection": "agent_runtime.console.app_functions.launcher_app_functions",
     "generate_suggestion": "agent_runtime.console.drafts.generation",
     "generation": "agent_runtime.console.drafts.generation",
     "HEALTH_DEFECT": "agent_runtime.console.doctor.model",
@@ -52,11 +66,23 @@ _LAZY_EXPORTS: dict[str, str] = {
     "installs_block": "agent_runtime.console.hud.ambient",
     "is_volatile_hud_key": "agent_runtime.console.hud.fields",
     "lane_workspace_for_instance": "agent_runtime.console.hud.ambient",
+    "latest_answerer": "agent_runtime.console.app_functions.launcher_app_functions",
+    "launcher_app_function_answers": "agent_runtime.console.app_functions.launcher_app_function_answers",
+    "launcher_app_functions": "agent_runtime.console.app_functions.launcher_app_functions",
+    "launcher_invocation": "agent_runtime.console.app_functions.launcher_invocation:launcher_invocation",
+    "launcher_link_of": "agent_runtime.console.app_functions.launcher_app_functions",
+    "LauncherLink": "agent_runtime.console.app_functions.launcher_app_functions",
+    "METHOD_PREFIX": "agent_runtime.console.app_functions.launcher_app_functions",
+    "mutating_app_function_tools": "agent_runtime.console.app_functions.launcher_app_functions",
     "next_message": "agent_runtime.console.drafts.next_message",
+    "ORIGIN_LOCAL": "agent_runtime.console.app_functions.launcher_app_functions",
+    "ORIGIN_PAIRED_DEVICE": "agent_runtime.console.app_functions.launcher_app_functions",
     "ORPHAN_ACTOR_INSTANCE_UNKNOWN": "agent_runtime.console.doctor.census",
+    "refresh_app_function_tools": "agent_runtime.console.app_functions.launcher_app_functions",
     "register_suggestion_task": "agent_runtime.console.drafts.generation",
     "render_capability_block": "agent_runtime.console.hud.capability",
     "render_situational_hud_block": "agent_runtime.console.hud.hud",
+    "reset_launcher_link": "agent_runtime.console.app_functions.launcher_app_functions",
     "resolve_capability_block": "agent_runtime.console.hud.capability",
     "resolve_situational_hud": "agent_runtime.console.hud.hud",
     "run_harness_doctor": "agent_runtime.console.doctor.run",

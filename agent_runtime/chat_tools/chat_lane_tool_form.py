@@ -134,7 +134,7 @@ def _form_key(agent: Any, names: frozenset[str], base: Any) -> tuple:
     """What the raw read and the assembly read, by content."""
 
     from agent_runtime.chat_tools.chat_lane_bundle import registry_content_revision
-    from agent_runtime.launcher_app_functions import app_function_tool_scope
+    from agent_runtime.console import app_function_tool_scope
     from tools.registry import registry
 
     enabled = getattr(agent, "enabled_toolsets", None)

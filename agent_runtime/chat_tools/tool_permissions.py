@@ -400,7 +400,7 @@ def extra_blocked_tools_for_permission_mode(mode: str) -> list[str]:
     """
 
     if effective_permission_mode(mode) == PERMISSION_MODE_READ_ONLY:
-        from agent_runtime.launcher_app_functions import mutating_app_function_tools
+        from agent_runtime.console import mutating_app_function_tools
 
         return sorted(READ_ONLY_BLOCKS | mutating_app_function_tools())
     return []

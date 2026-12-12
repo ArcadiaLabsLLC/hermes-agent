@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.launcher_app_functions import METHOD_PREFIX, AppFunctionEntry
+from agent_runtime.console import METHOD_PREFIX, AppFunctionEntry
 from scripts.vendor_launcher_catalog import ENTRY_FIELDS, build_fixture, entry_delta, normalize_entries
 
 pytestmark = pytest.mark.gate

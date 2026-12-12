@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Iterator
 
-from . import launcher_app_functions as app
+from agent_runtime.console import launcher_app_functions as app
 
 __layer__ = "lanes"
 

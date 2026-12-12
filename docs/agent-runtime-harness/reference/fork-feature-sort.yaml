@@ -298,9 +298,9 @@ sorts:
       - agent_runtime/console/hud/capability_account.py
       - agent_runtime/console/hud/fields.py
       - agent_runtime/console/hud/hud.py
-      - agent_runtime/launcher_app_function_answers.py
-      - agent_runtime/launcher_app_functions.py
-      - agent_runtime/launcher_invocation.py
+      - agent_runtime/console/app_functions/launcher_app_function_answers.py
+      - agent_runtime/console/app_functions/launcher_app_functions.py
+      - agent_runtime/console/app_functions/launcher_invocation.py
       - agent_runtime/launcher_supervision/__init__.py
       - agent_runtime/launcher_supervision/contract.py
       - agent_runtime/launcher_supervision/game_watch.py

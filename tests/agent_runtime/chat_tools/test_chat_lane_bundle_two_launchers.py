@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import launcher_app_functions as laf
+from agent_runtime.console import launcher_app_functions as laf
 from agent_runtime.chat_tools.chat_lane_bundle import registry_content_revision
 from tests.agent_runtime.test_launcher_app_functions import _TOOLS, _Launcher
 

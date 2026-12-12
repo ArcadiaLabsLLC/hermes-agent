@@ -96,7 +96,7 @@ def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
 
 
 def shared_stores_for_current_turn() -> list[SharedStore]:
-    from .launcher_invocation import current_invocation
+    from agent_runtime.console import current_invocation
 
     return shared_stores_for((current_invocation() or {}).get("persona_instance_id"))
 

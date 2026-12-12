@@ -28,7 +28,7 @@ def _runtime_home_next_chat_ensure(rid: Any, params: dict, context: RpcContext |
     """Assign (or re-point) the account's one ready chat to ``persona_id``; idempotent."""
 
     from agent_runtime.home_next_chat import HomeNextChatRefused, ensure_ready_chat
-    from agent_runtime.launcher_app_functions import bind_launcher_link, launcher_link_of, reset_launcher_link
+    from agent_runtime.console import bind_launcher_link, launcher_link_of, reset_launcher_link
 
     link = launcher_link_of(context.launcher_request if context is not None else None)
     token = bind_launcher_link(link)

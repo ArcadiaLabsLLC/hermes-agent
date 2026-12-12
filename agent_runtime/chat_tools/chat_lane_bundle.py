@@ -329,7 +329,7 @@ class ChatLaneBundle:
 
     def tool_contract(self) -> dict[str, Any]:
         contract = copy.deepcopy(self._tool_contract)
-        from agent_runtime.launcher_app_functions import APP_FUNCTIONS_TOOLSET, current_launcher_link
+        from agent_runtime.console import APP_FUNCTIONS_TOOLSET, current_launcher_link
 
         if APP_FUNCTIONS_TOOLSET in self.enabled_toolsets:
             # Registration is global, availability is not. Read this at the

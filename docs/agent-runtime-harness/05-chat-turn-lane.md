@@ -726,7 +726,7 @@ does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat
 The Launcher may mark an offered app-function entry `always_loaded: true`. Hermes keeps those
 entries visible through tool-search assembly, including a persona's defer extension; this is a
 discovery preference, not a grant. The bound connection's cached catalog owns the marks
-(`agent_runtime/launcher_app_functions.py`), and the definitions memo includes that catalog's
+(`agent_runtime/console/app_functions/launcher_app_functions.py`), and the definitions memo includes that catalog's
 lifetime token and origin. Re-declaration replaces the token even when another connection already
 synced identical registry entries. An unlinked turn, a retired catalog, a different connection and
 an out-of-reach origin cannot inherit the promotion. Older Launchers omit the mark and retain deferred discovery.
@@ -752,7 +752,7 @@ eager tool is called by name. Nothing is granted that the session did not alread
 
 Launcher also owns the WHEN: an entry may carry a one-line `guidance`, and the
 `eternia-harness` tool-guidance prompt section renders it only while that tool is in the
-session's list (`agent_runtime.launcher_app_functions.app_function_guidance_lines`), so the tool
+session's list (`agent_runtime.console.app_functions.launcher_app_functions.app_function_guidance_lines`), so the tool
 brief, the prompt line and any skill derive from one host-owned text (lane host-guidance,
 2026-10-08). Launcher owns the brief in each promoted entry's first sentence. The existing provider middleware
 (`agent_runtime/chat_tools/downstream_schema.py`) sends that brief and the input schema; `tool_describe` retains the
