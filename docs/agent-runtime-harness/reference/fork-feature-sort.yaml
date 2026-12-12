@@ -2447,6 +2447,7 @@ sorts:
       - agent_runtime/agents/create/__init__.py
       - agent_runtime/agents/profiles/__init__.py
       - agent_runtime/agents/characters/charsheet/_upstream_doors.py
+      - agent_runtime/agents/characters/pet_thumbnail.py
     kind: good
     why: Rebuilt or re-read by the agents lane - the spawning pause is a marker in the profile home, the mint is
       named steps (gates, mint, resume, finish), the instance reconcile and the profile rebind are short
