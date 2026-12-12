@@ -12,12 +12,14 @@ A conversation's worker runs in the serve process now (``RT-ONE-TURN-ENGINE-FOR-
 INTELLIGENCE-CHAT``), so ``native_worker``'s pause can no longer be the process flag: that would pause every
 agent in the serve. It is the PROFILE's — the home the gateway binds for the worker's request and for its
 turns' tool calls (``get_hermes_home_override``) — and the eternia-harness ``pre_tool_call`` hook refuses a
-paused profile's new ``delegate_task`` spawn (:func:`spawn_pause_refusal`) with upstream's own words.
+paused profile's new ``delegate_task`` spawn (:func:`spawn_pause_refusal`) with upstream's own words. The
+profile's pause is a marker file IN its home (:data:`PAUSE_MARKER`), so it is the profile's fact and survives a
+serve restart; the serve's and the compute host's pauses stay upstream's process flag.
 """
 import hmac
 import os
-import threading
 import time
+from pathlib import Path
 
 from agent_runtime.agents.subagents.model import VERSION, Refusal, SubagentError
 from agent_runtime.agents.subagents.references import references
@@ -26,9 +28,8 @@ __layer__ = "lanes"
 
 HOST_KINDS = ("native_worker", "isolated_compute", "operator_runtime")
 _BOOT = time.time_ns()
-#: Profile homes whose in-process worker was told to pause spawning.
-_paused_homes: set[str] = set()
-_paused_lock = threading.Lock()
+#: The marker in a profile home whose in-process worker was told to pause spawning.
+PAUSE_MARKER = "delegation_spawn_paused"
 #: Upstream's refusal (``agent.subagents.spawn.delegate_task``), word for word.
 PAUSED_MESSAGE = ("Delegation spawning is paused. Clear the pause via the TUI "
                   "(`p` in /agents) or the `delegation.pause` RPC before retrying.")
@@ -43,13 +44,22 @@ def _bound_profile_home() -> str | None:
     return os.path.normcase(os.path.abspath(str(override))) if override else None
 
 
-def _profile_paused(home: str, paused: bool | None = None) -> bool:
-    with _paused_lock:
-        if paused is True:
-            _paused_homes.add(home)
-        elif paused is False:
-            _paused_homes.discard(home)
-        return home in _paused_homes
+def _profile_paused(home: str) -> bool:
+    return (Path(home) / PAUSE_MARKER).is_file()
+
+
+def _set_profile_paused(home: str, paused: bool) -> bool:
+    """Write or remove ``home``'s pause marker (atomically) and answer the pause as it now stands."""
+
+    marker = Path(home) / PAUSE_MARKER
+    if paused:
+        from utils import atomic_write_text
+
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(marker, "", fsync_dir=True)
+    else:
+        marker.unlink(missing_ok=True)
+    return _profile_paused(home)
 
 
 def spawn_pause_refusal(tool_name, args) -> str | None:
@@ -79,7 +89,7 @@ def inspect_spawning(operation: str, params: dict, *, generation: str, host_kind
     if operation == "spawning.set":
         if not hmac.compare_digest(current, params["host_ref"]):
             raise SubagentError(Refusal.STALE)
-        paused = (_profile_paused(profile, bool(params["paused"])) if profile is not None
+        paused = (_set_profile_paused(profile, bool(params["paused"])) if profile is not None
                   else set_spawn_paused(params["paused"]))
     else:
         paused = _profile_paused(profile) if profile is not None else is_spawn_paused()
