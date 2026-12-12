@@ -1,6 +1,6 @@
 """hermes' reader keeps the rule spec's values exactly as the vendored ``rules.json`` says.
 
-Eternia's ``spec/rules.json`` owns every value; ``agent_runtime/project_files/rules.py`` keeps
+Eternia's ``spec/rules.json`` owns every value; ``agent_runtime/workspaces/project_files/rules.py`` keeps
 them as constants for the reader. This pins one to the other, so a value changed in Eternia
 and vendored here reds until the reader follows (row
 ``MC-PHONE-FILES-BOTH-LOCAL-READERS-FOLLOW-ONE-RULE-SPEC``).
@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from agent_runtime.project_files import rules
+from agent_runtime.workspaces import rules
 from scripts.vendor_launcher_catalog import FILE_TREE_SPEC
 
 pytestmark = pytest.mark.gate

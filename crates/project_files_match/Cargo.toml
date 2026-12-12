@@ -11,7 +11,7 @@ license = "MIT"
 # searched and opens them; this crate never sees a path, never walks (no `ignore`), never writes.
 
 [lib]
-# cdylib: the library hermes loads through ctypes (agent_runtime/project_files/native_match.py).
+# cdylib: the library hermes loads through ctypes (agent_runtime/workspaces/project_files/native_match.py).
 # rlib: so `cargo test` links the unit tests against the same code.
 crate-type = ["cdylib", "rlib"]
 

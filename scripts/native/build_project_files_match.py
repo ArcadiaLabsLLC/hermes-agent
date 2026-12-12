@@ -16,7 +16,7 @@ hermes fork which is public").
   ``--remap-path-prefix`` maps the crate, ``CARGO_HOME`` and ``RUSTUP_HOME`` to fixed names, and the
   library is refused if the home folder or the crate's path is still in it.
 * **The wheel.** ``eternia_project_files_match/`` holds the library and a locator, ``LIBRARY``, the
-  library's path (``agent_runtime/project_files/native_match.py`` imports it inside an ImportError guard).
+  library's path (``agent_runtime/workspaces/project_files/native_match.py`` imports it inside an ImportError guard).
   It is not a CPython extension, so it is tagged ``py3-none-android_24_<abi>`` and fits every CPython.
   The zip is written deterministically (sorted entries, fixed times and modes). ``BUILD.json`` in the
   dist-info records the toolchain, the NDK, the API level and ``Cargo.lock``'s sha256.

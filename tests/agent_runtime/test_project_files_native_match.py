@@ -29,9 +29,9 @@ import pytest
 
 from agent_runtime import phone_file_tools as tools
 from agent_runtime.install_roots import machine_roots_cache_clear
-from agent_runtime.project_files import fallback_match, native_match
-from agent_runtime.project_files.patterns import Deadline
-from agent_runtime.project_files.rules import ProjectFileRefusal
+from agent_runtime.workspaces import fallback_match, native_match
+from agent_runtime.workspaces import Deadline
+from agent_runtime.workspaces import ProjectFileRefusal
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_slots import bind, declare
 
@@ -381,7 +381,7 @@ def test_building_many_matches_still_asks_the_deadline():
     search answer at 4010 ms before this). MUTATION (``replies.grep_lines``): drop the per-match check,
     and every line is answered after the deadline, red."""
 
-    from agent_runtime.project_files.replies import grep_lines
+    from agent_runtime.workspaces import grep_lines
 
     class Every:
         def matching_lines(self, text, lines, deadline=None):

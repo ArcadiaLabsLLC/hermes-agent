@@ -2,7 +2,7 @@
 
 Every function takes the folder's ``root`` (a path the caller registered, never one a remote
 caller gave) and a root-relative request path under the spec's grammar
-(:func:`agent_runtime.project_files.paths.parse_path`). Confinement is :func:`resolve_within_root`:
+(:func:`agent_runtime.workspaces.project_files.paths.parse_path`). Confinement is :func:`resolve_within_root`:
 the path is resolved through every symlink and refused ``outside_root`` when it leaves the
 canonical root. A walk lists a symlink as ``{"kind": "link"}`` and never follows it. Every
 refusal is a :class:`ProjectFileRefusal`; every reply is the spec's JSON shape, the same as
@@ -22,16 +22,11 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from agent_runtime.project_files.ignore import SkipRules
-from agent_runtime.project_files.paths import is_never_listed, parse_path
-from agent_runtime.project_files.patterns import Deadline, LinePattern, NameGlob
-from agent_runtime.project_files.replies import (
-    LineMatcher, decode_text, grep_lines, looks_binary, page, read_reply, read_revision,
-)
-from agent_runtime.project_files.rules import (
-    DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, MAX_READ_BYTES, NEVER_LISTED,
-    ProjectFileRefusal,
-)
+from agent_runtime.workspaces.project_files.ignore import SkipRules
+from agent_runtime.workspaces.project_files.paths import is_never_listed, parse_path
+from agent_runtime.workspaces.project_files.patterns import Deadline, LinePattern, NameGlob
+from agent_runtime.workspaces.project_files.replies import LineMatcher, decode_text, grep_lines, looks_binary, page, read_reply, read_revision
+from agent_runtime.workspaces.project_files.rules import DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, MAX_READ_BYTES, NEVER_LISTED, ProjectFileRefusal
 
 _UNBOUNDED = 1 << 30
 

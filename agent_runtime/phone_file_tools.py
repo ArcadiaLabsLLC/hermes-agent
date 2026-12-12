@@ -57,7 +57,7 @@ class _Located:
 def _bound_roots() -> dict[str, str]:
     """``{slot name: folder}`` for every project folder bound on this device that may be served."""
 
-    from agent_runtime.project_files.agent_tree import _admissible
+    from agent_runtime.workspaces import _admissible
     from agent_runtime.workspace_slots import authorized_roots_bound_here
 
     roots: dict[str, str] = {}
@@ -91,7 +91,7 @@ def _deepest_root_holding(folder: str, roots: dict[str, str]) -> tuple[str, str]
 
 
 def _locate(path: Any) -> _Located:
-    from agent_runtime.project_files.rules import ProjectFileRefusal
+    from agent_runtime.workspaces import ProjectFileRefusal
 
     if not isinstance(path, str) or not path.strip():
         raise ProjectFileRefusal("invalid_path", "the path is required")
@@ -125,9 +125,9 @@ _MISSES = {"read_file": "File not found", "search_files": "Path not found"}
 
 
 def _phone_tool_answer(call, tool: str = "", path: Any = None) -> str:
-    from agent_runtime.project_files.native_match import NativeMatchError, SearchCancelled
-    from agent_runtime.project_files.rules import ProjectFileRefusal
-    from agent_runtime.project_files.writer import WriteDenied
+    from agent_runtime.workspaces import NativeMatchError, SearchCancelled
+    from agent_runtime.workspaces import ProjectFileRefusal
+    from agent_runtime.workspaces import WriteDenied
     from tools.registry import tool_error
 
     try:
@@ -157,8 +157,8 @@ def _int_at_least(value: Any, default: int, low: int) -> int:
 def _whole_text(where: _Located) -> str:
     """The whole (capped) text of the file at ``where``, read through the reader's pages."""
 
-    from agent_runtime.project_files.reader import read
-    from agent_runtime.project_files.rules import ProjectFileRefusal
+    from agent_runtime.workspaces import read
+    from agent_runtime.workspaces import ProjectFileRefusal
 
     if not where.relative:
         raise ProjectFileRefusal("not_a_file", f"not a file: {where.shown}")
@@ -208,7 +208,7 @@ def read_file(args: dict, **_kw: Any) -> str:
 
 def write_file(args: dict, **_kw: Any) -> str:
     def call() -> dict:
-        from agent_runtime.project_files.writer import write
+        from agent_runtime.workspaces import write
 
         where = _locate(args.get("path"))
         return {**write(where.root, where.relative, args.get("content")), "path": where.shown}
@@ -217,7 +217,7 @@ def write_file(args: dict, **_kw: Any) -> str:
 
 
 def _refuse(message: str):
-    from agent_runtime.project_files.rules import ProjectFileRefusal
+    from agent_runtime.workspaces import ProjectFileRefusal
 
     return ProjectFileRefusal("bad_argument", message)
 
@@ -232,7 +232,7 @@ def _choice(args: dict, name: str, default: str, allowed: tuple[str, ...]) -> st
 
 def patch(args: dict, **_kw: Any) -> str:
     def call() -> dict:
-        from agent_runtime.project_files.writer import patch as replace
+        from agent_runtime.workspaces import patch as replace
 
         from tools.patch_parser import PatchShape, patch_shape
 
@@ -273,8 +273,8 @@ def _apply_v4a(text: Any) -> dict:
     folder) and its write is :func:`writer.checked_text`'s then :func:`writer.write`'s. Hunks match
     exactly, as the phone's replace does (upstream matches them fuzzily)."""
 
-    from agent_runtime.project_files.rules import ProjectFileRefusal
-    from agent_runtime.project_files.writer import checked_text, write
+    from agent_runtime.workspaces import ProjectFileRefusal
+    from agent_runtime.workspaces import checked_text, write
     from tools.patch_parser import OperationType, parse_v4a_patch
 
     if not isinstance(text, str) or not text.strip():
@@ -363,8 +363,8 @@ def _content_matcher(pattern: Any):
 
     Never Python ``re``: nothing here or below it compiles the caller's pattern with ``re``."""
 
-    from agent_runtime.project_files import fallback_match, native_match
-    from agent_runtime.project_files.patterns import check_pattern
+    from agent_runtime.workspaces import fallback_match, native_match
+    from agent_runtime.workspaces import check_pattern
 
     if not isinstance(pattern, str):
         raise _refuse("pattern must be text")
@@ -403,7 +403,7 @@ def _is_file(where: _Located) -> bool:
 
 
 def _found_files(places: list[_Located], glob: Any, order: str, deadline) -> list[str]:
-    from agent_runtime.project_files.reader import tree_entries
+    from agent_runtime.workspaces import tree_entries
 
     found: list[tuple[str, str]] = []  # (shown, real path)
     for where in places:
@@ -429,9 +429,9 @@ def _found_files(places: list[_Located], glob: Any, order: str, deadline) -> lis
 
 def _content_hits(places: list[_Located], pattern: str, glob: Any, context: int, deadline,
                   matcher=None) -> list[dict]:
-    from agent_runtime.project_files.patterns import LinePattern
-    from agent_runtime.project_files.reader import grep_matches
-    from agent_runtime.project_files.replies import grep_lines
+    from agent_runtime.workspaces import LinePattern
+    from agent_runtime.workspaces import grep_matches
+    from agent_runtime.workspaces import grep_lines
 
     hits: list[dict] = []
     for where in places:
@@ -448,7 +448,7 @@ def _content_hits(places: list[_Located], pattern: str, glob: Any, context: int,
 
 def search_files(args: dict, **_kw: Any) -> str:
     def call() -> dict:
-        from agent_runtime.project_files.patterns import Deadline
+        from agent_runtime.workspaces import Deadline
 
         raw = args.get("target")
         target = {"grep": "content", "find": "files"}.get(raw, raw)  # upstream's handler maps both

@@ -1,6 +1,6 @@
 {
   "spec_version": 2,
-  "about": "The rule spec both readers of a project folder follow: Eternia's (Dart, lib/core/io/project_folder_reader.dart) and hermes' (Python, agent_runtime/project_files/). Plan docs/embedded_hermes/planned/PHONE_PROJECT_FOLDERS_FILE_TREE_2026-11-21.md section 6. Each reader keeps these values as constants and a test pins them to this file; the cases in cases/*.json run on both readers.",
+  "about": "The rule spec both readers of a project folder follow: Eternia's (Dart, lib/core/io/project_folder_reader.dart) and hermes' (Python, agent_runtime/workspaces/project_files/). Plan docs/embedded_hermes/planned/PHONE_PROJECT_FOLDERS_FILE_TREE_2026-11-21.md section 6. Each reader keeps these values as constants and a test pins them to this file; the cases in cases/*.json run on both readers.",
   "path_grammar": {
     "rule": "A request path is root-relative, '/'-separated and case-exact. Length is measured in Unicode code points. It is never empty, never starts with '/', holds no '\\\\', no control character (U+0000-U+001F, U+007F), no empty, '.' or '..' segment, and its first segment is not a drive letter ('C:'). An absent path means the root itself.",
     "max_length": 2048,

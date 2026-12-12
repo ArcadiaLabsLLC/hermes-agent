@@ -4,7 +4,7 @@ Row ``MC-PHONE-FILES-GIT-STATUS-AND-DIFF-ON-A-PHONE-PROJECT-FOLDER`` (Eternia pl
 ``docs/embedded_hermes/planned/PHONE_PROJECT_FOLDERS_FILE_TREE_2026-11-21.md`` §5): Eternia on a
 phone has no git program, so it asks its local hermes in-process for a project folder's changed
 files and one file's diff, and keeps reading the files themselves directly (path (a)). hermes
-answers through ``agent_runtime.project_files.changes``: dulwich on a phone, the git program on a
+answers through ``agent_runtime.workspaces.project_files.changes``: dulwich on a phone, the git program on a
 desktop, whichever ``realm_sync.git.sync_git`` picks.
 
 The folder is named by its absolute ``root`` on THIS device, so both verbs are on
@@ -31,7 +31,7 @@ def _refused(rid, reason: str, detail: str) -> dict:
 
 
 def _offset(params: dict) -> int:
-    from agent_runtime.project_files.rules import ProjectFileRefusal
+    from agent_runtime.workspaces import ProjectFileRefusal
 
     offset = params.get("offset", 0)
     if not isinstance(offset, int) or isinstance(offset, bool):
@@ -40,7 +40,7 @@ def _offset(params: dict) -> int:
 
 
 def _string(params: dict, name: str) -> str:
-    from agent_runtime.project_files.rules import ProjectFileRefusal
+    from agent_runtime.workspaces import ProjectFileRefusal
 
     value = params.get(name)
     if not isinstance(value, str):
@@ -50,7 +50,7 @@ def _string(params: dict, name: str) -> str:
 
 def _answered(handler):
     def run(rid, params, context=None):
-        from agent_runtime.project_files.rules import ProjectFileRefusal
+        from agent_runtime.workspaces import ProjectFileRefusal
 
         try:
             return ok(rid, handler(params or {}))
@@ -64,7 +64,7 @@ def _answered(handler):
 def _files_status(params):
     """``root`` (absolute) -> ``{path: "", entries: [{path, state}], total, offset, next?}``."""
 
-    from agent_runtime.project_files.changes import status
+    from agent_runtime.workspaces import status
 
     return status(_string(params, "root"), offset=_offset(params))
 
@@ -74,6 +74,6 @@ def _files_status(params):
 def _files_diff(params):
     """``root``, ``path`` -> ``{path, change, body}`` plus, for a text body, ``chars, offset, content, next?``."""
 
-    from agent_runtime.project_files.changes import diff
+    from agent_runtime.workspaces import diff
 
     return diff(_string(params, "root"), _string(params, "path"), offset=_offset(params))

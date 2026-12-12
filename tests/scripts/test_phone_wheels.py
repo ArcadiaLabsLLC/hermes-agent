@@ -23,7 +23,7 @@ PHONES = {**ANDROID, "ios_arm64": "ios_13_0_arm64_iphoneos", "ios_arm64_simulato
 LISTENER_TLS = {"cryptography", "cffi"}
 LIBRARIES = {"flet-libjpeg", "flet-libtiff", "flet-libfreetype", "flet-libwebp"}
 MATCHER = "eternia-project-files-match"
-NATIVE_MATCH = "agent_runtime.project_files.native_match"
+NATIVE_MATCH = "agent_runtime.workspaces.project_files.native_match"
 
 
 def _doc(**pillow):

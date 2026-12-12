@@ -38,7 +38,7 @@ from agent_runtime import launcher_app_functions as app
 from agent_runtime.chat_tools import REASON_SCOPE_DENIED, caller_for_connection
 from agent_runtime.vocabulary import CALLER_DEVICE, STDIO_OWNER, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
 from agent_runtime.launcher_client_requests import CLIENT_REQUESTS
-from agent_runtime.project_files.rules import REFUSAL_CODES
+from agent_runtime.workspaces import REFUSAL_CODES
 from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.serve_rpc.dispatch import handle_request
 from agent_runtime.serve_rpc.protocol import RpcContext

@@ -30,12 +30,12 @@ __layer__ = "stores"
 import os
 from dataclasses import dataclass
 
-from agent_runtime.project_files.paths import parse_path
-from agent_runtime.project_files.reader import read as _read_root
-from agent_runtime.project_files.patterns import Deadline, LinePattern, NameGlob
-from agent_runtime.project_files.reader import grep_matches, search_header, tree_entries
-from agent_runtime.project_files.replies import page
-from agent_runtime.project_files.rules import DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, ProjectFileRefusal
+from agent_runtime.workspaces.project_files.paths import parse_path
+from agent_runtime.workspaces.project_files.reader import read as _read_root
+from agent_runtime.workspaces.project_files.patterns import Deadline, LinePattern, NameGlob
+from agent_runtime.workspaces.project_files.reader import grep_matches, search_header, tree_entries
+from agent_runtime.workspaces.project_files.replies import page
+from agent_runtime.workspaces.project_files.rules import DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, ProjectFileRefusal
 
 class AgentNotFound(LookupError):
     """No persona instance by that id on this engine."""

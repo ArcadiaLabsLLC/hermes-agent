@@ -6,7 +6,7 @@ __layer__ = "models"
 
 import re
 
-from agent_runtime.project_files.rules import MAX_PATH_LENGTH, NEVER_LISTED, ProjectFileRefusal
+from agent_runtime.workspaces.project_files.rules import MAX_PATH_LENGTH, NEVER_LISTED, ProjectFileRefusal
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _DRIVE_LETTER = re.compile(r"^[A-Za-z]:")

@@ -1,7 +1,7 @@
 """The verbs' pattern dialects match without backtracking, and the bounds hold.
 
 Row ``MC-FU-PROJECT-FOLDER-SEARCH-NARROWS-BY-FILE-NAME-AND-TAKES-A-PATTERN`` (Eternia): the glob and
-the line wildcard (``agent_runtime/project_files/patterns.py``) take patterns from remote callers,
+the line wildcard (``agent_runtime/workspaces/project_files/patterns.py``) take patterns from remote callers,
 so neither may be a regular expression whose match a deadline cannot stop. The shared behaviour is
 the spec's golden cases (``test_project_files_spec_cases.py``); these pin the matcher's worst cases
 and the deadline on the reader itself.
@@ -13,9 +13,9 @@ import time
 
 import pytest
 
-from agent_runtime.project_files import reader
-from agent_runtime.project_files.patterns import Deadline, LinePattern, NameGlob
-from agent_runtime.project_files.rules import MAX_WILDCARDS, ProjectFileRefusal
+from agent_runtime.workspaces import reader
+from agent_runtime.workspaces import Deadline, LinePattern, NameGlob
+from agent_runtime.workspaces import MAX_WILDCARDS, ProjectFileRefusal
 
 
 @pytest.mark.parametrize(("glob", "name", "matches"), [

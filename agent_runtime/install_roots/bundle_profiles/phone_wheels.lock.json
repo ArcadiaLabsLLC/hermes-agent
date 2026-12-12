@@ -75,7 +75,7 @@
     },
     "eternia-project-files-match": {
       "version": "1.0.0",
-      "loaded_by": "agent_runtime.project_files.native_match",
+      "loaded_by": "agent_runtime.workspaces.project_files.native_match",
       "targets": {
         "android_arm64": {
           "path": "crates/project_files_match/dist/eternia_project_files_match-1.0.0-py3-none-android_24_arm64_v8a.whl",

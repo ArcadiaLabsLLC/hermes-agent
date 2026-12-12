@@ -20,10 +20,10 @@ __layer__ = "stores"
 import os
 from pathlib import Path
 
-from agent_runtime.project_files.paths import is_never_listed, parse_path
-from agent_runtime.project_files.reader import resolve_within_root
-from agent_runtime.project_files.replies import page, read_reply
-from agent_runtime.project_files.rules import MAX_ENTRIES, ProjectFileRefusal
+from agent_runtime.workspaces.project_files.paths import is_never_listed, parse_path
+from agent_runtime.workspaces.project_files.reader import resolve_within_root
+from agent_runtime.workspaces.project_files.replies import page, read_reply
+from agent_runtime.workspaces.project_files.rules import MAX_ENTRIES, ProjectFileRefusal
 
 __all__ = ["diff", "status"]
 

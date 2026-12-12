@@ -20,9 +20,7 @@ import math
 import time
 from dataclasses import dataclass
 
-from agent_runtime.project_files.rules import (
-    MAX_GLOB, MAX_PATTERN, MAX_WILDCARDS, MIN_PATTERN, SEARCH_DEADLINE_MS, ProjectFileRefusal,
-)
+from agent_runtime.workspaces.project_files.rules import MAX_GLOB, MAX_PATTERN, MAX_WILDCARDS, MIN_PATTERN, SEARCH_DEADLINE_MS, ProjectFileRefusal
 
 
 def check_pattern(pattern: object) -> None:

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.project_files import reader
-from agent_runtime.project_files.rules import ProjectFileRefusal
+from agent_runtime.workspaces import reader
+from agent_runtime.workspaces import ProjectFileRefusal
 
 
 def test_opened_bytes_determine_the_page_revision(tmp_path):
