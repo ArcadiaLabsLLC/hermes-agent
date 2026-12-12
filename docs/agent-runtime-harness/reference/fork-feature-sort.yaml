@@ -655,6 +655,7 @@ sorts:
       - agent_runtime/vocabulary/permission_modes.py
       - agent_runtime/vocabulary/process_env_defaults.py
       - agent_runtime/vocabulary/process_notifications.py
+      - agent_runtime/vocabulary/process_identity.py
       - agent_runtime/vocabulary/process_start.py
       - agent_runtime/vocabulary/process_state.py
       - agent_runtime/vocabulary/turn_binding.py
@@ -2411,15 +2412,6 @@ sorts:
     kind: needs rewrite
     why: Each filters the serve registry inline to ask whether another serve is live on this store, with a different
       answer on a read fault; one serve_registry helper serves all (fork-same-jobs.yaml live-serve-check).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/discussions/native.py
-      - agent_runtime/running_work/dispatch/dispatch_store/db.py
-      - agent_runtime/running_work/dispatch/dispatch_store/delivery.py
-      - agent_runtime/running_work/running/ownership.py
-    kind: needs rewrite
-    why: Each spells its own pid-alive and start-time check; one process_identity beside process_start.py and
-      serve_registry.pid_alive serves all (fork-same-jobs.yaml process-identity).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/chat_session_scope.py

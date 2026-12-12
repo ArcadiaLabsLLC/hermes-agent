@@ -130,6 +130,7 @@ def test_subscribed_discussion_hears_attempt_changes_at_an_unchanged_watermark(c
         observed = owner_stamp
         from gateway import status
         monkeypatch.setattr(status, "get_process_start_time", lambda _pid: observed)
+        monkeypatch.setattr(status, "_pid_exists", lambda _pid: True)  # the faked owner is alive; only its stamp moves
         assert service.attempts.claim(row, pid=123456, started=owner_stamp)
         # Use the actual supervisor's maintenance callback, with scheduling frozen so
         # nothing else can write a journal event or emit the tested invalidations.

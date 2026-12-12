@@ -51,6 +51,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+from agent_runtime.vocabulary import ProcessIdentity, same_process
+
 __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
@@ -373,7 +375,7 @@ def _wake_event_from_row(row: Mapping[str, Any], outcome: str, result: str) -> d
 
 
 def sweep_orphaned_rows(homes: Iterable[Path], *, now: Callable[[], float] = time.time,
-                        identity: Optional[Callable[[Any, Any], tuple]] = None) -> list[str]:
+                        identity: Callable[[Any, Any], ProcessIdentity] = same_process) -> list[str]:
     """Serve boot: re-own every promoted call whose writer is provably gone, and wake its session.
 
     For each ``tool_calls.json`` under *homes*: a ``running`` row whose ``(pid, host_start_time)``
@@ -385,9 +387,6 @@ def sweep_orphaned_rows(homes: Iterable[Path], *, now: Callable[[], float] = tim
     ``expires_at`` is left to expire (the reader already shows nothing). Returns the swept handles.
     Never raises per file: an unreadable checkpoint is skipped.
     """
-    from agent_runtime.running_work import PID_DEAD, PID_RECYCLED
-    if identity is None:
-        from agent_runtime.running_work import _pid_identity as identity
     wall = float(now())
     pid, start = _writer()
     swept: list[tuple[dict, bool]] = []
@@ -409,7 +408,7 @@ def sweep_orphaned_rows(homes: Iterable[Path], *, now: Callable[[], float] = tim
             expires = entry.get("expires_at")
             if status == ROW_RUNNING and isinstance(expires, (int, float)) and expires <= wall:
                 continue
-            if identity(entry.get("pid"), entry.get("host_start_time"))[2] not in (PID_DEAD, PID_RECYCLED):
+            if not identity(entry.get("pid"), entry.get("host_start_time")).gone:
                 continue
             row = dict(entry)
             if status == ROW_RUNNING:

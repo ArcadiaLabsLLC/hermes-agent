@@ -14,6 +14,7 @@ import time
 
 import pytest
 
+from agent_runtime.vocabulary import ProcessIdentity
 from agent_runtime.chat_turn import live_turns
 from agent_runtime.chat_tools import fork_completion_events
 from tools import context as _interrupt
@@ -283,24 +284,19 @@ def test_a_running_row_of_a_recycled_writer_pid_becomes_lost(queue_registry, tmp
 
 
 def test_a_running_row_of_a_live_writer_is_left_alone(queue_registry, tmp_path):
-    from agent_runtime.running_work import PID_VERIFIED
-
     home = tmp_path / "bg"
     before = _orphan(home, pid=_DEAD_PID - 1)
     assert long_tool_calls.sweep_orphaned_rows(
-        [home], identity=lambda pid, start: (True, True, PID_VERIFIED)) == []
+        [home], identity=lambda pid, start: ProcessIdentity.VERIFIED) == []
     assert _stored(home) == [before]
     assert queue_registry.completion_queue.empty()
 
 
-@pytest.mark.parametrize("verdict", ["PID_NO_BASELINE", "PID_START_TIME_UNREADABLE"])
-def test_an_unprovable_pid_is_left_alone(queue_registry, tmp_path, verdict):
-    from agent_runtime.running_work import vocabulary
-
+@pytest.mark.parametrize("unproven", [ProcessIdentity.NO_BASELINE, ProcessIdentity.START_TIME_UNREADABLE])
+def test_an_unprovable_pid_is_left_alone(queue_registry, tmp_path, unproven):
     home = tmp_path / "bg"
     before = _orphan(home)
-    unproven = getattr(vocabulary, verdict)
-    assert long_tool_calls.sweep_orphaned_rows([home], identity=lambda pid, start: (True, False, unproven)) == []
+    assert long_tool_calls.sweep_orphaned_rows([home], identity=lambda pid, start: unproven) == []
     assert _stored(home) == [before]
     assert queue_registry.completion_queue.empty()
 
@@ -310,9 +306,7 @@ def test_a_lost_row_survives_a_second_restart_and_is_rewoken_once_settled_remove
     _orphan(home)
     assert long_tool_calls.sweep_orphaned_rows([home]) == ["bg:orphan1"]
     _wait_event(queue_registry, timeout=1)
-    from agent_runtime.running_work import PID_DEAD
-
-    dead = lambda pid, start: (False, False, PID_DEAD)
+    dead = lambda pid, start: ProcessIdentity.DEAD
     # Same process, second pass: the row is this process's now — never re-swept, even by a probe
     # that misreads its own pid, so no second wake.
     assert long_tool_calls.sweep_orphaned_rows([home], identity=dead) == []

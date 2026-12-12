@@ -12,11 +12,11 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.upstream_doors import cron_pools_present
-from agent_runtime.vocabulary import ProjectionAccountant
+from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 
 from agent_runtime.running_work.running.ended import MAX_ENDED_ROWS_PER_LANE, ended_since, mark_ended, terminal_outcome
 from agent_runtime.running_work.running.lanes_cron_ledger import collect_cron_ledger
-from agent_runtime.running_work.running.ownership import _head_home, _owner_of, _pid_identity
+from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.rows import (
     LanePass,
     _iso,
@@ -36,8 +36,6 @@ from agent_runtime.running_work.running.vocabulary import (
     KIND_TOOL_CALL,
     LANE_DURABLE,
     LANE_LIVE,
-    PID_DEAD,
-    PID_RECYCLED,
     REGISTRY_EXITED,
     SOURCE_OK,
     SOURCE_UNAVAILABLE,
@@ -107,8 +105,9 @@ class TerminalLane(LanePass):
             return
         self.consider()
         pid = entry.get("pid")
-        _alive, verified, verdict = _pid_identity(pid, entry.get("host_start_time"))
-        if verdict == PID_DEAD:
+        verdict = same_process(pid, entry.get("host_start_time"))
+        verified = verdict.verified
+        if verdict is ProcessIdentity.DEAD:
             # The checkpoint says running; the kernel says the PID is gone.
             # A process that exited is not running work, and reporting it would
             # be exactly the liveness lie this projection exists to prevent.
@@ -121,7 +120,7 @@ class TerminalLane(LanePass):
                 by_design=True,
             )
             return
-        if verdict == PID_RECYCLED:
+        if verdict is ProcessIdentity.RECYCLED:
             # Alive, but a DIFFERENT process now holds the number. Our work is
             # gone and the live process is a stranger we must never signal.
             # Reached ONLY on a real start-time mismatch — an unreadable probe
@@ -366,8 +365,9 @@ class McpJobLane(LanePass):
             self.drop("mcp_job_foreign_home", entity_id=stable_id,
                       detail="written for another home's checkpoint; copied here", by_design=True)
             return None
-        _alive, verified, verdict = _pid_identity(entry.get("pid"), entry.get("host_start_time"))
-        if verdict in (PID_DEAD, PID_RECYCLED):
+        verdict = same_process(entry.get("pid"), entry.get("host_start_time"))
+        verified = verdict.verified
+        if verdict.gone:
             self.drop("mcp_job_owner_exited", entity_id=stable_id,
                       detail="the process holding the MCP session is gone", by_design=True)
             return None
@@ -493,8 +493,9 @@ class BackgroundToolCallLane(McpJobLane):
             self.drop("tool_call_foreign_home", entity_id=handle,
                       detail="written for another home's checkpoint; copied here", by_design=True)
             return None
-        _alive, verified, verdict = _pid_identity(entry.get("pid"), entry.get("host_start_time"))
-        if verdict in (PID_DEAD, PID_RECYCLED):
+        verdict = same_process(entry.get("pid"), entry.get("host_start_time"))
+        verified = verdict.verified
+        if verdict.gone:
             self.drop("tool_call_owner_exited", entity_id=handle,
                       detail="the process running the call is gone", by_design=True)
             return None

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import contextvars
 import logging
-import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
@@ -11,6 +10,7 @@ from typing import Any, Mapping
 
 from agent.interrupt_scope import InterruptScope, bind_interrupt_scope
 from agent_runtime.auxiliary_chat import auxiliary_chat
+from agent_runtime.vocabulary import process_started, same_process, this_process
 from agent_runtime.running_work import observe_turn_approvals
 from .attempt_store import AttemptStore
 from .native_context import NativeContext
@@ -32,14 +32,11 @@ class NativeTurns:
         self._lock = threading.RLock()
         self._live: dict[tuple[str, str, int], InterruptScope] = {}
         self._closed = False
-        from gateway.status import get_process_start_time
-        self.pid = os.getpid()
-        self.started = get_process_start_time(self.pid)
+        self.pid, self.started = this_process()
         if self.started is None:
             # Embedded hosts without a kernel fingerprint still have the process-local
             # birth stamp used by chat reservations. Negative values distinguish its
             # domain from persisted gateway fingerprints on every platform.
-            from agent_runtime.vocabulary import process_started
             self.started = -round(process_started(self.pid) * 100)
 
     def _key(self, row: Mapping[str, Any]) -> tuple[str, str, int]:
@@ -226,21 +223,8 @@ class NativeTurns:
         pid, stamp = current.get("owner_pid"), current.get("owner_started")
         if type(pid) is not int or type(stamp) is not int:
             return False
-        from gateway.status import get_process_start_time
-        observed = get_process_start_time(pid)
-        if observed is not None:
-            return stamp >= 0 and observed != stamp  # PID reused, not the old turn.
-        try:
-            import psutil
-        except ImportError:  # no psutil (the phone profile omits it): no stamp to compare, liveness unproven
-            return False
-        try:
-            psutil.Process(pid).status()
-        except psutil.NoSuchProcess:
-            return True
-        except (psutil.Error, OSError):
-            return False
-        return False
+        # A negative stamp is the embedded birth stamp, another clock: liveness is all it can prove.
+        return same_process(pid, stamp if stamp >= 0 else None).gone
 
     def abandon(self, row: Mapping[str, Any]) -> None:
         """Operator-approved retirement of an unknown outcome, never a success."""

@@ -125,3 +125,20 @@ def test_task_rows_reads_each_turn_as_a_view(room, monkeypatch):
 
     assert [row["attempt_stage"] for row in rows] == ["terminal"]
     assert _stored(room)["stage"] == "running"
+
+
+def test_a_live_owner_with_an_embedded_birth_stamp_is_not_absent(tmp_path):
+    """A negative owner stamp is the embedded host's birth stamp, another clock than the start ticks: it proves
+    nothing about a pid reuse, so a live owner holding it is not absent.
+
+    Killing mutation: ``NativeTurns.execution_absent`` passing the negative stamp to ``same_process`` as a
+    baseline -> red (the live pid reads ``recycled``)."""
+
+    attempts = AttemptStore(tmp_path / "state.db")
+    row = attempts.begin("run", "task", 1, MEMBER, "hello")
+    assert attempts.claim(row, pid=os.getpid(), started=-12345)
+    execution = InstanceExecution(_Journal(None), attempts)
+    try:
+        assert execution.turns.execution_absent(attempts.get("run", "task", 1), record=False) is False
+    finally:
+        execution.turns.close()

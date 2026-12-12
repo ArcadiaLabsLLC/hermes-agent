@@ -39,9 +39,10 @@ VERDICTS = {
 OWNERS = {"sess_owned": ("dev", "personainst_dev_frontend")}
 
 
-def _identity(pid: Any, _expected: Any) -> tuple[bool, bool, str]:
-    verdict = VERDICTS.get(int(pid) if isinstance(pid, int) or str(pid).isdigit() else -1, "dead")
-    return verdict != "dead", verdict == "verified", verdict
+def _identity(pid: Any, _expected: Any) -> Any:
+    from agent_runtime.vocabulary import ProcessIdentity
+
+    return ProcessIdentity(VERDICTS.get(int(pid) if isinstance(pid, int) or str(pid).isdigit() else -1, "dead"))
 
 
 def _owner(session: Any, *, memo: Any = None) -> tuple[str, str]:
@@ -254,10 +255,10 @@ def _seeded(root: Path) -> Iterator[None]:
                             BoundSlot("ws_team", "backend", root / "backend")))
     patches = [
         (lanes_process, "_head_home", lambda: (home, "test_home")),
-        (lanes_process, "_pid_identity", _identity),
+        (lanes_process, "same_process", _identity),
         (lanes_process, "_owner_of", _owner),
         (lanes_build, "_head_home", lambda: (home, "test_home")),
-        (lanes_build, "_pid_identity", _identity),
+        (lanes_build, "same_process", _identity),
         (lanes_build, "_owner_of", _owner),
         (lanes_build, "_census", lambda: census),
         (lanes_build, "_registry_session", lambda _registry, sid: sessions.get(sid)),

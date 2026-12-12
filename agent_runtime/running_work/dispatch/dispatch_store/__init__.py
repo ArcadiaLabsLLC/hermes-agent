@@ -143,7 +143,6 @@ from agent_runtime.running_work.dispatch.dispatch_store.db import (  # the packa
     _DB_LOCK,
     _emit,
     _initialize_schema,
-    _owner_identity,
     _query,
     _supervised_here,
     _transaction,

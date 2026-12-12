@@ -29,7 +29,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: board, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, running-work, serve, snapshot, work, workspaces.

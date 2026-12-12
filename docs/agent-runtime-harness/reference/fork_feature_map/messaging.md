@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 164; needs rewrite 1 / 264; good 16 
 
 ## Dependencies
 
-Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: not started; wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chat-turn, chats, install-roots, phone, store, upstream-doors, vocabulary, work.
 - Waited on by: devices, harness-cli, peer-calls, serve.

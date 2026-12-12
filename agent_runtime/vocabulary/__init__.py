@@ -53,6 +53,7 @@ Process helpers
 - ``process_env_defaults``: The harness's process-env defaults, applied where the fork composes a process.
 - ``process_notifications``: Downstream process-registry policy: the mission-chat wait ceiling.
 - ``process_start``: When a process started, read without ``psutil``: the identity a turn reservation records.
+- ``process_identity``: Whether a recorded process is still the same process: the one stale-owner verdict.
 - ``process_state``: Process-global state a fork module owns, declared beside the global with its reset.
 - ``turn_binding``: The persona agent of the turn running in this context, bound around the turn and read by
   whatever runs inside it.
@@ -253,6 +254,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "process_started": "agent_runtime.vocabulary.process_start",
     "process_state": "agent_runtime.vocabulary.process_state",
     "ProcessGone": "agent_runtime.vocabulary.process_start",
+    "ProcessIdentity": "agent_runtime.vocabulary.process_identity",
+    "same_process": "agent_runtime.vocabulary.process_identity",
+    "this_process": "agent_runtime.vocabulary.process_identity",
     "ProcessStateResetError": "agent_runtime.vocabulary.process_state",
     "profile_permission_subject": "agent_runtime.vocabulary.permission_modes",
     "PROFILE_ROLE_SENTINEL": "agent_runtime.vocabulary.persona_records",

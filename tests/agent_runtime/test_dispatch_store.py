@@ -176,6 +176,21 @@ def test_restore_treats_an_unreadable_start_time_as_no_proof(store_home, monkeyp
     assert get_dispatch(dispatch_id)["state"] == STATE_RUNNING
 
 
+def test_restore_treats_a_row_without_an_owner_pid_as_no_proof(store_home, monkeypatch):
+    """A row with no recorded owner names no process to be gone: it stays running, never settled unknown.
+
+    Killing mutation: ``owner_provably_gone`` dropping its ``bool(pid) and`` -> restored 1 (the verdict on a
+    missing pid is ``dead``)."""
+
+    dispatch_id = _dispatch()
+    with sqlite3.connect(dispatch_db_path()) as conn:
+        conn.execute("UPDATE mission_chat_dispatches SET owner_pid=NULL WHERE dispatch_id=?", (dispatch_id,))
+    monkeypatch.setattr("gateway.status._pid_exists", lambda pid: False)
+
+    assert restore_undelivered_dispatches()["restored"] == 0
+    assert get_dispatch(dispatch_id)["state"] == STATE_RUNNING
+
+
 def test_restore_never_answers_for_a_dispatch_this_process_supervises(store_home, monkeypatch):
     """Positive control (sheet dispatch_store.md §6.3): a ``running`` row whose
     id a live supervisor in THIS process still answers for is not reclassified,

@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 246; good 32 / 
 
 ## Dependencies
 
-Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 3 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, observability, office, peer-calls, prompt-observability, providers, realms, running-work, serve, skills, snapshot, work, workspaces.

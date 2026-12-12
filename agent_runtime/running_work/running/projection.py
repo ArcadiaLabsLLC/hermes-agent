@@ -178,12 +178,12 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
       __init__.py       lanes   this docstring + map; re-exports the importers' and the tests' names
       vocabulary.py     models  PROJECTION, the limits, KIND_* / RUNNING_WORK_KINDS / _SOURCES, STATUS_*,
                                 SOURCE_*, LANE_*, REASON_NOT_IN_PROCESS, the stale fallbacks, the two
-                                store filenames, PID_* (a vocabulary module: exempt from the floor)
+                                store filenames (a vocabulary module: exempt from the floor)
       rows.py           policy  the row and source shape every lane emits: bounded_operator_text,
                                 ISO stamps, progress, work_row, the preview, the source entry, the
                                 per-lane cap, and LanePass (consider / drop / finish)
-      ownership.py      stores  the head home, running_work_store_paths (the ONE authority), PID
-                                identity (rule 2), the session owner (rule 5), the ambient block
+      ownership.py      stores  the head home, running_work_store_paths (the ONE authority),
+                                the session owner (rule 5), the ambient block
       lanes_process.py  lanes   liveness is a PROCESS this runtime owns: TerminalLane, McpJobLane,
                                 BackgroundToolCallLane (promoted long tool calls), cron
       ended.py          policy  ended agent work kept for a while: the retention window, the
@@ -244,7 +244,6 @@ from agent_runtime.running_work.running.lanes_process import (
 from agent_runtime.running_work.running.ownership import (
     _head_home,
     _owner_of,
-    _pid_identity,
     background_work_homes,
     running_work_store_paths,
 )
@@ -284,11 +283,6 @@ from agent_runtime.running_work.running.vocabulary import (
     LANE_DURABLE,
     LANE_LIVE,
     PEEK_TAIL_LIMIT,
-    PID_DEAD,
-    PID_NO_BASELINE,
-    PID_RECYCLED,
-    PID_START_TIME_UNREADABLE,
-    PID_VERIFIED,
     PROJECTION,
     REASON_NOT_IN_PROCESS,
     REGISTRY_EXITED,

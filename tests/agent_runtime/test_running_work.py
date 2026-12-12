@@ -22,7 +22,7 @@ import pytest
 
 import agent_runtime.running_work as running_work_door
 from agent_runtime.running_work import projection as running_work
-from agent_runtime.vocabulary import ProjectionAccountant
+from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
     KIND_CRON_JOB,
@@ -757,13 +757,13 @@ def test_a_raising_start_time_probe_is_also_unknown_not_recycled(home, monkeypat
 @pytest.mark.parametrize(
     "observed, baseline, expected",
     [
-        (999, 999, running_work.PID_VERIFIED),
-        (1000, 999, running_work.PID_RECYCLED),
-        (None, 999, running_work.PID_START_TIME_UNREADABLE),
-        (999, None, running_work.PID_NO_BASELINE),
+        (999, 999, ProcessIdentity.VERIFIED),
+        (1000, 999, ProcessIdentity.RECYCLED),
+        (None, 999, ProcessIdentity.START_TIME_UNREADABLE),
+        (999, None, ProcessIdentity.NO_BASELINE),
     ],
 )
-def test_pid_identity_reports_a_distinct_verdict_per_case(
+def test_same_process_reports_a_distinct_verdict_per_case(
     monkeypatch, observed, baseline, expected
 ):
     import gateway.status
@@ -771,11 +771,11 @@ def test_pid_identity_reports_a_distinct_verdict_per_case(
     monkeypatch.setattr(gateway.status, "_pid_exists", lambda _pid: True)
     monkeypatch.setattr(gateway.status, "get_process_start_time", lambda _pid: observed)
 
-    alive, verified, verdict = running_work._pid_identity(4242, baseline)
+    verdict = same_process(4242, baseline)
 
-    assert alive is True
-    assert verdict == expected
-    assert verified is (expected == running_work.PID_VERIFIED)
+    assert verdict is expected
+    assert verdict.verified is (expected is ProcessIdentity.VERIFIED)
+    assert verdict.gone is (expected is ProcessIdentity.RECYCLED)
 
 
 def test_a_dead_pid_reports_the_dead_verdict(monkeypatch):
@@ -783,7 +783,7 @@ def test_a_dead_pid_reports_the_dead_verdict(monkeypatch):
 
     monkeypatch.setattr(gateway.status, "_pid_exists", lambda _pid: False)
 
-    assert running_work._pid_identity(4242, 999) == (False, False, running_work.PID_DEAD)
+    assert same_process(4242, 999) is ProcessIdentity.DEAD
 
 
 def test_a_delegation_whose_owner_is_gone_is_not_reported_running(home):

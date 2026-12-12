@@ -1,6 +1,7 @@
 """The running_work vocabulary: the projection name, the limits, the kinds and
 sources, the status words, the lane and source tokens, the stale fallbacks,
-the two durable store filenames and the ``_pid_identity`` verdicts.
+and the two durable store filenames. PID identity verdicts are vocabulary's
+``ProcessIdentity`` (``agent_runtime.vocabulary.process_identity``).
 
 A vocabulary module (sheet ``running_work.md`` §1): exempt from the 100-line floor."""
 
@@ -158,19 +159,6 @@ _STATE_DB_FILENAME = "state.db"
 #: ``proc_*.json`` per process, written as it finishes). Read by the terminal lane's ended rows.
 _PROCESS_RESULTS_DIR = ("logs", "process-results")
 
-
-#: ``_pid_identity`` verdicts. The split between the last two matters more than
-#: it looks: "a different process holds this number" and "I could not read this
-#: number's start time" lead to OPPOSITE actions. The first is proof the work is
-#: gone (drop the row); the second is an absence of proof (keep the row, admit
-#: it is unverified). Collapsing them — which the first implementation did —
-#: means a psutil hiccup or an access-denied probe silently deletes a running
-#: build from the operator's HUD and files it under "recycled PID".
-PID_VERIFIED = "verified"
-PID_DEAD = "dead"
-PID_RECYCLED = "recycled"
-PID_NO_BASELINE = "no_baseline"
-PID_START_TIME_UNREADABLE = "start_time_unreadable"
 
 #: Boundary words read off the stores and seams this projection consumes, each
 #: with one reader: the live process registry's ``status`` for a child that has

@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import Any
 
 from agent_runtime.vocabulary import parse_iso_utc
-from agent_runtime.vocabulary import ProjectionAccountant
+from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 
 from agent_runtime.running_work.running.builds.vocabulary import OUTCOME_LOST
 from agent_runtime.running_work.running.chat_turn_facts import (
@@ -37,7 +37,7 @@ from agent_runtime.running_work.running.ended import (
     ended_since,
     mark_ended,
 )
-from agent_runtime.running_work.running.ownership import _head_home, _owner_of, _pid_identity
+from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.row_context import RowContext, plan_items
 from agent_runtime.running_work.running.rows import (
     LanePass,
@@ -62,8 +62,6 @@ from agent_runtime.running_work.running.vocabulary import (
     KIND_TOOL_CALL,
     LANE_DURABLE,
     LANE_LIVE,
-    PID_DEAD,
-    PID_RECYCLED,
     SOURCE_OK,
     SOURCE_UNAVAILABLE,
     STATUS_COMPLETED,
@@ -282,8 +280,9 @@ class DelegationLane(LanePass):
         if not delegation_id:
             return
         self.consider()
-        _alive, verified, verdict = (False, False, "") if ended else _pid_identity(owner_pid, owner_started_at)
-        if verdict == PID_DEAD:
+        verdict = None if ended else same_process(owner_pid, owner_started_at)
+        verified = verdict is ProcessIdentity.VERIFIED
+        if verdict is ProcessIdentity.DEAD:
             # The owning process is gone. ``recover_abandoned_delegations``
             # is the authority that reclassifies these; reporting them as
             # running here would contradict it.
@@ -294,7 +293,7 @@ class DelegationLane(LanePass):
                 by_design=True,
             )
             return
-        if verdict == PID_RECYCLED:
+        if verdict is ProcessIdentity.RECYCLED:
             self.drop(
                 "pid_recycled",
                 entity_id=delegation_id,
@@ -826,7 +825,8 @@ class DispatchLane(LanePass):
             return None
         self.consider()
         pid = record.get("owner_pid")
-        _alive, verified, verdict = _pid_identity(pid, record.get("owner_started_at"))
+        verdict = same_process(pid, record.get("owner_started_at"))
+        verified = verdict.verified
         # A dead or recycled owner is REPORTED here, not dropped — the one place
         # this lane deliberately differs from the terminal and delegation lanes,
         # and the difference is a property of the store rather than a relaxation
@@ -843,7 +843,7 @@ class DispatchLane(LanePass):
         # sweep converts it into a deliverable ``unknown`` completion within its
         # cadence, and the row then leaves this projection because it is no
         # longer running work.
-        orphaned = verdict in {PID_DEAD, PID_RECYCLED}
+        orphaned = verdict.gone
         started = record.get("dispatched_at")
         target = bounded_operator_text(record.get("target_persona"), limit=120)
         # The LABEL names the teammate the way the operator does; ``persona_id``

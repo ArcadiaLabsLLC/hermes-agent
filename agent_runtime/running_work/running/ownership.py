@@ -1,17 +1,15 @@
 """Who owns what, honestly: the head home the durable stores live under, the
-store paths (the ONE authority), PID identity (honesty rule 2), the session
-owner (rule 5) and the ambient block that names the home."""
+store paths (the ONE authority), the session owner (rule 5) and the ambient block that names the home."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.upstream_doors import pid_exists
 from agent_runtime.running_work.running.builds.vocabulary import BUILD_REGISTRY_DIRNAME
 
 from agent_runtime.running_work.running.rows import bounded_operator_text
-from agent_runtime.running_work.running.vocabulary import PID_DEAD, PID_NO_BASELINE, PID_RECYCLED, PID_START_TIME_UNREADABLE, PID_VERIFIED, _CHECKPOINT_FILENAME, _MCP_JOBS_FILENAME, _STATE_DB_FILENAME, _TOOL_CALLS_FILENAME
+from agent_runtime.running_work.running.vocabulary import _CHECKPOINT_FILENAME, _MCP_JOBS_FILENAME, _STATE_DB_FILENAME, _TOOL_CALLS_FILENAME
 
 __layer__ = "stores"
 
@@ -135,57 +133,6 @@ def background_work_homes() -> list[Path]:
             seen.add(key)
             unique.append(home)
     return unique
-
-
-def _pid_identity(pid: Any, expected_start: Any) -> tuple[bool, bool, str]:
-    """``(alive, verified, verdict)`` for a host PID against its spawn ticks.
-
-    ``alive`` is a bare existence probe; ``verified`` additionally proves the
-    number was not recycled onto an unrelated process. ``verdict`` is one of the
-    ``PID_*`` constants and is what the caller must branch on — only
-    :data:`PID_DEAD` and :data:`PID_RECYCLED` are DISPROOF that the work is
-    running. :data:`PID_NO_BASELINE` and :data:`PID_START_TIME_UNREADABLE` are
-    both merely unproven, and must surface as an ``unknown`` row.
-    """
-
-    try:
-        pid_int = int(pid)
-    except (TypeError, ValueError):
-        return False, False, PID_DEAD
-    if pid_int <= 0:
-        return False, False, PID_DEAD
-    try:
-        from gateway.status import get_process_start_time
-    except Exception:
-        # Without the probe we cannot even test liveness. Refusing to claim
-        # anything is the honest answer, and the row keeps its unknown status
-        # rather than being reported dead.
-        return True, False, PID_START_TIME_UNREADABLE
-    try:
-        # The existence probe is upstream's private ``_pid_exists``, read through
-        # the package's door (which imports it at call time, so a stub on
-        # ``gateway.status`` still reaches it); an ImportError lands here too.
-        alive = bool(pid_exists(pid_int))
-    except Exception:
-        return True, False, PID_START_TIME_UNREADABLE
-    if not alive:
-        return False, False, PID_DEAD
-    if expected_start is None:
-        return True, False, PID_NO_BASELINE
-    try:
-        observed = get_process_start_time(pid_int)
-    except Exception:
-        return True, False, PID_START_TIME_UNREADABLE
-    if observed is None:
-        # The platform/permissions could not answer. NOT a mismatch: comparing
-        # None against a real baseline yields False, which is how an unreadable
-        # probe used to masquerade as a recycled PID.
-        return True, False, PID_START_TIME_UNREADABLE
-    try:
-        matches = int(observed) == int(expected_start)
-    except (TypeError, ValueError):
-        return True, False, PID_START_TIME_UNREADABLE
-    return True, matches, PID_VERIFIED if matches else PID_RECYCLED
 
 
 def _owner_of(

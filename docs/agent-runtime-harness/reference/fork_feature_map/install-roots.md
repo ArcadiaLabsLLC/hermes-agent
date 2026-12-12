@@ -14,7 +14,7 @@ Kinds (files / lines): dead 1 / 498; copy 0 / 0; needs rewrite 3 / 2,230; good 4
 
 ## Dependencies
 
-Extraction: in progress (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 2 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: in progress (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 3 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, store, work, workspaces.

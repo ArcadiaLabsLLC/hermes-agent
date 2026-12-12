@@ -37,6 +37,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.vocabulary import same_process
+
 from agent_runtime.running_work.running.builds.vocabulary import (
     IN_FLIGHT_STATUSES,
     BUILD_REGISTRY_DIRNAME,
@@ -133,10 +135,7 @@ def _stop_detected(row: dict[str, Any], reason: str) -> dict[str, Any]:
 
 
 def _terminate(row: dict[str, Any], pid: Any, start: Any, terminate: Any) -> dict[str, Any]:
-    from agent_runtime.running_work.running.ownership import _pid_identity
-
-    _alive, verified, _verdict = _pid_identity(pid, start)
-    if not verified:
+    if not same_process(pid, start).verified:
         return _error(row["work_id"], "not_found", "process identity does not match")
     terminate(int(pid), start)
     return {"status": "cancelled", "code": "", "work_id": row["work_id"]}

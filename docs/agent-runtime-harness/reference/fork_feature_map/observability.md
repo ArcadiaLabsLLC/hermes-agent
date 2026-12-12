@@ -10,7 +10,7 @@ Kinds (files / lines): dead 1 / 178; copy 0 / 0; needs rewrite 0 / 0; good 18 / 
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, providers, snapshot.

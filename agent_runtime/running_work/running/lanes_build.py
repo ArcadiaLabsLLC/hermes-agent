@@ -62,10 +62,10 @@ from agent_runtime.running_work.running.builds.vocabulary import (
     STARTED_BY_OPERATOR,
     SUB_REASON_REGISTRY_UNREADABLE,
 )
-from agent_runtime.vocabulary import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant, same_process
 from agent_runtime.running_work.running.build_rows import BuildFacts, apply_slot, build_row, label_for, note_starter, slot_env_source, spelled
 from agent_runtime.running_work.running.lanes_process import _read_checkpoint
-from agent_runtime.running_work.running.ownership import _head_home, _owner_of, _pid_identity
+from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.rows import LanePass, _iso, _module, _preview, _source, elapsed_seconds
 from agent_runtime.running_work.running.vocabulary import (
     KIND_BUILD,
@@ -247,7 +247,7 @@ class BuildLane(LanePass):
             if item.record is None:
                 self.drop("build_record_unreadable", entity_id=item.path.name, detail=item.error)
                 continue
-            verdict = build_registry.evaluate(item.record, now=self.now, pid_identity=_pid_identity)
+            verdict = build_registry.evaluate(item.record, now=self.now, pid_identity=same_process)
             if verdict.expired:
                 self.drop("build_record_expired", entity_id=item.path.name, detail="past expires_at", by_design=True)
                 continue
@@ -299,7 +299,7 @@ class BuildLane(LanePass):
     def _build_pid_verified(self, record: dict[str, Any], verdict: Any) -> bool:
         if record.get("build_pid") is None:
             return bool(verdict.writer_verified)
-        return bool(_pid_identity(record.get("build_pid"), record.get("build_host_start_time"))[1])
+        return same_process(record.get("build_pid"), record.get("build_host_start_time")).verified
 
     # ── detected: its own module (``builds.detect``) ─────────────────────────
 

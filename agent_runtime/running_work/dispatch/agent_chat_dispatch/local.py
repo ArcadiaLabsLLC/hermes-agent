@@ -10,6 +10,7 @@ import threading
 import time
 from typing import Any
 
+from agent_runtime.vocabulary import this_process
 from agent_runtime.running_work.dispatch.dispatch_store.supervision import (
     _forget_supervised,
     _mark_supervised,
@@ -342,10 +343,9 @@ def _run_turn_once(dispatch_id: str, spec: dict[str, Any], budget: float) -> Tur
     """
 
     from agent_runtime.running_work.dispatch import dispatch_store
-    from agent_runtime.running_work.dispatch.dispatch_store.db import _owner_identity
 
     try:
-        pid, started_at = _owner_identity()
+        pid, started_at = this_process()
         dispatch_store.set_dispatch_owner(dispatch_id, owner_pid=pid, owner_started_at=started_at)
     except Exception:  # pragma: no cover - bookkeeping must not abort the run
         logger.debug("dispatch %s owner stamp failed", dispatch_id, exc_info=True)

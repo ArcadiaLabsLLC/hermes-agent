@@ -22,9 +22,9 @@ directory. A writer outside serve finds the directory through
 * ``heartbeat_at`` older than ``stall_seconds`` ⇒ ``stalled``; at half that, ``stalling``.
   A ``queued`` record is never stalled: a slot wait is silent by design.
 
-The projection stays read-only: this module's readers open nothing for write. The PID
-identity probe is INJECTED (``pid_identity``) so this module never imports the
-``running_work`` package, which imports it.
+The projection stays read-only: this module's readers open nothing for write. The writer's
+identity is vocabulary's :func:`~agent_runtime.vocabulary.same_process` verdict; a test injects
+its own (``pid_identity``).
 """
 
 from __future__ import annotations
@@ -35,6 +35,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
+
+from agent_runtime.vocabulary import ProcessIdentity, same_process
 
 from agent_runtime.running_work.running.builds.vocabulary import (
     BUILD_OUTCOMES,
@@ -68,9 +70,6 @@ STATUS_ERROR = "error"
 STATUS_UNKNOWN = "unknown"
 #: A row is ``stalling`` once its quiet time reaches this share of ``stall_seconds``.
 STALLING_FRACTION = 0.5
-
-#: ``_pid_identity`` verdicts that DISPROVE the writer is alive (``running_work.vocabulary``).
-_DISPROVEN = frozenset({"dead", "recycled"})
 
 #: Every key a v1 record carries, with its default; :func:`new_record` fills the gaps.
 RECORD_DEFAULTS: dict[str, Any] = {
@@ -191,18 +190,12 @@ def _epoch(value: Any) -> float | None:
     return float(value)
 
 
-def _default_pid_identity(pid: Any, expected: Any) -> tuple[bool, bool, str]:
-    from agent_runtime.running_work.running.ownership import _pid_identity
-
-    return _pid_identity(pid, expected)
-
-
 def evaluate(
     record: dict[str, Any],
     *,
     now: float | None = None,
     stall_seconds: float = DEFAULT_STALL_SECONDS,
-    pid_identity: Callable[[Any, Any], tuple[bool, bool, str]] | None = None,
+    pid_identity: Callable[[Any, Any], ProcessIdentity] = same_process,
 ) -> RecordVerdict:
     """Apply the reader's rules to one record. Pure apart from the injected identity probe."""
 
@@ -214,11 +207,10 @@ def evaluate(
         status = STATUS_COMPLETED if outcome == OUTCOME_SUCCEEDED else STATUS_ERROR
         return RecordVerdict(expired, LIVENESS_DEAD, outcome, status, True, True, None)
     writer = record.get("writer") if isinstance(record.get("writer"), dict) else {}
-    probe = pid_identity or _default_pid_identity
-    _alive, verified, verdict = probe(writer.get("pid"), writer.get("host_start_time"))
-    if verdict in _DISPROVEN:
+    verdict = pid_identity(writer.get("pid"), writer.get("host_start_time"))
+    if verdict.gone:
         return RecordVerdict(expired, LIVENESS_DEAD, OUTCOME_LOST, STATUS_ERROR, False, True, None)
-    if not verified:
+    if not verdict.verified:
         return RecordVerdict(expired, LIVENESS_UNKNOWN, None, STATUS_UNKNOWN, False, False, None)
     return _heartbeat_verdict(record, expired=expired, now=now, stall_seconds=stall_seconds)
 

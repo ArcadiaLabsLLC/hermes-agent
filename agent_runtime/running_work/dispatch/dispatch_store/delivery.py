@@ -9,7 +9,8 @@ import logging
 import time
 from typing import Any
 
-from agent_runtime.running_work.dispatch.dispatch_store.db import _DB_LOCK, _emit, _owner_identity, _query, _supervised_here, _transaction, get_dispatch
+from agent_runtime.vocabulary import same_process, this_process
+from agent_runtime.running_work.dispatch.dispatch_store.db import _DB_LOCK, _emit, _query, _supervised_here, _transaction, get_dispatch
 from agent_runtime.running_work.dispatch.dispatch_store.models import (
     _TABLE,
     DELIVERY_DELIVERED,
@@ -117,7 +118,7 @@ def set_dispatch_owner(
     # queue wait ends: ``started_at`` is written here and nowhere else.
     now = time.time()
     # The stamping process is the turn's supervisor (D12, review w1118a.56).
-    supervisor_pid, supervisor_started = _owner_identity()
+    supervisor_pid, supervisor_started = this_process()
     with _DB_LOCK, _transaction() as conn:
         cur = conn.execute(
             f"""UPDATE {_TABLE} SET owner_pid=?, owner_started_at=?, owner_group=?, updated_at=?,
@@ -295,35 +296,6 @@ def restore_undelivered_dispatches() -> dict[str, int]:
     return {"restored": restored, "checked": len(rows)}
 
 
-def _identity_state(pid: Any, baseline: Any) -> str:
-    """``"alive"`` (the pid runs under its recorded start time), ``"gone"`` (dead, or a recycled
-    number), or ``"unproven"`` (no pid, no baseline, or an unreadable probe)."""
-
-    try:
-        from gateway.status import get_process_start_time
-
-        from agent_runtime.upstream_doors import pid_exists as _pid_exists
-    except Exception:  # pragma: no cover - defensive
-        return "unproven"
-    if not pid:
-        return "unproven"
-    try:
-        alive = bool(_pid_exists(int(pid)))
-    except Exception:
-        return "unproven"
-    if not alive:
-        return "gone"
-    if baseline is None:
-        return "unproven"
-    try:
-        observed = get_process_start_time(int(pid))
-    except Exception:
-        return "unproven"
-    if observed is None:
-        return "unproven"
-    return "alive" if int(observed) == int(baseline) else "gone"
-
-
 def owner_provably_gone(row: dict[str, Any]) -> bool:
     """Whether a ``running`` row's recorded owner process is PROVABLY gone.
 
@@ -332,7 +304,8 @@ def owner_provably_gone(row: dict[str, Any]) -> bool:
     baseline is not proof, so it answers False.
     """
 
-    return _identity_state(row.get("owner_pid"), row.get("owner_started_at")) == "gone"
+    pid = row.get("owner_pid")
+    return bool(pid) and same_process(pid, row.get("owner_started_at")).gone
 
 
 def settle_if_orphaned(row: dict[str, Any]) -> bool:

@@ -7,7 +7,6 @@ store's event append).
 from __future__ import annotations
 
 import logging
-import os
 import sqlite3
 import threading
 from pathlib import Path
@@ -192,22 +191,6 @@ def _supervised_here() -> set[str]:
     """
 
     return supervision.supervised_dispatch_ids()
-
-
-def _owner_identity() -> tuple[int, int | None]:
-    """``(pid, start_ticks)`` for THIS process.
-
-    The start time is what turns a PID into an identity. A ``None`` here is an
-    unreadable probe, not a claim of any kind, and every consumer treats it as
-    "cannot prove" rather than "not ours".
-    """
-
-    try:
-        from gateway.status import get_process_start_time
-
-        return os.getpid(), get_process_start_time(os.getpid())
-    except Exception:  # pragma: no cover - defensive
-        return os.getpid(), None
 
 
 def _emit(event_type: str, **payload: Any) -> None:

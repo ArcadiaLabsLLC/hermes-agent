@@ -88,13 +88,15 @@ groups:
     side: fork
     sort: twice
     job: Tell whether a recorded process is still the same process (pid alive and start time matches).
-    keeps: agent_runtime/vocabulary/process_start.py with serve_registry.pid_alive (one process_identity answer)
-    goes:
-      - 'agent_runtime/running_work/running/ownership.py: _pid_identity'
-      - 'agent_runtime/running_work/dispatch/dispatch_store/delivery.py: _identity_state'
-      - 'agent_runtime/discussions/native.py: its start-time fallback'
-      - 'agent_runtime/running_work/dispatch/dispatch_store/db.py: _owner_identity'
-    rec: One process_identity(pid, expected_start) answering alive, gone, recycled or unproven; keep int and float start times apart.
+    keeps: agent_runtime/vocabulary/process_identity.py (same_process, this_process; over process_start.py's ticks and upstream_doors.pid_exists)
+    rec: >-
+      Done as ruled (lane w1127m-hmdoors-work): vocabulary.same_process(pid, baseline) answers one ProcessIdentity
+      (verified, dead, recycled, no_baseline, start_time_unreadable; .gone and .verified) and this_process() stamps
+      an owner; ownership._pid_identity, the running-work PID_* words, delivery._identity_state and
+      db._owner_identity are deleted, and running work's lanes, build control and registry, the dispatch store,
+      chat-tools' long-call sweep and discussions/native.py's execution_absent read it. native.py keeps its
+      negative embedded birth stamp, read as no baseline (another clock); serve_registry.pid_alive stays the
+      liveness-only answer (None when unreadable).
   - id: atomic-json-write
     side: fork
     sort: twice

@@ -14,6 +14,7 @@ from argparse import Namespace
 
 import pytest
 
+from agent_runtime.vocabulary import ProcessIdentity
 from agent_runtime.running_work import registry as reg
 from agent_runtime.running_work.running.builds import vocabulary as v
 from tests.agent_runtime._build_rows_fixture import write_record
@@ -22,8 +23,7 @@ NOW = 1_759_590_720.0
 
 
 def _identity(verdict: str):
-    verified = verdict == "verified"
-    return lambda pid, start: (verdict not in ("dead",), verified, verdict)
+    return lambda pid, start: ProcessIdentity(verdict)
 
 
 def _record(**fields):
@@ -106,7 +106,6 @@ def test_the_reader_words_are_the_running_work_words():
     assert (reg.STATUS_RUNNING, reg.STATUS_STALLING, reg.STATUS_STALLED, reg.STATUS_COMPLETED, reg.STATUS_ERROR,
             reg.STATUS_UNKNOWN) == (rw.STATUS_RUNNING, rw.STATUS_STALLING, rw.STATUS_STALLED, rw.STATUS_COMPLETED,
                                     rw.STATUS_ERROR, rw.STATUS_UNKNOWN)
-    assert reg._DISPROVEN == {rw.PID_DEAD, rw.PID_RECYCLED}
     assert reg.STALLING_FRACTION == rw.STALLING_FRACTION
 
 

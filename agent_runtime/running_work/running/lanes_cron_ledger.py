@@ -25,15 +25,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.vocabulary import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant, same_process
 from agent_runtime.running_work.running.lanes_schedule import _epoch  # one stamp reader for the lanes; a naive stamp is local time
-from agent_runtime.running_work.running.ownership import _head_home, _pid_identity
+from agent_runtime.running_work.running.ownership import _head_home
 from agent_runtime.running_work.running.rows import LanePass, _progress, _source, bounded_operator_text, work_row
 from agent_runtime.running_work.running.vocabulary import (
     KIND_CRON_JOB,
     LANE_DURABLE,
-    PID_DEAD,
-    PID_RECYCLED,
     SOURCE_OK,
     SOURCE_UNAVAILABLE,
     STATUS_RUNNING,
@@ -128,8 +126,9 @@ class CronLedgerLane(LanePass):
         if not execution_id or not job_id:
             return None
         self.consider()
-        _alive, verified, verdict = _pid_identity(attempt.get("pid"), attempt.get("process_started_at"))
-        if verdict in (PID_DEAD, PID_RECYCLED):
+        verdict = same_process(attempt.get("pid"), attempt.get("process_started_at"))
+        verified = verdict.verified
+        if verdict.gone:
             # The owner is gone: the attempt is over whatever the row still says; the
             # scheduler's dead-owner sweep books it ``unknown``. Never shown as running.
             self.drop("cron_owner_exited", entity_id=execution_id,

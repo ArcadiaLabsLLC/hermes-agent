@@ -13,8 +13,8 @@ import time
 from typing import Any
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.vocabulary import bounded_text
-from agent_runtime.running_work.dispatch.dispatch_store.db import _DB_LOCK, _emit, _owner_identity, _transaction
+from agent_runtime.vocabulary import bounded_text, this_process
+from agent_runtime.running_work.dispatch.dispatch_store.db import _DB_LOCK, _emit, _transaction
 from agent_runtime.running_work.dispatch.dispatch_store.models import (
     _MAX_RETAINED_TERMINAL,
     _RETENTION_SECONDS,
@@ -70,7 +70,7 @@ def record_dispatch(
     """
 
     now_epoch = float(dispatched_at if dispatched_at is not None else time.time())
-    pid, started = _owner_identity()
+    pid, started = this_process()
     row = {
         "dispatch_id": str(dispatch_id),
         "sender_session_id": bounded_text(sender_session_id, 240),

@@ -15,6 +15,7 @@ from argparse import Namespace
 
 import pytest
 
+from agent_runtime.vocabulary import ProcessIdentity
 from agent_runtime import serve_rpc
 from agent_runtime.running_work import control
 from agent_runtime.running_work import new_record
@@ -63,7 +64,7 @@ def head(tmp_path, monkeypatch):
 @pytest.fixture
 def identity(monkeypatch):
     verdicts = {}
-    monkeypatch.setattr(ownership, "_pid_identity", lambda pid, start: (True, verdicts.get(int(pid), True), "verified"))
+    monkeypatch.setattr(control, "same_process", lambda pid, start: ProcessIdentity.VERIFIED if verdicts.get(int(pid), True) else ProcessIdentity.RECYCLED)
     return verdicts
 
 
@@ -155,7 +156,7 @@ def test_a_detected_restart_runs_with_the_slot_environment_and_says_so(head, ide
     (head / "processes.json").write_text(json.dumps([{"session_id": "proc_restarted", "command": command,
                                                       "cwd": str(checkout), "pid": 9, "host_start_time": 1,
                                                       "started_at": 1.0, "session_key": ""}]), encoding="utf-8")
-    monkeypatch.setattr(lanes_process, "_pid_identity", lambda pid, start: (True, True, "verified"))
+    monkeypatch.setattr(lanes_process, "same_process", lambda pid, start: ProcessIdentity.VERIFIED)
     frame, _ = lanes_process.TerminalLane(now=2.0, accountant=None).collect()
     lanes_build.BuildLane(now=2.0, accountant=None, frame_rows=frame).collect()
     [new] = [row for row in frame if row["work_id"] == "build:agent:proc_restarted"]
