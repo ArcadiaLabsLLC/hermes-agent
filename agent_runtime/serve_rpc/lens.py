@@ -122,11 +122,13 @@ ingress.register       {monitor_id, kind, mapping?, auth?} -> {route_id, url, se
                        auth, weaker, ...} (stage L3; the secret is in this answer ONCE, then
                        only in the home's credential file as ``ingress:<route_id>``;
                        ``auth: bearer``, alertmanager and a local bind only, is ``weaker``)
-ingress.list           {monitor_id?} -> {routes, listener} (never a secret; listener =
+ingress.list           {monitor_id?} -> {routes, listener, auth_choices}. auth_choices is keyed by route
+                       kind: allowed [{auth, weaker}], refused {auth: {reason, detail}}, for this bind.
+                       No route secret is listed. Listener =
                        {host, port, listening, bound_since_ms, url_base, maximum_body_bytes,
                        bind_error}; bind_error is null or, while a route wants the door and
                        the last bind failed, {reason: address_in_use | permission_denied |
-                       other, host, port, errno, at_ms})
+                       other, host, port, errno, at_ms}
 ingress.revoke         {route_id} -> the route + revoked (its secret is forgotten)
 ingress.bind           {host, port} -> listener (loopback or a private address only; the
                        running listener moves, a door whose bind failed is retried there;
@@ -597,14 +599,9 @@ def _runtime_lens_ingress_register(rid: Any, params: dict, context: RpcContext |
 
 @method("runtime.lens.ingress.list", tier=TIER_CONSOLE)
 def _runtime_lens_ingress_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    def body() -> dict:
-        from agent_runtime.lens.ingress_routes import list_routes
+    from agent_runtime.lens import ingress_route_list
 
-        from agent_runtime.lens.ingress import ingress_state
-
-        return {"routes": list_routes((params or {}).get("monitor_id")), "listener": ingress_state()}
-
-    return _lens_call(rid, body)
+    return _lens_call(rid, lambda: ingress_route_list((params or {}).get("monitor_id")))
 
 
 @method("runtime.lens.ingress.revoke", tier=TIER_CONSOLE, takes_client_scope=False)
