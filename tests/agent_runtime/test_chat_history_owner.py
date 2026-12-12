@@ -14,6 +14,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime import serve_rpc
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.serve_rpc import channel
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, RpcContext
 from agent_runtime.upstream_doors import session_store
@@ -112,3 +113,47 @@ def test_a_device_of_another_account_cannot_share_the_chat_into_a_workspace(tmp_
     assert shared == []
     assert "result" in _call("runtime.workspace.chat.share", params, _device(monkeypatch, ACCOUNT_A))
     assert shared == [target["session_id"]]
+
+
+def _three_chats(tmp_path, monkeypatch) -> dict[str, dict]:
+    """Account A's chat, account B's chat and an untagged one, each its own agent's, in one chat store."""
+    home = tmp_path / "home"
+    chats = {label: fixture(home, monkeypatch, f"Agent {label}", persona_id=f"agent_{label}")
+             for label in ("a", "b", "untagged")}
+    with closing(SessionDB(home / "state.db")) as db:
+        for label, owner in (("a", ACCOUNT_A), ("b", ACCOUNT_B)):
+            session_store(db).sessions.patch_model_config(chats[label]["session_id"], {"client_scope": owner})
+    store = PersonaInstanceStore()
+    for chat in chats.values():
+        store.open_chat(persona_id=chat["persona_id"], persona_instance_id=chat["persona_instance_id"],
+                        session_id=chat["session_id"])
+    return chats
+
+
+def test_a_device_lists_none_of_another_accounts_chats(tmp_path, monkeypatch):
+    """Row ``RT-PKG-A-PAIRED-DEVICES-CHAT-AND-AGENT-LISTS-SHOW-ONLY-ITS-ACCOUNTS-CHATS``. Kill-mutation:
+    drop the ``owner_admits`` arm in ``chat_list.read_persona_chat_list`` -> account B lists A's chat, red."""
+    chats = _three_chats(tmp_path, monkeypatch)
+
+    def listed(params: dict, context: RpcContext) -> set[str]:
+        return {row["session_id"] for row in _call("runtime.persona.chat.list", params, context)["result"]["chats"]}
+
+    device_b = _device(monkeypatch, ACCOUNT_B)
+    assert listed({}, device_b) == {chats["b"]["session_id"], chats["untagged"]["session_id"]}
+    assert listed({"persona_instance_id": chats["a"]["persona_instance_id"]}, device_b) == set()
+    assert listed({"persona_instance_id": chats["b"]["persona_instance_id"]}, device_b) == {chats["b"]["session_id"]}
+    assert listed({}, _console()) == {chat["session_id"] for chat in chats.values()}
+
+
+def test_a_device_cannot_read_another_accounts_chat_trace(tmp_path, monkeypatch):
+    """Kill-mutation: skip the ``chat_owner_refusal`` check in ``reads._runtime_persona_chat_trace`` ->
+    account B reads A's agent's trace, red."""
+    chats = _three_chats(tmp_path, monkeypatch)
+    params = {"persona_instance_id": chats["a"]["persona_instance_id"]}
+    error = _call("runtime.persona.chat.trace", params, _device(monkeypatch, ACCOUNT_B))["error"]
+    assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "conversation_owner_changed", error
+    for context in (_device(monkeypatch, ACCOUNT_A), _console()):
+        trace = _call("runtime.persona.chat.trace", params, context)["result"]["trace"]
+        assert trace["session_id"] == chats["a"]["session_id"]
+    untagged = {"persona_instance_id": chats["untagged"]["persona_instance_id"]}
+    assert "result" in _call("runtime.persona.chat.trace", untagged, _device(monkeypatch, ACCOUNT_B))
