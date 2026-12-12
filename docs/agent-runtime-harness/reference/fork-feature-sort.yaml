@@ -224,27 +224,27 @@ sorts:
       or the sync-gate how-to note; one job each, no copy.
     by: full sort
   - paths:
-      - agent_runtime/mcp_server_templates.py
+      - agent_runtime/mcp/server_templates.py
     kind: needs rewrite
     why: Spelled with if-ladders on value type (isinstance chains in _freeze and _normalize_for_diff, 
       grandfathered ladder routing).
     by: full sort
   - paths:
-      - agent_runtime/mcp_admission/resident.py
+      - agent_runtime/mcp/admission/resident.py
     kind: needs rewrite
     why: Module-level mutable _RESIDENT_SCOPES registry (process global, allowlisted with its reason still 
       owed) holds live admission scopes.
     by: full sort
   - paths:
-      - agent_runtime/guardrail_mcp_names.py
-      - agent_runtime/mcp_admission/__init__.py
-      - agent_runtime/mcp_admission/outcomes.py
-      - agent_runtime/mcp_admission/registration.py
-      - agent_runtime/mcp_admission/resolve.py
-      - agent_runtime/mcp_admission/transport.py
-      - agent_runtime/mcp_admission/vocabulary.py
-      - agent_runtime/mcp_environment.py
-      - agent_runtime/mcp_lane.py
+      - agent_runtime/mcp/guardrail_names.py
+      - agent_runtime/mcp/admission/__init__.py
+      - agent_runtime/mcp/admission/outcomes.py
+      - agent_runtime/mcp/admission/registration.py
+      - agent_runtime/mcp/admission/resolve.py
+      - agent_runtime/mcp/admission/transport.py
+      - agent_runtime/mcp/admission/vocabulary.py
+      - agent_runtime/mcp/environment.py
+      - agent_runtime/mcp/lane.py
       - agent_runtime/plugin_doors/__init__.py
       - agent_runtime/plugin_doors/fork_tools.py
       - agent_runtime/plugin_doors/harness.py
@@ -491,7 +491,7 @@ sorts:
       a typed enum.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/mcp_server_templates.py
+      - agent_runtime/mcp/server_templates.py
     kind: needs rewrite
     why: Walk values with three-arm isinstance ladders instead of one typed dispatch.
     by: design sweep (fixtures, then read)
@@ -522,7 +522,7 @@ sorts:
       - agent_runtime/work/rpc.py
       - agent_runtime/persona_open_chat.py
       - agent_runtime/operator_history.py
-      - agent_runtime/scope_activation.py
+      - agent_runtime/workspaces/manage/scope_activation.py
     kind: needs rewrite
     why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
       the RPC layer.
@@ -776,9 +776,9 @@ sorts:
       - agent_runtime/store/runtime_config.py
       - agent_runtime/store/__init__.py
       - agent_runtime/store/ledgers.py
-      - agent_runtime/workspace_lists.py
+      - agent_runtime/workspaces/manage/workspace_lists.py
       - agent_runtime/store/realms.py
-      - agent_runtime/workspace_rows.py
+      - agent_runtime/workspaces/manage/workspace_rows.py
       - agent_runtime/store/workspaces.py
       - agent_runtime/store/conflicts.py
       - agent_runtime/store/file_io_windows.py
@@ -1459,10 +1459,10 @@ sorts:
       - agent_runtime/git_remote_adopt.py
       - agent_runtime/persona_slots.py
       - agent_runtime/slot_worktrees.py
-      - agent_runtime/workspace_categories.py
-      - agent_runtime/workspace_create.py
-      - agent_runtime/workspace_manage.py
-      - agent_runtime/workspace_scope.py
+      - agent_runtime/workspaces/manage/workspace_categories.py
+      - agent_runtime/workspaces/manage/workspace_create.py
+      - agent_runtime/workspaces/manage/workspace_manage.py
+      - agent_runtime/workspaces/manage/workspace_scope.py
       - agent_runtime/workspace_slot_clone_home.py
       - agent_runtime/workspace_slot_env.py
       - agent_runtime/workspace_slot_overlay.py
@@ -1472,7 +1472,7 @@ sorts:
       - agent_runtime/workspace_slot_runs.py
       - agent_runtime/workspace_slot_setup.py
       - agent_runtime/workspace_slots_probe.py
-      - agent_runtime/workspace_template.py
+      - agent_runtime/workspaces/manage/workspace_template.py
       - agent_runtime/workspaces/project_files/__init__.py
       - agent_runtime/workspaces/project_files/agent_tree.py
       - agent_runtime/workspaces/project_files/changes.py
@@ -2386,7 +2386,7 @@ sorts:
       upstream's text-only runner lacks, run the same argv in place.
     by: same-job sweep (w1127m-hmdedupe1); rebuilt by w1127m-hmdoors-vocabulary-2
   - paths:
-      - agent_runtime/mcp_server_templates.py
+      - agent_runtime/mcp/server_templates.py
     kind: needs rewrite
     why: Keeps its own list of MCP server templates beside upstream's hermes_cli/mcp_catalog.py; it reads the catalog
       and keeps only the drift check (fork-same-jobs.yaml mcp-templates).

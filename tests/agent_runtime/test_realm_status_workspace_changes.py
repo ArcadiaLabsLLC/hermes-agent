@@ -15,7 +15,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.workspace_manage import remove_workspace
+from agent_runtime.workspaces import remove_workspace
 from tests.agent_runtime.test_workspace_move_leaves_every_realm import _own_realm
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _gone, _move, _shared_workspace
 

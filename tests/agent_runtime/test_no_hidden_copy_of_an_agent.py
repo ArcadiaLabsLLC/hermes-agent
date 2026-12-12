@@ -131,7 +131,7 @@ def test_retire_and_duplicate_act_on_an_adopted_hidden_copy_with_no_guard():
 
 def test_a_held_copy_is_never_addressable():
     """Kill-mutation: return the input unfiltered in ``workspace_scope.exclude_held_copies`` → red."""
-    from agent_runtime import workspace_scope
+    from agent_runtime.workspaces import workspace_scope
 
     held = SimpleNamespace(id="personainst_dev", persona_id="dev", workspace_id=None, adopted_from_global="2026-11-21")
     adopted = SimpleNamespace(id="personainst_qa", persona_id="qa", workspace_id="ws_a", adopted_from_global="2026-11-21")

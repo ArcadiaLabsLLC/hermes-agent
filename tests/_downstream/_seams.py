@@ -75,7 +75,7 @@ IN_MODULE_SEAMS = (
 )
 
 #: The launcher-allowlist PROFILE ROW a ``read_only`` admission's tool set was
-#: compiled from (``agent_runtime.mcp_admission.vocabulary.READ_ONLY_INCLUDED_TOOLS``).
+#: compiled from (``agent_runtime.mcp.admission.vocabulary.READ_ONLY_INCLUDED_TOOLS``).
 #: Production never read it; the parity tests look the row up by it.
 READ_ONLY_ALLOWLIST_PROFILE = "reviewer"
 

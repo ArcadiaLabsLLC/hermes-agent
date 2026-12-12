@@ -26,7 +26,7 @@ def _instance_models(service, run, member, params, *, select):
     from agent_runtime.operator_conversation import OperatorConversationRefused
     from agent_runtime.operator_session_models import operator_model_facts, select_operator_model
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.workspace_scope import effective_workspace_id
+    from agent_runtime.workspaces import effective_workspace_id
 
     # A non-spatial room does not move its members. The operator model API names
     # the member's actual placement, while room authorization has already checked

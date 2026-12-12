@@ -36,7 +36,7 @@ contract; neither runs a turn or reaches the provider.
 
 MCP tool admission is data-owned, not role-owned: a persona may admit only the
 servers its backing profile declares, and "role names do not narrow or widen
-that data-owned set" (`agent_runtime/mcp_admission/__init__.py`). `R1_ADMISSIBLE_ROLES` returns
+that data-owned set" (`agent_runtime/mcp/admission/__init__.py`). `R1_ADMISSIBLE_ROLES` returns
 zero hits in production source (its only survivors are quotes in the archived
 removal doc).
 
@@ -309,7 +309,7 @@ Server-bound realms authorize every sync action against the Eternia backend and
 gates is [Realm sync](#realm-sync) below.
 
 Workspace scoping is its own authority, and it governs **advertising and
-bare-persona resolution only** (`agent_runtime/workspace_scope.py`):
+bare-persona resolution only** (`agent_runtime/workspaces/manage/workspace_scope.py`):
 
 - `workspace_id` of `None` on an instance means runtime-global — visible and
   addressable in every workspace.

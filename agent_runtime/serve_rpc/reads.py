@@ -212,7 +212,7 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
 
     def read() -> dict | None:
         from agent_runtime.agents import read_persona_instance_list
-        from agent_runtime.workspace_lists import realm_exists
+        from agent_runtime.workspaces import realm_exists
 
         # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
         if realm_id is not None and not realm_exists(realm_id):
@@ -322,7 +322,7 @@ def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None =
         return _bad_limit(rid)
 
     def read() -> dict | None:
-        from agent_runtime.workspace_lists import read_workspace_list
+        from agent_runtime.workspaces import read_workspace_list
 
         return read_workspace_list(realm_id=realm_id, limit=limit)
 
@@ -336,7 +336,7 @@ def _runtime_workspace_get(rid: Any, params: dict, context: RpcContext | None = 
     """One workspace's detail: the frame's row for it."""
 
     def read(workspace_id: str) -> dict | None:
-        from agent_runtime.workspace_lists import read_workspace
+        from agent_runtime.workspaces import read_workspace
 
         return read_workspace(workspace_id)
 
@@ -357,7 +357,7 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
         return _bad_limit(rid)
 
     def read() -> dict:
-        from agent_runtime.workspace_lists import read_realm_list
+        from agent_runtime.workspaces import read_realm_list
 
         return read_realm_list(limit=limit)
 
@@ -369,7 +369,7 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
     """One realm's detail: the frame's row for it."""
 
     def read(realm_id: str) -> dict | None:
-        from agent_runtime.workspace_lists import read_realm
+        from agent_runtime.workspaces import read_realm
 
         return read_realm(realm_id)
 

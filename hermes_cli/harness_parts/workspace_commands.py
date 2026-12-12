@@ -17,7 +17,7 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound, WorkspaceDeleteBlocked
 from agent_runtime.realm_sync import sync_artifacts_for_workspace_agent
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime.scope_activation import activate_workspace, workspace_row as _scope_workspace_row
+from agent_runtime.workspaces import activate_workspace, workspace_row as _scope_workspace_row
 from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (
     _list_envelope,
@@ -49,7 +49,7 @@ __all__ = [
 ]
 
 
-#: MOVED to `agent_runtime.scope_activation` by plan WS4, and imported back
+#: MOVED to `agent_runtime.workspaces.manage.scope_activation` by plan WS4, and imported back
 #: under its old private name so every call site below is unchanged. The reason
 #: is the second door: `runtime.workspace.use` answers with THIS row, and a row
 #: the method lane could only reach by re-deriving would be the S48 twin all
@@ -71,17 +71,11 @@ def _cmd_workspace_show(args) -> int:
 
 
 def _cmd_workspace_create(args) -> int:
-    # The DECISION is `agent_runtime.workspace_create`'s, not this handler's —
+    # The DECISION is `agent_runtime.workspaces.manage.workspace_create`'s, not this handler's —
     # `runtime.workspace.create` reaches the same plan/apply pair, so the argv
     # verb and the method lane cannot drift about realm join, template copy or
     # activation. All that is left here is the dry run and the envelope.
-    from agent_runtime.workspace_create import (
-        TemplateWorkspaceNotFound,
-        WorkspaceCreationReason,
-        WorkspaceCreationRefused,
-        apply_workspace_create,
-        plan_workspace_create,
-    )
+    from agent_runtime.workspaces import TemplateWorkspaceNotFound, WorkspaceCreationReason, WorkspaceCreationRefused, apply_workspace_create, plan_workspace_create
 
     dry_run = getattr(args, "dry_run", False)
     try:
@@ -133,7 +127,7 @@ def _cmd_workspace_delete(args) -> int:
         return 0
     # One implementation with ``runtime.workspace.delete``: the cascade, then the
     # active pointer's fall back to the realm's default.
-    from agent_runtime.workspace_manage import delete_workspace
+    from agent_runtime.workspaces import delete_workspace
 
     try:
         row, _flags = delete_workspace(item.id)
@@ -144,7 +138,7 @@ def _cmd_workspace_delete(args) -> int:
 
 
 def _cmd_workspace_use(args) -> int:
-    # The DECISION is `agent_runtime.scope_activation`'s, not this handler's —
+    # The DECISION is `agent_runtime.workspaces.manage.scope_activation`'s, not this handler's —
     # `runtime.workspace.use` reaches the same function, so the argv verb and
     # the method lane cannot drift about what `applied` / `superseded` /
     # `duplicate` mean (plan WS4). All that is left here is the envelope.
@@ -250,7 +244,7 @@ def _cmd_workspace_archive(args) -> int:
 
 def _cmd_workspace_unarchive(args) -> int:
     """``harness workspace unarchive <id>``: archive's reverse (``runtime.workspace.unarchive``'s twin)."""
-    from agent_runtime.workspace_manage import WorkspaceManageRefused, unarchive_workspace
+    from agent_runtime.workspaces import WorkspaceManageRefused, unarchive_workspace
 
     if getattr(args, "dry_run", False):
         row = _workspace_row(WorkspaceStore().get(args.workspace_id), full=True)
@@ -271,7 +265,7 @@ def _cmd_workspace_move_realm(args) -> int:
     of a server-bound realm: the realm the workspace leaves, named, and the credential that may publish to it."""
     from agent_runtime.realm_membership import load_realm_sync_credential
     from agent_runtime.realm_sync import RealmSyncError
-    from agent_runtime.workspace_manage import WorkspaceManageRefused, move_workspace_realm
+    from agent_runtime.workspaces import WorkspaceManageRefused, move_workspace_realm
 
     try:
         row, flags = move_workspace_realm(

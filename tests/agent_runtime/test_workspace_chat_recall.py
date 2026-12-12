@@ -23,7 +23,7 @@ from agent_runtime.workspace_chat_fold import fold
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_chat_recall import recall_session_search
-from agent_runtime.workspace_categories import set_category
+from agent_runtime.workspaces import set_category
 from agent_runtime.workspace_slots import declare
 
 T0 = "2026-10-29T10:00:00+00:00"

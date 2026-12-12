@@ -1019,7 +1019,7 @@ def test_the_template_clone_is_unaffected_because_it_creates_the_record_first():
     before creating gets a named failure instead of a silent orphan.
     """
 
-    from agent_runtime.workspace_template import copy_workspace_content
+    from agent_runtime.workspaces import copy_workspace_content
 
     source = _make_workspace("Template Source")
     OfficeStore().upsert_actor(source, _actor_payload("dev"))

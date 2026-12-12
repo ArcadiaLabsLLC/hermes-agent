@@ -1,17 +1,17 @@
 """Workspace setup and management over the existing store: the conversations home, the create door, the realm
 assign, the realm move, unarchive, and rename / archive / delete (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-
-THE-RUNNING-HERMES: the argv verbs' typed twins, one implementation each in ``agent_runtime.workspace_manage``)."""
+THE-RUNNING-HERMES: the argv verbs' typed twins, one implementation each in ``agent_runtime.workspaces.manage.workspace_manage``)."""
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve_rpc.registry import method
-from agent_runtime.workspace_create import create_workspace, WorkspaceCreationRefused, WorkspaceCreationReason
+from agent_runtime.workspaces import create_workspace, WorkspaceCreationRefused, WorkspaceCreationReason
 
 __layer__ = "lanes"
 
 
 @method("runtime.workspace.conversations", tier=TIER_CONSOLE)
 def runtime_conversations_workspace(rid, params, context=None):
-    from agent_runtime.workspace_create import conversations_workspace
+    from agent_runtime.workspaces import conversations_workspace
 
     if params:
         return err(rid, ERR_INVALID_PARAMS, "No parameters expected.")
@@ -29,7 +29,7 @@ _CREATE_OPTIONAL = {"realm_id", "template_workspace_id", "copy_scopes"}
 @method("runtime.workspace.create", tier=TIER_CONSOLE)
 def runtime_workspace_create(rid, params, context=None):
     """The argv verb's contract (``harness workspace create``): one
-    implementation in ``agent_runtime.workspace_create``, fenced by the key."""
+    implementation in ``agent_runtime.workspaces.manage.workspace_create``, fenced by the key."""
     keys = set(params)
     if not _CREATE_REQUIRED <= keys or not keys <= _CREATE_REQUIRED | _CREATE_OPTIONAL:
         return err(rid, ERR_INVALID_PARAMS, "Name and creation key are required.")
@@ -56,7 +56,7 @@ _ASSIGN_CODES = {"invalid_request": ERR_INVALID_PARAMS, "workspace_not_found": E
 def runtime_workspace_assign_realm(rid, params, context=None):
     """Home a realm-less workspace in a realm (RT-WORKSPACE-REALM-ASSIGN-VERB): ``{workspace_id, realm_id}``
     -> the workspace row plus ``assigned`` (false when that realm already owned it whole)."""
-    from agent_runtime.workspace_create import assign_workspace_realm, WorkspaceRealmRefused
+    from agent_runtime.workspaces import assign_workspace_realm, WorkspaceRealmRefused
 
     if set(params) != {"workspace_id", "realm_id"}:
         return err(rid, ERR_INVALID_PARAMS, "workspace_id and realm_id are required.", {"reason": "invalid_request"})
@@ -75,14 +75,14 @@ _MANAGE_CODES = {"invalid_request": ERR_INVALID_PARAMS, "workspace_not_found": E
 
 
 def _manage(rid, keys, params, call, optional=frozenset()):
-    """One ``agent_runtime.workspace_manage`` verb: exact params (``keys``, plus any of ``optional``), the row
+    """One ``agent_runtime.workspaces.manage.workspace_manage`` verb: exact params (``keys``, plus any of ``optional``), the row
     plus its outcome flags, or the typed refusal on ``error.data`` (``reason`` and the refusal's details). A
     realm-sync refusal (the publish gate of a move out of a shared realm) answers the same shape, with
     ``RealmSyncError.code`` as the reason."""
     from agent_runtime.vocabulary import WorkspaceDeleteBlocked
     from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.vocabulary import to_jsonable
-    from agent_runtime.workspace_manage import WorkspaceManageRefused
+    from agent_runtime.workspaces import WorkspaceManageRefused
 
     if not isinstance(params, dict) or not keys <= set(params) <= keys | optional:
         return err(rid, ERR_INVALID_PARAMS, f"{' and '.join(sorted(keys))} required.", {"reason": "invalid_request"})
@@ -105,7 +105,7 @@ def _manage(rid, keys, params, call, optional=frozenset()):
 def runtime_workspace_rename(rid, params, context=None):
     """Rename a workspace (argv twin ``harness workspace rename``): ``{workspace_id, name}`` -> the workspace
     row. Refusals: ``invalid_request`` (a blank name too), ``workspace_not_found``."""
-    from agent_runtime.workspace_manage import rename_workspace
+    from agent_runtime.workspaces import rename_workspace
 
     # MUTATION: pass ``params["workspace_id"]`` as the name and test_rename_answers_the_renamed_row reddens.
     return _manage(rid, {"workspace_id", "name"}, params,
@@ -117,7 +117,7 @@ def runtime_workspace_archive(rid, params, context=None):
     """Put a workspace away, reversibly (argv twin ``harness workspace archive --yes``): ``{workspace_id}`` ->
     the full workspace row (``archived: true``). The confirm is the client's; the method is the acked intent.
     Refusals: ``invalid_request``, ``workspace_not_found``. Local console only (``LOCAL_CONSOLE_METHODS``)."""
-    from agent_runtime.workspace_manage import archive_workspace
+    from agent_runtime.workspaces import archive_workspace
 
     return _manage(rid, {"workspace_id"}, params, lambda: archive_workspace(params["workspace_id"]))
 
@@ -129,7 +129,7 @@ def runtime_workspace_delete(rid, params, context=None):
     ``invalid_request``, ``workspace_not_found``, and the store's delete guards at 4090
     (``realm_default_workspace`` + ``realm_id``, ``workspace_boards_unreadable`` + ``unreadable``). Local
     console only (``LOCAL_CONSOLE_METHODS``)."""
-    from agent_runtime.workspace_manage import delete_workspace
+    from agent_runtime.workspaces import delete_workspace
 
     return _manage(rid, {"workspace_id"}, params, lambda: delete_workspace(params["workspace_id"]))
 
@@ -139,7 +139,7 @@ def runtime_workspace_unarchive(rid, params, context=None):
     """Bring an archived workspace back (RT-WORKSPACE-UNARCHIVE; argv twin ``harness workspace unarchive``):
     ``{workspace_id}`` -> the full workspace row (``archived: false``) plus ``restored`` (false when it was not
     archived). Refusals: ``invalid_request``, ``workspace_not_found``, ``realm_archived`` (+ ``realm_id``)."""
-    from agent_runtime.workspace_manage import unarchive_workspace
+    from agent_runtime.workspaces import unarchive_workspace
 
     def call():
         row, restored = unarchive_workspace(params["workspace_id"])
@@ -160,8 +160,8 @@ def runtime_workspace_move_realm(rid, params, context=None):
     ``workspace_move_confirm_required`` (+ ``owner_realm_id``, ``owner_realm_name``: the confirm is absent or names
     another realm), and the source realm's publish gate — ``sync_auth_failed``, ``role_insufficient``,
     ``membership_denied``, ``realm_revoked``, ``sync_remote_unreachable`` (+ ``retryable``). The rules are
-    ``agent_runtime.workspace_manage.move_workspace_realm``'s."""
-    from agent_runtime.workspace_manage import move_workspace_realm
+    ``agent_runtime.workspaces.manage.workspace_manage.move_workspace_realm``'s."""
+    from agent_runtime.workspaces import move_workspace_realm
 
     def call():
         from agent_runtime.realm_membership import RealmSyncCredential

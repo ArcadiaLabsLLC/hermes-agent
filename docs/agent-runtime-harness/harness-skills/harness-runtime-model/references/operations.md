@@ -437,7 +437,7 @@ the wrong branch. **The discriminator is `mcp_admitted_servers` being non-zero (
 `registered_mcp_server_names()` non-empty) — never the elapsed time.** The clock only ever
 separated ~0 ms from "something happened".
 
-Typed refusals (`agent_runtime/mcp_admission.py`): `mcp_admission_lane_busy` (another
+Typed refusals (`agent_runtime/mcp/admission/`): `mcp_admission_lane_busy` (another
 admission in flight; registration is process-global and serialized), `mcp_admission_timeout`
 (registrar still running, may land for a LATER turn), `mcp_sdk_unavailable` (**this runtime has
 no MCP client** — the optional `mcp` pip extra is not in the venv; the hint names

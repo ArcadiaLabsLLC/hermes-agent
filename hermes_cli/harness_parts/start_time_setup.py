@@ -92,7 +92,7 @@ def install_harness_globals() -> None:
     from agent_runtime.running_work.process_presence import install_process_presence
 
     install_process_presence()  # RT-EMIT-RUNNING-WORK-CHAT: process spawn/exit -> running_work events
-    from agent_runtime.guardrail_mcp_names import add_registry_spelled_filesystem_reads
+    from agent_runtime.mcp import add_registry_spelled_filesystem_reads
 
     add_registry_spelled_filesystem_reads()  # the no-progress guard reads mcp__filesystem__* names
 

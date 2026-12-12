@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
-from .workspace_scope import LaneWorkspace
+from agent_runtime.workspaces import LaneWorkspace
 
 __layer__ = "lanes"
 __all__ = ["DEFAULT_RESOLVERS", "PRELOAD_SURFACE", "MissionChatTurnResolvers"]

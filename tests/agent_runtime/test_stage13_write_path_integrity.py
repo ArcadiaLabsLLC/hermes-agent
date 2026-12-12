@@ -151,7 +151,7 @@ def test_a_late_realm_use_loses_the_whole_scope_to_a_newer_workspace_choice(caps
     2026-09-01 operator ruling replaced per-pointer ownership with **newest
     explicit gesture wins** — the two pointers never durably straddle realms, so
     the newer workspace gesture takes both. The invariant and its two arms are
-    documented at ``agent_runtime/scope_activation.py``'s module docstring and
+    documented at ``agent_runtime/workspaces/manage/scope_activation.py``'s module docstring and
     tested in ``tests/agent_runtime/test_scope_straddle_invariant.py``.
 
     The reconcile-basis property this test was written for SURVIVES, and the

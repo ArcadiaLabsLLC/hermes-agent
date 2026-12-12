@@ -45,7 +45,7 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
             return machine_threads(routed.install_id, persona_id=routed.target)
         persona_id = routed.name
 
-    from agent_runtime import workspace_scope
+    from agent_runtime.workspaces import workspace_scope
     from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
     from agent_runtime.vocabulary import safe_assignment_text
     from agent_runtime.persona_chat_history import persona_chat_history_summary
@@ -162,7 +162,7 @@ def resolve_chat_lane_target(persona_id, *, requested_by_session=None, verb="age
     Returns ``(target, refusal_json)``; exactly one of the two is ``None``.
     """
 
-    from agent_runtime import workspace_scope
+    from agent_runtime.workspaces import workspace_scope
     from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
     from agent_runtime.vocabulary import safe_assignment_text
     from hermes_cli.harness_parts.persona import chat_target as _chat_target

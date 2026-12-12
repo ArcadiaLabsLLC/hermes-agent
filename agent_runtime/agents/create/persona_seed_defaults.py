@@ -50,7 +50,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.mcp_server_templates import MCP_HERMES_HOME_VALUE
+from agent_runtime.mcp import MCP_HERMES_HOME_VALUE
 
 __layer__ = "stores"
 

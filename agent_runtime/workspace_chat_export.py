@@ -295,7 +295,7 @@ def chats_writer(home: ChatHome | str) -> tuple[Any, str]:
 
     from .work_store.board import Board
     from .work_store.writer import Writer
-    from .workspace_categories import category, source_controlled
+    from agent_runtime.workspaces import category, source_controlled
     from .workspace_slots import live_slots, machine_id
 
     home = home_of(home)

@@ -121,7 +121,7 @@ from agent_runtime.vocabulary import (
 )
 from .turn_budget import TurnWallBudget, render_turn_budget_line, resolve_turn_wall_budget
 from .volatile_tail import VolatileTail, VolatileTailBuilder
-from .workspace_scope import LaneWorkspace
+from agent_runtime.workspaces import LaneWorkspace
 
 __layer__ = "lanes"
 

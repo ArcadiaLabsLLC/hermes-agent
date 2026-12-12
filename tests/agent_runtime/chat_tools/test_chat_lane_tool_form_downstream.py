@@ -126,7 +126,7 @@ def test_an_admitted_servers_tools_reach_a_reused_actor_once(chat):
     *Killing mutation:* the memo key omits ``admitted_mcp_tools`` -- the admitted scope never
     reaches the reused actor (and, once it has, the torn-down scope is served from the memo)."""
     import tools.deferral as ts
-    from agent_runtime.mcp_admission.registration import teardown_mcp_admission
+    from agent_runtime.mcp import teardown_mcp_admission
     from tools.mcp.registration import _register_server_tools
     from agent_runtime.chat_tools.never_defer import PROMOTED_MCP_TOOLS
     from agent_runtime.chat_tools.turn_defer import scoped_turn_defer

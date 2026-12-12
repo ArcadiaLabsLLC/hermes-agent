@@ -218,7 +218,7 @@ def realm_adopt(
     credential is ``sync_auth_failed`` — adopt has no local-stub arm."""
     from .realm_membership import adopt_realms
     from .realm_sync import RealmSyncError
-    from .scope_activation import realm_row
+    from agent_runtime.workspaces import realm_row
 
     if credential is None:
         raise RealmSyncError(

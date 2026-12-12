@@ -214,7 +214,7 @@ def _build_safe_env(user_env: Optional[dict], *, server_name: Optional[str] = No
     # (under any name it reads it by) is stripped from .env too, and reaches a server only via ``env``.
     withheld = hermes_consumed_credentials(source_names) if source_names else ()
     if source_names:
-        from agent_runtime.mcp_environment import last_good_credential_sources
+        from agent_runtime.mcp import last_good_credential_sources
         withheld |= last_good_credential_sources(source_names)
     for key in source_names:
         if key in withheld:
@@ -244,7 +244,7 @@ def _build_safe_env(user_env: Optional[dict], *, server_name: Optional[str] = No
             if not getattr(value, "unset_ref", False):
                 env[key] = value
     if server_name:
-        from agent_runtime.mcp_environment import _get_process_mcp_env_overrides
+        from agent_runtime.mcp import _get_process_mcp_env_overrides
         env.update(_get_process_mcp_env_overrides(server_name))
     if runtime_env:
         env.update(runtime_env)
@@ -763,7 +763,7 @@ def _load_mcp_config() -> dict[str, dict]:
             logger.warning("MCP server validator unavailable; no MCP servers started: %s", exc)
             return {}
         servers = load_config().get("mcp_servers")
-        from agent_runtime.mcp_environment import _resolve_machine_root_tokens
+        from agent_runtime.mcp import _resolve_machine_root_tokens
         servers = _resolve_machine_root_tokens(servers) if isinstance(servers, dict) else {}
         try:  # ensure .env vars are available for interpolation
             from hermes_cli.env_loader import load_hermes_dotenv

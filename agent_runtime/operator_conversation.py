@@ -12,7 +12,7 @@ from agent_runtime.mission_chat_turns.states import (
     INFLIGHT_TURN_STATES, SETTLING_TURN_STATES,
 )
 from agent_runtime.clarify_waiting import waiting_clarify_question, waiting_clarify_ticket
-from agent_runtime.workspace_scope import effective_workspace_id
+from agent_runtime.workspaces import effective_workspace_id
 from agent_runtime.chat_turn_reservations import unsettled_chat_receipts
 from agent_runtime.operator_execution import execution_status, operator_execution_reservation
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD

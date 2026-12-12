@@ -1768,7 +1768,7 @@ replace. The same lane's WS4 gave the switch its accept verbs:
 arm, so a paired device of ANY tier (including `console`) is refused; that
 membership set, not the tier equality, is what enforces "a remote viewer
 never parks the harness pointer" (the launcher plan's R-B). Both verbs share
-one implementation with the argv CLI (`agent_runtime/scope_activation.py`);
+one implementation with the argv CLI (`agent_runtime/workspaces/manage/scope_activation.py`);
 neither joins `PEER_METHOD_ALLOWLIST`.
 
 `runtime.workspace.assign_realm` (`console` tier; RT-WORKSPACE-REALM-ASSIGN-VERB) homes a realm-less
@@ -1776,7 +1776,7 @@ workspace: params exactly `workspace_id`, `realm_id`; the answer is the workspac
 plus `assigned` (false when that realm already owned it whole; a missing forward entry is healed and
 answers true). It writes the workspace's `realm_id` back-reference, then the realm's `workspace_ids`
 forward entry (lifting a delete-ledger entry for it), under one lock
-(`agent_runtime/workspace_create.py::assign_workspace_realm`). Refusals ride `error.data.reason`:
+(`agent_runtime/workspaces/manage/workspace_create.py::assign_workspace_realm`). Refusals ride `error.data.reason`:
 `invalid_request` (-32602), `workspace_not_found` / `realm_not_found` (4001), and `workspace_archived`,
 `realm_archived`, or `workspace_owned_by_other_realm` (4090). An archived destination leaves both ownership
 records unchanged. An ownership conflict carries `owner_realm_id`: the workspace’s `realm_id` or another
@@ -1814,7 +1814,7 @@ false`) plus `restored` (false when it was not archived — nothing is written).
 its realm's delete ledger and heals a missing `workspace_ids` entry, so a copy realm sync archived
 (`workspace_tombstone_archived`) is not archived again by the next pull; it moves no active pointer. Refusals
 ride `error.data.reason`: `invalid_request` (-32602), `workspace_not_found` (4001), `realm_archived` (4090, with
-`realm_id` — the owning realm is archived). One implementation, `agent_runtime/workspace_manage.py`.
+`realm_id` — the owning realm is archived). One implementation, `agent_runtime/workspaces/manage/workspace_manage.py`.
 
 `runtime.workspace.move_realm` (`console` tier; RT-WORKSPACE-MOVE-REALM, RT-WORKSPACE-MOVE-OUT-OF-SERVER-REALM;
 argv twin `harness workspace move-realm <workspace_id> <realm_id> [--confirm-leave-realm <id or name>]
@@ -1885,7 +1885,7 @@ and at 4090 `realm_archived` (`realm_id`), `workspace_archived` (restore it firs
 realm and `confirm_leave_realm` is absent or names another realm; the client shows its confirm with that name and
 re-sends), and the source realm's publish gate with `retryable`: `sync_auth_failed` (no credential, or one for
 another realm), `role_insufficient`, `membership_denied`, `realm_revoked`, `sync_remote_unreachable`. The rules
-live in `agent_runtime/workspace_manage.py::move_workspace_realm`; a client draws the refusal, it never pre-judges
+live in `agent_runtime/workspaces/manage/workspace_manage.py::move_workspace_realm`; a client draws the refusal, it never pre-judges
 one.
 
 ## 5. Attachment receipts
@@ -2027,7 +2027,7 @@ entry points that host a model turn against the operator's full MCP surface —
 bare `hermes` / `chat` / `acp` / `rl`, plus `cron run|tick`, `gateway run`,
 `mcp serve`. **`hermes harness …` is deliberately excluded and must stay
 excluded**: the harness lane is a fast, deterministic control plane and cannot
-pay an MCP connect budget on every command (`agent_runtime/mcp_lane.py:1-20`).
+pay an MCP connect budget on every command (`agent_runtime/mcp/lane.py:1-20`).
 Admission is therefore per-RUN and per-PERSONA via
 `register_mcp_servers({name: cfg})` over an explicitly resolved subset, and two
 transport facts follow. Registration is **single-flight**, because
@@ -2036,12 +2036,12 @@ process is multi-persona (`ThreadPoolExecutor(4)`) — interleaved admissions ar
 refused as `mcp_admission_lane_busy` rather than raced. And **the registry scope
 lives with the transport session and the admission content, while the call budget
 belongs to the run** (D1.01, owner ruling 2026-10-10, superseding R2's per-run
-teardown): `agent_runtime/mcp_admission/resident.py` keeps an admitted server's
+teardown): `agent_runtime/mcp/admission/resident.py` keeps an admitted server's
 tools registered between runs while its session, its listed tools and its admitted
 config are unchanged; `release_mcp_admission` unbinds the run's budget at every
 admitted run's end and `drop_resident_scopes` is the explicit removal. Isolation
 between personas is `resolve.py::scope_toolsets_to_admission`
-(`agent_runtime/mcp_admission/resolve.py::resolve_mcp_admission`). Admission POLICY belongs to the
+(`agent_runtime/mcp/admission/resolve.py::resolve_mcp_admission`). Admission POLICY belongs to the
 chat-lane doc. Relay hops are gated by `agent_runtime/relay_policy.py` — one
 authority, so in-process tool relay, CLI and serve transport get the same depth
 / cycle / budget answer from explicit envelope data rather than inference.

@@ -7,7 +7,7 @@ from agent_runtime.discussions.native_context import NativeContext
 from agent_runtime.discussions.run_values import DiscussionError
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import AgentStore
-from agent_runtime.workspace_create import conversations_workspace
+from agent_runtime.workspaces import conversations_workspace
 from hermes_constants import get_hermes_home
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent, PERSONA, WORKSPACE
 

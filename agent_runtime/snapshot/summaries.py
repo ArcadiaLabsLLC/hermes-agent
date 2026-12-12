@@ -1,6 +1,6 @@
 """The repo-scope labels the frame carries (its runtime-default block is ``providers.runtime_default_summary``).
 
-The workspace and realm rows live in ``agent_runtime.workspace_rows``; the persona
+The workspace and realm rows live in ``agent_runtime.workspaces.manage.workspace_rows``; the persona
 (agent template) rows, the profile-template memo and the label sanitizers in
 ``agent_runtime.agents.identity.persona_templates.rows``.
 """

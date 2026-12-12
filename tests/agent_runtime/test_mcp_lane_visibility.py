@@ -20,16 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.mcp_lane import (
-    HARNESS_LANE,
-    MCP_NOT_REGISTERED_ON_LANE,
-    MCP_REGISTERING_LANES,
-    UNKNOWN_LANE,
-    _lane_from_argv,
-    current_entry_point_lane,
-    lane_registers_mcp,
-    mcp_lane_requirement_failures,
-)
+from agent_runtime.mcp import HARNESS_LANE, MCP_NOT_REGISTERED_ON_LANE, MCP_REGISTERING_LANES, UNKNOWN_LANE, _lane_from_argv, current_entry_point_lane, lane_registers_mcp, mcp_lane_requirement_failures
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
@@ -352,7 +343,7 @@ def _upstream_lane_gate() -> tuple[set, dict]:
     }
     assert set(gate) == {"_AGENT_COMMANDS", "_AGENT_SUBCOMMANDS"}, (
         "hermes_cli/main.py no longer spells the MCP-registration gate as "
-        "_AGENT_COMMANDS/_AGENT_SUBCOMMANDS; re-derive agent_runtime.mcp_lane."
+        "_AGENT_COMMANDS/_AGENT_SUBCOMMANDS; re-derive agent_runtime.mcp.lane."
         "MCP_REGISTERING_LANES from whatever replaced it."
     )
     return ast.literal_eval(gate["_AGENT_COMMANDS"]), ast.literal_eval(gate["_AGENT_SUBCOMMANDS"])
@@ -363,7 +354,7 @@ def test_registering_lane_mirror_matches_the_cli_gate():
 
     declared = {name for name in commands if name} | set(subcommands)
     assert declared <= MCP_REGISTERING_LANES, (
-        "hermes_cli/main.py registers MCP on lanes agent_runtime.mcp_lane does not "
+        "hermes_cli/main.py registers MCP on lanes agent_runtime.mcp.lane does not "
         f"mirror: {sorted(declared - MCP_REGISTERING_LANES)}"
     )
 

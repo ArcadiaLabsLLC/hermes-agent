@@ -39,7 +39,7 @@ remains under `agent_runtime/`; the harness-side `qa.request_screenshot` decisio
 went with the mission lane, and `stagec_artifacts_dir` was removed in S54 —
 `agent_runtime/install_roots/paths.py:284`). The only `capture_screenshot` / `screenshot_window` strings
 left in hermes are MCP **tool names** in the admission allowlist
-(`agent_runtime/mcp_admission.py`), which is the sanctioned path, not a second one. Never
+(`agent_runtime/mcp/admission/`), which is the sanctioned path, not a second one. Never
 reach for a hermes-side capture path, never cite it, never describe it to an operator as an
 option — there is nothing behind it.
 

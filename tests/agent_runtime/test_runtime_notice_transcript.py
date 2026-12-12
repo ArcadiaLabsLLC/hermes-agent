@@ -202,7 +202,7 @@ def test_the_engaged_checkpoint_and_the_mcp_notice_steer_their_codes(monkeypatch
     MUTATION: pass ``RUNTIME_NOTICE_TOOL_AVAILABILITY`` in ``budget.py``'s engage and this reddens
     (recorded red 2026-11-09); drop the ``code=`` read in ``PendingSteer.from_text`` and it reddens too."""
 
-    from agent_runtime import mcp_admission
+    from agent_runtime.mcp import admission as mcp_admission
     from agent_runtime.profile_runner.budget import WallBudgetCheckpoint
     from agent_runtime.profile_runner.mcp_lane import _steer_mcp_admission_notice
     from agent_runtime.turn_budget import TurnWallBudget

@@ -116,7 +116,7 @@ is single-flight and bounded (4, 6), the registry scope belongs to the run and
 the transport to the process (5), the agent is told (7). Modules, lowest layer
 first; no module imports one above it (W0-G6)::
 
-    agent_runtime/mcp_admission/
+    agent_runtime/mcp/admission/
       __init__.py       lanes   this docstring + map; re-exports the importers' and the tests' names
       vocabulary.py     models  the MCP_* denial codes and MCP_DENIAL_CODES, LANE_MISSION_CHAT, the toolset prefix,
                                 TRANSPORT_WARM / _COLD, the parked-wake bound, the read-only
@@ -159,64 +159,14 @@ map (``stores``): that is what keeps it at ``policy``, below
 from __future__ import annotations
 
 # Defined in .vocabulary (mcp_lane re-imports it from there); re-exported.
-from .vocabulary import MCP_NOT_REGISTERED_ON_LANE
+from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
 
-from . import outcomes, registration, resident, resolve, transport, vocabulary
-from .outcomes import (
-    McpAdmission,
-    McpAdmissionDenial,
-    McpAdmissionOutcome,
-    McpCallBudget,
-    McpTeardownOutcome,
-    render_mcp_admission_line,
-    render_stale_manual_clause,
-)
-from .registration import (
-    Admission,
-    _ADMISSION_LOCK,
-    admit_mcp_servers,
-    drop_resident_scopes,
-    release_mcp_admission,
-    teardown_mcp_admission,
-)
-from .resolve import (
-    Resolution,
-    admission_config,
-    admission_enabled,
-    admission_requirement_failures,
-    admitted_operating_skill_ids,
-    resolve_mcp_admission,
-    scope_toolsets_to_admission,
-)
-from .transport import (
-    _current_mcp_servers,
-    _default_registrar,
-    _is_parked,
-    _live_mcp_sessions,
-    _wake_parked_servers,
-    classify_admission_transport,
-    mcp_sdk_available,
-)
-from .vocabulary import (
-    LANE_MISSION_CHAT,
-    MCP_ADMISSION_BUDGET_EXHAUSTED,
-    MCP_ADMISSION_DISABLED,
-    MCP_ADMISSION_LANE_BUSY,
-    MCP_ADMISSION_TEARDOWN_FAILED,
-    MCP_ADMISSION_TIMEOUT,
-    MCP_CLIENT_DISABLED,
-    MCP_DENIAL_CODES,
-    MCP_OPERATING_SKILLS,
-    MCP_READ_ONLY_SUBSET_UNKNOWN,
-    MCP_SDK_UNAVAILABLE,
-    MCP_SERVER_NOT_CONFIGURED,
-    READ_ONLY_EXCLUDED_TOOLS,
-    READ_ONLY_INCLUDED_TOOLS,
-    TRANSPORT_COLD,
-    TRANSPORT_WARM,
-    _PARKED_WAKE_TIMEOUT_SECONDS,
-    machine_root_issue_codes,
-)
+from agent_runtime.mcp.admission import outcomes, registration, resident, resolve, transport, vocabulary
+from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget, McpTeardownOutcome, render_mcp_admission_line, render_stale_manual_clause
+from agent_runtime.mcp.admission.registration import Admission, _ADMISSION_LOCK, admit_mcp_servers, drop_resident_scopes, release_mcp_admission, teardown_mcp_admission
+from agent_runtime.mcp.admission.resolve import Resolution, admission_config, admission_enabled, admission_requirement_failures, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
+from agent_runtime.mcp.admission.transport import _current_mcp_servers, _default_registrar, _is_parked, _live_mcp_sessions, _wake_parked_servers, classify_admission_transport, mcp_sdk_available
+from agent_runtime.mcp.admission.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_CLIENT_DISABLED, MCP_DENIAL_CODES, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SDK_UNAVAILABLE, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, TRANSPORT_COLD, TRANSPORT_WARM, _PARKED_WAKE_TIMEOUT_SECONDS, machine_root_issue_codes
 
 __layer__ = "lanes"
 

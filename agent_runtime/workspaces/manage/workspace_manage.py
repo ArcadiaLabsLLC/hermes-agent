@@ -14,7 +14,7 @@ import shutil
 from enum import StrEnum
 from typing import Any
 
-from .default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
+from agent_runtime.default_scope import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound, Realm, WorkspaceDeleteBlocked
 from agent_runtime.store import (
@@ -24,8 +24,8 @@ from agent_runtime.store import (
     office_lock,
     workspace_realm_assign_lock,
 )
-from .scope_activation import reconcile_active_workspace_to_realm, workspace_row
-from .store import RealmStore, WorkspaceStore, lift_deleted_workspace, record_deleted_workspace
+from agent_runtime.workspaces.manage.scope_activation import reconcile_active_workspace_to_realm, workspace_row
+from agent_runtime.store import RealmStore, WorkspaceStore, lift_deleted_workspace, record_deleted_workspace
 
 __layer__ = "lanes"
 __all__ = [
@@ -380,7 +380,7 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
 def _admit_leaving_shared_realms(shared: list, from_realm_id: str | None, confirm: Any, credential: Any,
                                  membership: Any) -> None:
     """The two gates of a move out of server-bound realm(s) — see :func:`move_workspace_realm`."""
-    from .realm_sync.git import _authorize
+    from agent_runtime.realm_sync.git import _authorize
 
     def authorize() -> None:
         for source in shared:

@@ -195,7 +195,7 @@ def preview_default_scope_migration() -> dict:
     from agent_runtime.board import BoardStore
     from agent_runtime.office import OfficeStore
     from agent_runtime.agents import PersonaInstanceStore
-    from .workspace_scope import exact_scoped_instance_ids
+    from agent_runtime.workspaces import exact_scoped_instance_ids
 
     realm_store = RealmStore()
     workspace_store = WorkspaceStore()
@@ -389,7 +389,7 @@ def reconcile_default_scope_to_legacy(
     from agent_runtime.board import BoardStore
     from agent_runtime.office import OfficeStore
     from agent_runtime.agents import PersonaInstanceStore
-    from .workspace_scope import exact_scoped_instance_ids
+    from agent_runtime.workspaces import exact_scoped_instance_ids
 
     realm_store = RealmStore()
     workspace_store = WorkspaceStore()
