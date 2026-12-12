@@ -206,7 +206,7 @@ PERSONA_ID_REQUIRED_REASON = "persona_id_required"
 #: ACCEPTS those (decision D-U1 — the launcher's template browser sends ids for
 #: profiles that own no persona row), and the create's wire-row projection then
 #: resolves its visibility persona from the freshly minted INSTANCE
-#: (``persona_assignments._profile_visibility_persona``: instance ``profile_id``,
+#: (``persona_assignments.profile_visibility_persona``: instance ``profile_id``,
 #: instance ``skill_overrides``, instance ``display_name``). No instance exists
 #: at prewarm time, so the memo keys that resolution will hit cannot be known
 #: here. Refusing with its own reason is the honest answer; guessing a persona

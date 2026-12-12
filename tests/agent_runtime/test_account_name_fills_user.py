@@ -1,7 +1,7 @@
 """An agent's SOUL can say ``{user}`` and its turn reads the signed-in Eternia account's name there.
 
 Row ``RT-BUNDLED-NEKO-USER-INJECTOR`` (owner 2026-11-18; review w1118a.60 D1). Read through the doors a turn
-uses: the Mission Control system message (``persona_runtime._mission_chat_surface_message``) and upstream's
+uses: the Mission Control system message (``persona_runtime.mission_chat_surface_message``) and upstream's
 ``load_soul_md`` (the fork seam); the file contract through :mod:`agent_runtime.agents.identity.account_name`; and the
 security half — the name never leaves the machine — through ``hermes backup``'s walk and the stored SOUL.
 """
@@ -19,7 +19,7 @@ from agent_runtime.agents import ACCOUNT_PROFILE_FILENAME, DISPLAY_NAME_KEY, acc
 from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.agents import reference_record
 from agent_runtime.mission_chat_prompts import _mission_chat_soul_overlay
-from agent_runtime.agents import _mission_chat_surface_message
+from agent_runtime.agents import mission_chat_surface_message
 from hermes_cli import backup
 
 NS = "acct-0123456789abcdef"
@@ -56,9 +56,9 @@ def test_a_shipped_neko_turn_names_the_account(name_file):
     _write(name_file, "Tony Alice")
     neko = reference_record(catalog.shipped_agent("neko_supervisor"))
 
-    message = _mission_chat_surface_message(neko, "")
+    message = mission_chat_surface_message(neko, "")
 
-    # MUTATION: drop fill_user(...) around the overlay in _mission_chat_surface_message -> red.
+    # MUTATION: drop fill_user(...) around the overlay in mission_chat_surface_message -> red.
     assert "Protect Tony Alice's attention" in message
     assert "{user}" not in message
 
@@ -66,7 +66,7 @@ def test_a_shipped_neko_turn_names_the_account(name_file):
 def test_with_no_file_the_turn_says_the_user(name_file):
     neko = reference_record(catalog.shipped_agent("neko_supervisor"))
 
-    message = _mission_chat_surface_message(neko, "")
+    message = mission_chat_surface_message(neko, "")
 
     # MUTATION: return "" instead of FALLBACK_NAME when the file is missing -> red.
     assert "Protect the user's attention" in message

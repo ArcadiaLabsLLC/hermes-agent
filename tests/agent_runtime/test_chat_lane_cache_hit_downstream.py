@@ -223,7 +223,7 @@ def test_two_new_chats_turn_one_differ_first_inside_the_user_turn(chat):
     *Killing mutation:* scope the cache by the chat (``persona_cache_scope_id`` returns its
     fallback, the pre-S6 routing) -- the two chats' headers differ.
     """
-    from agent_runtime.agents import _mission_chat_surface_message
+    from agent_runtime.agents import mission_chat_surface_message
     from tests.agent_runtime.persona_samples import sample_personas
 
     neko = next(p for p in sample_personas() if p.id == "neko_supervisor")
@@ -232,7 +232,7 @@ def test_two_new_chats_turn_one_differ_first_inside_the_user_turn(chat):
     for root, text in (("persona_chat_personainst_neko_1_aaaa", "hi"),
                        ("persona_chat_personainst_neko_1_bbbb", "hello there")):
         tools, observability = turn(new_actor(root))
-        body = {"tools": tools, "instructions": _mission_chat_surface_message(neko, ""),
+        body = {"tools": tools, "instructions": mission_chat_surface_message(neko, ""),
                 "input": [{"role": "user", "content": text}]}
         wires.append((_bytes(body), _bytes({"tools": tools, "instructions": body["instructions"]})[:-1],
                       observability))

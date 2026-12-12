@@ -35,7 +35,7 @@ from agent_runtime.mission_chat_workdir import mission_chat_workdir_for_persona
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import effective_toolsets
 from agent_runtime.agents import PERSONA_ROOT_NODE_MODE, PERSONA_SKILL_SURFACE
-from agent_runtime.agents import _blocked_tool_names_with_registry_hygiene, blocked_tool_names
+from agent_runtime.agents import blocked_tool_names_with_registry_hygiene, blocked_tool_names
 from agent_runtime.chat_tools.tool_permissions import (
     extra_blocked_tools_for_permission_mode,
     permission_mode_is_unbounded,
@@ -364,7 +364,7 @@ def apply_chat_lane_tool_scope(
     configured = _augment_chat_capabilities(persona, list(effective_toolsets(persona)))
     options.configured_toolsets = configured
     options.enabled_toolsets = _enabled_toolsets_for_chat(persona, session_id=session_id)
-    options.chat_lane_blocked_tool_names = _blocked_tool_names_with_registry_hygiene(
+    options.chat_lane_blocked_tool_names = blocked_tool_names_with_registry_hygiene(
         _blocked_tool_names_for_chat(persona, session_id=session_id)
     )
     options.chat_lane_capability_drops = chat_lane_capability_drops(

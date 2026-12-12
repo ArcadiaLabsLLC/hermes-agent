@@ -953,8 +953,8 @@ ledger; it now holds only for the realm's ordinary fields.
 ## Persona identity
 
 Identity is layered, and each layer has an owner. The Mission Control chat
-system message is composed by `_mission_chat_surface_message`
-(`persona_runtime.py::_mission_chat_surface_message`) in this order:
+system message is composed by `mission_chat_surface_message`
+(`persona_runtime.py::mission_chat_surface_message`) in this order:
 
 1. **Runtime identity** — a first-person block naming the selected persona and
    making self-relay impossible (`mission_chat_prompts.py::_mission_chat_identity_prompt`).

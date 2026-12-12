@@ -27,7 +27,7 @@ __all__ = [
     "available_persona_summary",
     "_display_name_for_profile",
     "_safe_model_label",
-    "_safe_repo_scope_label",
+    "safe_repo_scope_label",
     "_safe_text",
 ]
 
@@ -78,7 +78,7 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
         **_first_chat_model(agent),
         "autonomy": agent.autonomy,
         "core_context_files": "enabled" if getattr(agent, "include_core_context_files", False) else "isolated",
-        "repo_scope_label": _safe_text(getattr(agent, "repo_scope_label", None)) or _safe_repo_scope_label(getattr(agent, "repo_scope", None)),
+        "repo_scope_label": _safe_text(getattr(agent, "repo_scope_label", None)) or safe_repo_scope_label(getattr(agent, "repo_scope", None)),
         # ``origin`` / ``based_on`` / ``agent_name`` / persona-level ``locally_changed``: the same additive keys
         # the directory rows carry, from their one owner. The directory lists placed instances only, so an
         # agent placed nowhere reaches Eternia with its Eternia mark or Based on line only through this row
@@ -259,7 +259,7 @@ def _display_name_for_profile(profile_name: str) -> str:
     return " ".join(part[:1].upper() + part[1:] for part in words) or profile_name
 
 
-def _safe_repo_scope_label(value):
+def safe_repo_scope_label(value):
     if not value:
         return None
     text = str(value).replace("\\", "/").rstrip("/")

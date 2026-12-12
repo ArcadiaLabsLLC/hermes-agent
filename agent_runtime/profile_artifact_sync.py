@@ -186,14 +186,14 @@ def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[st
     import base64
 
     from agent_runtime.devices import handle_for_bytes
-    from agent_runtime.agents import ProfileAvatarRefused, _portrait_png
+    from agent_runtime.agents import ProfileAvatarRefused, portrait_png
     from .sync_admission import content_refusal
 
     found = content_refusal(data)
     if found is not None or kind != "profile_portrait":
         return found
     try:
-        _portrait_png(base64.b64encode(data).decode("ascii"))
+        portrait_png(base64.b64encode(data).decode("ascii"))
         if handle_for_bytes(data) == f"sha256:{Path(dest).stem}":
             return None
     except (ProfileAvatarRefused, ValueError):
@@ -398,9 +398,9 @@ def _may_write(local_hash: str | None, baseline_hash: str | None) -> bool:
 
 
 def _profile_home(token: str) -> Path | None:
-    from agent_runtime.agents import _profile_home_for_token
+    from agent_runtime.agents import profile_home_for_token
 
-    return _profile_home_for_token(token)
+    return profile_home_for_token(token)
 
 
 def _local_hash(path: Path) -> str | None:

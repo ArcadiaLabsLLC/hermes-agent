@@ -6,7 +6,7 @@ in bytes that (a) are identical turn to turn and (b) end at or before an Anthrop
 
 These arms run a five-turn chat with two slots assigned through the REAL slot loader
 (``mission_chat_turn_context``), the REAL operator system message
-(``persona_runtime._mission_chat_surface_message``), the REAL three-tier assembler
+(``persona_runtime.mission_chat_surface_message``), the REAL three-tier assembler
 (``agent.system_prompt.build_system_prompt_parts``) and the REAL breakpoint planner
 (``agent.prompt_caching.apply_anthropic_cache_control``), then replay the request sequence against a
 prefix cache: a breakpoint whose whole prefix equals one an earlier turn wrote is a read. Where the
@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 from agent.prompt_caching import apply_anthropic_cache_control
 from agent.system_prompt import build_system_prompt_parts
-from agent_runtime.agents import _mission_chat_surface_message
+from agent_runtime.agents import mission_chat_surface_message
 from tests.agent_runtime.test_mission_chat_turn_context import _Persona, _slot_build, _slot_instance, _slot_workspace
 
 BACKEND_AGENTS = "# Backend rules\n\n" + "Run the Django checks before landing.\n" * 400
@@ -41,7 +41,7 @@ def _request(instance, history):
     """One turn's planned request: ``(blocks, parts)`` — each block the bytes up to one cache marker."""
 
     context = _slot_build(instance)
-    system = _mission_chat_surface_message(_Persona(), "", workspace_agents_content=context.workspace_agents_content)
+    system = mission_chat_surface_message(_Persona(), "", workspace_agents_content=context.workspace_agents_content)
     parts = build_system_prompt_parts(_agent(), system_message=system)
     full = "\n\n".join(p for p in parts.values() if p)
     messages = [{"role": "system", "content": full}, *history]

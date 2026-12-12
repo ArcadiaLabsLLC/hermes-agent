@@ -252,13 +252,13 @@ def test_mission_chat_surface_message_never_carries_runtime_situation_block():
     # longer even accepts a situational_hud argument.
     import inspect
 
-    from agent_runtime.agents import _mission_chat_surface_message
+    from agent_runtime.agents import mission_chat_surface_message
 
-    message = _mission_chat_surface_message(_chat_persona(), "")
+    message = mission_chat_surface_message(_chat_persona(), "")
     assert "## Runtime Situation" not in message
     # The situational_hud_content parameter is gone from the system-prompt builder.
     assert "situational_hud_content" not in inspect.signature(
-        _mission_chat_surface_message
+        mission_chat_surface_message
     ).parameters
 
 
@@ -269,7 +269,7 @@ def test_mission_chat_system_prompt_is_byte_stable_across_hud_and_roster_state()
     # prompt_cache_key = sha256(instructions + tools) does not rotate turn to
     # turn. The HUD content that used to poison the prefix is exercised through
     # the real renderer to make the guard honest.
-    from agent_runtime.agents import _mission_chat_surface_message, _mission_chat_user_message
+    from agent_runtime.agents import mission_chat_surface_message, _mission_chat_user_message
 
     persona = _chat_persona()
 
@@ -293,8 +293,8 @@ def test_mission_chat_system_prompt_is_byte_stable_across_hud_and_roster_state()
     )
     assert hud_turn_1 != hud_turn_2  # the two turns really do differ
 
-    system_1 = _mission_chat_surface_message(persona, "")
-    system_2 = _mission_chat_surface_message(persona, "")
+    system_1 = mission_chat_surface_message(persona, "")
+    system_2 = mission_chat_surface_message(persona, "")
     assert system_1 == system_2  # byte-identical instructions across turns
 
     # And the diverging state lives entirely in the (per-turn, uncached) user

@@ -7,7 +7,7 @@ The workspace and realm rows live in ``agent_runtime.workspace_rows``; the perso
 
 from __future__ import annotations
 
-from agent_runtime.agents import _safe_repo_scope_label
+from agent_runtime.agents import safe_repo_scope_label
 from agent_runtime.repo_context import resolve_affected_repo_workdir
 
 __layer__ = "stores"
@@ -29,6 +29,6 @@ def _repo_scopes_summary() -> dict:
 def _repo_scope_entry(alias: str) -> dict:
     resolved = resolve_affected_repo_workdir(alias)
     return {
-        "label": _safe_repo_scope_label(alias),
+        "label": safe_repo_scope_label(alias),
         "resolved": resolved is not None,
     }

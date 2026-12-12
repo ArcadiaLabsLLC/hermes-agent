@@ -82,7 +82,7 @@ def test_a_bare_name_on_a_persona_list_no_longer_loads():
 
 
 def test_set_skills_refuses_a_bare_name():
-    # Mutation: _safe_skill_overrides keeps a bare name as it is -> the write lands and this goes red.
+    # Mutation: safe_skill_overrides keeps a bare name as it is -> the write lands and this goes red.
     from agent_runtime.agents import AgentStore
     from agent_runtime.vocabulary import AgentPersona
     from hermes_cli.harness_parts.persona.model_and_skills_commands import set_skills_operation_result

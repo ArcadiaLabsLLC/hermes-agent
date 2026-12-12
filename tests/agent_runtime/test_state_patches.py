@@ -562,7 +562,7 @@ def test_open_chat_create_resolves_the_backing_persona_like_the_snapshot_does(
     stored agent, or ``None`` for a profile instance that has none.
     ``project_persona_instance_full_wire_row`` reproduces that with
     ``_resolve_persona_for``. Skipping it (passing ``None`` always) LOOKS fine
-    for a ``profile_`` instance — the summary's own ``_profile_visibility_persona``
+    for a ``profile_`` instance — the summary's own ``profile_visibility_persona``
     standin covers it — which is exactly why the other create tests here cannot
     catch the bug: they all use ``profile_reviewer``. For an instance backed by a
     STORED persona the standin returns ``None`` outright, and the inserted row

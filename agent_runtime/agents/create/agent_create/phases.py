@@ -149,7 +149,7 @@ def run_skills_phase(
     **Every entry must be a skill pointer before any folder is walked**
     (``local/<skill>`` or ``realm/<realm>/<skill>``, :func:`parse_skill_pointer`,
     the parse the persona-instance store applies on the way in through
-    ``_safe_skill_overrides``). A bare name is refused, never guessed. The
+    ``safe_skill_overrides``). A bare name is refused, never guessed. The
     pointer's tokens hold no separator, drive letter or leading dot, so a pointer
     cannot address anything outside the one folder it names, and the ack's
     ``assigned`` list is the list the store actually HOLDS.

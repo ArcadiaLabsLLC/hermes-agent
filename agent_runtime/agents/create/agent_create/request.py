@@ -123,7 +123,7 @@ def _position(value: Any) -> tuple[float, float] | None:
     return (x, y)
 
 
-#: The instance store's own override cap (``_safe_skill_overrides`` slices to
+#: The instance store's own override cap (``safe_skill_overrides`` slices to
 #: 40), re-spelled as a REFUSAL rather than inherited as a silent truncation: a
 #: create whose 41st skill vanished on the way to the store would report
 #: ``assigned`` with 41 entries and hold 40.
@@ -146,7 +146,7 @@ def _skills(value: Any) -> tuple[str, ...] | None:
 
     Every member is stringified and stripped; blanks are dropped and duplicates
     collapse to their first appearance, which is the store's own
-    ``_safe_skill_overrides`` behaviour re-spelled so the ack's ``assigned``
+    ``safe_skill_overrides`` behaviour re-spelled so the ack's ``assigned``
     list is the list that was written rather than a superset of it.
     """
 

@@ -313,7 +313,7 @@ def profile_secret_fallback(profile_home: Path | str | None) -> Iterator[None]:
         reset_launch_body_scope(token)
 
 
-def _profile_home_for_token(token: str) -> Path | None:
+def profile_home_for_token(token: str) -> Path | None:
     """Profile-aware pull destination (W-H4, plan §5.1).
 
     Before 2026-07-17 this mapping collapsed EVERY ``profiles/<name>/…``

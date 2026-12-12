@@ -14,7 +14,7 @@ family belongs to ``profile_artifact_sync`` (baseline merge, hold on divergence)
 and ``persona_config_sync`` (allowlisted key-wise merge). These tests pin that
 exclusion; the merge behaviour itself lives in ``test_profile_artifact_sync.py``.
 
-``_profile_home_for_token`` survives as the shared, hostile-token-refusing
+``profile_home_for_token`` survives as the shared, hostile-token-refusing
 profile resolver both appliers call.
 """
 
@@ -23,7 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_runtime.agents import profile_context
-from agent_runtime.agents import _profile_home_for_token
+from agent_runtime.agents import profile_home_for_token
 from agent_runtime.realm_sync import _destination_for_sync_path
 
 
@@ -84,12 +84,12 @@ def test_generic_loop_still_owns_workspaces_and_realms(monkeypatch, tmp_path):
 
 def test_named_profile_homes_stay_profile_scoped(monkeypatch, tmp_path):
     profiles_root = _pin_profiles(monkeypatch, tmp_path, active="alice")
-    assert _profile_home_for_token("bob") == profiles_root / "bob"
-    assert _profile_home_for_token("alice") == profile_context.get_hermes_home()
+    assert profile_home_for_token("bob") == profiles_root / "bob"
+    assert profile_home_for_token("alice") == profile_context.get_hermes_home()
 
 
 def test_hostile_profile_tokens_are_refused(monkeypatch, tmp_path):
     _pin_profiles(monkeypatch, tmp_path, active="alice")
     for token in ("..", ".", "", "c:evil", "/abs", "\\\\share", "a/b"):
-        assert _profile_home_for_token(token) is None, token
+        assert profile_home_for_token(token) is None, token
     assert _destination_for_sync_path("profiles/../config.yaml") is None

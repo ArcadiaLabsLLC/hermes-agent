@@ -47,7 +47,7 @@ __all__ = [
 # verb chain.
 
 
-def _decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
+def decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
     """THE decode of one stored row; ``get`` and ``scan_all`` both go through it.
 
     A retired meaning is dropped here, once, so no reader carries a branch for it.
@@ -132,7 +132,7 @@ class PersonaInstanceStore:
             if resolved is None:
                 raise
             raw = json.loads(paths.persona_instance_path(resolved).read_text(encoding="utf-8"))
-        return _decode_stored_instance(raw)
+        return decode_stored_instance(raw)
 
     def _resolve_stored_instance_id(self, raw_id: str) -> str | None:
         """Resolve a caller-supplied id to the id of the row actually on disk.
@@ -262,7 +262,7 @@ class PersonaInstanceStore:
         from agent_runtime.agents.identity.persona_assignments.profile import _as_utc
 
         try:
-            stored = _decode_stored_instance(
+            stored = decode_stored_instance(
                 json.loads(paths.persona_instance_path(instance.id).read_text(encoding="utf-8"))
             )
         except Exception:  # absent/unreadable: no baseline to defend
@@ -520,7 +520,7 @@ class PersonaInstanceStore:
         unreadable = 0
         for path in sorted(directory.glob("*.json")):
             try:
-                instances.append(_decode_stored_instance(json.loads(path.read_text(encoding="utf-8"))))
+                instances.append(decode_stored_instance(json.loads(path.read_text(encoding="utf-8"))))
             except Exception:
                 unreadable += 1
                 continue
@@ -563,10 +563,10 @@ class PersonaInstanceStore:
                 stored = {}
             if isinstance(character_change, CharacterAssignmentChange):
                 # A character-only edit never writes a stale chat/profile row.
-                instance = _decode_stored_instance(stored)
+                instance = decode_stored_instance(stored)
             elif isinstance(character_change, CharacterAssignmentReplication) and stored:
                 from agent_runtime.persona_instance_sync.contract import PERSONA_INSTANCE_TRAVEL_FIELDS
-                fresh = _decode_stored_instance(stored)
+                fresh = decode_stored_instance(stored)
                 for name in PERSONA_INSTANCE_TRAVEL_FIELDS - {"id", "persona_id", "steered_by"}:
                     setattr(fresh, name, getattr(instance, name))
                 fresh.updated_at = instance.updated_at

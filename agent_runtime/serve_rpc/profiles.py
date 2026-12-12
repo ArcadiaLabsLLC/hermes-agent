@@ -5,7 +5,7 @@ The local launcher reads ``<root>/profiles/<profile>/assets/avatar.*`` straight 
 REMOTE install has no disk to read, so its Agent Console fell through to the character assignment
 and then to initials (launcher plan ``REMOTE_PROFILE_AVATAR_TRANSPORT_2026-10-31.md`` §D1, H1).
 
-The home is resolved through ``profile_context._profile_home_for_token`` — the one place a profile
+The home is resolved through ``profile_context.profile_home_for_token`` — the one place a profile
 token becomes a directory — so an unsafe token is ``invalid_profile`` and never a path. The first of
 ``assets/avatar.{png,jpg,jpeg,webp}`` that exists is read inside the launcher's own size window
 (empty or more than 8 MiB is ``unavailable``), and a file whose real path leaves the home is
@@ -62,7 +62,7 @@ def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     """Params: ``profile`` (required) — the profile token, e.g. ``base`` or ``alice``."""
 
     from agent_runtime.devices import MEDIA_TYPES, handle_for_bytes
-    from agent_runtime.agents import _profile_home_for_token
+    from agent_runtime.agents import profile_home_for_token
 
     params = params if isinstance(params, dict) else {}
     try:
@@ -70,7 +70,7 @@ def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     except ParamRefused as refused:
         return refused.frame(rid)
 
-    home = _profile_home_for_token(profile)
+    home = profile_home_for_token(profile)
     if home is None:
         return ok(rid, {"ok": False, "profile": profile, "reason": REASON_INVALID_PROFILE})
     found = read_profile_avatar(Path(home), max_bytes=AVATAR_MAX_BYTES)

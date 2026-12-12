@@ -216,7 +216,7 @@ def _assemble_prompt(turn: MissionChatTurn) -> MissionChatPrompt:
     """The turn's byte-stable system message and its user message (HUD and skill preload ride the latter)."""
 
     return MissionChatPrompt(
-        system_message=_mission_chat_surface_message(
+        system_message=mission_chat_surface_message(
             turn.persona, turn.surface_prompt, workspace_agents_content=turn.workspace_agents_content),
         user_message=_mission_chat_user_message(
             turn.message, turn.situational_hud_content, preloaded_skill_prompt=turn.preloaded_skill_prompt),
@@ -312,7 +312,7 @@ def _prompt_fields(turn: MissionChatTurn, lane: MissionChatLane, prompt: Mission
         # user turn, not the codex ``instructions``, so the cross-turn
         # prompt cache prefix survives every follow-up turn — including a
         # turn on which the operator loads a skill mid-conversation. See
-        # ``_mission_chat_user_message`` / ``_mission_chat_surface_message``.
+        # ``_mission_chat_user_message`` / ``mission_chat_surface_message``.
         "user_message": prompt.user_message,
         "system_message": prompt.system_message,
         "stream_callback": turn.stream_callback,
@@ -418,7 +418,7 @@ def _assert_turn_provider_health(persona: AgentPersona, provider: str, model: st
     assert_provider_health_for_persona(health_persona)
 
 
-def _mission_chat_surface_message(
+def mission_chat_surface_message(
     persona: AgentPersona,
     surface_prompt: str | None,
     *,

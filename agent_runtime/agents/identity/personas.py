@@ -148,7 +148,7 @@ def blocked_tool_names() -> frozenset[str]:
     return persona_blocked_tools()
 
 
-def _blocked_tool_names_with_registry_hygiene(requested: list[str] | None) -> list[str]:
+def blocked_tool_names_with_registry_hygiene(requested: list[str] | None) -> list[str]:
     """Union the fork registry-hygiene block into a request's ``blocked_tool_names``.
 
     This is the single fork-owned chokepoint that makes the deregistered upstream

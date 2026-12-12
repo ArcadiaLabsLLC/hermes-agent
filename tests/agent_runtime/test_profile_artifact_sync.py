@@ -52,7 +52,7 @@ def homes(monkeypatch, tmp_path):
     active_home = profiles_root / "alice"
     active_home.mkdir(parents=True)
     # Every realm_sync module that reads either name as a global.
-    from agent_runtime.agents import profile_context  # _profile_home_for_token's home (lane LAYERS L4)
+    from agent_runtime.agents import profile_context  # profile_home_for_token's home (lane LAYERS L4)
 
     # An explicit table, patched with ``raising=True`` (monkeypatch's default): a
     # global that moves out of one of these modules fails the fixture by name
@@ -495,7 +495,7 @@ def test_off_allowlist_destination_is_refused(homes, tmp_path):
 
 
 def test_hostile_profile_token_is_refused(homes, tmp_path):
-    """A profile token that ``_profile_home_for_token`` will not resolve refuses
+    """A profile token that ``profile_home_for_token`` will not resolve refuses
     the whole entity rather than guessing a home. (``..`` cannot exist as a real
     directory NAME, so the realistic hostile shape is a token outside the safe
     character class.)"""

@@ -11,7 +11,7 @@ import base64
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.agents.characters.character_assignment_service import _character_subject, write_character_assignment
 from agent_runtime.devices import handle_for_bytes
-from agent_runtime.agents.profiles.profile_avatar import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, _portrait_png, agent_portrait_asset_path
+from agent_runtime.agents.profiles.profile_avatar import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, portrait_png, agent_portrait_asset_path
 
 __layer__ = "stores"
 
@@ -25,7 +25,7 @@ def write_agent_appearance(params: dict) -> dict:
         raise ProfileAvatarRefused(AvatarRefusal.INVALID)
     portrait = {"mode": draft["mode"]}
     if portrait["mode"] == "custom":
-        data = _portrait_png(draft.get("data_base64"))
+        data = portrait_png(draft.get("data_base64"))
         profile = record.profile_id
         if not profile:
             from agent_runtime.agents.identity.roster import ensure_persisted_personas

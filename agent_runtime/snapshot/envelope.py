@@ -22,7 +22,7 @@ from agent_runtime.snapshot.warnings import (
     _parity_warnings,
     _redaction_observed,
 )
-from agent_runtime.agents import _safe_repo_scope_label
+from agent_runtime.agents import safe_repo_scope_label
 from agent_runtime.install_roots import runtime_profile_identity
 
 __layer__ = "stores"
@@ -137,7 +137,7 @@ def _runtime_root_identity() -> dict:
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
     return {
         "fingerprint": digest,
-        "label": _safe_repo_scope_label(text),
+        "label": safe_repo_scope_label(text),
     }
 
 

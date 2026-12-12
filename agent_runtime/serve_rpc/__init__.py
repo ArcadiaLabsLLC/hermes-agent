@@ -87,7 +87,7 @@ pets                     lanes   ``runtime.pets.thumb`` (a pet's idle-frame port
                                  ``runtime.pets.gallery`` / ``.sprite`` / ``.install`` (the
                                  ``harness pets`` verbs' payloads, run in process)
 profiles                 lanes   ``runtime.profiles.avatar`` (a profile's avatar image,
-                                 bytes inline; ``profile_context._profile_home_for_token``)
+                                 bytes inline; ``profile_context.profile_home_for_token``)
 character_assignment     lanes   ``runtime.character.assignment.*`` (shared agent identity)
 settles                  lanes   ``runtime.settles.list/rearm`` (the settle-push
                                  outbox's operator verbs)

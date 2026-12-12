@@ -681,7 +681,7 @@ def test_workspace_agents_prompt_chars_is_preamble_plus_body(tmp_path):
     workspace_agents = load_workspace_agents_context(str(agents_file))
     chars = _workspace_agents_prompt_chars(workspace_agents)
     # The pasted part is the fixed preamble + the STRIPPED loaded body (matching
-    # _mission_chat_surface_message, which strips the content), never the raw
+    # mission_chat_surface_message, which strips the content), never the raw
     # file bytes. Reconcile against the LOADED content (CRLF-safe) rather than
     # the source string.
     assert chars == len(MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE) + len(

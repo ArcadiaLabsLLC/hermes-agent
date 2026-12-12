@@ -8,7 +8,7 @@ method under ``read``.
 
 Killing mutation (recorded in the landing commit): resolve the home as
 ``get_hermes_home().parent / profile`` (the profiles root joined with the raw token) instead of
-``_profile_home_for_token`` -> the separator arm reads the planted file -> red.
+``profile_home_for_token`` -> the separator arm reads the planted file -> red.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def rpc(params: dict) -> dict:
 
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch) -> Path:
-    """The ACTIVE profile's home; ``_profile_home_for_token`` maps its own name to it."""
+    """The ACTIVE profile's home; ``profile_home_for_token`` maps its own name to it."""
 
     active = tmp_path / "root" / "profiles" / "alice"
     active.mkdir(parents=True)

@@ -39,7 +39,7 @@ def project_persona_instance_wire_fields(instance: Any, changed_store_fields: It
     ``persona_instance_summary`` for the live rows, so it can never drift). This
     is a **read-only** derivation on purpose: routing through
     ``persona_instance_summary`` for a profile instance would fall into
-    ``_profile_visibility_persona`` → ``ensure_persisted_personas``, which SEEDS
+    ``profile_visibility_persona`` → ``ensure_persisted_personas``, which SEEDS
     the agent store and emits a stray ``persona.updated`` into the mutation's own
     event batch (demoting a coverable batch to a full core). The persona is
     resolved read-only from ``AgentStore().list_all()``,
@@ -138,8 +138,8 @@ def _resolve_persona_for(instance: Any) -> Any:
         personas = AgentStore().list_all()
         persona = {p.id: p for p in personas}.get(persona_id)
         if persona is None:
-            from agent_runtime.agents import _profile_visibility_persona
-            persona = _profile_visibility_persona(instance, lambda: personas)
+            from agent_runtime.agents import profile_visibility_persona
+            persona = profile_visibility_persona(instance, lambda: personas)
         return persona
     except Exception:
         return None
@@ -208,7 +208,7 @@ def project_persona_instance_full_wire_row(instance: Any) -> dict[str, Any]:
     handed to the summary rather than left for it to look up — the same resolution
     ``snapshot.py`` performs (``personas_by_id.get(persona_id)``), so a profile
     instance whose persona is not a stored agent resolves to ``None`` HERE too and
-    falls into the summary's own ``_profile_visibility_persona`` standin exactly
+    falls into the summary's own ``profile_visibility_persona`` standin exactly
     as the full rebuild does. Byte-parity with the core needs that fallback to
     stay in play, not to be routed around.
 

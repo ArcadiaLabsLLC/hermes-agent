@@ -5,7 +5,7 @@ family), ``_kind_for_sync_path``, the secret/hard-excluded path predicates, and
 the profile-file destination vocabulary (``PROFILE_FILES_ROOT``,
 ``classify_destination``, ``entity_key``, ``published_relative_path``,
 ``content_hash``) that ``profile_artifact_sync``'s applier and the publish side
-both read. The per-profile home a token maps to (``_profile_home_for_token``) needs the
+both read. The per-profile home a token maps to (``profile_home_for_token``) needs the
 active profile, so it lives in ``profile_context`` (stores). Separate from ``pull`` so the importers that
 read these (``profile_artifact_sync``, ``sync_admission``) reach a module that
 imports no applier.

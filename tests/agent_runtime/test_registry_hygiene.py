@@ -9,7 +9,7 @@ agent-construction chokepoint are the deregistration mechanism.
 
 from __future__ import annotations
 
-from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, _blocked_tool_names_with_registry_hygiene
+from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, blocked_tool_names_with_registry_hygiene
 from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
 from tools.toolsets import resolve_toolset
 
@@ -72,10 +72,10 @@ def test_persona_blocked_tools_is_a_superset_of_the_hygiene_set():
 def test_helper_unions_hygiene_and_preserves_requested_blocks():
     # The worker / root-node lanes pass blocked_tool_names=[] — the helper still
     # blocks the whole hygiene set.
-    from_empty = set(_blocked_tool_names_with_registry_hygiene([]))
+    from_empty = set(blocked_tool_names_with_registry_hygiene([]))
     assert REGISTRY_HYGIENE_BLOCKED_TOOLS.issubset(from_empty)
     # A caller's own blocks are preserved (order-first, no duplicates).
-    result = _blocked_tool_names_with_registry_hygiene(["custom_block", "kanban_show"])
+    result = blocked_tool_names_with_registry_hygiene(["custom_block", "kanban_show"])
     assert result[0] == "custom_block"
     assert result.count("kanban_show") == 1
     assert REGISTRY_HYGIENE_BLOCKED_TOOLS.issubset(set(result))

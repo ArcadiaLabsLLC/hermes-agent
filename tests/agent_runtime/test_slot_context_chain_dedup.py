@@ -19,7 +19,7 @@ import pytest
 
 from agent.prompt_builder import CONTEXT_FILE_MAX_CHARS, build_context_files_prompt
 from agent_runtime import persona_slots
-from agent_runtime.agents import _mission_chat_surface_message
+from agent_runtime.agents import mission_chat_surface_message
 from tests.agent_runtime.test_mission_chat_turn_context import (
     BOTH,
     _Persona,
@@ -52,7 +52,7 @@ def _git_slots(tmp_path, files_by_slot):
 def _turn(instance, persona=None, **overrides):
     persona = persona or _CorePersona()
     context = _build(persona=persona, instance=instance, **overrides)
-    system = _mission_chat_surface_message(persona, "", workspace_agents_content=context.workspace_agents_content)
+    system = mission_chat_surface_message(persona, "", workspace_agents_content=context.workspace_agents_content)
     chain = (build_context_files_prompt(cwd=context.workdir.path, skip_soul=True)
              if persona.include_core_context_files and context.workdir.grounded else "")
     return context, system + chain
@@ -170,7 +170,7 @@ def test_the_prewarm_builds_the_first_turns_system_message_and_receipt(tmp_path)
     instance = _slot_instance(workspace, ["backend", "launcher"], primary="launcher")
     persona = _CorePersona()
     context, _prompt = _turn(instance, persona=persona)
-    assert prewarm._first_turn_system_message(persona, instance) == _mission_chat_surface_message(
+    assert prewarm._first_turn_system_message(persona, instance) == mission_chat_surface_message(
         persona, "", workspace_agents_content=context.workspace_agents_content)
     assert prewarm._slot_receipt(persona, instance) == context.workspace_agents_receipt
 

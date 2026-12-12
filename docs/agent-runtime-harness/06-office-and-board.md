@@ -643,7 +643,7 @@ what keeps a transport-mangled argv from doing it to a template.
 
 | argv | answer |
 |---|---|
-| `--skill a --skill b` | REPLACE the template set with `[a, b]` (full-set write, token-safety + dedupe + cap 40 through the instance tier's own `_safe_skill_overrides`) |
+| `--skill a --skill b` | REPLACE the template set with `[a, b]` (full-set write, token-safety + dedupe + cap 40 through the instance tier's own `safe_skill_overrides`) |
 | `--clear-skills` | the set becomes `[]`, `cleared: true` — every future inheriting placement starts with none |
 | neither | `nothing_to_write`, exit 2, row untouched |
 | both | `conflicting_args`, exit 2 |

@@ -38,7 +38,7 @@ __all__ = [
     "PERSONA_INSTANCE_LIST_FIELDS",
     "PERSONA_INSTANCE_VISIBILITY_FIELDS",
     "_persona_instance_is_active_lane",
-    "_profile_visibility_persona",
+    "profile_visibility_persona",
     "active_persona_instance_agent_summaries",
     "instances_in_turn",
     "persona_instance_list_row",
@@ -145,7 +145,7 @@ def persona_instance_list_row(
     id the row names the agent by (its canonical id), the record's own when absent."""
 
     instance_id = instance_id or instance.id
-    visibility_persona = persona or _profile_visibility_persona(instance, roster)
+    visibility_persona = persona or profile_visibility_persona(instance, roster)
     return {
         "persona_instance_id": instance_id,
         "persona_id": instance.persona_id,
@@ -179,7 +179,7 @@ def persona_instance_summary(
     discarded — credential pools and plugin discovery per profile home).
     """
     instance_id = instance_id or instance.id
-    visibility_persona = persona or _profile_visibility_persona(instance, roster)
+    visibility_persona = persona or profile_visibility_persona(instance, roster)
     profile_id = instance.profile_id or getattr(visibility_persona, "hermes_profile", None)
     # Each skill as its pointer row ({pointer, skill, source}); a stored bare name is no pointer and drops out.
     skills = [skill_pointer_row(pointer) for pointer in skill_pointers(
@@ -351,7 +351,7 @@ def persona_instance_tool_detail(
     (an honest "unavailable" the launcher surfaces, never a fake-empty payload).
     ``agent_hud_state`` is intentionally NOT rebuilt here (retired)."""
 
-    visibility_persona = persona or _profile_visibility_persona(instance, roster)
+    visibility_persona = persona or profile_visibility_persona(instance, roster)
     if visibility_persona is None:
         return None
     tool_options = permission_options_for_chat(
@@ -444,7 +444,7 @@ def persona_instance_working(instance: PersonaInstance, in_turn: frozenset[str],
     return _persona_instance_is_active_lane(instance) or bool({instance.id, instance_id or instance.id} & in_turn)
 
 
-def _profile_visibility_persona(
+def profile_visibility_persona(
     instance: PersonaInstance, roster: PersonaRoster | None
 ) -> AgentPersona | None:
     """The persona a ``profile_``-backed instance with no persona row is shown as.

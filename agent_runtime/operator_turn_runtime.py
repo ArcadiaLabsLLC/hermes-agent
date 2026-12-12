@@ -22,7 +22,7 @@ from typing import Any, Callable
 from hermes_cli.runtime_provider import resolve_runtime_provider
 
 from agent_runtime import idle_turn_keeper
-from agent_runtime.agents import _blocked_tool_names_with_registry_hygiene
+from agent_runtime.agents import blocked_tool_names_with_registry_hygiene
 from agent_runtime.prewarmed_system_prompt import RAN_ON_RUN_END, run_deferred_turn_persist
 from agent_runtime.vocabulary import positive_float
 from agent_runtime.profile_runner.models import AgentRunRequest
@@ -82,7 +82,7 @@ _FIRST_TURN_STORE_STEPS = (("skill_catalog", _warm_skill_catalog), ("run_provena
 def _blocked_tool_names_for_run(request: AgentRunRequest) -> list[str]:
     """Registry hygiene plus this run's admission-scoped MCP tool block."""
 
-    names = _blocked_tool_names_with_registry_hygiene(request.blocked_tool_names)
+    names = blocked_tool_names_with_registry_hygiene(request.blocked_tool_names)
     admission = request.mcp_admission
     if admission is None:
         return names

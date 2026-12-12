@@ -404,11 +404,11 @@ def _actual_chat_lane(persona, session_id=None):
         _blocked_tool_names_for_chat,
         _enabled_toolsets_for_chat,
     )
-    from agent_runtime.agents import _blocked_tool_names_with_registry_hygiene
+    from agent_runtime.agents import blocked_tool_names_with_registry_hygiene
     from agent_runtime.chat_tools.tool_names import tool_names_for_toolsets
 
     enabled = _enabled_toolsets_for_chat(persona, session_id=session_id)
-    blocked = _blocked_tool_names_with_registry_hygiene(
+    blocked = blocked_tool_names_with_registry_hygiene(
         _blocked_tool_names_for_chat(persona, session_id=session_id)
     )
     tools = set(tool_names_for_toolsets(enabled, blocked_tool_names=sorted(set(blocked))))

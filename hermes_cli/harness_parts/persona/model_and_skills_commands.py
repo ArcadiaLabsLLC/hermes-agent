@@ -11,7 +11,7 @@ from datetime import datetime, timezone, UTC
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chat_tools import review_coordinator_budget
-from agent_runtime.agents import _safe_skill_overrides, PersonaInstanceStore, StaleModelOverrideWrite
+from agent_runtime.agents import safe_skill_overrides, PersonaInstanceStore, StaleModelOverrideWrite
 from agent_runtime.vocabulary import SkillPointer, safe_assignment_text, safe_assignment_token, skill_pointer_row
 from agent_runtime.skills import skill_pointers
 from agent_runtime.install_roots import attach_root_observability
@@ -443,7 +443,7 @@ def _validated_set_skills_request(args) -> dict:
         )
     try:
         # Each --skill is a pointer (local/<skill> or realm/<realm>/<skill>); a bare name is refused, never guessed.
-        skills = [] if clear else _safe_skill_overrides([str(item) for item in raw_skills])
+        skills = [] if clear else safe_skill_overrides([str(item) for item in raw_skills])
     except ValueError as exc:
         raise _SetModelRequestError("invalid_value", str(exc)) from None
     if not clear and not skills:

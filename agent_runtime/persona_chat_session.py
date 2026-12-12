@@ -240,10 +240,10 @@ def _chat_reasoning_effort(value) -> str | None:
 
     if not isinstance(value, str):
         return None
-    from agent_runtime.agents import _normalize_reasoning_effort_override
+    from agent_runtime.agents import normalize_reasoning_effort_override
 
     try:
-        return _normalize_reasoning_effort_override(value)
+        return normalize_reasoning_effort_override(value)
     except ValueError:
         return None
 

@@ -15,7 +15,7 @@ from pathlib import Path
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import _file_lock
 from agent_runtime.devices import handle_for_bytes
-from agent_runtime.agents.profiles.profile_context import _profile_home_for_token
+from agent_runtime.agents.profiles.profile_context import profile_home_for_token
 
 __layer__ = "stores"
 
@@ -60,7 +60,7 @@ def read_profile_avatar(home: Path, *, max_bytes: int = AVATAR_MAX_BYTES) -> tup
         return "unavailable"
 
 
-def _portrait_png(encoded: object) -> bytes:
+def portrait_png(encoded: object) -> bytes:
     from PIL import Image
 
     if not isinstance(encoded, str) or len(encoded) > (AVATAR_UPLOAD_MAX_BYTES + 2) // 3 * 4:
@@ -91,10 +91,10 @@ def replace_profile_avatar(params: dict) -> dict:
             (expected is not None and (not isinstance(expected, str) or
              re.fullmatch(r"sha256:[0-9a-f]{64}", expected) is None))):
         raise ProfileAvatarRefused(AvatarRefusal.INVALID)
-    home = _profile_home_for_token(profile)
+    home = profile_home_for_token(profile)
     if home is None or not Path(home).is_dir():
         raise ProfileAvatarRefused(AvatarRefusal.PROFILE)
-    data = _portrait_png(params.get("data_base64"))
+    data = portrait_png(params.get("data_base64"))
     handle = handle_for_bytes(data)
     root = Path(home).resolve()
     assets = root / "assets"
@@ -124,7 +124,7 @@ def replace_profile_avatar(params: dict) -> dict:
 
 
 def agent_portrait_asset_path(profile: str, handle: str) -> Path:
-    home = _profile_home_for_token(profile)
+    home = profile_home_for_token(profile)
     if home is None or not Path(home).is_dir() or re.fullmatch(r"sha256:[0-9a-f]{64}", handle) is None:
         raise ProfileAvatarRefused(AvatarRefusal.UNAVAILABLE)
     root = Path(home).resolve()

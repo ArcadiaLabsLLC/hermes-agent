@@ -276,8 +276,8 @@
       "path": "agent_runtime/agents/identity/persona_assignments/profile_writes.py",
       "symbol": "_apply_skills_lane",
       "operator": "collapse-the-tri-state-third-value",
-      "find": "            value = None if inherit_skills else ([] if clear_skills else _safe_skill_overrides(skills or []))",
-      "replace": "            value = [] if (clear_skills or inherit_skills) else _safe_skill_overrides(skills or [])",
+      "find": "    value = None if inherit_skills else ([] if clear_skills else safe_skill_overrides(skills or []))",
+      "replace": "    value = [] if (clear_skills or inherit_skills) else safe_skill_overrides(skills or [])",
       "test": [
         "{python}",
         "-m",

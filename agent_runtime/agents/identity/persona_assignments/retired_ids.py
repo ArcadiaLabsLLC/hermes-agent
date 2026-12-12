@@ -166,13 +166,13 @@ def retired_instance_row(
     a live id (ask :meth:`PersonaInstanceStore.get`), an id that never retired,
     or an archive that cannot be read. Never creates, mutates or resurrects a row.
     """
-    from agent_runtime.agents.identity.persona_assignments.store import _decode_stored_instance
+    from agent_runtime.agents.identity.persona_assignments.store import decode_stored_instance
 
     archive = retired_instance_archive_path(store, persona_instance_id)
     if archive is None:
         return None
     try:
-        return _decode_stored_instance(json.loads(archive.read_text(encoding="utf-8")))
+        return decode_stored_instance(json.loads(archive.read_text(encoding="utf-8")))
     except (OSError, ValueError, TypeError, KeyError):
         logging.getLogger(__name__).warning(
             "retired instance archive %s could not be read", archive, exc_info=True

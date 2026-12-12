@@ -93,9 +93,9 @@ def agent_name_forms(agents: dict[str, str]) -> dict[str, str]:
 
 
 def _read_row(path: Path):
-    from agent_runtime.agents import _decode_stored_instance
+    from agent_runtime.agents import decode_stored_instance
 
-    return _decode_stored_instance(json.loads(path.read_text(encoding="utf-8")))
+    return decode_stored_instance(json.loads(path.read_text(encoding="utf-8")))
 
 
 def step_agents(root: Path, mapping: Any) -> None:

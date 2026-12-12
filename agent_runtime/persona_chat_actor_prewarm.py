@@ -1115,10 +1115,10 @@ def _first_turn_system_message(
     The prompt the prewarm builds from it is the one that turn adopts, and it adopts
     only on a byte-equal message -- so this is the turn's builder, never a copy."""
 
-    from agent_runtime.agents import _mission_chat_surface_message
+    from agent_runtime.agents import mission_chat_surface_message
 
     content = (workspace or _first_turn_workspace(persona, instance)).content
-    return _mission_chat_surface_message(persona, "", workspace_agents_content=content)
+    return mission_chat_surface_message(persona, "", workspace_agents_content=content)
 
 
 def _workspace_agents_content(persona: Any, instance: Any) -> str | None:

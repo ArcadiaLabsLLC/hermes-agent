@@ -311,7 +311,7 @@ def test_the_write_emits_persona_updated_at_the_store_chokepoint(capsys):
 
 
 def test_ids_are_deduped_and_capped_at_forty(capsys):
-    """The instance tier's ``_safe_skill_overrides`` is IMPORTED, not re-spelled:
+    """The instance tier's ``safe_skill_overrides`` is IMPORTED, not re-spelled:
     two spellings of one cap is how the create lane's ``MAX_SKILLS`` comment says
     drift starts, and an operator must not be told a template holds 45 skills
     when the instance tier would have kept 40.

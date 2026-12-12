@@ -1857,7 +1857,7 @@ def test_profile_persona_instance_preview_reflects_an_operator_restriction(
 
 
 def test_profile_visibility_preserves_custom_instance_role_without_config(monkeypatch):
-    from agent_runtime.agents import _profile_visibility_persona
+    from agent_runtime.agents import profile_visibility_persona
 
     instance = PersonaInstance(
         id="personainst_profile_researcher",
@@ -1869,7 +1869,7 @@ def test_profile_visibility_preserves_custom_instance_role_without_config(monkey
         state=WorkerSessionState.IDLE,
     )
 
-    persona = _profile_visibility_persona(instance, list)
+    persona = profile_visibility_persona(instance, list)
 
     assert persona.id == "profile_researcher"
     assert persona.role == "literature_reviewer"
@@ -1877,7 +1877,7 @@ def test_profile_visibility_preserves_custom_instance_role_without_config(monkey
 
 
 def test_profile_visibility_uses_configured_custom_role_without_rewriting_raw_id(monkeypatch):
-    from agent_runtime.agents import _profile_visibility_persona
+    from agent_runtime.agents import profile_visibility_persona
 
     configured = AgentPersona(
         id="configured_researcher",
@@ -1899,7 +1899,7 @@ def test_profile_visibility_uses_configured_custom_role_without_rewriting_raw_id
         state=WorkerSessionState.IDLE,
     )
 
-    persona = _profile_visibility_persona(instance, lambda: [configured])
+    persona = profile_visibility_persona(instance, lambda: [configured])
 
     assert persona.id == "profile_researcher"
     assert persona.display_name == "Raw Profile Chat"

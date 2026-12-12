@@ -13,9 +13,9 @@ __layer__ = "policy"
 
 __all__ = [
     "_as_utc",
-    "_normalize_reasoning_effort_override",
+    "normalize_reasoning_effort_override",
     "_safe_model_override_text",
-    "_safe_skill_overrides",
+    "safe_skill_overrides",
 ]
 
 
@@ -34,7 +34,7 @@ def _safe_model_override_text(value: str, *, field_name: str) -> str:
     return text
 
 
-def _normalize_reasoning_effort_override(value: str) -> str | None:
+def normalize_reasoning_effort_override(value: str) -> str | None:
     """Normalize a reasoning-effort override to a stored value or ``None``.
 
     Empty clears the override (inherit the runtime default). ``"none"`` (thinking
@@ -54,7 +54,7 @@ def _normalize_reasoning_effort_override(value: str) -> str | None:
     )
 
 
-def _safe_skill_overrides(values: list[str]) -> list[str]:
+def safe_skill_overrides(values: list[str]) -> list[str]:
     """The pointer texts of ``values``, in order, each once, at most 40; a value that is not a skill pointer
     (``local/<skill>`` or ``realm/<realm>/<skill>``) is a ``ValueError`` naming the shape, never guessed."""
     seen: set[SkillPointer] = set()

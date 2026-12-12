@@ -3,7 +3,7 @@
 `agent_runtime/agents/profiles/profile_avatar.py` owns bounded reads and atomic replacement of
 the existing profile asset. It does not write character assignments, personas,
 instances or profile configuration. The profile resolver remains
-`profile_context._profile_home_for_token`.
+`profile_context.profile_home_for_token`.
 
 `runtime.profiles.avatar` retains its read-tier contract and extension order:
 PNG, JPG, JPEG, WEBP. `runtime.profiles.avatar.set` is a console-tier method,

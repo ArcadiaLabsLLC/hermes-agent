@@ -871,7 +871,7 @@ def test_a_body_spelled_with_this_editions_recall_key_replicates_with_zero_drift
 
 
 def test_two_spellings_disagreeing_are_refused_and_a_stored_new_spelling_loads(tmp_path):
-    """KILLING MUTATION: drop ``stored_instance_body`` from ``store._decode_stored_instance`` →
+    """KILLING MUTATION: drop ``stored_instance_body`` from ``store.decode_stored_instance`` →
     a row an S1-or-older edition stored (the Project spelling) loads recall OFF and the last assertion reds."""
 
     realm_id, ws = _realm_workspace()
@@ -879,13 +879,13 @@ def test_two_spellings_disagreeing_are_refused_and_a_stored_new_spelling_loads(t
     summary = apply_persona_instance_pull(realm_id, tmp_path)
     assert summary.replicated == [] and [r["code"] for r in summary.refused] == ["unexpected_key"]
 
-    from agent_runtime.agents import _decode_stored_instance
+    from agent_runtime.agents import decode_stored_instance
 
     from agent_runtime.vocabulary import to_jsonable
 
     stored = {k: v for k, v in to_jsonable(_local()).items() if k != "recall_shared_workspaces"}
-    assert _decode_stored_instance({**stored, "recall_shared_workspaces": True}).recall_shared_workspaces is True
-    assert _decode_stored_instance({**stored, "recall_shared_projects": True}).recall_shared_workspaces is True
+    assert decode_stored_instance({**stored, "recall_shared_workspaces": True}).recall_shared_workspaces is True
+    assert decode_stored_instance({**stored, "recall_shared_projects": True}).recall_shared_workspaces is True
 
 
 def test_the_projection_publishes_the_workspace_key_and_an_s1_reader_hashes_it_unmoved(tmp_path):

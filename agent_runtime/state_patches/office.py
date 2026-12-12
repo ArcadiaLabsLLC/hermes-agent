@@ -25,7 +25,7 @@ def project_office_actor_wire_row(actor: Any) -> dict[str, Any]:
     held to it by a golden — this one CALLS ``snapshot.office_actor_summary_row``
     directly. It can, because that builder is already pure (a field copy off an
     ``OfficeActor`` plus the caller-supplied ``unpublished``): there is no
-    ``_profile_visibility_persona`` equivalent to seed a store or emit a stray
+    ``profile_visibility_persona`` equivalent to seed a store or emit a stray
     domain event into the mutation's own batch. Byte-parity with a full rebuild
     is therefore STRUCTURAL rather than asserted, which is the stronger of the
     two — a field added to the summary row reaches the patch lane in the same

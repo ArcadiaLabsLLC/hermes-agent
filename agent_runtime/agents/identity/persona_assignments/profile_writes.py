@@ -15,7 +15,7 @@ from hermes_time import now
 
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.persona_assignments.errors import StaleModelOverrideWrite
-from agent_runtime.agents.identity.persona_assignments.profile import _as_utc, _normalize_reasoning_effort_override, _safe_model_override_text, _safe_skill_overrides
+from agent_runtime.agents.identity.persona_assignments.profile import _as_utc, normalize_reasoning_effort_override, _safe_model_override_text, safe_skill_overrides
 from agent_runtime.vocabulary import safe_assignment_text, safe_optional_token
 
 if TYPE_CHECKING:
@@ -188,7 +188,7 @@ def _set_model_override(
     # Reasoning effort rides the model lane but is a validated enum
     # (or "none"/empty-clear), not free text — normalize separately.
     if reasoning_effort is not None:
-        new_reasoning = _normalize_reasoning_effort_override(reasoning_effort)
+        new_reasoning = normalize_reasoning_effort_override(reasoning_effort)
         if instance.reasoning_effort != new_reasoning:
             instance.reasoning_effort = new_reasoning
             changed = True
@@ -246,7 +246,7 @@ def _apply_skills_lane(
     # two resolve to different skill sets the moment the template holds
     # anything, and reading them as equal would make the inherit door a
     # silent no-op for exactly the agents that need it.
-    value = None if inherit_skills else ([] if clear_skills else _safe_skill_overrides(skills or []))
+    value = None if inherit_skills else ([] if clear_skills else safe_skill_overrides(skills or []))
     if instance.skill_overrides == value:
         return False
     instance.skill_overrides = value

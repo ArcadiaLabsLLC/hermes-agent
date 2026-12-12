@@ -416,9 +416,9 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
     # h-turn1 A3: the system message the prewarm builds the first turn's prompt
     # from is the one that turn passes (``persona_runtime.mission_chat_reply``):
     # the turn adopts the prewarmed prompt only on a byte-equal message.
-    from agent_runtime.agents import _mission_chat_surface_message
+    from agent_runtime.agents import mission_chat_surface_message
 
-    assert request.system_message == _mission_chat_surface_message(
+    assert request.system_message == mission_chat_surface_message(
         persona, "", workspace_agents_content=context.workspace_agents_content
     )
 
