@@ -6,10 +6,6 @@
    "site": "agent_runtime/board_sync.py|apply_board_pull|ladder|decision.action"
   },
   {
-   "arms": 3,
-   "site": "agent_runtime/chat_turn/engine/chat_turn.py|perform_chat_turn|ladder|verb"
-  },
-  {
    "arms": 1,
    "site": "agent_runtime/discussions/definition_store.py|_assert_table_editable|vocab|table"
   },

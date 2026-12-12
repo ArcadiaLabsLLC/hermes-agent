@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 9 / 4,638; good 122 / 24,958; not sorted yet 5 / 816.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 8 / 3,649; good 123 / 25,969; not sorted yet 5 / 816.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -54,7 +54,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/chat_observation_policy.py` | engine | 19 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_root_send_queue.py` | engine | 303 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_root_send_runner.py` | engine | 434 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/chat_turn.py` | engine | 989 | needs rewrite | rewrite | A domain module that imports the serve_rpc transport and state_patches upward and routes the chat verb through an if-ladder instead of a table. |  |  |
+| `agent_runtime/chat_turn/engine/chat_turn.py` | engine | 1011 | good | move whole | The chat-turn service: refusals carry their kind and the serve maps the code (no serve_rpc or state_patches import), and the chat verbs are one _CHAT_VERBS table (w1127m-hmdoors-chat-turn S4a, S6f). |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_presence.py` | engine | 268 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_redo.py` | engine | 48 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_reservations.py` | engine | 523 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
