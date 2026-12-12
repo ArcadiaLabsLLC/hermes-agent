@@ -17,22 +17,9 @@ from hermes_time import now
 from agent_runtime.board import GRAPH_HELD_REASON_OWNER_ALIASED, FlowGraphStore, bound_agent_ids_of_stored, classify_graph_owner_liveness, reconcile_departed_agents
 from agent_runtime.vocabulary import Event
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents.identity.persona_assignments.retired_ids import instance_resolves
 
 __layer__ = "stores"
-
-
-def _instance_resolves(store: PersonaInstanceStore, instance_id: str) -> bool:
-    """Whether the store can still reach a row for [instance_id] — the same
-    try/get idiom the flow-graph ingest uses for an unknown reference. Broader
-    than literal id membership on purpose: ``get`` also resolves the actor-token
-    / legacy-alias drift the reconciler records, and the graph reap's keep side
-    must be the forgiving one."""
-
-    try:
-        store.get(instance_id)
-    except Exception:
-        return False
-    return True
 
 
 @dataclass
@@ -86,7 +73,7 @@ def _reap_graph(store: PersonaInstanceStore, graph_store: FlowGraphStore, outcom
                 candidate: dict[str, Any], apply: bool) -> None:
     """One stale candidate: held when its owner still resolves, else reaped (settle, archive, emit)."""
     owner = candidate["owner_instance_id"]
-    if owner and _instance_resolves(store, owner):
+    if owner and instance_resolves(store, owner):
         outcome.held.append({**candidate, "reason": GRAPH_HELD_REASON_OWNER_ALIASED})
         return
     graph_id = candidate["graph_id"]

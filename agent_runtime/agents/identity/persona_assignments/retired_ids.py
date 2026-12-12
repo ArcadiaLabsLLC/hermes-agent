@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 __layer__ = "stores"
 
 __all__ = [
+    "instance_resolves",
     "retired_instance_archive_path",
     "retired_instance_ids",
     "retired_instance_row",
@@ -123,7 +124,7 @@ def retired_instance_archive_path(
         if persona_id
         else safe_assignment_token(persona_instance_id)
     )
-    if not instance_id or _is_live(store, instance_id):
+    if not instance_id or instance_resolves(store, instance_id):
         # A live row always wins: the archive is history, and an id carried by a
         # live placement is live — never a tombstone.
         return None
@@ -144,8 +145,10 @@ def retired_instance_archive_path(
         return None
 
 
-def _is_live(store: PersonaInstanceStore, instance_id: str) -> bool:
-    """Whether the store resolves a live row for ``instance_id``."""
+def instance_resolves(store: PersonaInstanceStore, instance_id: str) -> bool:
+    """Whether the store can still reach a row for ``instance_id``. Broader than literal id
+    membership on purpose: ``get`` also resolves the actor-token / legacy-alias drift the
+    reconciler records (the flow-graph reap's keep side reads it too)."""
     try:
         store.get(instance_id)
     except Exception:
