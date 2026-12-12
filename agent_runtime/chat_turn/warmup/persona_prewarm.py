@@ -217,7 +217,9 @@ PROFILE_PERSONA_NOT_PREWARMABLE_REASON = "profile_persona_not_prewarmable"
 
 @dataclass(frozen=True)
 class PersonaPrewarmRefusal:
-    code: int
+    """A refused prewarm names its kind (the chat turn's ``REFUSED_*``); the serve picks the code."""
+
+    kind: str
     message: str
     data: dict[str, Any]
 
@@ -234,9 +236,13 @@ class PersonaPrewarmOutcome:
     refusal: PersonaPrewarmRefusal | None = None
 
 
-def _refused(code: int, message: Any, data: dict[str, Any]) -> PersonaPrewarmOutcome:
+def _refused(message: Any, data: dict[str, Any]) -> PersonaPrewarmOutcome:
+    """Every prewarm refusal is the create's ``invalid`` refusal: a bad or unknown id."""
+
+    from agent_runtime.chat_turn.engine.chat_turn import REFUSED_INVALID
+
     return PersonaPrewarmOutcome(
-        refusal=PersonaPrewarmRefusal(code=code, message=str(message), data=data)
+        refusal=PersonaPrewarmRefusal(kind=REFUSED_INVALID, message=str(message), data=data)
     )
 
 
@@ -477,21 +483,15 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
     contradictory verdicts from the pair.
     """
 
-    # Every name here comes from ``agent_create`` — including the error code,
-    # which that module already re-spells rather than importing from
-    # ``serve_rpc`` (see its comment at the constant: serve_rpc imports the
-    # service, not the other way round, and a CLI process that only creates an
-    # agent must not drag the method registry in). Borrowing its copy keeps this
-    # module out of that dependency AND avoids minting a third spelling of
-    # ``-32602``; the drift fence in ``test_agent_create_service.py`` still holds
-    # the one copy to serve_rpc's.
-    from agent_runtime.agents import ERR_INVALID_PARAMS, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_not_found_message, persona_roster_unavailable_message, resolve_persona
+    # Every reason and message here comes from ``agent_create``, so a prewarm and
+    # a create never tell two stories about one id. The error code is the serve's
+    # (``serve_rpc.chat`` maps the refusal's kind), never spelled here.
+    from agent_runtime.agents import PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_not_found_message, persona_roster_unavailable_message, resolve_persona
 
     raw = params.get("persona_id")
     persona_id = raw.strip() if isinstance(raw, str) else ""
     if not persona_id:
         return _refused(
-            ERR_INVALID_PARAMS,
             "persona_id is required",
             {"reason": PERSONA_ID_REQUIRED_REASON},
         )
@@ -503,13 +503,11 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
         # keep "fix your id" and "fix your runtime" apart, and a resolver that
         # grows the raise later must not silently start reading as a typo here.
         return _refused(
-            ERR_INVALID_PARAMS,
             persona_roster_unavailable_message(exc),
             {"reason": PERSONA_ROSTER_UNAVAILABLE_REASON},
         )
     if persona is None and persona_id.lower().startswith("profile_"):
         return _refused(
-            ERR_INVALID_PARAMS,
             f"{persona_id!r} names a profile, not a roster persona; its "
             "visibility memos are keyed on the instance the create mints, so "
             "there is nothing to warm before that create runs",
@@ -521,7 +519,6 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
 
     if persona is None:
         return _refused(
-            ERR_INVALID_PARAMS,
             persona_not_found_message(persona_id),
             {"reason": PERSONA_NOT_FOUND_REASON, "persona_id": persona_id},
         )

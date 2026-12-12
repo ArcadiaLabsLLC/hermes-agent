@@ -13,7 +13,7 @@ Named mutations, red recorded 2026-11-22, each alone, restored:
   (``checked = True``) -> "a not-checked agent resolves no tools" red;
 * ``persona_prewarm.request_persona_prewarm`` without ``mark_readied`` -> "a
   prewarm readies the agent for every later build" red;
-* ``serve_rpc.chat._runtime_chat_message`` without ``_ready_on_first_message``
+* ``chat_turn._CHAT_VERBS`` message row without ``_ready_on_first_message``
   -> "an agent's first message readies it" red;
 * ``skills_resolver._walk_skill_catalog`` without its process-home binding ->
   "a cold build loads the plugins once" red;
@@ -150,7 +150,7 @@ def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
 
     monkeypatch.setattr(persona_prewarm._PREWARMS.worker, "start", lambda: False)
     monkeypatch.setattr(
-        chat_turn, "perform_chat_turn",
+        chat_turn, "_perform_chat_turn",
         lambda params, **_: SimpleNamespace(refusal=None, result={"accepted": True}),
     )
     reply = chat._runtime_chat_message("r1", {"persona_id": "base", "message": "hi", "turn_request_id": "t"})
