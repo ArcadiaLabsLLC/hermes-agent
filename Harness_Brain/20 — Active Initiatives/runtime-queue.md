@@ -11,6 +11,7 @@ tags: [queue, program/mission-control, runtime]
 
 
 ## Filed on arrival — 2026-12-12 (lane w1127m-hmdoors-work-2: a red on main the touched-test run met; waits for a review batch)
+- **`RT-FU-A-QA-MARK-MOVES-AN-ENV-SEEDED-KEYS-READINESS` — A QA mark of spent or refused moves a provider's readiness even when its key was seeded from the environment** · group: runtime-followups · from: `TASK-RUNTIME-FOLLOWUPS` · seen live 2026-12-12 by Eternia lane w1127m-qatools2 (fresh own-store QA copy with the fixture key, hermes primary past d41cf87d5d): `hermes harness auth mark anthropic spent|refused|clear` answered ok, yet readiness stayed signed_in_unverified and Settings > Connections stayed Connected after Refresh; only removing the key moved it to not_connected · guess, not checked: the 429/401 health from mark_exhausted_and_rotate does not stick on an env-seeded API-key pool entry (re-seeded on load_pool), or build_provider_visibility does not read it · where: agent_runtime/providers/qa_credential_marks.py, the credential pool load, build_provider_visibility · done when: on a QA copy whose key came from the environment, mark spent reads quota_exhausted, refused reads auth_failed, clear restores, through the door test with a seeded-from-env pool entry · size: S · waits on nothing · READY 2026-12-12
 
 
 ## Filed on arrival — 2026-12-11 (lane w1127m-skillptr1: the owner's skill-pointer ruling, the Hermes half; waits for a review batch)
