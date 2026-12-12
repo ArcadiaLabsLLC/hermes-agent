@@ -118,7 +118,7 @@ def test_the_plugin_manifest_no_longer_offers_the_transport_choice():
     """Killing mutation: put the ``messaging_telegram_transport`` entry back in plugin.yaml → red."""
     from hermes_cli.plugins_manifest import parse_manifest_file
 
-    plugin_dir = Path(serve_lane.__file__).resolve().parents[2] / "plugins" / "eternia-harness"
+    plugin_dir = Path(serve_lane.__file__).resolve().parents[3] / "plugins" / "eternia-harness"
     schema = parse_manifest_file(plugin_dir / "plugin.yaml", plugin_dir, "bundled", "").config_schema
     assert RETIRED_SETTING not in schema and "messaging_enabled" in schema
 
@@ -153,7 +153,7 @@ API_BASE = serve_lane.API_BASE_SETTING
 def test_the_plugin_manifest_declares_the_api_base_setting_with_no_default():
     from hermes_cli.plugins_manifest import parse_manifest_file
 
-    plugin_dir = Path(serve_lane.__file__).resolve().parents[2] / "plugins" / "eternia-harness"
+    plugin_dir = Path(serve_lane.__file__).resolve().parents[3] / "plugins" / "eternia-harness"
     schema = parse_manifest_file(plugin_dir / "plugin.yaml", plugin_dir, "bundled", "").config_schema
     assert schema[API_BASE]["type"] == "str" and "default" not in schema[API_BASE]
 
