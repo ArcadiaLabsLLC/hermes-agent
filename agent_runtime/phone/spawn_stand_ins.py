@@ -368,7 +368,12 @@ class _RebindOnImport(importlib.abc.MetaPathFinder):
 
 
 _LOCK = threading.Lock()
-_FINDER: _RebindOnImport | None = None
+
+
+def _installed_finder() -> _RebindOnImport | None:
+    """The one hook this process carries, read off ``sys.meta_path`` itself: the import system holds the
+    state (which rows rebind on import), so no module global shadows it and a removed hook is simply gone."""
+    return next((finder for finder in sys.meta_path if isinstance(finder, _RebindOnImport)), None)
 
 
 def install_spawn_stand_ins(table: tuple[StandIn, ...] = SPAWN_STAND_INS) -> tuple[str, ...]:
@@ -377,35 +382,32 @@ def install_spawn_stand_ins(table: tuple[StandIn, ...] = SPAWN_STAND_INS) -> tup
     Unconditional — the phone entry reaches it through :func:`ensure_spawn_stand_ins`. Raises
     :class:`SpawnSeamStale` for a row naming a function its (imported) module lacks.
     """
-    global _FINDER
-    by_module: dict[str, tuple[StandIn, ...]] = {}
-    for row in table:
-        by_module[row.module] = (*by_module.get(row.module, ()), row)
     with _LOCK:
-        for name, rows in by_module.items():
-            loaded = sys.modules.get(name)
+        for row in table:  # a stale row raises before any hook row is added
+            loaded = sys.modules.get(row.module)
             if loaded is not None:
-                for row in rows:
-                    _rebind(row, loaded)
-        if _FINDER is None:
-            _FINDER = _RebindOnImport({})
-            sys.meta_path.insert(0, _FINDER)
-        for name, rows in by_module.items():
-            merged = {row.qualname: row for row in (*_FINDER.rows.get(name, ()), *rows)}
-            _FINDER.rows[name] = tuple(merged.values())
+                _rebind(row, loaded)
+        finder = _installed_finder()
+        if finder is None:
+            finder = _RebindOnImport({})
+            sys.meta_path.insert(0, finder)
+        for row in table:
+            kept = tuple(r for r in finder.rows.get(row.module, ()) if r.qualname != row.qualname)
+            finder.rows[row.module] = (*kept, row)
     return tuple(row.target for row in table)
 
 
 def remove_spawn_stand_ins(table: tuple[StandIn, ...] = SPAWN_STAND_INS) -> None:
     """Undo :func:`install_spawn_stand_ins` for ``table`` (tests; a phone never removes them)."""
-    global _FINDER
     with _LOCK:
+        finder = _installed_finder()
         for row in table:
-            if _FINDER is not None and row.module in _FINDER.rows:
-                kept = tuple(r for r in _FINDER.rows[row.module] if r.qualname != row.qualname)
-                _FINDER.rows[row.module] = kept
-                if not kept:
-                    del _FINDER.rows[row.module]
+            if finder is not None and row.module in finder.rows:
+                kept = tuple(r for r in finder.rows[row.module] if r.qualname != row.qualname)
+                if kept:
+                    finder.rows[row.module] = kept
+                else:
+                    del finder.rows[row.module]
             module = sys.modules.get(row.module)
             if module is None:
                 continue
@@ -415,9 +417,8 @@ def remove_spawn_stand_ins(table: tuple[StandIn, ...] = SPAWN_STAND_INS) -> None
                 wrapper = type(raw) if isinstance(raw, (staticmethod, classmethod)) else None
                 original = (raw.__func__ if wrapper else raw).__wrapped__
                 setattr(owner, name, wrapper(original) if wrapper else original)
-        if _FINDER is not None and not _FINDER.rows:
-            sys.meta_path.remove(_FINDER)
-            _FINDER = None
+        if finder is not None and not finder.rows:
+            sys.meta_path.remove(finder)
 
 
 def ensure_spawn_stand_ins(table: tuple[StandIn, ...] | None = None) -> tuple[str, ...]:
