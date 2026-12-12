@@ -563,7 +563,7 @@ def test_the_backfill_walk_is_bounded_and_replays_oldest_first(monkeypatch):
     ``_backfill_rows`` split — the page walk and the row translation — in one
     fixture: nothing else pins the bound or the order."""
 
-    from agent_runtime import persona_chat_history
+    from agent_runtime.chats import persona_chat_history
 
     calls: list[object] = []
 

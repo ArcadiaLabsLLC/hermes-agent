@@ -17,7 +17,7 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import roots_owing_steers, submit_mission_chat_steer, take_accepted_steers
-from agent_runtime.persona_chat_continuity import persona_chat_root_lease
+from agent_runtime.chats import persona_chat_root_lease
 from hermes_cli.harness_parts.persona import chat_history_writes
 from hermes_cli.harness_parts.persona.chat_turn_commit import TurnCommit, run as commit_run
 from hermes_cli.harness_parts.persona.chat_turn_commit.leftover_steer import requeue_dead_turn_steers

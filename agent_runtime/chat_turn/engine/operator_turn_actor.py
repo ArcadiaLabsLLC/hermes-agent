@@ -84,7 +84,7 @@ def acquire_session(turn: OperatorTurn) -> None:
     # cost of work that was thrown away — `resident_actor_reused`
     # says why, so the absence is typed, never silent.
     from agent_runtime.chat_session_writer import current_chat_session_writer_owner
-    from agent_runtime.persona_chat_continuity.runtime_registry import OwnedResidentActor
+    from agent_runtime.chats import OwnedResidentActor
 
     writer = getattr(turn.runner, "_session_db", None)
     owner = current_chat_session_writer_owner()

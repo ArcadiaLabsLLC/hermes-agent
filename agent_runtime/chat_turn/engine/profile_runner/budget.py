@@ -118,7 +118,7 @@ class WallBudgetCheckpoint:
         steer = getattr(agent, "steer", None)
         if callable(steer):
             try:
-                from agent_runtime.persona_chat_history.vocabulary import RUNTIME_NOTICE_WALL_CHECKPOINT, runtime_notice
+                from agent_runtime.chats import RUNTIME_NOTICE_WALL_CHECKPOINT, runtime_notice
                 steer(runtime_notice(nudge, title="Time budget checkpoint", code=RUNTIME_NOTICE_WALL_CHECKPOINT))
             except Exception:
                 pass

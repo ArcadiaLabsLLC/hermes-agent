@@ -6,7 +6,7 @@ The mirror of :mod:`agent_runtime.chat_turn.engine.operator_images`, end to end:
 
 1. **The door.** ``runtime.chat.message`` accepts ``files: [{name, media_type, data}]`` — the
    native conversation lane's ``prompt.files`` item shape — bounded by THAT lane's constants
-   (``agent_runtime/conversations/prompt.py``: count, per-file and aggregate bytes, media types),
+   (``agent_runtime/chats/sessions/conversations/prompt.py``: count, per-file and aggregate bytes, media types),
    imported, never copied (owner ruling D2.01: one number set for server and composer). Refusals
    are the native lane's spellings (``conversations.model.Refusal``): ``file_unsupported`` /
    ``file_oversize`` / ``file_invalid``. :func:`files_limits` is what the method-lane manifest
@@ -33,9 +33,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
-from agent_runtime.conversations.model import Refusal
+from agent_runtime.chats import Refusal
 from agent_runtime.devices import FILE_DECLARATION_PREFIX, OPERATOR_FILE_EXTENSIONS, OPERATOR_FILES_DIRNAME
-from agent_runtime.conversations.prompt import (
+from agent_runtime.chats import (
     MAX_FILE_BYTES,
     MAX_FILE_COUNT,
     MAX_FILES_TOTAL_BYTES,

@@ -11,7 +11,7 @@ from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.vocabulary import from_jsonable
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_DELETED, PersonaInstanceStore, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id, personas_equal
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.persona_chat_continuity import (
+from agent_runtime.chats import (
     PersonaChatBusyError,
     persona_chat_root_lease,
     persona_chat_runtime_registry,

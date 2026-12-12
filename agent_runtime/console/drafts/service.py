@@ -14,7 +14,7 @@ from uuid import uuid4
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import validate_operator_conversation
-from agent_runtime.persona_chat_history.suggestion_context import suggestion_context
+from agent_runtime.chats import suggestion_context
 from agent_runtime.console.drafts.generation import generate_suggestion
 from agent_runtime.console.drafts.settings import SuggestionRefused, SuggestionSettings, suggestion_home
 from agent_runtime.console.drafts.store import SuggestionStore, attempt_key, suggestions_db

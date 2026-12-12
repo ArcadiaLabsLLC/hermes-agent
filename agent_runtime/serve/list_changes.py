@@ -118,7 +118,7 @@ def publish_chat_change(persona_instance_id: str | None, session_id: str, change
 def _chat_move(event: Any) -> tuple[str | None, str, str, str | None] | None:
     """``(persona_instance_id, session_id, change, owner)`` for an event that moves a listed chat, else ``None``."""
 
-    from agent_runtime.persona_chat_history.chat_list import CHAT_LIST_MOVES
+    from agent_runtime.chats import CHAT_LIST_MOVES
 
     payload = event.payload if isinstance(getattr(event, "payload", None), dict) else {}
     if event.type == "persona_chat.deleted" and payload.get("deleted_session"):

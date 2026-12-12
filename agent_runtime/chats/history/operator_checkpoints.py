@@ -28,7 +28,7 @@ def _checkpoint_session(params, *, receipt_only=False):
     from agent.checkpoints.manager import CheckpointManager
     from agent_runtime.chat_tools import apply_chat_lane_tool_scope
     from agent_runtime.chat_tools import permission_options_for_chat
-    from agent_runtime.persona_chat_continuity.lease import chat_root_session_key_scope
+    from agent_runtime.chats.sessions.persona_chat_continuity.lease import chat_root_session_key_scope
 
     with operator_session_read(params) as (instance, session):
         persona = apply_instance_model_overrides(_inspection_persona(instance, load_agent_runtime_config()), instance)

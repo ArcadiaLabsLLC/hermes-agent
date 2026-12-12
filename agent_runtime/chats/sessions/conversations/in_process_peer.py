@@ -29,9 +29,9 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from .model import ConversationError, Refusal
-from .native_peer import MAX_FRAME_BYTES, PeerCore, encode_frame
-from .process_evidence import in_process_identity
+from agent_runtime.chats.sessions.conversations.model import ConversationError, Refusal
+from agent_runtime.chats.sessions.conversations.native_peer import MAX_FRAME_BYTES, PeerCore, encode_frame
+from agent_runtime.chats.sessions.conversations.process_evidence import in_process_identity
 
 __layer__ = "lanes"
 
@@ -70,10 +70,10 @@ def _install_gateway_methods() -> None:
     with _install_lock:
         if not _installed:
             _import_gateway_keeping_stdout()
-            from .worker_skills import install
+            from agent_runtime.chats.sessions.conversations.worker_skills import install
 
             install()
-            from .worker_app_functions import install as install_app_functions
+            from agent_runtime.chats.sessions.conversations.worker_app_functions import install as install_app_functions
             install_app_functions()
             _installed = True
 

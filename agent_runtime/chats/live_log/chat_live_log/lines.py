@@ -83,7 +83,7 @@ def _logical_client_key(value: Any) -> str:
     if not token:
         return ""
     try:
-        from agent_runtime.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
+        from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
 
         return logical_persona_chat_client_message_id(token) or token
     except Exception:  # pragma: no cover - defensive
@@ -116,7 +116,7 @@ def _backfilled_delivery_fields(message: dict[str, Any]) -> dict[str, str]:
     meet. Keyed on the typed kind (one table), never on prose.
     """
 
-    from agent_runtime.persona_chat_history.vocabulary import (
+    from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
         PERSONA_HARNESS_DELIVERY_KIND,
         PERSONA_LENS_EPISODE_KIND,
     )
@@ -132,7 +132,7 @@ def _backfilled_delivery_fields(message: dict[str, Any]) -> dict[str, str]:
 def _lens_fields(episode_id: Any) -> dict[str, str]:
     """A Lens Episode's forged opening row: the watcher sent it, never the operator."""
 
-    from agent_runtime.persona_chat_history.vocabulary import PERSONA_LENS_EPISODE_KIND
+    from agent_runtime.chats.sessions.persona_chat_history.vocabulary import PERSONA_LENS_EPISODE_KIND
 
     fields: dict[str, str] = {"origin": PERSONA_LENS_EPISODE_KIND}
     token = _safe_token(episode_id, limit=200)

@@ -8,7 +8,7 @@ from hermes_state import SessionDB
 from agent_runtime.chats import history_controls
 from agent_runtime.chats import HistoryControlError
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
+from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 
 
@@ -139,7 +139,7 @@ def test_native_branch_revision_pin_is_checked_inside_writer(tmp_path):
 
 def test_rewind_rehydrates_the_warm_actor_from_retained_native_history(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from agent_runtime.persona_chat_continuity.runtime_registry import PersonaChatRuntimeRegistry
+    from agent_runtime.chats import PersonaChatRuntimeRegistry
     from agent_runtime.persona_chat_session import _persona_chat_native_revision
 
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")

@@ -50,7 +50,7 @@ def _adopted(instance_id: str, persona_id: str, *, stamp: str = ADOPTED_ON, **fi
 
 
 def _saved_chat(session_id: str) -> None:
-    from agent_runtime.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
     from tests.agent_runtime.test_persona_chat_move import _db
 
     db = _db(session_id)
@@ -92,7 +92,7 @@ def test_a_chat_only_copy_is_retired_and_its_chats_stay_listed(adopted_copies):
     """No chat pointer, only a saved chat in the move ledger: retired. Kill-mutations: skip the retire in
     ``clean_up_chat_only_copies`` → the copy is still live, red; test ``_row_chats`` (ledger chats too) in
     place of the pointer → kept as ``live_chat``, red."""
-    from agent_runtime.persona_chat_history import persona_chat_history_summary
+    from agent_runtime.chats import persona_chat_history_summary
     from hermes_cli.profiles import get_profile_dir
 
     memory = get_profile_dir("gpt-launcher") / "memories" / "MEMORY.md"

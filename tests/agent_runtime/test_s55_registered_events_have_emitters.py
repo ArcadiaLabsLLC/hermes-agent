@@ -535,7 +535,7 @@ def test_the_retired_producer_entries_are_witnessed_on_their_live_consumer():
     state the ``contract_hash`` migration, rather than keep an exemption for a
     reader that no longer exists."""
 
-    from agent_runtime import persona_chat_history
+    from agent_runtime.chats import persona_chat_history
 
     class _HistoricalEvent:
         """A row as it sits in a session log written before the producer left."""

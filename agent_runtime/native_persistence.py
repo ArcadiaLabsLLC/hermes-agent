@@ -1,5 +1,5 @@
 """Persona-chat live/persisted wire projection at the upstream database flush boundary."""
-from agent_runtime.persona_chat_continuity import (
+from agent_runtime.chats.sessions.persona_chat_continuity import (
     native_wire_row,
     record_wire_boundary_drift,
 )
@@ -32,7 +32,7 @@ def project_native_message(agent, msg, content, msg_idx):
 
 def project_native_sidecar(row):
     """Sanitize the final DB sidecar, including overrides synthesized upstream."""
-    from agent_runtime.persona_chat_continuity.bounds import _redacted
+    from agent_runtime.chats.sessions.persona_chat_continuity.bounds import _redacted
 
     if isinstance(row.get("api_content"), str):
         row["api_content"] = _redacted(row["api_content"])

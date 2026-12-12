@@ -128,7 +128,7 @@ def _root_idle(root: str) -> bool:
     """No turn holds the root's lease and nothing waits on it — the unresolved-turn count is zero."""
 
     from agent_runtime.chat_turn import QUEUED_SEND_PROBE_OWNER
-    from agent_runtime.persona_chat_continuity.lease import chat_root_is_busy
+    from agent_runtime.chats import chat_root_is_busy
 
     return not send_queue.has_entries(root) and not chat_root_is_busy(root, probe_owner=QUEUED_SEND_PROBE_OWNER)
 

@@ -55,7 +55,7 @@ def _build_and_split(mp, *, pins: bool = False) -> tuple[int, ...]:
 def _controlled_clock(mp) -> list[float]:
     clock = [0.0]
     fake = SimpleNamespace(**{**vars(time), "perf_counter": lambda: clock[0]})
-    from agent_runtime.persona_chat_history import summary as history_summary
+    from agent_runtime.chats.sessions.persona_chat_history import summary as history_summary
 
     for module in (snapshot_module.build_log, snapshot_module.envelope, snapshot_module.sections,
                    history_summary):
@@ -114,7 +114,7 @@ def test_slow_pin_reads_land_on_the_pins_number(isolate_agent_runtime_root):
     ``SnapshotFrameBuild.persona_chat`` -> pins reads 0.
     """
 
-    from agent_runtime.persona_chat_history import summary as history_summary
+    from agent_runtime.chats.sessions.persona_chat_history import summary as history_summary
 
     real = history_summary.live_chats
     with pytest.MonkeyPatch.context() as mp:

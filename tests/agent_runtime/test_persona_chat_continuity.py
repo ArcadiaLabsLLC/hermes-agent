@@ -9,7 +9,7 @@ import pytest
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, resolve_mission_chat_turn, mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_continuity import (
+from agent_runtime.chats import (
     CLARIFY_TICKET_TTL_SECONDS,
     PersonaChatBusyError,
     PersonaChatClarifyTicketStore,
@@ -96,7 +96,7 @@ def _mint_receipt_path(key):
 
 def test_06_a_legacy_reserved_receipt_seeds_the_retry(isolate_agent_runtime_root, tmp_path):
     """A send reserved under the RETIRED second store resumes its root after the upgrade."""
-    from agent_runtime.persona_chat_continuity.mint_receipts import legacy_mint_receipt_path
+    from agent_runtime.chats import legacy_mint_receipt_path
 
     db = SessionDB(tmp_path / "state.db")
     store = PersonaInstanceStore()
@@ -189,7 +189,7 @@ def test_09a_a_failed_byte_unlock_is_reported_and_release_still_works(
 
     import logging
 
-    from agent_runtime import persona_chat_continuity
+    from agent_runtime.chats import persona_chat_continuity
 
     with pytest.MonkeyPatch.context() as broken_unlock:
         broken_unlock.setattr(
@@ -464,7 +464,7 @@ def test_orphan_sweep_repairs_only_lease_free_sessions(isolate_agent_runtime_roo
     executor) and leave lease-held sessions (live turns) alone."""
 
     from agent_runtime.store import EventLog
-    from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
+    from agent_runtime.chats import repair_orphaned_chat_turns
 
     for root in ("root_dead", "root_live"):
         transition_mission_chat_turn(
@@ -497,7 +497,7 @@ def test_orphan_sweep_repairs_only_lease_free_sessions(isolate_agent_runtime_roo
 
 def test_orphan_sweep_without_orphans_appends_no_event(isolate_agent_runtime_root):
     from agent_runtime.store import EventLog
-    from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
+    from agent_runtime.chats import repair_orphaned_chat_turns
 
     for state in ("pending", "executing", "native_committed", "projected"):
         transition_mission_chat_turn(
@@ -1013,7 +1013,7 @@ def test_a_pointer_that_could_not_be_written_retracts_the_marker(
     permanent miss, landing on exactly the number the adoption readout exists to
     report. Taking the claim back costs one rebuild and heals it."""
 
-    import agent_runtime.persona_chat_continuity as continuity
+    from agent_runtime.chats import persona_chat_continuity as continuity
 
     store = PersonaChatClarifyTicketStore()
     _clarify_ticket(store)  # establishes the index + marker
@@ -1055,7 +1055,7 @@ def test_an_index_that_cannot_be_established_answers_from_the_full_scan(
 
     import json as _json
 
-    import agent_runtime.persona_chat_continuity as continuity
+    from agent_runtime.chats import persona_chat_continuity as continuity
 
     store = PersonaChatClarifyTicketStore()
     index_dir = store.index.directory()
@@ -1213,7 +1213,7 @@ def test_mint_refuses_a_retired_target_before_its_first_durable_write(
 
     from agent_runtime.install_roots import paths
     from agent_runtime.agents import RetiredPersonaInstanceError
-    from agent_runtime.persona_chat_history import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 
     db = SessionDB(tmp_path / "state.db")
     store = PersonaInstanceStore()
@@ -1336,7 +1336,7 @@ def test_a_retire_that_lands_mid_mint_still_leaves_no_titled_thread(
     fails here."""
 
     from agent_runtime.agents import RetiredPersonaInstanceError
-    from agent_runtime.persona_chat_history import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 
     class _RetiringMidLaneStore(PersonaInstanceStore):
         """Retires the target the instant the mint's precondition passes.
@@ -1644,7 +1644,7 @@ def test_a_retraction_never_reverts_a_pointer_another_lane_moved(
 
     from agent_runtime.agents import persona_chat_session_id_for
     from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
-    from agent_runtime.persona_chat_history import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 
     other_root = persona_chat_session_id_for("personainst_dev_agent_1")
 
@@ -1913,7 +1913,7 @@ def test_25_registry_names_the_signature_components_that_moved(caplog):
     before = {"persona_revision": "aa", "tool_contract": "bb", "permissions": "cc"}
     after = {"persona_revision": "aa", "tool_contract": "ZZ", "permissions": "YY"}
     _acquire(registry, signature="one", components=before)
-    with caplog.at_level(logging.INFO, logger="agent_runtime.persona_chat_continuity"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_continuity"):
         _, reused, reason, moved = _acquire(registry, signature="two", components=after)
 
     assert not reused and reason == "runtime_signature_changed"
@@ -1944,7 +1944,7 @@ def test_25b_a_tool_contract_rebuild_names_the_toolsets_that_entered_or_left(cap
         )
 
     acquire("one", "bb", ["board", "file", "web"])
-    with caplog.at_level(logging.INFO, logger="agent_runtime.persona_chat_continuity"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_continuity"):
         acquire("two", "ZZ", ["board", "file", "launcher_app_functions"])
         acquire("three", "ZZ", ["board", "file", "launcher_app_functions"])  # control: contract still
 

@@ -35,14 +35,14 @@ _actors: dict[tuple[Path, str], _SessionActor] = {}
 def _gateway_call(peer: _StorePeer, method: str, params: dict, *, timeout: float = 60) -> dict:
     """One gateway request; a refusal is the runner's typed error, naming what the gateway said."""
 
-    from agent_runtime.conversations.model import ConversationError
+    from agent_runtime.chats import ConversationError
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
     try:
         return peer.transport.call(method, params, timeout=timeout)
     except ConversationError as exc:
         if method == "session.resume" and exc.native_code == 4009:
-            from agent_runtime.persona_chat_continuity.lease import PersonaChatBusyError
+            from agent_runtime.chats import PersonaChatBusyError
 
             raise PersonaChatBusyError(params["session_id"]) from exc
         detail = (f"{method} refused: {exc} native_code={getattr(exc, 'native_code', None)} "
@@ -52,8 +52,8 @@ def _gateway_call(peer: _StorePeer, method: str, params: dict, *, timeout: float
 
 
 def _gateway_peer(home: Path) -> _StorePeer:
-    from agent_runtime.conversations.in_process_peer import start_in_process_worker
-    from agent_runtime.conversations.model import ConversationError
+    from agent_runtime.chats import start_in_process_worker
+    from agent_runtime.chats import ConversationError
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
     with _lock:

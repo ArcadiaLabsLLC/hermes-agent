@@ -2,7 +2,7 @@
 from contextlib import closing
 
 from hermes_state import SessionDB
-from agent_runtime.persona_chat_history.vocabulary import canonical_chat_persona_id
+from agent_runtime.chats import canonical_chat_persona_id
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 
 

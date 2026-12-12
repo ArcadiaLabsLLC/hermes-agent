@@ -11,10 +11,10 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused, exact_operator_target
-from agent_runtime.persona_chat_history.messages import (
+from agent_runtime.chats.sessions.persona_chat_history.messages import (
     ChatSessionReadRefused, ExistingChatSession, existing_chat_session,
 )
-from agent_runtime.persona_chat_history.history_rows import _lineage_aggregate, _token_usage_fields
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import _lineage_aggregate, _token_usage_fields
 from agent_runtime.persona_chat_session import (
     _persona_chat_native_history, _persona_chat_native_tip, next_turn_model_selection,
 )

@@ -36,7 +36,7 @@ from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chat_turn import TERMINAL_TURN_STATES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chat_turn import carried_tool_outcome
-from ..transcript_order import TURN_SEQ_CONTENT
+from agent_runtime.transcript_order import TURN_SEQ_CONTENT
 
 __layer__ = "stores"
 

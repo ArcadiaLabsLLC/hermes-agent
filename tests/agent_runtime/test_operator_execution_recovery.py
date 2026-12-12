@@ -110,7 +110,7 @@ def test_missing_admission_never_claims_or_creates_a_stop(tmp_path, monkeypatch)
 
 def test_status_is_read_only_and_does_not_load_transcripts_or_interrupt(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    monkeypatch.setattr("agent_runtime.persona_chat_history.messages._safe_curated_messages",
+    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.messages._safe_curated_messages",
                        lambda *a, **kw: pytest.fail("Status must not load transcript history"))
     lane = OperatorLane(tmp_path / "home", lambda _: 0)
     params = {**target, "turn_request_id": "observed", "message": "Work"}
@@ -127,7 +127,7 @@ def test_status_is_read_only_and_does_not_load_transcripts_or_interrupt(tmp_path
 
 def test_queued_stop_lost_ack_repeated_stop_and_newer_turn_are_isolated(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    monkeypatch.setattr("agent_runtime.persona_chat_history.messages._safe_curated_messages",
+    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.messages._safe_curated_messages",
                        lambda *a, **kw: pytest.fail("Control must not load transcript history"))
     calls = []
     lane = OperatorLane(tmp_path / "home", lambda argv: calls.append(argv) or 0)

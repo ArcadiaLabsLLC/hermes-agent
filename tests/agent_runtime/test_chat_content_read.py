@@ -6,7 +6,7 @@ import pytest
 from agent_runtime.upstream_doors import session_store
 from agent_runtime import serve_rpc
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
-from agent_runtime.persona_chat_history.content import CONTENT_WINDOW_CHARS
+from agent_runtime.chats import CONTENT_WINDOW_CHARS
 from hermes_state import SessionDB
 from persistence.conversation.messages import NewMessage
 from tests.agent_runtime.test_operator_conversation_attachment import fixture, call
@@ -121,7 +121,7 @@ def test_database_read_failure_is_unavailable_not_an_empty_result(tmp_path, monk
 
 @pytest.mark.parametrize("revision", [None, "", 42, [], {}])
 def test_invalid_revision_is_refused_before_opening_storage(monkeypatch, revision):
-    from agent_runtime.persona_chat_history import content
+    from agent_runtime.chats.sessions.persona_chat_history import content
     def forbidden(*args, **kwargs):
         pytest.fail("invalid continuation opened storage")
     monkeypatch.setattr(content, "existing_chat_session", forbidden)
@@ -133,7 +133,7 @@ def test_invalid_revision_is_refused_before_opening_storage(monkeypatch, revisio
 
 @pytest.mark.parametrize("observe", [False, True])
 def test_history_and_full_read_share_the_same_redacted_display(tmp_path, monkeypatch, observe):
-    from agent_runtime.persona_chat_history import text as text_policy
+    from agent_runtime.chats.sessions.persona_chat_history import text as text_policy
     from agent_runtime.chats import _conversation_history_message
     monkeypatch.setattr(text_policy, "redaction_observe_enabled", lambda: observe)
     target = fixture(tmp_path / "home", monkeypatch, "Test")

@@ -316,8 +316,7 @@ features:
           - runtime.persona.instance.open_chat
           - runtime.home.*
         paths:
-          - agent_runtime/persona_chat_history/
-          - agent_runtime/persona_chat_continuity/
+          - agent_runtime/chats/sessions/
           - agent_runtime/persona_chat_durability.py
           - agent_runtime/persona_chat_identity.py
           - agent_runtime/persona_chat_mints.py
@@ -335,7 +334,6 @@ features:
           - agent_runtime/session_*.py
           - agent_runtime/transcript_order.py
           - agent_runtime/auxiliary_chat.py
-          - agent_runtime/conversations/
           - agent_runtime/conversation_access.py
           - agent_runtime/conversation_owner.py
       - id: chats.history

@@ -2,7 +2,7 @@
 
 Every ``hermes harness ...`` run is a cold interpreter. Until 2026-10-18
 ``hermes_cli.harness_support`` re-exported one string constant (read by nobody)
-from ``agent_runtime.persona_chat_continuity``, whose package import walks
+from ``agent_runtime.chats.sessions.persona_chat_continuity``, whose package import walks
 persona_assignments -> tool_visibility -> profile_readiness -> runtime_provider
 -> models/auth: ~0.1 s per verb with bytecode written (1.56 s -> 1.45 s wall for
 ``gateway peers list`` in the test-child env, lane w8-slow-b) and ~1.9 s of
@@ -29,7 +29,7 @@ try:
     main()
 except SystemExit:
     pass
-heavy = [name for name in ("agent_runtime.persona_chat_continuity", "hermes_cli.runtime_provider")
+heavy = [name for name in ("agent_runtime.chats.sessions.persona_chat_continuity", "hermes_cli.runtime_provider")
          if name in sys.modules]
 sys.stderr.write("LOADED=" + ",".join(heavy) + "\\n")
 """

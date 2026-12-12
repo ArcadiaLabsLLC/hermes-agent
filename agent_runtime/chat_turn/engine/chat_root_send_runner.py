@@ -48,7 +48,7 @@ from agent_runtime.running_work import DispatchDeliveryLane
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_records
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES
-from agent_runtime.persona_chat_continuity.lease import chat_root_is_busy
+from agent_runtime.chats import chat_root_is_busy
 
 __layer__ = "lanes"
 

@@ -24,8 +24,8 @@ from typing import Any
 
 from agent_runtime.conversation_owner import owner_admits
 from agent_runtime.vocabulary import PersonaInstance
-from .summary import persona_chat_frame_history
-from .vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
+from agent_runtime.chats.sessions.persona_chat_history.summary import persona_chat_frame_history
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
 
 __layer__ = "lanes"
 
@@ -66,7 +66,7 @@ def chat_list_session_db(session_db: Any | None = None) -> Iterator[Any | None]:
     if session_db is not None:
         yield session_db
         return
-    from ..chat_session_scope import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
 
     opened = open_chat_session_db(access=SessionDbAccess.READ)
     try:
@@ -169,7 +169,7 @@ def read_persona_chat(
     device learns nothing of another account's chats, as the list leaves them out. ``workspace_id`` is
     the holding agent's placement, ``None`` for a retired holder or an unplaced one."""
 
-    from .summary import persona_chat_frame_history
+    from agent_runtime.chats.sessions.persona_chat_history.summary import persona_chat_frame_history
 
     if persona_instances is None:
         from agent_runtime.agents import offered_persona_instances

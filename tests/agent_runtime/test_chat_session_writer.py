@@ -358,7 +358,7 @@ def test_writer_close_must_not_leave_resident_actor_with_closed_generation(canon
     """Actual fork reuse retains an independently owned constructor generation."""
     from types import SimpleNamespace
     from unittest.mock import Mock
-    from agent_runtime.persona_chat_continuity.runtime_registry import PersonaChatRuntimeRegistry
+    from agent_runtime.chats import PersonaChatRuntimeRegistry
     from tests.agent_runtime.test_resident_chat_writer import owned_execution
     actors = PersonaChatRuntimeRegistry()
     try:

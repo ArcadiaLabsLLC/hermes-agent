@@ -51,7 +51,7 @@ TOOL_NAME = re.compile(r"(?<![A-Za-z0-9])launcher(?:_[a-z0-9]+){2,}(?![A-Za-z0-9
 FORK_NAMES: dict[str, str] = {
     "launcher_app_functions": "module agent_runtime/console/app_functions/launcher_app_functions.py",
     "launcher_app_function_answers": "module agent_runtime/console/app_functions/launcher_app_function_answers.py",
-    "launcher_app_function_binding": "session-state key in agent_runtime/conversations/worker_app_functions.py",
+    "launcher_app_function_binding": "session-state key in agent_runtime/chats/sessions/conversations/worker_app_functions.py",
     "launcher_app_function_discovery": "test file test_launcher_app_function_discovery.py, cited by path in agent_runtime/chat_tools/tool_describe.py",
     "launcher_app_function_link": "ContextVar name in agent_runtime/console/app_functions/launcher_app_functions.py",
     "launcher_app_functions_catalog": "fixture file tests/fixtures/launcher_app_functions_catalog.json, named by scripts/vendor_launcher_catalog.py",

@@ -22,7 +22,7 @@ import pytest
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import operator_channel_summary
-from agent_runtime.persona_chat_history import persona_chat_trace_summary
+from agent_runtime.chats import persona_chat_trace_summary
 from agent_runtime.chat_turn import AgentRunResult
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.observability import StreamGapReceipt, TurnReasoning, bind_turn_reasoning, observe_stream_event

@@ -21,7 +21,7 @@ from agent_runtime.persona_chat_durability import (
     ensure_persona_chat_session as _ensure_persona_chat_session,
     persona_session_db_for,
 )
-from agent_runtime.persona_chat_continuity import mint_chat_root
+from agent_runtime.chats import mint_chat_root
 from agent_runtime.persona_chat_mints import PersonaChatMintError
 from .chat_request import _emit_persona_verb_payload, _retired_persona_instance_payload
 from agent_runtime.persona_chat_session import _persona_chat_session_owner
@@ -343,7 +343,7 @@ def _move_chat_for_open(args, session_db, move_to: str, persona_id: str):
     """``--move``: the move lane's answer, or the exit code of the refusal it printed."""
 
     from agent_runtime.chat_turn import ChatErrorKind
-    from agent_runtime.persona_chat_continuity import PersonaChatBusyError
+    from agent_runtime.chats import PersonaChatBusyError
     from agent_runtime.persona_chat_move import ChatMoveRefused, move_chat
 
     try:

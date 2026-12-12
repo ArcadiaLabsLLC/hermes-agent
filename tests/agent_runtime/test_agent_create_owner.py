@@ -14,7 +14,7 @@ from agent_runtime.conversation_access import validate_conversation_access
 from agent_runtime.conversation_owner import ConversationOwnerError, session_client_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.persona_chat_durability import default_persona_session_db
-from agent_runtime.persona_chat_history.suggestion_context import suggestion_context
+from agent_runtime.chats import suggestion_context
 from tests.agent_runtime.test_agent_create_service import qa_persona, _seed_workspace, _params, _reservation_record
 
 

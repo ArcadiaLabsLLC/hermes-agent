@@ -271,7 +271,7 @@ def _readable_chats(client_scope: str | None) -> Callable[[dict[str, Any]], bool
     scoped one, a record whose root (else active) chat passes the owner rule, checked once per chat."""
     if client_scope is None:
         return lambda record: True
-    from agent_runtime.persona_chat_history.messages import chat_owner_refusal
+    from agent_runtime.chats.sessions.persona_chat_history.messages import chat_owner_refusal
 
     seen: dict[str, bool] = {}
 

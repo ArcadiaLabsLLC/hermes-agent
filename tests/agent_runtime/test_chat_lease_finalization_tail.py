@@ -33,7 +33,7 @@ import pytest
 
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import MissionChatDeferredFinalization
-from agent_runtime.persona_chat_continuity import (
+from agent_runtime.chats import (
     PersonaChatBusyError,
     persona_chat_root_lease,
 )

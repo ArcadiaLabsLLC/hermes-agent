@@ -12,7 +12,7 @@ import threading
 import time
 from pathlib import Path
 
-from agent_runtime.conversations.in_process_peer import start_in_process_worker
+from agent_runtime.chats import start_in_process_worker
 
 SOURCE = "eternia_intelligence"
 

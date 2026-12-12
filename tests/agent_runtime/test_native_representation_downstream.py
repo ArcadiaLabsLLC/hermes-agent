@@ -8,8 +8,8 @@ from agent.context_compressor import _DB_PERSISTED_MARKER
 from agent.agent_init_session import stand_in_interface
 from agent.session_persistence import SessionPersistenceMixin
 from agent_runtime.chat_turn import OperatorImage, native_user_message, resolve_image_refs as resolve_refs, store_images, with_media_lines
-from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
-from agent_runtime.persona_chat_continuity import native_wire_row, safe_native_history
+from agent_runtime.chats import _safe_recent_messages
+from agent_runtime.chats import native_wire_row, safe_native_history
 from agent_runtime.persona_chat_session import _persona_chat_native_history
 from hermes_state import SessionDB
 
@@ -239,7 +239,7 @@ def test_synthesized_sidecar_is_redacted_only_on_the_native_seam(db, native):
 
 def test_reasoning_metadata_inventory_tracks_upstreams_persisted_carriers():
     from agent.session_persistence import _ROW_REASONING_KEYS
-    from agent_runtime.persona_chat_continuity.content import NATIVE_METADATA_REDACTORS
+    from agent_runtime.chats import NATIVE_METADATA_REDACTORS
 
     assert set(_ROW_REASONING_KEYS) == set(NATIVE_METADATA_REDACTORS) - {"api_content"}
 

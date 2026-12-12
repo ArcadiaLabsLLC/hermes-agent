@@ -84,7 +84,7 @@ class TurnSectionFailed(RuntimeError):
 
 
 def _runtime_params() -> dict[str, Any] | None:
-    from agent_runtime.persona_chat_continuity.runtime_registry import export_runtime_observations
+    from agent_runtime.chats import export_runtime_observations
 
     return export_runtime_observations()
 

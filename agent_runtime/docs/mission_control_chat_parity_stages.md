@@ -197,11 +197,11 @@ channel in the snapshot, **additively** — no new write path, no new emit point
 
 - `agent_runtime/snapshot.py` — add the `persona_chat_trace` projection beside the existing
   `persona_chat_history` call (~line 200), gated by `persona_instance_runtime_enabled`.
-- `agent_runtime/persona_chat_history.py` (or a new `persona_chat_trace.py`) — the
+- `agent_runtime/chats/sessions/persona_chat_history/` (or a new `persona_chat_trace.py`) — the
   `EventLog.for_task`-based projection helper.
 - `agent_runtime/chat_turn/engine/profile_runner/` / `agent_runtime/agents/identity/progress.py` — **unchanged** (already
   the source of the events).
-- `agent_runtime/persona_chat_history.py` curation — **unchanged**.
+- `agent_runtime/chats/sessions/persona_chat_history/` curation — **unchanged**.
 
 ### Tests
 
@@ -294,7 +294,7 @@ bloat every 5 s dump: ~`sessions × tail` rows) — that's a separate capability
 
 ### Files touched
 
-- `agent_runtime/persona_chat_history.py` — add `message_tail` param; replace `limit=8` in
+- `agent_runtime/chats/sessions/persona_chat_history/` — add `message_tail` param; replace `limit=8` in
   `_safe_recent_messages` with it (bounded).
 - `agent_runtime/snapshot.py` — pass `message_tail=<N>` in the `persona_chat_history_summary(
   persona_instances=…)` call (~line 200).

@@ -40,7 +40,7 @@ from agent_runtime.chat_session_scope import (
     resolve_process_chat_scope,
 )
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_chat_history import (
+from agent_runtime.chats import (
     PERSONA_CHAT_SESSION_SOURCE,
     persona_chat_history_summary,
 )

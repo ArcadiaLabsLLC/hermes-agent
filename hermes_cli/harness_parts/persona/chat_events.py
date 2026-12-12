@@ -115,7 +115,7 @@ def _publish_persona_chat_metadata_event(
     list-move announcement (``persona_chat_history.chat_list.announce_chat_list_move``), carrying the chat's
     recorded owner."""
 
-    from agent_runtime.persona_chat_history.chat_list import announce_chat_list_move
+    from agent_runtime.chats import announce_chat_list_move
 
     return announce_chat_list_move(session_id=session_id, persona_instance_id=persona_instance_id,
                                    persona_id=persona_id, change_kind="auto_title_updated",

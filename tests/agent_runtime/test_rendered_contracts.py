@@ -22,7 +22,7 @@ def _load_generator():
 
 
 def _declare_lane_contracts() -> None:
-    from agent_runtime.conversations import worker_subagents
+    from agent_runtime.chats import worker_subagents
     from tui_gateway.contracts import registry
 
     if not any(name.startswith("eternia.subagents.") for name in registry.METHODS):

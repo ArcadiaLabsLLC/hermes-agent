@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_chat_history.chat_list import chat_list_session_db, without_inline_messages
+from agent_runtime.chats.sessions.persona_chat_history.chat_list import chat_list_session_db, without_inline_messages
 from agent_runtime.chats.console.operator_channels.summary import operator_channel_summary
 
 __layer__ = "lanes"
@@ -82,8 +82,8 @@ def read_operator_channels(
     """
 
     from agent_runtime.store import CachedEventLog
-    from agent_runtime.persona_chat_history import persona_chat_frame_history, persona_chat_trace_summary
-    from agent_runtime.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
+    from agent_runtime.chats.sessions.persona_chat_history import persona_chat_frame_history, persona_chat_trace_summary
+    from agent_runtime.chats.sessions.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
 
     if persona_instances is None:
         from agent_runtime.agents import offered_persona_instances

@@ -7,7 +7,7 @@ from agent_runtime.chats.console.operator_conversation import OperatorConversati
 from agent_runtime.chats.history.operator_history import displayed_reply_boundary, _plan, _digest, require_history_idle
 from agent_runtime.chats.console.operator_session_inspection import operator_session_read
 from agent_runtime.chats.history.turn_checkpoints import read_turn_checkpoint, checkpoint_for_tree
-from agent_runtime.persona_chat_history.history_evidence import history_source_sessions
+from agent_runtime.chats.sessions.persona_chat_history.history_evidence import history_source_sessions
 from agent_runtime.conversation_owner import require_session_owner
 
 __layer__ = "lanes"
@@ -100,7 +100,7 @@ def _preview_attributed_restore(manager, workdir, sources, turns):
 
 def preview_operator_undo(params):
     from agent.context_compressor import user_originated_turn_view
-    from agent_runtime.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
+    from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
 
     with operator_session_read(params) as (_, session):
         require_history_idle(params)

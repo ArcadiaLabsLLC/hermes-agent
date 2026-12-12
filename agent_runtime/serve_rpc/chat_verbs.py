@@ -283,7 +283,7 @@ def rename_saved_chat(rid: Any, params: dict, _context: RpcContext | None = None
 @method("runtime.persona.chat.content", tier=TIER_CONSOLE)
 def _runtime_persona_chat_content(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Read a bounded text window through the existing transcript authority."""
-    from agent_runtime.persona_chat_history.content import read_chat_content
+    from agent_runtime.chats import read_chat_content
 
     return row_reply(rid, read_chat_content(_params(params)), "content")
 

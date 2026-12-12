@@ -698,7 +698,7 @@ def test_a_prewarm_that_stood_DOWN_recorded_no_construction(monkeypatch):
     """
 
     from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
-    from agent_runtime import persona_chat_continuity
+    from agent_runtime.chats import persona_chat_continuity
 
     # The registry must be ON or the function answers ``registry_off`` before it ever
     # reaches the yield (the earlier patch named a helper that no longer exists, so

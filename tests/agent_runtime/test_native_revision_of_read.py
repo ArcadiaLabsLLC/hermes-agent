@@ -20,7 +20,7 @@ import types
 
 import pytest
 
-from agent_runtime.persona_chat_continuity.wire import (
+from agent_runtime.chats import (
     native_history_revision,
     native_history_revision_of,
 )
@@ -141,7 +141,7 @@ def test_build_context_reads_the_lineage_once_and_keeps_the_revision(
     monkeypatch, journal_abandoned, fed, safe_passes, lineage_home
 ):
     from agent_runtime.chat_turn import mission_chat_turn_context as turn_context_module
-    from agent_runtime.persona_chat_continuity import wire as wire_module
+    from agent_runtime.chats.sessions.persona_chat_continuity import wire as wire_module
     from hermes_cli.harness_parts.persona.chat_turn_commit import run as run_module
 
     monkeypatch.setattr(run_module, "abandoned_mission_chat_message_ids", lambda session_id: journal_abandoned)

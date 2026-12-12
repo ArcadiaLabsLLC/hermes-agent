@@ -1,7 +1,7 @@
 """D2.01 S1: the reviewed-file table a chat's attachments are held to, and the limits it publishes."""
 import pytest
 
-from agent_runtime.conversations.prompt import (
+from agent_runtime.chats import (
     FILE_MEDIA_TYPES, MAX_FILE_BYTES, MAX_FILE_COUNT, MAX_FILES_TOTAL_BYTES, files_capability, media_type_allowed)
 
 

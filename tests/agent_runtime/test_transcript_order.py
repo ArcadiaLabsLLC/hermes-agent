@@ -23,8 +23,8 @@ import random
 
 from agent_runtime.chat_turn import mission_chat_turn_record, mission_chat_turn_records, persist_mission_chat_turn
 from agent_runtime.chats import _conversation_contract
-from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
-from agent_runtime.persona_chat_history.markers import (
+from agent_runtime.chats import _safe_recent_messages
+from agent_runtime.chats import (
     _terminal_turn_marker_rows,
     _ordered_message_rows,
 )

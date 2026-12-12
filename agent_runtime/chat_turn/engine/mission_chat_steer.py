@@ -234,7 +234,7 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         from agent_runtime.upstream_doors import PendingSteer
         from agent.completion_notices.rendering import TimelineNotification
 
-        from agent_runtime.persona_chat_continuity.bounds import _redacted
+        from agent_runtime.chats import _redacted
 
         # A steer row is sent to the model BEFORE its first flush (upstream appends it after the
         # newest tool result and flushes it at the next tool round), and the flush's wire boundary

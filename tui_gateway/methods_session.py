@@ -5,7 +5,7 @@ helpers (``_sessions``, ``_ok``, ``_err``, ...) bare; module-level helpers are p
 server.py the same way (tests monkeypatching ``server.X`` still intercept)."""
 
 import contextlib
-from agent_runtime.conversations.worker_app_functions import session_construction
+from agent_runtime.chats import session_construction
 
 from .method_ctx import HandlerRegistry, bind_module
 

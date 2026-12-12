@@ -20,8 +20,8 @@ import uuid
 from concurrent.futures import Future, TimeoutError
 from enum import StrEnum
 
-from agent_runtime.conversations.model import ConversationError, Refusal
-from agent_runtime.conversations.native_peer import NativePeer
+from agent_runtime.chats import ConversationError, Refusal
+from agent_runtime.chats import NativePeer
 
 __layer__ = "lanes"
 

@@ -13,8 +13,8 @@ from agent_runtime.agents import verify_instance_install, InstanceSelectionError
 from .instance_sessions import instance_session_clause
 from agent_runtime.agents import PersonaInstanceStore, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
-from .persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
-from .persona_chat_history.history_rows import _history_row, _model_config
+from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row, _model_config
 from agent_runtime.workspaces import effective_workspace_id
 
 __layer__ = "lanes"

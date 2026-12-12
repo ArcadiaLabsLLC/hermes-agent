@@ -50,7 +50,7 @@ def _fates(report: list[dict]) -> dict[str, tuple]:
 
 def _saved_chat(session_id: str = SAVED, *, persisted: str | None = None) -> None:
     """A saved chat in the process chat store that names its holder only by its transcript."""
-    from agent_runtime.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
     from tests.agent_runtime.test_persona_chat_move import _db
 
     db = _db(session_id)
@@ -81,7 +81,7 @@ def test_a_work_assignee_with_no_pointer_is_adopted(work_assignees):
 def test_a_copy_holding_only_transcript_chats_is_archived_and_its_chats_stay_listed(work_assignees):
     """Kind (1): the census counts the saved chats before the archive, and Chat history still lists the
     chat under the agent, flagged ``holder_retired``."""
-    from agent_runtime.persona_chat_history import persona_chat_history_summary
+    from agent_runtime.chats import persona_chat_history_summary
 
     ensure_default_scope(seed_active_pointers=False)
     _seed()

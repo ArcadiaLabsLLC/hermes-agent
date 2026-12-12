@@ -48,7 +48,7 @@ def observer() -> dict[str, Any]:
     from hermes_constants import get_hermes_home
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
+    from agent_runtime.chats import persona_chat_runtime_registry
 
     owns_registry = persona_chat_runtime_registry() is not None
     return {
@@ -207,7 +207,7 @@ def _next_models(instance: Any) -> dict[str, Any]:
 
 def _session_rows(instance_ids: frozenset[str], limit: int) -> list[dict[str, Any]]:
     from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-    from agent_runtime.persona_chat_history import persona_chat_history_summary
+    from agent_runtime.chats import persona_chat_history_summary
 
     rows = persona_chat_history_summary(
         persona_instances=PersonaInstanceStore().list_all(),
@@ -259,7 +259,7 @@ def _live_qa(args: dict[str, Any]) -> dict[str, Any]:
     """
 
     from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-    from agent_runtime.persona_chat_history import canonical_chat_persona_id
+    from agent_runtime.chats import canonical_chat_persona_id
 
     qa_ids = frozenset(
         instance.id

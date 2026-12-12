@@ -14,7 +14,7 @@ import pytest
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, AgentRun
 from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, persona_instance_summary
-from agent_runtime.persona_chat_history import persona_chat_history_summary
+from agent_runtime.chats import persona_chat_history_summary
 from agent_runtime.agents import reconcile_persona_instances
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.vocabulary import RunState, WorkerSessionState

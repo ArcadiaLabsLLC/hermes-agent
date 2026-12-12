@@ -53,7 +53,7 @@ CHILD = textwrap.dedent('''
     from agent.agent_runtime_helpers import create_openai_client
     from agent.anthropic_adapter import build_anthropic_client
     from agent.auxiliary_client import _create_openai_client, _to_async_client
-    from agent_runtime.conversations import in_process_peer, questions
+    from agent_runtime.chats.sessions.conversations import in_process_peer, questions
     from agent_runtime.gateway.contract_seam import registry
     import tui_gateway.server
 

@@ -28,7 +28,7 @@ import pytest
 
 from agent.turn_failure_copy import FAILED_TURN_DISPLAY_KIND, FAILED_TURN_NOTICE
 from agent_runtime.chats import _conversation_contract
-from agent_runtime.persona_chat_history import curation
+from agent_runtime.chats import curation
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_call, operator_params, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
@@ -100,7 +100,7 @@ def test_a_cut_off_reply_reads_as_one_notice_the_cut_off_one(placed_agent, model
 def test_a_failed_turn_that_settled_no_words_keeps_the_core_sentence(placed_agent, model):
     """The control: the turn's journal holds no reply, so the boundary row is all there is to read."""
 
-    from agent_runtime.persona_chat_history import history_evidence
+    from agent_runtime.chats import history_evidence
 
     instance, root = _new_chat(placed_agent)
     model.reply = lambda body: (CUT_TOOL_CALL, "length")
@@ -120,7 +120,7 @@ def test_a_failed_turn_that_settled_no_words_keeps_the_core_sentence(placed_agen
 def test_an_ordinary_reply_row_is_read_as_stored_never_from_the_journal(placed_agent, model):
     """Only the core's boundary row borrows the journal's words: a reply row is its own text."""
 
-    from agent_runtime.persona_chat_history import history_evidence
+    from agent_runtime.chats import history_evidence
 
     instance, root = _new_chat(placed_agent)
     operator_turn(instance, root, "msg-1", "Hello.").join(120)
@@ -138,7 +138,7 @@ def test_an_ordinary_reply_row_is_read_as_stored_never_from_the_journal(placed_a
 
 def test_the_boundary_rows_kind_is_spelled_as_the_core_spells_it():
     assert curation._FAILED_TURN_DISPLAY_KIND == FAILED_TURN_DISPLAY_KIND
-    from agent_runtime.persona_chat_history.vocabulary import PERSONA_FAILED_TURN_KIND
+    from agent_runtime.chats import PERSONA_FAILED_TURN_KIND
 
     assert PERSONA_FAILED_TURN_KIND == FAILED_TURN_DISPLAY_KIND
 
@@ -160,8 +160,8 @@ def test_a_failed_turn_row_carries_its_kind_and_surface(placed_agent, model):
     import sqlite3
 
     from persistence_assembly import profile_scope, store_location
-    from agent_runtime.persona_chat_history import history_evidence
-    from agent_runtime.persona_chat_history.vocabulary import PERSONA_FAILED_TURN_KIND
+    from agent_runtime.chats import history_evidence
+    from agent_runtime.chats import PERSONA_FAILED_TURN_KIND
 
     instance, root = _new_chat(placed_agent)
     model.reply = lambda body: (CUT_TOOL_CALL, "length")
@@ -195,7 +195,7 @@ def test_the_failed_turn_row_eternia_mirrors_is_the_runtimes():
     import json
     from pathlib import Path
 
-    from agent_runtime.persona_chat_history.vocabulary import FAILED_TURN_SURFACE_FIELDS, PERSONA_FAILED_TURN_KIND
+    from agent_runtime.chats import FAILED_TURN_SURFACE_FIELDS, PERSONA_FAILED_TURN_KIND
 
     fixture = Path(__file__).resolve().parents[1] / "fixtures" / "failed_turn_row_v1.json"
     assert json.loads(fixture.read_text(encoding="utf-8")) == {
@@ -222,7 +222,7 @@ def test_a_refused_turns_resend_keeps_its_refusal(placed_agent, model):
     kind and no ``error_surface``. Now the boundary row is no reply: the resend gets the turn's refusal and the
     row keeps its kind and surface. KILLING MUTATION: ``_is_failed_turn_boundary`` returns ``False`` -> red."""
     from agent_runtime.chat_turn import mission_chat_turn_record
-    from agent_runtime.persona_chat_history.vocabulary import PERSONA_FAILED_TURN_KIND
+    from agent_runtime.chats import PERSONA_FAILED_TURN_KIND
 
     instance, root = _new_chat(placed_agent)
     model.refuse = USAGE_LIMIT_429
@@ -241,8 +241,8 @@ def test_a_settled_boundary_sentence_keeps_the_rows_kind(placed_agent, model):
     """A journal settled before the fix holds the boundary sentence as the refused turn's ``stored_reply``: that
     is no reply of the turn's own, so the row keeps its kind and surface. KILLING MUTATION: drop the
     boundary-sentence check in ``_failed_turn_reply`` -> the row reads as a plain reply, red."""
-    from agent_runtime.persona_chat_history import history_evidence
-    from agent_runtime.persona_chat_history.vocabulary import PERSONA_FAILED_TURN_KIND
+    from agent_runtime.chats import history_evidence
+    from agent_runtime.chats import PERSONA_FAILED_TURN_KIND
 
     instance, root = _new_chat(placed_agent)
     model.refuse = USAGE_LIMIT_429

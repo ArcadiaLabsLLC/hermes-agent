@@ -31,7 +31,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_chat_session_id_for, resolve_default_chat_session_id_for_instance
-from agent_runtime.persona_chat_history import (
+from agent_runtime.chats import (
     PERSONA_CHAT_SESSION_SOURCE,
     persona_chat_history_summary,
 )
@@ -642,7 +642,7 @@ def test_relay_incoming_row_carries_marker_and_projects_relayed_with_sender_name
     from hermes_state import SessionDB
 
     from agent_runtime.chats import operator_channel_summary
-    from agent_runtime.persona_chat_history import PERSONA_RELAYED_MESSAGE_KIND
+    from agent_runtime.chats import PERSONA_RELAYED_MESSAGE_KIND
 
     store = PersonaInstanceStore()
     sender_session = _session_for_test(store, persona_id="neko")
@@ -753,7 +753,7 @@ def test_unresolvable_sender_projects_as_agent_without_a_name(isolate_agent_runt
     from hermes_state import SessionDB
 
     from agent_runtime.chats import operator_channel_summary
-    from agent_runtime.persona_chat_history import PERSONA_RELAYED_MESSAGE_KIND
+    from agent_runtime.chats import PERSONA_RELAYED_MESSAGE_KIND
     from agent_runtime.running_work import build_relay_sender_marker
 
     store = PersonaInstanceStore()
@@ -1002,8 +1002,8 @@ def test_the_staged_row_survives_the_native_projection_and_attributes(
     from hermes_state import SessionDB
 
     from agent_runtime.chats import operator_channel_summary
-    from agent_runtime.persona_chat_continuity import safe_native_message
-    from agent_runtime.persona_chat_history import PERSONA_RELAYED_MESSAGE_KIND
+    from agent_runtime.chats import safe_native_message
+    from agent_runtime.chats import PERSONA_RELAYED_MESSAGE_KIND
     from agent_runtime.chat_turn import AgentRunRequest
     from agent_runtime.chat_turn import stage_persona_chat_user_row_marker
 

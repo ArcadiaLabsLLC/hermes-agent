@@ -12,8 +12,8 @@ from __future__ import annotations
 from agent.redact import clear_vault_redaction_values, register_vault_redaction_value
 from agent_runtime.vocabulary import redaction
 from agent_runtime.chat_turn import persist_mission_chat_turn, reads
-from agent_runtime.persona_chat_history import operator_envelopes
-from agent_runtime.persona_chat_history.curation import CurationState
+from agent_runtime.chats import operator_envelopes
+from agent_runtime.chats import CurationState
 from agent_runtime.vocabulary import render_runtime_context_envelope
 
 _KEY = "ghp_" + "Ab3" * 12

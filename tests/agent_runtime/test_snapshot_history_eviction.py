@@ -24,7 +24,7 @@ from agent_runtime.vocabulary import Incident
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.persona_chat_history.chat_list import chat_list_rows
+from agent_runtime.chats import chat_list_rows
 from agent_runtime.snapshot import build_snapshot
 
 # S27: ``ARCHIVED_TASKS_REF_RECENT_CAP`` and ``_archived_task_summaries`` are
@@ -238,7 +238,7 @@ def test_incident_history_pages_closed(isolate_agent_runtime_root, parser):
 
 
 def test_persona_chat_history_fetch_returns_tail():
-    from agent_runtime.persona_chat_history import persona_chat_session_messages
+    from agent_runtime.chats import persona_chat_session_messages
 
     class FakeSessionDB:
         def get_messages(self, session_id, include_inactive=False):
@@ -259,7 +259,7 @@ def test_persona_chat_history_fetch_returns_tail():
 
 
 def test_persona_chat_history_fetch_pages_complete_transcript_without_overlap():
-    from agent_runtime.persona_chat_history import persona_chat_session_messages
+    from agent_runtime.chats import persona_chat_session_messages
 
     class FakeSessionDB:
         def get_messages(self, session_id, include_inactive=False):
@@ -304,7 +304,7 @@ def test_persona_chat_history_fetch_pages_complete_transcript_without_overlap():
 
 
 def test_persona_chat_history_fetch_rejects_foreign_or_malformed_cursor():
-    from agent_runtime.persona_chat_history import persona_chat_session_messages
+    from agent_runtime.chats import persona_chat_session_messages
 
     class FakeSessionDB:
         def get_messages(self, session_id, include_inactive=False):
@@ -357,7 +357,7 @@ def test_persona_chat_history_cli_accepts_opaque_before_cursor(parser):
 
 
 def test_persona_chat_history_hides_runtime_envelope_but_keeps_turn_reference():
-    from agent_runtime.persona_chat_history import persona_chat_session_messages
+    from agent_runtime.chats import persona_chat_session_messages
     from agent_runtime.vocabulary import render_runtime_context_envelope
 
     envelope = render_runtime_context_envelope(
@@ -390,7 +390,7 @@ def test_persona_chat_history_fetch_refuses_an_ambient_self_resolve(monkeypatch)
     2026-08-12 incident could not distinguish from a lost transcript. The read
     now REFUSES with a typed reason and says which scope it refused."""
 
-    from agent_runtime.persona_chat_history import persona_chat_session_messages
+    from agent_runtime.chats import persona_chat_session_messages
 
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
     monkeypatch.delenv("HERMES_ALLOW_AMBIENT_CHAT_READS", raising=False)

@@ -23,9 +23,9 @@ from pathlib import Path
 import psutil
 import pytest
 
-from agent_runtime.conversations.in_process_peer import InProcessPeer
-from agent_runtime.conversations.model import ConversationError, Refusal
-from agent_runtime.conversations.process_evidence import execution_possible
+from agent_runtime.chats import InProcessPeer
+from agent_runtime.chats import ConversationError, Refusal
+from agent_runtime.chats import execution_possible
 from tests.agent_runtime.engine_session import EngineSession, until
 
 pytestmark = pytest.mark.timeout(180)

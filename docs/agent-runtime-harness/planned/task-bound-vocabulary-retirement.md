@@ -26,7 +26,7 @@ Three task-shaped names nevertheless remain live:
    instance into a mode named after a lane that no longer exists.
 2. **That mode is then READ as if it meant something.** The chat-history
    projection skips `task_bound` rows in three places
-   (`agent_runtime/persona_chat_history.py:308`, `:455`, `:774`), the session
+   (in `agent_runtime/chats/sessions/persona_chat_history/`), the session
    repair skips them (`persona_assignments.py:932`), and the identity
    reconciler branches on them (`persona_instance_identity.py:342`). An
    operator who used `--goal` for grouping loses chat-history projection for

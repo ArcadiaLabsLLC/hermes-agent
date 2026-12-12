@@ -378,11 +378,11 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     from agent_runtime.chats import persona_chat_history_page, persona_chat_tool_io
 
     monkeypatch.setattr(
-        "agent_runtime.persona_chat_history.persona_chat_session_messages",
+        "agent_runtime.chats.sessions.persona_chat_history.persona_chat_session_messages",
         lambda **kw: {"ok": True, "messages": [], "count": 0},
     )
     monkeypatch.setattr(
-        "agent_runtime.persona_chat_history.content.read_chat_content",
+        "agent_runtime.chats.sessions.persona_chat_history.content.read_chat_content",
         lambda params: {"ok": False, "error_kind": "content_unavailable"},
     )
     monkeypatch.setattr(realm_revert, "revert_realm_sync", lambda realm_id, **kw: {"reverted": []})

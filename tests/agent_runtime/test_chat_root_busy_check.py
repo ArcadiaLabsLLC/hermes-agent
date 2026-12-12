@@ -17,12 +17,12 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from agent_runtime.persona_chat_continuity import (
+from agent_runtime.chats import (
     chat_root_is_busy,
     chat_root_lease_holder,
     persona_chat_root_lease,
 )
-from agent_runtime.persona_chat_continuity.lease import _lease_paths
+from agent_runtime.chats import _lease_paths
 
 REPO = Path(__file__).resolve().parents[2]
 ROOT = "persona_chat_busy_check_root"
@@ -73,7 +73,7 @@ def private_busy_probes() -> list[str]:
     for top in ("agent_runtime", "tools", "hermes_cli", "gateway"):
         for path in sorted((REPO / top).rglob("*.py")):
             rel = path.relative_to(REPO).as_posix()
-            if rel == "agent_runtime/persona_chat_continuity/lease.py":
+            if rel == "agent_runtime/chats/sessions/persona_chat_continuity/lease.py":
                 continue
             text = path.read_text(encoding="utf-8")
             if "persona_chat_root_lease" not in text:

@@ -160,7 +160,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
 
     from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance, resolve_default_chat_session_id_for_instance
     from agent_runtime.vocabulary import safe_assignment_text
-    from agent_runtime.persona_chat_history import persona_chat_history_summary
+    from agent_runtime.chats import persona_chat_history_summary
     from agent_runtime.workspaces import addressable_roster
     from agent_runtime.chat_turn import resolve_mission_chat_persona_id
 
@@ -279,7 +279,7 @@ def read_chat_lane_tail(
     (``thread_unreadable`` at the peer door, carrying the reader's own word).
     """
 
-    from agent_runtime.persona_chat_history import (
+    from agent_runtime.chats import (
         MAX_PERSONA_CHAT_MESSAGE_TAIL,
         persona_chat_session_messages,
     )

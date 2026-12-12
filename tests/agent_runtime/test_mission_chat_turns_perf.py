@@ -322,7 +322,7 @@ def test_defaults_exceed_projection_message_tail():
     # The projection displays at most MAX_PERSONA_CHAT_MESSAGE_TAIL rows per
     # session; retention must keep at least that many turn records so no
     # displayable agent row can lose its turn_elements.
-    from agent_runtime.persona_chat_history import MAX_PERSONA_CHAT_MESSAGE_TAIL
+    from agent_runtime.chats import MAX_PERSONA_CHAT_MESSAGE_TAIL
 
     assert mission_chat_turns.storage._RETENTION_MAX_TURNS_PER_SESSION >= (
         MAX_PERSONA_CHAT_MESSAGE_TAIL * 2
