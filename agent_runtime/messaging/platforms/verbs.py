@@ -1,30 +1,27 @@
-"""``runtime.messaging.*`` — the messaging stores' verbs (p10-messaging §3 M1).
+"""The messaging stores' verbs (p10-messaging §3 M1): one table, read by the serve's ``runtime.messaging.*``
+methods and by the bridge.
 
-``status`` and its subscription are ``read``. A subscription takes the same baseline and adds
-``subscribed: true``; later ``runtime.messaging.lane.changed`` notifications contain only the platform
-and its ``lane`` state. ``status.unsubscribe`` releases the caller's own feed. ``refused.recent`` is
-``console`` beside ``operator.list`` since both name platform users. Writes are ``console`` and
-``credential.set|clear`` also require the local console. Credential and platform writes wake the
-running serve's lane. The bridge calls the same store operations through :func:`execute`.
+:data:`MESSAGING_VERBS` maps each verb to its tier and service function; :func:`run_messaging_verb` runs one
+and raises :class:`MessagingRefused`. ``status`` is ``read``; ``refused.recent`` is ``console`` beside
+``operator.list`` since both name platform users; writes are ``console``. Credential and platform writes wake
+the running serve's lane. The status feed's subscription is a connection operation, so it is two functions
+(:func:`subscribe_messaging_status`, :func:`unsubscribe_messaging_status`) that refuse with a typed reason;
+the serve maps every reason to its code and words (``agent_runtime/serve_rpc/messaging.py``).
 
-The token never leaves: ``credential.set`` answers ``{"credential": "present"}``, ``status`` the same
-word, the receipts carry the platform alone, and a crash answers a fixed sentence, never ``str(exc)``.
-Refusals: ``invalid_request`` / ``unknown_platform`` / ``token_invalid`` (-32602), ``unknown_instance``
-(4001), anything else ``messaging_unavailable`` (-32000), each with ``data.reason``.
+The token never leaves: ``credential.set`` answers ``{"credential": "present"}``, ``status`` the same word,
+the receipts carry the platform alone.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Hashable, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.store import PLUGIN_ID, harness_setting
-from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
 from agent_runtime.work import emit
-from agent_runtime.messaging.platforms import credentials
-from agent_runtime.messaging.platforms import serve_lane
+from agent_runtime.messaging.platforms import credentials, serve_lane
 from agent_runtime.messaging.platforms.bindings import Binding, BindingStore, chat_key, field_text
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
 from agent_runtime.messaging.platforms.operators import Operator, OperatorStore
@@ -32,16 +29,13 @@ from agent_runtime.messaging.platforms.refused import RefusedSenders
 from agent_runtime.messaging.platforms.status_feed import LaneMark
 
 __layer__ = "lanes"
-__all__ = ["METHOD_PREFIX", "OPS", "TIERS", "execute", "register", "status"]
-
-METHOD_PREFIX = "runtime.messaging."
-
-REFUSAL_CODES: dict[Reason, int] = {
-    Reason.INVALID: ERR_INVALID_PARAMS,
-    Reason.UNKNOWN_PLATFORM: ERR_INVALID_PARAMS,
-    Reason.TOKEN_INVALID: ERR_INVALID_PARAMS,
-    Reason.UNKNOWN_INSTANCE: ERR_NOT_FOUND,
-}
+__all__ = [
+    "MESSAGING_VERBS",
+    "messaging_status",
+    "run_messaging_verb",
+    "subscribe_messaging_status",
+    "unsubscribe_messaging_status",
+]
 
 
 def _now() -> str:
@@ -83,32 +77,34 @@ def _add_lanes(result: dict[str, Any], marks: dict[Platform, LaneMark]) -> dict[
     return result
 
 
-def status(_params: Mapping[str, Any], _by: str) -> dict[str, Any]:
+def messaging_status(_params: Mapping[str, Any], _by: str) -> dict[str, Any]:
     return _add_lanes(_status_settings(), serve_lane.lane_snapshot())
 
 
-def _subscribe_status(rid: Any, _params: dict, context: RpcContext | None = None) -> dict:
-    key = None if context is None else context.connection_key
-    sink = None if context is None else context.emit
-    if key is None or sink is None:
-        return err(rid, ERR_HANDLER_FAILED, "This connection cannot receive updates. Read runtime.messaging.status.",
-                   {"reason": "no_push_channel"})
+def subscribe_messaging_status(connection_key: Hashable | None, sink: Callable | None) -> dict[str, Any]:
+    """The status baseline plus ``subscribed: true``; later lane changes reach ``sink`` as notifications.
+
+    Refuses ``NO_PUSH_CHANNEL`` (no connection key or sink), ``UNAVAILABLE`` (no lane runs) or
+    ``SUBSCRIPTION_BUSY`` (the previous update to this connection is still being sent).
+    """
+    if connection_key is None or sink is None:
+        raise MessagingRefused(Reason.NO_PUSH_CHANNEL)
     lane = serve_lane.current()
     if lane is None:
-        return err(rid, ERR_HANDLER_FAILED, "The messaging lane is unavailable.", {"reason": Reason.UNAVAILABLE.value})
+        raise MessagingRefused(Reason.UNAVAILABLE)
     baseline = _status_settings()
-    marks = lane.status_feed.subscribe(key, sink)
+    marks = lane.status_feed.subscribe(connection_key, sink)
     if marks is None:
-        return err(rid, ERR_HANDLER_FAILED, "A previous messaging update is still being sent. Retry this read.",
-                   {"reason": "subscription_busy"})
-    return ok(rid, _add_lanes(baseline, marks) | {"subscribed": True})
+        raise MessagingRefused(Reason.SUBSCRIPTION_BUSY)
+    return _add_lanes(baseline, marks) | {"subscribed": True}
 
 
-def _unsubscribe_status(rid: Any, _params: dict, context: RpcContext | None = None) -> dict:
+def unsubscribe_messaging_status(connection_key: Hashable | None) -> dict[str, Any]:
+    """Release the connection's own feed; always answers ``subscribed: false``."""
     lane = serve_lane.current()
-    if lane is not None and context is not None and context.connection_key is not None:
-        lane.status_feed.unsubscribe(context.connection_key)
-    return ok(rid, {"subscribed": False})
+    if lane is not None and connection_key is not None:
+        lane.status_feed.unsubscribe(connection_key)
+    return {"subscribed": False}
 
 
 def _write_enabled(enabled: bool) -> None:
@@ -208,9 +204,9 @@ def _credential_clear(params: Mapping[str, Any], by: str) -> dict[str, Any]:
     return {"platform": platform.value, "cleared": cleared, "credential": credentials.credential_state(platform)}
 
 
-#: op -> (tier, service function). The one routing table: the registration, the tiers and the bridge read it.
-OPS: dict[str, tuple[str, Callable[[Mapping[str, Any], str], dict[str, Any]]]] = {
-    "status": (TIER_READ, status),
+#: verb -> (tier, service function). The one routing table: the serve's methods, their tiers and the bridge read it.
+MESSAGING_VERBS: dict[str, tuple[str, Callable[[Mapping[str, Any], str], dict[str, Any]]]] = {
+    "status": (TIER_READ, messaging_status),
     "binding.set": (TIER_CONSOLE, _binding_set),
     "binding.clear": (TIER_CONSOLE, _binding_clear),
     "binding.list": (TIER_CONSOLE, _binding_list),
@@ -224,42 +220,9 @@ OPS: dict[str, tuple[str, Callable[[Mapping[str, Any], str], dict[str, Any]]]] =
     "platform.disable": (TIER_CONSOLE, _platform_switch(False)),
 }
 
-# These two connection operations are RPC-only; the bridge has no push channel.
-_SUBSCRIPTION_OPS = {"status.subscribe": _subscribe_status, "status.unsubscribe": _unsubscribe_status}
-TIERS: dict[str, str] = (
-    {METHOD_PREFIX + op: tier for op, (tier, _fn) in OPS.items()}
-    | {METHOD_PREFIX + op: TIER_READ for op in _SUBSCRIPTION_OPS}
-)
-
-
-def execute(op: str, params: Mapping[str, Any] | None, *, by: str) -> dict[str, Any]:
-    """Run one op. Raises :class:`MessagingRefused`; the RPC handler and the bridge both call this."""
-    row = OPS.get(op)
+def run_messaging_verb(op: str, params: Mapping[str, Any] | None, *, by: str) -> dict[str, Any]:
+    """Run one verb. Raises :class:`MessagingRefused`; the serve's methods and the bridge both call this."""
+    row = MESSAGING_VERBS.get(op)
     if row is None:
         raise MessagingRefused(Reason.INVALID, "op")
     return row[1](dict(params or {}), by)
-
-
-def _rpc_reply(rid: Any, op: str, params: Any, by: str) -> dict:
-    try:
-        return ok(rid, execute(op, params if isinstance(params, Mapping) else {}, by=by))
-    except MessagingRefused as refusal:
-        return err(rid, REFUSAL_CODES.get(refusal.reason, ERR_HANDLER_FAILED), "This messaging request could not be accepted.",
-                   {"reason": refusal.reason.value, "detail": refusal.detail})
-    except Exception:
-        return err(rid, ERR_HANDLER_FAILED, "The messaging settings could not be read or written.",
-                   {"reason": Reason.UNAVAILABLE.value})
-
-
-def _handler(op: str):
-    def handle(rid, params, context=None):
-        caller = getattr(context, "caller", None)
-        return _rpc_reply(rid, op, params, f"rpc:{getattr(caller, 'kind', 'unknown')}")
-    return handle
-
-
-def register(method) -> None:
-    for op, (tier, _fn) in OPS.items():
-        method(METHOD_PREFIX + op, tier=tier)(_handler(op))
-    for op, handle in _SUBSCRIPTION_OPS.items():
-        method(METHOD_PREFIX + op, tier=TIER_READ)(handle)

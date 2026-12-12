@@ -19,7 +19,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-SHARED-WORDS
 - Waits on: upstream-doors.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, speech, store, work, workspaces.
 - Uses (links): upstream-doors (1).
-- Used by (links): harness-cli (579), serve (496), agents (301), chats (280), chat-turn (256), realms (190), running-work (141), chat-tools (99), work (86), snapshot (85), peer-calls (76), store (69), office (57), devices (51), board (48), install-roots (43), console (38), prompt-observability (38), discussions (33), workspaces (32), skills (30), phone (24), providers (23), lens (20), messaging (19), mcp (12), observability (10), install-and-update (2), plugin-doors (2), speech (1).
+- Used by (links): harness-cli (579), serve (502), agents (301), chats (280), chat-turn (256), realms (190), running-work (141), chat-tools (99), work (86), snapshot (85), peer-calls (76), store (69), office (57), devices (51), board (48), install-roots (43), console (38), prompt-observability (38), discussions (33), workspaces (32), skills (30), phone (24), providers (23), lens (20), messaging (19), mcp (12), observability (10), install-and-update (2), plugin-doors (2), speech (1).
 
 ### Upward edges it owns
 

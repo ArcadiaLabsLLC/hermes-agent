@@ -150,7 +150,7 @@ def _ensure_messaging_methods():
 
     # p10-messaging: both bundle manifests switch the package off, so a bundled build has no such methods.
     if "runtime.messaging.status" not in _METHODS and runs_here("agent_runtime.messaging.platforms"):
-        from agent_runtime.messaging import register
+        from agent_runtime.serve_rpc.messaging import register
         register(method)
 
 

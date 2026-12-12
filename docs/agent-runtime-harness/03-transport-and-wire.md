@@ -2606,7 +2606,7 @@ The persona tool is `schedule_manage`, in the opt-in `schedule` toolset (never `
 
 ### Messaging methods — the headless persona gateway (p10-messaging)
 
-`runtime.messaging.*` (`agent_runtime/messaging/platforms/rpc.py::register`, registered lazily by
+`runtime.messaging.*` (`agent_runtime/serve_rpc/messaging.py::register`, registered lazily by
 `serve_rpc/registry.py::_ensure_messaging_methods` only where `agent_runtime.messaging.platforms` ships — both bundle
 manifests switch it off). `status` (read) answers `{enabled, default_persona, platforms: {telegram:
 {credential: present|absent, bindings, operators, lane: {state: running|off|draining, reason}}}}`; the token

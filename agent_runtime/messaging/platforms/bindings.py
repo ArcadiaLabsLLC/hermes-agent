@@ -6,7 +6,7 @@ root, resolved at send time (``PersonaTurnExecutor``'s root-or-mint), so a ``/ne
 retire or a different thread moves the platform chat with it. The wire is exactly :data:`FIELDS`: a
 session or root id on disk would be the second session store the runtime.chat lane forbids, and
 :meth:`Binding.from_wire` drops any key outside the set. Written only by ``runtime.messaging.binding.*``
-(``messaging/rpc.py``). An unreadable file is skipped and logged, never trusted.
+(``messaging/platforms/verbs.py``). An unreadable file is skipped and logged, never trusted.
 """
 
 from __future__ import annotations

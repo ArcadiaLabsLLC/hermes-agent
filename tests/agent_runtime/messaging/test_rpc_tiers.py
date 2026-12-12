@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.messaging import rpc
+from agent_runtime.serve_rpc import messaging as messaging_rpc
 from agent_runtime.serve_rpc import handle_request
 from agent_runtime.serve_rpc.protocol import RpcContext
 
@@ -32,8 +32,8 @@ def _call(method, params=None, caller=STDIO_OWNER):
 
 
 def test_the_manifest_carries_the_ops_table_and_its_tiers():
-    tiers = {name: tier for name, tier in serve_rpc.manifest()["tiers"].items() if name.startswith(rpc.METHOD_PREFIX)}
-    assert tiers == rpc.TIERS
+    tiers = {name: tier for name, tier in serve_rpc.manifest()["tiers"].items() if name.startswith(messaging_rpc.METHOD_PREFIX)}
+    assert tiers == messaging_rpc.TIERS
     assert [name for name, tier in tiers.items() if tier == TIER_READ] == [
         "runtime.messaging.status", "runtime.messaging.status.subscribe", "runtime.messaging.status.unsubscribe",
     ]
@@ -43,7 +43,7 @@ def test_credential_verbs_are_local_console_only():
     """Killing mutation: ``runtime.messaging.credential.set`` leaves ``LOCAL_CONSOLE_METHODS`` → red."""
     token_verbs = {"runtime.messaging.credential.set", "runtime.messaging.credential.clear"}
     assert token_verbs <= LOCAL_CONSOLE_METHODS
-    assert {n for n in LOCAL_CONSOLE_METHODS if n.startswith(rpc.METHOD_PREFIX)} == token_verbs
+    assert {n for n in LOCAL_CONSOLE_METHODS if n.startswith(messaging_rpc.METHOD_PREFIX)} == token_verbs
     for name in sorted(token_verbs):
         assert authorize_call(TIER_CONSOLE, CONSOLE_DEVICE, method=name).ok is False
         assert authorize_call(TIER_CONSOLE, LOCAL_CONSOLE, method=name).ok is True
@@ -55,7 +55,7 @@ def test_binding_set_refuses_an_unknown_instance_and_writes_a_known_one(monkeypa
     params = {"platform": "telegram", "chat_id": -1001, "persona_instance_id": "inst-ghost"}
     reply = _call("runtime.messaging.binding.set", params)
     assert reply["error"]["code"] == 4001 and reply["error"]["data"]["reason"] == "unknown_instance"
-    monkeypatch.setattr(rpc, "_instance_known", lambda instance_id: instance_id == "inst-alice")
+    monkeypatch.setattr("agent_runtime.messaging.platforms.verbs._instance_known", lambda instance_id: instance_id == "inst-alice")
     reply = _call("runtime.messaging.binding.set", params | {"persona_instance_id": "inst-alice"})
     assert reply["result"]["binding"]["chat_id"] == "-1001"
     assert reply["result"]["binding"]["bound_by"] == "rpc:stdio_owner"

@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.messaging import credentials
-from agent_runtime.messaging import rpc
+from agent_runtime.messaging import messaging_status, run_messaging_verb
 from agent_runtime.messaging import serve_lane
 from agent_runtime.messaging import Platform
 from agent_runtime.messaging import Operator, OperatorStore
@@ -107,7 +107,7 @@ def _session():
 
 
 def _enable(on: bool = True) -> None:
-    rpc.execute("platform.enable" if on else "platform.disable", {"platform": "telegram"}, by="test")
+    run_messaging_verb("platform.enable" if on else "platform.disable", {"platform": "telegram"}, by="test")
 
 
 def _lane_word(lane: MessagingLane) -> tuple[str, str | None]:
@@ -136,7 +136,7 @@ def test_a_missing_token_is_reported_never_raised(built):
         lane.tick()
         assert built == []
         assert _lane_word(lane) == (LaneState.OFF.value, LaneReason.CREDENTIAL_ABSENT.value)
-        telegram = rpc.status({}, "test")["platforms"]["telegram"]
+        telegram = messaging_status({}, "test")["platforms"]["telegram"]
         assert telegram["credential"] == "absent"
         assert telegram["lane"] == {"state": "off", "reason": "credential_absent"}
     finally:
