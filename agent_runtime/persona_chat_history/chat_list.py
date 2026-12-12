@@ -73,8 +73,12 @@ def chat_list_session_db(session_db: Any | None = None) -> Iterator[Any | None]:
 
 #: The fields a chat list row shows; the rest of the frame's row is the chat's own reads
 #: (``runtime.persona.chat.history``). ``clarify_token`` is the waiting-for-your-answer flag:
-#: the chat's waiting question's token, or ``None``.
-CHAT_LIST_FIELDS = ("session_id", "persona_instance_id", "title", "state", "updated_at", "clarify_token")
+#: the chat's waiting question's token, or ``None``. ``holder_retired`` says the agent copy that held
+#: the chat was retired (the frame row's flag, ``summary.HistorySummary``): opening it moves it onto a
+#: live copy. Whether a remembered chat is still stored is that chat's own read
+#: (``runtime.operator.conversation.read`` answers ``session_not_found``), never a list flag.
+CHAT_LIST_FIELDS = ("session_id", "persona_instance_id", "title", "state", "updated_at", "clarify_token",
+                    "holder_retired")
 
 #: How many chats an unscoped ``runtime.persona.chat.list`` answers: the most recently
 #: active, across agents (owner 2026-12-03: "i'd add the recent 5 ids because it's like a
@@ -85,7 +89,11 @@ UNSCOPED_RECENT_CHATS = 5
 def chat_list_row(row: dict) -> dict:
     """One lean chat-list row: :data:`CHAT_LIST_FIELDS` off the frame's own row."""
 
-    return {key: row.get(key) for key in CHAT_LIST_FIELDS}
+    lean = {key: row.get(key) for key in CHAT_LIST_FIELDS}
+    # The frame sets the flag only on a retired holder's row; the list answers it either way.
+    # MUTATION: answer False here and test_chat_owner_reach's retired-holder row reddens.
+    lean["holder_retired"] = lean["holder_retired"] is True
+    return lean
 
 
 def read_persona_chat_list(

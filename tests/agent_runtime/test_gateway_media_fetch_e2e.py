@@ -42,7 +42,7 @@ PROOF_BYTES = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 97 + b"\xff\x00\xfe"
 
 
 @pytest.fixture
-def seeded_media(tmp_path):
+def seeded_media(tmp_path, monkeypatch):
     """One Stage-C-shaped proof artifact, declared in one chat mirror.
 
     Seeded through ``capture_chat_live_log_root`` — the mirror's own resolution
@@ -59,6 +59,8 @@ def seeded_media(tmp_path):
     digests.MEMO.clear()
     head_home = paths.store_root().parent
     chat_live_log.capture_chat_live_log_root(head_home=head_home)
+    # The mirror's chat resolves to this head's store, so the paired device's owner check can read it.
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(head_home))
 
     artifacts = head_home / "stagec" / "screenshots"
     artifacts.mkdir(parents=True, exist_ok=True)

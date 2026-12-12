@@ -34,7 +34,7 @@ from agent_runtime.serve_rpc.protocol import (
 from agent_runtime.serve_rpc.registry import method
 
 __layer__ = "lanes"
-__all__ = ["CHAT_PROMPT_CONTEXT_METHOD", "chat_prompt_context"]
+__all__ = ["CHAT_PROMPT_CONTEXT_METHOD", "chat_owner_refusal_frame", "chat_prompt_context"]
 
 CHAT_PROMPT_CONTEXT_METHOD = "runtime.prompt_context.chat"
 _KEYS = ("persona_instance_id", "session_id")
@@ -59,7 +59,7 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
         from agent_runtime.prompt_observability import load_chat_latest_context_row
 
         # MUTATION: drop this check and test_chat_history_owner's other-account context read answers.
-        refused = _owner_refusal(rid, params, session_id)
+        refused = chat_owner_refusal_frame(rid, params, session_id)
         if refused is not None:
             return refused
 
@@ -78,8 +78,10 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
     return defer_read(rid, CHAT_PROMPT_CONTEXT_METHOD, context, answer)
 
 
-def _owner_refusal(rid: Any, params: dict, session_id: str) -> dict | None:
-    """Another account's chat is refused (``persona_chat_history.messages.chat_owner_refusal``)."""
+def chat_owner_refusal_frame(rid: Any, params: dict, session_id: str) -> dict | None:
+    """The error frame when the request's ``client_scope`` may not use chat ``session_id``, else ``None``:
+    the one owner rule (``persona_chat_history.messages.chat_owner_refusal``) as a reply, 4090
+    ``conversation_owner_changed`` for another account's chat. The chat reads and the goal verbs share it."""
     from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
     from agent_runtime.persona_chat_history.messages import chat_owner_refusal
 

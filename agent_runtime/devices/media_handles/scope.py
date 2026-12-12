@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any, Callable, Iterable, Sequence
 
 from agent_runtime.install_roots import paths
 
@@ -13,6 +13,7 @@ from .grammar import (
     MAX_FETCH_BYTES,
     REASON_ARTIFACT_TOO_LARGE,
     REASON_ARTIFACT_UNREADABLE,
+    REASON_CONVERSATION_OWNER_CHANGED,
     REASON_HANDLE_INVALID,
     REASON_UNKNOWN_HANDLE,
     handle_for_bytes,
@@ -54,6 +55,7 @@ def build_media_scope(
     max_remote_artifacts: int = MAX_REMOTE_ARTIFACTS,
     agent_files: bool = False,
     context_frames: Sequence[Any] = (),
+    chat_admits: Callable[[str], bool] | None = None,
 ) -> MediaScope:
     """Derive, right now, the set of artifacts a chat-reading caller may fetch.
 
@@ -82,11 +84,30 @@ def build_media_scope(
     and the same cap. Opt-in: only ``runtime.media.*`` asks for it, so the peer keyhole's scope
     (``peer.media.get``) stays the declared images it always was. ``context_frames`` are the
     prompt-context frames the caller read, passed through to ``agent_written_files``.
+
+    ``chat_admits`` (row ``RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS``) is
+    the asking account's owner rule over a chat's session id, built by the caller from
+    ``persona_chat_history.messages.chat_owner_refusal`` (``None``: an unscoped caller, every chat). A
+    handle carries the account of the chats that declare it: each mirror is one chat's (its file stem
+    is the session token), so a picture only refused chats declare is ``withheld``, and one an
+    admitted chat also declares stays in scope. A paired install's picture is the chat its reply was
+    forged into (the completion's ``sender_session_id``). The diffs and context files are the
+    agent's, with no chat on record, and are not narrowed here.
     """
 
     remote_source = (
         remote_media_completions() if remote_completions is None else remote_completions
     )
+    refused_remote: dict[str, Any] = {}
+    if chat_admits is not None:
+        # A paired install's picture belongs to the chat its reply was forged into (the dispatch's
+        # ``sender_session_id``); a completion naming none is no chat's, and refused to an account.
+        source = [c for c in remote_source if isinstance(c, dict)]
+        admitted_source = [c for c in source if chat_admits(str(c.get("sender_session_id") or ""))]
+        refused_remote, _ = remote_artifacts_from_completions(
+            [c for c in source if c not in admitted_source], max_artifacts=max_remote_artifacts)
+        # MUTATION: keep every completion here and test_chat_owner_reach's far picture reaches account B, red.
+        remote_source = admitted_source
     remote_rows, remote_truncated = remote_artifacts_from_completions(
         remote_source, max_artifacts=max_remote_artifacts
     )
@@ -103,12 +124,20 @@ def build_media_scope(
 
     artifacts: dict[str, MediaArtifact] = {}
     by_reference: dict[str, str] = {}
+    refused: dict[str, str] = {}  # reference -> handle ("" when not on this disk), refused chats only
     declarations = 0
     scanned = 0
     for log in logs:
         scanned += 1
+        # MUTATION: admit every log here and test_chat_owner_reach's other-account picture is listed, red.
+        admitted = chat_admits is None or chat_admits(log.stem)
         for reference in declarations_in_log(log, tail_bytes=tail_bytes):
             declarations += 1
+            if not admitted:
+                if reference not in refused and len(refused) < max_artifacts:
+                    withheld_artifact = artifact_for(reference)
+                    refused[reference] = withheld_artifact.handle if withheld_artifact is not None else ""
+                continue
             if reference in by_reference:
                 continue
             if len(artifacts) >= max_artifacts:
@@ -123,10 +152,12 @@ def build_media_scope(
                 continue
             by_reference[reference] = artifact.handle
             artifacts[artifact.handle] = artifact
+    withheld = {handle for handle in refused.values() if handle} | set(refused_remote)
     if agent_files:
         truncated = _fold_agent_files(artifacts, max_artifacts, context_frames) or truncated
     return MediaScope(
-        artifacts, scanned, declarations, truncated, remote_rows, completions_scanned
+        artifacts, scanned, declarations, truncated, remote_rows, completions_scanned,
+        frozenset(withheld - artifacts.keys() - remote_rows.keys()),
     )
 
 
@@ -156,7 +187,8 @@ def resolve_handle(
         return MediaRefusal(REASON_HANDLE_INVALID)
     artifact = scope.get(token)
     if artifact is None:
-        return MediaRefusal(REASON_UNKNOWN_HANDLE)
+        # MUTATION: answer unknown_handle here and test_chat_owner_reach's other-account fetch is not 4090, red.
+        return MediaRefusal(REASON_CONVERSATION_OWNER_CHANGED if token in scope.withheld else REASON_UNKNOWN_HANDLE)
     if not artifact.fetchable:
         return MediaRefusal(
             REASON_ARTIFACT_TOO_LARGE,
@@ -198,7 +230,8 @@ def read_artifact_bytes(artifact: MediaArtifact) -> bytes | MediaRefusal:
 
 
 def resolve_media_handle(
-    raw: Any, *, for_peer: bool = False, context_frames: Sequence[Any] = ()
+    raw: Any, *, for_peer: bool = False, context_frames: Sequence[Any] = (),
+    chat_admits: Callable[[str], bool] | None = None,
 ) -> MediaArtifact | RemoteMediaArtifact | MediaRefusal:
     """A caller's handle argument to an artifact of this install's scope, or a refusal.
 
@@ -214,7 +247,8 @@ def resolve_media_handle(
 
     if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):
         return MediaRefusal(REASON_HANDLE_INVALID)
-    scope = build_media_scope(remote_completions=()) if for_peer else build_media_scope(agent_files=True, context_frames=context_frames)
+    scope = (build_media_scope(remote_completions=()) if for_peer
+             else build_media_scope(agent_files=True, context_frames=context_frames, chat_admits=chat_admits))
     return resolve_handle(raw, scope)
 
 

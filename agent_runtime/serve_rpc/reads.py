@@ -69,8 +69,8 @@ runtime.board.list               ``{boards: [{board_id, workspace_id, title,  ``
 runtime.board.get                ``{board}`` — the frame's board row          ``board_store.summary.read_board``
 (``board_id``)                   (columns, masked card rows, flags)
 runtime.persona.chat.list        ``{chats: [{session_id, persona_instance_id, ``persona_chat_history.chat_list.
-(``persona_instance_id?``,       title, state, updated_at, clarify_token}]}`` read_persona_chat_list``
-``client_scope?``)               newest first — the agent's chats;
+(``persona_instance_id?``,       title, state, updated_at, clarify_token,     read_persona_chat_list``
+``client_scope?``)               holder_retired}]}`` newest first — the agent's chats;
                                  unscoped, the 5 newest; one chat's turns
                                  are ``runtime.persona.chat.history``; an
                                  account's: its own and untagged chats only

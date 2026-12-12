@@ -12,6 +12,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve_rpc.protocol import (
     DEFERRED,
+    ERR_CONFLICT,
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     RpcContext,
@@ -69,6 +70,28 @@ def _context_frames() -> list[Any]:
         return []
 
 
+def _chat_admits(rid: Any, params: dict) -> tuple[Any, dict | None]:
+    """The asking account's owner rule over a chat's session id, for the scope to narrow by; ``None``
+    for an unscoped caller (this install's own credential naming no account), every chat.
+
+    The account is the dispatcher's checked ``client_scope`` (a paired device is held to the one it
+    paired with); the rule is the one every chat read takes
+    (``persona_chat_history.messages.chat_owner_refusal``): the account's own chats and untagged
+    ones admit, another account's do not (row
+    ``RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS``)."""
+
+    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.persona_chat_history.messages import chat_owner_refusal
+
+    try:
+        asker = request_client_scope(params)
+    except ConversationOwnerError as exc:
+        return None, err(rid, ERR_INVALID_PARAMS, "Invalid conversation owner.", {"reason": exc.reason})
+    if asker is None:
+        return None, None
+    return (lambda session_id: chat_owner_refusal(session_id, asker) is None), None
+
+
 def _caller_may_write_context_files(context: RpcContext | None) -> bool:
     """Would the dispatcher let this caller run ``runtime.media.context_file.write``? Its own gate, asked.
 
@@ -107,7 +130,8 @@ def _runtime_media_index(
 ) -> dict:
     """What media this install can hand over, and under what name.
 
-    Params: ``correlation_id`` (optional, echoed). Deliberately NOTHING else —
+    Params: ``correlation_id`` (optional, echoed); ``client_scope`` (an account: only the pictures
+    its own and untagged chats declare are listed, :func:`_chat_admits`). Deliberately NOTHING else —
     no path, no directory, no filter, no chat id. A verb whose scope a caller
     could narrow is a verb whose scope a caller could WIDEN if the narrowing
     argument were ever mis-parsed, and there is no measured need: the whole live
@@ -158,7 +182,10 @@ def _runtime_media_index(
     except ParamRefused as refused:
         return refused.frame(rid)
 
-    scope = build_media_scope(agent_files=True, context_frames=_context_frames())
+    chat_admits, refused = _chat_admits(rid, params)
+    if refused is not None:
+        return refused
+    scope = build_media_scope(agent_files=True, context_frames=_context_frames(), chat_admits=chat_admits)
     may_write = _caller_may_write_context_files(context)
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
@@ -224,7 +251,8 @@ def _runtime_media_get(
     """Hand over ONE artifact's bytes, named by handle and by nothing else.
 
     Params: ``handle`` (required, ``sha256:<64 hex>``); ``correlation_id``
-    (optional, echoed).
+    (optional, echoed); ``client_scope`` (an account: a picture only another account's chats
+    declare is refused ``conversation_owner_changed``, 4090).
 
     Result::
 
@@ -307,7 +335,10 @@ def _runtime_media_get(
             {"reason": REASON_HANDLE_INVALID},
         )
 
-    resolved = resolve_media_handle(raw, context_frames=_context_frames())
+    chat_admits, refused = _chat_admits(rid, params)
+    if refused is not None:
+        return refused
+    resolved = resolve_media_handle(raw, context_frames=_context_frames(), chat_admits=chat_admits)
     if isinstance(resolved, MediaRefusal):
         return media_refused(rid, "runtime.media.get", resolved)
     if isinstance(resolved, RemoteMediaArtifact):
@@ -421,8 +452,11 @@ def media_refused(rid: Any, verb: str, refusal: Any) -> dict:
     other reason is ``<verb> refused: <reason>`` with the refusal's own data.
     """
 
-    from agent_runtime.devices import REASON_HANDLE_INVALID
+    from agent_runtime.devices import REASON_CONVERSATION_OWNER_CHANGED, REASON_HANDLE_INVALID
 
+    if refusal.reason == REASON_CONVERSATION_OWNER_CHANGED:
+        return err(rid, ERR_CONFLICT, "This picture belongs to another account's conversation.",
+                   refusal.refusal_data())
     if refusal.reason == REASON_HANDLE_INVALID:
         return err(
             rid,

@@ -72,6 +72,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PeerCredential": "agent_runtime.devices.gateway_peers",
     "REASON_ACCESS_OFF": "agent_runtime.devices.gateway_access",
     "REASON_ARTIFACT_TOO_LARGE": "agent_runtime.devices.media_handles.grammar",
+    "REASON_CONVERSATION_OWNER_CHANGED": "agent_runtime.devices.media_handles.grammar",
     "REASON_HANDLE_INVALID": "agent_runtime.devices.media_handles.grammar",
     "REASON_MACHINE_NOT_PAIRED": "agent_runtime.devices.gateway_targets",
     "REASON_UNKNOWN_HANDLE": "agent_runtime.devices.media_handles.grammar",

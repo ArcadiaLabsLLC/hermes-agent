@@ -67,7 +67,7 @@ HEALTH_METHOD_PARAMS: dict[str, tuple[str, ...]] = {"runtime.health": ()}
 CHAT_VERB_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     # Method-lane only (no argv twin); listed here so the manifest publishes the keys it reads.
     "runtime.chat.clarify.dismiss": ("clarify_token", "client_scope", "session_id"),
-    "runtime.chat.queue_skill": ("persona_id", "persona_instance_id", "session_id", "skill", "skills"),
+    "runtime.chat.queue_skill": ("client_scope", "persona_id", "persona_instance_id", "session_id", "skill", "skills"),
     "runtime.chat.turn_audit": ("client_scope", "limit", "persona_instance_id", "session_id", "turn_id"),
     "runtime.chat.turn.resolve": (
         "action", "client_message_id", "client_scope", "persona_instance_id", "reason", "session_id", "turn_id"),

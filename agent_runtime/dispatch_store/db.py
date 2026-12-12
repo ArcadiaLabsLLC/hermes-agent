@@ -424,6 +424,8 @@ def remote_media_completions(*, limit: int = 128) -> list[dict[str, Any]]:
             {
                 "dispatch_id": row.get("dispatch_id"),
                 "peer_install_id": row.get("remote_install_id") or "",
+                # The chat the reply was forged into: the media scope's owner for these pictures.
+                "sender_session_id": row.get("sender_session_id") or "",
                 "media": media,
             }
         )

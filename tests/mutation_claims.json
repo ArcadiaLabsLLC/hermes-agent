@@ -3138,8 +3138,8 @@
       "path": "agent_runtime/devices/media_handles/scope.py",
       "symbol": "resolve_media_handle",
       "operator": "widen-resolution-scope",
-      "find": "    scope = build_media_scope(remote_completions=()) if for_peer else build_media_scope(agent_files=True, context_frames=context_frames)\n",
-      "replace": "    scope = build_media_scope() if for_peer else build_media_scope(agent_files=True, context_frames=context_frames)\n",
+      "find": "    scope = (build_media_scope(remote_completions=()) if for_peer\n",
+      "replace": "    scope = (build_media_scope() if for_peer\n",
       "test": [
         "{python}",
         "-m",

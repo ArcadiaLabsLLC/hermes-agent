@@ -134,6 +134,9 @@ class MediaScope:
     remote: dict[str, RemoteMediaArtifact] = field(default_factory=dict)
     #: How many stored cross-install completions the remote fold read.
     completions_scanned: int = 0
+    #: Handles declared only in chats the asking account may not read (the one owner rule, asked by
+    #: ``build_media_scope``'s ``chat_admits``): never listed, refused by name rather than unknown.
+    withheld: frozenset[str] = frozenset()
 
     def get(self, handle: str) -> MediaArtifact | RemoteMediaArtifact | None:
         """The artifact a handle names, LOCAL first.

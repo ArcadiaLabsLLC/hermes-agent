@@ -21,6 +21,7 @@ __all__ = [
     "OPERATOR_FILE_TYPES",
     "REASON_ARTIFACT_TOO_LARGE",
     "REASON_ARTIFACT_UNREADABLE",
+    "REASON_CONVERSATION_OWNER_CHANGED",
     "REASON_HANDLE_INVALID",
     "REASON_UNKNOWN_HANDLE",
     "extension",
@@ -104,6 +105,9 @@ REASON_ARTIFACT_TOO_LARGE = "artifact_too_large"
 #: In scope, and the bytes could not be produced NOW — vanished between the
 #: derivation and the read, or unreadable. A real state and not a 500.
 REASON_ARTIFACT_UNREADABLE = "artifact_unreadable"
+#: Well-formed, and declared only in chats another account owns: the one owner rule's own reason
+#: (``conversation_owner.require_session_owner``), so a device tells "not your chat's" from "gone".
+REASON_CONVERSATION_OWNER_CHANGED = "conversation_owner_changed"
 
 #: An absolute path, anchored the two ways this stack actually produces them: a
 #: Windows drive (``X:\Eternia\...``, the whole corpus on this machine) and a
