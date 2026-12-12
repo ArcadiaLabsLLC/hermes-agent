@@ -63,7 +63,7 @@ def test_placing_an_existing_agent_adds_an_instance_and_mints_no_persona_or_prof
 
 
 def test_a_place_replays_its_key_without_a_second_instance(qa_persona):
-    # Mutation: drop ``STATE_DONE: AgentCreate.replay`` from ``RESUME_ACTIONS``
+    # Mutation: drop ``STATE_DONE: replay`` from ``resume.RESUME_ACTIONS``
     # → the replay re-runs the mint and answers ``idempotent_replay: false``.
     _seed_workspace()
     first = _place(_params(display_name=None, idempotency_key="drop-1", placement_id="qa_agent_2"))["result"]

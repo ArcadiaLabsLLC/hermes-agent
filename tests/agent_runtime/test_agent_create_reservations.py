@@ -106,8 +106,8 @@ def test_legacy_done_receipt(qa_persona, seeded_workspace, monkeypatch):
             "the skills phase was re-entered for a PRE-PLAN done receipt"
         )
 
-    # ``perform`` binds the phase by import, so the stub goes where it is LOOKED UP.
-    monkeypatch.setattr(agent_create.perform, "run_skills_phase", _never)
+    # ``finish`` binds the phase by import, so the stub goes where it is LOOKED UP.
+    monkeypatch.setattr(agent_create.finish, "run_skills_phase", _never)
 
     replay = perform_agent_create(
         {

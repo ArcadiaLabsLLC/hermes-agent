@@ -48,7 +48,7 @@ def _written() -> tuple:
 
 
 def test_a_create_with_no_name_is_refused_and_writes_nothing():
-    # Mutation: drop the ``agent_name_required`` gate in ``AgentCreate.normalize``
+    # Mutation: drop the ``agent_name_required`` gate in ``gates.parse_request``
     # and name the agent ``display_name or default_display_name`` again -> red:
     # the create answers a result whose agent is "Neko Mission Lead (2)".
     _setup()

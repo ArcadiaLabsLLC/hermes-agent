@@ -12,7 +12,7 @@ and absent from the testv4 level. ``runtime.agent.place`` (the
 --add-instance``) stopped at the instance record.
 
 This module is the ONE seating write: :func:`write_seat` builds the actor payload
-and lets the store pick the free desk inside its lock. ``AgentCreate.place`` calls
+and lets the store pick the free desk inside its lock. ``finish.place`` calls
 it; :func:`seat_added_instance` calls it for the repair (:func:`unseated_instances` /
 :func:`seat_unseated`) of what the old argv doors left. Those doors no longer mint on their own
 (RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT): ``persona instance create --add-instance``
@@ -91,7 +91,7 @@ def write_seat(
     The aim when the request has one, else the layout policy, resolved by the store
     inside ``office_lock`` against the actors this write lands beside
     (``placement_position_policy``). Store faults propagate: the caller decides
-    whether one compensates a mint (``AgentCreate.place``) or is reported.
+    whether one compensates a mint (``finish.place``) or is reported.
     """
 
     payload = placement_actor_payload(
