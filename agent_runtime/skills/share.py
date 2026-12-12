@@ -65,7 +65,7 @@ def realm_folder_skills(realm_id: str) -> list[dict[str, Any]]:
     realm is ``realm_not_found``; a realm this machine holds no clone of has no folder skills."""
     # Realm sync's door, read at call time: realm sync imports this feature, so never at import.
     from agent_runtime.realm_sync import (
-        _skill_store_drift_items, is_skill_folder_junk, realm_has_clone, realm_skills_dir,
+        skill_store_drift_items, is_skill_folder_junk, realm_has_clone, realm_skills_dir,
     )
 
     realm = _realm_or_refused(realm_id)
@@ -73,7 +73,7 @@ def realm_folder_skills(realm_id: str) -> list[dict[str, Any]]:
         return []
     # MUTATION: answer an empty set here and test_the_realm_folder_read_lists_each_skill_with_its_pointer_and_change
     # reddens.
-    changed = {item.item_key for item in _skill_store_drift_items(realm.id)}
+    changed = {item.item_key for item in skill_store_drift_items(realm.id)}
     rows: list[dict[str, Any]] = []
     for slug, package_dir in iter_skill_packages(realm_skills_dir(realm)):
         if is_skill_folder_junk(slug.split("/")):

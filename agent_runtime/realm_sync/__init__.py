@@ -150,7 +150,7 @@ from agent_runtime.realm_sync.drift import (
     _drift_counts,
     _office_store_drift,
     _persona_instance_store_drift_items,
-    _skill_store_drift_items,
+    skill_store_drift_items,
     store_drift_items,
 )
 from agent_runtime.realm_sync.sidecar import (
@@ -236,7 +236,7 @@ __all__ = [
     "_realm_subtree",
     "_redact_text",
     "_resolve_artifacts_with_projection",
-    "_skill_store_drift_items",
+    "skill_store_drift_items",
     "_safe_display_path",
     "_sync_repo_path",
     "_workspaces_for_realm",
