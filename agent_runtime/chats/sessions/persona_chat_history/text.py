@@ -7,10 +7,9 @@ from __future__ import annotations
 
 import json
 import hashlib
-import re
 from typing import Any
 
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.vocabulary import has_text_secret_assignment, mask_known_key_shapes, mask_secret_lines
 from agent_runtime.store import redaction_observe_enabled
 
@@ -52,21 +51,22 @@ def _curate_chat_message_text(role: str, content: Any) -> str | None:
             # MUTATION: return ``summary`` unmasked and
             # test_a_decision_summarys_bare_key_is_masked_in_the_curated_transcript reddens.
             return _safe_chat_body_text(summary, limit=None)
-        text = _safe_chat_body_text(content, limit=None)
-        if not text or text.startswith("{"):
-            # Empty assistant turn or an unparseable raw dict — not presentable.
-            return None
-        if any(marker in text for marker in _INTERNAL_SCAFFOLDING_MARKERS):
-            return None
-        return text
+        # An agent row that is still a raw dict did not parse — not presentable.
+        return _presentable_body(content, refuse_raw_dict=True)
     if role == "operator":
-        text = _safe_chat_body_text(content, limit=None)
-        if not text:
-            return None
-        if any(marker in text for marker in _INTERNAL_SCAFFOLDING_MARKERS):
-            return None
-        return text
+        return _presentable_body(content, refuse_raw_dict=False)
     return None
+
+
+def _presentable_body(content: Any, *, refuse_raw_dict: bool) -> str | None:
+    """The masked body, or ``None`` when it is empty, a raw dict (when refused) or internal scaffolding."""
+
+    text = _safe_chat_body_text(content, limit=None)
+    if not text or (refuse_raw_dict and text.startswith("{")):
+        return None
+    if any(marker in text for marker in _INTERNAL_SCAFFOLDING_MARKERS):
+        return None
+    return text
 
 
 def _decision_summary_text(content: Any) -> str | None:
@@ -101,13 +101,7 @@ def _safe_display_text(
     # MUTATION: pass ``value`` straight to safe_assignment_text and
     # test_a_bare_key_in_a_chat_title_and_preview_is_masked reddens.
     text = safe_assignment_text(mask_known_key_shapes(str(value or "")), limit=limit)
-    if not text:
-        return fallback, "safe"
-    if has_text_secret_assignment(text):
-        if redaction_observe_enabled():
-            return _mask_secret_lines(text, limit=limit), "would_redact"
-        return redacted_fallback or fallback, "redacted"
-    return text, "safe"
+    return _display_verdict(text, fallback=fallback, limit=limit, redacted_fallback=redacted_fallback)
 
 
 def _safe_display_body_text(
@@ -123,17 +117,20 @@ def _safe_display_body_text(
     # (``mask_known_key_shapes``), so only the bound is applied again.
     text = (str(value or "") if limit is None else str(value or "")[:limit]) if masked else _safe_chat_body_text(
         value, limit=limit)
+    return _display_verdict(text, fallback=fallback, limit=limit, redacted_fallback=redacted_fallback)
+
+
+def _display_verdict(text: str, *, fallback: str, limit: int | None, redacted_fallback: str | None) -> tuple[str, str]:
+    """``(shown text, redaction status)`` for already-masked text: a secret assignment is
+    redacted, or masked line by line while redaction only observes."""
+
     if not text:
         return fallback, "safe"
     if has_text_secret_assignment(text):
         if redaction_observe_enabled():
-            return _mask_secret_lines(text, limit=limit), "would_redact"
+            return mask_secret_lines(text).strip()[:limit].rstrip(), "would_redact"
         return redacted_fallback or fallback, "redacted"
     return text, "safe"
-
-
-def _mask_secret_lines(value: str, *, limit: int | None) -> str:
-    return mask_secret_lines(str(value or "")).strip()[:limit].rstrip()
 
 
 def _safe_chat_body_text(value: Any, *, limit: int | None) -> str:
