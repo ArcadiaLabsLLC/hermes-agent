@@ -1,10 +1,10 @@
-"""Skill publishability: can a resolvable skill reach a realm?
+"""Skill publishability: can a resolvable skill be shared into a realm?
 
 Pins two contracts that were previously invisible or unenforced:
 
-1. **Typed publishability per resolver tier.** ``shared_core`` publishes;
-   ``profile_local`` / ``external`` structurally cannot, and now SAY so with a
-   typed reason instead of silently reporting an empty realm-sync list.
+1. **Typed publishability per resolver tier.** Only ``shared_core`` (what a
+   ``local/<skill>`` pointer names) can be shared; ``profile_local`` /
+   ``external`` structurally cannot, and SAY so with a typed reason.
 2. **Installer-owned suppression.** The bundled hermes catalog that
    ``tools.skills_sync`` materializes into every profile (tracked by content
    hash in ``<profile_home>/skills/.bundled_manifest``) is reported as such on
@@ -105,9 +105,8 @@ def test_shared_core_package_is_publishable():
     assert row.publishable is True
     assert row.publishable_reason == sp.REASON_SHARED_ROOT
     assert row.root_label == "shared"
-    # Already canonical is NOT "promotable" — there is nothing to promote.
-    assert row.promotable is False
-    assert row.promotion_block_reason == sp.BLOCK_ALREADY_CANONICAL
+    assert row.shareable is True
+    assert row.share_block_reason is None
 
 
 def test_profile_local_package_reports_that_it_cannot_travel():
@@ -118,9 +117,9 @@ def test_profile_local_package_reports_that_it_cannot_travel():
     assert row.publishable is False
     assert row.publishable_reason == sp.REASON_PROFILE_LOCAL_ONLY
     assert row.root_label == "profile:default"
-    # Not installer-owned and no reserved slug — the honest answer is "promote it".
-    assert row.promotable is True
-    assert row.promotion_block_reason is None
+    # Not installer-owned, but only the shared folder can be shared.
+    assert row.shareable is False
+    assert row.share_block_reason == sp.SHARE_BLOCK_NOT_LOCAL
     # The detail is an operator-facing sentence, never a bare bool for the UI.
     assert "cannot reach a realm" in row.publishable_detail
 
@@ -134,7 +133,7 @@ def test_external_dir_package_reports_that_it_cannot_travel(tmp_path, monkeypatc
     assert row.publishable is False
     assert row.publishable_reason == sp.REASON_EXTERNAL_DIR_ONLY
     assert row.root_label == "external:external-skills"
-    assert row.promotable is True
+    assert row.share_block_reason == sp.SHARE_BLOCK_NOT_LOCAL
 
 
 def test_sweep_names_every_tier_and_summarizes_offenders():
@@ -149,8 +148,9 @@ def test_sweep_names_every_tier_and_summarizes_offenders():
     assert by_slug["mine"]["publishable"] is False
     assert by_slug["gaming"]["publishable"] is False
     # ALL offenders named in one pass with per-row typed codes.
-    assert by_slug["gaming"]["promotion_block_reason"] == sp.BLOCK_INSTALLER_OWNED_PRISTINE
-    assert by_slug["mine"]["promotion_block_reason"] is None
+    assert by_slug["gaming"]["share_block_reason"] == sp.BLOCK_INSTALLER_OWNED_PRISTINE
+    assert by_slug["mine"]["share_block_reason"] == sp.SHARE_BLOCK_NOT_LOCAL
+    assert by_slug["canonical-skill"]["shareable"] is True
     # Publishable tier sorts first so the unpublishable set reads as a block.
     assert rows[0]["source_kind"] == "shared_core"
 
@@ -164,9 +164,9 @@ def test_pristine_bundled_package_is_installer_owned():
 
     assert row.installer_owned is True
     assert row.installer_edited is False
-    assert row.promotable is False
-    assert row.promotion_block_reason == sp.BLOCK_INSTALLER_OWNED_PRISTINE
-    assert "fork the installer's catalog" in row.promotion_block_detail
+    assert row.shareable is False
+    assert row.share_block_reason == sp.BLOCK_INSTALLER_OWNED_PRISTINE
+    assert "nothing to share" in row.share_block_detail
 
 
 def test_edited_bundled_package_is_a_distinct_typed_class_with_an_escape_hatch():
@@ -181,17 +181,17 @@ def test_edited_bundled_package_is_a_distinct_typed_class_with_an_escape_hatch()
     row = sp.classify_publishability("gaming", pkg, get_skills_dir())
     assert row.installer_owned is True
     assert row.installer_edited is True
-    assert row.promotable is False
-    assert row.promotion_block_reason == sp.BLOCK_INSTALLER_OWNED_EDITED
+    assert row.shareable is False
+    assert row.share_block_reason == sp.BLOCK_INSTALLER_OWNED_EDITED
     # The refusal must be actionable: an operator's real work is not simply
     # discarded, it is routed to a non-forking path.
-    assert "distinct slug" in row.promotion_block_detail
+    assert "distinct slug" in row.share_block_detail
 
 
 def test_v1_manifest_entry_without_origin_hash_fails_closed():
     """A manifest line with no recorded origin hash cannot prove pristine OR
-    edited — the honest verdict is 'unknown', and unknown must not be
-    promotable (fail-closed), never silently 'fine'."""
+    edited — the honest verdict is 'unknown', typed as such (fail-closed),
+    never silently 'fine'."""
     root = _profile_skills()
     pkg = _write_package(root, "gaming")
     (root / sp.BUNDLED_MANIFEST_FILENAME).write_text("gaming\n", encoding="utf-8")
@@ -199,17 +199,17 @@ def test_v1_manifest_entry_without_origin_hash_fails_closed():
 
     row = sp.classify_publishability("gaming", pkg, get_skills_dir())
     assert row.installer_owned is True
-    assert row.promotable is False
-    assert row.promotion_block_reason == sp.BLOCK_INSTALLER_STATE_UNKNOWN
+    assert row.shareable is False
+    assert row.share_block_reason == sp.BLOCK_INSTALLER_STATE_UNKNOWN
 
 
-def test_untracked_profile_package_beside_bundled_ones_stays_promotable():
+def test_untracked_profile_package_beside_bundled_ones_is_not_installer_owned():
     _seed_bundled("gaming")
     mine = _write_package(_profile_skills(), "my-own-skill")
 
     row = sp.classify_publishability("my-own-skill", mine, get_skills_dir())
     assert row.installer_owned is False
-    assert row.promotable is True
+    assert row.share_block_reason == sp.SHARE_BLOCK_NOT_LOCAL
 
 
 def test_manifest_is_keyed_on_frontmatter_name_not_directory_name():
@@ -221,26 +221,25 @@ def test_manifest_is_keyed_on_frontmatter_name_not_directory_name():
 
     row = sp.classify_publishability("mlops/axolotl", pkg, get_skills_dir())
     assert row.installer_owned is True
-    assert row.promotion_block_reason == sp.BLOCK_INSTALLER_OWNED_PRISTINE
+    assert row.share_block_reason == sp.BLOCK_INSTALLER_OWNED_PRISTINE
 
 
 # ── 2b. SABOTAGE: prove the suppression is driven by the manifest ──────────
 
 
-def test_sabotage_removing_the_manifest_makes_the_same_package_promotable():
-    """Sabotage-verify: the ONLY thing making the package unpromotable is the
-    installer's manifest. Delete it and the identical bytes become promotable —
-    so the guard cannot be passing for an unrelated reason."""
+def test_sabotage_removing_the_manifest_makes_the_same_package_not_installer_owned():
+    """Sabotage-verify: the ONLY thing making the package installer-owned is the
+    installer's manifest. Delete it and the identical bytes are an ordinary
+    profile package — so the guard cannot be passing for an unrelated reason."""
     pkg = _seed_bundled("gaming")
-    assert sp.classify_publishability("gaming", pkg, get_skills_dir()).promotable is False
+    assert sp.classify_publishability("gaming", pkg, get_skills_dir()).installer_owned is True
 
     (_profile_skills() / sp.BUNDLED_MANIFEST_FILENAME).unlink()
     sp.cache_clear()
 
     row = sp.classify_publishability("gaming", pkg, get_skills_dir())
     assert row.installer_owned is False
-    assert row.promotable is True
-    assert row.promotion_block_reason is None
+    assert row.share_block_reason == sp.SHARE_BLOCK_NOT_LOCAL
 
 
 def test_sabotage_manifest_naming_a_different_skill_does_not_suppress():
@@ -252,37 +251,10 @@ def test_sabotage_manifest_naming_a_different_skill_does_not_suppress():
     _write_manifest(root, {"some-other-bundled-skill": "deadbeef"})
     sp.cache_clear()
 
-    assert sp.classify_publishability("my-own-skill", pkg, get_skills_dir()).promotable is True
+    assert sp.classify_publishability("my-own-skill", pkg, get_skills_dir()).installer_owned is False
 
 
-# ── 3. reserved installer slugs (target identity) ──────────────────────────
-
-
-def test_an_installer_managed_slug_is_reserved():
-    """No package may claim a slug the installer manages:
-    the shared-root copy would collide with the installer's copy at resolver
-    index 0 on every profile."""
-    _seed_bundled("gaming")
-
-    refusal = sp.reserved_slug_refusal("gaming")
-    assert refusal is not None
-    assert refusal.code == sp.BLOCK_INSTALLER_SLUG_RESERVED
-
-
-def test_sabotage_a_distinct_slug_is_not_reserved():
-    """Sabotage-verify the reserved-slug rule: a slug the installer does NOT
-    manage is free, so the refusal is keyed on the slug."""
-    _seed_bundled("gaming")
-
-    assert sp.reserved_slug_refusal("my-gaming") is None
-
-
-def test_categorized_slug_is_refused_when_its_leaf_is_installer_managed():
-    _seed_bundled("gaming")
-
-    refusal = sp.reserved_slug_refusal("creative/gaming")
-    assert refusal is not None
-    assert refusal.code == sp.BLOCK_INSTALLER_SLUG_RESERVED
+# ── 3. the shared root is never installer-managed ───────────────────────
 
 
 def test_shared_root_is_excluded_even_if_it_carries_a_manifest():
@@ -322,7 +294,7 @@ def test_cli_publishable_lists_every_tier_with_typed_reasons(capsys):
     by_slug = {row["skill"]: row for row in payload["items"]}
     assert by_slug["canonical-skill"]["publishable"] is True
     assert by_slug["mine"]["publishable"] is False
-    assert by_slug["gaming"]["promotion_block_reason"] == sp.BLOCK_INSTALLER_OWNED_PRISTINE
+    assert by_slug["gaming"]["share_block_reason"] == sp.BLOCK_INSTALLER_OWNED_PRISTINE
 
     args = _parser().parse_args(
         ["harness", "skills", "publishable", "--unpublishable-only", "--json"]
@@ -351,14 +323,16 @@ def test_inventory_carries_publishability_on_shared_rows_and_a_full_sweep():
 
     sweep = {row["skill"]: row for row in payload["resolvable_skills"]}
     assert sweep["mine"]["publishable"] is False
-    assert sweep["gaming"]["promotion_block_reason"] == sp.BLOCK_INSTALLER_OWNED_PRISTINE
+    assert sweep["gaming"]["share_block_reason"] == sp.BLOCK_INSTALLER_OWNED_PRISTINE
 
     summary = payload["publishability_summary"]
     assert summary["total"] == len(payload["resolvable_skills"])
     assert summary["publishable"] == 1
     assert summary["unpublishable"] == 2
-    assert summary["promotable"] == 1
-    assert summary["blocked_by_reason"][sp.BLOCK_INSTALLER_OWNED_PRISTINE] == 1
+    assert summary["shareable"] == 1
+    assert summary["blocked_by_reason"] == {
+        sp.BLOCK_INSTALLER_OWNED_PRISTINE: 1, sp.SHARE_BLOCK_NOT_LOCAL: 1,
+    }
 
 
 def test_prompt_observability_publishability_agrees_with_the_inventory_vocabulary():

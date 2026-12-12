@@ -1,5 +1,6 @@
-"""Skills for every agent: finding, installing, searching and keeping them fresh, a workspace's and a realm's
-skills, and the background review's skill changes held until you approve them.
+"""Skills for every agent: finding, installing, searching and keeping them fresh, resolving each agent's skill
+pointers, a workspace's skills, a realm's folder skills and sharing a local skill into a realm, and the background
+review's skill changes held until you approve them.
 
 The door of the fork feature ``skills``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules, by part:
@@ -32,8 +33,10 @@ Resolution and freshness
 
 Realms and workspaces
 - ``workspace``: a workspace's own skills.
-- ``refusals``: the refusal a workspace-skill write raises and its reasons.
-- ``publishability``: whether a resolvable skill can reach a realm.
+- ``share``: a realm's folder skills, and sharing a local skill into a realm (its folder moves, every pointer follows).
+- ``refusals``: the refusal a skill write or a realm-folder read raises and its reasons.
+- ``publishability``: whether a skill may leave this machine for a realm (the one share check) and each resolvable
+  package's row saying so.
 
 Background review
 - ``review_prompts``: the harness agents' background skill-review prompts.
@@ -43,7 +46,7 @@ Background review
 
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``agent.prompt_builder`` and
 ``tools.skills_tool`` import this door while the modules here import upstream code, so eager submodule
-imports would close an import cycle, and most importers need one module of the twenty-four.
+imports would close an import cycle, and most importers need one module of the twenty-five.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -98,6 +101,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "publishability": "agent_runtime.skills.publishability",
     "queue_after_request_sent": "agent_runtime.skills.root_freshness",
     "queue_skills_for_next_turn": "agent_runtime.skills.queued",
+    "realm_folder_skills": "agent_runtime.skills.share",
     "REASON_EXTERNAL_DIR_ONLY": "agent_runtime.skills.publishability",
     "REASON_PROFILE_LOCAL_ONLY": "agent_runtime.skills.publishability",
     "REASON_SHARED_ROOT": "agent_runtime.skills.publishability",
@@ -105,6 +109,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_review_skill_change": "agent_runtime.skills.review_changes:on_post_tool_call",
     "reject_staged": "agent_runtime.skills.review_pending",
     "remove_workspace_skill": "agent_runtime.skills.workspace",
+    "repointed_skill_list": "agent_runtime.skills.share",
     "REPLACED_ARCHIVE_DIR_NAME": "agent_runtime.skills.install",
     "required_preload_skill_ids": "agent_runtime.skills.resolution",
     "resolution": "agent_runtime.skills.resolution",
@@ -118,6 +123,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "review_prompts": "agent_runtime.skills.review_prompts",
     "review_shared_skill_write": "agent_runtime.skills.review_gate",
     "root_freshness": "agent_runtime.skills.root_freshness",
+    "share_skill_into_realm": "agent_runtime.skills.share",
     "shared_skill_names": "agent_runtime.skills.external_links",
     "skill_frontmatter_runtime_compatibility": "agent_runtime.skills.policy",
     "SKILL_HASH_MATCHES": "agent_runtime.skills.install",
@@ -151,6 +157,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SkillPendingRefusal": "agent_runtime.skills.review_pending",
     "SkillPreparationEpoch": "agent_runtime.skills.frontmatter",
     "SkillResolutionCandidate": "agent_runtime.skills.resolution",
+    "SkillShared": "agent_runtime.skills.share",
     "stale_skill": "agent_runtime.skills.freshness",
     "stale_skills": "agent_runtime.skills.freshness",
     "sync_harness_skills": "agent_runtime.skills.install",

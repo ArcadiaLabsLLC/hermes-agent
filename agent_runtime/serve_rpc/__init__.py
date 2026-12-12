@@ -99,7 +99,8 @@ skills_pending           lanes   ``runtime.skills.pending.list/approve/reject`` 
                                  skill writes; ``agent_runtime/skills/review_pending.py``)
                                  and ``runtime.skills.changes.list`` (applied changes)
 skill_grants             lanes   ``runtime.workspace.skills.list`` / ``.add`` / ``.remove`` (the
-                                 ``skills`` feature's workspace skills)
+                                 ``skills`` feature's workspace skills), ``runtime.realm.skills.list``
+                                 / ``.share`` (a realm's folder skills; Share moves a local one in)
 events_after             lanes   ``runtime.events.after`` (Lens/turn events after a durable
                                  cursor; ``agent_runtime/store/event_cursor.py``)
 reads                    lanes   the lean, scoped lists and their detail calls:

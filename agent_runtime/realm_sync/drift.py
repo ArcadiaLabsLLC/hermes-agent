@@ -64,7 +64,7 @@ __all__ = [
     "_skill_drift_key",
     "_skill_drift_walk",
     "_skill_slug_of",
-    "_skill_store_drift_items",
+    "skill_store_drift_items",
     "store_drift_items",
 ]
 
@@ -320,7 +320,7 @@ def store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreD
     return [item for walk in DRIFT_WALKS for item in walk(realm_id, workspaces)]
 
 
-def _skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
+def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     """The SKILL half of the drift walk, read from git: a realm's skills live in its skills folder in the
     sync clone (``git.realm_skills_dir``), so a skill has drifted when git reports uncommitted changes under
     ``realms/<realm>/skills/<slug>/`` (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
@@ -831,7 +831,7 @@ def _skill_drift_walk(realm_id: str, _workspaces: list[Workspace]) -> list[Store
     """The skill walk in the table's shape: a skill package belongs to the ONE
     shared skills root, not to a workspace, so the workspaces are not asked."""
 
-    return _skill_store_drift_items(realm_id)
+    return skill_store_drift_items(realm_id)
 
 
 #: The drift walk, one family group per entry, in the order the rows are

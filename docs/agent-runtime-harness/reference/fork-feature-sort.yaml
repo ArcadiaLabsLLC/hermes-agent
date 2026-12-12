@@ -1340,6 +1340,11 @@ sorts:
     why: "New 2026-12-11 (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES): which folder a skill pointer names (the shared folder, or the realm's folder through realm sync's realm_skills_dir) and its skill resolved in that folder alone."
     by: w1127m-skillptr2
   - paths:
+      - agent_runtime/skills/share.py
+    kind: good
+    why: "New 2026-12-11 (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3): a realm's folder skills read with their pointers, and Share: a local skill's folder moves into the realm's folder, the workspaces' pointers follow here and the agents' through the callable the caller hands in."
+    by: w1127m-skillptr3
+  - paths:
       - agent_runtime/skills/resolution.py
       - agent_runtime/skills/root_registry.py
       - agent_runtime/skills/content_hash.py
@@ -1352,8 +1357,8 @@ sorts:
   - paths:
       - agent_runtime/skills/publishability.py
     kind: good
-    why: "Rebuilt 2026-12-11: its manifest and dir-hash caches declared with their reason; the installer-state ladder is one state function and a code -> refusal-text table; a package's installer ownership is classified once (the slug rule stands alone as reserved_slug_refusal)."
-    by: w1127m-hmdoors-skills-2
+    why: "Rebuilt 2026-12-11: its manifest and dir-hash caches declared with their reason; the installer-state ladder is one state function and a code -> refusal-text table; a package's installer ownership is classified once. Reworked 2026-12-11 (skillptr3): the promotion rows became the one share check (share_refusal) Share runs and every row reports; the reserved-slug rule went with the shared namespace."
+    by: w1127m-skillptr3
   - paths:
       - agent_runtime/skills/root_freshness.py
     kind: good
