@@ -48,8 +48,8 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/agent_commit_attribution.py` | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp |  |
-| `agent_runtime/background_completion.py` | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp |  |
+| `agent_runtime/agent_commit_attribution.py` | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
+| `agent_runtime/background_completion.py` | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_goal.py` | engine | 328 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, serve, work |  |
 | `agent_runtime/chat_goal_loop.py` | engine | 204 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | work |  |
 | `agent_runtime/chat_observation_policy.py` | engine | 19 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
@@ -106,7 +106,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/patch_diff_artifacts.py` | record | 199 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/persona_chat_actor_prewarm.py` | warmup | 1129 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. | chats, harness-cli, serve |  |
 | `agent_runtime/persona_prewarm.py` | warmup | 552 | needs rewrite | rewrite | Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches. | serve |  |
-| `agent_runtime/persona_turn_binding.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp |  |
+| `agent_runtime/persona_turn_binding.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/plugin_uses.json` | warmup | 242 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/plugin_uses.py` | warmup | 516 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chat-tools, harness-cli, snapshot |  |
 | `agent_runtime/preparation_reads.py` | engine | 84 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
@@ -124,7 +124,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/profile_runner/status.py` | engine | 147 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/profile_runner/tool_payloads.py` | engine | 648 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | work |  |
 | `agent_runtime/profile_runner/workdir.py` | engine | 363 | needs rewrite | rewrite | Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain depends on the command line. | chats, realms, serve |  |
-| `agent_runtime/prompt_guidance.py` | engine | 155 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp |  |
+| `agent_runtime/prompt_guidance.py` | engine | 155 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/prompt_sources.py` | engine | 46 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, realms |  |
 | `agent_runtime/qa_turn_overrides.py` | engine | 120 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli |  |
 | `agent_runtime/readiness_demand.py` | warmup | 148 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, harness-cli, other, snapshot |  |
@@ -132,7 +132,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/repo_context.py` | engine | 421 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, snapshot, work |  |
 | `agent_runtime/run_budget.py` | engine | 473 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
 | `agent_runtime/run_context.py` | engine | 99 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents, chat-tools, upstream | terminal_backends/ (1) |
-| `agent_runtime/summary_call_usage.py` | record | 194 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp |  |
+| `agent_runtime/summary_call_usage.py` | record | 194 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/surface_prompt_note.py` | engine | 130 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents |  |
 | `agent_runtime/thinking_echo.py` | engine | 37 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/title_upgrade_defer.py` | engine | 78 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | upstream | agent/ (1) |
@@ -143,7 +143,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/turn_budget.py` | engine | 348 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli |  |
 | `agent_runtime/turn_interruption_note.py` | engine | 41 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | agents |  |
 | `agent_runtime/turn_lock_wait.py` | engine | 48 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/turn_outcome.py` | record | 312 | needs rewrite | rewrite | Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git). | chats, harness-cli, mcp |  |
+| `agent_runtime/turn_outcome.py` | record | 312 | needs rewrite | rewrite | Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git). | chats, harness-cli, plugin-doors |  |
 | `agent_runtime/turn_secrets.py` | engine | 94 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | harness-cli, work |  |
 | `agent_runtime/turn_section_read.py` | engine | 186 | needs rewrite | rewrite | Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot already holds. | serve, snapshot |  |
 | `agent_runtime/turn_section_reuse.py` | engine | 198 | dead | delete-dead: legacy → the one-call reads and per-call pushes Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | The one producer that fans the whole snapshot frame to subscribers, its watermark resume and its turn-section memo only feed the frame, so they go with it once RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL closes (office subscribe moves off the hub first; fork-same-jobs.yaml frame-feeders). | serve |  |
@@ -151,6 +151,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/turn_token_budget.py` | engine | 189 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | lens |  |
 | `agent_runtime/turn_usage.py` | record | 121 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli, work |  |
 | `agent_runtime/turn_visibility.py` | record | 462 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chats, harness-cli, work |  |
-| `agent_runtime/usage_ledger.py` | record | 69 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | mcp, upstream | agent/ (1) |
+| `agent_runtime/usage_ledger.py` | record | 69 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors, upstream | agent/ (1) |
 | `agent_runtime/voice_call_rules.py` | engine | 96 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | serve |  |
 | `agent_runtime/volatile_tail.py` | engine | 334 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

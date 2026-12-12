@@ -889,6 +889,8 @@ features:
     paths:
       - agent_runtime/lens/
       - agent_runtime/lens_push.py
+      # the lens plugin's published door (plugin_api_fork.json) sits with the feature it serves
+      - agent_runtime/plugin_doors/lens.py
       - plugins/eternia-lens/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
@@ -1003,8 +1005,7 @@ features:
   - id: mcp
     name: MCP servers
     does: >-
-      Which MCP servers an agent's run may use, their templates and environment, and the
-      fork plugins' doors into the runtime.
+      Which MCP servers an agent's run may use, their templates and environment.
     layer: L2
     home: agent_runtime/mcp/
     door: agent_runtime/mcp/__init__.py
@@ -1017,7 +1018,6 @@ features:
       - agent_runtime/mcp/lane.py
       - agent_runtime/mcp/server_templates.py
       - agent_runtime/mcp/guardrail_names.py
-      - agent_runtime/plugin_doors/
       - optional-mcps/
     rows: []
 
@@ -1198,6 +1198,19 @@ features:
       - agent_runtime/upstream_doors/module_publish.py
       - agent_runtime/upstream_doors/docs/upstream_sync_workflow.md
     rows: [RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE]
+
+  - id: plugin-doors
+    name: The fork plugins' doors
+    does: >-
+      The fork plugins' published API into the runtime: one door per fork plugin, the only
+      fork names on the plugin surface (hermes_cli/data/plugin_api_fork.json).
+    layer: L5
+    home: agent_runtime/plugin_doors/
+    door: agent_runtime/plugin_doors/__init__.py
+    truth: none
+    paths:
+      - agent_runtime/plugin_doors/
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: harness-cli
     name: The harness commands and serve process
