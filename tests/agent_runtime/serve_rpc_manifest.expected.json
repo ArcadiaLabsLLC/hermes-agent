@@ -776,7 +776,8 @@
       "install_id"
     ],
     "runtime.lists.subscribe": [
-      "watch"
+      "watch",
+      "client_scope"
     ],
     "runtime.local_llama.catalog.scan": [
       "expect_config_revision",
