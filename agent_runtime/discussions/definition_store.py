@@ -104,7 +104,7 @@ _schema_ready, _initialize = versioned_schema("mc_discussion_schema", _SCHEMA_VE
 ), lambda: DefinitionError("unsupported_schema", "discussion_definitions"))
 
 
-def _key(kind: DefinitionKind | str, workspace_id: str, definition_id: str) -> tuple[str, str, str]:
+def definition_key(kind: DefinitionKind | str, workspace_id: str, definition_id: str) -> tuple[str, str, str]:
     try:
         normalized = DefinitionKind(kind).value
     except (TypeError, ValueError) as exc:
@@ -135,14 +135,14 @@ def _record(row: sqlite3.Row) -> DefinitionRecord:
         raise DefinitionError("corrupt_definition", "definition_id") from exc
 
 
-def _required(conn: sqlite3.Connection, key: tuple[str, str, str]) -> DefinitionRecord:
+def required_definition(conn: sqlite3.Connection, key: tuple[str, str, str]) -> DefinitionRecord:
     row = _raw(conn, key)
     if row is None:
         raise DefinitionError("definition_not_found", "definition_id")
     return _record(row)
 
 
-def _expect(record: DefinitionRecord, expected: int) -> None:
+def expect_definition_revision(record: DefinitionRecord, expected: int) -> None:
     if record.revision != expected:
         raise DefinitionError("stale_revision", "expect_revision", current_revision=record.revision)
 
@@ -187,7 +187,7 @@ def _write(conn: sqlite3.Connection, key: tuple[str, str, str], spec: TableSpec 
             (*key, new_revision, encode(spec.to_dict()), encode(origin.to_dict()) if origin is not None else None),
         )
     else:
-        _expect(_record(row), expected)
+        expect_definition_revision(_record(row), expected)
         new_revision = _next_revision(expected)
         conn.execute(
             "UPDATE mc_discussion_definitions SET revision=?,document=?,preset_origin=? WHERE kind=? AND workspace_id=? AND definition_id=? AND revision=? AND deleted=0",
@@ -219,14 +219,14 @@ class DefinitionStore:
                        initialize=_initialize, lock_retries=4)
 
     def get(self, kind: DefinitionKind | str, workspace_id: str, definition_id: str) -> DefinitionRecord:
-        key = _key(kind, workspace_id, definition_id)
+        key = definition_key(kind, workspace_id, definition_id)
         with closing(self._connect()) as conn:
-            return _required(conn, key)
+            return required_definition(conn, key)
 
     def list(self, kind: DefinitionKind | str, workspace_id: str, *, limit: int = 50,
              after: str | None = None) -> DefinitionPage:
         # Keyset pagination remains bounded even if other consoles mutate rows.
-        kind_value, workspace, _ = _key(kind, workspace_id, "list")
+        kind_value, workspace, _ = definition_key(kind, workspace_id, "list")
         if type(limit) is not int or not 1 <= limit <= 100:
             raise DefinitionError("invalid_limit", "limit")
         cursor = identifier(after, "after") if after is not None else ""
@@ -240,7 +240,7 @@ class DefinitionStore:
 
     def save_table(self, workspace_id: str, table_id: str, value: Mapping[str, Any] | TableSpec,
                    *, expect_revision: int) -> DefinitionRecord:
-        key = _key(DefinitionKind.TABLE, workspace_id, table_id)
+        key = definition_key(DefinitionKind.TABLE, workspace_id, table_id)
         expected = revision(expect_revision)
         spec = TableSpec.parse(value.to_dict() if isinstance(value, TableSpec) else value)
         with transaction(self._connect(), immediate=True) as conn:
@@ -252,7 +252,7 @@ class DefinitionStore:
 
     def save_preset(self, workspace_id: str, preset_id: str, value: Mapping[str, Any] | PresetSpec,
                     *, expect_revision: int) -> DefinitionRecord:
-        key = _key(DefinitionKind.PRESET, workspace_id, preset_id)
+        key = definition_key(DefinitionKind.PRESET, workspace_id, preset_id)
         expected = revision(expect_revision)
         spec = PresetSpec.parse(value.to_dict() if isinstance(value, PresetSpec) else value)
         with transaction(self._connect(), immediate=True) as conn:
@@ -266,11 +266,11 @@ class DefinitionStore:
 
     def delete(self, kind: DefinitionKind | str, workspace_id: str, definition_id: str,
                *, expect_revision: int) -> int:
-        key = _key(kind, workspace_id, definition_id)
+        key = definition_key(kind, workspace_id, definition_id)
         expected = revision(expect_revision, minimum=1)
         with transaction(self._connect(), immediate=True) as conn:
-            record = _required(conn, key)
-            _expect(record, expected)
+            record = required_definition(conn, key)
+            expect_definition_revision(record, expected)
             _assert_table_editable(conn, key)
             new_revision = _next_revision(expected)
             conn.execute(
@@ -282,13 +282,13 @@ class DefinitionStore:
 
     def load_preset(self, workspace_id: str, table_id: str, preset_id: str,
                     *, expect_table_revision: int, expect_preset_revision: int) -> DefinitionRecord:
-        table_key = _key(DefinitionKind.TABLE, workspace_id, table_id)
-        preset_key = _key(DefinitionKind.PRESET, workspace_id, preset_id)
+        table_key = definition_key(DefinitionKind.TABLE, workspace_id, table_id)
+        preset_key = definition_key(DefinitionKind.PRESET, workspace_id, preset_id)
         expected = revision(expect_table_revision, minimum=1)
         preset_expected = revision(expect_preset_revision, "expect_preset_revision", minimum=1)
         with transaction(self._connect(), immediate=True) as conn:
-            table, preset = _required(conn, table_key), _required(conn, preset_key)
-            _expect(table, expected)
+            table, preset = required_definition(conn, table_key), required_definition(conn, preset_key)
+            expect_definition_revision(table, expected)
             if preset.revision != preset_expected:
                 raise DefinitionError("stale_preset_revision", "expect_preset_revision", current_revision=preset.revision)
             candidate = apply_preset(table.spec, preset.spec)
@@ -297,19 +297,19 @@ class DefinitionStore:
 
     def custom_table(self, workspace_id: str, table_id: str, *, expect_revision: int) -> DefinitionRecord:
         """Detach the loaded recipe without changing the table or its team."""
-        key = _key(DefinitionKind.TABLE, workspace_id, table_id)
+        key = definition_key(DefinitionKind.TABLE, workspace_id, table_id)
         expected = revision(expect_revision, minimum=1)
         with transaction(self._connect(), immediate=True) as conn:
-            current = _required(conn, key)
-            _expect(current, expected)
+            current = required_definition(conn, key)
+            expect_definition_revision(current, expected)
             return _write(conn, key, current.spec, expected=expected)
 
     def revert_table(self, workspace_id: str, table_id: str, *, expect_revision: int) -> DefinitionRecord:
-        key = _key(DefinitionKind.TABLE, workspace_id, table_id)
+        key = definition_key(DefinitionKind.TABLE, workspace_id, table_id)
         expected = revision(expect_revision, minimum=1)
         with transaction(self._connect(), immediate=True) as conn:
-            current = _required(conn, key)
-            _expect(current, expected)
+            current = required_definition(conn, key)
+            expect_definition_revision(current, expected)
             if current.preset_origin is None:
                 raise DefinitionError("no_loaded_preset", "preset_origin")
             candidate = TableSpec.parse(replace(current.spec, configuration=current.preset_origin.configuration).to_dict())

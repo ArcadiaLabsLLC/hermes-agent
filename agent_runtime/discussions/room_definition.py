@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from .definitions import Configuration, DefinitionError, DiscussionSettings, ParticipantRef, fields, _name
+from .definitions import Configuration, DefinitionError, DiscussionSettings, ParticipantRef, fields, checked_name
 
 __layer__ = "stores"
 
@@ -24,7 +24,7 @@ class RoomSpec:
             "settings": value["settings"], "seat_preferences": []})
         if not 2 <= len(config.participants) <= ROOM_MEMBER_LIMIT:
             raise DefinitionError("invalid_room_member_count", "participants")
-        return cls(_name(value["name"]), config.participants, config.settings)
+        return cls(checked_name(value["name"]), config.participants, config.settings)
 
     def to_dict(self) -> dict[str, Any]:
         return {"name": self.name, "participants": [p.to_dict() for p in self.participants],
