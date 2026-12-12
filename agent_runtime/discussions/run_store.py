@@ -17,9 +17,9 @@ from typing import Any
 from gateway.hosted_rooms_common import connect
 from hermes_cli.sqlite_util import transaction
 
-from .definition_store import DefinitionStore, _encode
+from .definition_store import DefinitionStore
 from .definitions import DefinitionError, ParticipantRef, identifier, revision
-from .run_values import DiscussionError, text, digest, member_id
+from .run_values import DiscussionError, encode, text, digest, member_id
 from .run_schema import run_schema_ready, initialize_runs
 from .run_records import read_run_record, _advance, _expect_run, _add_member, claim_table_member
 from .run_admission import admit, table_admission, room_admission
@@ -163,7 +163,7 @@ class RunStore:
                 conn.execute("""UPDATE mc_discussion_commands SET state='cancelled_by_stop'
                     WHERE run_id=? AND state='pending' AND operation IN ('send','invite','answer','retry')""", (run_id,))
             conn.execute("INSERT INTO mc_discussion_commands VALUES(?,?,?,?,?,'pending',?)",
-                         (run_id, key, operation, command_digest, _encode(body), time.time()))
+                         (run_id, key, operation, command_digest, encode(body), time.time()))
             phase = {"end": "ending", "stop": "stopping"}.get(operation)
             _advance(conn, run, phase=phase)
             return True

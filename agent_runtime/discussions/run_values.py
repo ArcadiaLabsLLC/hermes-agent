@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from typing import Any, Mapping
 
-from .definition_store import _encode
 from .definitions import DefinitionError, ParticipantRef
 
 __layer__ = "stores"
@@ -14,6 +14,11 @@ class DiscussionError(ValueError):
     def __init__(self, reason: str, **details: Any) -> None:
         self.reason, self.details = reason, details
         super().__init__(reason.replace("_", " "))
+
+
+def encode(value: Mapping[str, Any]) -> str:
+    """Canonical JSON: the one spelling every digest and stored document uses."""
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def text(value: Any, *, field: str, max_bytes: int = 12000) -> str:
@@ -29,7 +34,7 @@ def text(value: Any, *, field: str, max_bytes: int = 12000) -> str:
 
 
 def digest(value: Mapping[str, Any]) -> str:
-    return hashlib.sha256(_encode(value).encode("utf-8")).hexdigest()
+    return hashlib.sha256(encode(value).encode("utf-8")).hexdigest()
 
 
 def member_id(ref: ParticipantRef) -> str:

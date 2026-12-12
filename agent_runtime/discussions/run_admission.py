@@ -8,11 +8,11 @@ from typing import Any, Callable, Mapping
 
 from hermes_cli.sqlite_util import transaction
 
-from .definition_store import DefinitionKind, _encode, _expect, _key, _required
+from .definition_store import DefinitionKind, _expect, _key, _required
 from .definitions import ParticipantRef, identifier, plan_seats
 from .room_definition import RoomSpec
 from .run_records import _add_member, read_run_record
-from .run_values import DiscussionError, digest, text, discussion_run_id
+from .run_values import DiscussionError, digest, discussion_run_id, encode, text
 
 __layer__ = "stores"
 
@@ -75,7 +75,7 @@ def admit(connect: Callable[[], sqlite3.Connection], workspace: str, *, key: str
         now = time.time()
         conn.execute("INSERT INTO mc_discussion_runs VALUES(?,?,?,?,?,1,'initializing',?,?,?,?,?,NULL)",
                      (run_id, workspace, admission.table_id, key, signature,
-                      _encode(admission.initial), topic, actor_id, now, now))
+                      encode(admission.initial), topic, actor_id, now, now))
         if admission.table_id is not None:
             conn.execute("INSERT INTO mc_discussion_table_claims VALUES(?,?,?)", (workspace, admission.table_id, run_id))
         for index, (ref, item) in enumerate(zip(admission.participants, catalog, strict=True)):

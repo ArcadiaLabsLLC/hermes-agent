@@ -14,8 +14,8 @@ from typing import Any, Mapping
 
 from gateway.hosted_rooms_common import connect
 from hermes_cli.sqlite_util import transaction
-from .definition_store import _encode
 from .run_store import DiscussionError, digest, text
+from .run_values import encode
 
 __layer__ = "stores"
 
@@ -156,8 +156,8 @@ class AttemptStore:
         with transaction(self.connect(), immediate=True) as conn:
             changed = conn.execute("""UPDATE mc_discussion_attempts SET stage=?,receipt_json=?,question_json=?
                 WHERE run_id=? AND task_id=? AND generation=? AND native_id=? AND stage!='terminal'""",
-                (stage, _encode(receipt) if receipt is not None else None,
-                 _encode(question) if question is not None else None,
+                (stage, encode(receipt) if receipt is not None else None,
+                 encode(question) if question is not None else None,
                  row["run_id"], row["task_id"], row["generation"], row["native_id"])).rowcount
             return bool(changed)
 

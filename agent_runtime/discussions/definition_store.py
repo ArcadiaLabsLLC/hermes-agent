@@ -24,6 +24,7 @@ from .definitions import (
     MAX_REVISION, Configuration, DefinitionError, PresetSpec, TableSpec,
     apply_preset, fields, identifier, revision,
 )
+from .run_values import encode
 
 __layer__ = "stores"
 
@@ -83,10 +84,6 @@ class DefinitionRecord:
 class DefinitionPage:
     records: tuple[DefinitionRecord, ...]
     next_cursor: str | None
-
-
-def _encode(value: Mapping[str, Any]) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def _schema_ready(conn: sqlite3.Connection) -> bool:
@@ -186,14 +183,14 @@ def _write(conn: sqlite3.Connection, key: tuple[str, str, str], spec: TableSpec 
         new_revision = 1
         conn.execute(
             "INSERT INTO mc_discussion_definitions(kind,workspace_id,definition_id,revision,document,preset_origin) VALUES(?,?,?,?,?,?)",
-            (*key, new_revision, _encode(spec.to_dict()), _encode(origin.to_dict()) if origin is not None else None),
+            (*key, new_revision, encode(spec.to_dict()), encode(origin.to_dict()) if origin is not None else None),
         )
     else:
         _expect(_record(row), expected)
         new_revision = _next_revision(expected)
         conn.execute(
             "UPDATE mc_discussion_definitions SET revision=?,document=?,preset_origin=? WHERE kind=? AND workspace_id=? AND definition_id=? AND revision=? AND deleted=0",
-            (new_revision, _encode(spec.to_dict()), _encode(origin.to_dict()) if origin is not None else None, *key, expected),
+            (new_revision, encode(spec.to_dict()), encode(origin.to_dict()) if origin is not None else None, *key, expected),
         )
     return DefinitionRecord(DefinitionKind(key[0]), key[1], key[2], new_revision, spec, origin)
 
