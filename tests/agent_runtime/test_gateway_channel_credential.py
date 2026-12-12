@@ -76,7 +76,7 @@ def test_a_channel_code_redeems_to_a_channel_row_bound_to_its_instances(tmp_path
 
 
 def test_a_row_written_before_the_rule_reads_as_a_plain_device(tmp_path: Path):
-    code = mint_pairing_code(tmp_path, name="phone")
+    code = mint_pairing_code(tmp_path, name="phone", client_scope="d" * 64)
     credential = redeem_pairing_code(tmp_path, code.code, **hello_fields())
     path = device_store_path(tmp_path)
     payload = json.loads(path.read_text(encoding="utf-8"))
@@ -86,7 +86,7 @@ def test_a_row_written_before_the_rule_reads_as_a_plain_device(tmp_path: Path):
 
 
 def test_an_unknown_kind_word_reads_as_the_narrower_channel(tmp_path: Path):
-    code = mint_pairing_code(tmp_path)
+    code = mint_pairing_code(tmp_path, client_scope="d" * 64)
     credential = redeem_pairing_code(tmp_path, code.code, **hello_fields())
     path = device_store_path(tmp_path)
     payload = json.loads(path.read_text(encoding="utf-8"))
@@ -104,7 +104,7 @@ def test_an_unknown_kind_word_reads_as_the_narrower_channel(tmp_path: Path):
     ],
 )
 def test_a_channel_code_needs_a_bound_instance(tmp_path: Path, kwargs, reason):
-    refusal = mint_pairing_code(tmp_path, **kwargs)
+    refusal = mint_pairing_code(tmp_path, **kwargs, client_scope="d" * 64)
     assert isinstance(refusal, StoreRefusal) and refusal.reason == reason
 
 

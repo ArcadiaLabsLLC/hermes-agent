@@ -126,9 +126,9 @@ def test_a_pairing_code_a_peer_code_a_device_credential_or_no_credential_gets_th
     """Nothing the desktop gateway answers is answered here, and the codes stay unspent. Killing mutation:
     answer through ``serve_gateway_credentials.authenticate_hello``, and the pairing code is admitted."""
     phone_engine, computer, block = door
-    pairing = mint_pairing_code(phone_engine.root, name="stranger")
+    pairing = mint_pairing_code(phone_engine.root, name="stranger", client_scope="d" * 64)
     peer = mint_peer_code(phone_engine.root)
-    device_code = mint_pairing_code(phone_engine.root, name="device")
+    device_code = mint_pairing_code(phone_engine.root, name="device", client_scope="d" * 64)
     device = redeem_pairing_code(phone_engine.root, device_code.code, **hello_fields())
     assert isinstance(device, DeviceCredential)
     offer = {"pair_call": {"call": "c" * 32, "install": computer.install}}

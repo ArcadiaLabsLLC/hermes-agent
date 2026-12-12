@@ -32,27 +32,33 @@ def clamp_history_limit(limit: Any) -> int:
     return max(1, min(HISTORY_PAGE_MAX, value))
 
 
-def persona_chat_history_page(session_id: str, *, limit: Any = HISTORY_PAGE_MAX, before: str | None = None) -> dict:
+def persona_chat_history_page(session_id: str, *, limit: Any = HISTORY_PAGE_MAX, before: str | None = None,
+                              client_scope: str | None = None) -> dict:
     """The page row: ``ok``, ``messages``, ``count``, the ``before`` cursor,
     ``resolution`` and ``chat_scope``; ``ok: false`` with ``error_kind`` when
-    the read did not happen (never rendered as an empty conversation)."""
+    the read did not happen (never rendered as an empty conversation), or when
+    ``client_scope`` names an account that does not own the chat
+    (``conversation_owner_changed``)."""
     from ..persona_chat_history import persona_chat_session_messages
     from agent_runtime.install_roots import attach_root_observability
 
     return attach_root_observability(
-        persona_chat_session_messages(session_id=session_id, limit=clamp_history_limit(limit), before=before),
+        persona_chat_session_messages(session_id=session_id, limit=clamp_history_limit(limit), before=before,
+                                      client_scope=client_scope),
         chat_scope=True,
     )
 
 
-def persona_chat_history_search(session_id: str, query: str, *, limit: Any = None, before: str | None = None) -> dict:
+def persona_chat_history_search(session_id: str, query: str, *, limit: Any = None, before: str | None = None,
+                                client_scope: str | None = None) -> dict:
     """One page of hits in this conversation's history, each openable by the page read above
     (:mod:`agent_runtime.persona_chat_history.search`); the same ``chat_scope`` stamp."""
     from ..persona_chat_history.search import persona_chat_session_search
     from agent_runtime.install_roots import attach_root_observability
 
     return attach_root_observability(
-        persona_chat_session_search(session_id=session_id, query=query, limit=limit, before=before),
+        persona_chat_session_search(session_id=session_id, query=query, limit=limit, before=before,
+                                    client_scope=client_scope),
         chat_scope=True,
     )
 

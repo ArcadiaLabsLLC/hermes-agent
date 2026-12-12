@@ -53,7 +53,7 @@ from datetime import UTC
 def pair(root: Path, *, name: str | None = None, now: float = 1000.0):
     """Mint and redeem in one step — the ceremony, for tests about what follows."""
 
-    code = mint_pairing_code(root, name=name, now=now)
+    code = mint_pairing_code(root, name=name, now=now, client_scope="d" * 64)
     assert isinstance(code, PairingCode)
     credential = redeem_pairing_code(root, code.code, now=now + 1, **hello_fields())
     assert isinstance(credential, DeviceCredential)
@@ -67,7 +67,7 @@ def test_a_minted_code_uses_the_unambiguous_alphabet_and_is_eight_characters(tmp
     """``gateway/pairing.py``'s alphabet, verbatim: a code read off a screen and
     typed into a phone must not be mistypeable into a DIFFERENT valid code."""
 
-    code = mint_pairing_code(tmp_path, now=1000.0)
+    code = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
 
     assert isinstance(code, PairingCode)
     assert len(code.code) == CODE_LENGTH == 8
@@ -84,7 +84,7 @@ def test_the_plaintext_code_is_never_written_to_disk(tmp_path: Path):
     does — passes every behavioural test in this file and fails only this one.
     """
 
-    code = mint_pairing_code(tmp_path, now=1000.0)
+    code = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
     assert isinstance(code, PairingCode)
 
     raw = pairing_store_path(tmp_path).read_bytes().decode("utf-8")
@@ -95,7 +95,7 @@ def test_the_plaintext_code_is_never_written_to_disk(tmp_path: Path):
 
 
 def test_a_code_expires_and_a_late_redeem_is_refused(tmp_path: Path):
-    code = mint_pairing_code(tmp_path, now=1000.0)
+    code = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
     assert isinstance(code, PairingCode)
 
     late = redeem_pairing_code(tmp_path, code.code, now=1000.0 + CODE_TTL_SECONDS + 1, **hello_fields())
@@ -107,16 +107,16 @@ def test_a_code_expires_and_a_late_redeem_is_refused(tmp_path: Path):
 
 def test_only_three_codes_may_be_outstanding_at_once(tmp_path: Path):
     for _ in range(MAX_PENDING_CODES):
-        assert isinstance(mint_pairing_code(tmp_path, now=1000.0), PairingCode)
+        assert isinstance(mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64), PairingCode)
 
-    refused = mint_pairing_code(tmp_path, now=1000.0)
+    refused = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
 
     assert isinstance(refused, StoreRefusal)
     assert refused.reason == "too_many_pending"
     # …and the cap is on OUTSTANDING codes, not on lifetime mints: once they
     # expire the operator can pair again without touching a file by hand.
     assert isinstance(
-        mint_pairing_code(tmp_path, now=1000.0 + CODE_TTL_SECONDS + 1), PairingCode
+        mint_pairing_code(tmp_path, now=1000.0 + CODE_TTL_SECONDS + 1, client_scope="d" * 64), PairingCode
     )
 
 
@@ -140,7 +140,7 @@ def test_a_named_device_supersedes_its_own_pending_code_and_a_stranger_still_cap
 
     for _ in range(3):
         assert isinstance(
-            mint_pairing_code(tmp_path, for_device_id="dev-acct-1", now=1000.0),
+            mint_pairing_code(tmp_path, for_device_id="dev-acct-1", now=1000.0, client_scope="d" * 64),
             PairingCode,
         )
 
@@ -151,16 +151,16 @@ def test_a_named_device_supersedes_its_own_pending_code_and_a_stranger_still_cap
     # A second device fills the map back up…
     for _ in range(2):
         assert isinstance(
-            mint_pairing_code(tmp_path, for_device_id="dev-acct-2", now=1000.0),
+            mint_pairing_code(tmp_path, for_device_id="dev-acct-2", now=1000.0, client_scope="d" * 64),
             PairingCode,
         )
     # …wait: the second device supersedes ITSELF on its second mint, so two
     # parties is two rows. A THIRD and a FOURTH party are what reach the cap.
     assert isinstance(
-        mint_pairing_code(tmp_path, for_device_id="dev-acct-3", now=1000.0),
+        mint_pairing_code(tmp_path, for_device_id="dev-acct-3", now=1000.0, client_scope="d" * 64),
         PairingCode,
     )
-    refused = mint_pairing_code(tmp_path, for_device_id="dev-acct-4", now=1000.0)
+    refused = mint_pairing_code(tmp_path, for_device_id="dev-acct-4", now=1000.0, client_scope="d" * 64)
     assert isinstance(refused, StoreRefusal)
     assert refused.reason == "too_many_pending"
 
@@ -176,8 +176,8 @@ def test_an_unscoped_pair_supersedes_nothing_because_no_requester_asked_for_it(
     from agent_runtime.devices.gateway_pairing_codes import pending_codes
     from agent_runtime.devices.serve_gateway_auth import read_pairing
 
-    first = mint_pairing_code(tmp_path, now=1000.0)
-    second = mint_pairing_code(tmp_path, now=1000.0)
+    first = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
+    second = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
     assert isinstance(first, PairingCode) and isinstance(second, PairingCode)
 
     assert len(pending_codes(read_pairing(tmp_path))) == 2
@@ -193,7 +193,7 @@ def test_five_wrong_codes_arm_a_lockout_that_blocks_an_already_issued_code(tmp_p
     already sitting in ``pending`` would still redeem while the lockout was armed
     — which is a lockout that protects nothing."""
 
-    good = mint_pairing_code(tmp_path, now=1000.0)
+    good = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
     assert isinstance(good, PairingCode)
     for _ in range(MAX_FAILED_REDEEMS):
         assert isinstance(redeem_pairing_code(tmp_path, "ZZZZZZZZ", now=1000.0, **hello_fields()), StoreRefusal)
@@ -205,11 +205,11 @@ def test_five_wrong_codes_arm_a_lockout_that_blocks_an_already_issued_code(tmp_p
     assert list_devices(tmp_path) == []
     # And minting is blocked too, so an operator cannot paper over a live attack
     # by making a fresh code.
-    assert getattr(mint_pairing_code(tmp_path, now=1000.0), "reason", None) == "locked_out"
+    assert getattr(mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64), "reason", None) == "locked_out"
 
 
 def test_the_lockout_lapses_and_the_store_recovers(tmp_path: Path):
-    good = mint_pairing_code(tmp_path, now=1000.0)
+    good = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
     assert isinstance(good, PairingCode)
     for _ in range(MAX_FAILED_REDEEMS):
         redeem_pairing_code(tmp_path, "ZZZZZZZZ", now=1000.0, **hello_fields())
@@ -217,7 +217,7 @@ def test_the_lockout_lapses_and_the_store_recovers(tmp_path: Path):
     # Far enough for the lockout, but the code has expired by then too — so mint
     # a fresh one and prove the store recovered rather than wedged.
     after = 1000.0 + LOCKOUT_SECONDS + 1
-    fresh = mint_pairing_code(tmp_path, now=after)
+    fresh = mint_pairing_code(tmp_path, now=after, client_scope="d" * 64)
     assert isinstance(fresh, PairingCode)
     assert isinstance(redeem_pairing_code(tmp_path, fresh.code, now=after, **hello_fields()), DeviceCredential)
 
@@ -244,7 +244,7 @@ def test_a_successful_redeem_clears_the_failure_streak(tmp_path: Path):
 
 
 def _account_code(root: Path, *, for_machine_id: str | None, for_device_id: str | None = "acct-phone"):
-    code = mint_pairing_code(root, for_device_id=for_device_id, for_machine_id=for_machine_id, now=1000.0)
+    code = mint_pairing_code(root, for_device_id=for_device_id, for_machine_id=for_machine_id, now=1000.0, client_scope="d" * 64)
     assert isinstance(code, PairingCode)
     return code
 
@@ -292,7 +292,7 @@ def test_namespace_refusals_on_a_code_with_no_machine_named_still_lock_the_store
 
 
 def test_a_lowercase_code_redeems_because_a_phone_will_send_one(tmp_path: Path):
-    code = mint_pairing_code(tmp_path, now=1000.0)
+    code = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
     assert isinstance(code, PairingCode)
 
     assert isinstance(
@@ -342,7 +342,7 @@ def test_every_code_pairs_a_device_at_full_control_whatever_its_pending_entry_sa
 
     from agent_runtime.devices.gateway_pairing_codes import pending_codes
 
-    code = mint_pairing_code(tmp_path, now=1000.0)
+    code = mint_pairing_code(tmp_path, now=1000.0, client_scope="d" * 64)
     assert isinstance(code, PairingCode) and code.tier == TIER_CONSOLE
     state = json.loads(pairing_store_path(tmp_path).read_bytes().decode("utf-8"))
     entries = list(pending_codes(state).values())
@@ -569,7 +569,7 @@ def test_a_pairing_code_minted_with_a_ttl_redeems_into_a_row_that_expires(tmp_pa
     )
 
     minted = mint_pairing_code(
-        tmp_path, credential_ttl_seconds=CREDENTIAL_TTL_SECONDS_INTRODUCED
+        tmp_path, credential_ttl_seconds=CREDENTIAL_TTL_SECONDS_INTRODUCED, client_scope="d" * 64
     )
     assert isinstance(minted, PairingCode)
 
@@ -603,7 +603,7 @@ def test_a_pairing_code_minted_without_a_ttl_redeems_into_a_row_that_never_expir
         redeem_pairing_code,
     )
 
-    minted = mint_pairing_code(tmp_path)
+    minted = mint_pairing_code(tmp_path, client_scope="d" * 64)
     credential = redeem_pairing_code(tmp_path, minted.code, **hello_fields())
     assert isinstance(credential, DeviceCredential)
 
@@ -627,7 +627,7 @@ def test_an_expired_device_is_refused_with_its_own_reason_after_the_proof(tmp_pa
         verify_device_proof,
     )
 
-    minted = mint_pairing_code(tmp_path, credential_ttl_seconds=60)
+    minted = mint_pairing_code(tmp_path, credential_ttl_seconds=60, client_scope="d" * 64)
     credential = redeem_pairing_code(tmp_path, minted.code, now=1_000.0, **hello_fields())
 
     good = device_proof(credential.token, "n", port=9000, device_id=credential.device_id)
@@ -654,7 +654,7 @@ def test_the_account_device_id_label_lands_on_the_row_and_is_not_a_check(tmp_pat
         redeem_pairing_code,
     )
 
-    minted = mint_pairing_code(tmp_path, for_device_id="dev-acct-1")
+    minted = mint_pairing_code(tmp_path, for_device_id="dev-acct-1", client_scope="d" * 64)
     credential = redeem_pairing_code(tmp_path, minted.code, **hello_fields())
 
     record = lookup_device(tmp_path, credential.device_id)
@@ -679,7 +679,7 @@ def test_the_account_device_id_label_lands_on_the_row_and_is_not_a_check(tmp_pat
 def redeem_for(root: Path, account_device_id: str | None, *, now: float):
     """One full ceremony scoped (or not) to an account device."""
 
-    minted = mint_pairing_code(root, for_device_id=account_device_id, now=now)
+    minted = mint_pairing_code(root, for_device_id=account_device_id, now=now, client_scope="d" * 64)
     assert isinstance(minted, PairingCode)
     credential = redeem_pairing_code(root, minted.code, now=now + 1, **hello_fields())
     assert isinstance(credential, DeviceCredential)

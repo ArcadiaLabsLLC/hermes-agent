@@ -85,7 +85,7 @@ def test_history_method_and_argv_read_one_page_function(monkeypatch, capsys):
     args = SimpleNamespace(session_id="s1", limit=500, before="c1", json=True)
     assert runtime_commands._cmd_persona_chat_history(args) == 0
     assert json.loads(capsys.readouterr().out) == json.loads(json.dumps(result))
-    assert calls == [{"session_id": "s1", "limit": 40, "before": "c1"}] * 2
+    assert calls == [{"session_id": "s1", "limit": 40, "before": "c1", "client_scope": None}] * 2
     assert "chat_scope" in result and "resolution" in result
 
 

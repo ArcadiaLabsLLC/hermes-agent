@@ -68,12 +68,12 @@ CHAT_VERB_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     # Method-lane only (no argv twin); listed here so the manifest publishes the keys it reads.
     "runtime.chat.clarify.dismiss": ("clarify_token", "client_scope", "session_id"),
     "runtime.chat.queue_skill": ("persona_id", "persona_instance_id", "session_id", "skill", "skills"),
-    "runtime.chat.turn_audit": ("limit", "persona_instance_id", "session_id", "turn_id"),
+    "runtime.chat.turn_audit": ("client_scope", "limit", "persona_instance_id", "session_id", "turn_id"),
     "runtime.chat.turn.resolve": (
         "action", "client_message_id", "client_scope", "persona_instance_id", "reason", "session_id", "turn_id"),
     "runtime.persona.chat.archive": ("client_scope", "persona_id", "persona_instance_id", "requested_by", "session_id"),
     "runtime.persona.chat.delete": ("client_scope", "persona_id", "persona_instance_id", "requested_by", "session_id"),
-    "runtime.persona.chat.history": ("before", "limit", "session_id"),
+    "runtime.persona.chat.history": ("before", "client_scope", "limit", "session_id"),
     "runtime.persona.chat.rename": ("client_scope", "persona_id", "persona_instance_id", "session_id", "title"),
     "runtime.persona.chat.unarchive": ("client_scope", "persona_id", "persona_instance_id", "requested_by", "session_id"),
     # ``add_instance`` / ``independent_agent`` are refused ``placing_door_moved``, not honoured

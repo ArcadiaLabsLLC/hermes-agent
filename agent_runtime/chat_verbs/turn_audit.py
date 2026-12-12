@@ -216,11 +216,14 @@ def turn_audit(
     turn_id: str | None = None,
     limit: Any = TURN_AUDIT_LIMIT_DEFAULT,
     price: Callable[[dict[str, Any]], dict[str, Any] | None] = _price_usage,
+    client_scope: str | None = None,
 ) -> dict[str, Any]:
     """The audit row: ``ok``, ``namespace``, ``turns`` (newest first), ``count``, ``truncated``.
 
     One of ``persona_instance_id`` / ``session_id`` / ``turn_id`` is required; a session matches a
-    record's root or active chat session id.
+    record's root or active chat session id. A scoped ``client_scope`` sees only the turns of chats
+    it may read (``persona_chat_history.messages.chat_owner_refusal``, the one owner rule); another
+    account's turns are left out, never refused one by one, so a filter cannot probe them.
     """
 
     from agent_runtime.chat_turn import all_mission_chat_turn_records
@@ -245,8 +248,9 @@ def turn_audit(
             return False
         return "turn_id" not in wanted or wanted["turn_id"] in {record.get("turn_id"), record.get("client_message_id")}
 
+    readable = _readable_chats(client_scope)
     records = sorted(
-        (record for record in all_mission_chat_turn_records() if matches(record)),
+        (record for record in all_mission_chat_turn_records() if matches(record) and readable(record)),
         key=lambda item: str(item.get("started_at") or item.get("updated_at") or ""),
         reverse=True,
     )
@@ -260,3 +264,24 @@ def turn_audit(
         "truncated": len(records) > cap,
         "turns": [_audit_turn_row(record, price) for record in records[:cap]],
     }
+
+
+def _readable_chats(client_scope: str | None) -> Callable[[dict[str, Any]], bool]:
+    """Whether the asker may read a turn record's chat: every one for an unscoped caller; for a
+    scoped one, a record whose root (else active) chat passes the owner rule, checked once per chat."""
+    if client_scope is None:
+        return lambda record: True
+    from agent_runtime.persona_chat_history.messages import chat_owner_refusal
+
+    seen: dict[str, bool] = {}
+
+    def readable(record: dict[str, Any]) -> bool:
+        chat = record.get("root_chat_session_id") or record.get("active_session_id")
+        if not isinstance(chat, str) or not chat:
+            return False
+        if chat not in seen:
+            # MUTATION: answer True here and test_chat_history_owner's other-account audit lists the turn.
+            seen[chat] = chat_owner_refusal(chat, client_scope) is None
+        return seen[chat]
+
+    return readable

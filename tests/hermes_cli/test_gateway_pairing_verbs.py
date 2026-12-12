@@ -76,9 +76,18 @@ def enumerated_addresses(monkeypatch):
     )
 
 
-def _dispatch(argv: list[str]) -> int:
+ACCOUNT = "d" * 64
+
+
+def _dispatch(argv: list[str], *, account: str | None = ACCOUNT) -> int:
+    """Run one ``harness`` argv. A person-device mint (``gateway pair``, ``introduce --for-device``)
+    carries ``account`` as ``--client-scope`` unless it names one: every code binds an account
+    (``pairing._account_scope_refusal``); ``account=None`` sends the argv bare."""
     from hermes_cli import harness
 
+    mints = argv[1:3] == ["gateway", "pair"] or (argv[1:3] == ["gateway", "introduce"] and "--for-device" in argv)
+    if account is not None and mints and "--client-scope" not in argv:
+        argv = [*argv[:3], "--client-scope", account, *argv[3:]]
     root = argparse.ArgumentParser(prog="hermes")
     harness.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(argv)
@@ -558,3 +567,22 @@ def test_every_verb_stamps_which_root_answered(capsys):
     for argv in (("pair",), ("devices", "list")):
         _code, payload = _run(capsys, *argv)
         assert payload["resolution"]
+
+
+@pytest.mark.parametrize("argv", [("pair",), ("introduce", "--for-device", "acct-device-1",
+                                              "--for-install", "inst_other")],
+                         ids=["pair", "introduce"])
+def test_a_person_device_code_is_minted_only_for_an_account(capsys, argv):
+    """RT-PKG-PAIRING-A-PERSONS-DEVICE-FROM-THE-COMMAND-LINE-NEEDS-AN-ACCOUNT-AS-A-CHANNELS-DOES (owner
+    2026-12-12 "yes"): a person-device code with no ``--client-scope`` is refused before anything is
+    minted, as a channel's is. Kill-mutations: answer ``None`` in ``pairing._account_scope_refusal`` ->
+    ``pair`` mints, red; drop introduce's ``client_scope_required`` flag check -> its peer half mints
+    before the device half is refused, red."""
+
+    from agent_runtime.devices.gateway_pairing_codes import pending_codes
+    from agent_runtime.devices.serve_gateway_auth import read_pairing
+
+    code = _dispatch(["harness", "gateway", *argv, "--json"], account=None)
+    refusal = json.loads(capsys.readouterr().out)
+    assert code != 0 and refusal["error"]["reason"] == "client_scope_required", refusal
+    assert not pending_codes(read_pairing(paths.store_root()))

@@ -559,6 +559,8 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
         a_install,
         "--for-device",
         "dev-acct-1",
+        "--client-scope",
+        "d" * 64,
         "--correlation",
         "g-two-roots-1",
     )
