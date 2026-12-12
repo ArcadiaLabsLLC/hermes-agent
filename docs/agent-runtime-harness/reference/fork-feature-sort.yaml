@@ -408,12 +408,6 @@ sorts:
       verb through an if-ladder instead of a table.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/agents/identity/progress.py
-    kind: needs rewrite
-    why: Decides what survives in a progress payload with a long if-ladder on the key name, and drops or 
-      scrubs fields with only an observe-mode flag to account for it.
-    by: design sweep (fixtures, then read)
-  - paths:
       - agent_runtime/core_cache/convergence.py
     kind: needs rewrite
     why: Keeps one convergence streak as nine separate module-level mutable variables (digest, streak length, 
@@ -808,16 +802,6 @@ sorts:
       - agent_runtime/agents/create/agent_create/request.py
     kind: needs rewrite
     why: "713 lines holding several jobs: the request shape, the persona roster and its spellings, the display-name numbering and the placement-id minting, all behind one validation walk."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/agents/identity/persona_templates/rows.py
-    kind: needs rewrite
-    why: "Module-level mutable memo and reconcile tick (process_globals_allowlist, reason owed) kept in a row builder, so a read of the template list runs a profile-persona reconcile as a side effect."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/agents/identity/persona_assignments/retire.py
-    kind: needs rewrite
-    why: "Named retire but holds the retired-archive layout, the receipt, the office-placement archive and the retired-id set, and imports upward into agent_runtime.state_patches (import_layers_grandfathered)."
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/agents/identity/persona_assignments/independent.py
@@ -2460,9 +2444,17 @@ sorts:
       - agent_runtime/agents/profiles/instance_busy.py
       - agent_runtime/agents/profiles/profile_binding_index.py
       - agent_runtime/agents/profiles/profile_rebind_report.py
+      - agent_runtime/agents/identity/progress.py
+      - agent_runtime/agents/identity/persona_assignments/retire.py
+      - agent_runtime/agents/identity/persona_templates/rows.py
+      - agent_runtime/agents/identity/persona_assignments/retire_archive.py
+      - agent_runtime/agents/identity/persona_assignments/retire_receipt.py
+      - agent_runtime/agents/identity/persona_assignments/retire_office.py
+      - agent_runtime/agents/identity/persona_assignments/retired_ids.py
     kind: good
     why: Rebuilt or re-read by the agents lane - the spawning pause is a marker in the profile home, the mint is
       named steps (gates, mint, resume, finish), the instance reconcile and the profile rebind are short
-      step pipelines with their rules, busy check, binding index and report in their own modules, and the seed defaults and copy-delete no longer import the CLI or
+      step pipelines with their rules, busy check, binding index and report in their own modules, progress admits fields through one
+      table, the persona retire is split by job and the template rows are a pure read, and the seed defaults and copy-delete no longer import the CLI or
       state_patches.
     by: lane w1127m-hmdoors-agents-5, 2026-12-11
