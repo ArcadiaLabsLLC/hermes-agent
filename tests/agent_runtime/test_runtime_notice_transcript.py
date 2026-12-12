@@ -204,7 +204,7 @@ def test_the_engaged_checkpoint_and_the_mcp_notice_steer_their_codes(monkeypatch
 
     import agent_runtime.mcp.admission as mcp_admission
     from agent_runtime.chat_turn import WallBudgetCheckpoint
-    from agent_runtime.chat_turn import _steer_mcp_admission_notice
+    from agent_runtime.chat_turn.engine.profile_runner.mcp_lane import _steer_mcp_admission_notice
     from agent_runtime.chat_turn import TurnWallBudget
 
     steered = []

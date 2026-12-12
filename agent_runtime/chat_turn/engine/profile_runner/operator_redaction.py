@@ -37,7 +37,7 @@ __all__ = [
     "_render_kv_line_token",
     "_render_operator_kv_block",
     "_safe_operator_command",
-    "_safe_operator_output",
+    "safe_operator_output",
     "_safe_operator_paths",
     "_safe_operator_target",
     "_safe_operator_tool_input",
@@ -97,7 +97,7 @@ def _safe_operator_command(invocation: Any) -> str | None:
     return text
 
 
-def _safe_operator_output(tool_name: str | None, result: Any) -> str | None:
+def safe_operator_output(tool_name: str | None, result: Any) -> str | None:
     if not isinstance(result, dict):
         return None
     if (tool_name or "").lower() not in _OPERATOR_TERMINAL_TOOLS:

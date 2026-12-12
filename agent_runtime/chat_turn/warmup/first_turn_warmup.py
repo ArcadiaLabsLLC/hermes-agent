@@ -233,7 +233,7 @@ def warm_first_turn_paths(
     """Run every warm-up step for *agent* (plus a higher layer's *extra_steps*); record the total in *timing*. Never raises.
 
     *should_stop* (h-turn-wait) is asked before each step; a truthy answer skips the
-    rest -- the prewarm runs these inside ``_WORKDIR_LOCK`` and a turn is waiting.
+    rest -- the prewarm runs these inside ``WORKDIR_LOCK`` and a turn is waiting.
     """
 
     started = time.perf_counter()

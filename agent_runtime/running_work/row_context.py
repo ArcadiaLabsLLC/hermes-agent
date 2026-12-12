@@ -114,9 +114,9 @@ def plan_items(items: Any) -> list[dict[str, Any]]:
     """
 
     try:
-        from agent_runtime.chat_turn import _todo_state_items
+        from agent_runtime.chat_turn import todo_state_items
 
-        steps = _todo_state_items(list(items or ()))
+        steps = todo_state_items(list(items or ()))
     except Exception:
         return []
     return [{**step, "seconds": None} for step in steps]

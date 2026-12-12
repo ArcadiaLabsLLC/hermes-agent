@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import (
 from agent_runtime.vocabulary import strict_int
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import TODO_STATUSES
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_dispatch_fields, _agent_chat_target_label
-from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _attach_tool_io, _patch_paths_from_invocation, _safe_operator_command, _safe_operator_output, _safe_operator_paths, _safe_operator_target, _safe_tool_result_detail
+from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _attach_tool_io, _patch_paths_from_invocation, _safe_operator_command, safe_operator_output, _safe_operator_paths, _safe_operator_target, _safe_tool_result_detail
 
 __layer__ = "stores"
 
@@ -43,8 +43,8 @@ __all__ = [
     "_safe_skill_tool_name",
     "_terminal_timeout_seconds",
     "_todo_items_from",
-    "_todo_plan_progress",
-    "_todo_state_items",
+    "todo_plan_progress",
+    "todo_state_items",
     "_todo_state_payload",
     "_tool_finished_payload",
     "_tool_started_payload",
@@ -140,14 +140,14 @@ def _tool_finished_payload(
     command_full = _safe_operator_command(invocation)
     if command_full:
         payload["command_full"] = command_full
-    output = _safe_operator_output(tool_name, verdict)
+    output = safe_operator_output(tool_name, verdict)
     if output:
         payload["output"] = output
     todo_state = _todo_state_payload(tool_name, result, invocation)
     if todo_state is not None:
         payload["todo_state"] = todo_state
         # RT-FU-A-SAVED-AGENT-PLAN-CARRIES-HERMES-OWN-COUNT: the plan's count rides beside its list.
-        plan_progress = _todo_plan_progress(todo_state)
+        plan_progress = todo_plan_progress(todo_state)
         if plan_progress is not None:
             payload["plan_progress"] = plan_progress
     # agent_chat_send input is already first-class (dispatch_target/dispatch_order
@@ -375,7 +375,7 @@ def _safe_skill_identifier_from_value(value: Any) -> str | None:
 # Over-cap content is marked with an ellipsis, never dropped silently.
 #
 # T9c: id/content are whitespace-collapsed to the SAME shape the persist
-# re-bound (`mission_chat_turns._safe_todo_state`, via `safe_assignment_text`)
+# re-bound (`mission_chat_turns.safe_todo_state`, via `safe_assignment_text`)
 # produces — whitespace runs collapsed to single spaces. The persist lane
 # re-runs `safe_assignment_text` over THIS output, and that function is
 # idempotent on an already-collapsed string (including the over-cap
@@ -424,20 +424,20 @@ def _todo_state_payload(tool_name: str | None, result: Any, invocation: Any) -> 
         # comes back as ``[]`` from _todo_items_from and falls through to the
         # explicit-empty return below (T9d cleared-todo contract).
         return None
-    items = _todo_state_items(todos)
+    items = todo_state_items(todos)
     # T9d: return ``items`` directly (NOT ``items or None``) so a recovered but
     # empty list stays an explicit ``[]`` — the cleared-checklist signal. ``None``
     # is reserved for non-todo tools / unrecoverable payloads (handled above).
     return items
 
 
-def _todo_state_items(todos: list[Any]) -> list[dict[str, str]]:
+def todo_state_items(todos: list[Any]) -> list[dict[str, str]]:
     """The bounded ``{id, content, status, parent?}`` checklist of a raw todo list.
 
     RT-TODO-STATE-KEEPS-STEP-PARENT: ``parent`` (the todo tool's subtask link) is kept
     when it names ANOTHER item inside the same capped list, and dropped otherwise — a
     parent cut off by the item cap or naming nothing would nest a step under a row the
-    client never receives. The persist re-bound (``mission_chat_turns._safe_todo_state``)
+    client never receives. The persist re-bound (``mission_chat_turns.safe_todo_state``)
     applies the same rule, so live and saved stay byte-identical; a client that ignores
     the key sees today's flat list."""
 
@@ -479,7 +479,7 @@ def _todo_outline(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     top-level steps in the agent's order; a step only a cycle reaches is read as top-level where it is first met.
 
     The order Eternia's ``AgentPlan.outline`` (``lib/features/agent_console/plan/agent_plan.dart``) lists the plan
-    in, so the place :func:`_todo_plan_progress` names is the place the plan strip counts."""
+    in, so the place :func:`todo_plan_progress` names is the place the plan strip counts."""
 
     children: dict[str, list[int]] = {}
     for index, item in enumerate(items):
@@ -506,11 +506,11 @@ def _todo_outline(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return ordered
 
 
-def _todo_plan_progress(todos: Any) -> dict[str, Any] | None:
+def todo_plan_progress(todos: Any) -> dict[str, Any] | None:
     """``{done, total, current, current_index}`` of a raw todo list, or None when there is no plan.
 
     RT-RUNNING-CHAT-TURN-CARRIES-PLAN-PROGRESS: the running-work row's plan summary.
-    Counted over the SAME bounded list :func:`_todo_state_items` emits; ``current`` is
+    Counted over the SAME bounded list :func:`todo_state_items` emits; ``current`` is
     the first in-progress step's text in the outline's reading order (capped like ``todo_state``),
     ``current_index`` its 1-based place there (RT-PLAN-PROGRESS-NAMES-THE-CURRENT-STEPS-POSITION: the count
     Eternia's plan strip shows, so the card no longer guesses done+1 for a plan worked out of order); both None
@@ -518,7 +518,7 @@ def _todo_plan_progress(todos: Any) -> dict[str, Any] | None:
 
     if not isinstance(todos, (list, tuple)):
         return None
-    items = _todo_state_items(list(todos))
+    items = todo_state_items(list(todos))
     if not items:
         return None
     outline = _todo_outline(items)
@@ -536,7 +536,7 @@ def _collapse_todo_ws(value: Any) -> str:
     """Collapse whitespace runs to single spaces, mirroring the normalization in
     ``persona_assignments.safe_assignment_text`` (minus its length cap).
 
-    The persist re-bound (``mission_chat_turns._safe_todo_state``) runs
+    The persist re-bound (``mission_chat_turns.safe_todo_state``) runs
     ``safe_assignment_text`` over THIS output; that function is idempotent on an
     already-collapsed string, so the live ``tool.finished`` frame and the
     reloaded turn-store element carry byte-identical todo text (T9c)."""

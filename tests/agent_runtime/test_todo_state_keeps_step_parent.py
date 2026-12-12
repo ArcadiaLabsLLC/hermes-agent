@@ -2,15 +2,15 @@
 
 The todo tool keeps an optional ``parent`` per item. The finished-tool copy
 (``tool_payloads._todo_state_payload``, the live ``tool.finished`` lane) and its
-saved-turn twin (``mission_chat_turns._safe_todo_state``, the reloaded turn) used to
+saved-turn twin (``mission_chat_turns.safe_todo_state``, the reloaded turn) used to
 rebuild each item from id, content and status only, so a sub-step arrived flat. Both
 now keep ``parent`` when it names ANOTHER item inside the same capped list, and drop it
 otherwise; a client that ignores the key reads the same flat list as before.
 """
 from __future__ import annotations
 
-from agent_runtime.chat_turn import _safe_todo_state
-from agent_runtime.chat_turn import _TODO_STATE_MAX_ITEMS, _tool_finished_payload
+from agent_runtime.chat_turn import safe_todo_state
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _TODO_STATE_MAX_ITEMS, _tool_finished_payload
 from tools.todo_tool import TodoStore, todo_tool
 
 
@@ -20,7 +20,7 @@ def _live_and_saved(todos):
     payload = _tool_finished_payload("run.tool.finished", "todo", duration=0.1, is_error=False,
                                      result=todo_tool(todos, store=store), invocation=invocation)
     live = payload["todo_state"]
-    return live, _safe_todo_state(live)
+    return live, safe_todo_state(live)
 
 
 def test_a_sub_step_keeps_its_parent_live_and_saved():
@@ -56,7 +56,7 @@ def test_a_parent_cut_off_by_the_item_cap_is_dropped():
 
 def test_the_saved_twin_drops_a_foreign_or_self_parent():
     # Foreign / legacy rows reach the persist boundary without the producer's rule.
-    saved = _safe_todo_state([
+    saved = safe_todo_state([
         {"id": "a", "content": "one", "status": "pending", "parent": "nowhere"},
         {"id": "b", "content": "two", "status": "pending", "parent": "b"},
         {"id": "c", "content": "three", "status": "pending", "parent": "a"},

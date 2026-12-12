@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 import agent.turn_response_intake as intake
-from agent_runtime.chat_turn import _progress_adapter
+from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
 
 
 class _Stop(Exception):

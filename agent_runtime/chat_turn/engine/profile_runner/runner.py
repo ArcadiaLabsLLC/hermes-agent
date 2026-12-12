@@ -101,7 +101,7 @@ class ProfileAgentRunner:
 
         _, agent, profile_timing = OperatorTurn(self, binding, request).prewarm()
         # h-turn1 A4: the process's first resolve + handshake happen here, on
-        # the prewarm thread, AFTER the run released `_WORKDIR_LOCK` -- a turn
+        # the prewarm thread, AFTER the run released `WORKDIR_LOCK` -- a turn
         # arriving now never waits on the network for it.
         if agent is not None:
             from agent_runtime.providers import preopen_provider_connection
@@ -237,7 +237,7 @@ class ProfileAgentRunner:
                 on_budget_exhausted=lambda denial, snapshot: _on_mcp_budget_exhausted(
                     request, denial, snapshot, ledger=ledger
                 ),
-                # h-turn-wait: a prewarm waits here inside `_WORKDIR_LOCK`; it stops
+                # h-turn-wait: a prewarm waits here inside `WORKDIR_LOCK`; it stops
                 # waiting when a turn arrives and yields at the next phase boundary.
                 abandon=request.prewarm_yield if request.prewarm_only else None,
             )

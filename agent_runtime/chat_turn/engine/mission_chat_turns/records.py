@@ -611,14 +611,14 @@ def _tool_fields(raw: dict[str, Any]) -> dict[str, Any]:
     # again here (defence in depth over the producer cap).
     # T9d: keep an explicit EMPTY list too (`is not None`, not truthiness) —
     # a cleared checklist persists as `todo_state: []` so a reloaded turn
-    # clears the panel exactly like the live lane. `_safe_todo_state`
+    # clears the panel exactly like the live lane. `safe_todo_state`
     # returns None only for a truly absent/non-list value, so non-todo
     # elements still gain no key.
-    todo_state = _safe_todo_state(raw.get("todo_state"))
+    todo_state = safe_todo_state(raw.get("todo_state"))
     if todo_state is not None:
         fields["todo_state"] = todo_state
     # RT-FU-A-SAVED-AGENT-PLAN-CARRIES-HERMES-OWN-COUNT: the count the producer made
-    # (``tool_payloads._todo_plan_progress``) is saved beside the list, so a reopened
+    # (``tool_payloads.todo_plan_progress``) is saved beside the list, so a reopened
     # chat's plan arrives with Hermes' own count and Eternia never sums the steps.
     plan_progress = safe_plan_progress(raw.get("plan_progress"))
     if plan_progress is not None:
@@ -663,7 +663,7 @@ _TODO_STATE_MAX_CONTENT = 240
 TODO_STATUSES = frozenset({"pending", "in_progress", "completed", "cancelled"})
 
 
-def _safe_todo_state(value: Any) -> list[dict[str, str]] | None:
+def safe_todo_state(value: Any) -> list[dict[str, str]] | None:
     """Bounded, validated todo checklist for persistence.
 
     Keeps only ``{id, content, status, parent?}`` per item (``parent`` only when it
@@ -691,7 +691,7 @@ def _safe_todo_state(value: Any) -> list[dict[str, str]] | None:
             status = "pending"
         items.append({"id": item_id, "content": content, "status": status})
         parents.append(safe_assignment_text(raw.get("parent"), limit=120))
-    # RT-TODO-STATE-KEEPS-STEP-PARENT: the producer's rule (``tool_payloads._todo_state_items``)
+    # RT-TODO-STATE-KEEPS-STEP-PARENT: the producer's rule (``tool_payloads.todo_state_items``)
     # re-applied — a parent survives only when it names ANOTHER item inside this capped list.
     ids = {item["id"] for item in items}
     for item, parent in zip(items, parents):
@@ -705,7 +705,7 @@ def _plan_count(value: Any) -> int | None:
 
 
 def safe_plan_progress(value: Any) -> dict[str, Any] | None:
-    """The plan count ``tool_payloads._todo_plan_progress`` makes, re-bounded for persistence:
+    """The plan count ``tool_payloads.todo_plan_progress`` makes, re-bounded for persistence:
     ``{done, total, current, current_index}`` with ``0 <= done <= total``, ``current`` capped like a step's
     text and ``current_index`` within the plan; ``None`` for any other shape (nothing saved)."""
 

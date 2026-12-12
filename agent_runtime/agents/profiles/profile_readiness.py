@@ -207,7 +207,7 @@ def _walk_bound_profile(findings: _ReadinessFindings, persona, binding, skill_re
         # CONTEXT-LOCAL binding, deliberately — not the env-exporting
         # ``persona_profile_context``. This walk runs on the snapshot
         # builder thread every 2-4 s in a live ``harness serve`` and takes
-        # no ``_WORKDIR_LOCK``, so the env mode's save/mutate/restore was a
+        # no ``WORKDIR_LOCK``, so the env mode's save/mutate/restore was a
         # lost-update race AND made every ambient ``get_hermes_home()``
         # reader on every other thread resolve THIS persona's profile for
         # the width of the walk (2026-08-23: chat turns overlapping a walk

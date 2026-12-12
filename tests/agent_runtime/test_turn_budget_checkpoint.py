@@ -342,7 +342,8 @@ def test_the_tool_start_seam_actually_consults_the_checkpoint():
     works when called directly would never fire in production.
     """
 
-    from agent_runtime.chat_turn import _progress_adapter, _ToolBudgetGuard
+    from agent_runtime.chat_turn.engine.profile_runner.budget import _ToolBudgetGuard
+    from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
 
     now = [1_000.0]
     agent = _FakeAgent()

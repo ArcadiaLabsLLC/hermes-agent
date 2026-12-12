@@ -1180,7 +1180,7 @@ def test_a_READINESS_walk_does_not_change_what_a_concurrent_turn_RESOLVES(
     """THE fix at the source, driven through the readiness entry point.
 
     The sibling above witnesses that ``persona_profile_context`` — the
-    env-EXPORTING mode, which keeps its ``_WORKDIR_LOCK`` invariant — really
+    env-EXPORTING mode, which keeps its ``WORKDIR_LOCK`` invariant — really
     does rebind the process. This asserts that the SNAPSHOT lane no longer uses
     it: ``profile_readiness_for_persona`` binds context-locally
     (``persona_profile_context``), so a walk standing in ``qa`` is invisible to
@@ -1336,7 +1336,7 @@ def test_a_PROMPT_OBSERVABILITY_build_does_not_change_what_a_turn_RESOLVES(
 
     ``snapshot_prompt_observability`` enters a persona profile binding once per
     roster instance on the snapshot builder thread, holding no
-    ``_WORKDIR_LOCK`` — the identical hazard, and a wider window
+    ``WORKDIR_LOCK`` — the identical hazard, and a wider window
     (``sections_top=prompt_observability:4520`` against ``agents_readiness:4366``
     on the 2026-08-22 cold boot).
 

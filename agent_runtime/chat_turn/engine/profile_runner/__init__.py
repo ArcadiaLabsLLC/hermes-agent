@@ -17,7 +17,6 @@ module                     layer   owns
 errors                     models  runner errors, provider-error capture
 models                     models  ``AgentRunRequest``, ``AgentRunResult``
 chat_compaction_receipt    models  the compaction threshold decision and its receipt
-prompt_redaction           models  secrets scrubbed out of a captured prompt
 system_prompt_sections     models  prompt tier and block offsets, a reused prompt's slots
 prompt_surface_accounting  models  tool schema, skills index and prompt surface sizes
 budget                     policy  wall budget, tool guard, result budgets
@@ -44,12 +43,12 @@ import time
 from hermes_cli.profiles import get_profile_dir, normalize_profile_name, profile_exists
 from hermes_cli.runtime_provider import resolve_runtime_provider
 from agent_runtime.agents import persona_profile_context
-from agent_runtime.chat_turn.engine.profile_runner import errors, models, budget, runner, mcp_lane, workdir, status, progress, dispatch_payloads, tool_payloads, operator_redaction, model_input_observability, chat_compaction_receipt, prompt_redaction, system_prompt_sections, prompt_surface_accounting
+from agent_runtime.chat_turn.engine.profile_runner import errors, models, budget, runner, mcp_lane, workdir, status, progress, dispatch_payloads, tool_payloads, operator_redaction, model_input_observability, chat_compaction_receipt, system_prompt_sections, prompt_surface_accounting
 from agent_runtime.chat_turn.engine.profile_runner.errors import PrewarmYielded, ProfileRunnerError, RunBudgetExceeded
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest, AgentRunResult
 from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
 from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner, _normalize_result
-from agent_runtime.chat_turn.engine.profile_runner.workdir import _WORKDIR_LOCK, _agent_workdir, _counted_agent_run, agent_runs_in_flight
+from agent_runtime.chat_turn.engine.profile_runner.workdir import WORKDIR_LOCK, _agent_workdir, _counted_agent_run, agent_runs_in_flight
 from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile, _profile_status_callback
 from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label
@@ -64,7 +63,7 @@ __layer__ = "lanes"
 __all__ = [
     "_TODO_STATE_MAX_CONTENT",
     "_TODO_STATE_MAX_ITEMS",
-    "_WORKDIR_LOCK",
+    "WORKDIR_LOCK",
     "AgentRunRequest",
     "AgentRunResult",
     "PrewarmYielded",

@@ -25,7 +25,7 @@ from agent_runtime.chat_turn import (
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import _qa_request_fields
-from agent_runtime.chat_turn import _qa_silence
+from agent_runtime.chat_turn.engine.operator_turn_runtime import _qa_silence
 from agent_runtime.chat_turn import AgentRunRequest
 from agent_runtime.chat_turn import TurnBudgetPhase, TurnWallBudget
 from hermes_cli import _namespace_bootstrap as bootstrap

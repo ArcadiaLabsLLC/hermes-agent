@@ -12,7 +12,8 @@ import logging
 import math
 from types import SimpleNamespace
 
-from agent_runtime.chat_turn import _model_input_observability, _prompt_block_receipts
+from agent_runtime.chat_turn.engine.profile_runner.model_input_observability import _model_input_observability
+from agent_runtime.chat_turn.engine.profile_runner.system_prompt_sections import _prompt_block_receipts
 from agent_runtime.chat_turn import AgentRunRequest
 from tests.tools.test_tool_search import _td
 

@@ -49,7 +49,8 @@ from agent_runtime.chat_turn import PHASE_LABELS, mission_chat_phases, safe_turn
 from agent_runtime.chat_turn import PHASE_ORDER, TURN_PHASES_KEY, TURN_RECORD_SCHEMA_VERSION, TurnPhaseMarks, mark_from_trace_payload, safe_turn_phases
 from agent_runtime.chat_turn import TURN_PROFILE_TIMING_KEY
 from agent_runtime.agents import _chat_trace_sink
-from agent_runtime.chat_turn import AgentRunRequest, _profile_status_callback
+from agent_runtime.chat_turn import AgentRunRequest
+from agent_runtime.chat_turn.engine.profile_runner.status import _profile_status_callback
 from agent_runtime.observability import CONVERSATION_REQUEST_ASSEMBLED_STEP
 
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore

@@ -127,7 +127,7 @@ class AgentRunRequest:
     # 3.0-3.6 s construction on a background worker so the operator's first
     # message of a chat finds an already-registered resident entry. The whole
     # point is that it rides the SAME `_execute_agent_run` body — same
-    # `_WORKDIR_LOCK`, same `persona_profile_context`, same workdir/tool/
+    # `WORKDIR_LOCK`, same `persona_profile_context`, same workdir/tool/
     # terminal/skill scopes, same MCP admission and teardown, same `acquire()`
     # with the same signature and revision — because a construction performed
     # under different scopes is a different agent, and an actor built under a
@@ -135,7 +135,7 @@ class AgentRunRequest:
     # Reached through `ProfileAgentRunner.prewarm`, never through `run`.
     prewarm_only: bool = False
     # h-turn-wait: asked by a ``prewarm_only`` run at each phase boundary and while
-    # it waits on MCP admission -- all INSIDE ``_WORKDIR_LOCK``. A truthy answer (the
+    # it waits on MCP admission -- all INSIDE ``WORKDIR_LOCK``. A truthy answer (the
     # reason) raises ``PrewarmYielded`` and the unwind hands the lock to the turn
     # (live 2026-10-06 20:23:58: a turn on another root waited 18.5 s behind a
     # prewarm parked in a 20 s MCP admission). Ignored on a real run.

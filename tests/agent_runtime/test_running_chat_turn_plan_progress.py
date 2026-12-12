@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import live_turns
-from agent_runtime.chat_turn import _TODO_STATE_MAX_CONTENT
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _TODO_STATE_MAX_CONTENT
 from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat, lanes_process, ownership
 from tools.todo_tool import TodoStore
 
@@ -85,7 +85,7 @@ def test_a_child_in_progress_is_counted_at_its_place_in_the_outline(journal):
     the summary names where the step in progress sits in the outline Eternia's plan strip counts (a child right
     after its parent), not done+1 and not its place in the agent's list. Here step 2 is done before step 1 and a
     child of step 1, written last, is in progress: the strip reads "3 of 5" (1, 1a, 1b, 2, 3), done+1 would be 2,
-    the agent's list order 5. Mutation: count over the agent's order in ``_todo_plan_progress`` -> 5, red."""
+    the agent's list order 5. Mutation: count over the agent's order in ``todo_plan_progress`` -> 5, red."""
     row = _turn_row(_Agent([
         {"id": "1", "content": "Plan the move", "status": "pending"},
         {"id": "2", "content": "Back up the data", "status": "completed"},

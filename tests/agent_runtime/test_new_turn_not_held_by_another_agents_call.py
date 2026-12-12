@@ -35,7 +35,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import TERMINAL_TURN_STATES
 from agent_runtime.chat_turn import ProfileRunnerError
-from agent_runtime.chat_turn import _posix_process_home
+from agent_runtime.chat_turn.engine.profile_runner.workdir import _posix_process_home
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,

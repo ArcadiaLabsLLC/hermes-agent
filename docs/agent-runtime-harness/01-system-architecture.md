@@ -957,7 +957,7 @@ system message is composed by `mission_chat_surface_message`
 (`persona_runtime.py::mission_chat_surface_message`) in this order:
 
 1. **Runtime identity** — a first-person block naming the selected persona and
-   making self-relay impossible (`mission_chat_prompts.py::_mission_chat_identity_prompt`).
+   making self-relay impossible (`mission_chat_prompts.py::mission_chat_identity_prompt`).
 2. **Profile SOUL** — the profile-owned durable character and voice.
 3. **Operator-channel rules** — tool, permission, clarification and
    anti-fabrication behaviour, always applied. It also carries the one standing
@@ -977,7 +977,7 @@ system message is composed by `mission_chat_surface_message`
 SOUL resolution defaults to `profiles/<hermes_profile>/SOUL.md` with **no
 fallthrough**: on a miss a bare `SOUL.md` must never resolve to the operator
 profile's SOUL, which is the persona-identity-leak class
-(`mission_chat_prompts.py::_mission_chat_soul_overlay`). Profile memory and core context
+(`mission_chat_prompts.py::mission_chat_soul_overlay`). Profile memory and core context
 files are persona-declared opt-ins (`models.py:266-267`). That whole string is
 **byte-stable for the life of a conversation** by invariant, because the
 transport keys its cross-turn prompt cache on `sha256(instructions + tools)`;

@@ -4,7 +4,7 @@ Seen live 2026-11-14: three ``todo_list`` writes in a Mission Control chat on a 
 produced ``run.tool.finished`` events with NO ``todo_state`` — the progress sink's
 allow-list (``progress._SAFE_PROGRESS_KEYS``) had never named it, so the live tool
 element and the saved turn carried no plan, nested or flat. The sink now admits it
-through the saved-turn bound only (``mission_chat_turns._safe_todo_state``) with secret
+through the saved-turn bound only (``mission_chat_turns.safe_todo_state``) with secret
 values scrubbed; anything not a list is dropped. Pinned through the real chain:
 producer -> ``ChatProgressSink`` -> stream emitter element -> saved turn.
 
@@ -18,7 +18,7 @@ from __future__ import annotations
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn
 from agent_runtime.agents import ChatProgressSink, _safe_progress_payload
-from agent_runtime.chat_turn import _tool_finished_payload
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload
 from hermes_cli.harness_parts.persona import chat_events
 from tools.todo_tool import TodoStore, todo_tool
 

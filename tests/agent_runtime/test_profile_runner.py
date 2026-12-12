@@ -10,7 +10,10 @@ import json
 
 from agent_runtime.install_roots import paths
 from agent_runtime.agents import _safe_progress_payload
-from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, RunBudgetExceeded, _agent_chat_target_label, _progress_adapter, _tool_finished_payload, _tool_started_payload, _todo_items_from, _todo_state_payload, _TODO_STATE_MAX_CONTENT, _TODO_STATE_MAX_ITEMS
+from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, RunBudgetExceeded
+from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label
+from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload, _todo_items_from, _todo_state_payload, _TODO_STATE_MAX_CONTENT, _TODO_STATE_MAX_ITEMS
 
 
 class FakeAgent:
@@ -317,7 +320,7 @@ def test_runner_attaches_redaction_safe_model_input(monkeypatch):
 def test_system_prompt_section_receipts_address_exact_three_tiers(monkeypatch):
     from types import SimpleNamespace
 
-    from agent_runtime.chat_turn import _system_prompt_section_receipts
+    from agent_runtime.chat_turn.engine.profile_runner.system_prompt_sections import _system_prompt_section_receipts
     import agent.system_prompt as system_prompt_module
 
     parts = {
@@ -356,7 +359,7 @@ def test_system_prompt_section_receipts_fail_closed_on_cached_prompt_drift(
 ):
     from types import SimpleNamespace
 
-    from agent_runtime.chat_turn import _system_prompt_section_receipts
+    from agent_runtime.chat_turn.engine.profile_runner.system_prompt_sections import _system_prompt_section_receipts
     import agent.system_prompt as system_prompt_module
 
     monkeypatch.setattr(
@@ -1251,7 +1254,8 @@ def test_normalize_result_carries_canonical_cache_and_reasoning():
     # normalizer must carry the cache/reasoning buckets through so downstream
     # accounting (persona-chat bound session, Launcher cache indicator) reads a
     # complete record rather than a lossy input/output-only subset.
-    from agent_runtime.chat_turn import AgentRunResult, _normalize_result
+    from agent_runtime.chat_turn import AgentRunResult
+    from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_result
 
     class _Agent:
         session_id = "scratch_1"
@@ -1366,10 +1370,10 @@ def test_todo_state_payload_caps_item_count():
 def test_todo_state_payload_collapses_whitespace_matching_persist_lane():
     # T9c: multi-line / multi-space todo content must be byte-identical on the
     # live `tool.finished` lane (the producer output) and the reloaded turn-store
-    # lane (which re-bounds via `mission_chat_turns._safe_todo_state`). The
+    # lane (which re-bounds via `mission_chat_turns.safe_todo_state`). The
     # producer now collapses whitespace to the persisted `safe_assignment_text`
     # shape, so the persist re-run is a no-op and the two lanes match.
-    from agent_runtime.chat_turn import _safe_todo_state
+    from agent_runtime.chat_turn import safe_todo_state
 
     items = [
         {"id": "1", "content": "line one\nline two\n\n  trailing", "status": "in_progress"},
@@ -1381,7 +1385,7 @@ def test_todo_state_payload_collapses_whitespace_matching_persist_lane():
     assert live[0]["content"] == "line one line two trailing"
     assert live[1]["content"] == "tabbed and spaced"
     # The reloaded/persisted lane is byte-identical to the live lane.
-    reloaded = _safe_todo_state(live)
+    reloaded = safe_todo_state(live)
     assert reloaded == live
 
 
@@ -1389,13 +1393,13 @@ def test_todo_state_payload_ellipsis_survives_persist_rerun():
     # The over-cap `…` marker must also be lane-stable: the persist re-bound
     # runs safe_assignment_text over the producer's already-collapsed,
     # ellipsis-terminated content and leaves it byte-identical.
-    from agent_runtime.chat_turn import _safe_todo_state
+    from agent_runtime.chat_turn import safe_todo_state
 
     items = [{"id": "1", "content": "word " * 100, "status": "pending"}]
     live = _todo_state_payload("todo", _todo_result(items), None)
     assert live[0]["content"].endswith("…")
     assert len(live[0]["content"]) == _TODO_STATE_MAX_CONTENT
-    assert _safe_todo_state(live) == live
+    assert safe_todo_state(live) == live
 
 
 def test_todo_items_from_accepts_bare_list():
@@ -1652,7 +1656,7 @@ def test_tool_result_bounded_head_with_marker():
 
 def test_rendered_skills_prompt_chars_guards_and_measures(monkeypatch):
     from types import SimpleNamespace
-    from agent_runtime.chat_turn import _rendered_skills_prompt_chars
+    from agent_runtime.chat_turn.engine.profile_runner.prompt_surface_accounting import _rendered_skills_prompt_chars
     import run_agent
 
     # No tool set at all -> None (never fabricated).
@@ -1681,7 +1685,7 @@ def test_rendered_skills_prompt_chars_guards_and_measures(monkeypatch):
 
 def test_rendered_skills_prompt_chars_swallows_render_failure(monkeypatch):
     from types import SimpleNamespace
-    from agent_runtime.chat_turn import _rendered_skills_prompt_chars
+    from agent_runtime.chat_turn.engine.profile_runner.prompt_surface_accounting import _rendered_skills_prompt_chars
     import run_agent
 
     monkeypatch.setattr(run_agent, "get_toolset_for_tool", lambda name: "skills")
@@ -1783,7 +1787,7 @@ def test_default_agent_factory_applies_cache_scope_without_ctor_kwarg(monkeypatc
 # Status honesty: the ok:false harness envelope must project as failed.
 # --------------------------------------------------------------------------- #
 def test_tool_finished_status_fails_on_ok_false_envelope_dict():
-    from agent_runtime.chat_turn import _is_error_result
+    from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _is_error_result
 
     assert _is_error_result({"ok": False, "target_persona": "@personainst_dev"})
     assert not _is_error_result({"ok": True, "reply": "done"})
@@ -1794,7 +1798,7 @@ def test_tool_finished_status_fails_on_serialized_ok_false_envelope():
     # {"ok": false, ...} envelope. _is_error_result missed it, so the turn
     # store recorded status="passed" and the operator console rendered green
     # OK chips for dispatches that never reached their target.
-    from agent_runtime.chat_turn import _is_error_result
+    from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _is_error_result
 
     failed_send = json.dumps(
         {"ok": False, "target_persona": "@personainst_dev", "reply": ""}
@@ -1811,7 +1815,7 @@ def test_tool_finished_status_fails_on_serialized_ok_false_envelope():
 def test_tool_result_merely_containing_ok_false_text_is_not_a_failure():
     # A read_file of a JSON fixture may CONTAIN '"ok": false' — only a
     # top-level envelope counts, parse-confirmed.
-    from agent_runtime.chat_turn import _is_error_result
+    from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _is_error_result
 
     assert not _is_error_result('The fixture body was: {"data": {"ok": false}} etc.')
     assert not _is_error_result(json.dumps({"content": '{"ok": false}', "path": "x.json"}))

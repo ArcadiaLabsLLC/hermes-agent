@@ -4,7 +4,7 @@ Holds ``_attach_model_input_observability`` / ``_model_input_observability`` (th
 message and its receipt (``_wire_user_message``, read off ``_current_turn_user_row``), the first-turn test, the
 bounded redacted message preview and the agent-owned cache-routing facts. Its parts live beside it: the compaction
 receipt (``chat_compaction_receipt``), the system-prompt sections (``system_prompt_sections``), the request's
-measured parts (``prompt_surface_accounting``) and prompt redaction (``prompt_redaction``).
+measured parts (``prompt_surface_accounting``) and prompt redaction (``vocabulary.redact_prompt_text``).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_receipt import _chat_compaction_observability
-from agent_runtime.chat_turn.engine.profile_runner.prompt_redaction import _redact_prompt_text
+from agent_runtime.vocabulary import redact_prompt_text
 from agent_runtime.chat_turn.engine.profile_runner.prompt_surface_accounting import (
     _PROMPT_SURFACE_LOG_KEYS,
     _agent_tool_names,
@@ -264,7 +264,7 @@ def _is_first_turn(agent: Any) -> bool:
 
 def _message_preview(role: str, content: str, *, source: str) -> dict[str, Any]:
     raw = str(content or "")
-    safe = _redact_prompt_text(raw)
+    safe = redact_prompt_text(raw)
     encoded = safe.encode("utf-8", errors="replace")
     limit = 60000
     preview = safe

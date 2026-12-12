@@ -15,7 +15,7 @@ from agent_runtime.chat_turn import attended_turn
 from agent_runtime.agents.identity.account_name import fill_user
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.chat_turn import MissionChatClarifyCapture
-from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, _mission_chat_identity_prompt, _mission_chat_operative_rules, _mission_chat_soul_overlay
+from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, mission_chat_identity_prompt, mission_chat_operative_rules, mission_chat_soul_overlay
 from agent_runtime.chat_turn import MissionChatWorkdir, chat_folder_path_for, mission_chat_workdir_for_persona
 from agent_runtime.chat_turn import TURN_WORKDIR_KEY
 from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
@@ -443,20 +443,20 @@ def mission_chat_surface_message(
     back here: loading a skill mid-conversation would otherwise rotate the whole
     stable prefix for that turn.)"""
 
-    identity = _mission_chat_identity_prompt(persona)
+    identity = mission_chat_identity_prompt(persona)
     operator_surface = (surface_prompt or "").strip()
     workspace_agents = (workspace_agents_content or "").strip()
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     # The persona's OWN SOUL is the profile-owned identity layer between the
     # Mission Control identity hat and the channel rules. Profile personas used
     # to require a duplicated `soul_overlay_path: SOUL.md` binding on the
     # Mission Control persona row; profile-derived/free personas do not carry
     # that field, so a perfectly valid profile SOUL could be observed yet not
-    # injected. `_mission_chat_soul_overlay` makes the profile's canonical
+    # injected. `mission_chat_soul_overlay` makes the profile's canonical
     # SOUL.md the default while preserving explicit safe relative overrides.
     # `{user}` becomes the signed-in account's name here, at turn time; the stored SOUL keeps the
     # placeholder (RT-BUNDLED-NEKO-USER-INJECTOR). A rename reaches a NEW chat; a running one keeps its prompt.
-    soul = fill_user(_mission_chat_soul_overlay(persona))
+    soul = fill_user(mission_chat_soul_overlay(persona))
     parts = [identity, soul or "", rules]
     if workspace_agents:
         parts.append(MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE + workspace_agents)

@@ -321,7 +321,7 @@ def _live_turn() -> bool:
     is the operator waiting now.
     """
 
-    from agent_runtime.chat_turn import chat_turns_accepted, chat_turns_admitted
+    from agent_runtime.chat_turn.engine.turn_activity import chat_turns_accepted, chat_turns_admitted
 
     return bool(chat_turns_accepted() or chat_turns_admitted())
 
@@ -456,7 +456,7 @@ from agent_runtime.vocabulary import register_process_state
 
 register_process_state(__name__, _PREWARMS.reset, holds=("_PREWARMS",))
 
-from agent_runtime.chat_turn import register_turn_idle_listener
+from agent_runtime.chat_turn.engine.turn_activity import register_turn_idle_listener
 
 register_turn_idle_listener(_turns_idle.set)
 

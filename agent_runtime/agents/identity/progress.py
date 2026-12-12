@@ -19,7 +19,7 @@ from agent_runtime.vocabulary.redaction import (
     scrub_display_text,
     scrub_secret_values,
 )
-from agent_runtime.chat_turn import _safe_todo_state, safe_plan_progress
+from agent_runtime.chat_turn import safe_todo_state, safe_plan_progress
 from agent_runtime.store import redaction_observe_enabled
 from agent_runtime.observability import REASONING_USAGE_STEP
 
@@ -663,18 +663,18 @@ def _command_label(value: str) -> str | None:
 def _safe_plan(value: Any) -> list[dict[str, str]] | None:
     """The plan checklist the sink admits: the saved-turn shape, secret values scrubbed.
 
-    ``_safe_todo_state`` gives the bounded ``{id, content, status, parent?}`` list (or
+    ``safe_todo_state`` gives the bounded ``{id, content, status, parent?}`` list (or
     ``None`` for a non-list); every text field is then value-scrubbed the way the
     sink's other operator lines are, and bounded again so the result IS what the
     saved turn re-derives from it (scrubbing is deterministic, so a parent still
     names its item)."""
 
-    plan = _safe_todo_state(value)
+    plan = safe_todo_state(value)
     if plan is None:
         return None
     scrubbed = [{field: scrub_secret_values(text) if field != "status" else text
                  for field, text in item.items()} for item in plan]
-    return _safe_todo_state(scrubbed)
+    return safe_todo_state(scrubbed)
 
 
 def _safe_plan_count(value: Any) -> dict[str, Any] | None:
@@ -795,12 +795,12 @@ _PROGRESS_FIELD_RULES: dict[str, _FieldRule] = {
     # The plan tool's checklist (RT-SERVE-CHAT-DROPS-THE-PLAN-WRITE): the bounded
     # ``{id, content, status, parent?}`` list ``tool_payloads._todo_state_payload``
     # puts on a todo ``run.tool.finished``. Admitted ONLY through the saved-turn
-    # bound ``mission_chat_turns._safe_todo_state`` (item cap, per-field text cap,
+    # bound ``mission_chat_turns.safe_todo_state`` (item cap, per-field text cap,
     # status words, parent only when it names a kept item) — never a free-form
     # value — so the live element and the saved turn see the same shape.
     "todo_state": _FieldRule("todo_state", _safe_plan, refused=_Fate.REFUSED),
     # Hermes' own count of that checklist (RT-FU-A-SAVED-AGENT-PLAN-CARRIES-HERMES-OWN-COUNT):
-    # ``tool_payloads._todo_plan_progress``, admitted only through the saved-turn bound
+    # ``tool_payloads.todo_plan_progress``, admitted only through the saved-turn bound
     # ``mission_chat_turns.safe_plan_progress``, its step text scrubbed like the list's.
     "plan_progress": _FieldRule("plan_progress", _safe_plan_count, refused=_Fate.REFUSED),
 }

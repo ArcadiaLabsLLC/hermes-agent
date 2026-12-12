@@ -25,7 +25,7 @@ from agent_runtime.persona_chat_continuity import (
     tool_execution_scope,
 )
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.chat_turn import _finish_resident_persona_chat_agent
+from agent_runtime.chat_turn.engine.resident_chat_agent import _finish_resident_persona_chat_agent
 from hermes_state import SessionDB
 from hermes_cli.harness_parts.persona import chat_history_writes
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from agent_runtime.chat_turn import _safe_elements
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements
 from agent_runtime.chat_turn import TURN_STATE_OUTCOME_UNKNOWN
 from hermes_cli.harness_parts.persona.chat_turn_commit.admit import _SETTLED_REFUSALS
 

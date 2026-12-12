@@ -20,7 +20,7 @@ from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.chat_turn import _mission_chat_soul_overlay
+from agent_runtime.chat_turn import mission_chat_soul_overlay
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import AgentStore
 from hermes_cli.profiles import get_profile_dir
@@ -84,7 +84,7 @@ def test_a_changed_shipped_soul_reaches_the_next_turn_with_no_store_write(fresh_
     _ship_update(monkeypatch, tmp_path, soul="You are Neko, rewritten by the next build.", skills=["local/harness-runtime-model", "local/new-skill"])
 
     neko = AgentStore().get(NEKO)
-    assert _mission_chat_soul_overlay(neko) == "You are Neko, rewritten by the next build."
+    assert mission_chat_soul_overlay(neko) == "You are Neko, rewritten by the next build."
     assert neko.skills == ["local/harness-runtime-model", "local/new-skill"]
     assert _store_bytes() == before
     assert (neko_home / "SOUL.md").read_bytes() == profile_before
@@ -115,13 +115,13 @@ def test_a_local_edit_is_kept_and_flagged_until_the_next_update_resets_it(fresh_
     (get_profile_dir("neko") / "SOUL.md").write_text("My own Neko.", encoding="utf-8")
 
     assert store.get(NEKO).skills == ["local/my-own-skill"]
-    assert _mission_chat_soul_overlay(store.get(NEKO)) == "My own Neko."
+    assert mission_chat_soul_overlay(store.get(NEKO)) == "My own Neko."
     assert _directory()[NEKO]["locally_changed"] is True
 
     newer = _ship_update(monkeypatch, tmp_path, soul="Neko from the next build.")
 
     assert store.get(NEKO).skills == ["local/harness-runtime-model"]
-    assert _mission_chat_soul_overlay(store.get(NEKO)) == "Neko from the next build."
+    assert mission_chat_soul_overlay(store.get(NEKO)) == "Neko from the next build."
     assert _directory()[NEKO]["locally_changed"] is False
     assert _raw(NEKO)["bundled_version"] == newer.version  # the directory read synced it
     assert _raw(NEKO)["skills"] == ["harness-runtime-model"]

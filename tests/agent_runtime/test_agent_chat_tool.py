@@ -269,7 +269,7 @@ def test_chat_capability_augmentation_includes_agent_chat():
 
 
 def test_relay_trace_carries_target_and_briefing_excerpt():
-    from agent_runtime.chat_turn import _tool_finished_payload, _tool_started_payload
+    from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload
 
     invocation = {
         "target": "neko_supervisor",
@@ -292,7 +292,7 @@ def test_relay_trace_carries_target_and_briefing_excerpt():
 
 def test_relay_trace_scrubs_the_secret_value_and_keeps_the_briefing():
     """A secret VALUE goes, the briefing stays (plan redaction-one-value-redactor S2)."""
-    from agent_runtime.chat_turn import _tool_started_payload
+    from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_started_payload
 
     started = _tool_started_payload(
         "run.tool.started",

@@ -135,15 +135,15 @@ def _restore_files(params, plan):
 
 @contextmanager
 def _workspace_writer():
-    from agent_runtime.chat_turn import _WORKDIR_LOCK, agent_runs_in_flight
-    if not _WORKDIR_LOCK.acquire(blocking=False):
+    from agent_runtime.chat_turn import WORKDIR_LOCK, agent_runs_in_flight
+    if not WORKDIR_LOCK.acquire(blocking=False):
         raise OperatorConversationRefused("workspace_busy")
     try:
         if agent_runs_in_flight():
             raise OperatorConversationRefused("workspace_busy")
         yield
     finally:
-        _WORKDIR_LOCK.release()
+        WORKDIR_LOCK.release()
 
 
 def apply_operator_undo(params):

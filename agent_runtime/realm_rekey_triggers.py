@@ -173,7 +173,7 @@ def busy_fact(mapping: dict[str, Any]) -> RekeyBusy | None:
 def try_rekey(realm_id: str) -> RekeyAttempt:
     """Run, or finish, the owed re-key of ``realm_id`` (its id BEFORE the re-key) if nothing is running.
     A realm that owes none answers at once; a busy one answers why and is left as it was."""
-    from agent_runtime.chat_turn import _WORKDIR_LOCK
+    from agent_runtime.chat_turn import WORKDIR_LOCK
     from .realm_rekey import rekey_realm
     from .realm_rekey_agents import RekeyAgentBusy
 
@@ -181,7 +181,7 @@ def try_rekey(realm_id: str) -> RekeyAttempt:
         journal = read_rekey_journal(realm_id)
         if journal is None or journal.get("state") not in _PENDING:
             return RekeyAttempt(realm_id, journal)
-        if not _WORKDIR_LOCK.acquire(blocking=False):  # a workspace writer (a checkpoint restore, an undo) holds it
+        if not WORKDIR_LOCK.acquire(blocking=False):  # a workspace writer (a checkpoint restore, an undo) holds it
             return RekeyAttempt(realm_id, journal, RekeyBusy.TURN)
         try:
             busy = busy_fact(journal["map"])
@@ -195,7 +195,7 @@ def try_rekey(realm_id: str) -> RekeyAttempt:
                     logger.warning("realm re-key of %s: a step was refused by the OS; it is tried again", realm_id, exc_info=True)
             return RekeyAttempt(realm_id, read_rekey_journal(realm_id), busy)
         finally:
-            _WORKDIR_LOCK.release()
+            WORKDIR_LOCK.release()
 
 
 def run_owed_rekeys(trigger: RekeyTrigger) -> list[RekeyAttempt]:

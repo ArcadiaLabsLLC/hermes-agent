@@ -64,7 +64,7 @@ import weakref
 from typing import Any
 
 from agent_runtime.chat_turn import live_turns
-from agent_runtime.chat_turn import _safe_operator_output
+from agent_runtime.chat_turn import safe_operator_output
 
 __layer__ = "stores"
 __all__ = [
@@ -94,14 +94,14 @@ def _heartbeat_strip_ansi(text: str) -> str:
 
 
 def _bounded_tail(text: str) -> str:
-    masked = _safe_operator_output("terminal", {"output": _heartbeat_strip_ansi(text or "")}) or ""
+    masked = safe_operator_output("terminal", {"output": _heartbeat_strip_ansi(text or "")}) or ""
     return masked[-TOOL_PROGRESS_TAIL_CHARS:]
 
 
 def _bounded_message(text: str | None) -> str | None:
     if text is None:
         return None
-    masked = _safe_operator_output("terminal", {"output": _heartbeat_strip_ansi(text)}) or ""
+    masked = safe_operator_output("terminal", {"output": _heartbeat_strip_ansi(text)}) or ""
     return masked[:TOOL_PROGRESS_MESSAGE_CHARS]
 
 

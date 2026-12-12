@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import AgentPersona
 __layer__ = "stores"
 
 
-def _mission_chat_operative_rules() -> str:
+def mission_chat_operative_rules() -> str:
     """Operative rules layered on top of the persona profile's own SOUL/identity
     for the canonical Mission Control operator chat.
 
@@ -211,7 +211,7 @@ LEAN_OPERATIVE_RULES = (
 )
 
 
-def _mission_chat_identity_prompt(persona: AgentPersona) -> str:
+def mission_chat_identity_prompt(persona: AgentPersona) -> str:
     """First-person identity block for the canonical Mission Control chat lane.
 
     This runtime-owned envelope names the selected Mission Control persona and
@@ -248,7 +248,7 @@ def _mission_chat_identity_prompt(persona: AgentPersona) -> str:
 #: wrong question. What IS knowable here is the boundary: a repo doc describes
 #: the repo, and it never gets to redefine how this channel handles
 #: confirmation. Stating that once, ahead of the body, is what keeps an
-#: arbitrary workspace from contradicting ``_mission_chat_operative_rules()``
+#: arbitrary workspace from contradicting ``mission_chat_operative_rules()``
 #: the way the launcher repo's AGENTS.md did on 2026-08-10.
 MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE = (
     "Workspace instructions from the operator-selected AGENTS.md "
@@ -293,7 +293,7 @@ def _safe_read_soul_overlay(
     return None
 
 
-def _mission_chat_soul_overlay(persona: AgentPersona) -> str | None:
+def mission_chat_soul_overlay(persona: AgentPersona) -> str | None:
     """Resolve the profile-owned SOUL text used by Mission Control chat.
 
     A profile-backed persona owns ``SOUL.md`` by convention.  An explicit safe

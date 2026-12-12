@@ -549,7 +549,6 @@ sorts:
       - agent_runtime/snapshot_worker/child.py
       - agent_runtime/snapshot_worker/executor.py
       - agent_runtime/status.py
-      - agent_runtime/chat_turn/engine/turn_section_read.py
     kind: needs rewrite
     why: Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot 
       already holds.
@@ -1086,6 +1085,15 @@ sorts:
       - agent_runtime/chat_turn/engine/profile_runner/system_prompt_sections.py
     kind: good
     why: "The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d)."
+    by: lane w1127m-hmdoors-chat-turn
+  - paths:
+      - agent_runtime/chat_turn/__init__.py
+      - agent_runtime/chat_turn/engine/__init__.py
+      - agent_runtime/chat_turn/engine/gateway/__init__.py
+      - agent_runtime/chat_turn/record/__init__.py
+      - agent_runtime/chat_turn/warmup/__init__.py
+    kind: good
+    why: "The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8)."
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chat_turn/engine/mission_chat_door.py
@@ -1831,9 +1839,10 @@ sorts:
   - paths:
       - agent_runtime/chat_turn/engine/gateway/recovery_history.py
       - agent_runtime/chat_turn/engine/gateway/session_execution.py
-    kind: needs rewrite
-    why: "Both import upstream tui_gateway private names (event_replay buffers and locks, server._session_db and _interrupt_session_turn) upward, listed in the import-layers baseline, so the gateway domain cannot run or be tested without upstream's server internals."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_turn/engine/turn_section_read.py
+    kind: good
+    why: "The upward edges are gone: the gateway modules read upstream's private tui_gateway names only through agent_runtime/upstream_doors (S5, FH-UP rows), and turn_section_read takes the session scope and yield point from the snapshot instead of importing it (S4a) (w1127m-hmdoors-chat-turn)."
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/gateway/rendered_contracts.py
     kind: needs rewrite
@@ -2357,13 +2366,6 @@ sorts:
     kind: needs rewrite
     why: Each carries a private copy of the realm baseline read and write that realm_sync/document_family.py already
       owns (fork-same-jobs.yaml realm-baselines).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/chat_turn/engine/profile_runner/prompt_redaction.py
-      - agent_runtime/prompt_observability/safe_views.py
-    kind: needs rewrite
-    why: Both carry the same prompt-secret pattern list and loop byte for byte; one redact_prompt_text in
-      agent_runtime/vocabulary/redaction.py serves both (fork-same-jobs.yaml prompt-secret-redaction).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/realm_rekey_triggers.py

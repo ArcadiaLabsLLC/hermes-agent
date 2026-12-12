@@ -7,7 +7,7 @@
 serve`` process handles every request in one process, so one turn's grounding
 is visible to any other turn running at the same time. That is safe today for
 exactly one reason: **harness turns serialize**, because
-``_execute_agent_run`` holds ``_WORKDIR_LOCK`` for the WHOLE run and
+``_execute_agent_run`` holds ``WORKDIR_LOCK`` for the WHOLE run and
 ``_agent_workdir`` re-enters it around the ``chdir`` pair.
 
 Nothing else enforces it. Remove the lock from either site and the code still
@@ -20,7 +20,7 @@ instead.
 It locks one thing: nothing in ``profile_runner`` calls ``os.chdir``
 (run-serialization S4, 2026-10-16: ``_agent_workdir`` grounds a run through its
 terminal scope, so the process cwd is never per-turn state again). The whole-run
-``_WORKDIR_LOCK`` this file used to pin was retired by S5 — runs serialize per
+``WORKDIR_LOCK`` this file used to pin was retired by S5 — runs serialize per
 chat root now, proven at runtime in ``test_run_serialization_per_root.py``.
 
 AST-based, mirroring the ``test_store_event_invariant`` precedent: a source
