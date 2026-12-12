@@ -180,7 +180,7 @@ def _all_turn_records() -> list[dict[str, Any]]:
 def _turn_audit_price(usage: dict[str, Any]) -> dict[str, Any] | None:
     """``chat_verbs.turn_audit``'s pricer: the one price list (Eternia never prices)."""
 
-    from agent_runtime.chat_verbs.turn_audit import _price_usage
+    from agent_runtime.chats import _price_usage
 
     return _price_usage(usage)
 

@@ -301,7 +301,7 @@ def test_chat_body_preserves_the_entire_accepted_body():
 def _mirror_lines(session_id):
     import json
 
-    from agent_runtime.chat_live_log import chat_live_log_path
+    from agent_runtime.chats import chat_live_log_path
 
     path = chat_live_log_path(session_id)
     if path is None or not path.exists():
@@ -319,7 +319,7 @@ def _mirror_messages(session_id):
 
 @pytest.fixture(autouse=True)
 def _clean_live_log_state():
-    from agent_runtime.chat_live_log import reset_chat_live_log_state
+    from agent_runtime.chats import reset_chat_live_log_state
 
     reset_chat_live_log_state()
     yield

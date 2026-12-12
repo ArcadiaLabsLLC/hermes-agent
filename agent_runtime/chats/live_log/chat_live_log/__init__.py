@@ -130,26 +130,26 @@ Stores written: ``<head_home>/chat_live_logs/<session>.jsonl`` (+ ``.1``,
 
 from __future__ import annotations
 
-from agent_runtime.chat_live_log import (  # every family, lowest layer first
+from agent_runtime.chats.live_log.chat_live_log import (  # every family, lowest layer first
     lines,
     files,
     backfill,
     writes,
 )
-from agent_runtime.chat_live_log.lines import LIVE_LOG_TEXT_LIMIT
-from agent_runtime.chat_live_log.files import (
+from agent_runtime.chats.live_log.chat_live_log.lines import LIVE_LOG_TEXT_LIMIT
+from agent_runtime.chats.live_log.chat_live_log.files import (
     CHAT_LIVE_LOG_DIRNAME,
     LIVE_LOG_ROTATE_BYTES,
     capture_chat_live_log_root,
     chat_live_log_path,
     reset_chat_live_log_state,
 )
-from agent_runtime.chat_live_log.backfill import (
+from agent_runtime.chats.live_log.chat_live_log.backfill import (
     LIVE_LOG_BACKFILL_MESSAGE_CAP,
     LIVE_LOG_BACKFILL_WALL_SECONDS,
     chat_live_log_stats,
 )
-from agent_runtime.chat_live_log.writes import (
+from agent_runtime.chats.live_log.chat_live_log.writes import (
     ensure_chat_live_log,
     mirrored_persona_chat_append,
     record_chat_message,

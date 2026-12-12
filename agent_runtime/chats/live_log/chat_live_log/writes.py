@@ -13,8 +13,8 @@ from typing import Any, Iterator
 from agent_runtime.vocabulary import now_iso
 from agent_runtime.install_roots import path_exists_safe
 
-from agent_runtime.chat_live_log.backfill import _complete_backfill, _create_log
-from agent_runtime.chat_live_log.files import (
+from agent_runtime.chats.live_log.chat_live_log.backfill import _complete_backfill, _create_log
+from agent_runtime.chats.live_log.chat_live_log.files import (
     _already_recorded,
     _append_line,
     _backfill_pending,
@@ -22,7 +22,7 @@ from agent_runtime.chat_live_log.files import (
     _with_claim,
     chat_live_log_path,
 )
-from agent_runtime.chat_live_log.lines import (
+from agent_runtime.chats.live_log.chat_live_log.lines import (
     _logical_client_key,
     _mirror_text,
     _normalized_role,

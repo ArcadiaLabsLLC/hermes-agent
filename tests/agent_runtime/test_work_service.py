@@ -371,7 +371,7 @@ def test_lend_skills_unions_and_revoke_differences_through_the_writer(work, monk
     """p10-work S1: ``runtime.work.lend_skills`` rewrites the row's ``skills:`` segment; an unloadable skill
     refuses the whole lend ``skills_not_loadable`` with ``rejected_skills`` and nothing written."""
 
-    from agent_runtime.chat_verbs import queue_skill
+    from agent_runtime.chats import queue_skill
 
     monkeypatch.setattr(queue_skill, "_rejected_skills",
                         lambda skills: {s: "not_found" for s in skills if s.startswith("ghost")})

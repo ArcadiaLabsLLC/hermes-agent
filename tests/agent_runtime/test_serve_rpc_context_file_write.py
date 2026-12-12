@@ -30,7 +30,8 @@ import json
 
 import pytest
 
-from agent_runtime import chat_live_log, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.chats import chat_live_log
 from agent_runtime.agents import agent_file_handles
 from agent_runtime.install_roots import paths
 

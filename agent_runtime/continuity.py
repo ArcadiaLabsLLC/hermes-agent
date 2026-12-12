@@ -5,7 +5,7 @@ from typing import Any
 
 from hermes_time import now
 
-from .chat_live_log import mirrored_persona_chat_append
+from agent_runtime.chats import mirrored_persona_chat_append
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.agents import emit_child_returned

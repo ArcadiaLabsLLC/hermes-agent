@@ -69,7 +69,7 @@ def _refused(reply: dict) -> bool:
 @pytest.fixture
 def queued(monkeypatch) -> list:
     import agent_runtime.skills as skills
-    from agent_runtime.chat_verbs import queue_skill
+    from agent_runtime.chats import queue_skill
 
     seen: list = []
     monkeypatch.setattr(queue_skill, "_rejected_skills", lambda names: {})
@@ -193,7 +193,7 @@ def pictured(tmp_path, monkeypatch):
     """A's chat declares one picture in its live-log mirror (the file named for the chat's session)."""
     import json
 
-    from agent_runtime import chat_live_log
+    from agent_runtime.chats import chat_live_log
     from agent_runtime.devices.media_handles import digests
 
     def seed(owner: str | None) -> str:

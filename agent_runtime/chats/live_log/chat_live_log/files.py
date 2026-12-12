@@ -19,7 +19,7 @@ from typing import Any
 
 from agent_runtime.install_roots import path_exists_safe, unlink_quietly
 
-from agent_runtime.chat_live_log.lines import (
+from agent_runtime.chats.live_log.chat_live_log.lines import (
     _decode_lines,
     _encode,
     _normalized_role,
@@ -244,7 +244,7 @@ def _root_from_session_db(session_db: Any) -> Path | None:
 
 def _root_from_scope() -> Path | None:
     try:
-        from ..chat_session_scope import resolve_process_chat_scope
+        from agent_runtime.chat_session_scope import resolve_process_chat_scope
 
         # Process-wide log directory: no conversation is in hand here.
         return Path(resolve_process_chat_scope().head_home)

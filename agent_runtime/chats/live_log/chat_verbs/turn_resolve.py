@@ -12,10 +12,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..chat_heads import resolve_conversation_chat_scope
-from ..persona_chat_durability import default_persona_session_db as _default_persona_session_db
-from ..persona_chat_durability import persona_session_db_for
-from ..persona_chat_session import _persona_chat_session_owner
+from agent_runtime.chat_heads import resolve_conversation_chat_scope
+from agent_runtime.persona_chat_durability import default_persona_session_db as _default_persona_session_db
+from agent_runtime.persona_chat_durability import persona_session_db_for
+from agent_runtime.persona_chat_session import _persona_chat_session_owner
 from agent_runtime.chat_turn import TurnResolution
 
 __layer__ = "lanes"
@@ -81,8 +81,8 @@ def _scope_refusal(session: str, client_scope: Any) -> dict | None:
     names a scope cannot abandon or dismiss a turn in a chat another scope owns, as it cannot send
     there; an unscoped operator (this install's own Eternia, the CLI) is unchanged.
     """
-    from ..conversation_access import validate_conversation_access
-    from ..conversation_owner import ConversationOwnerError
+    from agent_runtime.conversation_access import validate_conversation_access
+    from agent_runtime.conversation_owner import ConversationOwnerError
     from agent_runtime.chat_turn import ChatErrorKind
 
     if client_scope is None:
@@ -106,7 +106,7 @@ def resolve_chat_turn(
     ``ok: false`` on the success row's shape, as the argv verb has always said."""
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-    from ..persona_chat_continuity import PersonaChatBusyError, persona_chat_root_lease
+    from agent_runtime.persona_chat_continuity import PersonaChatBusyError, persona_chat_root_lease
 
     session = safe_assignment_text(session_id, limit=240)
     client_id = safe_assignment_text(client_message_id, limit=240)

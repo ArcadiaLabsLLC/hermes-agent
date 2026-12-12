@@ -49,7 +49,7 @@ There is no handle registry. A registry is a second copy of a fact, and a second
 copy drifts — an artifact deleted, a log rotated, a message edited, and the
 registry still promises bytes nobody can produce. So the scope is DERIVED at
 read time from the store that already knows the artifacts: the chat live-log
-mirror (``agent_runtime/chat_live_log.py``,
+mirror (``agent_runtime/chats/live_log/chat_live_log/``,
 ``<head-home>/chat_live_logs/<session>.jsonl``), which exists precisely because
 somebody needed a greppable projection of the transcripts. Re-derivation is the
 whole cache-invalidation story: the scope is rebuilt from the mirror, and the

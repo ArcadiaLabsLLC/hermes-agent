@@ -14,7 +14,7 @@ from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from agent_runtime.chat_live_log import reset_chat_live_log_state
+from agent_runtime.chats import reset_chat_live_log_state
 from tools.agent_chat_tool import AGENT_CHAT_LOG_PATH_SCHEMA, agent_chat_log_path
 from tools.registry import registry
 
@@ -192,7 +192,7 @@ def test_blank_persona_and_scope_off_are_refused(monkeypatch):
 def _mirror_rows(session_id):
     import json
 
-    from agent_runtime.chat_live_log import chat_live_log_path
+    from agent_runtime.chats import chat_live_log_path
 
     path = chat_live_log_path(session_id)
     if path is None or not path.exists():
@@ -296,7 +296,7 @@ def test_mirror_failure_never_fails_the_mission_chat_turn(
 ):
     from types import SimpleNamespace
 
-    from agent_runtime import chat_live_log
+    from agent_runtime.chats import chat_live_log
     from tests.agent_runtime.test_persona_assignments import (
         _TranscriptDB,
         _assignment_config,

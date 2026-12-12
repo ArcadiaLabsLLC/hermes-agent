@@ -276,7 +276,7 @@ def record_lend(child: dict, skills: list[str], mode: str, *, owner_session: str
     Raises :class:`LendRejected` before anything is written when a lent skill is not loadable.
     Runs under the profile whose skills resolve; the caller announces the change.
     """
-    from agent_runtime.chat_verbs import queue_skill
+    from agent_runtime.chats.live_log.chat_verbs import queue_skill
     from agent_runtime.agents import skill_lends
     from agent_runtime.agents import child_registered
 

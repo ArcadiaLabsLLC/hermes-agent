@@ -212,8 +212,8 @@ def _cmd_mission_chat_steer(args) -> int:
 
 
 def _cmd_mission_chat_queue_skill(args) -> int:
-    """The argv door; the decision is ``agent_runtime.chat_verbs.queue_skill``."""
-    from agent_runtime.chat_verbs.queue_skill import queue_skills_next_turn
+    """The argv door; the decision is ``agent_runtime.chats.live_log.chat_verbs.queue_skill``."""
+    from agent_runtime.chats import queue_skills_next_turn
 
     data = queue_skills_next_turn(
         persona_id=getattr(args, "persona_id", None),

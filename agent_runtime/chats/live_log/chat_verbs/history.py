@@ -39,7 +39,7 @@ def persona_chat_history_page(session_id: str, *, limit: Any = HISTORY_PAGE_MAX,
     the read did not happen (never rendered as an empty conversation), or when
     ``client_scope`` names an account that does not own the chat
     (``conversation_owner_changed``)."""
-    from ..persona_chat_history import persona_chat_session_messages
+    from agent_runtime.persona_chat_history import persona_chat_session_messages
     from agent_runtime.install_roots import attach_root_observability
 
     return attach_root_observability(
@@ -53,7 +53,7 @@ def persona_chat_history_search(session_id: str, query: str, *, limit: Any = Non
                                 client_scope: str | None = None) -> dict:
     """One page of hits in this conversation's history, each openable by the page read above
     (:mod:`agent_runtime.persona_chat_history.search`); the same ``chat_scope`` stamp."""
-    from ..persona_chat_history.search import persona_chat_session_search
+    from agent_runtime.persona_chat_history.search import persona_chat_session_search
     from agent_runtime.install_roots import attach_root_observability
 
     return attach_root_observability(
@@ -73,7 +73,7 @@ def persona_chat_tool_io(session_id: str, tool_call_id: str, *, offset: Any = 0)
     ``tool_input`` / ``tool_result``): each half is one bounded, redacted
     window with its ``next_offset``, or that half's typed refusal.
     """
-    from ..persona_chat_history.content import read_chat_content
+    from agent_runtime.persona_chat_history.content import read_chat_content
     from agent_runtime.install_roots import attach_root_observability
 
     try:

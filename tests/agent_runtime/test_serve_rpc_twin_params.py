@@ -70,7 +70,8 @@ def test_all_nineteen_are_published_sorted():
 
 @pytest.mark.parametrize("name", sorted(CHAT_VERB_METHOD_PARAMS))
 def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
-    from agent_runtime.chat_verbs import archive, clarify_dismiss, door, history, queue_skill, rename, turn_audit, turn_resolve
+    from agent_runtime.chats import clarify_dismiss, queue_skill, turn_resolve
+    from agent_runtime.chats.live_log.chat_verbs import archive, door, history, rename, turn_audit
 
     monkeypatch.setattr(door, "run_cli_chat_verb", _row)
     monkeypatch.setattr(history, "persona_chat_history_page", _row)

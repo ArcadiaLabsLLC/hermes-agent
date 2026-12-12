@@ -96,7 +96,7 @@ def chat_live_log_failures() -> int:
     this reader moved — no production surface ever read it.
     """
 
-    from agent_runtime.chat_live_log import files
+    from agent_runtime.chats.live_log.chat_live_log import files
 
     with files._state_lock:
         return files._failures

@@ -5,7 +5,7 @@ Each test names the mutation that kills it (recorded in the landing commit).
 
 from __future__ import annotations
 
-from agent_runtime.chat_verbs.turn_audit import _git_changes, turn_audit
+from agent_runtime.chats import _git_changes, turn_audit
 from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.chat_turn import safe_turn_usage
 
@@ -85,7 +85,7 @@ def test_audit_carries_each_turns_address_and_the_machine_id_beside_the_install_
 
 def test_the_audit_namespace_reads_the_machine_id_and_never_mints_one(isolate_agent_runtime_root):
     from agent_runtime.install_roots import machine_identity as mi
-    from agent_runtime.chat_verbs.turn_audit import audit_namespace
+    from agent_runtime.chats import audit_namespace
 
     mi._KNOWN.clear()
     path = mi.machine_id_path()

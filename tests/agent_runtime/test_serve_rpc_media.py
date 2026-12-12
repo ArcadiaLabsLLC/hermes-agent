@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import chat_live_log, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.chats import chat_live_log
 
 from agent_runtime.devices.media_handles import artifacts, digests, grammar
 from agent_runtime.chat_tools import REASON_SCOPE_DENIED

@@ -297,7 +297,7 @@ def _mirror_steer_to_live_log(session_id: str, message: str, client_message_id: 
     """
 
     try:
-        from agent_runtime.chat_live_log import record_chat_message
+        from agent_runtime.chats import record_chat_message
 
         record_chat_message(
             session_id=session_id,

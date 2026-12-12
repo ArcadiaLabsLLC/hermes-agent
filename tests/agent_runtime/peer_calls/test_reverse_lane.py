@@ -307,7 +307,7 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
 
     import base64
 
-    from agent_runtime import chat_live_log
+    from agent_runtime.chats import chat_live_log
 
     from agent_runtime.devices.media_handles import digests
 

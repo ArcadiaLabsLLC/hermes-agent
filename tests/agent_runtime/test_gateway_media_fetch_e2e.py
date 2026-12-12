@@ -21,7 +21,7 @@ import json
 
 import pytest
 
-from agent_runtime import chat_live_log
+from agent_runtime.chats import chat_live_log
 from agent_runtime.install_roots import paths
 
 from agent_runtime.devices.media_handles import digests, grammar

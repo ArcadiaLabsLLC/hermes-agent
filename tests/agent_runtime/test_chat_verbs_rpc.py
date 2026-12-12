@@ -15,8 +15,8 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.chat_verbs import queue_skill as queue_skill_verb
-from agent_runtime.chat_verbs import turn_resolve as turn_resolve_verb
+from agent_runtime.chats import queue_skill as queue_skill_verb
+from agent_runtime.chats import turn_resolve as turn_resolve_verb
 from agent_runtime.chat_turn import CHAT_DELETE_VERB, INSTANCE_CREATE_VERB, bind_chat_verb
 from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record

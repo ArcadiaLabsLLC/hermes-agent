@@ -118,7 +118,7 @@ def test_accepted_steer_lands_in_the_session_live_log(tmp_path, monkeypatch):
 
     import json
 
-    from agent_runtime.chat_live_log import chat_live_log_path, reset_chat_live_log_state
+    from agent_runtime.chats import chat_live_log_path, reset_chat_live_log_state
 
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "head"))
     (tmp_path / "head").mkdir(parents=True, exist_ok=True)
@@ -159,7 +159,7 @@ def test_accepted_steer_lands_in_the_session_live_log(tmp_path, monkeypatch):
 
 
 def test_a_broken_mirror_never_rejects_an_accepted_steer(tmp_path, monkeypatch):
-    from agent_runtime import chat_live_log
+    from agent_runtime.chats import chat_live_log
 
     def _boom(**kwargs):
         raise OSError("mirror volume gone")

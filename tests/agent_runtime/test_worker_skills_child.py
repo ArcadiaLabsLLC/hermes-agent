@@ -48,7 +48,7 @@ def world(runtime, monkeypatch, tmp_path):
     from agent_runtime.skills import activity as skill_activity
     from agent_runtime.skills import inspection as skill_inspection
     from agent_runtime.chat_tools import chat_lane_skill_index
-    from agent_runtime.chat_verbs import queue_skill
+    from agent_runtime.chats import queue_skill
 
     monkeypatch.setattr(runtime_cwd, "set_session_cwd", lambda cwd: seen.cwd.append(cwd) or "token")
     monkeypatch.setattr(runtime_cwd, "reset_session_cwd", lambda token: None)

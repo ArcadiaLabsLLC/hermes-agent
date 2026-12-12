@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_verbs import turn_resolve
+from agent_runtime.chats import turn_resolve
 from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.operator_channels.history_messages import _conversation_history_message

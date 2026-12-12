@@ -17,12 +17,12 @@ from typing import Any
 from agent_runtime.vocabulary import now_iso
 from agent_runtime.install_roots import path_exists_safe
 
-from agent_runtime.chat_live_log.files import (
+from agent_runtime.chats.live_log.chat_live_log.files import (
     _note_failure,
     _publish,
     chat_live_log_path,
 )
-from agent_runtime.chat_live_log.lines import (
+from agent_runtime.chats.live_log.chat_live_log.lines import (
     _backfilled_delivery_fields,
     _decode_lines,
     _iso_or_now,
@@ -147,7 +147,7 @@ def _projection_pages(session_id: str, session_db: Any) -> tuple[list[list[dict[
     """The projection's pages, newest first, until it runs out or a bound trips."""
 
     try:
-        from ..persona_chat_history import (
+        from agent_runtime.persona_chat_history import (
             MAX_PERSONA_CHAT_MESSAGE_TAIL,
             persona_chat_session_messages,
         )

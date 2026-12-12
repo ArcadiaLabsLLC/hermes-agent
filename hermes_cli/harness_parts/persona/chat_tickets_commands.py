@@ -271,8 +271,8 @@ def _cmd_mission_chat_clarify_tickets(args) -> int:
 
 
 def _cmd_mission_chat_turn_resolve(args) -> int:
-    """The argv door; the decision is ``agent_runtime.chat_verbs.turn_resolve``."""
-    from agent_runtime.chat_verbs.turn_resolve import resolve_chat_turn
+    """The argv door; the decision is ``agent_runtime.chats.live_log.chat_verbs.turn_resolve``."""
+    from agent_runtime.chats import resolve_chat_turn
 
     data = resolve_chat_turn(
         session_id=getattr(args, "session_id", None),
@@ -290,8 +290,8 @@ def _cmd_mission_chat_turn_resolve(args) -> int:
 
 
 def _cmd_mission_chat_audit(args) -> int:
-    """The argv door; the read is ``agent_runtime.chat_verbs.turn_audit``."""
-    from agent_runtime.chat_verbs.turn_audit import turn_audit
+    """The argv door; the read is ``agent_runtime.chats.live_log.chat_verbs.turn_audit``."""
+    from agent_runtime.chats import turn_audit
 
     data = turn_audit(
         persona_instance_id=getattr(args, "persona_instance_id", None),
