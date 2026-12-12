@@ -1294,6 +1294,7 @@ def test_a_flaky_tombstone_probe_cannot_escape_the_mint_lane_untyped(
     import logging
 
     from agent_runtime.agents import persona_assignments
+    from agent_runtime.agents.identity.persona_assignments import retired_ids
 
     db = SessionDB(tmp_path / "state.db")
     store = PersonaInstanceStore()
@@ -1302,7 +1303,7 @@ def test_a_flaky_tombstone_probe_cannot_escape_the_mint_lane_untyped(
         raise OSError("the store root went away mid-probe")
 
     monkeypatch.setattr(
-        persona_assignments.retire, "_retired_persona_instance_archive_path", _flaky
+        retired_ids, "_retired_persona_instance_archive_path", _flaky
     )
 
     with caplog.at_level(logging.WARNING, logger=persona_assignments.__name__):

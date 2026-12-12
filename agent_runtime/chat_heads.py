@@ -121,7 +121,7 @@ def _load_instance(instance_id: str, instance_store: Any) -> Any:
     """The named owner's live row, else the row it had when it retired, else ``None``.
 
     A live row always wins. With none, the retirement tombstone
-    (``persona_assignments.retire.retired_instance_row``, the one read-only tombstone read
+    (``persona_assignments.retired_ids.retired_instance_row``, the one read-only tombstone read
     ``chat_open`` and ``persona_chat_move`` already use) still names the head the retired
     holder's chats live in, so a ``per_profile`` holder's saved chat resolves to its own head
     and not the process scope (RT-FU-A-REMOVED-INSTANCES-SAVED-CHAT-MOVES-ONTO-A-LIVE-INSTANCE-

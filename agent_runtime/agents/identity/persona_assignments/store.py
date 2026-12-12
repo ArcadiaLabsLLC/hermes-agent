@@ -20,7 +20,7 @@ from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed, instance_may_have_changed
-from agent_runtime.agents.identity.persona_assignments import chat_binding as chat_binding_lane, profile_writes as profile_writes_lane, repair as repair_lane, replicate as replicate_lane, retire as retire_lane, steering as steering_lane
+from agent_runtime.agents.identity.persona_assignments import chat_binding as chat_binding_lane, profile_writes as profile_writes_lane, repair as repair_lane, replicate as replicate_lane, retire as retire_lane, retire_archive, retire_office, retire_receipt, retired_ids, steering as steering_lane
 from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
 from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona, _profile_id_for_persona_or_template, canonical_persona_instance_id, persona_chat_session_id_for, persona_instance_id_for_placement
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan
@@ -679,11 +679,11 @@ class PersonaInstanceStore:
     set_backing_profile = profile_writes_lane.set_backing_profile
 
     # retire
-    _archive_office_placements = retire_lane._archive_office_placements
+    _archive_office_placements = retire_office._archive_office_placements
     retire = retire_lane.retire
-    _write_retire_receipt = retire_lane._write_retire_receipt
-    read_retire_receipt = retire_lane.read_retire_receipt
-    _archive_instance_row = retire_lane._archive_instance_row
-    retired_instance_ids = retire_lane.retired_instance_ids
-    retired_instance_archive_path = retire_lane.retired_instance_archive_path
-    retired_instance_row = retire_lane.retired_instance_row
+    _write_retire_receipt = retire_receipt._write_retire_receipt
+    read_retire_receipt = retire_receipt.read_retire_receipt
+    _archive_instance_row = retire_archive._archive_instance_row
+    retired_instance_ids = retired_ids.retired_instance_ids
+    retired_instance_archive_path = retired_ids.retired_instance_archive_path
+    retired_instance_row = retired_ids.retired_instance_row

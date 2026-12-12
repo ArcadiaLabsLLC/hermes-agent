@@ -1269,7 +1269,7 @@
     },
     {
       "id": "hh5-the-retire-receipt-is-never-written",
-      "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/retire_receipt.py",
       "symbol": "_write_retire_receipt",
       "operator": "skip-receipt-write",
       "find": "        path = retire_receipt_path(archive_dir, result[\"persona_instance_id\"])\n        try:",
@@ -1284,7 +1284,7 @@
     },
     {
       "id": "hh5-a-missing-receipt-is-read-as-an-empty-one",
-      "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/retire_receipt.py",
       "symbol": "read_retire_receipt",
       "operator": "degrade-absence-to-empty",
       "find": "        except Exception:  # absent, unreadable, or not JSON\n            return None",
@@ -1299,7 +1299,7 @@
     },
     {
       "id": "hh5-the-receipt-lands-where-tombstones-are-counted",
-      "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/retire_receipt.py",
       "symbol": "retire_receipt_path",
       "operator": "flatten-receipt-into-the-batch",
       "find": "    return archive_dir / RETIRE_RECEIPTS_DIRNAME / f\"{persona_instance_id}.json\"",

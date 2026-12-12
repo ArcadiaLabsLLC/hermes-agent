@@ -212,7 +212,7 @@ def archive_reads(monkeypatch):
 
     from collections import Counter
 
-    from agent_runtime.agents.identity.persona_assignments import retire
+    from agent_runtime.agents.identity.persona_assignments import retired_ids as retire
 
     counts: Counter = Counter()
     real_ids, real_row = retire.retired_persona_instance_ids, retire.retired_instance_row

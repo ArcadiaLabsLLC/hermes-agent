@@ -23,7 +23,11 @@ profile         policy  model / effort / skill-override validation
 identity        policy  id derivations, chat-session ids and owners (no store)
 summary         policy  wire summaries and tool-visibility detail
 scan            stores  whole-roster scans, unreadable-row ledger, presence probe
-retire          stores  the archive layout and the retire lane
+retire_archive  stores  the ``*_retire`` batch layout and the row move into a batch
+retired_ids     stores  the retired-id set, the tombstone predicate and its row
+retire_receipt  stores  the retire receipt: its path, write and read
+retire_office   stores  the office half of a retire (archive placed actors)
+retire          stores  the retire verb
 steering        stores  the parent-set lane and its acyclic commit
 replicate       stores  the realm-sync replication door
 repair          stores  steering and chat-binding repairs
@@ -66,7 +70,9 @@ from agent_runtime.agents.identity.persona_assignments.summary import active_per
 
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, PersonaScanRefusal
 
-from agent_runtime.agents.identity.persona_assignments.retire import retire_receipt_path, RETIRE_RECEIPTS_DIRNAME, retired_persona_instance_ids
+from agent_runtime.agents.identity.persona_assignments.retire_receipt import retire_receipt_path, RETIRE_RECEIPTS_DIRNAME
+
+from agent_runtime.agents.identity.persona_assignments.retired_ids import retired_persona_instance_ids
 
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
