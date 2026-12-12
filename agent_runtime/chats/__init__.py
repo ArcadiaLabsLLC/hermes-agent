@@ -27,7 +27,10 @@ __layer__ = "stores"
 _LAZY_EXPORTS: dict[str, str] = {
     "adopt_app_function_session": "agent_runtime.chats.sessions.conversations.worker_app_functions",
     "agent_write_evidence": "agent_runtime.chats.history.checkpoint_reviewed_restore",
+    "announce_chat_deleted": "agent_runtime.chats.sessions.chat_list_moves",
     "announce_chat_list_move": "agent_runtime.chats.sessions.chat_list_moves",
+    "announce_saved_chat_move": "agent_runtime.chats.sessions.chat_list_moves",
+    "announce_stored_chat_renamed": "agent_runtime.chats.sessions.chat_list_moves",
     "app_functions_enabled": "agent_runtime.chats.sessions.conversations.worker_app_functions",
     "apply_operator_history": "agent_runtime.chats.history.operator_history",
     "apply_operator_redo": "agent_runtime.chats.history.operator_undo",
@@ -381,6 +384,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "split_operator_channel_id": "agent_runtime.chats.console.operator_channels.instances",
     "start_in_process_worker": "agent_runtime.chats.sessions.conversations.in_process_peer",
     "STOPPED_TURN_MARKER_TEXT": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
+    "stored_chat_delete_notice": "agent_runtime.chats.sessions.chat_list_moves",
     "stored_row_id": "agent_runtime.chats.sessions.persona_chat_history.curation_state",
     "suggestion_context": "agent_runtime.chats.sessions.persona_chat_history.suggestion_context:suggestion_context",
     "TERMINAL_TURN_MARKERS": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",

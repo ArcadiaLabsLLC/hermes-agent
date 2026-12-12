@@ -6,8 +6,7 @@ Separate because it is the one verb that retires a chat's history and bindings.
 from __future__ import annotations
 
 import json
-from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import Event, PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import from_jsonable
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_DELETED, PersonaInstanceStore, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id, personas_equal
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
@@ -21,10 +20,9 @@ from agent_runtime.chats import (
     default_persona_session_db as _default_persona_session_db,
     persona_session_db_for,
 )
-from agent_runtime.chats import resolve_conversation_chat_scope
+from agent_runtime.chats import announce_chat_deleted, resolve_conversation_chat_scope
 from agent_runtime.chats import ConversationOwnerError, require_session_owner
 from hermes_constants import get_hermes_home
-from hermes_time import now
 from agent_runtime.upstream_doors import is_session_store
 from .chat_request import _emit_persona_verb_payload
 from agent_runtime.chats import persona_chat_bound_owner, persona_chat_session_owner
@@ -288,27 +286,16 @@ def _cmd_persona_chat_delete(args) -> int:
         _emit_persona_verb_payload(args, data)
         return 2
 
-    try:
-        EventLog().append(
-            Event(
-                type="persona_chat.deleted",
-                persona_id=requested_persona or "persona",
-                task_id=None,
-                run_id=None,
-                ts=now(),
-                payload={
-                    "session_id": session_id,
-                    "deleted_session": deleted_session,
-                    "cleared_bindings": cleared_bindings,
-                    "requested_by": safe_assignment_text(getattr(args, "requested_by", None), limit=120) or "cli",
-                    # The chats list push (``serve.list_changes``) reads these off the log, from any process.
-                    **({"persona_instance_id": owner_instance_id} if owner_instance_id else {}),
-                    **({"client_scope": chat_owner} if chat_owner is not None else {}),
-                },
-            )
-        )
-    except Exception:
-        pass
+    # The chats list push (``serve.list_changes``) reads it off the log, from any process.
+    announce_chat_deleted(
+        session_id=session_id,
+        persona_instance_id=owner_instance_id,
+        persona_id=requested_persona or "persona",
+        client_scope=chat_owner,
+        deleted_session=deleted_session,
+        cleared_bindings=cleared_bindings,
+        requested_by=safe_assignment_text(getattr(args, "requested_by", None), limit=120) or "cli",
+    )
 
     data = {
         "ok": True,

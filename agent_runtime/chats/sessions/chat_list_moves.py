@@ -2,11 +2,16 @@
 
 A new chat (``created``, the mint: ``persona_chat_durability.ensure_persona_chat_session``) and a chat archived,
 unarchived, renamed or auto-titled (the saved-chat verbs, the turn's automatic title) each append one
-``persona_chat.metadata_updated`` here (:func:`announce_chat_list_move`); a delete writes its own
-``persona_chat.deleted``. The serve's ``serve.list_changes`` follows the log and tells the subscribed connections,
-so a chat moved by the command line is heard like one moved by Eternia (rows
+``persona_chat.metadata_updated`` here (:func:`announce_chat_list_move`); a delete appends one
+``persona_chat.deleted`` (:func:`announce_chat_deleted`). The serve's ``serve.list_changes`` follows the log and
+tells the subscribed connections, so a chat moved by the command line is heard like one moved by Eternia (rows
 RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED,
 RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH).
+
+Upstream's ``hermes sessions rename`` / ``delete`` write a saved session without knowing it is an agent's chat; their
+fork lines ask :func:`announce_stored_chat_renamed` / :func:`stored_chat_delete_notice`, which read the row (before a
+delete: its owner is gone after it) and announce only a listed chat whose owner reads. An owner that does not read
+is never announced: an owner-less notice would reach every account.
 
 At the stores layer, beside the mint that calls it.
 """
@@ -14,15 +19,18 @@ At the stores layer, beside the mint that calls it.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable, Collection
 from typing import Any
 
 __layer__ = "stores"
 
-__all__ = ["CHAT_LIST_MOVES", "announce_chat_list_move"]
+__all__ = ["CHAT_LIST_MOVES", "announce_chat_deleted", "announce_chat_list_move", "announce_saved_chat_move",
+           "announce_stored_chat_renamed", "stored_chat_delete_notice"]
 
 #: ``persona_chat.metadata_updated``'s ``change_kind`` -> the ``change`` word the chats list push says.
 #: ``created`` is the mint; ``auto_title_updated`` is the turn's automatic title (``chat_turn_commit.settle``); the
-#: rest are the saved-chat verbs (``chat_verbs.archive``, ``chat_verbs.rename``). A delete is ``persona_chat.deleted``.
+#: rest are the saved-chat verbs (``chat_verbs.archive``, ``chat_verbs.rename``) and ``hermes sessions rename``.
+#: A delete is ``persona_chat.deleted``.
 CHAT_LIST_MOVES = {"created": "created", "archived": "archived", "unarchived": "unarchived", "renamed": "renamed",
                    "auto_title_updated": "titled"}
 
@@ -33,20 +41,99 @@ def announce_chat_list_move(*, session_id: str, persona_instance_id: str | None,
     recorded owner (``client_scope``, ``None`` for an untagged chat) so the push reaches only its readers.
     Fail-safe: the move already landed; a lost notice leaves the list until its next read."""
 
+    payload: dict[str, Any] = {"persona_instance_id": persona_instance_id, "root_chat_session_id": session_id,
+                               "change_kind": change_kind}
+    if client_scope is not None:
+        payload["client_scope"] = client_scope
+    return _append("persona_chat.metadata_updated", session_id, persona_id, payload, change_kind)
+
+
+def announce_chat_deleted(*, session_id: str, persona_instance_id: str | None, persona_id: str | None,
+                          client_scope: str | None, **detail: Any) -> bool:
+    """Append the one ``persona_chat.deleted`` a removed chat writes, its owner carried as in
+    :func:`announce_chat_list_move`; *detail* rides along (the delete verb's ``cleared_bindings``, ``requested_by``)."""
+
+    payload: dict[str, Any] = {"session_id": session_id, "deleted_session": True, **detail}
+    if persona_instance_id:
+        payload["persona_instance_id"] = persona_instance_id
+    if client_scope is not None:
+        payload["client_scope"] = client_scope
+    return _append("persona_chat.deleted", session_id, persona_id, payload, "deleted")
+
+
+def _append(event_type: str, session_id: str, persona_id: str | None, payload: dict[str, Any], change: str) -> bool:
     from hermes_time import now
 
     from agent_runtime.store import EventLog
     from agent_runtime.vocabulary import Event
 
-    payload: dict[str, Any] = {"persona_instance_id": persona_instance_id, "root_chat_session_id": session_id,
-                               "change_kind": change_kind}
-    if client_scope is not None:
-        payload["client_scope"] = client_scope
     try:
-        EventLog().append(Event(type="persona_chat.metadata_updated", task_id=None, run_id=None,
-                                persona_id=persona_id or None, ts=now(), payload=payload, session_id=session_id))
+        EventLog().append(Event(type=event_type, task_id=None, run_id=None, persona_id=persona_id or None, ts=now(),
+                                payload=payload, session_id=session_id))
     except Exception:  # health: allow BLE001 -- the move landed; its notice is best effort
-        logging.getLogger(__name__).warning("chat list move %s of %s not announced", change_kind, session_id,
+        logging.getLogger(__name__).warning("chat list move %s of %s not announced", change, session_id,
                                             exc_info=True)
         return False
     return True
+
+
+def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str | None] | None:
+    """``(persona_instance_id, persona_id, owner)`` of a saved session that is a listed agent chat whose owner reads
+    (``None`` for an untagged chat), else ``None``. *session_db* answers ``get_session`` with the stored row."""
+
+    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, session_client_scope
+    from agent_runtime.chats.sessions.persona_chat_session import chat_session_model_config, persona_chat_session_owner
+
+    if not (instance_id := persona_chat_session_owner(session_db, session_id)):
+        return None
+    try:
+        owner = session_client_scope(session_db.get_session(session_id))
+    except ConversationOwnerError:
+        return None
+    persona_id = chat_session_model_config(session_db, session_id).get("persona_id")
+    return instance_id, persona_id if isinstance(persona_id, str) else None, owner
+
+
+def announce_saved_chat_move(session_db: Any, session_id: str, change_kind: str) -> bool:
+    """Announce *change_kind* for a saved session when it is a listed chat whose owner reads; False otherwise."""
+
+    if (chat := _listed_chat(session_db, session_id)) is None:
+        return False
+    instance_id, persona_id, owner = chat
+    return announce_chat_list_move(session_id=session_id, persona_instance_id=instance_id, persona_id=persona_id,
+                                   change_kind=change_kind, client_scope=owner)
+
+
+class _StoreRows:
+    """A session store (``persistence_assembly``'s, as the command line opens it) read as stored rows."""
+
+    def __init__(self, store: Any) -> None:
+        self._store = store
+
+    def get_session(self, session_id: str) -> dict[str, Any] | None:
+        record = self._store.sessions.get(session_id)
+        return None if record is None else record.as_session_row()
+
+
+def announce_stored_chat_renamed(store: Any, session_id: str) -> bool:
+    """``hermes sessions rename``'s notice, after the title is written: ``renamed`` for a listed chat."""
+
+    # MUTATION: return False here and test_a_chat_renamed_from_the_command_line_is_heard_as_renamed reddens.
+    return announce_saved_chat_move(_StoreRows(store), session_id, "renamed")
+
+
+def stored_chat_delete_notice(store: Any, session_id: str) -> Callable[[Collection[str]], bool]:
+    """``hermes sessions delete``'s notice, read BEFORE the delete (the row and its owner are gone after it): a call
+    taking the ids the delete removed, announcing ``deleted`` when *session_id* is among them and was a listed chat."""
+
+    chat = _listed_chat(_StoreRows(store), session_id)
+
+    def heard(removed: Collection[str]) -> bool:
+        # MUTATION: return False here and test_a_chat_deleted_from_the_command_line_is_heard_as_deleted reddens.
+        if chat is None or session_id not in removed:
+            return False
+        instance_id, persona_id, owner = chat
+        return announce_chat_deleted(session_id=session_id, persona_instance_id=instance_id, persona_id=persona_id,
+                                     client_scope=owner, requested_by="cli")
+
+    return heard

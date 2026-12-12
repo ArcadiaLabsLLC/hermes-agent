@@ -137,3 +137,61 @@ def test_a_chat_made_from_the_command_line_is_heard_as_created(isolate_agent_run
 
     assert heard == [(minted, "created")]
     assert heard_by_stranger == []
+
+
+def _hermes_sessions(*argv: str) -> None:
+    done = subprocess.run([sys.executable, "-m", "hermes_cli.main", "sessions", *argv], env=dict(os.environ),
+                          cwd=os.getcwd(), timeout=120, capture_output=True, text=True)
+    assert done.returncode == 0, (done.stdout, done.stderr)
+
+
+def _quiet_follower() -> None:
+    """An earlier test's follower stops at its next poll; one still running keeps that test's log offset."""
+
+    from agent_runtime.serve import list_changes
+
+    deadline = time.monotonic() + 5
+    while list_changes._follower is not None and time.monotonic() < deadline:
+        time.sleep(0.05)
+
+
+def test_a_chat_renamed_from_the_command_line_is_heard_as_renamed(placed_agent):  # noqa: F811
+    """``hermes sessions rename`` on an agent's chat reaches the chats push once, and only its account hears it.
+
+    KILLING MUTATION (seen red): ``chat_list_moves.announce_stored_chat_renamed`` returning without announcing ->
+    unheard."""
+
+    chat = create(placed_agent, "cli-renamed")
+    _quiet_follower()
+    watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
+    try:
+        _hermes_sessions("rename", chat, "Release", "review")
+        heard = watcher.wait_for(1)
+        heard_by_stranger = stranger.moves()
+    finally:
+        release_all("w")
+        release_all("s")
+
+    assert heard == [(chat, "renamed")]
+    assert heard_by_stranger == []
+
+
+def test_a_chat_deleted_from_the_command_line_is_heard_as_deleted(placed_agent):  # noqa: F811
+    """``hermes sessions delete`` on an agent's chat reaches the chats push once, and only its account hears it.
+
+    KILLING MUTATION (seen red): ``chat_list_moves.stored_chat_delete_notice``'s call returning without
+    announcing -> unheard."""
+
+    chat = create(placed_agent, "cli-deleted")
+    _quiet_follower()
+    watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
+    try:
+        _hermes_sessions("delete", chat, "--yes")
+        heard = watcher.wait_for(1)
+        heard_by_stranger = stranger.moves()
+    finally:
+        release_all("w")
+        release_all("s")
+
+    assert heard == [(chat, "deleted")]
+    assert heard_by_stranger == []
