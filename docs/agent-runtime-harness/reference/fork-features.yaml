@@ -1066,10 +1066,20 @@ features:
     home: agent_runtime/console/
     door: agent_runtime/console/__init__.py
     truth: none
+    extraction: RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    rows:
+      - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
     calls:
       - runtime.client.*
+    parts:
+      - id: console.hud
+        name: The runtime strip
+        does: >-
+          The situational HUD Mission Control shows and the capability and ambient blocks a
+          turn carries.
+        paths:
+          - agent_runtime/console/hud/
     paths:
-      - agent_runtime/runtime_hud/
       - agent_runtime/console_suggestions/
       - agent_runtime/suggestions/
       - agent_runtime/text_summary.py
@@ -1078,7 +1088,6 @@ features:
       - agent_runtime/launcher_app_function*.py
       - agent_runtime/launcher_invocation.py
       - agent_runtime/launcher_supervision/
-    rows: []
 
   - id: peer-calls
     name: Calls between your devices

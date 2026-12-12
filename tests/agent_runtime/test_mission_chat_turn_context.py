@@ -36,12 +36,7 @@ from agent_runtime.mission_chat_turn_context import (
     MissionChatTurnResolvers,
     build_mission_chat_turn_context,
 )
-from agent_runtime.runtime_hud import (
-    CAPABILITY_HUD_KEY,
-    HUD_FIELDS,
-    render_capability_block,
-    render_situational_hud_block,
-)
+from agent_runtime.console import CAPABILITY_HUD_KEY, HUD_FIELDS, render_capability_block, render_situational_hud_block
 from agent_runtime.vocabulary import RUNTIME_CONTEXT_DELIVERY_SNAPSHOT, extract_runtime_context_envelope
 from agent_runtime.turn_budget import render_turn_budget_line
 from agent_runtime.volatile_tail import STATUS_EMITTED, STATUS_EMPTY, STATUS_TRUNCATED
@@ -704,7 +699,8 @@ def test_the_default_resolvers_bind_the_canonical_authorities():
 
     import inspect
 
-    from agent_runtime import mission_chat_turn_resolvers, runtime_hud
+    from agent_runtime import mission_chat_turn_resolvers
+    from agent_runtime import console as runtime_hud
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.prompt_observability import load_workspace_agents_context
     from agent_runtime.skills import consume_skills_for_next_turn

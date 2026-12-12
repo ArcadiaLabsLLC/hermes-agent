@@ -80,58 +80,8 @@ Stores written: none (``ambient`` READS the persona, workspace, realm, board
 and peer stores). The ``chat_lane_bundle`` <-> ``runtime_hud`` cycle stays lazy
 on both sides and lives in ``capability_account`` only — no policy module names
 ``chat_lane_bundle``.
+
+Outside code imports ``agent_runtime.console``, never this folder.
 """
 
-from __future__ import annotations
-
-from agent_runtime.runtime_hud import (  # every family, lowest layer first
-    fields,
-    hud,
-    capability,
-    capability_account,
-    ambient,
-)
-from agent_runtime.runtime_hud.fields import (
-    CAPABILITY_HUD_KEY,
-    HUD_FIELDS,
-    SITUATIONAL_HUD_CAPABILITY_CAP,
-    SITUATIONAL_HUD_ROSTER_CAP,
-    HudField,
-    is_volatile_hud_key,
-    situational_hud_revision,
-    stable_hud_fields,
-)
-from agent_runtime.runtime_hud.hud import render_situational_hud_block, resolve_situational_hud
-from agent_runtime.runtime_hud.capability import (
-    render_capability_block,
-    resolve_capability_block,
-    with_tool_surface,
-)
-from agent_runtime.runtime_hud.capability_account import capability_block_for_persona
-from agent_runtime.runtime_hud.ambient import (
-    installs_block,
-    lane_workspace_for_instance,
-    situational_hud_for_instance,
-)
-
 __layer__ = "lanes"
-
-__all__ = [
-    "CAPABILITY_HUD_KEY",
-    "HUD_FIELDS",
-    "SITUATIONAL_HUD_CAPABILITY_CAP",
-    "SITUATIONAL_HUD_ROSTER_CAP",
-    "HudField",
-    "capability_block_for_persona",
-    "installs_block",
-    "is_volatile_hud_key",
-    "lane_workspace_for_instance",
-    "render_capability_block",
-    "render_situational_hud_block",
-    "resolve_capability_block",
-    "resolve_situational_hud",
-    "situational_hud_for_instance",
-    "situational_hud_revision",
-    "stable_hud_fields",
-    "with_tool_surface",
-]

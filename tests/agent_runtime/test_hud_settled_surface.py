@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.persona_chat_continuity.runtime_registry import PersonaChatRuntimeRegistry
-from agent_runtime.runtime_hud import CAPABILITY_HUD_KEY
+from agent_runtime.console import CAPABILITY_HUD_KEY
 from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
 from tests.agent_runtime.test_mission_chat_turn_context import _build
 

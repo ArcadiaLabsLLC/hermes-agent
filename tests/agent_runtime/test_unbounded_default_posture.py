@@ -39,7 +39,7 @@ from agent_runtime.vocabulary import (
 )
 from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.store import TerminalEnvelopeConfig
-from agent_runtime.runtime_hud import render_capability_block, resolve_capability_block
+from agent_runtime.console import render_capability_block, resolve_capability_block
 from agent_runtime.chat_tools.terminal_envelope import (
     DESTRUCTIVE_GIT,
     ENVELOPE_COMMAND_REQUIRES_GRANT,

@@ -300,13 +300,13 @@ sorts:
       - agent_runtime/launcher_supervision/policy.py
       - agent_runtime/launcher_supervision/relaunch.py
       - agent_runtime/launcher_supervision/watchdog.py
-      - agent_runtime/runtime_hud/__init__.py
-      - agent_runtime/runtime_hud/ambient.py
-      - agent_runtime/runtime_hud/capability.py
-      - agent_runtime/runtime_hud/capability_account.py
+      - agent_runtime/console/hud/__init__.py
+      - agent_runtime/console/hud/ambient.py
+      - agent_runtime/console/hud/capability.py
+      - agent_runtime/console/hud/capability_account.py
       - agent_runtime/vocabulary/row_envelopes.py
-      - agent_runtime/runtime_hud/fields.py
-      - agent_runtime/runtime_hud/hud.py
+      - agent_runtime/console/hud/fields.py
+      - agent_runtime/console/hud/hud.py
       - agent_runtime/suggestions/__init__.py
       - agent_runtime/suggestions/generation.py
     kind: good

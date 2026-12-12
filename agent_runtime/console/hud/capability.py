@@ -13,7 +13,7 @@ from agent_runtime.chat_tools import DROP_KIND_SKILL, DROP_KIND_TOOL, DROP_KIND_
 from agent_runtime.vocabulary import permission_mode_is_unbounded
 from agent_runtime.chat_tools import ENVELOPE_DECISION_LOG
 
-from agent_runtime.runtime_hud.fields import SITUATIONAL_HUD_CAPABILITY_CAP, section
+from agent_runtime.console.hud.fields import SITUATIONAL_HUD_CAPABILITY_CAP, section
 
 __layer__ = "policy"
 

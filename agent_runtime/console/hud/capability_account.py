@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.runtime_hud.capability import resolve_capability_block
+from agent_runtime.console.hud.capability import resolve_capability_block
 
 __layer__ = "stores"
 
