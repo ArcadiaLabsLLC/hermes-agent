@@ -1,7 +1,7 @@
 {
-  "measured_at": "2026-12-11",
+  "measured_at": "2026-12-12",
   "base": "a6d60eda2a",
-  "files": 235,
+  "files": 236,
   "deleted_lines": 941,
   "heavy": 2,
   "reasons": [
@@ -1735,6 +1735,21 @@
       },
       "reason": "agent/provider_access.py (a fork port with a plugin registrar kind) is gone: upstream's fork lines import provider_secret, provider_credential_file, provider_configuration and authentication_owner_stamps from the providers door, so hermes_cli/plugins_registrars.py is back to upstream bytes and hermes_cli/plugins_context.py loses register_provider_access.",
       "owner_ruling": "2026-12-11 \u00b7 runtime-queue RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR (owner \"Yes, start them\", the fork extraction runbook)"
+    },
+    {
+      "change": "RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH / w1127m-hmchatlist2",
+      "before": {
+        "files": 235,
+        "deleted_lines": 941,
+        "heavy": 2
+      },
+      "after": {
+        "files": 236,
+        "deleted_lines": 941,
+        "heavy": 2
+      },
+      "reason": "Bucket c (lane w1127m-hmchatlist2 2026-12-12): `hermes sessions rename` and `delete` announce an agent chat's move to the chats list push: five additive # fork seam lines call the chats door (`announce_stored_chat_renamed` after the title write; `stored_chat_delete_notice` read before the delete, called with the removed ids after), row RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH. Fork routes tried first and why each failed: persistence set_title has no hook; upstream's on_session_delete fires after the row is gone, so the chat's owner cannot be read and an owner-less notice would reach every account; built-in CLI commands skip plugin discovery, so a plugin cannot wrap `sessions rename/delete`; no fork store keeps a chat's owner past its row; polling the session table from the serve's follower would be a second announce path beside the write. Retires with an upstream title-changed hook and an on_session_delete that carries the deleted row before it goes.",
+      "owner_ruling": "2026-12-12 \u00b7 owner in chat: \"make sure if you can put it in fork owned logic to do so otherwise yes edit upstream\", recorded on row RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH"
     }
   ]
 }
