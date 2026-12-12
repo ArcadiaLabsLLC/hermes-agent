@@ -63,7 +63,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work.boards.work_store import receipts, schedule_clock, schedule_store
-from agent_runtime.work.boards.work_store.default_brain import this_machine
+from agent_runtime.work.boards.work_store.brain_skeleton import this_machine
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.schedule_store import ScheduleRecord
 from agent_runtime.work.boards.work_store.scheduler import KEY, Action, Armed, Fire, PersonaPrompt, RunAssignment, RunTask, StartBatch, Trigger, TriggerKind

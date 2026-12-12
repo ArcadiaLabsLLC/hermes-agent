@@ -248,7 +248,7 @@ def test_a_moved_tip_lists_the_same_times_a_cold_read_gives(tmp_path, workspace,
 def test_a_long_run_of_new_commits_reads_one_cold_history(tmp_path, workspace, monkeypatch):
     """Past ``ADVANCE_LIMIT`` new commits the remembered times are dropped, never half-advanced.
     Mutation: ignore the limit -> no cold parent diffs after two new commits, red."""
-    from agent_runtime.work import writer as writer_module
+    from agent_runtime.work.boards.work_store import commit_times as writer_module
 
     alpha = _repo(tmp_path, "alpha")
     scope = _bound(workspace, alpha=alpha)

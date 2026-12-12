@@ -671,11 +671,11 @@ def test_with_no_git_identity_the_first_commit_carries_hermes_own(tmp_path, monk
     default brain's identity. Mutation: return ``()`` always from ``_commit_identity`` -> the commit carries
     git's guessed identity or is refused, red."""
     from agent_runtime.install_roots import make_checkout_remote
-    from agent_runtime.work import default_brain
+    from agent_runtime.work.boards.work_store import brain_skeleton
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     _isolated_identity(tmp_path, monkeypatch, name=None)
-    monkeypatch.setattr(default_brain, "this_machine", lambda: "box1")
+    monkeypatch.setattr(brain_skeleton, "this_machine", lambda: "box1")
     folder = _no_git_folder(tmp_path, {"a.md": "a\n"})
     make_checkout_remote(folder)
     author = git("log", "-1", "--format=%an <%ae>", "main", cwd=hub.root / "plain-app.git").strip()

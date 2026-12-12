@@ -240,7 +240,7 @@ def _pressable_branch(repo: Path) -> str:
 def _commit_identity(repo: Path) -> tuple[str, ...]:
     """``-c`` pairs for the first commit: none when this machine's git has an identity (the person's own, from
     their config or ``GIT_AUTHOR_*``), else hermes's own commit identity on this machine
-    (``work_store.default_brain.IDENTITY_PAIRS``, the one the default brain's commits carry)."""
+    (``work_store.brain_skeleton.IDENTITY_PAIRS``, the one the default brain's commits carry)."""
 
     from agent_runtime.work import IDENTITY_PAIRS, this_machine
     from agent_runtime.work import WorkRefused

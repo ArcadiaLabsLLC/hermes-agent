@@ -69,10 +69,16 @@ calls from one fixture.
 
 A workspace's own skills (`agent_runtime/serve_rpc/skill_grants.py`, the `skills` feature's door
 `agent_runtime.skills`): `runtime.workspace.skills.list` (`workspace_id`, read tier) answers
-`{workspace_id, realm_id, skills}`; `runtime.workspace.skills.add` (`workspace_id`, `skill`) answers that plus
-`{added}`; `runtime.workspace.skills.remove` (`workspace_id`, `skill`) answers it plus `{removed}`. Neither write
-touches the workspace's realm: no realm grants its skills (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
-Refusals carry `error.data.reason`: `invalid_request` or `workspace_not_found` (4001).
+`{workspace_id, realm_id, skills}`; `runtime.workspace.skills.add` (`workspace_id`, `skill`, optional
+`credential`) answers that plus `{added}`; `runtime.workspace.skills.remove` (`workspace_id`, `skill`, optional
+`credential`) answers it plus `{removed}`. Neither write touches the workspace's realm's skills folder: no realm
+grants its skills (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES). A workspace in a realm changes only
+for someone who may publish that realm (the realms door's `may_publish`; `credential` is the realm verbs'
+brokered object, which a server realm needs), else `publish_right_required` (4090) with the realm's own refusal
+code in `error.data.detail`; a workspace in no realm is this machine's own and is not checked
+(RT-PKG-A-WORKSPACES-SKILLS-CHANGE-ONLY-FOR-SOMEONE-WHO-MAY-PUBLISH-ITS-REALM). Add refuses a pointer whose skill
+is not where it points, `skill_not_found` (4001). Other refusals carry `error.data.reason`: `invalid_request`,
+`workspace_not_found` or `realm_not_found` (4001).
 
 A realm's folder skills, in the same module: `runtime.realm.skills.list` (`realm_id`, read tier) answers
 `{realm_id, skills}`, every skill package in the realm's skills folder by name, each a pointer row

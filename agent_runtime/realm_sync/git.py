@@ -64,6 +64,7 @@ __all__ = [
     "_sync_state",
     "push_step",
     "is_skill_folder_junk",
+    "may_publish",
     "realm_skills_dir",
     "restore_folder_from_commit",
     "run_sync_git",
@@ -165,6 +166,21 @@ def _authorize(realm: Realm, action: str, membership: RealmMembershipProvider | 
     decision = membership.authorize(realm, action)
     if not decision.allowed:
         raise RealmSyncError(decision.code or "membership_denied", decision.message or "Realm membership does not allow this sync action.")
+
+
+def may_publish(realm: Realm, credential: RealmSyncCredential | None = None, *,
+                membership: RealmMembershipProvider | None = None) -> None:
+    """Whether the caller may PUBLISH ``realm``: returns when it may, raises the typed refusal
+    (``RealmSyncError``: ``sync_auth_failed``, ``role_insufficient`` / ``membership_denied``,
+    ``realm_revoked``) when it may not.
+
+    The realms door's answer for every other feature that writes a realm-synced artifact (slot
+    declarations, workspace categories, a workspace's skills, a move out of a shared realm).
+    :func:`_authorize` stays the one owner of the decision; this only names its publish question."""
+
+    # MUTATION: return without asking and test_declare_is_gated_on_the_realm_publish_right and
+    # test_a_realm_workspace_skill_change_needs_the_publish_right redden.
+    _authorize(realm, "publish", membership, credential)
 
 
 def _ensure_sync_repo(realm: Realm, *, credential: RealmSyncCredential | None = None) -> Path:

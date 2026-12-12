@@ -119,12 +119,13 @@ def _default_brain_state(workspace_id):
     """``capabilities.default_brain.<ws>``: ``{state, clone_url?, slot?, reason?, retry_after?}``.
 
     The tree's words (``present``: a live workspace brain; ``created``; ``unavailable``) and promotion's
-    ``remote``, ``remote_pending_declare`` and ``remote_refused`` (``default_brain.remote_state``, p10-work
+    ``remote``, ``remote_pending_declare`` and ``remote_refused`` (``brain_remote.remote_state``, p10-work
     §2.5). ``absent`` and ``moved`` are retired with the move (RT-WORK-WORKSPACE-BRAIN-KEPT): a bound repo
     brain no longer takes the workspace brain's place.
     """
     from agent_runtime.work.boards.work_store.board import default_board
-    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain, remote_state
+    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain
+    from agent_runtime.work.boards.work_store.brain_remote import remote_state
 
     issued = wire._now().isoformat(timespec="seconds")
     try:
@@ -148,7 +149,7 @@ def _observed_brain_state(workspace_id):
     this read reports ``missing``.
     """
     from agent_runtime.work.boards.work_store.board import default_board
-    from agent_runtime.work.boards.work_store.default_brain import remote_state
+    from agent_runtime.work.boards.work_store.brain_remote import remote_state
 
     try:
         live = default_board(workspace_id) is not None
@@ -162,7 +163,8 @@ def _personal_board_state(*, observe):
     ``unavailable``, with the same remote words as a workspace brain (RT-PERSONAL-BRAIN-PROMOTE: a remote
     only when the person asks — ``create_brain {promote: true}`` on the personal owner)."""
     from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID, default_board
-    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain, remote_state
+    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain
+    from agent_runtime.work.boards.work_store.brain_remote import remote_state
 
     try:
         if default_board(PERSONAL_BOARD_ID) is not None:

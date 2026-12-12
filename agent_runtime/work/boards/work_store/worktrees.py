@@ -1,0 +1,390 @@
+"""Hermes's own worktree of a Work board's checkout: found, cut, fetched, reset to the tip and admitted one writer at a time.
+
+The worktree lives under
+``paths.work_worktree_dir(ws, slot, checkout_token(clone))`` on its own branch ``work/<machine_id>.<workspace>.<worktree name>``, cut ``--no-checkout`` with a
+non-cone sparse checkout of the brain folder, so the operator's checkout (its index and its tree)
+is never touched.
+
+Steps 0–3 (``sync``) and 0–9 (``apply``) run under ONE admission per hermes worktree
+(:meth:`Writer.admitted`, RT-WORK-BATCH-WRITER-CONTENTION): a cross-process lock keyed by the worktree,
+reentrant within a thread, waited for a bounded time and refused ``index_locked`` ("writer busy") past it.
+Two Writer instances of one worktree (the batch manifest's and a Work request's) used to run ``reset
+--hard`` at once, and the second met the first's live ``index.lock``.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import threading
+from collections.abc import Callable, Iterator
+from pathlib import Path, PurePosixPath
+
+from agent_runtime.install_roots import paths
+from agent_runtime.work.boards.work_store import receipts
+from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
+
+__layer__ = "stores"
+__all__ = ["STALE_LOCK_SECONDS", "GitRun", "WorktreeKeeper", "checkout_token", "drop_worktrees", "remove_worktree", "work_worktree_for"]
+
+_CREDENTIAL = re.compile(r"://[^/@\s]+@")
+
+#: git's words for an unreadable index (a zeroed ``.git/worktrees/<name>/index``, RT-WORK-INDEX-SELF-HEAL).
+_INDEX_CORRUPT = "index file corrupt"
+
+#: Carried on every Writer git call (``realm_sync/git.py::_REPO_CONFIG``; RT-WORK-WRITER-LONGPATHS).
+_REPO_CONFIG = ("core.longpaths=true",)
+
+#: git's words for a held ``index.lock`` (RT-WORK-LIST-ONE-BOARD-REFUSAL): "Unable to create '….lock': File exists".
+_INDEX_LOCKED = re.compile(r"Unable to create '([^']*index\.lock)': File exists")
+
+#: A lock older than this is stale: every git call the writer makes times out at 120 s, so none of ours holds it.
+STALE_LOCK_SECONDS = 300
+
+#: The worktrees this thread already holds the writer admission of (reentrancy across Writer instances).
+_ADMITTED = threading.local()
+
+
+def _tail(text: str | None) -> str:
+    return _CREDENTIAL.sub("://***@", str(text or "").strip())[-200:]
+
+
+GitRun = Callable[..., subprocess.CompletedProcess[str]]
+
+
+def _common_dir(repo: Path, run: GitRun) -> str:
+    """The repository's git common dir, realpath'd and normcase'd (``?<repo>`` when git cannot say)."""
+
+    done = run(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo=repo, timeout=120)
+    text = str(done.stdout or "").strip() if done.returncode == 0 else ""
+    return os.path.normcase(os.path.realpath(text)) if text else f"?{repo}"
+
+
+def checkout_token(clone: Path, *, run: GitRun | None = None) -> str:
+    """The first 12 hex of sha256 of the checkout's common dir: the key of Hermes's worktree of it."""
+
+    if run is None:
+        from agent_runtime.vocabulary import run_git as run
+    return _token(_common_dir(clone, run))
+
+
+def _token(common_dir: str) -> str:
+    return hashlib.sha256(common_dir.encode("utf-8")).hexdigest()[:12]
+
+
+def remove_worktree(worktree: Path, *, repo: Path | None) -> None:
+    """Remove Hermes's worktree directory, then ``worktree prune`` on ``repo`` so git forgets it too."""
+
+    from agent_runtime.vocabulary import run_git
+
+    if worktree.exists():
+        shutil.rmtree(worktree, ignore_errors=True)
+    if repo is not None and (repo / ".git").exists():
+        run_git(["worktree", "prune"], repo=repo, timeout=60)
+
+
+def work_worktree_for(workspace_id: str, slot: str, token: str) -> Path:
+    """Hermes's worktree of a workspace slot's checkout (``<slot>-<checkout token>``)."""
+
+    return paths.work_worktree_dir(workspace_id, slot, token)
+
+
+def drop_worktrees(workspace_id: str, slot: str) -> list[Path]:
+    """Every worktree of a tombstoned ``slot`` (``<slot>-<token>``, any checkout); pruned on the bound clone."""
+
+    from agent_runtime.workspaces import bound_path
+
+    parent = paths.work_worktrees_dir(workspace_id)
+    pattern = re.compile(re.escape(paths.safe_path_token(slot)) + r"-[0-9a-f]{12}")
+    found = sorted(p for p in parent.iterdir() if pattern.fullmatch(p.name)) if parent.is_dir() else []
+    clone = bound_path(slot, workspace_id=workspace_id)
+    for worktree in found:
+        remove_worktree(worktree, repo=clone)
+    return found
+
+
+class WorktreeKeeper:
+    """The worktree half of the Work writer: Hermes's own worktree of a slot's checkout, kept at the tip (steps 1-3 of plan section 5) and admitted one writer at a time."""
+
+    @property
+    def worktree(self) -> Path:
+        """Hermes's worktree of this board's checkout, keyed by that checkout (known once the clone is)."""
+
+        if self._worktree is None:
+            self._clone()
+        assert self._worktree is not None
+        return self._worktree
+
+    @property
+    def branch(self) -> str:
+        """This worktree's own local branch: ``work/<machine>.<workspace>.<slot>-<token>``.
+
+        ONE branch per worktree (RT-WORK-LIST-WORKTREE-REUSE): it used to be ``work/<machine>`` for every
+        worktree of a clone, so a second worktree of the same checkout — another workspace binding it,
+        or a worktree left at the pre-epoch ``worktrees/<slot>`` path — refused ``worktree add -B`` with
+        "already checked out" and ``runtime.work.list`` answered ``worktree_failed``. Local only: a push
+        sends ``HEAD``, so a worktree cut on an older name keeps working.
+        """
+
+        name = f"work/{self.machine_id}.{paths.safe_path_token(self.board.workspace_id)}.{self.worktree.name}"
+        return re.sub(r"\.{2,}", ".", name)  # a ref name never holds ".."
+
+    @property
+    def tip(self) -> str:
+        return self.board.default_branch if self.board.local else f"origin/{self.board.default_branch}"
+
+    @property
+    def brain_root(self) -> str:
+        brain = PurePosixPath(self.board.brain_dir or "")
+        return (brain.parent if str(brain.parent) != "." else brain).as_posix()
+
+    def _git(self, args: list[str], *, repo: Path, config: tuple[str, ...] = ()) -> subprocess.CompletedProcess[str]:
+        # ``core.longpaths`` on every call (as ``realm_sync/git.py::_REPO_CONFIG``): a brain under hermes's
+        # worktree path passes Windows' 260-character limit and ``reset --hard`` fails "Filename too long".
+        return self._run(args, repo=repo, config=(*_REPO_CONFIG, *config),
+                         timeout=120)
+
+    def _must(self, args: list[str], reason: Reason, *, repo: Path, config: tuple[str, ...] = ()) -> str:
+        """Run git; a failure refuses ``reason`` — or ``index_corrupt`` when git says the index is unreadable,
+        ``index_locked`` when its ``index.lock`` is held."""
+
+        done = self._git(args, repo=repo, config=config)
+        if done.returncode != 0:
+            locked = _INDEX_LOCKED.search(str(done.stderr))
+            if locked is not None:
+                # git's lock advice runs past the 200-character tail; the detail names the held file instead.
+                raise WorkRefused(Reason.INDEX_LOCKED, f"git {args[0]}: {locked.group(1)} is held")
+            said = Reason.INDEX_CORRUPT if _INDEX_CORRUPT in str(done.stderr) else reason
+            raise WorkRefused(said, f"git {args[0]}: {_tail(done.stderr)}")
+        return str(done.stdout or "")
+
+    def _heal_index(self) -> bool:
+        """Move hermes's worktree index aside (it holds no state: every operation hard-resets first).
+
+        True when an index file was moved; the move is ``<index>.corrupt-<utc stamp>`` beside it, never a
+        delete, and the ``work.index_healed`` receipt names both paths.
+        """
+
+        index = self._git_path("index")
+        if index is None or not index.is_file():
+            return False
+        aside = index.with_name(f"{index.name}.corrupt-{self._now().strftime('%Y%m%dT%H%M%S%f')}")
+        os.replace(index, aside)
+        receipts.emit("work.index_healed", slot=self.board.slot, workspace_id=self.board.workspace_id,
+                      index=str(index), moved_to=str(aside))
+        return True
+
+    def _git_path(self, name: str) -> Path | None:
+        done = self._git(["rev-parse", "--path-format=absolute", "--git-path", name], repo=self.worktree)
+        return Path(str(done.stdout or "").strip()) if done.returncode == 0 else None
+
+    def _heal_lock(self) -> bool:
+        """Move a STALE ``index.lock`` of hermes's worktree aside (RT-WORK-LIST-ONE-BOARD-REFUSAL).
+
+        Stale is older than :data:`STALE_LOCK_SECONDS`: no writer git call lives that long, so the lock is
+        a crashed process's leftover. A younger lock may be live and is never touched (``index_locked``).
+        The move is ``index.lock.stale-<utc stamp>`` beside it, logged ``work.index_lock_healed``.
+        """
+
+        lock = self._git_path("index.lock")
+        if lock is None or not lock.is_file():
+            return False
+        if self._now().timestamp() - lock.stat().st_mtime < STALE_LOCK_SECONDS:
+            return False
+        aside = lock.with_name(f"{lock.name}.stale-{self._now().strftime('%Y%m%dT%H%M%S%f')}")
+        os.replace(lock, aside)
+        receipts.emit("work.index_lock_healed", slot=self.board.slot, workspace_id=self.board.workspace_id,
+                      lock=str(lock), moved_to=str(aside))
+        return True
+
+    def _clone(self) -> Path:
+        from agent_runtime.workspaces import bound_path
+
+        if self.board.brain_dir is None:
+            raise WorkRefused(Reason.NO_BRAIN, self.board.slot)
+        clone = self.board.checkout or bound_path(self.board.slot, workspace_id=self.board.workspace_id)
+        if clone is None or not (clone / ".git").exists():
+            raise WorkRefused(Reason.SLOT_UNBOUND, self.board.slot)
+        if self._worktree is None:
+            self._clone_common = _common_dir(clone, self._run)
+            self._worktree = work_worktree_for(self.board.workspace_id, self.board.slot, _token(self._clone_common))
+        return clone
+
+    @property
+    def checkout_key(self) -> str:
+        """The clone's checkout token: two boards with one key share a git repository (and its fetch)."""
+
+        return self.worktree.name.rsplit("-", 1)[-1]
+
+    def _common_dir(self, repo: Path) -> str:
+        return _common_dir(repo, self._run)
+
+    def _ensure_worktree(self, clone: Path) -> None:
+        # A worktree already of this checkout is used as it is: ``worktree prune`` only matters when one is
+        # (re)added, so a list no longer pays it per board (RT-WORK-LIST-SYNC-SERIAL-BOARDS).
+        clone_common = self._clone_common or self._common_dir(clone)
+        if (self.worktree / ".git").exists() and self._common_dir(self.worktree) == clone_common:
+            return
+        self._git(["worktree", "prune"], repo=clone)
+        if self.worktree.exists():
+            # Keyed by its checkout, the directory can only be stale: git no longer reads it as a worktree
+            # of this checkout (the checkout was deleted or re-cloned in place).
+            receipts.emit("work.worktree_stale", slot=self.board.slot, path=str(self.worktree),
+                          workspace_id=self.board.workspace_id)
+            shutil.rmtree(self.worktree)
+            self._git(["worktree", "prune"], repo=clone)
+        self.worktree.parent.mkdir(parents=True, exist_ok=True)
+        start = self.tip if self._git(["rev-parse", "-q", "--verify", self.tip], repo=clone).returncode == 0 else "HEAD"
+        self._must(["worktree", "add", "-q", "--no-checkout", str(self.worktree), "-B", self.branch, start],
+                   Reason.WORKTREE_FAILED, repo=clone)
+        self._must(["sparse-checkout", "set", "--no-cone", f"/{self.brain_root}/"], Reason.WORKTREE_FAILED,
+                   repo=self.worktree)
+        if self.board.local and self.board.is_default:
+            from agent_runtime.install_roots import changed
+
+            changed("local_work_brain_created")
+
+    @property
+    def _remote_branch(self) -> str:
+        return f"refs/heads/{self.board.default_branch}"
+
+    def _tracks(self, clone: Path, advertised: str | None) -> bool:
+        """True when origin's branch tip (``ls-remote`` output) is the tip this clone already tracks.
+
+        Then a fetch would bring nothing, yet a no-op ``fetch`` of a real-size repository still pays
+        upload-pack, a connectivity walk over every local ref and auto-maintenance: 1.6–2.9 s on Windows
+        (5,498 refs) against 0.6–0.7 s for asking the one tip (RT-WORK-SYNC-FETCH-UNMOVED-TIP). The branch
+        absent there or here is not "tracked": the fetch runs and owns that refusal."""
+
+        remote = next((sha for sha, _, ref in (line.partition("\t") for line in str(advertised or "").splitlines())
+                       if ref == self._remote_branch), None)
+        here = self._git(["rev-parse", "-q", "--verify", f"refs/remotes/{self.tip}"], repo=clone)
+        return remote is not None and here.returncode == 0 and here.stdout.strip() == remote
+
+    def _fetch(self, clone: Path, *, stale_ok: bool) -> None:
+        """Step 2: the clone's tracking ref at origin's branch tip, fetched only when that tip moved."""
+
+        self.stale = False
+        if self.board.local:
+            return
+        if self._git(["remote", "get-url", "origin"], repo=clone).returncode != 0:
+            raise WorkRefused(Reason.REMOTE_MISSING, self.board.slot)
+        done = self._git(["ls-remote", "origin", self._remote_branch], repo=clone)
+        if done.returncode == 0:
+            if self._tracks(clone, done.stdout):
+                return
+            done = self._git(["fetch", "-q", "origin", self.board.default_branch], repo=clone)
+            if done.returncode == 0:
+                return
+        if "couldn't find remote ref" in str(done.stderr):
+            raise WorkRefused(Reason.BRANCH_MISSING, self.board.default_branch)
+        if not stale_ok:
+            raise WorkRefused(Reason.FETCH_FAILED, _tail(done.stderr))
+        self.stale = True
+
+    def _qa_fence(self, clone: Path) -> None:
+        """A QA namespace's write never pushes to a network remote (RT-WORK-QA-NAMESPACE-PUSH-FENCE).
+
+        Checked before any commit, against the push URL git would use (``pushurl`` included); the
+        Launcher binds a QA namespace to a scratch clone whose ``origin`` is a local path.
+        """
+        from agent_runtime.install_roots import qa_blocked_push_url
+
+        if self.board.local:
+            return
+        url = qa_blocked_push_url(lambda: self._push_url(clone))
+        if url is not None:
+            raise WorkRefused(Reason.PUSH_REFUSED, f"a QA namespace pushes to a local origin only, not {_tail(url) or 'none'}")
+
+    def _push_url(self, clone: Path) -> str:
+        done = self._git(["remote", "get-url", "--push", "origin"], repo=clone)
+        return str(done.stdout or "").strip() if done.returncode == 0 else ""
+
+    def _dirty(self) -> bool:
+        return bool(self._must(["status", "--porcelain"], Reason.WORKTREE_DIRTY, repo=self.worktree).strip())
+
+    def _reset_to_tip(self) -> None:
+        """``reset --hard`` to the tip; a failure is ``branch_missing`` only when the tip does not resolve —
+        a tip that resolves and still will not check out is ``worktree_failed`` with git's own words."""
+
+        try:
+            self._must(["reset", "-q", "--hard", self.tip], Reason.BRANCH_MISSING, repo=self.worktree)
+        except WorkRefused as refused:
+            if refused.reason is not Reason.BRANCH_MISSING:
+                raise
+            if self._git(["rev-parse", "-q", "--verify", self.tip], repo=self.worktree).returncode == 0:
+                raise WorkRefused(Reason.WORKTREE_FAILED, refused.detail) from refused
+            raise
+
+    def _reset(self) -> None:
+        try:
+            self._reset_to_tip()
+        except WorkRefused as refused:
+            # A corrupt index or a stale lock: moved aside and the reset retried ONCE; a second failure
+            # is the refusal (a held lock stays ``index_locked``, never ``branch_missing``).
+            heal = {Reason.INDEX_CORRUPT: self._heal_index, Reason.INDEX_LOCKED: self._heal_lock}.get(refused.reason)
+            if heal is None or not heal():
+                raise
+            self._reset_to_tip()
+        if self._dirty():
+            self._git(["clean", "-fdq"], repo=self.worktree)
+            if self._dirty():
+                raise WorkRefused(Reason.WORKTREE_DIRTY, self.board.slot)
+        self._tip_sha = self._must(["rev-parse", "HEAD"], Reason.BRANCH_MISSING, repo=self.worktree).strip()
+
+    def at_tip(self) -> bool:
+        """Read-only: the existing worktree's HEAD is the local tip (no fetch, no reset)."""
+
+        head = self._git(["rev-parse", "-q", "--verify", "HEAD"], repo=self.worktree)
+        tip = self._git(["rev-parse", "-q", "--verify", self.tip], repo=self.worktree)
+        return head.returncode == 0 and tip.returncode == 0 and head.stdout.strip() == tip.stdout.strip()
+
+    @contextlib.contextmanager
+    def admitted(self) -> Iterator[Path]:
+        """Hold this worktree's writer admission (module docstring); yields the worktree.
+
+        Reentrant within a thread whatever Writer instance holds it; another thread or process waits the
+        lock budget, then the call refuses ``index_locked`` naming the worktree — never a removed live lock.
+        """
+
+        from agent_runtime.vocabulary import HarnessLockUnavailable
+        from agent_runtime.store import board_lock
+
+        self._clone()
+        key = str(self.worktree)
+        held: set[str] = getattr(_ADMITTED, "keys", None) or set()
+        _ADMITTED.keys = held
+        if key in held:
+            yield self.worktree
+            return
+        name = "work-writer-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
+        with contextlib.ExitStack() as stack:
+            try:
+                stack.enter_context(board_lock(name))
+            except HarnessLockUnavailable as busy:
+                raise WorkRefused(Reason.INDEX_LOCKED, f"writer busy: {self.worktree.name}") from busy
+            held.add(key)
+            try:
+                yield self.worktree
+            finally:
+                held.discard(key)
+
+    def held_here(self) -> bool:
+        """True when this thread already holds this worktree's writer admission (another thread would wait)."""
+
+        return str(self.worktree) in (getattr(_ADMITTED, "keys", None) or set())
+
+    def sync(self, *, stale_ok: bool = False) -> Path:
+        """Steps 0–3: the worktree at the tip; ``stale`` is set when a tolerated fetch failed."""
+
+        self._read_tip = None
+        with self.admitted():
+            clone = self._clone()
+            self._ensure_worktree(clone)
+            self._fetch(clone, stale_ok=stale_ok)
+            self._reset()
+            return self.worktree

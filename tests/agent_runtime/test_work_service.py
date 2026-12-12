@@ -430,7 +430,7 @@ def test_the_personal_board_gets_its_fixed_remote_only_when_the_person_asks(work
     (``create_brain {promote: true}`` on the personal owner) creates it and pushes; without an account the press
     is refused ``needs_git_account``. A local bare repository plays GitHub; nothing reaches a network.
 
-    Mutation: restore the ``PERSONAL_BOARD_ID`` refusal in ``default_brain.promote_default_brain`` -> the press
+    Mutation: restore the ``PERSONAL_BOARD_ID`` refusal in ``brain_promotion.promote_default_brain`` -> the press
     is refused ``invalid``, red; drop the personal arm of ``brain_repo_name`` -> the repo is
     ``eternia-work-personal`` only by accident of the path token, and the offer test pins the name."""
     import subprocess

@@ -12,7 +12,7 @@ from typing import Any
 from agent_runtime.work.boards.work_store import board as boards_store
 from agent_runtime.work.boards.work_store import receipts, until_done
 from agent_runtime.work.boards.work_store.board import Board
-from agent_runtime.work.boards.work_store.default_brain import QUEUE_DIR, QUEUE_NOTE, QUEUE_TEMPLATE, TODO_TEMPLATE
+from agent_runtime.work.boards.work_store.brain_skeleton import QUEUE_DIR, QUEUE_NOTE, QUEUE_TEMPLATE, TODO_TEMPLATE
 from agent_runtime.work.boards.work_store.grammar import BODY_REQUIRED, STATUS, STATUS_WORDS, Op, Row, RowRef, Status, find, local_day, mint_id, parse_note
 from agent_runtime.work.boards.work_store.tasks import new_task_slug, sibling_rows, taken_slugs, task_title_refusal
 from agent_runtime.work.boards.work_store.writer import Writer, RowOp
@@ -385,7 +385,8 @@ def _create_default(scope, params, actor):
 
 def _promote_default(scope, params, actor):
     """``promote: true`` — the manual door to the default brain's remote (p10-work §2.5); it ignores the back-off."""
-    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain, promote_default_brain
+    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain
+    from agent_runtime.work.boards.work_store.brain_promotion import promote_default_brain
 
     issued = _now().isoformat(timespec="seconds")
     record = boards_store.read_binding(scope.workspace_id)

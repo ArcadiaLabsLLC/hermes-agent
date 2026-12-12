@@ -12,10 +12,14 @@ import sys
 _IS_WINDOWS = sys.platform == "win32"
 
 #: ``hermes.postinstall/1`` dep keys -> pm package names (keys unchanged so the
-#: schema stays ``/1``; the launcher reads only ``git_bash_path``).
+#: schema stays ``/1``; the launcher reads only ``git_bash_path``). Each name is
+#: one pm's registry knows: the browser is ``chromium`` (pm dropped the
+#: ``agent-browser`` package, and an unknown name fails the whole step).
+# MUTATION: name ``agent-browser`` again and
+# test_postinstall_yes_bootstraps_without_provider_setup reddens on the registry's KeyError.
 _POSTINSTALL_PACKAGES = (
     ("node", "node"),
-    ("browser", "agent-browser"),
+    ("browser", "chromium"),
     ("ripgrep", "ripgrep"),
     ("ffmpeg", "ffmpeg"),
 )

@@ -14,9 +14,10 @@ from pathlib import Path
 from typing import Any
 from agent_runtime.work.boards.work_store import board as boards_store
 from agent_runtime.work.boards.work_store.board import Board
-from agent_runtime.work.boards.work_store.default_brain import this_machine
-from agent_runtime.work.boards.work_store.writer import Writer, checkout_token, work_worktree_for
+from agent_runtime.work.boards.work_store.brain_skeleton import this_machine
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work.boards.work_store.worktrees import checkout_token, work_worktree_for
+from agent_runtime.work.boards.work_store.writer import Writer
 
 __layer__ = "stores"
 __all__ = ["Synced", "writer_for", "worktree_brain", "SYNC_WORKERS", "synced", "observed"]

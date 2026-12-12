@@ -18,10 +18,16 @@ def _patch_common(monkeypatch, calls, *, stub_shim: bool = True):
     import pm.shell
 
     monkeypatch.setattr(_owner_hermes_cli_install_method, "stamp_install_method", lambda _method: None)
-    # No test here may reach a real pm install: the recorder is the whole of pm.ensure.
-    monkeypatch.setattr(
-        pm, "ensure", lambda name, **kw: calls.append((name, kw.get("explicit"))) or None,
-    )
+    from pm.registry import get_package
+
+    # No test here may reach a real pm install: the recorder is the whole of pm.ensure, after the
+    # real registry lookup pm's worker makes first (an unknown name raises there, as it did live
+    # for ``agent-browser``: RT-PKG-A-FRESH-INSTALLS-POSTINSTALL-FINISHES-WITHOUT-AN-UNKNOWN-PACKAGE-ERROR).
+    def ensure(name, **kw):
+        get_package(name)
+        calls.append((name, kw.get("explicit")))
+
+    monkeypatch.setattr(pm, "ensure", ensure)
     monkeypatch.setattr(pm, "installed_package", lambda name, **kw: None)
     monkeypatch.setattr(main_mod, "_has_any_provider_configured", lambda: False)
     # Shell provisioning + PATH registration must not touch the real machine.
@@ -40,6 +46,10 @@ def _patch_common(monkeypatch, calls, *, stub_shim: bool = True):
 
 
 def test_postinstall_yes_bootstraps_without_provider_setup(monkeypatch, capsys):
+    """Every default package is one pm's registry knows, so the step finishes.
+
+    KILLING MUTATION (run 2026-12-12): name ``agent-browser`` again in ``_POSTINSTALL_PACKAGES`` -> the
+    registry raises ``KeyError: unknown package: agent-browser``, red."""
     calls: list[tuple[str, object]] = []
     main_mod = _patch_common(monkeypatch, calls)
 
@@ -55,7 +65,7 @@ def test_postinstall_yes_bootstraps_without_provider_setup(monkeypatch, capsys):
 
     assert calls == [
         ("node", True),
-        ("agent-browser", True),
+        ("chromium", True),
         ("ripgrep", True),
         ("ffmpeg", True),
     ]
