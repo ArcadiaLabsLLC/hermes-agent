@@ -20,6 +20,8 @@ import logging
 import threading
 from dataclasses import dataclass
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "lanes"
 __all__ = ["METHOD", "TurnPermission", "bind", "declare_contracts", "register", "remember", "reset"]
 
@@ -31,8 +33,32 @@ METHOD = "eternia.permission.bind"
 #: without bound; the oldest are dropped first.
 _PENDING_CAP = 256
 
-_lock = threading.Lock()
-_pending: dict[str, str] = {}
+
+class _PendingModes:
+    """The modes handed over for turns of this worker, by execution id, until each turn takes its own."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._modes: dict[str, str] = {}
+
+    def reset(self) -> None:
+        with self._lock:
+            self._modes.clear()
+
+    def remember(self, execution_id: str, mode: str) -> None:
+        with self._lock:
+            self._modes.pop(execution_id, None)
+            self._modes[execution_id] = mode
+            while len(self._modes) > _PENDING_CAP:
+                self._modes.pop(next(iter(self._modes)))
+
+    def take(self, execution_id: str) -> str | None:
+        with self._lock:
+            return self._modes.pop(execution_id, None)
+
+
+_PENDING = _PendingModes()
+register_process_state(__name__, _PENDING.reset, holds=("_PENDING",))
 
 
 @dataclass(frozen=True)
@@ -80,16 +106,7 @@ def register(server) -> None:
 
 
 def remember(execution_id: str, mode: str) -> None:
-    with _lock:
-        _pending.pop(execution_id, None)
-        _pending[execution_id] = mode
-        while len(_pending) > _PENDING_CAP:
-            _pending.pop(next(iter(_pending)))
-
-
-def _take(execution_id: str) -> str | None:
-    with _lock:
-        return _pending.pop(execution_id, None)
+    _PENDING.remember(execution_id, mode)
 
 
 def _doors_installed() -> bool:
@@ -109,7 +126,7 @@ def turn_permission(session: dict) -> TurnPermission:
     if not execution_id:
         logger.warning("permission_bind_missing execution_id=- reason=not_admitted mode=%s", PERMISSION_MODE_READ_ONLY)
         return TurnPermission("", PERMISSION_MODE_READ_ONLY, missing=True)
-    mode = _take(execution_id)
+    mode = _PENDING.take(execution_id)
     if mode is None:
         logger.warning("permission_bind_missing execution_id=%s mode=%s", execution_id, PERMISSION_MODE_READ_ONLY)
         return TurnPermission(execution_id, PERMISSION_MODE_READ_ONLY, missing=True)

@@ -29,7 +29,7 @@ class _Server:
 @pytest.fixture
 def handler(monkeypatch):
     monkeypatch.setattr(worker_permissions, "_doors_installed", lambda: True)
-    monkeypatch.setattr(worker_permissions, "_pending", {})
+    worker_permissions._PENDING.reset()
     server = _Server()
     worker_permissions.register(server)
     return server.methods[worker_permissions.METHOD]
