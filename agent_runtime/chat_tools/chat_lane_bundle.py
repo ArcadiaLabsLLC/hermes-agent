@@ -408,7 +408,7 @@ def registry_content_revision() -> str:
 
     from tools.registry import check_fn_epoch, registry
 
-    from agent_runtime.mcp import _MCP_TOOLSET_PREFIX
+    from agent_runtime.mcp import MCP_TOOLSET_PREFIX
 
     # An admission scope's ``mcp-*`` registrations are another RUN's, live only
     # while that run holds them, and the composition never reads them: the
@@ -421,12 +421,12 @@ def registry_content_revision() -> str:
     tools = sorted(
         (str(e.name), str(e.toolset))
         for e in registry.get_all_entries()
-        if not str(e.toolset).startswith(_MCP_TOOLSET_PREFIX)
+        if not str(e.toolset).startswith(MCP_TOOLSET_PREFIX)
     )
     aliases = sorted(
         (str(alias), str(target))
         for alias, target in registry.get_registered_toolset_aliases().items()
-        if not str(target).startswith(_MCP_TOOLSET_PREFIX)
+        if not str(target).startswith(MCP_TOOLSET_PREFIX)
     )
     return _revision(
         {"tools": tools, "aliases": aliases, "check_fn_epoch": int(check_fn_epoch())}

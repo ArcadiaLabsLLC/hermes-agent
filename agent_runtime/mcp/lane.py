@@ -34,7 +34,7 @@ import os
 import sys
 from typing import Any, Iterable, Sequence
 
-from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
+from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE, MCP_TOOLSET_PREFIX
 from agent_runtime.vocabulary import unique_texts
 
 __layer__ = "stores"
@@ -67,12 +67,6 @@ _RECOGNIZED_LANES = MCP_REGISTERING_LANES | {HARNESS_LANE}
 #: Escape hatch for embedders (the Launcher's serve child, QA harnesses, test
 #: rigs) that own their own argv and want to label the lane honestly.
 ENTRY_POINT_LANE_ENV = "HERMES_ENTRY_POINT_LANE"
-
-#: Toolset-name prefix ``tools/mcp_tool.py`` registers every MCP server under
-#: (``toolset_name = f"mcp-{name}"``). Reading the registry is how we prove
-#: registration actually happened in THIS process, instead of assuming it from
-#: the lane label.
-_MCP_TOOLSET_PREFIX = "mcp-"
 
 def current_entry_point_lane(argv: Sequence[str] | None = None) -> str:
     """Resolve the lane this process is running on.
@@ -133,9 +127,9 @@ def registered_mcp_server_names() -> frozenset[str]:
     except Exception:  # pragma: no cover - registry is always importable in-process
         return frozenset()
     return frozenset(
-        str(name)[len(_MCP_TOOLSET_PREFIX) :]
+        str(name)[len(MCP_TOOLSET_PREFIX) :]
         for name in names or []
-        if str(name).startswith(_MCP_TOOLSET_PREFIX)
+        if str(name).startswith(MCP_TOOLSET_PREFIX)
     )
 
 

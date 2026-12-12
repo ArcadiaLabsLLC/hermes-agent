@@ -27,7 +27,10 @@ import dataclasses
 import pytest
 
 from agent_runtime.mcp import render_mcp_admission_line
-from agent_runtime.mcp import ENTRY_POINT_LANE_ENV, HARNESS_LANE, MCP_CONTEXT_LINE_PREFIX, MCP_CONTEXT_LINE_TAIL, MCP_NOT_REGISTERED_ON_LANE, mcp_lane_requirement_failures, mission_chat_mcp_lane_line, render_mcp_lane_line
+from agent_runtime.mcp import HARNESS_LANE, mcp_lane_requirement_failures, mission_chat_mcp_lane_line
+from agent_runtime.mcp.lane import ENTRY_POINT_LANE_ENV, MCP_CONTEXT_LINE_PREFIX, MCP_CONTEXT_LINE_TAIL
+from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
+from agent_runtime.mcp.lane import render_mcp_lane_line
 from tests.agent_runtime.persona_samples import sample_personas
 from tests._downstream.split_package_source import patch_where_bound
 
@@ -126,7 +129,9 @@ def test_the_flag_off_and_flag_on_lines_are_ONE_voice():
     ``<server> (<code>)`` detail is shared verbatim with the admission
     renderer — if either side is reworded, this fails."""
 
-    from agent_runtime.mcp import LANE_MISSION_CHAT, MCP_ADMISSION_TIMEOUT, McpAdmission, McpAdmissionDenial
+    from agent_runtime.mcp import LANE_MISSION_CHAT
+    from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_TIMEOUT
+    from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial
 
     admission_line = render_mcp_admission_line(
         McpAdmission(
@@ -193,7 +198,7 @@ def test_a_server_actually_registered_in_process_says_nothing(monkeypatch):
     """Registry ground truth beats the lane label — an admitted server that DID
     register must not be reported as dropped."""
 
-    from agent_runtime.mcp import lane as mcp_lane
+    import agent_runtime.mcp.lane as mcp_lane
 
     monkeypatch.setattr(
         mcp_lane, "registered_mcp_server_names", lambda: frozenset({"launcher_qa"})
@@ -211,7 +216,7 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
     OPERATOR's rows, where it is already paid for.
     """
 
-    from agent_runtime.mcp import admission as mcp_admission
+    import agent_runtime.mcp.admission as mcp_admission
     from agent_runtime.store import parse_cache
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.chat_tools import chat_lane_scope
@@ -236,7 +241,7 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
 
 
 def test_the_line_never_fails_a_turn(monkeypatch, caplog):
-    from agent_runtime.mcp import lane as mcp_lane
+    import agent_runtime.mcp.lane as mcp_lane
 
     def _boom(*_a, **_k):
         raise RuntimeError("the registry is wedged")
@@ -284,7 +289,7 @@ def test_the_role_policy_is_imported_never_re_implemented():
 
     import inspect
 
-    from agent_runtime.mcp import lane as mcp_lane
+    import agent_runtime.mcp.lane as mcp_lane
 
     source = inspect.getsource(mcp_lane.mission_chat_mcp_lane_line)
     assert "effective_required_mcp_servers" in source
