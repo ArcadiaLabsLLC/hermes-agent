@@ -111,8 +111,11 @@ def _batch_hooks(session: Any) -> dict[str, Any]:
     the engine skips the rows a batch lane holds, and the engine's tick advances owned batches. Kept on
     ``session.batch_dispatcher`` for the scheduler's ``StartBatch`` door (:func:`_start_batch_door`)."""
 
-    from agent_runtime.work import default_dispatcher
-    from agent_runtime.work import held_refs
+    from agent_runtime.install_roots import runs_here
+
+    if not runs_here("agent_runtime.work.boards.batch"):
+        return {}
+    from agent_runtime.work import default_dispatcher, held_refs
 
     dispatcher = session.batch_dispatcher = default_dispatcher(persona=session.work_executor)
     return {"held": held_refs, "after_tick": dispatcher.tick}
@@ -137,10 +140,9 @@ def start_serve_work_engine(session: Any) -> Any:
 
     The executor and engine start on every install: they carry chat goals too (a direct turn's goal
     settle, a judge ``wait``'s wake on the engine tick) and a phone keeps those. Each step over a module a
-    bundle profile switches off asks ``module_presence.runs_here`` (the profile, not a presence probe: the
-    phone ships Work, git, the batch dispatcher and messaging pinned yet switches them off): the engine's
-    Work tick lists no workspace (``work_store/engine.py::_default_workspaces``), and the batch hooks, the
-    brains' remote check and the messaging bridge are not built
+    bundle profile switches off asks ``module_presence.runs_here``. On a phone, the engine's Work tick
+    lists no workspace (``work_store/engine.py::_default_workspaces``), and the batch hooks, the brains'
+    remote check and the messaging bridge are not built
     (RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON). Returns the engine.
     """
 

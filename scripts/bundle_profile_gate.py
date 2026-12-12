@@ -508,7 +508,8 @@ def lazy_into_unshipped(walk, index: dict[str, Path]) -> list[dict]:
         path = index.get(module)
         if path is None:
             continue
-        for dotted, eager, guarded, line in _imports(path, module, path.name == "__init__.py"):
+        for dotted, eager, guarded, line in _imports(path, module, path.name == "__init__.py",
+                                                    switched_off=getattr(walk, "switched_off", ())):
             owner = resolve_owner(dotted, index, facades)
             # MUTATION: count guarded imports too and test_bundle_profile_gate's lazy-edge case reddens.
             if eager or guarded or owner is None or owner in shipped or (module, line, owner) in seen:

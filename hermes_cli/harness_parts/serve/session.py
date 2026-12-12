@@ -64,7 +64,7 @@ from hermes_cli.harness_parts.serve.settle_push import SettlePush
 from hermes_cli.harness_parts.serve.shell import ServeShell, default_shell
 from hermes_cli.harness_parts.serve.subscriptions import SubscriptionLanes
 from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_install_id, suggestion_process_probe
-from agent_runtime.install_roots import namespace_stamp
+from agent_runtime.install_roots import namespace_stamp, runs_here
 
 __layer__ = "lanes"
 
@@ -323,7 +323,7 @@ class ServeSession(
                     from agent_runtime.discussions.service import shutdown as shutdown_discussions
                     shutdown_discussions(root=self.discussion_owner.context.root)
             finally:
-                if self.local_llama_bound_root is not None:  # bound only with the socket lane
+                if self.local_llama_bound_root is not None and runs_here("agent_runtime.providers.local_llama"):
                     from agent_runtime.providers import shutdown_local_llama
                     shutdown_local_llama(root=self.local_llama_bound_root)
 

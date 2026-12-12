@@ -218,16 +218,19 @@ class BootPhases:
     def _open_socket_lane(self, lock_result: Any) -> None:
         """This serve won the per-root lock: bind the lane and advertise it."""
 
-        from agent_runtime.store import harness_root_config_path
-        from agent_runtime.providers import bind_local_llama
+        from agent_runtime.install_roots import runs_here
         from agent_runtime.serve_auth import read_token as _read_serve_token
         from agent_runtime.serve_socket.vocabulary import SOCKET_HOST
         from agent_runtime.serve_socket.server import ServeSocketServer
 
         from hermes_cli.harness_parts.serve.reverse_lanes import reverse_handoff
 
-        bind_local_llama(self.store_root_path, harness_root_config_path())
-        self.local_llama_bound_root = self.store_root_path
+        if runs_here("agent_runtime.providers.local_llama"):
+            from agent_runtime.providers import bind_local_llama
+            from agent_runtime.store import harness_root_config_path
+
+            bind_local_llama(self.store_root_path, harness_root_config_path())
+            self.local_llama_bound_root = self.store_root_path
         # A corrupt optional discussion store must not take the
         # ordinary native socket/chat lane down with it.
         self._bind_discussion_owner("on the socket lane")

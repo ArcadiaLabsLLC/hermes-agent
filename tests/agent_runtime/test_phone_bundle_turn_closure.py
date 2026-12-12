@@ -7,7 +7,7 @@ judged module presence against a checkout where every module exists:
 * RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER — every turn ended ``dispatch_failed HarnessParserUnbound``;
   the bundle shipped no parser tree the turn's argv could parse with;
 * RT-PHONE-WORK-ENGINE-START-FAILS-ON-A-MISSING-BATCH-MODULE — the start asked whether the
-  ``agent_runtime.work.boards.batch`` PACKAGE ships (it does: pinned) and then imported ``board_source`` (it does not);
+  batch package shipped, then imported a missing ``board_source`` dependency;
 * RT-PHONE-DISCUSSION-SERVICE-NOT-BOUND-IN-THE-APP — the runtime half is in
   ``test_embedded_phone_session.py`` (a discussion call from the phone child, no conftest).
 
@@ -59,6 +59,8 @@ TURN_AND_DISCUSSION = (
 
 def test_a_phone_turn_and_the_discussion_service_are_in_the_bundle(phone_modules):
     assert [m for m in TURN_AND_DISCUSSION if m not in phone_modules] == []
+    assert "agent_runtime.serve_lifecycle.registration" in phone_modules
+    assert "agent_runtime.speech.spoken_reply" in phone_modules
     # Positive control: the set is the phone's, not a checkout's — the full parser tree is not in it.
     assert "hermes_cli.harness_parts.parser" not in phone_modules
     assert "hermes_cli.harness" not in phone_modules
@@ -116,9 +118,19 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
 def test_the_phone_work_engine_starts_without_the_batch_dispatcher_it_does_not_ship(monkeypatch, phone_modules):
     from agent_runtime.install_roots import BATCH_DISPATCHER_MODULES
 
-    # The phone ships the batch package and Work (both pinned), not the dispatcher's own modules.
-    assert "agent_runtime.work.boards.batch" in phone_modules and "agent_runtime.work" in phone_modules
-    assert [m for m in BATCH_DISPATCHER_MODULES if m not in phone_modules]
+    # Chat goals use the Work engine. The desktop board and dispatcher families are switched off.
+    assert "agent_runtime.work.boards.work_store.engine" in phone_modules
+    desktop_modules = set(BATCH_DISPATCHER_MODULES) | {
+        "agent_runtime.work.boards.service",
+        "agent_runtime.work.boards.store",
+        "agent_runtime.work.boards.batch.manifest",
+        "agent_runtime.providers.local_llama.binding",
+        "agent_runtime.providers.local_llama.manager",
+        "agent_runtime.providers.local_llama.setup",
+        "agent_runtime.serve_lifecycle.recovery",
+        "hermes_cli.harness_parts.serve.recover_command",
+    }
+    assert not (desktop_modules & phone_modules)
     started = _start_work_engine(monkeypatch, phone_modules)
     assert "engine" in started and "batch" not in started, started
     # Positive control: an installation with every module builds the dispatcher's hooks.

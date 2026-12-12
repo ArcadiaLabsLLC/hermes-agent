@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from agent_runtime.providers.local_llama import DISPLAY_NAME, FLOOR_EXEMPTION_REQUESTED_PROVIDER, PROVIDER_ID, is_local_llama_provider
-from agent_runtime.providers.local_llama.config import ConfigStore
+from agent_runtime.providers.local_llama.config import ConfigStore, LocalLlamaError
 
 __layer__ = "stores"
 
@@ -39,9 +39,18 @@ def catalog_visibility():
                        for p in config.get("presets", [])]}
 
 
-def resolve(model_id, *, root=None):
+def _manager(*, root):
+    from agent_runtime.install_roots import runs_here
+
+    if not runs_here("agent_runtime.providers.local_llama"):
+        raise LocalLlamaError("manager_unavailable", "Local llama is switched off in this bundle", code=-32000)
     from agent_runtime.providers.local_llama.binding import get_manager
-    return get_manager(root=root, create=False).runtime(model_id)
+
+    return get_manager(root=root, create=False)
+
+
+def resolve(model_id, *, root=None):
+    return _manager(root=root).runtime(model_id)
 
 
 def project_config(config, runtime):
@@ -76,8 +85,7 @@ def turn_scope(request):
     if not is_local_llama_provider(request.provider):
         yield
         return
-    from agent_runtime.providers.local_llama.binding import get_manager
-    manager = get_manager(root=request.runtime_root, create=False)
+    manager = _manager(root=request.runtime_root)
     with manager.lease(request.model, request.turn_id or request.session_id or "local-turn",
                        request.persona_instance_id or "local-agent") as runtime:
         with _routed(runtime):

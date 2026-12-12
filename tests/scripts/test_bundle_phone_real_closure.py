@@ -47,11 +47,14 @@ pytestmark = pytest.mark.timeout(280)
 #: sites were cut out of the phone path (profile switches, placeholders, spawn stand-ins). 374 -> 355: the Webapp's
 #: browser credential, its socket grants and listener switched off, which had forced the whole web server in.
 #: 22 -> 21: tools.plugin_guard's spawn site left the tree. ``browser`` counts upstream's ``browser.*`` package.
+#: 353 -> 344: the walk honors profile switches at the actual import sites. Work RPCs, the
+#: batch dispatcher, managed llama setup and desktop serve replacement leave the phone plan.
+#: 21 -> 17: the current fork's spawn sites have shrunk since the last ceiling update.
 CEILING = {
     "browser": 9,
-    "lazy_unshipped": 353,
+    "lazy_unshipped": 344,
     "pinned": 2,
-    "subprocess_call": 21,
+    "subprocess_call": 17,
 }
 
 

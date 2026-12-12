@@ -379,6 +379,9 @@ packaging:
     - cron.prompt_scan
     - agent.monitoring.cron_health
     - cron
+    # A phone owns an embedded serve; it never starts a replacement serve process.
+    - agent_runtime.serve_lifecycle.recovery
+    - hermes_cli.harness_parts.serve.recover_command
     # Local LLM and the speech service (OS speech and the OS model on phones).
     - hermes_cli.local_runtime
     - agent_runtime.work.boards.context

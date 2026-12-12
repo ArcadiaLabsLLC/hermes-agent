@@ -68,11 +68,9 @@ def runs_here(module: str) -> bool:
     return not installed_switched_off(module) and shipped(module)
 
 
-#: What ``agent_runtime.work.boards.batch.dispatcher.default_dispatcher`` builds a serve's dispatcher from. The phone
-#: bundle ships the ``agent_runtime.work.boards.batch`` package (pinned: kept code imports ``dispatcher``, ``manifest``
-#: and others at module level) but not ``board_source``, ``lander`` or ``lane_executor``, so the package's
-#: presence is not the dispatcher's (RT-PHONE-WORK-ENGINE-START-FAILS-ON-A-MISSING-BATCH-MODULE). Asked
-#: here, not in the package, so the probe never imports a package a profile switches off.
+#: The parts a serve needs to build a batch dispatcher. A package can be present with only some of its
+#: children, so check the actual parts as well as the profile switches. The probe lives outside the
+#: batch package so it can make that decision without importing the feature.
 BATCH_DISPATCHER_MODULES = (
     "agent_runtime.work.boards.batch.dispatcher",
     "agent_runtime.work.boards.batch.board_source",
