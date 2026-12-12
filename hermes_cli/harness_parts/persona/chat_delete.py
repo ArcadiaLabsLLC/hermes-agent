@@ -6,7 +6,6 @@ Separate because it is the one verb that retires a chat's history and bindings.
 from __future__ import annotations
 
 import json
-import uuid
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.vocabulary import from_jsonable
@@ -141,10 +140,11 @@ def _cmd_persona_chat_delete(args) -> int:
     # scoped caller never deletes another account's chat; an unscoped call (the
     # argv twin, a native operator) keeps its authority. A bound owner with no
     # session row has no scope to read and only its bindings are cleared.
+    chat_owner = None  # the chat's recorded account, carried on the delete's event for the list push
     if session_row is not None:
         try:
             # MUTATION: drop this call and test_delete_refuses_another_accounts_chat reddens.
-            require_session_owner(session_row, getattr(args, "client_scope", None))
+            chat_owner = require_session_owner(session_row, getattr(args, "client_scope", None))
         except ConversationOwnerError as exc:
             data = {
                 "ok": False,
@@ -291,7 +291,6 @@ def _cmd_persona_chat_delete(args) -> int:
     try:
         EventLog().append(
             Event(
-                id=f"evt_{uuid.uuid4().hex[:12]}",
                 type="persona_chat.deleted",
                 persona_id=requested_persona or "persona",
                 task_id=None,
@@ -302,6 +301,9 @@ def _cmd_persona_chat_delete(args) -> int:
                     "deleted_session": deleted_session,
                     "cleared_bindings": cleared_bindings,
                     "requested_by": safe_assignment_text(getattr(args, "requested_by", None), limit=120) or "cli",
+                    # The chats list push (``serve.list_changes``) reads these off the log, from any process.
+                    **({"persona_instance_id": owner_instance_id} if owner_instance_id else {}),
+                    **({"client_scope": chat_owner} if chat_owner is not None else {}),
                 },
             )
         )

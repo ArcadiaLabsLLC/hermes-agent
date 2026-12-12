@@ -701,6 +701,9 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     if context is None or not watch_as_account(LIST_SUBSCRIPTIONS, key, context.emit, LIST_WATCH_KEY, asker):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "the lists by call instead.", {"reason": "no_push_channel"})
+    from agent_runtime.serve.list_changes import follow_chat_moves
+
+    follow_chat_moves()
     return ok(rid, {"subscribed": True})
 
 

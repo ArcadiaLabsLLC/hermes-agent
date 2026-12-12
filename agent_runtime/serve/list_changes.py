@@ -18,9 +18,19 @@ realms         ``realm_id``, ``change``                        a realm store eve
 agents         ``persona_instance_id``, ``workspace_ids``      an agent row created, renamed, placed
                                                                or moved (both workspaces named), or
                                                                archived; ``runtime.persona.instance.list``
-chats          ``persona_instance_id``, ``session_id``         a new chat of the agent's exists;
+chats          ``persona_instance_id``, ``session_id``,        a new chat of the agent's exists
+               ``change``                                      (``created``), or a listed chat was
+                                                               ``deleted``, ``archived``,
+                                                               ``unarchived``, ``renamed`` or
+                                                               ``titled`` (its automatic title);
                                                                ``runtime.persona.chat.list``
 =============  ==============================================  =======================================
+
+A chat's delete, archive, unarchive, rename or automatic title can be written by ANOTHER process (the
+command line), so it is read off the event log, not a listener: the writes announce it there
+(``persona_chat.deleted``; ``persona_chat.metadata_updated``, ``persona_chat_history.chat_list.CHAT_LIST_MOVES``)
+and :func:`follow_chat_moves` tails the log from the first subscription until the last one leaves, every
+:data:`CHAT_FOLLOW_POLL_SECONDS` (row RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED).
 
 A ``chats`` notice reaches only the connections whose account may read that chat (its recorded owner rides
 the publish's facts, ``serve_workspace_subscriptions.OWNER_FACT``); the other kinds name nothing an account owns.
@@ -36,6 +46,8 @@ reconciler's archive of a legacy-id or orphan row (``persona_instance_identity``
 
 from __future__ import annotations
 
+import logging
+import threading
 from collections.abc import Mapping
 from enum import StrEnum
 from typing import Any
@@ -46,7 +58,12 @@ from agent_runtime.store import add_store_event_listener
 
 __layer__ = "lanes"
 
-__all__ = ["ListKind", "publish_list_change"]
+__all__ = ["CHAT_FOLLOW_POLL_SECONDS", "ListKind", "follow_chat_moves", "publish_list_change"]
+
+logger = logging.getLogger(__name__)
+
+#: How often the chat-move follower reads the event log's new lines while anyone subscribes.
+CHAT_FOLLOW_POLL_SECONDS = 0.5
 
 
 class ListKind(StrEnum):
@@ -86,8 +103,75 @@ def _agent_listing(persona_instance_id: str, workspace_ids: tuple[str, ...]) -> 
 
 
 def _chat_listed(persona_instance_id: str, session_id: str, client_scope: str | None) -> None:
-    publish_list_change(ListKind.CHATS, {"persona_instance_id": persona_instance_id, "session_id": session_id},
-                        owned_by={OWNER_FACT: client_scope})
+    publish_chat_change(persona_instance_id, session_id, "created", client_scope)
+
+
+def publish_chat_change(persona_instance_id: str | None, session_id: str, change: str,
+                        client_scope: str | None) -> int:
+    """One ``chats`` notice, heard only by the connections whose account may read the chat."""
+
+    return publish_list_change(ListKind.CHATS, {"persona_instance_id": persona_instance_id,
+                                                "session_id": session_id, "change": change},
+                               owned_by={OWNER_FACT: client_scope})
+
+
+def _chat_move(event: Any) -> tuple[str | None, str, str, str | None] | None:
+    """``(persona_instance_id, session_id, change, owner)`` for an event that moves a listed chat, else ``None``."""
+
+    from agent_runtime.persona_chat_history.chat_list import CHAT_LIST_MOVES
+
+    payload = event.payload if isinstance(getattr(event, "payload", None), dict) else {}
+    if event.type == "persona_chat.deleted" and payload.get("deleted_session"):
+        session_id, change = payload.get("session_id"), "deleted"
+    elif event.type == "persona_chat.metadata_updated" and payload.get("change_kind") in CHAT_LIST_MOVES:
+        session_id, change = payload.get("root_chat_session_id"), CHAT_LIST_MOVES[payload["change_kind"]]
+    else:
+        return None
+    if not isinstance(session_id, str) or not session_id:
+        return None
+    return payload.get("persona_instance_id"), session_id, change, payload.get("client_scope")
+
+
+_FOLLOW_LOCK = threading.Lock()
+_follower: threading.Thread | None = None
+
+
+def follow_chat_moves() -> None:
+    """Start tailing the event log for chat moves, from its end, unless a follower already runs.
+    Called after a connection subscribes; the follower stops once no connection subscribes."""
+
+    global _follower
+    from agent_runtime.store import event_rotation
+
+    with _FOLLOW_LOCK:
+        if _follower is not None:
+            return
+        _follower = threading.Thread(target=_follow, args=(event_rotation.log_end_offset(),),
+                                     name="lists-chat-moves", daemon=True)
+        _follower.start()
+
+
+def _follow(offset: int) -> None:
+    global _follower
+    from agent_runtime.store import EventLog, event_rotation
+
+    stop = threading.Event()
+    while True:
+        try:
+            for offset, event in EventLog().iter_from_offset(offset):
+                # MUTATION: skip this and test_a_chats_delete_archive_and_rename_each_push_one_notice reddens.
+                if (move := _chat_move(event)) is not None:
+                    publish_chat_change(*move)
+        except Exception:  # health: allow BLE001 -- a bad line or a moved log must not end the push
+            # An unreadable line would stop every later read at it: skip to the log's end (a notice is a
+            # hint to re-read, and the client's next read of the list is still whole).
+            logger.warning("chat move follower read failed at offset %s", offset, exc_info=True)
+            offset = event_rotation.log_end_offset()
+        with _FOLLOW_LOCK:
+            if not LIST_SUBSCRIPTIONS.has_subscribers():
+                _follower = None
+                return
+        stop.wait(CHAT_FOLLOW_POLL_SECONDS)
 
 
 add_store_event_listener(_store_event)
