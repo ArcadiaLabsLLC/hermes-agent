@@ -45,7 +45,7 @@ def announce_chat_list_move(*, session_id: str, persona_instance_id: str | None,
                                "change_kind": change_kind}
     if client_scope is not None:
         payload["client_scope"] = client_scope
-    return _append("persona_chat.metadata_updated", session_id, persona_id, payload, change_kind)
+    return _append_chat_event("persona_chat.metadata_updated", session_id, persona_id, payload, change_kind)
 
 
 def announce_chat_deleted(*, session_id: str, persona_instance_id: str | None, persona_id: str | None,
@@ -58,10 +58,11 @@ def announce_chat_deleted(*, session_id: str, persona_instance_id: str | None, p
         payload["persona_instance_id"] = persona_instance_id
     if client_scope is not None:
         payload["client_scope"] = client_scope
-    return _append("persona_chat.deleted", session_id, persona_id, payload, "deleted")
+    return _append_chat_event("persona_chat.deleted", session_id, persona_id, payload, "deleted")
 
 
-def _append(event_type: str, session_id: str, persona_id: str | None, payload: dict[str, Any], change: str) -> bool:
+def _append_chat_event(event_type: str, session_id: str, persona_id: str | None, payload: dict[str, Any],
+                       change: str) -> bool:
     from hermes_time import now
 
     from agent_runtime.store import EventLog
