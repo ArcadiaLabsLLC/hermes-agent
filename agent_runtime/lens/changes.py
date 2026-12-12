@@ -1,10 +1,17 @@
 """Who hears that the Lens store moved: a listener list the store calls DOWN into.
 
-:meth:`lens.store.LensStore._changed` (a monitor's draft written, sealed, dropped or its state switched;
-an Episode opened or changing state; a receipt written or settled) calls :func:`lens_changed` after its
-transaction commits; it imports nothing above it. ``agent_runtime.lens_push`` registers here and pushes
-``runtime.lens.changed`` to the connections that subscribed (row
-RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME).
+:func:`lens_changed` is called after the change has landed, by:
+
+* ``monitor`` / ``episode`` / ``receipt`` — :meth:`lens.store.LensStore._changed` (a monitor's draft written,
+  sealed, dropped or its state switched; an Episode opened or changing state; a receipt written or settled);
+* ``reading`` — :meth:`lens.store.LensStore.announce_reading`: the poller once per monitor a poll pass wrote a
+  reading for (a gap is a reading too), and the push door once per body it accepts;
+* ``recipe`` — :func:`lens.recipe_shelf.announce` (a recipe shared, withdrawn or added) and a realm pull that
+  changed the shelf (:func:`lens.recipe_shelf.apply_lens_recipe_pull`), naming no monitor.
+
+It imports nothing above it. ``agent_runtime.lens_push`` registers here and pushes ``runtime.lens.changed`` to
+the connections that subscribed (rows RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME,
+RT-PKG-THE-LENS-PUSH-ALSO-FIRES-WHEN-A-FEED-READING-LANDS-OR-A-SHARED-RECIPE-CHANGES).
 """
 
 from __future__ import annotations
@@ -18,7 +25,7 @@ __all__ = ["UNREADABLE_OWNER", "add_lens_change_listener", "lens_changed"]
 
 logger = logging.getLogger(__name__)
 
-#: (kind: monitor | episode | receipt, store_revision, monitor_id or None, the monitor's recorded owner) -> None.
+#: (kind: monitor | episode | receipt | reading | recipe, store_revision, monitor_id or None, the monitor's recorded owner) -> None.
 #: The owner is the account that sealed the monitor (``None``: none, or no monitor named; :data:`UNREADABLE_OWNER`
 #: when it could not be read, which no account rule admits), so the push reaches only its readers.
 LensChangeListener = Callable[[str, int, "str | None", "str | None"], None]

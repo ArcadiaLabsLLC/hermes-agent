@@ -738,10 +738,17 @@ class _SettlePhases:
                 assistant_response=reply_text,
             )
             if sessions.get_title(session_id) != title_before:
+                from agent_runtime.conversation_owner import ConversationOwnerError, session_client_scope
+
+                try:
+                    owner = session_client_scope(session_db.get_session(session_id) or {})
+                except ConversationOwnerError:
+                    owner = "unreadable"  # not an account scope: only the unscoped operator hears it
                 _publish_persona_chat_metadata_event(
                     session_id=session_id,
                     persona_id=normalized_persona,
                     persona_instance_id=instance_id,
+                    client_scope=owner,
                 )
 
         try:

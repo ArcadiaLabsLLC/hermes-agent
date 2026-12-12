@@ -308,6 +308,15 @@ class LensStore:
         monitor_id = payload.get("monitor_id")
         lens_changed(event_type.split(".")[1], revision, monitor_id, self._monitor_owner(monitor_id))
 
+    def announce_reading(self, monitor_id: str) -> None:
+        """Push ``runtime.lens.changed`` kind ``reading`` for readings already written for ``monitor_id``.
+
+        No event: observations land every poll, so the writer calls this once per pass, never per row."""
+
+        from .changes import lens_changed
+
+        lens_changed("reading", self.store_revision(), monitor_id, self._monitor_owner(monitor_id))
+
     def _monitor_owner(self, monitor_id: str | None) -> str | None:
         """The account that sealed ``monitor_id`` (``None`` for none or no monitor), or
         :data:`changes.UNREADABLE_OWNER` when it cannot be read: the push then fails closed."""

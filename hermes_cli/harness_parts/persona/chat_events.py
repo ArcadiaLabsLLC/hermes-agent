@@ -109,30 +109,17 @@ def _publish_persona_chat_metadata_event(
     session_id: str,
     persona_id: str,
     persona_instance_id: str,
+    client_scope: str | None = None,
 ) -> bool:
-    """Notify stream consumers that SessionDB-only chat metadata changed."""
+    """Notify stream consumers, and the chats list push, that the turn's automatic title moved: the one
+    list-move announcement (``persona_chat_history.chat_list.announce_chat_list_move``), carrying the chat's
+    recorded owner."""
 
-    try:
-        EventLog().append(
-            Event(
-                type="persona_chat.metadata_updated",
-                # See the projection event above: chat turns carry no task
-                # binding under contract 45.
-                task_id=None,
-                run_id=None,
-                persona_id=persona_id or None,
-                ts=now(),
-                payload={
-                    "persona_instance_id": persona_instance_id,
-                    "root_chat_session_id": session_id,
-                    "change_kind": "auto_title_updated",
-                },
-                session_id=session_id,
-            )
-        )
-        return True
-    except Exception:
-        return False
+    from agent_runtime.persona_chat_history.chat_list import announce_chat_list_move
+
+    return announce_chat_list_move(session_id=session_id, persona_instance_id=persona_instance_id,
+                                   persona_id=persona_id, change_kind="auto_title_updated",
+                                   client_scope=client_scope)
 
 
 def _publish_persona_chat_send_refused_event(

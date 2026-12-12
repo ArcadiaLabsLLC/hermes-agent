@@ -198,7 +198,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # tests/agent_runtime/test_s49_operator_control_removal.py (deleted 2026-09-24).
     "persona_instance.chat_opened": EventContract("persona_instance.chat_opened", "Persona instance chat opened", ("persona_instance_id", "session_id"), ("persona_id",)),
     "persona_chat.projected": EventContract("persona_chat.projected", "Persona chat turn projection committed", ("persona_instance_id", "root_chat_session_id", "client_message_id", "turn_id", "change_kind"), ("active_session_id", "native_revision")),
-    "persona_chat.metadata_updated": EventContract("persona_chat.metadata_updated", "Persona chat session metadata updated", ("persona_instance_id", "root_chat_session_id", "change_kind"), ()),
+    "persona_chat.metadata_updated": EventContract("persona_chat.metadata_updated", "Persona chat session metadata updated", ("persona_instance_id", "root_chat_session_id", "change_kind"), ("client_scope",)),
     # C1h-bis (2026-09-05). The turn's own two publishes, and the reason they are
     # a PAIR of types rather than one type with a ``change_kind``: the
     # ``running_work`` chat_turn row APPEARS on one and DISAPPEARS on the other,
@@ -257,7 +257,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # on the event instead of a timed window after settle. ``turn`` is null for a deferred
     # review (the idle queue) — said, never guessed; ``staged_id`` rides a staged write only.
     "persona_chat.skill_changed": EventContract("persona_chat.skill_changed", "Background review changed a skill", ("profile", "skill", "action", "change"), ("turn", "staged_id")),
-    "persona_chat.deleted": EventContract("persona_chat.deleted", "Persona chat session deleted", ("session_id", "deleted_session"), ("cleared_bindings", "requested_by")),
+    "persona_chat.deleted": EventContract("persona_chat.deleted", "Persona chat session deleted", ("session_id", "deleted_session"), ("cleared_bindings", "requested_by", "persona_instance_id", "client_scope")),
     "persona_instance.profile_updated": EventContract("persona_instance.profile_updated", "Persona instance runtime profile updated", ("persona_instance_id",), ("persona_id", "display_name", "current_chat_goal", "goal_id", "skill_overrides", "provider", "model", "api_mode", "requested_by")),
     "persona_assignment.created": EventContract("persona_assignment.created", "Persona assignment created", ("assignment_id", "persona_instance_id", "kind"), ("state",)),
     "persona_assignment.closed": EventContract("persona_assignment.closed", "Persona assignment closed", ("assignment_id", "state"), ("kind",)),

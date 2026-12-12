@@ -10,6 +10,10 @@ the lean list row (:func:`chat_list_row`) of the same row. One chat's turns are
 ``runtime.persona.chat.history``; one agent's whole, paged chat list is
 ``runtime.operator.conversation.list``. One chat found by its id alone, with the agent and
 workspace it belongs to, is :func:`read_persona_chat` (``runtime.persona.chat.get``).
+
+A move of a listed chat (archived, unarchived, renamed, auto-titled) is announced once on the event log by
+:func:`announce_chat_list_move` (a delete by its own ``persona_chat.deleted``), from whichever process wrote
+it; the serve's ``serve.list_changes`` follows the log and tells the subscribed connections.
 """
 
 from __future__ import annotations
@@ -26,7 +30,9 @@ from .vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL
 __layer__ = "lanes"
 
 __all__ = [
+    "CHAT_LIST_MOVES",
     "CHAT_LIST_FIELDS",
+    "announce_chat_list_move",
     "UNSCOPED_RECENT_CHATS",
     "chat_list_row",
     "chat_list_rows",
@@ -182,3 +188,37 @@ def read_persona_chat(
     holder = next((instance for instance in instances if instance.id == row.get("persona_instance_id")), None)
     return {**chat_list_row(row), "persona_id": row.get("persona_id"),
             "workspace_id": getattr(holder, "workspace_id", None)}
+
+
+#: ``persona_chat.metadata_updated``'s ``change_kind`` -> the ``change`` word the chats list push says.
+#: ``auto_title_updated`` is the turn's automatic title (``chat_turn_commit.settle``); the rest are the
+#: saved-chat verbs (``chat_verbs.archive``, ``chat_verbs.rename``). A delete is ``persona_chat.deleted``.
+CHAT_LIST_MOVES = {"archived": "archived", "unarchived": "unarchived", "renamed": "renamed",
+                   "auto_title_updated": "titled"}
+
+
+def announce_chat_list_move(*, session_id: str, persona_instance_id: str | None, persona_id: str | None,
+                            change_kind: str, client_scope: str | None) -> bool:
+    """Append the one ``persona_chat.metadata_updated`` a listed chat's move writes, carrying the chat's
+    recorded owner (``client_scope``, ``None`` for an untagged chat) so the push reaches only its readers.
+    Fail-safe: the move already landed; a lost notice leaves the list until its next read."""
+
+    import logging
+
+    from hermes_time import now
+
+    from agent_runtime.store import EventLog
+    from agent_runtime.vocabulary import Event
+
+    payload: dict[str, Any] = {"persona_instance_id": persona_instance_id, "root_chat_session_id": session_id,
+                               "change_kind": change_kind}
+    if client_scope is not None:
+        payload["client_scope"] = client_scope
+    try:
+        EventLog().append(Event(type="persona_chat.metadata_updated", task_id=None, run_id=None,
+                                persona_id=persona_id or None, ts=now(), payload=payload, session_id=session_id))
+    except Exception:  # health: allow BLE001 -- the move landed; its notice is best effort
+        logging.getLogger(__name__).warning("chat list move %s of %s not announced", change_kind, session_id,
+                                            exc_info=True)
+        return False
+    return True

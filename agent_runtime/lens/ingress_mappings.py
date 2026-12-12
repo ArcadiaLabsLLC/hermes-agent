@@ -185,4 +185,6 @@ def ingest(route: dict[str, Any], raw: bytes, *, received: datetime, store: Lens
     for reading in readings:
         poller.record_pushed(store, route["monitor_id"], manifest, feeds[reading.feed_id], value=reading.value,
                              reason=reading.reason, observed=reading.observed_at, received=received)
+    if readings:
+        store.announce_reading(route["monitor_id"])  # one ``reading`` notice per accepted body
     return readings

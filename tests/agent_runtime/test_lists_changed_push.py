@@ -120,7 +120,8 @@ def test_a_new_chat_pushes_one_chats_notice(isolate_agent_runtime_root, tmp_path
         assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="dev", required=True)
         again = _of(_heard(watcher, "c2"), "chats")
 
-    assert first == [{"kind": "chats", "persona_instance_id": "personainst_dev_1", "session_id": session_id}]
+    assert first == [{"kind": "chats", "persona_instance_id": "personainst_dev_1", "session_id": session_id,
+                      "change": "created"}]
     assert again == []
 
 

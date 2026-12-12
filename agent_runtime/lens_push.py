@@ -4,7 +4,10 @@ Row RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME. A connection s
 ``runtime.lens.subscribe``; every low-churn Lens transition (``lens.store.LensStore._changed``: a monitor's
 draft, seal, drop or state; an Episode opening or changing state; a receipt written or settled) then sends
 it ``{store_revision, kind, monitor_id}`` once — no Lens data: ``runtime.lens.fold`` stays the one read.
-Observations and an active Episode's ticks send nothing, as they append no event.
+Row RT-PKG-THE-LENS-PUSH-ALSO-FIRES-WHEN-A-FEED-READING-LANDS-OR-A-SHARED-RECIPE-CHANGES adds kind ``reading``
+(once per monitor a poll pass wrote readings for, and once per accepted push body) and kind ``recipe`` (a
+recipe shared, withdrawn or added, or a pull that moved the shelf; no monitor named). An active Episode's
+ticks still send nothing. The kinds are listed once, in ``lens.changes``.
 """
 
 from __future__ import annotations

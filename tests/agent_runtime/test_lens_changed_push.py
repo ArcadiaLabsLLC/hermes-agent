@@ -2,13 +2,19 @@
 
 Row RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME. A real serve socket subscribes with
 ``runtime.lens.subscribe``; a monitor written through the real ``runtime.lens.create`` sends one
-``runtime.lens.changed`` notice carrying the store revision; a poll-only observation sends none.
+``runtime.lens.changed`` notice carrying the store revision; a bare observation write sends none.
+
+Row RT-PKG-THE-LENS-PUSH-ALSO-FIRES-WHEN-A-FEED-READING-LANDS-OR-A-SHARED-RECIPE-CHANGES: a poll pass that
+writes a reading sends one ``reading`` notice for its monitor, and a recipe shared through the real
+``runtime.lens.recipe.share`` sends one ``recipe`` notice naming no monitor.
 """
 from __future__ import annotations
 
+import httpx
 import pytest
 
 from agent_runtime import serve_rpc
+from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.store import LensStore
 from agent_runtime.serve_workspace_subscriptions import LENS_CHANGED_METHOD
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
@@ -62,3 +68,53 @@ def test_a_bad_or_unpushable_subscribe_is_refused(isolate_agent_runtime_root, pa
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "s", "method": "runtime.lens.subscribe",
                                       "params": params})
     assert reply["error"]["data"]["reason"] == reason
+
+
+def _subscribed(watcher) -> None:
+    watcher.send({"jsonrpc": "2.0", "id": "sub", "method": "runtime.lens.subscribe", "params": {}})
+    assert _read_rpc(watcher, "sub")["result"]["subscribed"] is True
+
+
+def _call(connection, rid: str, method: str, params: dict) -> dict:
+    connection.send({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
+    reply = _read_rpc(connection, rid)
+    assert "result" in reply, reply
+    return reply["result"]
+
+
+def test_a_poll_pass_that_writes_a_reading_pushes_one_reading_notice(isolate_agent_runtime_root):
+    """KILLING MUTATION (seen red): ``poller._announce_readings`` returning before it announces -> nothing heard."""
+    poller = LensPoller(clock=lambda: T0, resolver=lambda host: ["93.184.216.34"],
+                        client=httpx.Client(transport=httpx.MockTransport(
+                            lambda request: httpx.Response(200, json={"cpu": 42}))))
+    with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
+            client(handle, name="operator") as (operator, _):
+        _call(operator, "make", "runtime.lens.create", {"manifest": _manifest()})
+        _call(operator, "seal", "runtime.lens.seal", {"monitor_id": "status"})
+        _call(operator, "on", "runtime.lens.enable", {"monitor_id": "status"})
+        _subscribed(watcher)
+
+        assert poller.tick() == 1
+        read_at = LensStore().store_revision()
+        heard = _heard(watcher, "after")
+        assert poller.tick() == 0  # nothing due: no reading, no notice
+        heard_idle = _heard(watcher, "idle")
+
+    assert heard == [{"store_revision": read_at, "kind": "reading", "monitor_id": "status"}]
+    assert LensStore().latest("status", "api")["value"] == 42
+    assert heard_idle == []
+
+
+def test_a_shared_recipe_pushes_one_recipe_notice(isolate_agent_runtime_root):
+    """KILLING MUTATION (seen red): ``recipe_shelf._push_recipe_change`` returning before it pushes -> nothing heard."""
+    with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
+            client(handle, name="operator") as (operator, _):
+        _call(operator, "make", "runtime.lens.create", {"manifest": _manifest(), "workspace_id": "ws_team"})
+        _call(operator, "seal", "runtime.lens.seal", {"monitor_id": "status"})
+        _subscribed(watcher)
+
+        _call(operator, "share", "runtime.lens.recipe.share", {"monitor_id": "status"})
+        shared_at = LensStore().store_revision()
+        heard = _heard(watcher, "after")
+
+    assert heard == [{"store_revision": shared_at, "kind": "recipe", "monitor_id": None}]
