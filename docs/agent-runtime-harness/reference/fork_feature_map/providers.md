@@ -42,7 +42,7 @@ Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, phone, running-work, serve, snapshot, speech.
 - Uses (links): upstream-doors (26), vocabulary (23), install-and-update (13, up), install-roots (10), store (10), chat-turn (5), observability (2).
-- Used by (links): chat-turn (29), serve (26), harness-cli (23), agents (14), chats (14), phone (6), speech (4), snapshot (3), running-work (2).
+- Used by (links): chat-turn (29), serve (26), harness-cli (23), chats (15), agents (14), phone (6), speech (4), snapshot (3), running-work (2).
 
 ### Upward edges it owns
 

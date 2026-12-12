@@ -423,10 +423,9 @@ sorts:
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chats/live_log/chat_live_log/files.py
-    kind: needs rewrite
-    why: Dedupe state is six loose module globals (captured root, seen keys, seeded sessions, failure 
-      counters) written from scattered sites, so two profiles in one process share it.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: 'The live log mirror''s files; its dedupe state lives in one _MirrorState owner keyed by mirror file, so two roots never share it.'
+    by: design sweep (fixtures, then read); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chat_turn/engine/turn_activity.py
     kind: good
@@ -932,9 +931,9 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chats/sessions/persona_chat_continuity/runtime_registry.py
-    kind: needs rewrite
-    why: A module-level registry singleton (_REGISTRY plus reset lock and init flag) holds per-root resident-agent state for the whole process.
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'The resident-chat registry lives in one _RegistrySlot owner; per-root actors are keyed inside it.'
+    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/sessions/conversations/in_process_peer.py
     kind: needs rewrite
@@ -942,19 +941,19 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chats/sessions/conversations/worker_permissions.py
-    kind: needs rewrite
-    why: A module-level pending-permission dict with its own lock holds per-turn state as a process global (process-globals allowlist).
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'A turn''s permission mode, held in one _PendingModes owner per worker process; the gateway contract wiring stays (RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT).'
+    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/sessions/conversations/process_evidence.py
-    kind: needs rewrite
-    why: A module-level weak map and generation counter are process globals listed in the process-globals allowlist.
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'In-process worker evidence lives in one _InProcessWorkers owner, one per process (this pid and a generation).'
+    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/console/session_controls.py
-    kind: needs rewrite
-    why: The approval_notifiers map is a module-level registry from chat root to callable, holding per-chat state as a process global.
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'A chat''s session controls; approval notifiers live in one ApprovalNotifiers owner keyed by chat root.'
+    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/history/checkpoint_reviewed_restore.py
     kind: needs rewrite
@@ -962,19 +961,19 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chats/sessions/persona_chat_history/markers.py
-    kind: needs rewrite
-    why: 'Listed in ladder_routing_grandfathered.json: kind dispatch is an if-ladder instead of a table.'
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'Words a never-left turn''s marker from one failure-reason table; one job, no ladder.'
+    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/sessions/transcript_order.py
-    kind: needs rewrite
-    why: 'Listed in ladder_routing_grandfathered.json: ordering dispatches through an if-ladder instead of a table.'
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'Orders a turn''s transcript rows and words the pre-trace acknowledgement from one tool table; one job, no ladder.'
+    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/sessions/persona_chat_history/text.py
-    kind: needs rewrite
-    why: 'Listed in duplicate_bodies_grandfathered.json: it holds function bodies duplicated elsewhere.'
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'Curates a chat message''s display text through one redaction verdict and one presentable-body filter; no copy.'
+    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/sessions/auxiliary_chat.py
       - agent_runtime/chats/sessions/chat_heads.py
@@ -2398,7 +2397,6 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/chats/sessions/chat_session_scope.py
-      - agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work/boards/work_store/writer.py
     kind: needs rewrite
     why: Each carries a private atomic file write that serde.write_json_atomic already owns (fork-same-jobs.yaml
