@@ -291,3 +291,14 @@ def rewarm_if_ready(session_id: str | None, *, launcher_link: Any = None) -> str
     except Exception:
         logger.debug("home ready chat rewarm failed for %s", session_id, exc_info=True)
         return None
+
+
+def select_model_and_rewarm(request: dict, *, launcher_link: Any = None) -> dict:
+    """``runtime.operator.conversation.model.select``: pick the conversation's model, then rewarm Home's
+    ready chat when it is the one picked on (the pick changes the agent its first message runs)."""
+
+    from agent_runtime.chats.console.operator_session_models import select_operator_model
+
+    facts = select_operator_model(request)
+    rewarm_if_ready(request.get("session_id"), launcher_link=launcher_link)
+    return facts

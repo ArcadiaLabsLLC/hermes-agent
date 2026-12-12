@@ -7,7 +7,7 @@ from agent_runtime.chats import (
     inspect_operator_memory, inspect_operator_settings, inspect_operator_skills, inspect_operator_permissions,
     operator_session_read,
 )
-from agent_runtime.chats import operator_model_facts, operator_selected_model_facts, select_operator_model
+from agent_runtime.chats import operator_model_facts, operator_selected_model_facts
 from agent_runtime.chats import (
     operator_control_facts, operator_approval_facts, set_operator_control, respond_operator_approval,
 )
@@ -79,19 +79,12 @@ def model_facts(rid, params: dict, context: RpcContext | None = None):
 
 @method("runtime.operator.conversation.model.select", tier=TIER_CONSOLE)
 def select_model(rid, params: dict, context: RpcContext | None = None):
-    from agent_runtime.chats import rewarm_if_ready
+    from agent_runtime.chats import select_model_and_rewarm
     from agent_runtime.console import launcher_link_of
 
     link = launcher_link_of(context.launcher_request if context is not None else None)
-
-    def select_and_rewarm(request: dict) -> dict:
-        facts = select_operator_model(request)
-        # Home's ready chat: the pick changes the agent its first message runs, so rebuild it now.
-        rewarm_if_ready(request.get("session_id"), launcher_link=link)
-        return facts
-
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.model.select",
-                               select_and_rewarm)
+                               lambda request: select_model_and_rewarm(request, launcher_link=link))
 
 
 @method("runtime.operator.conversation.controls", tier=TIER_CONSOLE)
