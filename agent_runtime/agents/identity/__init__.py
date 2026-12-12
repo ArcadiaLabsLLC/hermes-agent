@@ -12,6 +12,7 @@
 - ``instance_working.py``: whether each agent is working, as Hermes judges it, read for one agent by its id.
 - ``persona_lifecycle.py``: the retired and disabled role vocabulary and which personas are independent agents, copies or runtime personas.
 - ``persona_runtime.py``: the persona runtime that runs one chat turn for an agent and settles it.
+- ``mission_chat_turn_inputs.py``: the typed turn inputs, resolved lane and prompt one chat turn moves through.
 - ``progress.py``: the chat progress sink that turns a running turn's events into bounded, scrubbed progress rows.
 - ``instance_catalog.py``: the client-neutral projection of the persona-instance directory.
 - ``instance_selection.py``: verifies the installation before an explicitly selected instance opens.

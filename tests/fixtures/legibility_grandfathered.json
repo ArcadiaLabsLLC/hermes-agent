@@ -21,11 +21,6 @@
    "unit": "agent_runtime/persona_chat_actor_prewarm.py|_prepare"
   },
   {
-   "depth": 1,
-   "lines": 244,
-   "unit": "agent_runtime/agents/identity/persona_runtime.py|GPTPersonaRuntime.mission_chat_reply"
-  },
-  {
    "depth": 5,
    "lines": 112,
    "unit": "agent_runtime/profile_artifact_sync.py|read_remote_profile_files"
