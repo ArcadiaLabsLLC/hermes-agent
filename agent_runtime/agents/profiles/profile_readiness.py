@@ -3,8 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from hermes_cli.auth import AuthError
-from hermes_cli.fork_install import missing_runtime_packages_for, runtime_environment_status_scope
-from agent_runtime.providers import probe_runtime_provider
+from agent_runtime.providers import missing_runtime_packages, probe_runtime_provider, runtime_package_scope
 
 from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from agent_runtime.mcp_server_templates import mcp_server_issues
@@ -123,10 +122,10 @@ def readiness_walk_scope():
 
     Every walk (the snapshot's roster walk, one agent's live ``persona`` row) asks the
     same interpreter the same package question per agent; this scope answers it once
-    (``runtime_environment_status_scope``). Never wrap a span that installs packages.
+    (the providers feature's ``runtime_package_scope``). Never wrap a span that installs packages.
     """
 
-    return runtime_environment_status_scope()
+    return runtime_package_scope()
 
 
 def profile_readiness_for_persona(
@@ -460,7 +459,7 @@ def _runtime_dependency_issue(persona) -> tuple[str, str] | None:
 
     # MUTATION: skip packages_this_build_needs and a phone persona on openai reads "Missing runtime
     # packages: openai" (tests/agent_runtime/test_provider_packages_one_answer.py).
-    missing = packages_this_build_needs(missing_runtime_packages_for(
+    missing = packages_this_build_needs(missing_runtime_packages(
         provider=getattr(persona, "provider", None),
         api_mode=getattr(persona, "api_mode", None),
         model=getattr(persona, "model", None),

@@ -30,7 +30,7 @@ import threading
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.call_authorization import authorize_call
+from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
 from agent_runtime.chat_turn import (
     CHAT_MESSAGE_METHOD,

@@ -2,7 +2,7 @@
 
 The instance store (a write that moves ``state`` or the active-lane fields) and the chat-turn
 presence (a turn's start and end) call :func:`instance_may_have_changed`; they import nothing
-above them. ``agent_runtime.agents.identity.persona_instance_push`` registers here and decides whether anything a
+above them. ``agent_runtime/serve/instance_push.py`` registers here and decides whether anything a
 connected Eternia watches actually moved (row
 RT-FU-HERMES-SAYS-WHETHER-EACH-AGENT-IS-WORKING-AND-READY-AND-PUSHES-THE-CHANGE).
 

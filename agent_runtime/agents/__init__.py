@@ -4,8 +4,7 @@ The door of the fork feature ``agents``: upstream code, the serve's RPC methods 
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
 
 - ``characters/``: an agent's drawn character: the character sheet (spec, draft stages, generation pipeline,
-  lossless encoding), the portrait assets, the character assignment values and commands, and the payload contract
-  of every key ``harness characters`` can emit.
+  lossless encoding), the portrait assets and the character assignment values and commands.
 - ``create/``: makes, copies and retires agents, and the agents that ship with Eternia: the one create sequence, the
   bundled agents read from the build, the duplicate, copy-delete and retire verbs, the fresh-install seed, the persona
   seed defaults for a bound profile and the seed SOULs.
@@ -72,6 +71,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "active_persona_instance_agent_summaries": "agent_runtime.agents.identity.persona_assignments.summary",
     "actor_bound_instance_id": "agent_runtime.agents.identity.persona_instance_identity",
     "add_chat_listed_listener": "agent_runtime.agents.identity.persona_instance_changes",
+    "add_instance_change_listener": "agent_runtime.agents.identity.persona_instance_changes",
     "add_listing_listener": "agent_runtime.agents.identity.persona_instance_changes",
     "adopt_global_rows": "agent_runtime.agents.identity.persona_instance_adoption",
     "adopted_local_instance_ids": "agent_runtime.agents.identity.persona_instance_adoption",
@@ -98,7 +98,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AgentStore": "agent_runtime.agents.identity.agent_store",
     "all_registered_toolsets": "agent_runtime.agents.identity.personas",
     "answer": "agent_runtime.agents.identity.harness_query.core",
-    "answer_routed": "agent_runtime.agents.identity.harness_query",
     "apply_sort": "agent_runtime.agents.create.bundled_agents.sort_existing",
     "archive_failed_placement_identity": "agent_runtime.agents.identity.persona_assignments.independent",
     "available_persona_summary": "agent_runtime.agents.identity.persona_templates.rows",
@@ -113,8 +112,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BINDING_SOURCE_STORE": "agent_runtime.agents.profiles.persona_profile_binding",
     "BINDING_SOURCE_UNBOUND": "agent_runtime.agents.profiles.persona_profile_binding",
     "blocked_tool_names": "agent_runtime.agents.identity.personas",
-    "build_flag_inventory": "agent_runtime.agents.characters.charsheet_payload_contract",
-    "build_payload_contract": "agent_runtime.agents.characters.charsheet_payload_contract",
     "BUSY_ACTIVE_RUN": "agent_runtime.agents.profiles.persona_profile_binding",
     "BUSY_ASSIGNMENT_IN_FLIGHT": "agent_runtime.agents.profiles.persona_profile_binding",
     "BUSY_LIVE_BINDING": "agent_runtime.agents.profiles.persona_profile_binding",
@@ -130,7 +127,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CharacterAssignmentReplication": "agent_runtime.agents.characters.character_assignment",
     "CharacterDraft": "agent_runtime.agents.characters.charsheet.draft.draft",
     "characters_dir": "agent_runtime.agents.characters.charsheet.draft.layout",
-    "charsheet_payload_contract": "agent_runtime.agents.characters.charsheet_payload_contract",
     "CharsheetRefusal": "agent_runtime.agents.characters.charsheet.errors",
     "CHAT_BINDING_CLEARED_REASON_DELETED": "agent_runtime.agents.identity.persona_assignments.vocabulary",
     "CHAT_BINDING_CLEARED_REASON_MOVED": "agent_runtime.agents.identity.persona_assignments.vocabulary",
@@ -223,6 +219,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "instance_agent_rows": "agent_runtime.agents.identity.persona_templates.listing",
     "instance_busy_reason": "agent_runtime.agents.profiles.persona_profile_binding",
     "instance_catalog": "agent_runtime.agents.identity.instance_catalog",
+    "instance_change": "agent_runtime.agents.identity.instance_working",
     "instance_for_id": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "instance_may_have_changed": "agent_runtime.agents.identity.persona_instance_changes",
     "InstanceCatalogUnavailable": "agent_runtime.agents.identity.instance_catalog",
@@ -280,7 +277,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_instance_display_name": "agent_runtime.agents.identity.persona_assignments.lookups",
     "persona_instance_id_for": "agent_runtime.agents.identity.persona_assignments.identity",
     "persona_instance_id_for_placement": "agent_runtime.agents.identity.persona_assignments.identity",
-    "persona_instance_push": "agent_runtime.agents.identity.persona_instance_push",
     "persona_instance_rows": "agent_runtime.agents.identity.persona_assignments.roster",
     "persona_instance_summary": "agent_runtime.agents.identity.persona_assignments.summary",
     "persona_instance_tool_detail": "agent_runtime.agents.identity.persona_assignments.summary",

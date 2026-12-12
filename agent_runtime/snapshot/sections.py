@@ -32,6 +32,7 @@ from agent_runtime.agents import is_runtime_persona
 from agent_runtime.parity import events_position
 from agent_runtime.projection_accountant import ProjectionAccountant
 from agent_runtime.prompt_observability import _SkillObservabilityResolver
+from agent_runtime.snapshot_turn_yield import snapshot_yield_point
 from agent_runtime.running_work import build_running_work
 from agent_runtime.agents import available_persona_summary, instance_agent_rows, persona_readiness, persona_template_rows
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -167,6 +168,7 @@ class SnapshotFrameBuild:
                 self.agents,
                 skill_resolver=self.skill_resolver,
                 walk_timer=lambda: _timed_section(self.readiness_split, "walk_ms"),
+                yield_point=snapshot_yield_point,
             )
             self.readiness_split["walked"] = sum(
                 1 for row in self.readiness_by_persona_id.values() if row["readiness"] != "not_checked"
@@ -454,12 +456,12 @@ class SnapshotFrameBuild:
         self.sections_ms["parity"] = int(max(0.0, (time.perf_counter() - self.parity_started)) * 1000)
 
     def run(self) -> dict:
-        from agent_runtime.snapshot_turn_yield import snapshot_yield_point
+        from agent_runtime import snapshot_turn_yield
 
         for _name, phase in SECTIONS:
             # h-chatperf: a section boundary is a yield point -- a live chat
             # turn gets the process; a no-op outside a yielding build.
-            snapshot_yield_point()
+            snapshot_turn_yield.snapshot_yield_point()
             phase(self)
         return self.data
 

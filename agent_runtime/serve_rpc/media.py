@@ -7,7 +7,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from agent_runtime.call_authorization import authorize_call
+from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve_rpc.protocol import (
@@ -56,6 +56,17 @@ __all__ = [
 # from a message it was already allowed to read, so it discloses nothing new;
 # what goes in is `sha256:<64 hex>` and is refused by a regex before this
 # process constructs a ``Path``. See ``agent_runtime/devices/media_handles/``.
+
+
+def _context_frames() -> list[Any]:
+    """The prompt-context frames, newest first, for the agent files a device may open; none when unreadable."""
+
+    from agent_runtime.prompt_observability import load_latest_prompt_observability_contexts
+
+    try:
+        return list(load_latest_prompt_observability_contexts())
+    except Exception:
+        return []
 
 
 def _caller_may_write_context_files(context: RpcContext | None) -> bool:
@@ -147,7 +158,7 @@ def _runtime_media_index(
     except ParamRefused as refused:
         return refused.frame(rid)
 
-    scope = build_media_scope(agent_files=True)
+    scope = build_media_scope(agent_files=True, context_frames=_context_frames())
     may_write = _caller_may_write_context_files(context)
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
@@ -296,7 +307,7 @@ def _runtime_media_get(
             {"reason": REASON_HANDLE_INVALID},
         )
 
-    resolved = resolve_media_handle(raw)
+    resolved = resolve_media_handle(raw, context_frames=_context_frames())
     if isinstance(resolved, MediaRefusal):
         return media_refused(rid, "runtime.media.get", resolved)
     if isinstance(resolved, RemoteMediaArtifact):
@@ -349,7 +360,7 @@ def _runtime_media_context_file_write(
         return err(rid, ERR_INVALID_PARAMS, "invalid params: text is required and is the whole file",
                    {"reason": agent_file_handles.REASON_CONTEXT_FILE_TEXT_INVALID})
 
-    saved = save_context_file(raw, text)
+    saved = save_context_file(raw, text, context_frames=_context_frames())
     if isinstance(saved, ContextFileRefusal):
         return err(rid, ERR_HANDLER_FAILED, f"{CONTEXT_FILE_WRITE_METHOD} refused: {saved.message}",
                    {"reason": saved.reason, **(saved.detail or {})})

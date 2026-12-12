@@ -37,7 +37,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import build_flag_inventory
+from hermes_cli.harness_parts.characters.payload_contract import build_flag_inventory
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

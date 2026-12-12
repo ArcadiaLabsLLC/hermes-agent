@@ -18,7 +18,7 @@ import pytest
 from agent_runtime import chat_live_log, serve_rpc
 
 from agent_runtime.devices.media_handles import artifacts, digests, grammar
-from agent_runtime.call_authorization import REASON_SCOPE_DENIED
+from agent_runtime.chat_tools import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
@@ -312,7 +312,7 @@ def test_a_peer_is_refused_and_the_allowlist_was_not_touched_to_arrange_it(metho
     Stage 6's iterated registry test asserts the rule; this asserts the frame a
     cross-install caller actually receives."""
 
-    from agent_runtime.call_authorization import PEER_METHOD_ALLOWLIST
+    from agent_runtime.chat_tools import PEER_METHOD_ALLOWLIST
 
     assert method not in PEER_METHOD_ALLOWLIST
 
@@ -672,7 +672,7 @@ def every_kind(seeded, tmp_path, monkeypatch):
     soul.write_text("the agent's soul\n", encoding="utf-8")
     monkeypatch.setattr(
         "agent_runtime.agents.profiles.agent_file_handles.agent_written_files",
-        lambda *, limit: [
+        lambda *, limit, context_frames=(): [
             ("diff", str(diff), "text/x-diff"),
             ("context_file", str(soul), "text/markdown"),
         ][:limit],
@@ -731,7 +731,7 @@ def context_files(seeded, tmp_path, monkeypatch):
         path.parent.mkdir(exist_ok=True)
         path.write_text(f"{name} body\n", encoding="utf-8")
         rows.append((kind, str(path), media_type))
-    monkeypatch.setattr("agent_runtime.agents.profiles.agent_file_handles.agent_written_files", lambda *, limit: rows[:limit])
+    monkeypatch.setattr("agent_runtime.agents.profiles.agent_file_handles.agent_written_files", lambda *, limit, context_frames=(): rows[:limit])
     _far_completions(monkeypatch, "sha256:" + "e" * 64, 64)
     return seeded
 

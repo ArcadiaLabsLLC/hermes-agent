@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from .grammar import MAX_FETCH_BYTES, REASON_ARTIFACT_TOO_LARGE, REASON_UNKNOWN_HANDLE, handle_for_bytes
 from .scope import build_media_scope
@@ -32,7 +32,9 @@ class ContextFileRefusal:
     detail: dict[str, Any] | None = None
 
 
-def save_context_file(handle: str, text: str) -> ContextFileSaved | ContextFileRefusal:
+def save_context_file(
+    handle: str, text: str, *, context_frames: Sequence[Any]
+) -> ContextFileSaved | ContextFileRefusal:
     """Write ``text`` as the whole of the SOUL.md or AGENTS.md this engine serves at ``handle``.
 
     **The stale check is the resolve.** A handle is the digest of the bytes the device read, and a
@@ -54,7 +56,7 @@ def save_context_file(handle: str, text: str) -> ContextFileSaved | ContextFileR
         return ContextFileRefusal(REASON_ARTIFACT_TOO_LARGE, "the text is over the cap",
                                   {"cap_bytes": MAX_FETCH_BYTES, "size_bytes": size})
     # MUTATION: resolve against a scope built once and cached, and the stale-handle test saves.
-    artifact = build_media_scope(agent_files=True).artifacts.get(handle.strip())
+    artifact = build_media_scope(agent_files=True, context_frames=context_frames).artifacts.get(handle.strip())
     if artifact is None:
         return ContextFileRefusal(REASON_UNKNOWN_HANDLE,
                                   "no file this engine serves is at that handle (it changed since it was read)")

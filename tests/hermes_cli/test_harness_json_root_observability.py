@@ -162,7 +162,7 @@ LEDGER: dict[str, str] = {
 # hand-kept name set never saw, each family read and classified. None attaches
 # today; each reason says why the exemption is sound or which row owns the fix.
 _CHARSHEET_CONTRACT_REASON = (
-    "prints the static charsheet key-set document (agent_runtime/agents/characters/charsheet_payload_contract.py) "
+    "prints the static charsheet key-set document (hermes_cli/harness_parts/characters/payload_contract.py) "
     "through _characters_print: it reads no library, and a hand run must stay byte-identical "
     "to scripts/dump_payload_contract.py, so it carries no home block"
 )

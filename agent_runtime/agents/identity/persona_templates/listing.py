@@ -61,21 +61,21 @@ def persona_readiness(
     *,
     skill_resolver: Any,
     walk_timer: Callable[[], AbstractContextManager] = nullcontext,
+    yield_point: Callable[[], None] = lambda: None,
     only_persona_id: str | None = None,
 ) -> tuple[str | None, dict[str, dict[str, Any]]]:
     """``(home_agent_persona_id, readiness by persona id)``: Home's agent and the readied ones walked.
 
     *walk_timer* wraps the walk alone (the frame times it as ``walk_ms``). The walk
     loads only the plugins the walked agents use (``plugin_uses``; a no-op outside
-    the snapshot worker) and yields per persona (``snapshot_turn_yield``; a no-op
-    outside a yielding build). *only_persona_id* walks that one agent at most (when it is
+    the snapshot worker) and calls *yield_point* per persona (the snapshot passes its
+    ``snapshot_yield_point``, a no-op outside a yielding build). *only_persona_id* walks that one agent at most (when it is
     wanted); Home is still decided over every agent.
     """
 
     from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
     from agent_runtime.plugin_uses import admit_for_toolsets
     from agent_runtime.agents.profiles.profile_readiness import profile_readiness_for_persona, readiness_walk_scope
-    from agent_runtime.snapshot_turn_yield import snapshot_yield_point
 
     home = home_agent_persona_id(agents)
     wanted = {home, *readied_persona_ids()}
@@ -87,7 +87,7 @@ def persona_readiness(
 
     def _readiness(agent: AgentPersona) -> dict[str, Any]:
         # h-chatperf: a yield point per persona of the readiness walk.
-        snapshot_yield_point()
+        yield_point()
         return profile_readiness_for_persona(agent, skill_resolver=skill_resolver)
 
     # MUTATION: walk every agent again and test_readiness_demand's
@@ -157,7 +157,7 @@ def profile_placements(listed: Iterable[str]) -> tuple[dict[str, list[dict[str, 
     return by_profile, unlisted
 
 
-def read_persona_list() -> dict[str, Any]:
+def read_persona_list(*, skill_resolver: Any) -> dict[str, Any]:
     """``{agents, available_personas}``, lean: each template's :data:`PERSONA_LIST_FIELDS`.
 
     ``agents`` are the runtime personas (no tool resolution, no placed instances — those
@@ -165,13 +165,12 @@ def read_persona_list() -> dict[str, Any]:
     it can place. Readiness follows the demand rule, as a frame build's. Admits new local
     profiles first, at most once per discovery window, as a frame build does
     (``rows._maybe_reconcile_profile_personas``). Each row of either list also carries its
-    ``placements``, and the answer ``unlisted_instances`` (:func:`profile_placements`)."""
-
-    from agent_runtime.prompt_observability.skills_resolver import _SkillObservabilityResolver
+    ``placements``, and the answer ``unlisted_instances`` (:func:`profile_placements`). *skill_resolver*
+    is the caller's (the serve passes prompt observability's), as the frame build's is."""
 
     rows._maybe_reconcile_profile_personas()
     agents = list(runtime_personas_by_id().values())
-    home, readiness = persona_readiness(agents, skill_resolver=_SkillObservabilityResolver(root_registries=None))
+    home, readiness = persona_readiness(agents, skill_resolver=skill_resolver)
     templates = [_lean(row) for row in rows.available_persona_summary(agents)]
     placed, unlisted = profile_placements(
         [_persona_id(agent) for agent in agents] + [row["persona_id"] for row in templates])
@@ -193,12 +192,11 @@ def read_persona_list() -> dict[str, Any]:
     }
 
 
-def read_persona_template(persona_id: str) -> dict[str, Any] | None:
+def read_persona_template(persona_id: str, *, skill_resolver: Any) -> dict[str, Any] | None:
     """One template's full row as the frame carries it: a runtime persona's ``agents`` row
     (readiness under the demand rule, missing skills and MCP servers, tool scalars), else a
-    profile template's ``available_personas`` row; ``None`` when neither has that id."""
-
-    from agent_runtime.prompt_observability.skills_resolver import _SkillObservabilityResolver
+    profile template's ``available_personas`` row; ``None`` when neither has that id. *skill_resolver*
+    is the caller's, as :func:`read_persona_list`'s."""
 
     agents = list(runtime_personas_by_id().values())
     agent = next((item for item in agents if _persona_id(item) == persona_id), None)
@@ -207,7 +205,7 @@ def read_persona_template(persona_id: str) -> dict[str, Any] | None:
     # MUTATION: pass ``[agent]`` here and test_a_personas_detail_is_the_frames_row reddens (Home is decided
     # over the asked agent alone).
     home, readiness = persona_readiness(
-        agents, skill_resolver=_SkillObservabilityResolver(root_registries=None), only_persona_id=persona_id,
+        agents, skill_resolver=skill_resolver, only_persona_id=persona_id,
     )
     (row,) = persona_template_rows([agent], readiness, home_agent_persona_id=home)
     return row

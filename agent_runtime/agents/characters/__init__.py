@@ -4,7 +4,6 @@
 - ``agent_portrait.py``: exact-agent portrait assets over the existing profile artwork owner.
 - ``character_assignment.py``: character assignment values on existing persona and instance records.
 - ``character_assignment_service.py``: the runtime-owned character commands over the existing agent stores.
-- ``charsheet_payload_contract.py``: the character payload contract, every key ``harness characters`` can emit.
 
 Outside code imports ``agent_runtime.agents``, never this folder.
 """

@@ -13234,6 +13234,7 @@
       "positionals": [],
       "subcommands": [
         "connect",
+        "recover",
         "settles"
       ]
     },
@@ -13301,6 +13302,74 @@
         "harness",
         "serve",
         "connect"
+      ],
+      "positionals": [],
+      "subcommands": []
+    },
+    "harness serve recover": {
+      "exclusive_groups": [],
+      "options": {
+        "--expected-boot-id": {
+          "action": "store",
+          "canonical": "--expected-boot-id",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
+        "--help": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
+        "--json": {
+          "action": "store_true",
+          "canonical": "--json",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
+        "--parent-pid": {
+          "action": "store",
+          "canonical": "--parent-pid",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": "int"
+        },
+        "--restart": {
+          "action": "store_true",
+          "canonical": "--restart",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
+        "--timeout": {
+          "action": "store",
+          "canonical": "--timeout",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": "float"
+        },
+        "-h": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        }
+      },
+      "path": [
+        "harness",
+        "serve",
+        "recover"
       ],
       "positionals": [],
       "subcommands": []

@@ -7,7 +7,7 @@
 - ``persona_instance_identity.py``: persona-instance identity aliases and store reconciliation.
 - ``persona_instance_adoption.py``: agents that lived nowhere become ordinary agents in the Default workspace.
 - ``persona_instance_changes.py``: who hears that an agent's working state may have moved: a listener list the stores call down into.
-- ``persona_instance_push.py``: whether each agent is working, as Hermes judges it, and the push that says when it moves.
+- ``instance_working.py``: whether each agent is working, as Hermes judges it, read for one agent by its id.
 - ``persona_lifecycle.py``: the retired and disabled role vocabulary and which personas are independent agents, copies or runtime personas.
 - ``persona_runtime.py``: the persona runtime that runs one chat turn for an agent and settles it.
 - ``progress.py``: the chat progress sink that turns a running turn's events into bounded, scrubbed progress rows.

@@ -247,10 +247,15 @@ class ServeSession(
         #: (``agent_runtime.launcher_supervision``, owned by ``launcher_watchdog``).
         self.parent_pid = parent_pid
         self.launcher_watchdog: Any = None
+        self._owner_admission = threading.Lock()
+        self._owner_end_before_admission: str | None = None
+        self._owner_admitted = False
 
     def run(self) -> int:
         """Boot, serve until the reader ends, unwind. The process's exit code."""
 
+        if self.parent_pid is not None:
+            self._arm_launcher_supervision()
         self._boot_prelude()
         from agent_runtime.store_epoch import refuse_unreadable_store
 
@@ -303,6 +308,8 @@ class ServeSession(
                     pass
             raise
         finally:
+            if self.launcher_watchdog is not None:
+                self.launcher_watchdog.stop()
             sys.stdout, sys.stderr = self.original_stdout, self.original_stderr
             try:
                 from agent_runtime.snapshot_worker.executor import unbind as unbind_snapshot_worker
@@ -341,30 +348,6 @@ class ServeSession(
         self._start_pool_and_accepting()
         self._arm_parent_watch()
         return self._serve_until_eof()
-
-    def _arm_parent_watch(self) -> None:
-        """``--parent-pid``: drain when the owning process exits (after the pool exists)."""
-        self._arm_launcher_supervision()
-
-    def _on_parent_gone(self, reason: str = EndReason.PARENT_EXITED) -> None:
-        """The owner is gone (or quit): the same drain a stdio ``drain`` asks for, named for why."""
-        self._note_end(reason)
-        gone = {"event": str(reason), "pid": os.getpid(), "boot_id": self.boot_id,
-                "parent_pid": self.parent_pid}
-        try:
-            self.frames.emit(gone)
-        except Exception:
-            pass  # the owner's pipe went with it
-        self._broadcast_lanes(gone)
-        try:
-            self._request_drain({"op": "drain"}, _SafeSink(self.frames), None, only_if_idle=False)
-        except Exception:
-            # A drain that cannot even start must not leave an ownerless runtime running.
-            self._write_end()
-            if self.hard_exit is not None:
-                self.hard_exit(DRAIN_TIMEOUT_EXIT_CODE)
-            else:
-                self.service_stop.set()
 
     def _boot_prelude(self) -> None:
         from agent_runtime.boot_timeline import BootTimeline

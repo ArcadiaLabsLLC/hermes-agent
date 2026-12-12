@@ -548,7 +548,6 @@ sorts:
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
-      - agent_runtime/agents/identity/harness_query/serve_route.py
     kind: needs rewrite
     why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
       transport and discovery layer.
@@ -844,7 +843,7 @@ sorts:
     why: "Reaches private underscore names of agent.pet.generate.atlas and .prompts (eight entries in import_layers_grandfathered) instead of a public upstream door."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agents/characters/charsheet_payload_contract.py
+      - hermes_cli/harness_parts/characters/payload_contract.py
     kind: needs rewrite
     why: "658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered)."
     by: design sweep (w1127m-hmsort1)
@@ -854,10 +853,10 @@ sorts:
     why: "A module-level _paused_homes set holds per-profile pause state in the serve process, so the fact lives in a process global rather than in the profile."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agents/identity/persona_instance_push.py
-    kind: needs rewrite
-    why: "A module-level _ANNOUNCED dict holds the last pushed state of every agent in the process, so a per-agent fact is a process global."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/agents/identity/instance_working.py
+    kind: good
+    why: "Rebuilt from persona_instance_push.py: the agents feature reads one agent's working state; the serve owns the push and the marks of what it pushed, so agents no longer imports the serve."
+    by: w1127m-hmdoors-agents-4 slice 7c
   - paths:
       - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
       - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
@@ -1251,7 +1250,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chat-tools
   - paths:
-      - agent_runtime/call_authorization.py
+      - agent_runtime/chat_tools/call_authorization.py
     kind: needs rewrite
     why: "The authorization arms (caller_for_connection, the method allowlists, authorize_call, service_backstop) under a layer named models; its caller words went to agent_runtime/vocabulary/callers.py (w1127m-hmdoors-chat-tools-5). The arms move to the serve once their callers stop reaching up (RT-PKG-CALL-AUTHORIZATION-MOVES-TO-THE-SERVE)."
     by: design sweep (w1127m-hmsort1)
@@ -2127,6 +2126,14 @@ sorts:
     why: "One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself)."
     by: sort sweep (w1127m-hmsort1)
   # harness-cli
+  - paths:
+      - agent_runtime/serve_lifecycle/__init__.py
+      - agent_runtime/serve_lifecycle/recovery.py
+      - agent_runtime/serve_lifecycle/registration.py
+      - hermes_cli/harness_parts/serve/recover_command.py
+    kind: good
+    why: The local command calls the one recovery facade and returns its result.
+    by: serve lifetime slice (2026-12-11)
   - paths:
       - hermes_cli/harness_parts/persona/chat_events.py
     kind: needs rewrite

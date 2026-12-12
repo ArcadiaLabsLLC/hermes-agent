@@ -24,7 +24,7 @@ and :data:`OPERATOR_ACTORS` short-circuits everything on a NAME. That is a
 guard on the honest path, not a sandbox; the boundary against a hostile agent
 is the terminal's command approval.
 
-**Where authorization actually runs.** ``agent_runtime.call_authorization``, at
+**Where authorization actually runs.** ``agent_runtime.chat_tools.call_authorization``, at
 the front door: a tier declared per method, evaluated against what the transport
 PROVED (``serve_rpc.handle_request``), mirrored by a ``local_console`` identity
 at CLI entry. The two are complementary and must not be confused — this file
