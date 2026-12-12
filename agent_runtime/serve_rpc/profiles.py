@@ -5,8 +5,9 @@ The local launcher reads ``<root>/profiles/<profile>/assets/avatar.*`` straight 
 REMOTE install has no disk to read, so its Agent Console fell through to the character assignment
 and then to initials (launcher plan ``REMOTE_PROFILE_AVATAR_TRANSPORT_2026-10-31.md`` §D1, H1).
 
-The home is resolved through ``profile_context.profile_home_for_token`` — the one place a profile
-token becomes a directory — so an unsafe token is ``invalid_profile`` and never a path. The first of
+The answer is ``agents.profile_avatar_for_token``'s: the home is resolved through
+``profile_context.profile_home_for_token`` — the one place a profile token becomes a directory — so an
+unsafe token is ``invalid_profile`` and never a path. The first of
 ``assets/avatar.{png,jpg,jpeg,webp}`` that exists is read inside the launcher's own size window
 (empty or more than 8 MiB is ``unavailable``), and a file whose real path leaves the home is
 ``unavailable`` too. The bytes ride the reply for the reason ``runtime.pets.thumb``'s do: the media
@@ -23,12 +24,10 @@ compare-and-replace through ``profile_avatar.replace_profile_avatar``.
 
 from __future__ import annotations
 
-import base64
-from pathlib import Path
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.agents import AVATAR_EXTENSIONS, AVATAR_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, read_profile_avatar, replace_profile_avatar
+from agent_runtime.agents import AVATAR_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, profile_avatar_for_token, replace_profile_avatar
 from agent_runtime.vocabulary import read_text
 from agent_runtime.serve_rpc.params import ParamRefused
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, err, ok
@@ -38,17 +37,9 @@ from agent_runtime.serve_rpc.registry import method
 __layer__ = "lanes"
 
 __all__ = [
-    "AVATAR_EXTENSIONS",
     "AVATAR_MAX_BYTES",
-    "REASON_INVALID_PROFILE",
-    "REASON_NOT_FOUND",
-    "REASON_UNAVAILABLE",
     "_runtime_profiles_avatar",
 ]
-
-REASON_INVALID_PROFILE = "invalid_profile"
-REASON_NOT_FOUND = "not_found"
-REASON_UNAVAILABLE = "unavailable"
 
 
 def _param_refused(key: str, sentence: str) -> ParamRefused:
@@ -61,29 +52,12 @@ def _param_refused(key: str, sentence: str) -> ParamRefused:
 def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     """Params: ``profile`` (required) — the profile token, e.g. ``base`` or ``alice``."""
 
-    from agent_runtime.devices import MEDIA_TYPES, handle_for_bytes
-    from agent_runtime.agents import profile_home_for_token
-
     params = params if isinstance(params, dict) else {}
     try:
         profile = read_text(params, "profile", refuse=_param_refused, required=True)
     except ParamRefused as refused:
         return refused.frame(rid)
-
-    home = profile_home_for_token(profile)
-    if home is None:
-        return ok(rid, {"ok": False, "profile": profile, "reason": REASON_INVALID_PROFILE})
-    found = read_profile_avatar(Path(home), max_bytes=AVATAR_MAX_BYTES)
-    if isinstance(found, str):
-        return ok(rid, {"ok": False, "profile": profile, "reason": found})
-    data, extension = found
-    return ok(rid, {
-        "ok": True,
-        "profile": profile,
-        "handle": handle_for_bytes(data),
-        "media_type": MEDIA_TYPES[extension],
-        "data_base64": base64.b64encode(data).decode("ascii"),
-    })
+    return ok(rid, profile_avatar_for_token(profile, max_bytes=AVATAR_MAX_BYTES))
 
 
 @method("runtime.profiles.avatar.set", tier=TIER_CONSOLE)

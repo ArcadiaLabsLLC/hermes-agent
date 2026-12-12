@@ -14,7 +14,7 @@ from pathlib import Path
 
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import _file_lock
-from agent_runtime.devices import handle_for_bytes
+from agent_runtime.devices import MEDIA_TYPES, handle_for_bytes
 from agent_runtime.agents.profiles.profile_context import profile_home_for_token
 
 __layer__ = "stores"
@@ -58,6 +58,30 @@ def read_profile_avatar(home: Path, *, max_bytes: int = AVATAR_MAX_BYTES) -> tup
         return "not_found"
     except OSError:
         return "unavailable"
+
+
+def profile_avatar_for_token(profile: str, *, max_bytes: int = AVATAR_MAX_BYTES) -> dict:
+    """``runtime.profiles.avatar``'s answer for one profile token: the avatar's bytes inline, or why not.
+
+    ``{ok: true, profile, handle, media_type, data_base64}`` or ``{ok: false, profile, reason}``, the reason
+    ``invalid_profile`` (an unsafe token, never a path), ``not_found`` or ``unavailable``
+    (:func:`read_profile_avatar`). The handle is the media lane's of exactly those bytes and the media type
+    is read off the extension, so a remote reader never guesses a decoder.
+    """
+    home = profile_home_for_token(profile)
+    if home is None:
+        return {"ok": False, "profile": profile, "reason": AvatarRefusal.PROFILE.value}
+    found = read_profile_avatar(Path(home), max_bytes=max_bytes)
+    if isinstance(found, str):
+        return {"ok": False, "profile": profile, "reason": found}
+    data, extension = found
+    return {
+        "ok": True,
+        "profile": profile,
+        "handle": handle_for_bytes(data),
+        "media_type": MEDIA_TYPES[extension],
+        "data_base64": base64.b64encode(data).decode("ascii"),
+    }
 
 
 def portrait_png(encoded: object) -> bytes:

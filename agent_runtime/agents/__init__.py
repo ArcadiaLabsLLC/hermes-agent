@@ -44,6 +44,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "normalize_reasoning_effort_override": "agent_runtime.agents.identity.persona_assignments.profile",
     "_OWNER_FILE": "agent_runtime.agents.identity.persona_assignments.independent",
     "portrait_png": "agent_runtime.agents.profiles.profile_avatar",
+    "profile_avatar_for_token": "agent_runtime.agents.profiles.profile_avatar",
     "profile_home_for_token": "agent_runtime.agents.profiles.profile_context",
     "_profile_id_for_persona_or_template": "agent_runtime.agents.identity.persona_assignments.identity",
     "_profile_template_names": "agent_runtime.agents.identity.persona_instance_identity",
