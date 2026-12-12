@@ -8,35 +8,28 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.providers import API_KEY_CONTROL_CHARACTER
-from agent_runtime.vocabulary import iso_timestamp
-from agent_runtime.chat_turn import LOCAL_MODEL_NOT_READY_REASON, refusal_never_left_hermes
-from agent_runtime.install_roots import runs_here
-from agent_runtime.providers import CHOSEN_CREDENTIAL_UNUSABLE
-from agent_runtime.chat_turn import mission_chat_turn_records
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.chat_turn import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY
-from agent_runtime.chats.sessions.transcript_order import TURN_SEQ_TERMINAL, order_transcript_rows
-from agent_runtime.chat_turn import TURN_OUTCOME_KEY, turn_outcome_block
-
-#: A never-sent turn's marker words by the credential reason hermes named (review w1118a.69):
-#: a saved key with a hidden character (RT-FU-AN-API-KEY-WITH-A-HIDDEN-CONTROL-CHARACTER-IS-REFUSED-
-#: WHEN-IT-IS-SAVED) and a used-up chosen sign-in while a saved key is never spent (D1).
-_CREDENTIAL_MARKER_TEXT = {
-    API_KEY_CONTROL_CHARACTER: ("This request never left Hermes because the saved API key has a hidden "
-                                "character in it. Save the key again, then send a new message."),
-    CHOSEN_CREDENTIAL_UNUSABLE: ("This request never left Hermes because the provider's chosen sign-in "
-                                 "cannot be used right now; a saved API key is not used unless you switch "
-                                 "to it. Switch credentials or wait, then send a new message."),
-}
-from agent_runtime.chat_turn import TURN_VISIBILITY_KEY, classify_persisted_turn_row
+from agent_runtime.chat_turn import (
+    ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY,
+    LOCAL_MODEL_NOT_READY_REASON,
+    TURN_OUTCOME_KEY,
+    TURN_VISIBILITY_KEY,
+    classify_persisted_turn_row,
+    mission_chat_turn_records,
+    refusal_never_left_hermes,
+    turn_outcome_block,
+)
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     PERSONA_TURN_SILENT_KIND,
     SILENT_TURN_MARKER_TEXTS,
     STOPPED_TURN_MARKER_TEXT,
     TERMINAL_TURN_MARKERS,
+    MessageRole,
     canonical_persona_chat_turn_id,
 )
+from agent_runtime.chats.sessions.transcript_order import TURN_SEQ_TERMINAL, order_transcript_rows
+from agent_runtime.install_roots import runs_here
+from agent_runtime.providers import API_KEY_CONTROL_CHARACTER, CHOSEN_CREDENTIAL_UNUSABLE, MODEL_UNSET_REASON
+from agent_runtime.vocabulary import iso_timestamp, safe_assignment_text, safe_assignment_token
 
 __layer__ = "stores"
 __all__ = [
@@ -48,8 +41,6 @@ __all__ = [
 ]
 
 
-#: The marker line under a message refused because the picked local model's llama server is
-#: off or its model is not loaded — it names the fix, not "review this profile's provider setup".
 def _is_local_llama_provider(provider: Any) -> bool:
     """``provider`` is the local llama provider's id. The phone wheel ships no
     ``local_llama_adapter`` (it cannot produce that refusal), so it answers False without the import."""
@@ -61,10 +52,49 @@ def _is_local_llama_provider(provider: Any) -> bool:
     return provider == PROVIDER_ID
 
 
+#: RT-NO-MODEL-CHAT-SENDS-AND-404S: the refusal hermes records when no model is chosen.
+MODEL_UNSET_MARKER_TEXT = (
+    "This request never left Hermes because no model is chosen for this chat. "
+    "Choose a model, then send a new message."
+)
+#: The marker line under a message refused because the picked local model's llama server is
+#: off or its model is not loaded — it names the fix, not "review this profile's provider setup".
 LLAMA_OFF_MARKER_TEXT = (
     "This request never left Hermes because local llama is off or the model is not loaded. "
     "Turn llama on and load the model, then send a new message."
 )
+#: A harness-authored (status 0) refusal with no named cause: provider unavailable or a runtime
+#: dependency missing (RT-DEPENDENCY-REFUSAL-RESEND-REPLAYS-REFUSED).
+PROVIDER_UNAVAILABLE_MARKER_TEXT = (
+    "This request never left Hermes because the model provider was unavailable. "
+    "Review this profile's provider setup, then send a new message."
+)
+#: A never-left-hermes refusal's marker words by the ``failure_reason`` hermes named, so a reload
+#: does not say "the provider was unavailable": a picked local model with llama off or unloaded
+#: (RT-LLAMA-OFF-MARKER-NAMES-LLAMA; only for the local llama provider), a saved key with a hidden
+#: character (RT-FU-AN-API-KEY-WITH-A-HIDDEN-CONTROL-CHARACTER-IS-REFUSED-WHEN-IT-IS-SAVED) and a
+#: used-up chosen sign-in while a saved key is never spent (review w1118a.69, D1).
+_NEVER_LEFT_MARKER_TEXT = {
+    LOCAL_MODEL_NOT_READY_REASON: LLAMA_OFF_MARKER_TEXT,
+    API_KEY_CONTROL_CHARACTER: ("This request never left Hermes because the saved API key has a hidden "
+                                "character in it. Save the key again, then send a new message."),
+    CHOSEN_CREDENTIAL_UNUSABLE: ("This request never left Hermes because the provider's chosen sign-in "
+                                 "cannot be used right now; a saved API key is not used unless you switch "
+                                 "to it. Switch credentials or wait, then send a new message."),
+}
+
+
+def _refusal_marker_text(refusal: dict[str, Any]) -> str | None:
+    """The marker words a ``provider_refused`` turn's refusal block names, or None (keep the default)."""
+
+    if refusal.get("reason") == MODEL_UNSET_REASON:
+        return MODEL_UNSET_MARKER_TEXT
+    if not refusal_never_left_hermes(refusal):
+        return None
+    failure = refusal.get("failure_reason")
+    if failure == LOCAL_MODEL_NOT_READY_REASON and not _is_local_llama_provider(refusal.get("provider")):
+        failure = None
+    return _NEVER_LEFT_MARKER_TEXT.get(failure, PROVIDER_UNAVAILABLE_MARKER_TEXT)
 
 
 def _carry_run_budget(row: dict[str, Any], record: dict[str, Any] | None) -> None:
@@ -114,7 +144,7 @@ def _silent_turn_marker_row(
     marker IS that turn's terminal row.
     """
 
-    if role != "agent":
+    if role != MessageRole.AGENT:
         return None
     visibility = classify_persisted_turn_row(
         content=raw_content,
@@ -242,33 +272,10 @@ def _terminal_turn_marker_rows(
             # Stopped on purpose, not cut off by a crash (RT-STOPPED-TURN-SETTLES-AS-A-REPLY).
             marker_row["stopped"] = True
             marker_row["text"] = STOPPED_TURN_MARKER_TEXT
-        if state == "provider_refused":
-            refusal = record.get("provider_refusal")
-            if isinstance(refusal, dict):
-                marker_row["provider_refusal"] = dict(refusal)
-                if refusal.get("reason") == "model_unset":
-                    # RT-NO-MODEL-CHAT-SENDS-AND-404S (``provider_dependency_error.MODEL_UNSET_REASON``).
-                    marker_row["text"] = (
-                        "This request never left Hermes because no model is chosen for this chat. "
-                        "Choose a model, then send a new message."
-                    )
-                elif (refusal_never_left_hermes(refusal)
-                      and _is_local_llama_provider(refusal.get("provider"))
-                      and refusal.get("failure_reason") == LOCAL_MODEL_NOT_READY_REASON):
-                    # A picked local model with llama off or unloaded (RT-LLAMA-OFF-MARKER-NAMES-LLAMA;
-                    # the block is typed by RT-LLAMA-OFF-REFUSAL-NAMES-LLAMA).
-                    marker_row["text"] = LLAMA_OFF_MARKER_TEXT
-                elif refusal_never_left_hermes(refusal) and refusal.get("failure_reason") in _CREDENTIAL_MARKER_TEXT:
-                    # Why the provider's credential could not serve (review w1118a.69), so a reload
-                    # does not say "the provider was unavailable".
-                    marker_row["text"] = _CREDENTIAL_MARKER_TEXT[refusal["failure_reason"]]
-                elif refusal_never_left_hermes(refusal):
-                    # Harness-authored (status 0): provider unavailable or a runtime dependency
-                    # missing (RT-DEPENDENCY-REFUSAL-RESEND-REPLAYS-REFUSED).
-                    marker_row["text"] = (
-                        "This request never left Hermes because the model provider was unavailable. "
-                        "Review this profile's provider setup, then send a new message."
-                    )
+        refusal = record.get("provider_refusal") if state == "provider_refused" else None
+        if isinstance(refusal, dict):
+            marker_row["provider_refusal"] = dict(refusal)
+            marker_row["text"] = _refusal_marker_text(refusal) or marker_row["text"]
         if client_message_id in retried_as:
             marker_row["retried_as"] = retried_as[client_message_id]
         _carry_run_budget(marker_row, record)

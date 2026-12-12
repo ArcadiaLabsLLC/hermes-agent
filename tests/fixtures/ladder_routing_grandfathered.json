@@ -14,10 +14,6 @@
    "site": "agent_runtime/observability/health.py|_safe_event_payload|isinstance|value"
   },
   {
-   "arms": 1,
-   "site": "agent_runtime/chats/sessions/persona_chat_history/markers.py|_silent_turn_marker_row|vocab|agent"
-  },
-  {
    "arms": 3,
    "site": "agent_runtime/profile_artifact_sync.py|_legacy_destination|ladder|segment"
   },
