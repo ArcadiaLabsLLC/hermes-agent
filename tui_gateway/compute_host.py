@@ -439,7 +439,7 @@ class ComputeHost:
                 "source": server._resolve_session_source(frame.get("source")),
                 "transport": self._transport}
         session = server._sessions[sid]
-        from agent_runtime.chats import adopt
+        from agent_runtime.chats import adopt_app_function_session as adopt
         adopt(sid, session)
         session["transport"] = self._transport
         # The host pipe names no login; the record carries the one the gateway stamped at creation.

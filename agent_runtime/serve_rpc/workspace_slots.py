@@ -350,7 +350,7 @@ def _chat_share(params):
     from agent_runtime.chats import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
     from agent_runtime.chats import ConversationOwnerError, request_client_scope
     from agent_runtime.chats import chat_owner_refusal
-    from agent_runtime.chats import ChatHome, share
+    from agent_runtime.chats import ChatHome, share_workspace_chat
     from agent_runtime.workspaces import SlotRefused
 
     workspace_id = _workspace(params)
@@ -365,7 +365,7 @@ def _chat_share(params):
         raise SlotRefused(str(refused["error_kind"]), "session_id")
     session_db = (open_chat_session_db(resolve_chat_session_scope(session_id=session_id), access=SessionDbAccess.READ)
                   if session_id and params.get("shared") is True else None)
-    return share(ChatHome.workspace(workspace_id), session_id, params.get("shared"), session_db=session_db,
+    return share_workspace_chat(ChatHome.workspace(workspace_id), session_id, params.get("shared"), session_db=session_db,
                  credentials={credential.realm_id: credential} if credential else None)
 
 

@@ -29,7 +29,7 @@ def test_facts_carry_the_image_input_mode_the_turn_would_decide(monkeypatch, con
     monkeypatch.setattr(models, "inspect_operator_settings", lambda params: settings)
     monkeypatch.setattr(models, "operator_session_read", session_read)
     monkeypatch.setattr(models, "operator_model_inventory", lambda instance: {})
-    monkeypatch.setattr(models, "facts", lambda session_id, info, inventory: {"session_id": session_id})
+    monkeypatch.setattr(models, "session_model_facts", lambda session_id, info, inventory: {"session_id": session_id})
     monkeypatch.setattr(models, "_model_profile", profile)
     monkeypatch.setattr(hermes_config, "load_config_readonly",
                         lambda *a, **k: {"agent": {"image_input_mode": configured}})

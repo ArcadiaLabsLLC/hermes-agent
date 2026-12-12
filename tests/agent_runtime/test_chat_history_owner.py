@@ -106,7 +106,7 @@ def test_a_device_of_another_account_cannot_share_the_chat_into_a_workspace(tmp_
     target = _chat(tmp_path, monkeypatch, ACCOUNT_A)
     shared: list[str] = []
     monkeypatch.setattr(workspaces, "require_workspace", lambda value: str(value))
-    monkeypatch.setattr(export, "share", lambda home, session_id, *a, **k: shared.append(session_id) or {})
+    monkeypatch.setattr(export, "share_workspace_chat", lambda home, session_id, *a, **k: shared.append(session_id) or {})
     params = {"workspace_id": "ws", "session_id": target["session_id"], "shared": True}
     error = _call("runtime.workspace.chat.share", params, _device(monkeypatch, ACCOUNT_B))["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "conversation_owner_changed", error

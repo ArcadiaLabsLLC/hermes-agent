@@ -694,7 +694,7 @@ def _prepare_turn_input(sid: str, session: dict, st: _TurnRun, text: Any, images
     mid-turn is applied first so the explicit pick wins over a config change."""
     from approval.context import set_current_session_key
     scopes = st.scopes
-    from agent_runtime.chats import bind as bind_app_functions
+    from agent_runtime.chats import bind_app_function_turn as bind_app_functions
     scopes.launcher = bind_app_functions(sid, session)
     scopes.approval = set_current_session_key(session["session_key"])
     scopes.session_tokens = _set_session_context(session["session_key"], ui_session_id=sid)
@@ -1111,7 +1111,7 @@ def _release_turn_scopes(sid: str, session: dict, st: _TurnRun) -> None:
             reset_current_session_key(scopes.approval)
     _clear_session_context(scopes.session_tokens)
     if scopes.launcher is not None:
-        from agent_runtime.chats import reset as reset_app_functions
+        from agent_runtime.chats import reset_app_function_turn as reset_app_functions
         reset_app_functions(scopes.launcher)
 
 

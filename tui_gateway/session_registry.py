@@ -365,7 +365,7 @@ def _init_session(
             "transport": current_transport() or _stdio_transport,
             "auth_user_id": _transport_auth_user_id(current_transport()),
         }
-        from agent_runtime.chats import adopt
+        from agent_runtime.chats import adopt_app_function_session as adopt
         adopt(sid, _sessions[sid])
         _session_todo_state(_sessions[sid])
     _hydrate_session_cwd(sid, key, session_db, profile_home)
@@ -549,7 +549,7 @@ def _schedule_agent_build(sid: str, delay: float = 0.05) -> None:
     """Pre-warm a deferred session's agent off the response path (session.create + cold resume; _sess() also builds on demand)."""
 
     if (session := _sessions.get(sid)) is not None:
-        from agent_runtime.chats import enabled as has_native_app_tools
+        from agent_runtime.chats import app_functions_enabled as has_native_app_tools
         if has_native_app_tools(session):
             session["lazy"] = True  # The turn must bind its Launcher before tool discovery.
             return

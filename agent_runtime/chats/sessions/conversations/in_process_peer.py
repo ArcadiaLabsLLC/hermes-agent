@@ -29,7 +29,7 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from agent_runtime.chats.sessions.conversations.model import ConversationError, Refusal
+from agent_runtime.chats.sessions.conversations.model import ConversationError, ConversationRefusal
 from agent_runtime.chats.sessions.conversations.native_peer import MAX_FRAME_BYTES, PeerCore, encode_frame
 from agent_runtime.chats.sessions.conversations.process_evidence import in_process_identity
 from agent_runtime.vocabulary import register_process_state
@@ -166,7 +166,7 @@ def _profile_for(home: Path) -> str:
 
     name = profile_name_for_home(home)
     if not name or get_profile_dir(name).resolve() != home.resolve():
-        raise ConversationError(Refusal.WRONG_OWNER)
+        raise ConversationError(ConversationRefusal.WRONG_OWNER)
     return name
 
 
@@ -247,7 +247,7 @@ class InProcessPeer(PeerCore):
         # handler may emit a question whose answer is written back from inside this very call.
         encoded = encode_frame(frame)
         if not self.alive:
-            raise ConversationError(Refusal.WORKER_LOST)
+            raise ConversationError(ConversationRefusal.WORKER_LOST)
         self._send(frame, encoded)
 
     def _send(self, frame: dict, encoded: bytes) -> None:
@@ -260,7 +260,7 @@ class InProcessPeer(PeerCore):
         if method in _SESSION_OPENERS and isinstance(request.get("id"), str):
             with self._lock:
                 if self._closed:
-                    raise ConversationError(Refusal.WORKER_LOST)
+                    raise ConversationError(ConversationRefusal.WORKER_LOST)
                 self._openers.add(request["id"])
             params.setdefault("close_on_disconnect", True)
         try:

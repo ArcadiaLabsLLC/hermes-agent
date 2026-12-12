@@ -197,14 +197,14 @@ def test_delayed_disconnect_after_reopen_preserves_the_replacement_and_its_send(
 
 
 def test_a_failed_handshake_releases_its_reservation_for_the_next_send(profiles, monkeypatch):
-    from agent_runtime.chats import ConversationError, Refusal
+    from agent_runtime.chats import ConversationError, ConversationRefusal
 
     send, _homes, _stores, model, peers = profiles
     write = InProcessPeer.write
 
     def refuse(peer, frame):
         if frame.get("method") == "client.capabilities":
-            raise ConversationError(Refusal.WORKER_LOST)
+            raise ConversationError(ConversationRefusal.WORKER_LOST)
         return write(peer, frame)
 
     with monkeypatch.context() as failing:

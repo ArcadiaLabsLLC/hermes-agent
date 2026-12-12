@@ -189,7 +189,7 @@ def test_unwritable_rejection_receipt_remains_uncertain(owner, monkeypatch):
     monkeypatch.setattr(server, "_release_active_session_slot", lambda _: None)
     def unavailable(*args):
         raise OSError("isolated storage fault")
-    monkeypatch.setattr(execution, "update_meta", unavailable)
+    monkeypatch.setattr(execution, "update_session_meta", unavailable)
     assert server._persist_session_row_for_submit("rpc", session, "hello")["error"]["code"] == 5072
     assert not session["running"]
     session.pop("native_execution")

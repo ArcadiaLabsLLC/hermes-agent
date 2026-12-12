@@ -51,10 +51,10 @@ def test_invalid_files_are_refused_with_the_native_spellings(files, reason):
 def test_two_files_under_every_bound_are_admitted_and_the_spellings_are_the_native_refusals():
     parts = of.normalize_files([_file(b"x" * (200 * KIB)), _file(b"{}", "application/json", "a.json")])
     assert [p.media_type for p in parts] == ["text/plain", "application/json"]
-    from agent_runtime.chats import Refusal
+    from agent_runtime.chats import ConversationRefusal
 
     assert {of.REASON_FILE_INVALID, of.REASON_FILE_OVERSIZE, of.REASON_FILE_UNSUPPORTED} == {
-        Refusal.FILE_INVALID, Refusal.FILE_OVERSIZE, Refusal.FILE_UNSUPPORTED}
+        ConversationRefusal.FILE_INVALID, ConversationRefusal.FILE_OVERSIZE, ConversationRefusal.FILE_UNSUPPORTED}
     assert of.files_limits() == prompt.files_capability()
 
 

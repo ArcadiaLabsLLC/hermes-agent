@@ -185,7 +185,7 @@ operator lane's turn policy (`agent_runtime/chat_turn/engine/operator_turn_polic
 scopes, budgets, MCP admission, prompt policy, the tool block) through a door on the
 agent's `run_conversation`; the agent writes the turn's user row, so the chat keeps one
 transcript. The policy's scopes sit in the door rather than in the turn-scope seam
-(`worker_app_functions.bind`) because the gateway binds its own profile scope after that
+(`worker_app_functions.bind_app_function_turn`) because the gateway binds its own profile scope after that
 seam, and the persona's profile must be the turn's innermost binding. The turn-scope seam
 pins the model the operator lane resolved, keeps the Launcher link the request carries,
 and keeps the install's first-contact onboarding note out. There is no turn outside the

@@ -49,11 +49,11 @@ def session():
 
 
 def link_for(sid, owner):
-    token = worker.bind(sid, owner)
+    token = worker.bind_app_function_turn(sid, owner)
     try:
         return app.current_launcher_link()
     finally:
-        worker.reset(token)
+        worker.reset_app_function_turn(token)
 
 
 def test_slot_agent_and_replacement_share_the_session_link_without_another_catalog_call(catalog):
@@ -153,7 +153,7 @@ def test_teardown_during_construction_closes_the_discarded_agent_and_catalog(cat
         agent = Agent()
         built.append(agent)
         owner['_closing'] = True
-        worker.close(owner)
+        worker.close_app_function_session(owner)
         return agent
 
     with pytest.raises(RuntimeError, match='closed|unavailable'):
@@ -179,7 +179,7 @@ def test_close_can_finish_while_factory_is_running_on_another_thread(catalog):
         try:
             assert entered.wait(5)
             owner['_closing'] = True
-            worker.close(owner)
+            worker.close_app_function_session(owner)
         finally:
             resume.set()
         with pytest.raises(RuntimeError, match='closed|unavailable'):
@@ -195,7 +195,7 @@ def test_close_after_discovery_reply_cannot_resurrect_the_catalog(monkeypatch, c
     def reply_then_close(sink, frame):
         answer(sink, frame)
         owner['_closing'] = True
-        worker.close(owner)
+        worker.close_app_function_session(owner)
 
     monkeypatch.setattr(worker._Sink, 'emit', reply_then_close)
     with pytest.raises(RuntimeError, match='closed|unavailable'):

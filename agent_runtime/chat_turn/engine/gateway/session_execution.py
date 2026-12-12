@@ -6,7 +6,7 @@ import json
 import threading
 from contextlib import nullcontext
 
-from agent_runtime.chats import update_meta
+from agent_runtime.chats import update_session_meta
 
 _TERMINAL = frozenset({"complete", "interrupted", "error"})
 
@@ -45,7 +45,7 @@ def _store(session, record):
                     value["result"] = prior["result"]
             value["cancel_requested"] = bool(prior.get("cancel_requested") or record["cancel_requested"])
             return json.dumps(value, separators=(",", ":"))
-        return json.loads(update_meta(db, "native_execution:" + record["id"], merge))
+        return json.loads(update_session_meta(db, "native_execution:" + record["id"], merge))
 
 
 def admit(session: dict, execution_id: str | None) -> None:
@@ -65,7 +65,7 @@ def admit(session: dict, execution_id: str | None) -> None:
             if raw is not None:
                 raise ValueError("Execution already admitted; recover its outcome instead of replaying it")
             return json.dumps(record, separators=(",", ":"))
-        update_meta(db, key, create)
+        update_session_meta(db, key, create)
     session["native_execution"] = record
 
 

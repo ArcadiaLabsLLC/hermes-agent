@@ -10,7 +10,7 @@ from typing import Any
 __layer__ = "models"
 
 
-class Refusal(StrEnum):
+class ConversationRefusal(StrEnum):
     INVALID_REQUEST = "invalid_request"
     UNAVAILABLE = "conversation_unavailable"
     WRONG_OWNER = "conversation_owner_changed"
@@ -28,7 +28,7 @@ class Refusal(StrEnum):
 
 
 class ConversationError(ValueError):
-    def __init__(self, reason: Refusal, *, native_code: int | None = None, native_data: dict | None = None,
+    def __init__(self, reason: ConversationRefusal, *, native_code: int | None = None, native_data: dict | None = None,
                  native_message: str | None = None):
         # native_data: the worker's own JSON-RPC ``error.data`` (its typed refusal), carried to
         # the caller's error reply (RT-NATIVE-PEER-DROPS-ERROR-DATA). native_message: its
@@ -52,11 +52,11 @@ UNSETTLED = (TurnState.DISPATCHING, TurnState.RUNNING, TurnState.UNKNOWN)
 
 def identifier(value: Any) -> str:
     if not isinstance(value, str) or not value or len(value) > 512 or any(ord(c) < 32 for c in value):
-        raise ConversationError(Refusal.INVALID_REQUEST)
+        raise ConversationError(ConversationRefusal.INVALID_REQUEST)
     return value
 
 
-def digest(value: Any) -> str:
+def canonical_json_digest(value: Any) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=True,
                                     separators=(",", ":")).encode()).hexdigest()
 
@@ -69,15 +69,15 @@ class ConversationScope:
 
     @property
     def key(self) -> str:
-        return digest([self.actor, self.client, self.profile])
+        return canonical_json_digest([self.actor, self.client, self.profile])
 
 
 def conversation_route_id(scope: ConversationScope, key: str) -> str:
-    return "conversation-" + digest([scope.key, key])
+    return "conversation-" + canonical_json_digest([scope.key, key])
 
 
 def caller_actor(caller) -> str:
-    return digest({"kind": caller.kind, "device": caller.device_id})
+    return canonical_json_digest({"kind": caller.kind, "device": caller.device_id})
 
 
 def caller_scope(caller, client: str, profile: str) -> ConversationScope:

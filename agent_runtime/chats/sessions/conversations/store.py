@@ -7,7 +7,7 @@ from pathlib import Path
 from hermes_cli.sqlite_util import open_db, transaction
 
 from agent_runtime.chats.sessions.conversations.model import (UNSETTLED, ConversationError, ConversationRoute,
-                    ConversationScope, Refusal, TurnReceipt, TurnState, digest, conversation_route_id)
+                    ConversationScope, ConversationRefusal, TurnReceipt, TurnState, canonical_json_digest, conversation_route_id)
 
 __layer__ = "stores"
 
@@ -52,7 +52,7 @@ class ConversationStore:
             row = db.execute("SELECT * FROM conversation_routes WHERE id=?", (rid,)).fetchone()
             if row is not None:
                 if (row["cwd"], row["home"]) != (cwd, home):
-                    raise ConversationError(Refusal.CONFLICT)
+                    raise ConversationError(ConversationRefusal.CONFLICT)
                 return ConversationRoute(**dict(row)), False
             db.execute("INSERT INTO conversation_routes(id,owner,profile,cwd,home) VALUES(?,?,?,?,?)",
                        (rid, scope.key, scope.profile, cwd, home))
@@ -61,7 +61,7 @@ class ConversationStore:
     def get(self, conversation_id: str, scope: ConversationScope) -> ConversationRoute:
         route = self.find_route(conversation_id, scope)
         if route is None:
-            raise ConversationError(Refusal.UNAVAILABLE)
+            raise ConversationError(ConversationRefusal.UNAVAILABLE)
         return route
 
     def find_route(self, conversation_id: str, scope: ConversationScope) -> ConversationRoute | None:
@@ -70,7 +70,7 @@ class ConversationStore:
         if row is None:
             return None
         if row["owner"] != scope.key:
-            raise ConversationError(Refusal.UNAVAILABLE)
+            raise ConversationError(ConversationRefusal.UNAVAILABLE)
         return ConversationRoute(**dict(row))
 
     def has_turns(self, route: ConversationRoute) -> bool:
@@ -102,14 +102,14 @@ class ConversationStore:
         with transaction(self.connect(), immediate=True) as db:
             if db.execute("UPDATE conversation_routes SET cwd=? WHERE id=? AND cwd=?",
                           (new, conversation_id, old)).rowcount != 1:
-                raise ConversationError(Refusal.CONFLICT)
+                raise ConversationError(ConversationRefusal.CONFLICT)
 
     def delete_route(self, conversation_id: str) -> None:
         """Drop a migrated route and its turn receipts; the migration fence stays."""
         with transaction(self.connect(), immediate=True) as db:
             if db.execute("SELECT 1 FROM conversation_migrations WHERE conversation_id=?",
                           (conversation_id,)).fetchone() is None:
-                raise ConversationError(Refusal.CONFLICT)
+                raise ConversationError(ConversationRefusal.CONFLICT)
             db.execute("DELETE FROM conversation_turns WHERE conversation_id=?", (conversation_id,))
             db.execute("DELETE FROM conversation_routes WHERE id=?", (conversation_id,))
 
@@ -126,13 +126,13 @@ class ConversationStore:
                                "WHERE conversation_id=?", (route.id,)).fetchone()
             if prior is not None:
                 if tuple(prior) != (persona_id, instance_id):
-                    raise ConversationError(Refusal.CONFLICT)
+                    raise ConversationError(ConversationRefusal.CONFLICT)
                 return
             # UNKNOWN is preserved after the caller proves its worker is gone.
             # A new dispatch racing the snapshot must still refuse this fence.
             if db.execute("SELECT 1 FROM conversation_turns WHERE conversation_id=? AND state IN (?,?)",
                           (route.id, TurnState.DISPATCHING, TurnState.RUNNING)).fetchone():
-                raise ConversationError(Refusal.UNKNOWN)
+                raise ConversationError(ConversationRefusal.UNKNOWN)
             db.execute("INSERT INTO conversation_migrations VALUES(?,?,?)", (route.id, persona_id, instance_id))
 
 

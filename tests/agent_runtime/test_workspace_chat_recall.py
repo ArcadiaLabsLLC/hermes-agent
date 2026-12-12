@@ -19,7 +19,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.console import launcher_invocation
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import fold
+from agent_runtime.chats import fold_shared_chat_folder
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.chats import recall_session_search
@@ -53,7 +53,7 @@ def world(tmp_path):
         "turn_uid": "u1", "seq": 1, "role": "user", "ts": 100.0, "content": "the pineapple deploy runbook",
         "author": {"persona_instance_id": "personainst_alice", "machine_id": "nekwo-ubuntu24"}}) + "\n",
         encoding="utf-8")
-    fold(workspace, tmp_path / "chats")
+    fold_shared_chat_folder(workspace, tmp_path / "chats")
     with open_persistence(profile_scope()) as own:
         seed_session(own, "own_old", "harness")
         seed_messages(own, "own_old", {"role": "user", "content": "my pineapple notes"})
@@ -130,7 +130,7 @@ def test_operator_turn_recalls_only_the_instances_enabled_workspace(world, tmp_p
         "turn_uid": "u2", "seq": 1, "role": "user", "ts": 101.0, "content": "pineapple orchard schedule",
         "author": {"persona_instance_id": "other_teammate", "machine_id": "other-machine"},
     }) + "\n", encoding="utf-8")
-    assert fold(other, folder.parent)["sessions"] == ["other_session"]
+    assert fold_shared_chat_folder(other, folder.parent)["sessions"] == ["other_session"]
     _recall(recall_enabled)
     if not sharing:
         set_category(world.workspace_id, "chats", slot="launcher", subpath=None, shared=False,

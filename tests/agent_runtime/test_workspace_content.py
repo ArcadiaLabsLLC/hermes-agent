@@ -13,7 +13,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
-from agent_runtime.chats import ChatHome, share
+from agent_runtime.chats import ChatHome, share_workspace_chat
 from agent_runtime.chats import shared_store_reader
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import bind, declare, load_document
@@ -195,7 +195,7 @@ def chat(tmp_path):
 def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(shared_workspace, chat):
     ws = shared_workspace
     home = ChatHome.workspace(ws)
-    first = share(home, "chat_1", True, session_db=chat)
+    first = share_workspace_chat(home, "chat_1", True, session_db=chat)
     assert first["workspace_id"] == ws and first["exported"] == 1 and first["pushed"] is True
     assert _rpc("runtime.workspace.slots.show", workspace_id=ws)["result"]["shared_chats"] == ["chat_1"]
     folded = _rpc("runtime.workspace.chat.fold", workspace_id=ws)["result"]
@@ -217,7 +217,7 @@ def test_a_workspace_whose_chats_are_not_shared_refuses_the_share_and_the_fold(c
     from agent_runtime.workspaces import SlotRefused
 
     with pytest.raises(SlotRefused) as refused:
-        share(ChatHome.workspace(ws), "chat_1", True, session_db=chat)
+        share_workspace_chat(ChatHome.workspace(ws), "chat_1", True, session_db=chat)
     assert refused.value.reason == "category_not_shared"
     assert _rpc("runtime.workspace.chat.fold", workspace_id=ws)["error"]["data"]["reason"] == "category_not_shared"
 

@@ -150,7 +150,7 @@ def _held_uids(db: Any, uids: list[str]) -> set[str]:
     return found
 
 
-def fold(home: Any, folder: Path) -> dict[str, Any]:
+def fold_shared_chat_folder(home: Any, folder: Path) -> dict[str, Any]:
     """Fold every new line under ``folder`` (``<session>/<writer>.jsonl``) into the shared store; the counts."""
 
     from persistence.conversation.messages import NewMessage
@@ -220,7 +220,7 @@ def fold_from_remote(home: Any) -> dict[str, Any]:
     home = _home(home)
     writer, folder = chats_writer(home)
     root = writer.sync(stale_ok=True)
-    return {**fold(home, root / writer.brain_root / folder if folder != "." else root / writer.brain_root),
+    return {**fold_shared_chat_folder(home, root / writer.brain_root / folder if folder != "." else root / writer.brain_root),
             "stale": writer.stale}
 
 

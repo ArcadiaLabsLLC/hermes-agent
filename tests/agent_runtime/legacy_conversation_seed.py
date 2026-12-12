@@ -15,15 +15,15 @@ from pathlib import Path
 
 from hermes_cli.sqlite_util import transaction
 
-from agent_runtime.chats import ConversationScope, TurnState, conversation_route_id, digest
+from agent_runtime.chats import ConversationScope, TurnState, conversation_route_id, canonical_json_digest
 
 
 def seed_turn(store, route, turn_id: str, state: TurnState = TurnState.COMPLETED, payload=None) -> None:
     """One turn receipt, as the retired ``ConversationStore.admit`` + ``settle`` left it."""
     with transaction(store.connect(), immediate=True) as db:
         db.execute("INSERT INTO conversation_turns (conversation_id,turn_id,digest,state,execution_id) "
-                   "VALUES(?,?,?,?,?)", (route.id, turn_id, digest(payload or {"text": turn_id}), state,
-                                         "native-turn-" + digest([route.id, turn_id])))
+                   "VALUES(?,?,?,?,?)", (route.id, turn_id, canonical_json_digest(payload or {"text": turn_id}), state,
+                                         "native-turn-" + canonical_json_digest([route.id, turn_id])))
 
 
 def seed_route(store, scope: ConversationScope, key: str, cwd: str, home: Path, *, native_id: str = "",

@@ -25,7 +25,7 @@ from agent_runtime.chats.sessions.persona_chat_session import (
     chat_session_model_config, log_model_selection, reasoning_effort_label,
 )
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
-from agent_runtime.chats.sessions.session_model_catalog import choices, facts, inventory_provider, model_key, provider_id
+from agent_runtime.chats.sessions.session_model_catalog import choices, session_model_facts, inventory_provider, model_key, provider_id
 
 __layer__ = "lanes"
 
@@ -204,7 +204,7 @@ def operator_model_facts(params: dict) -> dict:
     # test_the_agent_default_names_the_model_blocks_endpoint_as_its_current_model_does reddens.
     name = model["agent_model"]
     provider = inventory_provider(model["agent_provider"], name, inventory)
-    projected = facts(params["session_id"], {"info": {
+    projected = session_model_facts(params["session_id"], {"info": {
         "provider": model["effective_provider"], "model": model["effective_model"],
     }}, inventory)
     return {**settings, "facts": {

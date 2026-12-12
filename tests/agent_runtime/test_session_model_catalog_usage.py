@@ -1,8 +1,8 @@
 """Model facts carry upstream's per-provider account usage verbatim, cache-only.
 
-Killing mutation: drop the ``provider_usage`` key from ``session_model_catalog.facts``
+Killing mutation: drop the ``provider_usage`` key from ``session_model_catalog.session_model_facts``
 (or read ``row["usage"]["windows"]`` only) -> the pooled account rows vanish, red."""
-from agent_runtime.chats import facts, provider_usage
+from agent_runtime.chats import session_model_facts, provider_usage
 
 ACCOUNTS = {"accounts": [
     {"id": "codex:a:1", "label": "work", "state": "limited", "resets_at": "2026-10-18T05:00:00+00:00",
@@ -25,8 +25,8 @@ def test_each_provider_with_a_fresh_usage_block_is_carried_exactly():
 
 
 def test_facts_publish_provider_usage_beside_the_session_usage():
-    result = facts("s1", {"info": {"provider": "anthropic", "model": "opus", "usage": {"input_tokens": 3}}},
+    result = session_model_facts("s1", {"info": {"provider": "anthropic", "model": "opus", "usage": {"input_tokens": 3}}},
                    INVENTORY)
     assert result["usage"] == {"input_tokens": 3}
     assert result["provider_usage"]["openai-codex"]["accounts"][0]["state"] == "limited"
-    assert facts("s1", {}, {"providers": []})["provider_usage"] == {}
+    assert session_model_facts("s1", {}, {"providers": []})["provider_usage"] == {}

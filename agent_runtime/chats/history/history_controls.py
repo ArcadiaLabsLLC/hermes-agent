@@ -122,7 +122,7 @@ def resume_tip(store, session_id: str) -> str:
     return resolve_resume_session_id(store_holder(store), session_id)
 
 
-def update_meta(store, key: str, update) -> str:
+def update_session_meta(store, key: str, update) -> str:
     """Atomically transform one metadata value across threads and processes."""
     holder = store_holder(store)
 

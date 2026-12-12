@@ -82,7 +82,7 @@ from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     repair_orphaned_chat_turns,
     tool_execution_scope,
 )
-from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import PERSONA_CHAT_SESSION_SOURCE, Mint, MintedChatRoot, mint_chat_root
+from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import PERSONA_CHAT_SESSION_SOURCE, ChatRootMint, MintedChatRoot, mint_chat_root
 from agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry import (
     RESIDENT_SIGNATURE_DIFF_RECEIPT,
     RUNTIME_STATES,
@@ -133,7 +133,7 @@ __all__ = [
     "BoundedUserContent",
     "ClarifyTicketIndex",
     "ContentBoundNote",
-    "Mint",
+    "ChatRootMint",
     "MintedChatRoot",
     "PersonaChatBusyError",
     "PersonaChatClarifyTicketStore",
