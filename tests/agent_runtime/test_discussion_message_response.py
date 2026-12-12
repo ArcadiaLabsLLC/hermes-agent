@@ -1,7 +1,7 @@
 """The RPC, journal and existing native worker honor the same message intent."""
 import pytest
 
-from agent_runtime.discussions import validate_params
+from agent_runtime.discussions import validate_discussion_params as validate_params
 from agent_runtime.discussions import DefinitionError
 from agent_runtime.discussions import execute_discussion as execute
 from agent_runtime.discussions import DiscussionError

@@ -46,7 +46,7 @@ def seed_group(db_path: Path, *, install: str, run_id: str, workspace_id: str, a
 
     ``members``: ``(profile, home, display name)`` per member. The member ids, session ids and
     ``initial`` are the retired admission's."""
-    from agent_runtime.discussions import digest as run_digest
+    from agent_runtime.discussions import discussion_digest as run_digest
 
     group = {"name": name, "cwd": cwd, "actor": actor, "client": client,
              "settings": {"rounds": 3, "user_participates": True, "allow_invitations": False, "moderator": None},
