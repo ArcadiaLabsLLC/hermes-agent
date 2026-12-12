@@ -16,6 +16,12 @@ __layer__ = "stores"
 TASK = "console_next_prompt"
 FIELDS = {"mode": "off", "max_context_messages": 4, "cooldown_seconds": 3}
 MODES = frozenset({"off", "manual", "auto"})
+NUMERIC_LIMITS = {"max_context_messages": (2, 10), "cooldown_seconds": (0, None)}
+INVALID_FIELD = {
+    "mode": "invalid_mode",
+    "max_context_messages": "invalid_context_window",
+    "cooldown_seconds": "invalid_cooldown",
+}
 ROUTE_FIELDS = frozenset({"provider", "model", "base_url"})
 
 
@@ -45,20 +51,23 @@ def policy_revision(config: dict) -> str:
     return hashlib.sha256(json.dumps(policy, sort_keys=True, default=str).encode()).hexdigest()
 
 
+def _valid_field(key: str, value: object) -> bool:
+    if key == "mode":
+        return isinstance(value, str) and value in MODES
+    minimum, maximum = NUMERIC_LIMITS[key]
+    return type(value) is int and minimum <= value and (maximum is None or value <= maximum)
+
+
 def policy_snapshot(config: dict, *, writable: bool = True) -> dict:
     values = {key: harness_setting("console_suggestions_" + key, default, config=config)
               for key, default in FIELDS.items()}
-    # The mode is the one stored fact; ``enabled`` in the answer is read off it.
-    mode = values["mode"]
-    valid = (isinstance(mode, str) and mode in MODES
-             and type(values["max_context_messages"]) is int and 2 <= values["max_context_messages"] <= 10
-             and type(values["cooldown_seconds"]) is int and 0 <= values["cooldown_seconds"])
     # Invalid optional tuning fails closed, but must remain decodable so the
     # operator can disable or repair it without overwriting unrelated fields.
-    if type(values["max_context_messages"]) is not int or not 2 <= values["max_context_messages"] <= 10:
-        values["max_context_messages"] = FIELDS["max_context_messages"]
-    if type(values["cooldown_seconds"]) is not int or values["cooldown_seconds"] < 0:
-        values["cooldown_seconds"] = FIELDS["cooldown_seconds"]
+    invalid = [key for key, value in values.items() if not _valid_field(key, value)]
+    for key in invalid:
+        values[key] = FIELDS[key]
+    if invalid:
+        values["mode"] = "off"
     route = (config.get("auxiliary") or {}).get(TASK) or {}
     override = {key: route[key] for key in ROUTE_FIELDS if isinstance(route.get(key), str) and route[key]}
     if override.get("provider") == "auto":
@@ -68,9 +77,11 @@ def policy_snapshot(config: dict, *, writable: bool = True) -> dict:
         parsed = urlsplit(override["base_url"])
         if parsed.username or parsed.password or parsed.query:
             override["base_url"] = ""
-    return {"contract": 1, **values, "mode": mode if valid else "off", "enabled": valid and mode != "off",
+    return {"contract": 2, **values, "enabled": values["mode"] != "off",
+            "limits": {key: {"min": low, "max": high} for key, (low, high) in NUMERIC_LIMITS.items()},
+            "defaults": dict(FIELDS),
             "settings_revision": policy_revision(config), "writable": writable,
-            "reason": None if valid else "config_invalid", "routing_mode": "override" if override else "inherited",
+            "reason": "config_invalid" if invalid else None, "routing_mode": "override" if override else "inherited",
             "auxiliary_override": override or None, "model_status": "inherited" if not override else "configured"}
 
 
@@ -124,13 +135,8 @@ class SuggestionSettings:
 
     @staticmethod
     def _validate(changes: dict) -> None:
-        validators = {
-            "mode": (lambda value: isinstance(value, str) and value in MODES, "invalid_mode"),
-            "max_context_messages": (lambda value: type(value) is int and 2 <= value <= 10, "invalid_context_window"),
-            "cooldown_seconds": (lambda value: type(value) is int and value >= 0, "invalid_cooldown"),
-        }
-        for key, (validate, reason) in validators.items():
-            if key in changes and not validate(changes[key]):
+        for key, reason in INVALID_FIELD.items():
+            if key in changes and not _valid_field(key, changes[key]):
                 raise SuggestionRefused(reason)
         _validate_suggestion_route(changes.get("auxiliary_override"))
 
