@@ -26,6 +26,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ReverseLanes": "agent_runtime.peer_calls.reverse_lane.lanes",
     "RosterRefused": "agent_runtime.peer_calls.roster",
     "fetch_peer_roster": "agent_runtime.peer_calls.roster",
+    "admitted_device": "agent_runtime.peer_calls.serve_gateway_credentials",
     "authenticate_hello": "agent_runtime.peer_calls.serve_gateway_credentials",
     "call_lane_authenticator": "agent_runtime.peer_calls.pair_call.calls",
     "forget_accept": "agent_runtime.peer_calls.reverse_lane.accepts",

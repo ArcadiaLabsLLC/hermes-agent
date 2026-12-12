@@ -151,8 +151,9 @@ def _device_on_lane(root: Path, message: dict[str, Any], nonce: str, binding: La
         return refused()
     if row.revoked or row.expired:
         return refused()
-    return HelloAuthOutcome(ok=True, device_id=row.device_id, device_tier=row.tier, device_kind=row.kind,
-                            bound_instances=row.bound_instances, machine_id=row.machine_id)
+    from ..serve_gateway_credentials import admitted_device
+
+    return admitted_device(row)
 
 
 def lane_device_hello(client: LaneClient, *, call: PairCall, device_id: str, token: str,
