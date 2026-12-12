@@ -94,3 +94,16 @@ def test_native_member_model_refuses_foreign_owner_and_unsettled_turn(native_roo
         model_call(service, run, member, **choice)
     with closing(default_persona_session_db()) as db:
         assert _chat_model_override_from_config(chat_session_model_config(db, member["session_id"])) is None
+
+
+def test_member_model_answer_says_how_full_its_context_is(native_room):
+    from agent_runtime.prompt_observability import persist_prompt_observability_context
+    service, run, (first, second) = native_room
+    assert {"context_used", "context_max"}.isdisjoint(model_call(service, run, first).get("usage") or {})
+    with service.context.scope():  # the member's turn persists this row; Details reads it
+        persist_prompt_observability_context({"context_id": "ctx-first", "persona_instance_id": first["instance_id"],
+            "session_id": first["session_id"], "context_budget": {"used_tokens": 1200, "window_tokens": 200000}})
+    fill = {"context_used": 1200, "context_max": 200000}
+    assert fill.items() <= model_call(service, run, first)["usage"].items()
+    assert fill.items() <= model_call(service, run, first, model_id=model_key(PROVIDER, "first"))["usage"].items()
+    assert {"context_used", "context_max"}.isdisjoint(model_call(service, run, second).get("usage") or {})
