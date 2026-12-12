@@ -24,7 +24,7 @@ this map is ``stores`` because the highest layer it re-exports is ``stores``.
       mint_receipts.py     stores   mint_chat_root, the ONE chat-root mint, and its Mint
                                     phases over persona_chat_mints' receipt (precondition
                                     -> reserve -> early bind -> session -> meta -> title
-                                    -> mark bound; retract), _atomic_json
+                                    -> mark bound; retract)
       clarify_tickets.py   stores   CLARIFY_* words and PersonaChatClarifyTicketStore
       clarify_index.py     stores   ClarifyTicketIndex: the store's by-session pointer
                                     index (lookup/add/drop/rebuild/sweep), expired()
@@ -42,7 +42,7 @@ this map is ``stores`` because the highest layer it re-exports is ``stores``.
 
 The fd byte lock the lease and the mint take is ``agent_runtime.vocabulary.file_locks``'
 ``try_lock_fd`` / ``unlock_fd``. A test patches a name where it is BOUND
-(``persona_chat_continuity.lease.unlock_fd``, ``...clarify_index._atomic_json``);
+(``persona_chat_continuity.lease.unlock_fd``, ``...clarify_index.write_json_atomic``);
 a patch on this package's attribute reaches no caller.
 """
 
@@ -82,7 +82,7 @@ from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     repair_orphaned_chat_turns,
     tool_execution_scope,
 )
-from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import PERSONA_CHAT_SESSION_SOURCE, Mint, MintedChatRoot, _atomic_json, mint_chat_root
+from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import PERSONA_CHAT_SESSION_SOURCE, Mint, MintedChatRoot, mint_chat_root
 from agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry import (
     RESIDENT_SIGNATURE_DIFF_RECEIPT,
     RUNTIME_STATES,

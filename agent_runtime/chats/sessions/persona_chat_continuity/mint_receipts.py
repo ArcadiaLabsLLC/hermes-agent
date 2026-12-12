@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -430,11 +429,3 @@ def _dispatch_lineage_meta(
         if value:
             lineage[key] = value
     return lineage
-
-
-def _atomic_json(path: Path, value: dict[str, Any]) -> None:
-    """Atomic JSON write for this package's own small receipts (clarify tickets)."""
-
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(value, sort_keys=True, separators=(",", ":")), encoding="utf-8")
-    os.replace(str(tmp), str(path))

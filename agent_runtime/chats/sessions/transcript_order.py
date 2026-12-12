@@ -116,13 +116,23 @@ def pre_trace_ack_text(trace_payload: dict[str, Any]) -> str:
         return text[:limit]
 
     tool_name = _token(trace_payload.get("tool_name") or trace_payload.get("tool"))
-    command_label = _text(trace_payload.get("command_label"), 160)
-    if tool_name in {"skill_view", "skills_list", "skill_search"}:
-        return "I'll load the relevant guidance first, then report back with the useful part."
-    if tool_name in {"terminal", "shell_command", "execute_code"}:
-        if command_label:
-            return f"I'll run `{command_label}` now, then report back with the result."
-        return "I'll run the check now, then report back with the result."
-    if tool_name in {"read_file", "search_files", "find_files", "session_search"}:
-        return "I'll inspect the relevant context now, then report back with what I find."
-    return "I'll check that now and report back with what I find."
+    ack = _ACK_BY_TOOL.get(tool_name, _DEFAULT_ACK)
+    if ack == _RUN_ACK and (command_label := _text(trace_payload.get("command_label"), 160)):
+        return f"I'll run `{command_label}` now, then report back with the result."
+    return ack
+
+
+_RUN_ACK = "I'll run the check now, then report back with the result."
+_DEFAULT_ACK = "I'll check that now and report back with what I find."
+#: The ack by the first tool a turn calls; a run-family tool names its command when it has one.
+_ACK_BY_TOOL = {
+    tool: ack
+    for tools, ack in (
+        (("skill_view", "skills_list", "skill_search"),
+         "I'll load the relevant guidance first, then report back with the useful part."),
+        (("terminal", "shell_command", "execute_code"), _RUN_ACK),
+        (("read_file", "search_files", "find_files", "session_search"),
+         "I'll inspect the relevant context now, then report back with what I find."),
+    )
+    for tool in tools
+}

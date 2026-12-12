@@ -1018,16 +1018,16 @@ def test_a_pointer_that_could_not_be_written_retracts_the_marker(
     store = PersonaChatClarifyTicketStore()
     _clarify_ticket(store)  # establishes the index + marker
     index_dir = store.index.directory()
-    real_atomic = continuity.clarify_index._atomic_json
+    real_atomic = continuity.clarify_index.write_json_atomic
 
     def failing_pointer_write(path, value):
         if path.parent == index_dir and path.name != "_index_state.json":
             raise OSError(32, "the process cannot access the file")
         return real_atomic(path, value)
 
-    monkeypatch.setattr(continuity.clarify_index, "_atomic_json", failing_pointer_write)
+    monkeypatch.setattr(continuity.clarify_index, "write_json_atomic", failing_pointer_write)
     lost = _clarify_ticket(store)
-    monkeypatch.setattr(continuity.clarify_index, "_atomic_json", real_atomic)
+    monkeypatch.setattr(continuity.clarify_index, "write_json_atomic", real_atomic)
 
     # The ticket itself was never in doubt — only the pointer to it.
     assert store.resolve(lost)["state"] == "open"
@@ -1059,14 +1059,14 @@ def test_an_index_that_cannot_be_established_answers_from_the_full_scan(
 
     store = PersonaChatClarifyTicketStore()
     index_dir = store.index.directory()
-    real_atomic = continuity.clarify_index._atomic_json
+    real_atomic = continuity.clarify_index.write_json_atomic
 
     def no_index_writes(path, value):
         if path.parent == index_dir:
             raise OSError(28, "no space left on device")
         return real_atomic(path, value)
 
-    monkeypatch.setattr(continuity.clarify_index, "_atomic_json", no_index_writes)
+    monkeypatch.setattr(continuity.clarify_index, "write_json_atomic", no_index_writes)
     older = _clarify_ticket(store)
     older_path = store._path(older)
     record = _json.loads(older_path.read_text(encoding="utf-8"))

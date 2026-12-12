@@ -14,10 +14,6 @@
    "site": "agent_runtime/observability/health.py|_safe_event_payload|isinstance|value"
   },
   {
-   "arms": 1,
-   "site": "agent_runtime/chats/sessions/persona_chat_history/markers.py|_silent_turn_marker_row|vocab|agent"
-  },
-  {
    "arms": 3,
    "site": "agent_runtime/profile_artifact_sync.py|_legacy_destination|ladder|segment"
   },
@@ -32,10 +28,6 @@
   {
    "arms": 3,
    "site": "agent_runtime/vocabulary/sync_merge.py|classify_three_way_pull|ladder|rs"
-  },
-  {
-   "arms": 3,
-   "site": "agent_runtime/chats/sessions/transcript_order.py|pre_trace_ack_text|ladder|tool_name"
   },
   {
    "arms": 3,
