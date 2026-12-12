@@ -10,7 +10,7 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 - **project-files** (Project folders): Reads a project folder directly, with a native matcher where one is built.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,661; good 39 / 7,309; not sorted yet 1 / 15.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,661; good 39 / 7,309; not sorted yet 2 / 37.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.instance.slots.set`: workspace-slots
@@ -82,6 +82,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/workspaces/project_files/replies.py` | project-files | 116 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/project_files/rules.py` | project-files | 46 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/project_files/writer.py` | project-files | 194 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
+| `agent_runtime/workspaces/slots/__init__.py` | slots | 22 | not sorted yet |  |  |  |  |
 | `agent_runtime/workspaces/slots/git_host_account.py` | slots | 189 | needs rewrite | rewrite | Keeps the connected GitHub account in a module-level _cache set through a global statement, so one process shares per-account state across profiles. | other |  |
 | `agent_runtime/workspaces/slots/git_line_endings.py` | slots | 112 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other, phone |  |
 | `agent_runtime/workspaces/slots/git_remote_adopt.py` | slots | 182 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
