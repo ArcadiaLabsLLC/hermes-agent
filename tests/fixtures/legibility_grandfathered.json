@@ -26,11 +26,6 @@
    "unit": "agent_runtime/profile_artifact_sync.py|read_remote_profile_files"
   },
   {
-   "depth": 4,
-   "lines": 166,
-   "unit": "agent_runtime/agents/profiles/profile_readiness.py|profile_readiness_for_persona"
-  },
-  {
    "depth": 5,
    "lines": 32,
    "unit": "agent_runtime/skills/queued.py|_queue_lock"
