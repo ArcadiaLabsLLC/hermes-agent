@@ -14,7 +14,7 @@ local realm". ``runtime.realm.revoked`` with a member-access reason (``MEMBER_AC
   is bound to that server any more — each is
   the publish projection of the team's repository (its address, its fetch log), not the realm's
   data, which lives in the store and is not touched;
-* each workspace's brain lets go of the team's shared task repository (``work_store.default_brain.
+* each workspace's brain lets go of the team's shared task repository (``work_store.brain_remote.
   detach_left_remote``): its remote and its declared slot ``brain`` go, its history stays, and Work written in
   the local copy is never pushed to the team; nor is it given a repository of its own automatically — it
   stays on this machine until the member promotes it (owner 2026-11-12);

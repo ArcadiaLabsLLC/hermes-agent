@@ -351,7 +351,7 @@ def declare_one_slot(workspace_id: str, entry: Any, *, issued_at: str, machine: 
     """Declare ONE slot and leave every other slot as it is — nothing is tombstoned.
 
     The second write site beside :func:`declare` (whose call REPLACES the set): the default brain's
-    promotion (p10-work §2.5, ``work_store.default_brain._declare_brain_slot``) adds slot ``brain``
+    promotion (p10-work §2.5, ``work_store.brain_promotion._declare_brain_slot``) adds slot ``brain``
     without knowing the rest of the set. Same normalization, same ``stale_revision`` check, same
     revision bump when the slot's decision changed; the document's ``issued_at`` is stamped.
     """

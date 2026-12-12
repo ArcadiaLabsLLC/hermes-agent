@@ -15,6 +15,7 @@ from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import workspace_slots
 from agent_runtime.install_roots import paths
 from agent_runtime.work import board, default_brain
+from agent_runtime.work.boards.work_store import brain_naming, brain_promotion, brain_remote, brain_skeleton
 from agent_runtime.work import is_queue
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.workspaces import bound_path, install_id, load_document, show
@@ -29,7 +30,7 @@ def _git(root, *args) -> str:
 
 
 def test_skeleton_writes_todo_and_queue_with_frontmatter(tmp_path):
-    todo, queue = default_brain.skeleton(tmp_path)
+    todo, queue = brain_skeleton.skeleton(tmp_path)
     assert todo == tmp_path / "Work_Brain" / "TODO.md"
     assert queue == tmp_path / "Work_Brain" / "20 — Active Initiatives" / "work-queue.md"
     assert todo.read_text(encoding="utf-8").startswith("---\ntype: moc\n")
@@ -37,7 +38,7 @@ def test_skeleton_writes_todo_and_queue_with_frontmatter(tmp_path):
     text = queue.read_text(encoding="utf-8")
     assert is_queue(text) and "program: work" in text and "tags: [queue, program/work]" in text
     queue.write_text(text + "- **`WORK-AAAAAA` — kept** · READY 2026-10-18\n", encoding="utf-8")
-    default_brain.skeleton(tmp_path)  # an existing note is never overwritten
+    brain_skeleton.skeleton(tmp_path)  # an existing note is never overwritten
     assert "WORK-AAAAAA" in queue.read_text(encoding="utf-8")
 
 
@@ -115,7 +116,7 @@ def test_a_server_less_realm_gets_its_brain(monkeypatch):
 
 
 def test_identity_pairs_are_hermes_own():
-    assert default_brain.IDENTITY_PAIRS("m-1") == ("user.name=Eternia Harness", "user.email=harness+m-1@eternia.local")
+    assert brain_skeleton.IDENTITY_PAIRS("m-1") == ("user.name=Eternia Harness", "user.email=harness+m-1@eternia.local")
 
 
 def test_every_writer_refuses_an_unidentified_machine_through_this_machine(monkeypatch):
@@ -128,7 +129,7 @@ def test_every_writer_refuses_an_unidentified_machine_through_this_machine(monke
     def unidentified():
         raise workspace_slots.SlotRefused(workspace_slots.REASON_MACHINE_UNIDENTIFIED, "")
 
-    monkeypatch.setattr(default_brain, "install_id", unidentified)
+    monkeypatch.setattr(brain_skeleton, "install_id", unidentified)
     with pytest.raises(WorkRefused) as refused:
         work_sync.writer_for(None)  # refused before the board is read
     assert refused.value.reason is Reason.MACHINE_UNIDENTIFIED
@@ -153,7 +154,7 @@ class FakeHost:
         self.unseen: set[str] = set()
         self.probed: list[str] = []
         root.mkdir()
-        default_brain.reset_free_name_cache()
+        brain_naming.reset_free_name_cache()
         monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
         monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{root.as_posix()}/.insteadOf")
         monkeypatch.setenv("GIT_CONFIG_VALUE_0", HOST)
@@ -198,7 +199,7 @@ def _record(ws) -> dict:
 def _promoted(ws, at=ISSUED):
     """The brain made, then promoted by the press (``promote_default_brain``); the board ``ensure`` lists after."""
     default_brain.ensure_default_brain(ws, issued_at=at)
-    default_brain.promote_default_brain(ws, issued_at=at)
+    brain_promotion.promote_default_brain(ws, issued_at=at)
     return default_brain.ensure_default_brain(ws, issued_at=at)
 
 
@@ -237,14 +238,14 @@ def test_promotion_creates_a_private_repo_pushes_and_declares_the_slot_in_a_no_r
     declare_slots(workspace, slot_decl("tools"))  # declared, not bound here: the brain stays needed, and it survives
     made = _promoted(workspace, LATER)
     root = paths.default_brain_dir(workspace)
-    name = default_brain.brain_repo_name(workspace)
+    name = brain_naming.brain_repo_name(workspace)
     assert host.created == [name] and name.startswith("eternia-work-")
     record = _record(workspace)
     assert record["remote_url"] == f"{HOST}{name}.git" and record["remote_owner"] == "octo"
     assert record["declaration"] == {"state": "declared"} and record["promoted_at"] == LATER
     assert sorted(workspace_slots.live_slots(load_document(workspace))) == ["brain", "tools"]
     slot = workspace_slots.live_slots(load_document(workspace))["brain"]
-    assert slot["repo"]["clone_url"] == record["remote_url"] and slot["context"]["brain_dir"] == default_brain.QUEUE_DIR
+    assert slot["repo"]["clone_url"] == record["remote_url"] and slot["context"]["brain_dir"] == brain_skeleton.QUEUE_DIR
     assert bound_path("brain", workspace_id=workspace) == root
     assert board.default_board(workspace) is None
     listed = [b for b in board.boards(workspace) if b.slot == "brain"]
@@ -252,7 +253,7 @@ def test_promotion_creates_a_private_repo_pushes_and_declares_the_slot_in_a_no_r
     assert made == listed[0]
     assert _git(host.bare(name), "rev-parse", "main") == _git(root, "rev-parse", "HEAD")
     assert _git(root, "rev-parse", "--abbrev-ref", "@{u}").strip() == "origin/main"
-    assert default_brain.remote_state(workspace) == {"state": "remote", "clone_url": record["remote_url"]}
+    assert brain_remote.remote_state(workspace) == {"state": "remote", "clone_url": record["remote_url"]}
 
 
 def test_promotion_in_a_server_bound_realm_stages_the_declaration(workspace, host, monkeypatch):
@@ -285,10 +286,10 @@ def test_not_connected_is_a_receipt_and_the_brain_stays_local(workspace, host, c
     host.connected = False
     made = default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
     assert made.is_default and made.local and host.created == []
-    assert default_brain.remote_state(workspace) == {"state": "present", "reason": "needs_git_account"}
+    assert brain_remote.remote_state(workspace) == {"state": "present", "reason": "needs_git_account"}
     caplog.set_level(logging.INFO, logger="agent_runtime.work.boards.work_store.receipts")
     with pytest.raises(WorkRefused) as refused:
-        default_brain.promote_default_brain(workspace, issued_at=LATER)
+        brain_promotion.promote_default_brain(workspace, issued_at=LATER)
     assert refused.value.reason is Reason.NEEDS_GIT_ACCOUNT
     assert "work.brain_promote_refused" in caplog.text and "needs_git_account" in caplog.text
     assert "promote_refused" not in _record(workspace)  # nothing to back off from
@@ -296,18 +297,18 @@ def test_not_connected_is_a_receipt_and_the_brain_stays_local(workspace, host, c
 
 def test_remote_exists_is_refused_never_adopted(workspace, host):
     """A name the free-name read saw as free but the press finds taken (made in between) is refused, never adopted."""
-    host.make(default_brain.brain_repo_name(workspace))
-    host.unseen.add(default_brain.brain_repo_name(workspace))
+    host.make(brain_naming.brain_repo_name(workspace))
+    host.unseen.add(brain_naming.brain_repo_name(workspace))
     made = default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
     with pytest.raises(WorkRefused) as refused:
-        default_brain.promote_default_brain(workspace, issued_at=ISSUED)
+        brain_promotion.promote_default_brain(workspace, issued_at=ISSUED)
     assert refused.value.reason is Reason.REMOTE_EXISTS
     assert made.is_default and host.created == []
     root = paths.default_brain_dir(workspace)
     assert subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"], capture_output=True,
                           check=False).returncode != 0
     assert _record(workspace)["promote_refused"]["reason"] == "remote_exists"
-    state = default_brain.remote_state(workspace)
+    state = brain_remote.remote_state(workspace)
     assert state["state"] == "remote_refused" and state["reason"] == "remote_exists"
     assert state["retry_after"].startswith("2026-10-19T12:00:00")
 
@@ -317,17 +318,17 @@ def test_a_refused_press_is_reported_and_the_next_press_retries_at_once(workspac
     read as ``remote_refused``; ensuring again makes nothing, and the next press promotes."""
     import shutil
 
-    name = default_brain.brain_repo_name(workspace)
+    name = brain_naming.brain_repo_name(workspace)
     host.make(name)
     host.unseen.add(name)
     default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
     with pytest.raises(WorkRefused):
-        default_brain.promote_default_brain(workspace, issued_at=ISSUED)
+        brain_promotion.promote_default_brain(workspace, issued_at=ISSUED)
     shutil.rmtree(host.bare(name))
     default_brain.ensure_default_brain(workspace, issued_at=LATER)
     assert host.created == [] and not _record(workspace).get("remote_url")
-    assert default_brain.remote_state(workspace)["state"] == "remote_refused"
-    promoted = default_brain.promote_default_brain(workspace, issued_at=LATER)
+    assert brain_remote.remote_state(workspace)["state"] == "remote_refused"
+    promoted = brain_promotion.promote_default_brain(workspace, issued_at=LATER)
     assert promoted["outcome"] == "promoted" and host.created == [name]
     assert _record(workspace)["promote_refused"] is None
 
@@ -340,7 +341,7 @@ def test_second_machine_adopts_the_declared_remote_instead_of_creating_a_brain(w
     made = default_brain.ensure_default_brain(workspace, issued_at=LATER)
     root = paths.default_brain_dir(workspace)
     assert made.slot == "brain" and not made.is_default and bound_path("brain", workspace_id=workspace) == root
-    assert host.created == [default_brain.brain_repo_name(workspace)]  # no second repo
+    assert host.created == [brain_naming.brain_repo_name(workspace)]  # no second repo
     assert _git(root, "config", "--get", "remote.origin.url").strip() == url
     assert "work: default brain" not in _git(root, "log", "-1", "--format=%s")
     assert len(_git(root, "rev-list", "HEAD").split()) == 2  # machine one's two commits, nothing new
@@ -360,7 +361,7 @@ def test_a_second_machines_personal_press_joins_its_first_machines_repository(wo
     a second machine's press met its first machine's ``eternia-work-personal`` and was refused ``remote_exists``.
     It joins it: the local rows land in ONE commit, IDs kept, and the board pushes to that repository."""
     _private_repos(host, monkeypatch)
-    ws, name = board.PERSONAL_BOARD_ID, default_brain.PERSONAL_REPO_NAME
+    ws, name = board.PERSONAL_BOARD_ID, brain_naming.PERSONAL_REPO_NAME
     _promoted(ws)
     _commit_row(paths.default_brain_dir(ws), "WORK-ONEAAA", push=True)
     _become_a_second_machine(ws, tmp_path)
@@ -368,7 +369,7 @@ def test_a_second_machines_personal_press_joins_its_first_machines_repository(wo
     _commit_row(local.checkout, "WORK-TWOAAA", push=False)
     before = len(_git(host.bare(name), "rev-list", "main").split())
 
-    joined = default_brain.promote_default_brain(ws, issued_at=LATER)
+    joined = brain_promotion.promote_default_brain(ws, issued_at=LATER)
 
     url = f"{HOST}{name}.git"
     assert joined["outcome"] == "joined" and joined["url"] == url and host.created == [name]
@@ -378,14 +379,14 @@ def test_a_second_machines_personal_press_joins_its_first_machines_repository(wo
     made = default_brain.ensure_default_brain(ws, issued_at=LATER)
     assert made.is_default and made.clone_url == url and made.checkout == local.checkout.with_name("brain-remote")
     assert _git(made.checkout, "config", "--get", "remote.origin.url").strip() == url
-    assert default_brain.remote_state(ws) == {"state": "remote", "clone_url": url}
+    assert brain_remote.remote_state(ws) == {"state": "remote", "clone_url": url}
 
 
 def test_a_second_machine_never_joins_a_repository_that_is_not_a_personal_brain(workspace, host, tmp_path, monkeypatch):
     """The join reads the repository first: one of that name WITHOUT the personal skeleton's notes stays refused
     ``remote_exists``, and the local brain and its binding are left as they were."""
     _private_repos(host, monkeypatch)
-    ws, name = board.PERSONAL_BOARD_ID, default_brain.PERSONAL_REPO_NAME
+    ws, name = board.PERSONAL_BOARD_ID, brain_naming.PERSONAL_REPO_NAME
     host.make(name)
     other = tmp_path / "other"
     _git(tmp_path, "init", "-q", "-b", "main", str(other))
@@ -397,7 +398,7 @@ def test_a_second_machine_never_joins_a_repository_that_is_not_a_personal_brain(
     record = _record(ws)
 
     with pytest.raises(WorkRefused) as refused:
-        default_brain.promote_default_brain(ws, issued_at=ISSUED)
+        brain_promotion.promote_default_brain(ws, issued_at=ISSUED)
 
     assert refused.value.reason is Reason.REMOTE_EXISTS
     assert {k: v for k, v in _record(ws).items() if k != "promote_refused"} == record
@@ -413,7 +414,7 @@ def test_second_machine_with_a_local_brain_folds_its_rows_into_the_adopted_brain
     from agent_runtime.work import sync as work_sync
 
     _promoted(workspace)
-    name = default_brain.brain_repo_name(workspace)
+    name = brain_naming.brain_repo_name(workspace)
     _become_a_second_machine(workspace, tmp_path)
     slots_file = paths.workspace_slots_path(workspace)
     declared = slots_file.read_text(encoding="utf-8")
@@ -444,7 +445,7 @@ def test_a_fold_that_clashes_keeps_both_boards_and_backs_off(workspace, host, tm
     """An ID already in the adopted brain refuses the fold whole: both boards stay listed, no row lost."""
 
     made = _promoted(workspace)
-    name = default_brain.brain_repo_name(workspace)
+    name = brain_naming.brain_repo_name(workspace)
     _commit_row(made.checkout, "WORK-SAMEAA", push=True)
     _become_a_second_machine(workspace, tmp_path)
     slots_file = paths.workspace_slots_path(workspace)
@@ -471,7 +472,7 @@ def test_the_writer_pushes_to_the_promoted_brain(workspace, host):
     receipt = work_sync.writer_for(made).apply(RowOp(RowRef("brain", QUEUE_NOTE_PATH, "WORK-PUSHAA"), Op.APPEND,
                                                       OPERATOR, "req-push-1", {"rows": [raw], "files": {}}))
     assert receipt.pushed
-    assert "WORK-PUSHAA" in _git(host.bare(default_brain.brain_repo_name(workspace)), "show", f"main:{QUEUE_NOTE_PATH}")
+    assert "WORK-PUSHAA" in _git(host.bare(brain_naming.brain_repo_name(workspace)), "show", f"main:{QUEUE_NOTE_PATH}")
 
 
 def test_create_brain_promote_is_the_manual_door(workspace, host):
@@ -521,7 +522,7 @@ def _leave_a_connected_realm(ws, host) -> tuple[str, object, str, str]:
 
     _promoted(ws)
     url = _record(ws)["remote_url"]
-    team = host.bare(default_brain.brain_repo_name(ws))
+    team = host.bare(brain_naming.brain_repo_name(ws))
     root = paths.default_brain_dir(ws)
     realm = RealmStore().create(name="Team", server_id="srv_team")
     item = WorkspaceStore().get(ws)
@@ -567,7 +568,7 @@ def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
     assert receipt.pushed is False
     assert "WORK-LOCALA" in _git(root, "show", f"main:{QUEUE_NOTE_PATH}")
     assert _git(team, "rev-parse", "main") == team_tip
-    assert default_brain.detach_left_remote(workspace, at=LATER) is None  # a replay finds nothing to let go
+    assert brain_remote.detach_left_remote(workspace, at=LATER) is None  # a replay finds nothing to let go
 
 
 def test_a_left_realms_brain_stays_local_until_the_member_promotes_it(workspace, host, tmp_path):
@@ -582,7 +583,7 @@ def test_a_left_realms_brain_stays_local_until_the_member_promotes_it(workspace,
     check in ``remote_state`` -> the left copy is offered (``remote_offered``), red. Keep ``left_remote`` on a
     manual promote -> red (seen: the hold still set after the promotion)."""
     url, team, _, team_tip = _leave_a_connected_realm(workspace, host)
-    name = default_brain.brain_repo_name(workspace)
+    name = brain_naming.brain_repo_name(workspace)
     assert host.created == [name]
 
     made = default_brain.ensure_default_brain(workspace, issued_at=LATER)  # the account that made the team's repo
@@ -590,12 +591,12 @@ def test_a_left_realms_brain_stays_local_until_the_member_promotes_it(workspace,
     record = _record(workspace)
     assert record["left_remote"]["url"] == url and not record.get("remote_url")
     assert not record.get("promote_refused")
-    assert default_brain.remote_state(workspace) is None
+    assert brain_remote.remote_state(workspace) is None
     team.rename(tmp_path / "team-elsewhere.git")  # any other account: the name is free there
     default_brain.ensure_default_brain(workspace, issued_at=LATER)
     assert host.created == [name] and not _record(workspace).get("remote_url")
 
-    promoted = default_brain.promote_default_brain(workspace, issued_at=LATER)  # the member asks
+    promoted = brain_promotion.promote_default_brain(workspace, issued_at=LATER)  # the member asks
     assert promoted["outcome"] == "promoted" and host.created == [name, name]
     record = _record(workspace)
     assert record["remote_url"] == promoted["url"] and record["left_remote"] is None
@@ -633,11 +634,11 @@ def test_a_local_brain_on_a_connected_machine_is_offered_a_remote_under_its_logi
 
     default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
     offered = {"state": "present", "reason": "remote_offered", "git_account": "octo",
-               "repo_name": default_brain.brain_repo_name(workspace)}
-    assert default_brain.remote_state(workspace) == offered
+               "repo_name": brain_naming.brain_repo_name(workspace)}
+    assert brain_remote.remote_state(workspace) == offered
     assert service._default_brain_state(workspace) == offered
     host.connected = False
-    assert default_brain.remote_state(workspace) == {"state": "present", "reason": "needs_git_account"}
+    assert brain_remote.remote_state(workspace) == {"state": "present", "reason": "needs_git_account"}
     assert host.created == []
 
 
@@ -649,15 +650,15 @@ def test_an_offer_skips_a_name_the_login_already_has(workspace, host):
     The offer is memoised (a second ``capabilities`` read asks GitHub nothing).
 
     Mutation: treat every name as free in ``free_brain_repo_name`` -> the offer names ``<name>``, red."""
-    base = default_brain.brain_repo_name(workspace)
+    base = brain_naming.brain_repo_name(workspace)
     host.make(base)
     host.make(f"{base}-2")
     default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
-    offered = default_brain.remote_state(workspace)
+    offered = brain_remote.remote_state(workspace)
     assert offered["reason"] == "remote_offered" and offered["repo_name"] == f"{base}-3"
     probes = len(host.probed)
-    assert default_brain.remote_state(workspace)["repo_name"] == f"{base}-3" and len(host.probed) == probes
-    promoted = default_brain.promote_default_brain(workspace, issued_at=ISSUED)
+    assert brain_remote.remote_state(workspace)["repo_name"] == f"{base}-3" and len(host.probed) == probes
+    promoted = brain_promotion.promote_default_brain(workspace, issued_at=ISSUED)
     assert host.created == [f"{base}-3"] and promoted["url"] == f"{HOST}{base}-3.git"
     for taken in (base, f"{base}-2"):
         assert _git(host.bare(taken), "for-each-ref").strip() == ""  # never adopted, nothing pushed
