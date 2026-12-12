@@ -6,7 +6,7 @@ from threading import Event
 
 import pytest
 
-from agent_runtime.chat_turn import operator_gateway_turn as gateway
+from agent_runtime.chat_turn import operator_gateway_session
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.chat_session_scope import ChatHeadSource, ChatSessionScope
 from agent_runtime.chat_session_writer import ChatSessionWriterLease
@@ -86,7 +86,7 @@ def test_losing_one_profile_leaves_the_other_profiles_waiting_send_intact(profil
     a, b = send("peer-a", "a-close"), send("peer-b", "b-remains")
     try:
         assert all(event.wait(35) for event in waiting.values()), (a.error, b.error)
-        actor_b = gateway._actors[homes["peer-b"], "b-remains"]
+        actor_b = operator_gateway_session._actors[homes["peer-b"], "b-remains"]
         session_b = server._sessions[actor_b.sid]
         next(peer for peer in peers if peer.home == homes["peer-a"]).close()
         with pytest.raises(ProfileRunnerError, match="engine stopped"):
@@ -100,13 +100,13 @@ def test_losing_one_profile_leaves_the_other_profiles_waiting_send_intact(profil
     messages = stores["peer-b"].messages.read_transcript("b-remains", TranscriptRead())
     assert [m.role for m in messages if m.role in {"user", "assistant"}] == ["user", "assistant"]
     assert not stores["peer-a"].messages.read_transcript("b-remains", TranscriptRead())
-    assert not gateway.has_open_session("a-close")
+    assert not operator_gateway_session.has_open_session("a-close")
 
 
 def test_simultaneous_first_sends_share_one_worker_and_each_reach_their_chat(profiles, monkeypatch):
     send, homes, stores, model, peers = profiles
     acquired, contending, release = Event(), Event(), Event()
-    acquire = gateway._gateway_peer
+    acquire = operator_gateway_session._gateway_peer
     write = InProcessPeer.write
 
     def meet(home):
@@ -120,7 +120,7 @@ def test_simultaneous_first_sends_share_one_worker_and_each_reach_their_chat(pro
             assert release.wait(45)
         return write(peer, frame)
 
-    monkeypatch.setattr(gateway, "_gateway_peer", meet)
+    monkeypatch.setattr(operator_gateway_session, "_gateway_peer", meet)
     monkeypatch.setattr(InProcessPeer, "write", hold_handshake)
     one = send("peer-a", "a-first")
     try:
@@ -144,7 +144,7 @@ def test_delayed_disconnect_after_reopen_preserves_the_replacement_and_its_send(
     chat = "reopened-chat"
     assert send("peer-a", chat, "original message").join().session_id == chat
     assert send("peer-a", "old-attachment").join().session_id == "old-attachment"
-    old_actor = gateway._actors[homes["peer-a"], "old-attachment"]
+    old_actor = operator_gateway_session._actors[homes["peer-a"], "old-attachment"]
     old = peers[0]
     detached, report_loss = Event(), Event()
     lost = old.lost
@@ -188,7 +188,7 @@ def test_delayed_disconnect_after_reopen_preserves_the_replacement_and_its_send(
         report_loss.set()
         resume.set()
     assert replacement.join().final_response == "Thanks, noted."
-    assert gateway.has_open_session(chat)
+    assert operator_gateway_session.has_open_session(chat)
     assert send("peer-a", "another-chat").join().session_id == "another-chat"
     assert len(peers) == 2
     messages = stores["peer-a"].messages.read_transcript(chat, TranscriptRead())

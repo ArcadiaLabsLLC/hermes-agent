@@ -4,7 +4,7 @@ Row ``RT-A-CHATS-STANDING-GOAL-IS-ITS-OWN-THING-AND-UNTIL-DONE-IS-ONE-USER-OF-IT
 2026-11-21: "yea that logic should be decoupled from tasks so it could be a slash command". A chat's goal
 is upstream's ``GoalManager`` on the chat root (``chat_goal``), set through ``runtime.chat.goal.*`` by the
 operator's own composer, or by a Work task's Until done. Its judge is the turn engine's goal loop
-(``operator_gateway_turn.EngineJudgedGoal``): one judge per turn. This module turns that decision into the
+(``operator_gateway_goal.EngineJudgedGoal``): one judge per turn. This module turns that decision into the
 chat's next step, the same for every caller:
 
 * continue: the continuation prompt is sent as the chat's next queued send, unless another send already

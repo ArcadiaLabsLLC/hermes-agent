@@ -40,7 +40,7 @@ def compression_threshold_for_model(model: str, provider: str | None, *, allow_c
 
 def sanitize_surrogates(text: str) -> str:
     """``agent.message_sanitization._sanitize_surrogates`` — read by
-    ``operator_turn_policy._sanitized_user_message_text``. Held widening
+    ``user_row_marker._sanitized_user_message_text``. Held widening
     row (ruling Q7, ``upstream-footprint-ledger.md``): publish
     ``sanitize_surrogates``. Raises what the upstream helper raises, and
     ImportError if it relocates — the caller keeps its own fallback."""

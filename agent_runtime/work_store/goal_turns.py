@@ -340,7 +340,7 @@ def after_turn(bound: chat_goal.GoalBinding, entry: send_queue.QueuedSend, paylo
     """One terminal turn on a bound root: the run's ending, or None when it goes on."""
 
     # The turn engine marks a pass that ended as checking before its judge runs
-    # (``operator_gateway_turn._mark_checking``); every bind below starts from an unmarked ``bound``.
+    # (``operator_gateway_goal._mark_checking``); every bind below starts from an unmarked ``bound``.
     bound = bound.advanced(checking_since=None)
     reply = str((payload or {}).get("reply") or "")
     report = parse_report(reply)

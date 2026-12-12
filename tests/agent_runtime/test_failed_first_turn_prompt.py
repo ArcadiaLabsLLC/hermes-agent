@@ -15,7 +15,7 @@ from unittest.mock import MagicMock
 
 from agent.agent_init_session import stand_in_interface
 from agent.conversation_loop import _restore_or_build_system_prompt
-from agent_runtime.chat_turn import operator_gateway_turn
+from agent_runtime.chat_turn import operator_gateway_session
 from agent_runtime.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.persona_chat_durability import ensure_persona_chat_session
 from agent_runtime.persona_chat_history.history_rows import _infer_persona_id
@@ -92,7 +92,7 @@ def test_a_chat_already_holding_the_placeholder_heals_at_its_next_actor_open(tmp
     history = _failed_first_turn(db, CHAT)
     execution = SimpleNamespace(runner=SimpleNamespace(_session_db=db))
 
-    operator_gateway_turn._ensure_session_row(execution, Path(tmp_path), CHAT)
+    operator_gateway_session._ensure_session_row(execution, Path(tmp_path), CHAT)
     agent = _agent(db, CHAT)
     _restore_or_build_system_prompt(agent, "system message", history)
 
@@ -106,7 +106,7 @@ def test_a_built_prompt_is_never_cleared_at_actor_open(tmp_path):
     db = SessionDB(tmp_path / "state.db")
     db.create_session(CHAT, source=PERSONA_CHAT_SESSION_SOURCE, system_prompt=BUILT)
 
-    operator_gateway_turn._ensure_session_row(
+    operator_gateway_session._ensure_session_row(
         SimpleNamespace(runner=SimpleNamespace(_session_db=db)), Path(tmp_path), CHAT
     )
 

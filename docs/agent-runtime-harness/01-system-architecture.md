@@ -861,7 +861,7 @@ own skill.
 **The same gate now measures SIZE, because two identical copies do not settle
 how big they are.** A canonical package is `load_policy: required_preload`, so
 its whole `SKILL.md` body is pasted into every turn of every persona that lists
-it (`mission_chat_turn_context.py::_resolve_skill_preload` →
+it (`mission_chat_skill_preload.py::_resolve_skill_preload` →
 `skill_commands.py::build_preloaded_skills_prompt` →
 `skill_commands.py::_build_skill_message`, which appends `content.strip()`
 verbatim). Its LENGTH is therefore a standing per-turn cost, and hashes are

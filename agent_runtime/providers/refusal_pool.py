@@ -10,7 +10,7 @@ the probe reads the pool, and the pool was never told.
 This module is the second writer the runtime was missing, at the one place every
 profile run's refusal surfaces (``ProfileAgentRunner._run``, before it raises).
 It reads the refusal through the SAME predicate the turn settle uses
-(:func:`agent_runtime.chat_turn.engine.mission_chat_outcome.provider_refusal`), so "this was a
+(:func:`agent_runtime.chat_turn.engine.provider_refusal_verdict.provider_refusal`), so "this was a
 refusal" has one authority, and it writes through the pool's PUBLIC door, so
 cooldown sizing, DEAD-vs-EXHAUSTED and model-scoped benching stay the pool's.
 

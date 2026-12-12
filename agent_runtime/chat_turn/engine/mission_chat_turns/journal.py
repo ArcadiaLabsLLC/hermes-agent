@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Callable, TypeVar
 
 from agent_runtime.vocabulary import now_iso_micro
-from agent_runtime.chat_turn.engine.mission_chat_phases import TURN_RECORD_SCHEMA_VERSION
+from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_RECORD_SCHEMA_VERSION
 from agent_runtime.providers import ACTIVE_MODEL_ROUTE, ModelRoute
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 

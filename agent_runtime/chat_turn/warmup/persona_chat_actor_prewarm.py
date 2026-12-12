@@ -35,7 +35,7 @@ reintroduce its shape.)
 Three rules follow, and they explain every awkward-looking import below:
 
 1. **The signature is COMPUTED by the turn's own code, never re-derived.**
-   :func:`agent_runtime.chat_turn.engine.mission_chat_turn_context.mission_chat_runtime_signature`
+   :func:`agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key.mission_chat_runtime_signature`
    is the single authority, called here with the same arguments
    ``build_mission_chat_turn_context`` passes it. This module's job is to
    reproduce the INPUTS, and it reproduces each of them through the turn's own

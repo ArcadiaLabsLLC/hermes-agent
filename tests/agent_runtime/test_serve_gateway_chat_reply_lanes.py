@@ -143,7 +143,7 @@ class _ScriptedAgent:
 def scripted_model(monkeypatch):
     """No network, and patched where PRODUCTION resolves it.
 
-    A runner with no injected factory builds through ``operator_turn_policy.build_agent``, so
+    A runner with no injected factory builds through ``operator_agent_build.build_agent``, so
     the patch has to be on the module attribute rather than on a runner
     instance — a runner built later on the serve's worker thread must pick it
     up, and one built with an explicit factory would be exercising the seam

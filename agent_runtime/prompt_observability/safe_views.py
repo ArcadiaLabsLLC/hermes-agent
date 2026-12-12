@@ -215,7 +215,7 @@ def _safe_prompt_blocks(value: Any) -> list[dict[str, Any]]:
     return blocks
 
 
-#: ``prompt_surface`` fields (``profile_runner.model_input_observability._prompt_surface``):
+#: ``prompt_surface`` fields (``profile_runner.prompt_surface_accounting._prompt_surface``):
 #: counts only, so the whitelist is the field list.
 _PROMPT_SURFACE_FIELDS = (
     "schema_version", "tools", "tool_chars", "promoted_mcp_chars", "listing_chars",

@@ -8,7 +8,8 @@ from agent_runtime.chat_turn.engine.chat_turn import CHAT_MESSAGE_METHOD
 from agent_runtime.chat_turn.engine.chat_turn_reservations import ChatTurnReservationError, STATE_SETTLED, read_chat_turn_receipt, reserve_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record, mission_chat_turn_records
-from agent_runtime.chat_turn.engine.mission_chat_phases import TURN_PHASES_KEY, turn_timing_block
+from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY
+from agent_runtime.chat_turn.engine.mission_chat_turn_timing import turn_timing_block
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.chat_turn.record.turn_outcome import turn_outcome_block
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, TURN_STATE_INTERRUPTED

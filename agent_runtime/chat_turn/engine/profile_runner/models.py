@@ -75,7 +75,7 @@ class AgentRunRequest:
     persona_chat_runtime_registry: Any | None = None
     persona_chat_runtime_signature: str | None = None
     #: The per-component digest map the signature above was folded from
-    #: (``mission_chat_turn_context.mission_chat_runtime_signature_digests``).
+    #: (``mission_chat_actor_reuse_key.mission_chat_runtime_signature_digests``).
     #: Optional and receipt-only: reuse is decided by the composite signature,
     #: and this exists so a refused reuse can NAME the component that moved.
     persona_chat_runtime_signature_components: dict[str, str] | None = None

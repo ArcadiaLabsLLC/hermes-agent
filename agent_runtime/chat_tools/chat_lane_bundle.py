@@ -85,7 +85,7 @@ The key is the bundle's own inputs — not a clock:
 **The instance revision is deliberately absent**, and that is not an oversight:
 no component here reads the persona INSTANCE. An instance edit (``set-model``,
 a placement move, the per-turn ``skill_manifest_hash`` writeback) changes
-``mission_chat_turn_context.mission_chat_runtime_signature``, which folds the instance
+``mission_chat_actor_reuse_key.mission_chat_runtime_signature``, which folds the instance
 directly and is computed per turn from this bundle's OUTPUT — so a resident
 actor still stops being reusable exactly when it should. Folding the instance in
 here would only cost hit rate on every turn, because the manifest hash is

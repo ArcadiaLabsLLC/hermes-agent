@@ -49,7 +49,7 @@ class ProfileAgentRunner:
     def __init__(self, *, agent_factory: Callable[..., Any] | None = None, credential_pool=None, session_db=None):
         self._uses_default_agent_factory = agent_factory is None
         #: An injected stand-in for upstream's ``AIAgent`` (a test's fake); None builds the real one
-        #: (``operator_turn_policy.build_agent``).
+        #: (``operator_agent_build.build_agent``).
         self._agent_factory = agent_factory
         self._credential_pool = credential_pool
         self._session_db = session_db
@@ -146,7 +146,7 @@ class ProfileAgentRunner:
             )
         finally:
             if resident:
-                from agent_runtime.chat_turn.engine.operator_turn_policy import _finish_resident_persona_chat_agent
+                from agent_runtime.chat_turn.engine.resident_chat_agent import _finish_resident_persona_chat_agent
 
                 _finish_resident_persona_chat_agent(agent)
         result.latency_ms = _elapsed_ms(started)
@@ -185,13 +185,14 @@ class ProfileAgentRunner:
         A run names its chat: there is no turn outside the engine.
         """
 
+        import agent_runtime.chat_turn.engine.operator_gateway_door as operator_gateway_door
         import agent_runtime.chat_turn.engine.operator_gateway_turn as operator_gateway_turn
         from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
 
         if not request.root_chat_session_id:
             raise ProfileRunnerError("an agent run is a chat's turn: the request names no chat root")
         turn = OperatorTurn(self, binding, request, ledger=ledger)
-        inline = operator_gateway_turn.inline_turn(request)
+        inline = operator_gateway_door.inline_turn(request)
         if inline is not None:
             # A completion the engine delivered to this chat: already on its turn thread, on its agent.
             inline.outcome = turn.converse(inline.agent)

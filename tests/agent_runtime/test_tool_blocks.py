@@ -1,7 +1,7 @@
 """A run's blocked tools, enforced through the plugin surface (plugin-fit PF-1).
 
 Three doors, one block: the constructed agent is pruned
-(``operator_turn_policy.build_agent``), the eternia-harness
+(``operator_agent_build.build_agent``), the eternia-harness
 ``llm_request`` middleware drops the definition from the provider payload, and its
 ``pre_tool_call`` hook refuses the call — a ``tool_call``-unwrapped one included.
 Every negative below has its positive control: the same input, the block unbound.

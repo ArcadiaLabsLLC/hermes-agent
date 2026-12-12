@@ -16,6 +16,10 @@ module                     layer   owns
 =========================  ======  ============================================
 errors                     models  runner errors, provider-error capture
 models                     models  ``AgentRunRequest``, ``AgentRunResult``
+chat_compaction_receipt    models  the compaction threshold decision and its receipt
+prompt_redaction           models  secrets scrubbed out of a captured prompt
+system_prompt_sections     models  prompt tier and block offsets, a reused prompt's slots
+prompt_surface_accounting  models  tool schema, skills index and prompt surface sizes
 budget                     policy  wall budget, tool guard, result budgets
 status                     policy  timing, status callback, profile binding
 operator_redaction         policy  the operator-facing scrubbers
@@ -23,7 +27,7 @@ workdir                    stores  working directory, in-flight census
 tool_payloads              stores  tool/dev-work/todo payloads, safe labels
 dispatch_payloads          stores  dispatch payload fields (reads a persona label)
 progress                   stores  callback -> progress payloads
-model_input_observability  stores  compaction and model-input receipts
+model_input_observability  stores  the model-input record (what the turn sent)
 mcp_lane                   lanes   MCP admission notices in a run
 runner                     lanes   ``ProfileAgentRunner`` (the caller: submit the turn,
                                    normalize, post-run budgets, MCP admission calls)
@@ -40,7 +44,7 @@ import time
 from hermes_cli.profiles import get_profile_dir, normalize_profile_name, profile_exists
 from hermes_cli.runtime_provider import resolve_runtime_provider
 from agent_runtime.agents import persona_profile_context
-from agent_runtime.chat_turn.engine.profile_runner import errors, models, budget, runner, mcp_lane, workdir, status, progress, dispatch_payloads, tool_payloads, operator_redaction, model_input_observability
+from agent_runtime.chat_turn.engine.profile_runner import errors, models, budget, runner, mcp_lane, workdir, status, progress, dispatch_payloads, tool_payloads, operator_redaction, model_input_observability, chat_compaction_receipt, prompt_redaction, system_prompt_sections, prompt_surface_accounting
 from agent_runtime.chat_turn.engine.profile_runner.errors import PrewarmYielded, ProfileRunnerError, RunBudgetExceeded
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest, AgentRunResult
 from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
@@ -51,7 +55,9 @@ from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_ada
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _TODO_STATE_MAX_CONTENT, _TODO_STATE_MAX_ITEMS, _todo_items_from, _todo_state_payload, _tool_finished_payload, _tool_started_payload
 from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _is_error_result
-from agent_runtime.chat_turn.engine.profile_runner.model_input_observability import _apply_chat_compaction_threshold, _rendered_skills_prompt_chars, _system_prompt_section_receipts
+from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_receipt import _apply_chat_compaction_threshold
+from agent_runtime.chat_turn.engine.profile_runner.prompt_surface_accounting import _rendered_skills_prompt_chars
+from agent_runtime.chat_turn.engine.profile_runner.system_prompt_sections import _system_prompt_section_receipts
 
 __layer__ = "lanes"
 

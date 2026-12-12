@@ -40,7 +40,7 @@ class ResidentPersonaChatRuntime:
     last_resumed_at: str
     turn_count: int = 0
     #: The per-component digest map the entry's ``signature`` was folded from
-    #: (``mission_chat_turn_context.mission_chat_runtime_signature_digests``).
+    #: (``mission_chat_actor_reuse_key.mission_chat_runtime_signature_digests``).
     #: Carried purely so the NEXT acquire can name the component that moved;
     #: it is never compared to decide reuse — the composite is the key, and a
     #: second authority for "are these the same actor" is how the two answers

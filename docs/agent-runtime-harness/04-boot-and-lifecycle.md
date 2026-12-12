@@ -710,7 +710,7 @@ a pure cost:
    `acquire()` bookkeeping: no `agent_ready`, no conversation.
 2. **The signature is the turn's own.** `acquire` reuses only on a byte-equal signature and
    revision, and a mismatch CLOSES the entry and rebuilds. So the prewarm calls the turn's
-   own `mission_chat_turn_context.mission_chat_runtime_signature` (made public for this) and
+   own `mission_chat_actor_reuse_key.mission_chat_runtime_signature` (made public for this) and
    reproduces each input through the turn's own resolver, with the tip and revision read via
    `_persona_chat_native_tip` / `_persona_chat_native_revision`.
 3. **It yields.** `profile_runner.agent_runs_in_flight()` counts real runs from `run()`'s
