@@ -989,7 +989,7 @@ workspace slot document (``store/workspace_slots/<ws>.json``, family ``WORKSPACE
 ``categories.<chats | documents | boards | artifacts | guidance>`` (``{slot, subpath, shared,
 issued_at, revision[, context_files]}``) and, only while ``categories.guidance.shared``,
 ``guidance {description, instructions, issued_at, revision}`` beside ``slots`` and ``machines``
-(``agent_runtime/workspace_categories.py``). The merge takes one side's whole category or guidance
+(``agent_runtime/workspaces/manage/workspace_categories.py``). The merge takes one side's whole category or guidance
 by newer ``revision`` then ``issued_at``; a peer entry that fails drops alone (``invalid_category``
 / ``invalid_guidance``); ``enforce_share_rule`` runs after every declare (``slots.declare``
 answers ``categories_unshared``) and every merge. Console verbs, each refusal a typed

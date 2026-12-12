@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from agent_runtime.workspace_scope import LaneWorkspace
+from agent_runtime.workspaces import LaneWorkspace
 from agent_runtime.mission_chat_turn_context import (
     DEFAULT_RESOLVERS,
     TAIL_BUDGET_BYTES,

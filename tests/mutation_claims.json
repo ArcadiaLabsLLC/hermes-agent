@@ -1737,7 +1737,7 @@
     },
     {
       "id": "dcw-h1-a-template-clone-drops-unreadable-actors-in-silence",
-      "path": "agent_runtime/workspace_template.py",
+      "path": "agent_runtime/workspaces/manage/workspace_template.py",
       "symbol": "_copy_office",
       "operator": "drop-the-unreadable-warning-arm",
       "find": "    if scan.unreadable:\n        warnings.append(\n            {\n                \"code\": \"office_actors_unreadable\",\n                \"workspace_id\": source_workspace_id,\n                \"unreadable\": scan.unreadable,\n                \"message\": (\n                    f\"{scan.unreadable} office actor file(s) in source workspace \"\n                    f\"'{source_workspace_id}' would not decode and were not copied\"\n                ),\n            }\n        )\n",
@@ -1752,7 +1752,7 @@
     },
     {
       "id": "dcw-h1-every-template-clone-reports-an-unreadable-actor",
-      "path": "agent_runtime/workspace_template.py",
+      "path": "agent_runtime/workspaces/manage/workspace_template.py",
       "symbol": "_copy_office",
       "operator": "append-the-row-unconditionally",
       "find": "    if scan.unreadable:\n",
@@ -2547,7 +2547,7 @@
     },
     {
       "id": "ws4-a-declined-activation-is-a-result-not-a-refusal",
-      "path": "agent_runtime/scope_activation.py",
+      "path": "agent_runtime/workspaces/manage/scope_activation.py",
       "symbol": "activate_workspace",
       "operator": "collapse-the-declined-arm",
       "find": "    if not outcome.get(\"applied\", True):\n        return activation_outcome_row(store, workspace_row, outcome, \"workspace_id\")\n    active_id = outcome.get(\"workspace_id\")",
@@ -2563,7 +2563,7 @@
     },
     {
       "id": "ws4-a-realm-switch-reconciles-the-workspace",
-      "path": "agent_runtime/scope_activation.py",
+      "path": "agent_runtime/workspaces/manage/scope_activation.py",
       "symbol": "activate_realm",
       "operator": "drop-the-reconcile",
       "find": "    item = store.get(realm_id)\n    reconciled = reconcile_active_workspace_to_realm(item, issued_at=issued_at)\n    if reconciled.get(\"reason\") == \"superseded\":",
@@ -2578,7 +2578,7 @@
     },
     {
       "id": "ws4-the-supersede-basis-reaches-the-store",
-      "path": "agent_runtime/scope_activation.py",
+      "path": "agent_runtime/workspaces/manage/scope_activation.py",
       "symbol": "perform_scope_activation",
       "operator": "drop-the-issued-at",
       "find": "        row = perform(scope_id, issued_at=issued_at)",
@@ -2593,7 +2593,7 @@
     },
     {
       "id": "ws4-the-method-result-goes-through-one-serializer",
-      "path": "agent_runtime/scope_activation.py",
+      "path": "agent_runtime/workspaces/manage/scope_activation.py",
       "symbol": "perform_scope_activation",
       "operator": "skip-the-serialization",
       "find": "    result = dict(to_jsonable(row))",
@@ -2910,7 +2910,7 @@
     },
     {
       "id": "iws-straddle-the-realm-heal-fires-on-a-refused-reconcile",
-      "path": "agent_runtime/scope_activation.py",
+      "path": "agent_runtime/workspaces/manage/scope_activation.py",
       "symbol": "activate_realm",
       "operator": "never-heal",
       "find": "    if reconciled.get(\"reason\") == \"superseded\":",
@@ -2925,7 +2925,7 @@
     },
     {
       "id": "iws-straddle-the-heal-uses-the-winning-workspaces-basis",
-      "path": "agent_runtime/scope_activation.py",
+      "path": "agent_runtime/workspaces/manage/scope_activation.py",
       "symbol": "_heal_realm_pointer_to_winning_workspace",
       "operator": "drop-the-winning-basis",
       "find": "        realms.set_active(winning_realm_id, issued_at=workspaces.active_intent_issued_at())",
@@ -2940,7 +2940,7 @@
     },
     {
       "id": "iws-straddle-the-kept-arm-still-returns-early",
-      "path": "agent_runtime/scope_activation.py",
+      "path": "agent_runtime/workspaces/manage/scope_activation.py",
       "symbol": "reconcile_active_workspace_to_realm",
       "operator": "fall-through-the-kept-arm",
       "find": "            return {\"workspace_id\": active_id, \"applied\": False, \"reason\": RECONCILE_KEPT}",
@@ -2955,7 +2955,7 @@
     },
     {
       "id": "iws-straddle-a-workspace-selection-pulls-the-realm-pointer",
-      "path": "agent_runtime/scope_activation.py",
+      "path": "agent_runtime/workspaces/manage/scope_activation.py",
       "symbol": "activate_workspace",
       "operator": "drop-the-follow",
       "find": "    _follow_realm_of_selected_workspace(workspace, issued_at=issued_at)",
@@ -2970,7 +2970,7 @@
     },
     {
       "id": "iws-straddle-the-follow-arm-skips-an-already-parked-realm",
-      "path": "agent_runtime/scope_activation.py",
+      "path": "agent_runtime/workspaces/manage/scope_activation.py",
       "symbol": "_follow_realm_of_selected_workspace",
       "operator": "drop-the-already-parked-guard",
       "find": "    if realms.active_id() == realm_id:\n        return",

@@ -136,13 +136,13 @@ def sender_scope_workspace_id(
     invocation), scopes to the active workspace — so the resolver degrades to the
     active scene rather than hiding the whole roster.
 
-    Pairs with the pure :mod:`agent_runtime.workspace_scope` filters: this
+    Pairs with the pure :mod:`agent_runtime.workspaces.manage.workspace_scope` filters: this
     answers "which workspace am I addressing FROM"; those answer "which rows are
     addressable from that workspace". ``active_workspace_id`` /
     ``instance_store`` are injectable for tests and to reuse a caller's store.
     """
 
-    from agent_runtime.workspace_scope import effective_workspace_id
+    from agent_runtime.workspaces import effective_workspace_id
 
     if active_workspace_id is None:
         from agent_runtime.store import WorkspaceStore

@@ -173,7 +173,8 @@ def _mission_chat_target_decision(
     ``workspace_scope.addressable_roster`` authority; the count-based policy is
     unchanged.
     """
-    from agent_runtime import target_policy, workspace_scope
+    from agent_runtime import target_policy
+    from agent_runtime.workspaces import workspace_scope
     from agent_runtime.agents import sender_scope_workspace_id
 
     is_profile = normalized_persona.startswith("profile_")
@@ -237,7 +238,7 @@ def _mission_chat_bare_persona_target(
     canonical channel, reachability fallback) or when the guard would already
     have refused two-or-more in-scope placements.
     """
-    from agent_runtime import workspace_scope
+    from agent_runtime.workspaces import workspace_scope
     from agent_runtime.agents import sender_scope_workspace_id
 
     scope_workspace_id = sender_scope_workspace_id(

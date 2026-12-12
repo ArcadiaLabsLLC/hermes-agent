@@ -526,7 +526,7 @@ sorts:
       - agent_runtime/work/rpc.py
       - agent_runtime/persona_open_chat.py
       - agent_runtime/operator_history.py
-      - agent_runtime/scope_activation.py
+      - agent_runtime/workspaces/manage/scope_activation.py
     kind: needs rewrite
     why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
       the RPC layer.
@@ -780,9 +780,9 @@ sorts:
       - agent_runtime/store/runtime_config.py
       - agent_runtime/store/__init__.py
       - agent_runtime/store/ledgers.py
-      - agent_runtime/workspace_lists.py
+      - agent_runtime/workspaces/manage/workspace_lists.py
       - agent_runtime/store/realms.py
-      - agent_runtime/workspace_rows.py
+      - agent_runtime/workspaces/manage/workspace_rows.py
       - agent_runtime/store/workspaces.py
       - agent_runtime/store/conflicts.py
       - agent_runtime/store/file_io_windows.py
@@ -1463,10 +1463,10 @@ sorts:
       - agent_runtime/git_remote_adopt.py
       - agent_runtime/persona_slots.py
       - agent_runtime/slot_worktrees.py
-      - agent_runtime/workspace_categories.py
-      - agent_runtime/workspace_create.py
-      - agent_runtime/workspace_manage.py
-      - agent_runtime/workspace_scope.py
+      - agent_runtime/workspaces/manage/workspace_categories.py
+      - agent_runtime/workspaces/manage/workspace_create.py
+      - agent_runtime/workspaces/manage/workspace_manage.py
+      - agent_runtime/workspaces/manage/workspace_scope.py
       - agent_runtime/workspace_slot_clone_home.py
       - agent_runtime/workspace_slot_env.py
       - agent_runtime/workspace_slot_overlay.py
@@ -1476,7 +1476,7 @@ sorts:
       - agent_runtime/workspace_slot_runs.py
       - agent_runtime/workspace_slot_setup.py
       - agent_runtime/workspace_slots_probe.py
-      - agent_runtime/workspace_template.py
+      - agent_runtime/workspaces/manage/workspace_template.py
       - agent_runtime/workspaces/project_files/__init__.py
       - agent_runtime/workspaces/project_files/agent_tree.py
       - agent_runtime/workspaces/project_files/changes.py

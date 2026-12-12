@@ -20,11 +20,7 @@ from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime import realm_verbs
 from agent_runtime.realm_sync import RealmSyncError
-from agent_runtime.scope_activation import (
-    activate_realm,
-    realm_row as _scope_realm_row,
-    reconcile_active_workspace_to_realm as _scope_reconcile_active_workspace_to_realm,
-)
+from agent_runtime.workspaces import activate_realm, realm_row as _scope_realm_row, reconcile_active_workspace_to_realm as _scope_reconcile_active_workspace_to_realm
 from agent_runtime.store import RealmStore
 from hermes_cli.harness_support import (
     _list_envelope,
@@ -66,7 +62,7 @@ __all__ = [
 ]
 
 
-#: MOVED to `agent_runtime.scope_activation` with `_workspace_row`, for the same
+#: MOVED to `agent_runtime.workspaces.manage.scope_activation` with `_workspace_row`, for the same
 #: reason and in the same landing — see the note there.
 _realm_row = _scope_realm_row
 
@@ -107,7 +103,7 @@ def _cmd_realm_bind_server(args) -> int:
 
 def _cmd_realm_use(args) -> int:
     # Same shared decision as `_cmd_workspace_use`, reconcile included — see
-    # `agent_runtime.scope_activation.activate_realm` for why the workspace
+    # `agent_runtime.workspaces.manage.scope_activation.activate_realm` for why the workspace
     # reconcile lives inside the shared function rather than at each door.
     row = activate_realm(args.realm_id, issued_at=getattr(args, "issued_at", None))
     _print_stage42(_object_envelope("realm", row), args=args, default_output="json")
@@ -187,7 +183,7 @@ def _cmd_realm_default_scope(args) -> int:
     return 0
 
 
-#: MOVED to `agent_runtime.scope_activation` (plan WS4): `activate_realm` calls
+#: MOVED to `agent_runtime.workspaces.manage.scope_activation` (plan WS4): `activate_realm` calls
 #: it, so the reconcile happens on BOTH doors by construction rather than
 #: because each door remembered. `_cmd_workspace_delete` still calls it
 #: directly — a delete of the active workspace reconciles for the same reason a

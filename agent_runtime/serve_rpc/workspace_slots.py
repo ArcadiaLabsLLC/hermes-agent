@@ -333,7 +333,7 @@ def _content_verb(handler):
 @method("runtime.workspace.category.set", tier=TIER_CONSOLE)
 @_content_verb
 def _category_set(params):
-    from agent_runtime.workspace_categories import set_category
+    from agent_runtime.workspaces import set_category
 
     return set_category(_workspace(params), str(params.get("category") or ""), slot=params.get("slot"),
                         subpath=params.get("subpath"), shared=params.get("shared"), issued_at=_issued_at(params),
@@ -343,7 +343,7 @@ def _category_set(params):
 @method("runtime.workspace.guidance.set", tier=TIER_CONSOLE)
 @_content_verb
 def _guidance_set(params):
-    from agent_runtime.workspace_categories import set_guidance
+    from agent_runtime.workspaces import set_guidance
 
     return set_guidance(_workspace(params), description=params.get("description"),
                         instructions=params.get("instructions"), issued_at=_issued_at(params),
@@ -355,7 +355,7 @@ def _guidance_set(params):
 def _artifacts_list(params):
     """The artifacts folder's names and sizes on this machine; hermes never writes there."""
 
-    from agent_runtime.workspace_categories import artifacts_list
+    from agent_runtime.workspaces import artifacts_list
 
     return artifacts_list(_workspace(params))
 

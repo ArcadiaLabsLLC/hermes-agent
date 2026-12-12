@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def _ours() -> list[Path]:
     runtime = ROOT / "agent_runtime"
     return sorted({*runtime.glob("board_*.py"), *(runtime / "board").rglob("*.py"),
-                   runtime / "workspace_template.py"})
+                   runtime / "workspaces" / "manage" / "workspace_template.py"})
 
 
 def test_the_board_modules_never_say_kanban():

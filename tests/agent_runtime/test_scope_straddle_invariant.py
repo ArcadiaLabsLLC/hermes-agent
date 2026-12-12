@@ -27,12 +27,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.scope_activation import (
-    RECONCILE_KEPT,
-    activate_realm,
-    activate_workspace,
-    reconcile_active_workspace_to_realm,
-)
+from agent_runtime.workspaces import RECONCILE_KEPT, activate_realm, activate_workspace, reconcile_active_workspace_to_realm
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

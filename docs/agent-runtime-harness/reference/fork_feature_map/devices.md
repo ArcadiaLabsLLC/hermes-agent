@@ -34,11 +34,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: chat-turn, chats, install-and-update, install-roots, messaging, serve, store, vocabulary, work, workspaces.
+- Waits on: chat-turn, chats, install-and-update, install-roots, messaging, serve, store, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (39), store (23), install-roots (12), chats (8), chat-turn (6), work (5), serve (3, up), install-and-update (2, up), messaging (2), workspaces (2).
+- Uses (links): vocabulary (41), store (23), install-roots (12), chats (8), chat-turn (6), work (5), serve (3, up), install-and-update (2, up), messaging (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns

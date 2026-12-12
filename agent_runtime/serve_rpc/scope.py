@@ -65,7 +65,7 @@ __all__ = [
 # as it does for an agent retire.
 #
 # The argv verbs STAY (CLI parity, scripts, and an older launcher), and both
-# doors call ``agent_runtime.scope_activation`` so there is one decision and one
+# doors call ``agent_runtime.workspaces.manage.scope_activation`` so there is one decision and one
 # row. The launcher's argv lowering for these two is marked for delete in the
 # plan's retirement ledger, gated on manifest membership being universal.
 
@@ -98,10 +98,7 @@ def _runtime_workspace_use(
     magnitude under the chat turn that made the worker pool necessary.
     """
 
-    from agent_runtime.scope_activation import (
-        WORKSPACE_USE_METHOD,
-        perform_scope_activation,
-    )
+    from agent_runtime.workspaces import WORKSPACE_USE_METHOD, perform_scope_activation
 
     outcome = perform_scope_activation(params, verb=WORKSPACE_USE_METHOD)
     if outcome.refusal is not None:
@@ -127,7 +124,7 @@ def _runtime_realm_use(
     call can emit two events, and a client that folds them must expect both.
     """
 
-    from agent_runtime.scope_activation import REALM_USE_METHOD, perform_scope_activation
+    from agent_runtime.workspaces import REALM_USE_METHOD, perform_scope_activation
 
     outcome = perform_scope_activation(params, verb=REALM_USE_METHOD)
     if outcome.refusal is not None:
@@ -197,7 +194,7 @@ def _runtime_realm_create(
     blank name. Not replay-fenced, like the argv verb: a client sends it once (``neverAfterDispatch``).
     """
 
-    from agent_runtime.scope_activation import realm_row
+    from agent_runtime.workspaces import realm_row
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.store import RealmStore
 

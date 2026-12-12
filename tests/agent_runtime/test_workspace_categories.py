@@ -12,7 +12,7 @@ from agent_runtime.persona_slots import CategoryContext, load_category_context, 
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work_store.board import declared_boards, preferred
-from agent_runtime.workspace_categories import set_category, set_guidance
+from agent_runtime.workspaces import set_category, set_guidance
 from agent_runtime.workspace_slots import bind, declare
 
 T0 = "2026-10-29T10:00:00+00:00"

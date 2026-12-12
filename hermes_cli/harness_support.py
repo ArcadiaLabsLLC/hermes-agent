@@ -48,7 +48,7 @@ from agent_runtime.vocabulary import (
 )
 from agent_runtime.realm_manage import RealmManageRefused
 from agent_runtime.realm_sync import RealmSyncError
-from agent_runtime.workspace_manage import WorkspaceManageRefused
+from agent_runtime.workspaces import WorkspaceManageRefused
 
 __all__ = [
     "ERROR_EXIT_CODES",

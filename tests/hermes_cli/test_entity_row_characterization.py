@@ -513,7 +513,7 @@ def test_workspace_row_delegates_to_the_snapshot_builder(fixture_store, monkeypa
     """A sentinel the CLI cannot have computed itself proves the delegation —
     an assertion on VALUES alone would pass against a re-grown hand-roll."""
 
-    from agent_runtime import workspace_rows as rows
+    from agent_runtime.workspaces import workspace_rows as rows
 
     real = rows.workspace_summary
 
@@ -528,7 +528,7 @@ def test_workspace_row_delegates_to_the_snapshot_builder(fixture_store, monkeypa
 
 
 def test_realm_row_delegates_to_the_snapshot_builder(fixture_store, monkeypatch):
-    from agent_runtime import workspace_rows as rows
+    from agent_runtime.workspaces import workspace_rows as rows
 
     real = rows.realm_summary
 
