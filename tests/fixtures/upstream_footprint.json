@@ -109,14 +109,14 @@
       "grandfathered": true,
       "files": "175 -> 176: agent/title_generator.py (3 added, 0 deleted: one import, a guarded early return in maybe_auto_title, `# fork seam: h-title-defer`)",
       "deleted_lines": "883 -> 883: the seam is additive; heavy unchanged at 4",
-      "reason": "No fork door: maybe_auto_title creates AND starts the upgrade thread in one call, and upstream holds it unstarted only for a self-hosted endpoint (title_upgrade_must_wait_for_turn). The seam asks agent_runtime.chat_turn.engine.title_upgrade_defer.hold_title_upgrade, which holds it on the codex_responses path (the one whose request_sent the fork observes); turn_context's existing _deferred_title_upgrade carries it, the transport trace starts it at request_sent, finalize_turn is upstream's fallback. Held PR row in upstream-footprint-ledger.md."
+      "reason": "No fork door: maybe_auto_title creates AND starts the upgrade thread in one call, and upstream holds it unstarted only for a self-hosted endpoint (title_upgrade_must_wait_for_turn). The seam asks agent_runtime.title_upgrade_defer.hold_title_upgrade, which holds it on the codex_responses path (the one whose request_sent the fork observes); turn_context's existing _deferred_title_upgrade carries it, the transport trace starts it at request_sent, finalize_turn is upstream's fallback. Held PR row in upstream-footprint-ledger.md."
     },
     {
       "change": "lane h-turn1-conn (runtime-queue row: turn 0 still ~110 ms behind warm): a turn that adopted a prewarmed system prompt writes the prompt and its tools pin after request_sent",
       "grandfathered": true,
       "files": "unchanged: agent/conversation_loop.py was already counted (4 added: one import, a guarded early return before the first-turn _persist_system_prompt, `# fork seam: h-turn1-conn`)",
       "deleted_lines": "883 -> 883: the seam is additive; heavy unchanged at 4",
-      "reason": "No fork door: the first-turn tail persists inline, before build_turn_context returns, and nothing outside _restore_or_build_system_prompt can hold it. agent_runtime.chat_turn.warmup.prewarmed_system_prompt.defer_prewarmed_turn_persist keeps the call only when _prewarmed was adopted (every other turn persists as upstream does); the transport trace's request_sent (or the run's end) runs it. Held PR row in upstream-footprint-ledger.md."
+      "reason": "No fork door: the first-turn tail persists inline, before build_turn_context returns, and nothing outside _restore_or_build_system_prompt can hold it. agent_runtime.prewarmed_system_prompt.defer_prewarmed_turn_persist keeps the call only when _prewarmed was adopted (every other turn persists as upstream does); the transport trace's request_sent (or the run's end) runs it. Held PR row in upstream-footprint-ledger.md."
     },
     {
       "change": "lane h-mergeprep: AGENTS.md fork pointer removed; AGENTS.md is byte-identical to the merge base ee5f49b943",
@@ -151,7 +151,7 @@
       "grandfathered": true,
       "files": "unchanged: agent/conversation_loop.py was already counted (8 added: one import, the guarded adopt block)",
       "deleted_lines": "882 -> 883: the first-turn build line moves under the block's else (re-indented); heavy unchanged at 4",
-      "reason": "No fork door: with no history _restore_or_build_system_prompt never reads the session row, and build_turn_context skips the function entirely once _cached_system_prompt is set, so neither pre-seeding the row nor the cache reaches the first-turn tail (persist, on_session_start). The block calls agent_runtime.chat_turn.warmup.prewarmed_system_prompt.take_prewarmed_system_prompt with upstream's own _stored_prompt_matches_runtime; held PR row in upstream-footprint-ledger.md."
+      "reason": "No fork door: with no history _restore_or_build_system_prompt never reads the session row, and build_turn_context skips the function entirely once _cached_system_prompt is set, so neither pre-seeding the row nor the cache reaches the first-turn tail (persist, on_session_start). The block calls agent_runtime.prewarmed_system_prompt.take_prewarmed_system_prompt with upstream's own _stored_prompt_matches_runtime; held PR row in upstream-footprint-ledger.md."
     },
     {
       "change": "owner ruling 2026-10-02 (lane w13-hm): drop the Copilot plain-client carry in agent/process_bootstrap.py build_keepalive_http_client \u2014 upstream's bytes restored there",
@@ -425,7 +425,7 @@
       "grandfathered": true,
       "files": "304 -> 300",
       "deleted_lines": "1882 -> 1881",
-      "reason": "usage ledger: agent_runtime/chat_turn/record/usage_ledger.py (ContextVar list bound by the persona runner around run_conversation) fed by the eternia-harness post_api_request hook; the Codex app-server path, which never fires that hook, calls record_usage itself; the session_usage_ledger seeds and the turn-result key are gone; agent/usage_pricing.py, turn_usage.py, turn_finalizer.py, auxiliary_client.py byte-identical to f24a1d7f92 (the construction counter moved into its only consumer, the test; agent_runtime/auxiliary_probe.py deleted)"
+      "reason": "usage ledger: agent_runtime/usage_ledger.py (ContextVar list bound by the persona runner around run_conversation) fed by the eternia-harness post_api_request hook; the Codex app-server path, which never fires that hook, calls record_usage itself; the session_usage_ledger seeds and the turn-result key are gone; agent/usage_pricing.py, turn_usage.py, turn_finalizer.py, auxiliary_client.py byte-identical to f24a1d7f92 (the construction counter moved into its only consumer, the test; agent_runtime/auxiliary_probe.py deleted)"
     },
     {
       "change": "lane MOVE-A group 16 (seam/carry-move-a-2026-09-24)",
