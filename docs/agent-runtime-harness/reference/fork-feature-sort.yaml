@@ -102,18 +102,19 @@ sorts:
     by: lane w1127m-hmdoors-providers re-sort, 2026-12-11
   - paths:
       - agent_runtime/phone/file_tools.py
-    kind: copy
-    into: tools/file_tools.py (upstream)
-    why: A second implementation of upstream tools/file_tools.py read_file, write_file, patch and search_files
-      under the same names and schemas, written because a phone starts no process; it re-applies V4A patches 
-      that upstream tools/patch_parser.apply_v4a_operations already applies.
-    by: full sort
+    kind: good
+    why: Not a copy to delete but the phone's process-free file tools under upstream's names and schemas
+      (upstream tools/file_tools.py runs every call through ShellFileOperations on a terminal backend, and the
+      phone ships neither); its V4A arm keeps its own exact-match apply because upstream's
+      apply_v4a_operations imports terminal_backends.local at call time (_backend_is_windows), which the phone
+      omits. Parsing stays upstream's parse_v4a_patch.
+    by: lane w1127m-hmdoors-phone re-sort, 2026-12-11
   - paths:
       - agent_runtime/phone/spawn_stand_ins.py
-    kind: needs rewrite
-    why: Module-level mutable _FINDER import hook that rebinds functions inside other modules, with no 
-      accounting beyond a process global (on the module-globals allowlist with its reason still owed).
-    by: full sort
+    kind: good
+    why: Rebuilt 2026-12-11 (w1127m-hmdoors-phone) — the import hook's state lives on sys.meta_path, no module
+      global; one job (the phone's answers for upstream functions that start a process), owner decision D1.
+    by: lane w1127m-hmdoors-phone, 2026-12-11
   - paths:
       - agent_runtime/phone/__init__.py
       - agent_runtime/phone/native_libs.py

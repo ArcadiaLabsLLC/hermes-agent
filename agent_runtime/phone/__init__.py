@@ -39,7 +39,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "load_phone_native_libs": "agent_runtime.phone.native_libs",
     "native_libs": "agent_runtime.phone.native_libs",
     "PHONE_DROPPED_METHODS": "agent_runtime.phone.spawn_stand_ins",
-    "PHONE_PLATFORMS": "agent_runtime.phone.tls_trust",
     "provider_sdk_shim": "agent_runtime.phone.provider_sdk_shim",
     "psutil_stand_in": "agent_runtime.phone.psutil_stand_in",
     "register_phone_file_tools": "agent_runtime.phone.file_tools",
