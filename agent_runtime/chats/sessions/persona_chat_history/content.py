@@ -5,9 +5,9 @@ import json
 import logging
 from typing import Any
 
-from ..persona_chat_continuity.bounds import _redacted
-from .messages import ChatSessionReadRefused, existing_chat_session
-from .text import text_revision
+from agent_runtime.chats.sessions.persona_chat_continuity.bounds import _redacted
+from agent_runtime.chats.sessions.persona_chat_history.messages import ChatSessionReadRefused, existing_chat_session
+from agent_runtime.chats.sessions.persona_chat_history.text import text_revision
 
 __layer__ = "lanes"
 CONTENT_WINDOW_CHARS = 16_000
@@ -18,7 +18,7 @@ class ContentReadRefused(ValueError):
 
 
 def _message_text(db, session_id: str, content_id: str) -> str:
-    from .curation import _safe_curated_messages
+    from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
 
     rows, _, unread = _safe_curated_messages(db, session_id=session_id, preview=False)
     if unread is not None:
@@ -36,9 +36,9 @@ def _tool_candidate_rows(db, session_id: str, content_id: str, *, field: str):
     carry ``content_id`` (lineage-stamp plan S2); the match, the hidden-row filter and
     the redaction below run unchanged on either.
     """
-    from ..chat_session_scope import is_canonical_session_persistence
-    from ..session_lineage_stamp import lineage_tool_rows
-    from .curation import _read_raw_messages
+    from agent_runtime.chat_session_scope import is_canonical_session_persistence
+    from agent_runtime.session_lineage_stamp import lineage_tool_rows
+    from agent_runtime.chats.sessions.persona_chat_history.curation import _read_raw_messages
 
     if is_canonical_session_persistence(db):
         rows = lineage_tool_rows(db, session_id, tool_call_id=content_id, field=field)

@@ -549,7 +549,7 @@ def _runtime_persona_chat_list(rid: Any, params: dict, context: RpcContext | Non
         return _bad_param(rid, "client_scope")
 
     def read() -> dict:
-        from agent_runtime.persona_chat_history.chat_list import read_persona_chat_list
+        from agent_runtime.chats import read_persona_chat_list
 
         return {"chats": read_persona_chat_list(persona_instance_id=instance_id, client_scope=asker)}
 
@@ -573,7 +573,7 @@ def _runtime_persona_chat_get(rid: Any, params: dict, context: RpcContext | None
         return _bad_param(rid, "client_scope")
 
     def read() -> dict:
-        from agent_runtime.persona_chat_history.chat_list import read_persona_chat
+        from agent_runtime.chats import read_persona_chat
 
         chat = read_persona_chat(session_id, client_scope=asker)
         if chat is None:
@@ -600,8 +600,8 @@ def _runtime_persona_chat_trace(rid: Any, params: dict, context: RpcContext | No
         return _bad_param(rid, "client_scope")
 
     def read() -> dict | None:
-        from agent_runtime.persona_chat_history.messages import chat_owner_refusal
-        from agent_runtime.persona_chat_history.trace import read_persona_chat_trace
+        from agent_runtime.chats import chat_owner_refusal
+        from agent_runtime.chats import read_persona_chat_trace
 
         # MUTATION: answer ``{"entries": []}`` here and test_a_chats_trace_is_the_frames_trace_row reddens.
         trace = read_persona_chat_trace(instance_id)

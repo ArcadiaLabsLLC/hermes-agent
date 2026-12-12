@@ -121,7 +121,7 @@ def bind(sid, session):
 
     from agent_runtime.chat_tools import RUN_TOOL_BLOCKS, extra_blocked_tools_for_permission_mode
 
-    from .worker_app_functions import enabled
+    from agent_runtime.chats.sessions.conversations.worker_app_functions import enabled
 
     if not enabled(session):
         return None  # a direct TUI session is never touched

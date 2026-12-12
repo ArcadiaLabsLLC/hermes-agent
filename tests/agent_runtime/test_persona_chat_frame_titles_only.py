@@ -13,8 +13,8 @@ from __future__ import annotations
 import json
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_chat_history import curation, persona_chat_frame_history
-from agent_runtime.persona_chat_history.deliveries import chat_dispatch_deliveries
+from agent_runtime.chats import curation, persona_chat_frame_history
+from agent_runtime.chats import chat_dispatch_deliveries
 from agent_runtime.running_work import build_harness_delivery_marker
 from agent_runtime.chats import operator_channel_rows
 from agent_runtime.vocabulary import WorkerSessionState
@@ -53,7 +53,7 @@ def test_a_frame_chat_row_reads_no_transcript(isolate_agent_runtime_root, monkey
         curated.append(session_id)
         return real(session_db, session_id=session_id, preview=preview)
 
-    monkeypatch.setattr("agent_runtime.persona_chat_history.history_rows._safe_curated_messages", counting)
+    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.history_rows._safe_curated_messages", counting)
 
     row = persona_chat_frame_history(persona_instances=[_instance("chat_1")], session_db=db)[0]
 
@@ -64,7 +64,7 @@ def test_a_frame_chat_row_reads_no_transcript(isolate_agent_runtime_root, monkey
     assert row["last_message_preview"] == "Ready when you are."
     assert row["redaction_status"] == "safe"
     # Positive control: the on-demand summary still reads the transcript.
-    from agent_runtime.persona_chat_history import persona_chat_history_summary
+    from agent_runtime.chats import persona_chat_history_summary
 
     full = persona_chat_history_summary(persona_instances=[_instance("chat_1")], session_db=db)[0]
     assert curated == ["chat_1"]

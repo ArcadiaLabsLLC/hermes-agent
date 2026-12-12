@@ -192,7 +192,7 @@ def test_eager_call_still_uses_the_single_dispatcher_and_honors_refusal():
 
 
 def test_native_worker_retains_its_own_relay_and_eager_policy_on_continued_turns(monkeypatch):
-    from agent_runtime.conversations import worker_app_functions as worker
+    from agent_runtime.chats import worker_app_functions as worker
     launcher = _Launcher(_CATALOG)
     monkeypatch.setattr(worker, 'install', lambda: None)
     monkeypatch.setattr(worker._Sink, 'emit', lambda sink, frame: app.CLIENT_REQUESTS.resolve(launcher._answer(frame), sink))

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, Iterable
 
 from agent_runtime.vocabulary import parse_iso
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_chat_history.vocabulary import canonical_chat_persona_id
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import canonical_chat_persona_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chats.console.operator_channels.vocabulary import (

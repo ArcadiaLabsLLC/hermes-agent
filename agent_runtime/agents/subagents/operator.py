@@ -158,7 +158,7 @@ def inspect_operator_child_skills(operation: str, params: dict) -> dict:
     """
     from agent_runtime.skills import skill_load_history
     from agent_runtime.skills import SkillInspectionError
-    from agent_runtime.conversations.worker_skills import (
+    from agent_runtime.chats import (
         child_reader_scope, lend_announcement, lend_request, read_skills, record_lend,
     )
     from agent_runtime.agents.subagents.commands import control_records

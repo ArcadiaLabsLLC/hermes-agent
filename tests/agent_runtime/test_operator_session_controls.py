@@ -14,7 +14,7 @@ from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from agent_runtime.chats import SessionControlStore
 from agent_runtime.chats import apply_session_speed, resolved_session_controls, speed_options
 from agent_runtime.agents import AgentStore
-from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
+from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, qa_persona, placed_agent

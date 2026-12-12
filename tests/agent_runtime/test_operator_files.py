@@ -13,7 +13,7 @@ import base64
 import pytest
 
 from agent_runtime.chat_turn import operator_files as of
-from agent_runtime.conversations import prompt
+from agent_runtime.chats.sessions.conversations import prompt
 
 
 def _file(data=b"hello\n", media_type="text/plain", name="notes.txt"):
@@ -51,7 +51,7 @@ def test_invalid_files_are_refused_with_the_native_spellings(files, reason):
 def test_two_files_under_every_bound_are_admitted_and_the_spellings_are_the_native_refusals():
     parts = of.normalize_files([_file(b"x" * (200 * KIB)), _file(b"{}", "application/json", "a.json")])
     assert [p.media_type for p in parts] == ["text/plain", "application/json"]
-    from agent_runtime.conversations.model import Refusal
+    from agent_runtime.chats import Refusal
 
     assert {of.REASON_FILE_INVALID, of.REASON_FILE_OVERSIZE, of.REASON_FILE_UNSUPPORTED} == {
         Refusal.FILE_INVALID, Refusal.FILE_OVERSIZE, Refusal.FILE_UNSUPPORTED}

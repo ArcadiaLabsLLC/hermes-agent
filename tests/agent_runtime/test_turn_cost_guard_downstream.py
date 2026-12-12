@@ -488,7 +488,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
     """
 
     from agent_runtime.providers import keep_warm
-    from agent_runtime.persona_chat_continuity.runtime_registry import (
+    from agent_runtime.chats import (
         initialize_persona_chat_runtime_registry,
     )
     from agent_runtime.chat_turn import operator_turn_runtime as execute

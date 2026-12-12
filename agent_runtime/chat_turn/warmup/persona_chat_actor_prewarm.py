@@ -406,7 +406,7 @@ def prewarm_chat_actor(root_session_id: str, *, resolvers: Any, instance: Any = 
     first-turn warm steps).
     """
 
-    from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
+    from agent_runtime.chats import persona_chat_runtime_registry
 
     if persona_chat_runtime_registry() is None:
         return OUTCOME_REGISTRY_OFF
@@ -680,7 +680,7 @@ def _prewarm_request(
     from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import mission_chat_runtime_signature_digests
     from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
     from agent_runtime.install_roots import paths
-    from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
+    from agent_runtime.chats import persona_chat_runtime_registry
     from agent_runtime.persona_chat_session import _persona_chat_native_revision, _persona_chat_native_tip
     from agent_runtime.skills import agent_skill_pointers
 
@@ -967,7 +967,7 @@ def request_chat_actor_prewarm(
     :data:`PRIORITY_BOOT`, and a boot item yields to any open queued after it.
     """
 
-    from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
+    from agent_runtime.chats import persona_chat_runtime_registry
 
     if persona_chat_runtime_registry() is None:
         return OUTCOME_REGISTRY_OFF
@@ -1005,7 +1005,7 @@ def prewarm_chat_actors_on_boot() -> dict[str, int]:
     started = time.monotonic()
     counts = {"candidates": 0, "queued": 0, "skipped": 0}
     try:
-        from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
+        from agent_runtime.chats import persona_chat_runtime_registry
 
         if persona_chat_runtime_registry() is None:
             return counts

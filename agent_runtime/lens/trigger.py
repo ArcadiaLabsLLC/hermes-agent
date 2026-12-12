@@ -142,7 +142,7 @@ def _operator_client_scope(persona_id: str) -> str | None:
     """
 
     from agent_runtime.agents import placed_instance_for
-    from ..persona_chat_history.messages import existing_chat_session
+    from agent_runtime.chats import existing_chat_session
 
     try:
         # MUTATION: read persona_instance_id_for(persona_id) here and

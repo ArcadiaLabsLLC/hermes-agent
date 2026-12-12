@@ -14,7 +14,7 @@ Extraction: not started; wave 10 of the [extraction order](../fork-feature-map.m
 
 - Waits on: chat-turn, chats, install-roots, running-work, store, upstream-doors, vocabulary.
 - Waited on by: agents, harness-cli, serve.
-- Uses (links): vocabulary (26), chats (8), install-roots (6), serve (3, up), store (3), chat-turn (2), running-work (1), upstream-doors (1).
+- Uses (links): vocabulary (27), chats (7), install-roots (6), serve (3, up), store (3), chat-turn (2), running-work (1), upstream-doors (1).
 - Used by (links): harness-cli (3), agents (2), serve (1).
 
 ### Upward edges it owns

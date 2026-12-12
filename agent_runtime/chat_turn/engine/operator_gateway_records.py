@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from agent_runtime.conversations.in_process_peer import InProcessPeer
+    from agent_runtime.chats import InProcessPeer
 
 __layer__ = "lanes"
 __all__ = ["OPERATOR_SOURCE", "is_operator"]

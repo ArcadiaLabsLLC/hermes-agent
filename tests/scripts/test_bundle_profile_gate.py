@@ -359,7 +359,7 @@ def test_the_phones_kept_pty_and_psutil_import_sites_are_guarded_or_answered():
     assert "process" not in kinds
     phone = load_profile("bundled-phone")
     assert stand_in_answered(phone, {"psutil": [{"dotted": "psutil", "guarded": False}]}) == {"psutil": ["psutil"]}
-    for rel in ("agent_runtime/discussions/native.py", "agent_runtime/conversations/native_peer.py"):
+    for rel in ("agent_runtime/discussions/native.py", "agent_runtime/chats/sessions/conversations/native_peer.py"):
         module = rel[:-3].replace("/", ".")
         unguarded = [line for dotted, _eager, guarded, line in _imports(root / rel, module, False)
                      if dotted == "psutil" and not guarded]

@@ -16,7 +16,7 @@ from agent_runtime.providers import CHOSEN_CREDENTIAL_UNUSABLE
 from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chat_turn import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY
-from ..transcript_order import TURN_SEQ_TERMINAL, order_transcript_rows
+from agent_runtime.transcript_order import TURN_SEQ_TERMINAL, order_transcript_rows
 from agent_runtime.chat_turn import TURN_OUTCOME_KEY, turn_outcome_block
 
 #: A never-sent turn's marker words by the credential reason hermes named (review w1118a.69):
@@ -30,7 +30,7 @@ _CREDENTIAL_MARKER_TEXT = {
                                  "to it. Switch credentials or wait, then send a new message."),
 }
 from agent_runtime.chat_turn import TURN_VISIBILITY_KEY, classify_persisted_turn_row
-from .vocabulary import (
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     PERSONA_TURN_SILENT_KIND,
     SILENT_TURN_MARKER_TEXTS,
     STOPPED_TURN_MARKER_TEXT,

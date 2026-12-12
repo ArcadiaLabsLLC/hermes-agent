@@ -15,8 +15,8 @@ from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.chats import _conversation_contract
-from agent_runtime.persona_chat_history import persona_chat_trace_summary
-from agent_runtime.persona_chat_history.trace_journal import JOURNAL_TRACE_SOURCE
+from agent_runtime.chats import persona_chat_trace_summary
+from agent_runtime.chats import JOURNAL_TRACE_SOURCE
 from agent_runtime.vocabulary import WorkerSessionState
 
 SESSION = "persona_chat_personainst_dev_test_b3e699ad0c12"

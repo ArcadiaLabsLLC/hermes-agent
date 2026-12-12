@@ -10,7 +10,7 @@ from agent_runtime.chat_turn import operator_gateway_session
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.chat_session_scope import ChatHeadSource, ChatSessionScope
 from agent_runtime.chat_session_writer import ChatSessionWriterLease
-from agent_runtime.conversations.in_process_peer import InProcessPeer
+from agent_runtime.chats import InProcessPeer
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError
 from hermes_cli.profiles import get_profile_dir
 from hermes_constants import get_hermes_home
@@ -66,7 +66,7 @@ def profiles(monkeypatch):
 
 def test_losing_one_profile_leaves_the_other_profiles_waiting_send_intact(profiles, monkeypatch):
     send, homes, stores, model, peers = profiles
-    from agent_runtime.conversations.in_process_peer import _install_gateway_methods
+    from agent_runtime.chats import _install_gateway_methods
 
     # Install through the embedded entry point before instrumenting the native turn thread.
     _install_gateway_methods()
@@ -197,7 +197,7 @@ def test_delayed_disconnect_after_reopen_preserves_the_replacement_and_its_send(
 
 
 def test_a_failed_handshake_releases_its_reservation_for_the_next_send(profiles, monkeypatch):
-    from agent_runtime.conversations.model import ConversationError, Refusal
+    from agent_runtime.chats import ConversationError, Refusal
 
     send, _homes, _stores, model, peers = profiles
     write = InProcessPeer.write

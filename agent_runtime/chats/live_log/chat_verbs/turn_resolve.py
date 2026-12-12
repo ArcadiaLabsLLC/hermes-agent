@@ -106,7 +106,7 @@ def resolve_chat_turn(
     ``ok: false`` on the success row's shape, as the argv verb has always said."""
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-    from agent_runtime.persona_chat_continuity import PersonaChatBusyError, persona_chat_root_lease
+    from agent_runtime.chats.sessions.persona_chat_continuity import PersonaChatBusyError, persona_chat_root_lease
 
     session = safe_assignment_text(session_id, limit=240)
     client_id = safe_assignment_text(client_message_id, limit=240)

@@ -113,7 +113,7 @@ def test_the_terminal_frame_never_names_the_workdir(grounded_turn):
 
 
 def test_no_history_row_names_the_workdir(grounded_turn):
-    from agent_runtime.persona_chat_history import persona_chat_session_messages
+    from agent_runtime.chats import persona_chat_session_messages
 
     # The native rows the real runtime writes (the fake provider writes none), keyed to the turn's record.
     grounded_turn.db.create_session(_SESSION_ID, "agent_runtime_persona_chat")

@@ -91,7 +91,7 @@ def _chat_lane_session_ids(target) -> list:
     task-scoped thread a dispatch opened.
     """
 
-    from agent_runtime.persona_chat_history import persona_chat_history_summary
+    from agent_runtime.chats import persona_chat_history_summary
 
     found: list[str] = []
     try:

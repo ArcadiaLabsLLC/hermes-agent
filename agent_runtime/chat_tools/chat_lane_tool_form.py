@@ -295,7 +295,7 @@ def settled_surface_receipt(root_session_id: str | None, *, signature: str | Non
 
         agent = current_persona_turn_agent()
         if agent is None and root_session_id and signature:
-            from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
+            from agent_runtime.chats import persona_chat_runtime_registry
 
             registry = persona_chat_runtime_registry()
             if registry is not None:

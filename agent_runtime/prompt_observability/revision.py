@@ -29,7 +29,7 @@ def _short_hash(text: str) -> str:
 
 
 def _stored_system_prompt(session_id: str) -> str | None:
-    from agent_runtime.persona_chat_history.chat_list import chat_list_session_db
+    from agent_runtime.chats import chat_list_session_db
 
     with chat_list_session_db() as session_db:
         if session_db is None:

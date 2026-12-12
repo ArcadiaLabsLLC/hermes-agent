@@ -11,11 +11,11 @@ from typing import Any
 
 from agent_runtime.vocabulary import safe_assignment_text
 
-from .bounds import (
+from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
     CONTENT_BOUND_PARTS, ContentBoundNote,
     _redacted, _redacted_content, bound_composed_user_content,
 )
-from .content import content_text_chars, redact_native_content, redact_native_metadata
+from agent_runtime.chats.sessions.persona_chat_continuity.content import content_text_chars, redact_native_content, redact_native_metadata
 
 __layer__ = "policy"
 

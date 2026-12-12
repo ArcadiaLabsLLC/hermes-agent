@@ -24,7 +24,7 @@ from agent_runtime.patch_coverage import (
     PERSONA_CHAT_OPEN_CAPABILITY,
     PERSONA_CHAT_TURN_CAPABILITY,
 )
-from agent_runtime.persona_chat_continuity.runtime_registry import (
+from agent_runtime.chats import (
     initialize_persona_chat_runtime_registry,
 )
 from agent_runtime.snapshot_worker import executor as executor_mod
@@ -272,7 +272,7 @@ def test_a_new_chats_open_rides_the_overlay_and_names_the_evicted_root(
     core = to_jsonable(build_snapshot())
     kept = {row["session_id"] for row in core["persona_chat_history"]}
     # The frame's bound (owner ruling 2026-11-22): 10 recent chats beside the pinned bound one.
-    from agent_runtime.persona_chat_history.vocabulary import FRAME_RECENT_CHATS
+    from agent_runtime.chats import FRAME_RECENT_CHATS
 
     assert new_root in kept and len(kept) == FRAME_RECENT_CHATS + 1
     assert frame["evicted_roots"] and not set(frame["evicted_roots"]) & kept

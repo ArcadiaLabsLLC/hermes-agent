@@ -456,7 +456,7 @@ class ServeSession(
         from hermes_constants import get_hermes_home as _get_hermes_home
 
         self.serve_request_home = _get_hermes_home()
-        from agent_runtime.persona_chat_continuity import (
+        from agent_runtime.chats import (
             initialize_persona_chat_runtime_registry,
         )
         from agent_runtime.store import load_root_runtime_config

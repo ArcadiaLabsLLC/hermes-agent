@@ -200,7 +200,7 @@ class TurnScopes:
 def bind(sid, session):
     from agent_runtime.chat_turn import is_operator, pin_session
 
-    from . import worker_permissions
+    from agent_runtime.chats.sessions.conversations import worker_permissions
 
     if is_operator(session):
         # A Mission Control chat's turn carries the Launcher link of the request that sent it (the
@@ -221,7 +221,7 @@ def bind(sid, session):
 
 def reset(token):
     if isinstance(token, TurnScopes):
-        from . import worker_permissions
+        from agent_runtime.chats.sessions.conversations import worker_permissions
 
         worker_permissions.reset(token.permission)
         token = token.launcher

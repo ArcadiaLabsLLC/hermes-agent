@@ -6,7 +6,7 @@ import json
 import pytest
 
 from agent_runtime.upstream_doors import session_db_execute_write, session_store_holder
-from agent_runtime.persona_chat_history import content
+from agent_runtime.chats.sessions.persona_chat_history import content
 from hermes_state import SessionDB
 from persistence.sqlite.conversation._store.messages import _clone_message_rows
 
@@ -75,7 +75,7 @@ def test_the_indexed_read_is_actually_taken(tmp_path, monkeypatch):
     """Without this, parity could hold because both sides took the full read."""
     db = SessionDB(tmp_path / "state.db")
     _lineage(db)
-    monkeypatch.setattr("agent_runtime.persona_chat_history.curation._read_raw_messages",
+    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.curation._read_raw_messages",
                         lambda *a, **k: pytest.fail("full read taken for a plain tool id"))
     assert _outcome(db, "tip", "call-a", "tool_result")[0] == "text"
     assert _outcome(db, "tip", "call-a", "tool_input")[0] == "text"

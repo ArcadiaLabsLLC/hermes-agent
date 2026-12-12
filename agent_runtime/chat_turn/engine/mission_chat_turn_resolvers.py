@@ -114,7 +114,7 @@ def _default_admission_line(persona: Any, *, session_id: str | None) -> str:
 
 def _default_clarify_dismissal_line(session_id: str | None) -> str:
     # The ticket store owns the note: written by ``runtime.chat.clarify.dismiss``, consumed here.
-    from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     return PersonaChatClarifyTicketStore().take_dismissal_note(session_id)
 

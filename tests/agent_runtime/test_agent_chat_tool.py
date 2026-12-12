@@ -622,7 +622,7 @@ def test_open_propagates_an_unreadable_transcript_instead_of_count_zero(
     placed = mint_placed_instance("qa", placement="agent_1")  # the bare open routes to the one in reach
     _seed_persona_chat("qa", [("hi", "ack")], persona_instance_id=placed.id)
     monkeypatch.setattr(
-        "agent_runtime.persona_chat_history.persona_chat_session_messages",
+        "agent_runtime.chats.sessions.persona_chat_history.messages.persona_chat_session_messages",
         lambda **_kwargs: {
             "ok": False,
             "error_kind": "session_db_read_failed",
@@ -792,7 +792,7 @@ def _seed_persona_chat(persona_id: str, turns, *, persona_instance_id=None):
     open_chat, and write the SessionDB row + messages the projection keys on.
     Mirrors test_relay_session_lifecycle's end-to-end helper."""
     from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_chat_session_id_for, resolve_default_chat_session_id_for_instance
-    from agent_runtime.persona_chat_history import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
     from hermes_state import SessionDB
 
     store = PersonaInstanceStore()

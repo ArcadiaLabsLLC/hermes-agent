@@ -20,8 +20,8 @@ import pytest
 from agent.conversation_loop import INTERRUPT_WAITING_FOR_MODEL_PREFIX
 from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.persona_chat_history.markers import _terminal_turn_marker_rows
-from agent_runtime.persona_chat_history.vocabulary import (
+from agent_runtime.chats import _terminal_turn_marker_rows
+from agent_runtime.chats import (
     PERSONA_TURN_INTERRUPTED_KIND,
     STOPPED_TURN_MARKER_TEXT,
     TERMINAL_TURN_MARKERS,

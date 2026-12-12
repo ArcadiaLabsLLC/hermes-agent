@@ -73,7 +73,7 @@ def _serve_boots_never_wait_on_the_disk(monkeypatch):
     replace, no wait on someone else's flush. The 'ready' wait stays ``WAIT``
     (FH-SOCKET-DRAIN-CLAMP-TEST-MISSED-ITS-READY-FRAME-ONCE-IN-A-BUNDLE)."""
 
-    from agent_runtime.conversations import store as conversation_store
+    from agent_runtime.chats.sessions.conversations import store as conversation_store
     from hermes_cli import sqlite_util
 
     real_open_db = sqlite_util.open_db

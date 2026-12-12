@@ -48,7 +48,7 @@ from typing import Any, Iterator
 
 from agent_runtime.agents import chat_session_owner_instance_id, normalize_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from .persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from .conversation_owner import client_scope as validate_client_scope, require_session_owner
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.agents import chat_listed

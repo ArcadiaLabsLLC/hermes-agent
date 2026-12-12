@@ -1,11 +1,11 @@
 """The suggestion context's read-only turn-lease probe (moved out of upstream's
-``hermes_state_compression`` into ``agent_runtime/persona_chat_history/suggestion_context.py``)."""
+``hermes_state_compression`` into ``agent_runtime/chats/sessions/persona_chat_history/suggestion_context.py``)."""
 
 from __future__ import annotations
 
 from contextlib import closing
 
-from agent_runtime.persona_chat_history.suggestion_context import _session_turn_is_active
+from agent_runtime.chats import _session_turn_is_active
 from hermes_state import SessionDB
 
 

@@ -3327,8 +3327,17 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "whose caller went with S9's incident observability, and a thin read "
         "that dropped the unreadable count its own sibling exists to carry",
         "store.IncidentStore.list_open_with_closed_count",
-        "persona_chat_continuity.PersonaChatClarifyTicketStore.list_tickets",
         scope=_AR,
+    ),
+    *rows(
+        "s72",
+        "HEAD",
+        Form.CLASS_ATTR,
+        "dead-code audit pass 2 HA-5 / HB-4 — a snapshot-lane optimisation "
+        "whose caller went with S9's incident observability, and a thin read "
+        "that dropped the unreadable count its own sibling exists to carry",
+        "persona_chat_continuity.PersonaChatClarifyTicketStore.list_tickets",
+        scope=("agent_runtime.chats.sessions",),
     ),
     *rows(
         "s72",
@@ -3757,7 +3766,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "(upstream owns result sizing); a public rename would collide "
         "with serde.bounded_text",
         "_safe_text",
-        scope=("agent_runtime.persona_chat_continuity",),
+        scope=("agent_runtime.chats.sessions.persona_chat_continuity",),
     ),
     # -- the 2026-09-25 upstream merge ------------------------------------
     *rows(

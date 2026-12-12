@@ -188,7 +188,7 @@ def chat_container_scope() -> str | None:
     ``tools.terminal_tool._resolve_container_task_id`` returns it first, so a chat's
     commands share one container. Lane FOOTPRINT-DROP (2026-09-27) moved it here."""
     try:
-        from agent_runtime.persona_chat_continuity import current_tool_execution_scope
+        from agent_runtime.chats import current_tool_execution_scope
 
         return current_tool_execution_scope()
     except Exception:

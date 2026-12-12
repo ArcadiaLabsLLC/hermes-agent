@@ -10,8 +10,8 @@ from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 from agent_runtime.chat_turn import reserve_chat_turn
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
-from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
+from agent_runtime.chats import persona_chat_root_lease
+from agent_runtime.chats import PersonaChatClarifyTicketStore
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.persona_chat_session import (
     _chat_model_override_from_config, _resolve_turn_model_selection, _session_model_config,

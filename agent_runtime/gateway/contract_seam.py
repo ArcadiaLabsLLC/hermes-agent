@@ -3,7 +3,7 @@
 The gateway validates its wire against the pydantic models in ``tui_gateway/contracts/``
 (``registry.validate_params`` answers ``4000`` for an unknown key; results and payloads are
 checked and logged). pydantic is ``pydantic-core`` (Rust), which a phone cannot load, and the
-phone runs this same gateway in-process (``agent_runtime.conversations.in_process_peer``). So
+phone runs this same gateway in-process (``agent_runtime.chats.sessions.conversations.in_process_peer``). So
 every runtime reader of the registry reads it through :data:`registry` here, and the profile
 switch ``tui_gateway.pydantic_contracts`` (default on) picks the implementation:
 

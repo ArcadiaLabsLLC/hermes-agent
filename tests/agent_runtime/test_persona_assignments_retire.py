@@ -16,7 +16,7 @@ import pytest
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_history import persona_chat_history_summary
+from agent_runtime.chats import persona_chat_history_summary
 from agent_runtime.snapshot import build_snapshot
 from hermes_cli.harness_parts.persona import (
     chat_delete,

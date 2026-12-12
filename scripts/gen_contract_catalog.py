@@ -11,7 +11,7 @@ are forbidden. Values' types are not recorded: the catalog answers "which keys",
 value" (the contract seam's docstring says why that is the phone's boundary).
 
 It is rendered from the live pydantic models — upstream's catalog plus the fork's own
-(``agent_runtime.conversations.worker_skills``) — so it cannot be a second source of truth:
+(``agent_runtime.chats.sessions.conversations.worker_skills``) — so it cannot be a second source of truth:
 ``tests/tui_gateway/test_contract_catalog.py`` re-renders and diffs it, and measures the
 pure validator against pydantic on every declared model.
 
@@ -33,16 +33,13 @@ TARGET = ROOT / "agent_runtime" / "gateway" / "contract_catalog_data.py"
 
 
 def _registry():
-    from agent_runtime.conversations.worker_skills import declare_contracts
+    from agent_runtime.chats import worker_app_functions, worker_permissions, worker_skills, worker_subagents
     from tui_gateway.contracts import registry
 
-    declare_contracts()
-    from agent_runtime.conversations.worker_app_functions import declare_contracts as declare_app_functions
-    declare_app_functions()
-    from agent_runtime.conversations.worker_subagents import declare_contracts as declare_subagents
-    declare_subagents()
-    from agent_runtime.conversations.worker_permissions import declare_contracts as declare_permissions
-    declare_permissions()
+    worker_skills.declare_contracts()
+    worker_app_functions.declare_contracts()
+    worker_subagents.declare_contracts()
+    worker_permissions.declare_contracts()
     return registry
 
 

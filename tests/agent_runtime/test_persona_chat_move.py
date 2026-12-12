@@ -28,7 +28,7 @@ from agent_runtime.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.chat_turn import ChatErrorKind
 from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
 from agent_runtime.agents import load_chat_moves
-from agent_runtime.persona_chat_continuity import persona_chat_root_lease
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.persona_chat_durability import (
     default_persona_session_db,
     persona_session_db_for,

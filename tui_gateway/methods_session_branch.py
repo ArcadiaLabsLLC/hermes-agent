@@ -5,7 +5,7 @@ the bodies close over server.py globals through ``method_ctx.bind_module`` exact
 publication still runs from the parent's ``register()``.
 """
 
-from agent_runtime.conversations.worker_app_functions import session_construction
+from agent_runtime.chats import session_construction
 from .method_ctx import HandlerRegistry, bind_module
 
 _registry = HandlerRegistry()

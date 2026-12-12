@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from agent_runtime.persona_chat_history.vocabulary import (
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     PERSONA_FAILED_TURN_KIND,
     PERSONA_HARNESS_DELIVERY_KIND,
     PERSONA_LENS_EPISODE_KIND,

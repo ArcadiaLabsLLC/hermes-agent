@@ -4,7 +4,7 @@ lane FOOTPRINT-DROP 2026-09-27)."""
 
 from __future__ import annotations
 
-from agent_runtime.persona_chat_continuity import tool_execution_scope
+from agent_runtime.chats import tool_execution_scope
 from tools import terminal_tool
 
 

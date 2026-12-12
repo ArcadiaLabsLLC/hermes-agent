@@ -21,8 +21,8 @@ from agent_runtime.chats import operator_channel_summary
 from agent_runtime.chats import operator_channel_rows
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import persona_instance_rows
-from agent_runtime.persona_chat_history.chat_list import chat_list_rows
-from agent_runtime.persona_chat_history import (
+from agent_runtime.chats import chat_list_rows
+from agent_runtime.chats import (
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     persona_chat_frame_history,
     persona_chat_trace_summary,

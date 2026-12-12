@@ -768,7 +768,7 @@ class BootPhases:
         # stuck "running" forever. Bounded (≤50 session files) and fail-open.
         orphaned_repaired: list[str] = []
         try:
-            from agent_runtime.persona_chat_continuity import repair_orphaned_chat_turns
+            from agent_runtime.chats import repair_orphaned_chat_turns
 
             orphaned_repaired = repair_orphaned_chat_turns()
         except Exception:

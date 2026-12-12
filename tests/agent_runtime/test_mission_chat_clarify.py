@@ -116,7 +116,7 @@ def _clarify_tickets(**kwargs):
 
 
 def _seed_ticket(session_id="persona_chat_personainst_dev_abcdef123456", **overrides):
-    from agent_runtime.persona_chat_continuity import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     token = PersonaChatClarifyTicketStore().mint(
         chat_session_id=session_id,
@@ -137,7 +137,7 @@ def test_the_readout_counts_the_bound_via_ladder(isolate_agent_runtime_root):
     against it is the whole point of the feature, and ``unsettled`` is a question
     nobody has answered yet, which is evidence for neither."""
 
-    from agent_runtime.persona_chat_continuity import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     store = PersonaChatClarifyTicketStore()
     bound = _seed_ticket()
@@ -189,7 +189,7 @@ def test_expiry_is_reported_beside_state_never_as_one(isolate_agent_runtime_root
     import json
     import time
 
-    from agent_runtime.persona_chat_continuity import (
+    from agent_runtime.chats import (
         CLARIFY_TICKET_TTL_SECONDS,
         PersonaChatClarifyTicketStore,
     )
@@ -235,7 +235,7 @@ def test_the_readout_never_mutates_the_store(isolate_agent_runtime_root):
     import json
     import time
 
-    from agent_runtime.persona_chat_continuity import (
+    from agent_runtime.chats import (
         CLARIFY_TICKET_TTL_SECONDS,
         PersonaChatClarifyTicketStore,
     )

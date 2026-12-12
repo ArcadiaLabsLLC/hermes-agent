@@ -26,7 +26,7 @@ from typing import Any, Callable, Collection
 
 from hermes_cli.config_backend import ConfigBackendUnavailable
 from tui_gateway.host_supervisor import MUTATOR_ROUTE_TABLE, _build_sha
-from agent_runtime.conversations.worker_app_functions import session_construction
+from agent_runtime.chats import session_construction
 from agent_runtime.chat_turn import control, host_interrupted, host_turn_adopted, host_turn_persisted
 
 
@@ -439,7 +439,7 @@ class ComputeHost:
                 "source": server._resolve_session_source(frame.get("source")),
                 "transport": self._transport}
         session = server._sessions[sid]
-        from agent_runtime.conversations.worker_app_functions import adopt
+        from agent_runtime.chats import adopt
         adopt(sid, session)
         session["transport"] = self._transport
         # The host pipe names no login; the record carries the one the gateway stamped at creation.

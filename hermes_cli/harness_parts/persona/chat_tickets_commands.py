@@ -9,7 +9,7 @@ import time
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import mission_chat_clarify_token_binding
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.persona_chat_continuity import (
+from agent_runtime.chats import (
     CLARIFY_TICKET_TTL_SECONDS,
     PersonaChatClarifyTicketStore,
 )

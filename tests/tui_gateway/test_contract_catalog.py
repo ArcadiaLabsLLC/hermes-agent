@@ -69,9 +69,9 @@ def _contracts(table: str):
     from agent_runtime.gateway import contract_catalog
     from tui_gateway.contracts import registry
 
-    from agent_runtime.conversations.worker_skills import declare_contracts
+    from agent_runtime.chats import worker_skills
 
-    declare_contracts()
+    worker_skills.declare_contracts()
     return getattr(registry, table), getattr(contract_catalog, table)
 
 
@@ -134,7 +134,7 @@ def _switch(tmp_hermes_home: Path, on: bool) -> None:
 
 
 def test_the_seam_follows_the_switch_and_the_worker_routes_profile_identically():
-    from agent_runtime.conversations import in_process_peer
+    from agent_runtime.chats import in_process_peer
     from hermes_constants import get_hermes_home
     from agent_runtime.gateway import contract_catalog
     from agent_runtime.gateway.contract_seam import contract_registry

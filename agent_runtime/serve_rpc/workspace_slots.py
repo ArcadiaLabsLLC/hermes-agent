@@ -349,7 +349,7 @@ def _chat_share(params):
 
     from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
     from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
-    from agent_runtime.persona_chat_history.messages import chat_owner_refusal
+    from agent_runtime.chats import chat_owner_refusal
     from agent_runtime.chats import ChatHome, share
     from agent_runtime.workspaces import SlotRefused
 

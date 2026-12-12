@@ -29,7 +29,7 @@ from hermes_cli.harness_parts.query_commands import answer_routed
 from hermes_cli.harness_parts.query_serve_route import query_argv
 from agent_runtime.agents.identity.harness_query import core
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_continuity import runtime_registry
+from agent_runtime.chats import runtime_registry
 from tools.registry import discover_builtin_tools, registry
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 

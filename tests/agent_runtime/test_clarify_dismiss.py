@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chat_turn.engine.mission_chat_tail_roster import _compose_volatile_tail
 from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 from agent_runtime.chats import _require_idle
-from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
+from agent_runtime.chats import PersonaChatClarifyTicketStore
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 
 QUESTION = "Which branch should I merge into?"
@@ -98,7 +98,7 @@ def test_a_question_asked_in_another_chat_is_refused(tmp_path, monkeypatch):
 def test_a_scoped_caller_cannot_dismiss_in_another_scopes_chat(tmp_path, monkeypatch):
     from contextlib import closing
 
-    from agent_runtime.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
     from hermes_state import SessionDB
 
     target = fixture(tmp_path / "phone", monkeypatch, "Owner")

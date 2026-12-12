@@ -11,7 +11,7 @@ import re
 
 from agent_runtime.agents.create.bundled_agents import directory_fields
 from agent_runtime.agents.identity.persona_assignments import persona_instance_visibility_ref
-from agent_runtime.persona_chat_history.vocabulary import _SECRET_RE
+from agent_runtime.chats import _SECRET_RE
 from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
 from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
 from agent_runtime.vocabulary import safe_model_label, skill_pointer_row

@@ -15,7 +15,7 @@ from .definitions import DefinitionError
 from .run_rpc import execute_run
 from .run_store import DiscussionError, digest
 from .service import DiscussionService, get_service
-from agent_runtime.conversations.model import ConversationError
+from agent_runtime.chats import ConversationError
 from .app_functions import requesting_launcher
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE

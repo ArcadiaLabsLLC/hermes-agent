@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for, resolve_default_chat_session_id_for_instance
-from agent_runtime.persona_chat_history import (
+from agent_runtime.chats import (
     PERSONA_CHAT_SESSION_SOURCE,
     persona_chat_history_summary,
 )
@@ -621,7 +621,7 @@ class _StrictDispatchTranscriptDB(_DispatchTranscriptDB):
 
 
 def _mint_clarify_ticket(session_id: str, **overrides) -> str:
-    from agent_runtime.persona_chat_continuity import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     token = PersonaChatClarifyTicketStore().mint(
         chat_session_id=session_id,
@@ -873,7 +873,7 @@ def test_a_prompt_compliant_answer_still_settles_the_open_question(
     # ticket open forever: the adoption metric would then read pessimistically
     # for every caller doing the right thing, which is the reading that would
     # argue for building more machinery than this needs.
-    from agent_runtime.persona_chat_continuity import PersonaChatClarifyTicketStore
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
 
     _install_dispatch_handler_doubles(
         monkeypatch,
@@ -1135,7 +1135,7 @@ def test_a_retired_target_is_refused_before_the_mint_lane_is_ever_entered(
     failure: this ``mint`` cannot be called without failing the test.
     """
 
-    from agent_runtime.persona_chat_continuity.mint_receipts import Mint
+    from agent_runtime.chats import Mint
 
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, archive_path = _retire_a_placement()

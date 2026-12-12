@@ -15,7 +15,7 @@ from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import persist_mission_chat_turn
-from agent_runtime.persona_chat_continuity import persona_chat_root_lease
+from agent_runtime.chats import persona_chat_root_lease
 from tests._downstream._seams import run_queued_sends_once
 from tests.agent_runtime.test_busy_root_send_queue import _count_provider_calls, _door
 from tests.agent_runtime.test_chat_lease_finalization_tail import (

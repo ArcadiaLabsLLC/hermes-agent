@@ -178,9 +178,9 @@ def test_execution_status_carries_left_behind_only_for_a_turn_with_a_block(tmp_p
 # 8. Mutation: drop the ``_carry_turn_outcome`` call at the agent-row site -> the
 #    history row of a settled turn has no block.
 def test_the_history_row_carries_the_block_and_an_older_record_leaves_it_untouched(monkeypatch):
-    from agent_runtime.persona_chat_history import curation
-    from agent_runtime.persona_chat_history.markers import _carry_turn_outcome
-    from agent_runtime.persona_chat_history.vocabulary import MessageRole
+    from agent_runtime.chats import curation
+    from agent_runtime.chats import _carry_turn_outcome
+    from agent_runtime.chats import MessageRole
 
     older: dict = {"id": "r0"}
     _carry_turn_outcome(older, {"state": "projected"})

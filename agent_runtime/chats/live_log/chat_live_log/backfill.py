@@ -147,7 +147,7 @@ def _projection_pages(session_id: str, session_db: Any) -> tuple[list[list[dict[
     """The projection's pages, newest first, until it runs out or a bound trips."""
 
     try:
-        from agent_runtime.persona_chat_history import (
+        from agent_runtime.chats.sessions.persona_chat_history import (
             MAX_PERSONA_CHAT_MESSAGE_TAIL,
             persona_chat_session_messages,
         )

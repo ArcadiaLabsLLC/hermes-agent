@@ -11,8 +11,8 @@ from typing import Any, Iterator
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
-from .clarify_index import CLARIFY_TICKET_OPEN, ClarifyTicketIndex, expired
-from .mint_receipts import _atomic_json
+from agent_runtime.chats.sessions.persona_chat_continuity.clarify_index import CLARIFY_TICKET_OPEN, ClarifyTicketIndex, expired
+from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import _atomic_json
 
 __layer__ = "stores"
 
@@ -456,7 +456,7 @@ class PersonaChatClarifyTicketStore:
 def _ticket_question(question: Any, choices: Any) -> dict[str, Any]:
     """``question`` and ``choices`` as the turn journal bounds them, or nothing for no question."""
 
-    from ..auxiliary_chat import safe_auxiliary_result
+    from agent_runtime.auxiliary_chat import safe_auxiliary_result
 
     bounded = safe_auxiliary_result({"clarify": {"question": question, "choices": choices or []}})
     clarify = (bounded or {}).get("clarify")

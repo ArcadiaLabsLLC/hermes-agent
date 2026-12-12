@@ -15,7 +15,7 @@ import pytest
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for, persona_instance_summary
-from agent_runtime.persona_chat_history import persona_chat_history_summary
+from agent_runtime.chats import persona_chat_history_summary
 from agent_runtime.snapshot import build_snapshot
 from agent_runtime.store import RunStore
 from hermes_cli.harness_parts.persona import (
@@ -500,7 +500,7 @@ def test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_o
 
 
 def test_snapshot_preserves_open_chat_and_emits_history(monkeypatch, isolate_agent_runtime_root):
-    import agent_runtime.persona_chat_history as history
+    from agent_runtime.chats import persona_chat_history as history
     import agent_runtime.snapshot as snapshot_module
     from agent_runtime import chat_session_scope
 

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.persona_chat_continuity.runtime_registry import PersonaChatRuntimeRegistry
+from agent_runtime.chats import PersonaChatRuntimeRegistry
 from agent_runtime.console import CAPABILITY_HUD_KEY
 from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
 from tests.agent_runtime.test_mission_chat_turn_context import _build
@@ -34,7 +34,7 @@ _LINE = "- 1 tool deferred (and 2 MCP tools), reachable through tool_search"
 def registry(monkeypatch):
     # The registry's own state, which every reader reaches (patching the package's
     # re-exported accessor would miss a module that bound it by import).
-    from agent_runtime.persona_chat_continuity import runtime_registry
+    from agent_runtime.chats import runtime_registry
 
     reg = PersonaChatRuntimeRegistry()
     monkeypatch.setattr(runtime_registry, "_REGISTRY", reg)
@@ -73,7 +73,7 @@ def test_an_actor_the_turn_will_discard_is_not_described(registry):
 
 def test_a_not_computed_receipt_and_no_registry_cost_the_line_never_the_turn(registry, monkeypatch):
     from agent_runtime.chat_tools.chat_lane_tool_form import settled_surface_receipt
-    from agent_runtime.persona_chat_continuity import runtime_registry
+    from agent_runtime.chats import runtime_registry
 
     _resident(registry, root="chat-root-1", signature="sig", receipt={"state": "not_computed"})
     assert settled_surface_receipt("chat-root-1", signature="sig") is None

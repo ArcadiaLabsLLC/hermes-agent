@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import psutil
 import pytest
 
-from agent_runtime.conversations import process_evidence as evidence
-from agent_runtime.conversations.native_peer import NativePeer
-from agent_runtime.conversations.model import ConversationError
+from agent_runtime.chats import process_evidence as evidence
+from agent_runtime.chats import NativePeer
+from agent_runtime.chats import ConversationError
 
 
 class Process:
@@ -115,7 +115,7 @@ def test_unavailable_root_is_typed_and_unknown(monkeypatch):
 @pytest.mark.timeout(30)
 def test_real_selected_venv_interpreter_receipt_and_tree():
     code = """import json,sys
-from agent_runtime.conversations.process_evidence import worker_ready_frame
+from agent_runtime.chats.sessions.conversations.process_evidence import worker_ready_frame
 print(json.dumps(worker_ready_frame()),flush=True)
 for line in sys.stdin:
     request=json.loads(line)

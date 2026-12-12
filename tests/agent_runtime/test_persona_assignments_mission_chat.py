@@ -17,7 +17,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary, persona_instance_tool_detail
-from agent_runtime.persona_chat_history import persona_chat_history_summary
+from agent_runtime.chats import persona_chat_history_summary
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.agents import AgentStore
 from agent_runtime.chat_tools.tool_permissions import default_permission_mode

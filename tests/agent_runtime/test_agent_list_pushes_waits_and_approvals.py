@@ -21,8 +21,8 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 
 from agent_runtime.store import EventLog
-from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
-from agent_runtime.persona_chat_history import persona_chat_frame_history
+from agent_runtime.chats import PersonaChatClarifyTicketStore
+from agent_runtime.chats import persona_chat_frame_history
 from agent_runtime.running_work import EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED
 from agent_runtime.stream.frames import batch_is_running_work_only, batch_turn_roots
 from tests.agent_runtime.test_clarify_dismiss import _asked, _dismiss

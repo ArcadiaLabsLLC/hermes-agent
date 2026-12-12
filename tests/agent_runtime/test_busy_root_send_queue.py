@@ -17,7 +17,7 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.chat_turn import chat_turn_settles
 from agent_runtime.chat_turn import RunnerPolicy
-from agent_runtime.persona_chat_continuity import persona_chat_root_lease
+from agent_runtime.chats import persona_chat_root_lease
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests._downstream._seams import run_queued_sends_once
 from tests.agent_runtime.test_chat_lease_finalization_tail import (

@@ -9,7 +9,7 @@ Package map (lane B3, sheet ``god-file-layout-sheets/persona_chat_continuity.md`
 from inside. Layers point down (models <- policy <- stores <- lanes <- wiring);
 this map is ``stores`` because the highest layer it re-exports is ``stores``.
 
-    agent_runtime/persona_chat_continuity/
+    agent_runtime/chats/sessions/persona_chat_continuity/
       __init__.py          stores   this map; re-exports the importer and test names
       bounds.py            policy   the composed-user-content bound: per-part ceilings,
                                     ContentBoundNote / BoundedUserContent, _redacted
@@ -48,8 +48,8 @@ a patch on this package's attribute reaches no caller.
 
 from __future__ import annotations
 
-from . import bounds, clarify_index, clarify_tickets, lease, mint_receipts, runtime_registry, wire
-from .bounds import (
+from agent_runtime.chats.sessions.persona_chat_continuity import bounds, clarify_index, clarify_tickets, lease, mint_receipts, runtime_registry, wire
+from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
     BOUND_ACTION_DROPPED,
     BOUND_ACTION_TRUNCATED,
     BOUND_PART_RUNTIME_CONTEXT,
@@ -62,8 +62,8 @@ from .bounds import (
     _bound_envelope,
     bound_composed_user_content,
 )
-from .clarify_index import ClarifyTicketIndex
-from .clarify_tickets import (
+from agent_runtime.chats.sessions.persona_chat_continuity.clarify_index import ClarifyTicketIndex
+from agent_runtime.chats.sessions.persona_chat_continuity.clarify_tickets import (
     CLARIFY_TICKET_ANSWERED,
     CLARIFY_TICKET_OPEN,
     CLARIFY_TICKET_REBOUND,
@@ -71,7 +71,7 @@ from .clarify_tickets import (
     CLARIFY_TOKEN_PREFIX,
     PersonaChatClarifyTicketStore,
 )
-from .lease import (
+from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     PersonaChatBusyError,
     _lease_paths,
     chat_root_is_busy,
@@ -82,8 +82,8 @@ from .lease import (
     repair_orphaned_chat_turns,
     tool_execution_scope,
 )
-from .mint_receipts import PERSONA_CHAT_SESSION_SOURCE, Mint, MintedChatRoot, _atomic_json, mint_chat_root
-from .runtime_registry import (
+from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import PERSONA_CHAT_SESSION_SOURCE, Mint, MintedChatRoot, _atomic_json, mint_chat_root
+from agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry import (
     RESIDENT_SIGNATURE_DIFF_RECEIPT,
     RUNTIME_STATES,
     PersonaChatRuntimeRegistry,
@@ -92,7 +92,7 @@ from .runtime_registry import (
     initialize_persona_chat_runtime_registry,
     persona_chat_runtime_registry,
 )
-from .wire import (
+from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
     WIRE_BOUNDARY,
     WIRE_ROLE_ASSISTANT,
     WIRE_ROLE_NAMES,
