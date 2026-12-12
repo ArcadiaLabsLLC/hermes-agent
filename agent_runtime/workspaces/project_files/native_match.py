@@ -37,8 +37,8 @@ import os
 import threading
 from collections.abc import Callable
 
-from agent_runtime.project_files.patterns import Deadline
-from agent_runtime.project_files.rules import ProjectFileRefusal
+from agent_runtime.workspaces.project_files.patterns import Deadline
+from agent_runtime.workspaces.project_files.rules import ProjectFileRefusal
 
 __all__ = ["ABI_VERSION", "LIBRARY_ENV", "Cancel", "NativeMatchError", "RegexLines", "SearchCancelled",
            "available", "unavailable_reason"]

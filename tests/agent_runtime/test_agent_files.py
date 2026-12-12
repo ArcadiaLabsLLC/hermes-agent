@@ -207,7 +207,7 @@ def test_a_search_past_its_deadline_is_refused_never_answered_in_part(two_roots,
 
     MUTATION (``patterns.Deadline.check``): never raise, and the grep is answered."""
 
-    from agent_runtime.project_files import agent_tree, patterns
+    from agent_runtime.workspaces import agent_tree, patterns
 
     monkeypatch.setattr(agent_tree, "Deadline", lambda: patterns.Deadline(0.0))
     started = time.monotonic()
@@ -276,7 +276,7 @@ def test_a_console_device_driving_the_computer_still_reads_the_files(two_roots, 
 
 
 def _swap_after_walk(monkeypatch, swap) -> None:
-    from agent_runtime.project_files import reader
+    from agent_runtime.workspaces import reader
 
     walk = reader._walk_project_folder
 
@@ -317,7 +317,7 @@ def test_without_o_nofollow_a_swapped_link_is_still_never_read(swap_root, monkey
     """Windows has no O_NOFOLLOW: ``lstat`` refuses the link. MUTATION (``reader.read_regular_file``):
     skip the fallback's lstat refusal and its inode pin, and the link is followed, red."""
 
-    from agent_runtime.project_files import reader
+    from agent_runtime.workspaces import reader
 
     monkeypatch.setattr(reader, "_NOFOLLOW", 0)
     _swap_after_walk(monkeypatch, lambda: _replace_with_link(swap_root / "app" / "a.txt", swap_root / "outside.txt"))
@@ -328,7 +328,7 @@ def test_without_o_nofollow_a_link_swapped_in_after_lstat_is_never_read(swap_roo
     """The window between ``lstat`` and the open: the opened file must be the one ``lstat`` saw.
     MUTATION (``reader.read_regular_file``): drop the (st_dev, st_ino) pin, and the link is followed, red."""
 
-    from agent_runtime.project_files import reader
+    from agent_runtime.workspaces import reader
 
     monkeypatch.setattr(reader, "_NOFOLLOW", 0)
     real_open = os.open

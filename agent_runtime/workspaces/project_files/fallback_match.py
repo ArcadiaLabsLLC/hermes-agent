@@ -15,8 +15,8 @@ from __future__ import annotations
 
 __layer__ = "stores"
 
-from agent_runtime.project_files.patterns import Deadline
-from agent_runtime.project_files.rules import ProjectFileRefusal
+from agent_runtime.workspaces.project_files.patterns import Deadline
+from agent_runtime.workspaces.project_files.rules import ProjectFileRefusal
 
 __all__ = ["RegexPackageLines", "available"]
 

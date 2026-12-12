@@ -24,8 +24,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.project_files import reader
-from agent_runtime.project_files.rules import DEFAULT_DEPTH, ProjectFileRefusal
+from agent_runtime.workspaces import reader
+from agent_runtime.workspaces import DEFAULT_DEPTH, ProjectFileRefusal
 
 CASES = Path(__file__).resolve().parents[1] / "fixtures" / "file_tree_spec" / "cases"
 

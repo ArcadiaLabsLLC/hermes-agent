@@ -4,7 +4,7 @@ Eternia row ``MC-PHONE-FILES-AN-AGENTS-FILES-ARE-SERVED-BY-ITS-ENGINE-AS-ONE-TRE
 Eternia reads its own device's folders directly; another device's files are always read through
 that device's Hermes. These are the verbs that Hermes answers: a phone driving a computer's engine
 (the gateway's device lane) and a computer driving a phone's engine (the reverse lane) both call
-them. The reader is ``agent_runtime/project_files/agent_tree.py``: the agent's roots are enumerated
+them. The reader is ``agent_runtime/workspaces/project_files/agent_tree.py``: the agent's roots are enumerated
 here and a caller names a file only by a path relative to one of them.
 
 Params (every verb takes ``persona_instance_id``):
@@ -129,8 +129,8 @@ def _glob(params: dict) -> str | None:
 
 
 def _file_rpc_answer(rid: Any, params: Any, verb) -> dict:
-    from agent_runtime.project_files.agent_tree import AgentNotFound
-    from agent_runtime.project_files.rules import ProjectFileRefusal
+    from agent_runtime.workspaces import AgentNotFound
+    from agent_runtime.workspaces import ProjectFileRefusal
 
     params = params if isinstance(params, dict) else {}
     try:
@@ -151,8 +151,8 @@ def _file_rpc_answer(rid: Any, params: Any, verb) -> dict:
 # reads only, the agent's enumerated roots only, 5 MiB a read; so are the read and grep below.
 @method(TREE_METHOD, tier=TIER_CONSOLE)
 def _runtime_agent_files_tree(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.project_files import agent_tree
-    from agent_runtime.project_files.rules import DEFAULT_DEPTH
+    from agent_runtime.workspaces import agent_tree
+    from agent_runtime.workspaces import DEFAULT_DEPTH
 
     return _file_rpc_answer(rid, params, lambda p: agent_tree.tree(
         _instance_id_param(p), _path(p), depth=_whole_number_param(p, "depth", DEFAULT_DEPTH), glob=_glob(p),
@@ -161,7 +161,7 @@ def _runtime_agent_files_tree(rid: Any, params: dict, context: RpcContext | None
 
 @method(READ_METHOD, tier=TIER_CONSOLE)
 def _runtime_agent_files_read(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.project_files import agent_tree
+    from agent_runtime.workspaces import agent_tree
 
     return _file_rpc_answer(rid, params, lambda p: agent_tree.read(
         _instance_id_param(p), _path(p, required=True), offset=_whole_number_param(p, "offset", 0),
@@ -170,7 +170,7 @@ def _runtime_agent_files_read(rid: Any, params: dict, context: RpcContext | None
 
 @method(GREP_METHOD, tier=TIER_CONSOLE)
 def _runtime_agent_files_grep(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.project_files import agent_tree
+    from agent_runtime.workspaces import agent_tree
 
     def run(p: dict) -> dict:
         pattern = p.get("pattern")

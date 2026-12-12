@@ -1458,18 +1458,6 @@ sorts:
   - paths:
       - agent_runtime/git_remote_adopt.py
       - agent_runtime/persona_slots.py
-      - agent_runtime/project_files/__init__.py
-      - agent_runtime/project_files/agent_tree.py
-      - agent_runtime/project_files/changes.py
-      - agent_runtime/project_files/fallback_match.py
-      - agent_runtime/project_files/ignore.py
-      - agent_runtime/project_files/native_match.py
-      - agent_runtime/project_files/paths.py
-      - agent_runtime/project_files/patterns.py
-      - agent_runtime/project_files/reader.py
-      - agent_runtime/project_files/replies.py
-      - agent_runtime/project_files/rules.py
-      - agent_runtime/project_files/writer.py
       - agent_runtime/slot_worktrees.py
       - agent_runtime/workspace_categories.py
       - agent_runtime/workspace_create.py
@@ -1485,6 +1473,18 @@ sorts:
       - agent_runtime/workspace_slot_setup.py
       - agent_runtime/workspace_slots_probe.py
       - agent_runtime/workspace_template.py
+      - agent_runtime/workspaces/project_files/__init__.py
+      - agent_runtime/workspaces/project_files/agent_tree.py
+      - agent_runtime/workspaces/project_files/changes.py
+      - agent_runtime/workspaces/project_files/fallback_match.py
+      - agent_runtime/workspaces/project_files/ignore.py
+      - agent_runtime/workspaces/project_files/native_match.py
+      - agent_runtime/workspaces/project_files/paths.py
+      - agent_runtime/workspaces/project_files/patterns.py
+      - agent_runtime/workspaces/project_files/reader.py
+      - agent_runtime/workspaces/project_files/replies.py
+      - agent_runtime/workspaces/project_files/rules.py
+      - agent_runtime/workspaces/project_files/writer.py
       - crates/project_files_match/.gitignore
       - crates/project_files_match/Cargo.lock
       - crates/project_files_match/Cargo.toml

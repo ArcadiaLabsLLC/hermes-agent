@@ -2,7 +2,7 @@
 //!
 //! Plan `docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md` §5, row
 //! `RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY`. The header is
-//! `include/project_files_match.h`; the one caller is `agent_runtime/project_files/native_match.py`.
+//! `include/project_files_match.h`; the one caller is `agent_runtime/workspaces/project_files/native_match.py`.
 //!
 //! * **Bytes, never a path.** Python opens, caps and checks each file and hands over its bytes, so
 //!   nothing here can follow a link, walk a folder or write.

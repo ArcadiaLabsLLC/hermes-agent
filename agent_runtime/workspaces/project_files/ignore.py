@@ -12,7 +12,7 @@ __layer__ = "models"
 import re
 from dataclasses import dataclass
 
-from agent_runtime.project_files.rules import NEVER_LISTED, SKIP_DIRECTORIES
+from agent_runtime.workspaces.project_files.rules import NEVER_LISTED, SKIP_DIRECTORIES
 
 
 @dataclass(frozen=True)

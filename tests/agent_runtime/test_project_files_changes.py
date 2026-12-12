@@ -1,4 +1,4 @@
-"""``status`` and ``diff`` on a project folder (``agent_runtime.project_files.changes``) and their serve verbs.
+"""``status`` and ``diff`` on a project folder (``agent_runtime.workspaces.project_files.changes``) and their serve verbs.
 
 Row ``MC-PHONE-FILES-GIT-STATUS-AND-DIFF-ON-A-PHONE-PROJECT-FOLDER``: a phone project with one edited and one
 new file shows both in status and the edit as a diff. Every test runs once per git backend
@@ -22,8 +22,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.project_files import changes
-from agent_runtime.project_files.rules import ProjectFileRefusal
+from agent_runtime.workspaces import changes
+from agent_runtime.workspaces import ProjectFileRefusal
 
 pytestmark = pytest.mark.usefixtures("sync_git_backend")
 

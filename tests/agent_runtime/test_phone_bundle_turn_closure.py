@@ -130,10 +130,10 @@ def test_the_phone_work_engine_starts_without_the_batch_dispatcher_it_does_not_s
 #: regex search runs ripgrep's matcher or the ``regex`` fallback.
 PHONE_FILE_TOOLS = (
     "agent_runtime.phone_file_tools",
-    "agent_runtime.project_files.reader",
-    "agent_runtime.project_files.writer",
-    "agent_runtime.project_files.native_match",
-    "agent_runtime.project_files.fallback_match",
+    "agent_runtime.workspaces.project_files.reader",
+    "agent_runtime.workspaces.project_files.writer",
+    "agent_runtime.workspaces.project_files.native_match",
+    "agent_runtime.workspaces.project_files.fallback_match",
 )
 
 

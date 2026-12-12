@@ -143,7 +143,7 @@ packaging:
     # Android only today (iOS: RT-PHONE-REGEX-SEARCH-SHIPS-ON-IPHONE, else the `regex` package, else the
     # refusal in words): built here by scripts/native/build_project_files_match.py, committed under
     # crates/project_files_match/dist/ and pinned in phone_wheels.lock.json (owner RULED 2026-11-21: "yea
-    # commit them to the hermes fork which is public"); agent_runtime/project_files/native_match.py loads it.
+    # commit them to the hermes fork which is public"); agent_runtime/workspaces/project_files/native_match.py loads it.
     eternia-project-files-match: "ripgrep's matcher for regex search_files (owner RULED 2026-11-21 on RT-PHONE-FILE-TOOLS-TAKE-THE-SAME-ARGUMENTS-AS-ON-DESKTOP-WITH-RIPGREPS-ENGINE-IN-PROCESS: ripgrep's engine through FFI first, the regex package as the fallback; architecture §6 as amended for it)"
     # The phone listener's certificate only (agent_runtime/devices/gateway_tls.py: the mint and the PEM read), so a
     # computer of yours can open the call to this phone (hermes row

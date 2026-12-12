@@ -71,7 +71,7 @@ def test_the_agent_writes_and_patches_and_the_person_reads_the_same_file(project
     assert patched["replacements"] == 1
     assert (project / "TODO.md").read_text(encoding="utf-8") == "# Notes\n- buy milk\n- call dad\n"
     # The person's view reads the same folder through the same reader (Eternia's follows the same spec).
-    from agent_runtime.project_files.reader import read
+    from agent_runtime.workspaces import read
 
     assert read(str(project), "ideas/first.md")["content"] == "one idea\n"
     assert not any(name.endswith(".tmp") for name in os.listdir(project / "ideas"))

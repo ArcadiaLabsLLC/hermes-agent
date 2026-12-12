@@ -8,10 +8,8 @@ import hashlib
 import re
 from typing import Protocol
 
-from agent_runtime.project_files.patterns import Deadline, check_pattern
-from agent_runtime.project_files.rules import (
-    BINARY_PROBE_BYTES, LINE_CODE_POINTS, READ_PAGE_CODE_POINTS, ProjectFileRefusal,
-)
+from agent_runtime.workspaces.project_files.patterns import Deadline, check_pattern
+from agent_runtime.workspaces.project_files.rules import BINARY_PROBE_BYTES, LINE_CODE_POINTS, READ_PAGE_CODE_POINTS, ProjectFileRefusal
 
 __all__ = ["LineMatcher", "check_offset", "check_pattern", "decode_text", "grep_lines", "looks_binary", "page",
            "read_reply"]

@@ -659,6 +659,7 @@ features:
     home: agent_runtime/workspaces/
     door: agent_runtime/workspaces/__init__.py
     truth: hermes
+    extraction: RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT
@@ -702,7 +703,7 @@ features:
         name: Project folders
         does: Reads a project folder directly, with a native matcher where one is built.
         paths:
-          - agent_runtime/project_files/
+          - agent_runtime/workspaces/project_files/
           - crates/
 
   - id: realms

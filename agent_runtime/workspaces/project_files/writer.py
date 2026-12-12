@@ -26,10 +26,10 @@ import secrets
 from pathlib import Path
 from typing import NamedTuple
 
-from agent_runtime.project_files.paths import is_never_listed, parse_path
-from agent_runtime.project_files.reader import _canonical_root, resolve_within_root
-from agent_runtime.project_files.replies import decode_text, looks_binary
-from agent_runtime.project_files.rules import MAX_READ_BYTES, ProjectFileRefusal
+from agent_runtime.workspaces.project_files.paths import is_never_listed, parse_path
+from agent_runtime.workspaces.project_files.reader import _canonical_root, resolve_within_root
+from agent_runtime.workspaces.project_files.replies import decode_text, looks_binary
+from agent_runtime.workspaces.project_files.rules import MAX_READ_BYTES, ProjectFileRefusal
 
 __all__ = ["WriteDenied", "checked_text", "patch", "write"]
 

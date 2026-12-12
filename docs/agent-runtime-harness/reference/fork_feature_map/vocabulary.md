@@ -17,9 +17,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 452; good 34 / 
 Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 1 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: nothing.
-- Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, work, workspaces.
+- Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, work, workspaces.
 - Uses (links): nothing.
-- Used by (links): harness-cli (389), serve (297), agents (251), chats (243), chat-turn (153), realms (149), work (124), chat-tools (86), store (69), peer-calls (65), office (57), snapshot (56), board (48), devices (39), prompt-observability (33), workspaces (32), install-roots (31), skills (30), console (29), providers (23), lens (16), messaging (15), mcp (13), discussions (10), observability (10), install-and-update (2), speech (1).
+- Used by (links): harness-cli (389), serve (308), agents (251), chats (243), chat-turn (153), realms (149), work (124), chat-tools (86), store (69), peer-calls (65), office (57), snapshot (56), board (48), devices (39), prompt-observability (33), workspaces (32), install-roots (31), skills (30), console (29), providers (23), phone (22), lens (16), messaging (15), mcp (13), discussions (10), observability (10), install-and-update (2), speech (1).
 
 ### Upward edges it owns
 
@@ -29,7 +29,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/__init__.py` | words | 5 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, lens, store |  |
+| `agent_runtime/__init__.py` | words | 5 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, lens, phone, serve, store |  |
 | `agent_runtime/vocabulary/__init__.py` | words | 372 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. | agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, other, peer-calls, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream, work, workspaces | terminal_backends/ (2) |
 | `agent_runtime/vocabulary/address.py` | words | 128 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn |  |
 | `agent_runtime/vocabulary/board_records.py` | words | 77 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
