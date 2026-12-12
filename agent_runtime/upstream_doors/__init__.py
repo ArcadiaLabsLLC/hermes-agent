@@ -19,7 +19,8 @@ Its modules, by upstream area:
 - ``agent_loop``: the main model, compression threshold, surrogate sanitizing, streaming and the OpenAI class.
 - ``subagents``: the live subagent registry and the delegation settings.
 - ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel and cron pools.
-- ``cli_home``: profile roots, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases.
+- ``cli_home``: profile roots, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
+  profile argument.
 - ``model_transports``: Codex cache keys and efforts, the reasoning caps cache, GGUF headers.
 - ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
 - ``sign_in``: the providers' OAuth sign-in flows and the auth store they write.
@@ -116,6 +117,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "fit_to_cell": "agent_runtime.upstream_doors.pet_art",
     "format_exhausted_status": "agent_runtime.upstream_doors.credentials",
     "gateway_agent_pending_sentinel": "agent_runtime.upstream_doors.gateway_state",
+    "gateway_profile_arg": "agent_runtime.upstream_doors.cli_home",
     "gguf_file_header": "agent_runtime.upstream_doors.model_transports",
     "hosted_room_actor_id": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_id": "agent_runtime.upstream_doors.hosted_rooms",

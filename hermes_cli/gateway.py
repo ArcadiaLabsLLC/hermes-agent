@@ -934,7 +934,7 @@ def _gateway_run_args_for_profile(profile: str) -> list[str]:
     args = []
     if profile != "default":
         args.extend(["--profile", profile])
-    from hermes_cli.gateway_downstream import explicit_profile_arg; args = args or shlex.split(explicit_profile_arg(profile=profile))  # fork seam: RT-EXPLICIT-PROFILE-ARGS-SEAM (owner 2026-11-16)
+    from agent_runtime.messaging import explicit_profile_arg; args = args or shlex.split(explicit_profile_arg(profile=profile))  # fork seam: RT-EXPLICIT-PROFILE-ARGS-SEAM (owner 2026-11-16)
     args.extend(["gateway", "run", "--replace"])
     return runtime_command(PROJECT_ROOT, args)
 
@@ -5584,4 +5584,4 @@ def _gateway_command_inner(args):
         handler(args)
 
 
-from hermes_cli.gateway_downstream import ManagedPythonUnavailable, _detect_venv_dir, _emit_gateway_home_receipt, _posix_uid_or_zero, _venv_interpreter, resolve_managed_python  # fork
+from agent_runtime.messaging import ManagedPythonUnavailable, emit_gateway_home_receipt as _emit_gateway_home_receipt, posix_uid_or_zero as _posix_uid_or_zero, resolve_managed_python  # fork

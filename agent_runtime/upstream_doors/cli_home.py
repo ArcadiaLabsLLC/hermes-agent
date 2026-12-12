@@ -1,4 +1,4 @@
-"""The CLI's home and config: profile roots and named homes, doctor sections, the config lock and last-good read, the ``${VAR}`` reference grammar, and the secret sources' profile alias rule.
+"""The CLI's home and config: profile roots and named homes, doctor sections, the config lock and last-good read, the ``${VAR}`` reference grammar, the secret sources' profile alias rule, and the gateway command's profile argument.
 
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-CONFIG-SHARES-ITS-LOCK-AND-LAST-GOOD-READ``
@@ -6,6 +6,7 @@ Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-SECRET-SOURCES-SHARE-THE-PROFILE-ALIAS-RULE``
 - ``FH-UP-PLUGIN-STATE-SHARES-ITS-WRITE-LOCK``
 - ``FH-UP-THE-CLI-PUBLISHES-PROFILE-ROOTS-AND-DOCTOR-SECTIONS``
+- ``FH-UP-THE-GATEWAY-COMMAND-NAMES-THE-DEFAULT-PROFILE-IN-ITS-CHILD-ARGS``
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from pathlib import Path
 
 __layer__ = "models"
 __all__ = [
+    "gateway_profile_arg",
     "config_credential_env_refs",
     "config_env_ref_pattern",
     "config_env_ref_var_name",
@@ -124,3 +126,11 @@ def secret_profile_alias_target(var: str, profile: str) -> str | None:
     from agent.secret_sources.registry import _profile_alias_target
 
     return _profile_alias_target(var, profile)
+
+
+def gateway_profile_arg(home: str | None = None) -> str:
+    """``hermes_cli.gateway._profile_arg`` — ``--profile <name>`` for a named profile's home, "" for the default
+    one; ``messaging``'s ``explicit_profile_arg`` names the default itself."""
+    from hermes_cli.gateway import _profile_arg
+
+    return _profile_arg(home)

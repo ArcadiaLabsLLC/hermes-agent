@@ -101,7 +101,7 @@ def write_task_script_or_warn() -> bool:
 
     A launcher is persisted, so an unresolvable managed interpreter leaves the one on
     disk unchanged (and says so) rather than stamping a guess into it."""
-    from hermes_cli.gateway import ManagedPythonUnavailable
+    from agent_runtime.messaging import ManagedPythonUnavailable
 
     try:
         _gw()._write_task_script()

@@ -847,11 +847,9 @@ features:
         name: Upstream's messaging gateway, fork side
         does: >-
           What an external gateway's channel credential may reach and when, the /queue-status
-          command, and which home a gateway booted under.
+          command, which home a gateway booted under, and the hermes gateway command's fork half.
         paths:
           - agent_runtime/messaging/upstream_gateway/
-          # hermes_cli/gateway_downstream.py: inside the feature, until its rebuild slice moves it.
-          - hermes_cli/gateway_downstream.py
 
   - id: devices
     name: Your devices together

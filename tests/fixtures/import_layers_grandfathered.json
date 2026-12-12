@@ -109,6 +109,7 @@
   "agent_runtime/upstream_doors/cli_home.py|hermes_cli.config|_LAST_EXPANDED_CONFIG_BY_PATH",
   "agent_runtime/upstream_doors/cli_home.py|hermes_cli.config|_env_ref_var_name",
   "agent_runtime/upstream_doors/cli_home.py|hermes_cli.doctor_report|_section",
+  "agent_runtime/upstream_doors/cli_home.py|hermes_cli.gateway|_profile_arg",
   "agent_runtime/upstream_doors/cli_home.py|hermes_cli.plugins_state|_locked_plugin_state",
   "agent_runtime/upstream_doors/cli_home.py|hermes_cli.profiles|_get_default_hermes_home",
   "agent_runtime/upstream_doors/cli_home.py|hermes_cli.profiles|_get_profiles_root",
