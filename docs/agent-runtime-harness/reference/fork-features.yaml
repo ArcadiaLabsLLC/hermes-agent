@@ -1190,6 +1190,7 @@ features:
       - agent_runtime/upstream_doors/credentials.py
       - agent_runtime/upstream_doors/sign_in.py
       - agent_runtime/upstream_doors/transcription.py
+      - agent_runtime/upstream_doors/pet_art.py
       - agent_runtime/upstream_doors/steering.py
       - agent_runtime/upstream_doors/module_publish.py
       - agent_runtime/upstream_doors/docs/upstream_sync_workflow.md

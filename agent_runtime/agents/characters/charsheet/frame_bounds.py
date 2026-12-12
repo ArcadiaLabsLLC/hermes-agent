@@ -2,13 +2,14 @@
 
 Fork-owned (charsheet QA crop). Lane FOOTPRINT-DROP (2026-09-27) moved it out of
 upstream's ``agent/pet/generate/atlas.py``, where it had been appended; it composes
-upstream's own content-aware helpers, read at call time through
-``agent_runtime.agents.characters.charsheet._upstream_doors`` so one strip never has two boundary rules.
+upstream's own content-aware helpers, read at call time through the ``pet_art`` doors of
+``agent_runtime.upstream_doors`` so one strip never has two boundary rules.
 """
 
 from __future__ import annotations
 
-from agent_runtime.agents.characters.charsheet._upstream_doors import atlas_erase_long_axis_lines, atlas_frame_x_ranges, atlas_sever_expected_gutters, remove_background
+from agent_runtime.agents.characters.charsheet._upstream_doors import remove_background
+from agent_runtime.upstream_doors import atlas_erase_long_axis_lines, atlas_frame_x_ranges, atlas_sever_expected_gutters
 
 __layer__ = "models"
 

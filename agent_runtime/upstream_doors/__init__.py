@@ -22,6 +22,7 @@ Its modules, by upstream area:
 - ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
 - ``sign_in``: the providers' OAuth sign-in flows and the auth store they write.
 - ``transcription``: local Whisper's confident-segment join.
+- ``pet_art``: the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
 
 Fork modules upstream lines call into (the other direction: upstream reaches them only through this door):
 - ``steering``: typed payloads in upstream's steer buffer, so a timeline notification keeps its identity in a drain.
@@ -29,7 +30,7 @@ Fork modules upstream lines call into (the other direction: upstream reaches the
 - ``docs/upstream_sync_workflow.md``: how a release merge is checked against these doors.
 
 Layer ``models``, the lowest, so every layer may use a door without an upward import (W0-G6). The surface is exported
-lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the fourteen.
+lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the fifteen.
 """
 
 import importlib
@@ -49,11 +50,15 @@ _LAZY_EXPORTS: dict[str, str] = {
     "anthropic_resolve_claude_code_token": "agent_runtime.upstream_doors.credentials",
     "anthropic_token_unless_benched": "agent_runtime.upstream_doors.credentials",
     "approval_verdict_reasoning": "agent_runtime.upstream_doors.tool_guards",
+    "atlas_erase_long_axis_lines": "agent_runtime.upstream_doors.pet_art",
+    "atlas_frame_x_ranges": "agent_runtime.upstream_doors.pet_art",
+    "atlas_sever_expected_gutters": "agent_runtime.upstream_doors.pet_art",
     "auth_file_path": "agent_runtime.upstream_doors.sign_in",
     "auth_persist_provider_state": "agent_runtime.upstream_doors.sign_in",
     "auth_store_lock": "agent_runtime.upstream_doors.sign_in",
     "auth_store_paths": "agent_runtime.upstream_doors.sign_in",
     "classify_exhausted_status": "agent_runtime.upstream_doors.credentials",
+    "clear_transparent_rgb": "agent_runtime.upstream_doors.pet_art",
     "codex_access_token_is_expiring": "agent_runtime.upstream_doors.credentials",
     "codex_account_claims": "agent_runtime.upstream_doors.credentials",
     "codex_account_usage": "agent_runtime.upstream_doors.credentials",
@@ -83,6 +88,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "exhausted_until": "agent_runtime.upstream_doors.credentials",
     "file_tool_path_for_task": "agent_runtime.upstream_doors.tool_guards",
     "first_env_value": "agent_runtime.upstream_doors.credentials",
+    "fit_to_cell": "agent_runtime.upstream_doors.pet_art",
     "format_exhausted_status": "agent_runtime.upstream_doors.credentials",
     "gateway_agent_pending_sentinel": "agent_runtime.upstream_doors.gateway_state",
     "gguf_file_header": "agent_runtime.upstream_doors.model_transports",
@@ -113,6 +119,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "pool_codex_credential": "agent_runtime.upstream_doors.credentials",
     "pool_source_is_manual": "agent_runtime.upstream_doors.credentials",
     "profiles_root": "agent_runtime.upstream_doors.cli_home",
+    "prompt_assumed_strip_width": "agent_runtime.upstream_doors.pet_art",
+    "prompt_background": "agent_runtime.upstream_doors.pet_art",
+    "prompt_spacing_spec": "agent_runtime.upstream_doors.pet_art",
     "provider_base_url": "agent_runtime.upstream_doors.credentials",
     "publish_module": "agent_runtime.upstream_doors.module_publish",
     "read_codex_tokens": "agent_runtime.upstream_doors.credentials",

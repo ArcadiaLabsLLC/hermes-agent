@@ -36,7 +36,7 @@ points are what the outside calls; everything else is reached only from inside.
 Layers point down (models <- policy <- stores <- lanes <- wiring); this map is
 ``lanes`` because it imports the lanes it re-exports.
 
-    agent_runtime/agents/characters/charsheet/_upstream_doors.py  models  every upstream agent.pet name the package reads
+    agent_runtime/agents/characters/charsheet/_upstream_doors.py  models  every public upstream agent.pet name the package reads
     agent_runtime/agents/characters/charsheet/pipeline/
       __init__.py          lanes    this map; re-exports __all__ and the test-read privates
       findings.py          models   the finding vocabulary: MirrorBasis, Severity, Attribution, the accept tokens

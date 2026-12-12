@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from agent_runtime.agents.characters.charsheet._upstream_doors import CELL_HEIGHT, CELL_WIDTH, clear_transparent_rgb, extract_strip_frames, fit_to_cell, normalize_cells, remove_background
+from agent_runtime.agents.characters.charsheet._upstream_doors import CELL_HEIGHT, CELL_WIDTH, extract_strip_frames, normalize_cells, remove_background
 from agent_runtime.agents.characters.charsheet.palette import DEFAULT_MAX_COLORS, as_rgba, build_palette, lock_to_palette
 from agent_runtime.agents.characters.charsheet.spec import SheetSpec
+from agent_runtime.upstream_doors import clear_transparent_rgb, fit_to_cell
 
 from agent_runtime.agents.characters.charsheet.pipeline.findings import Severity, accept_basis_token
 from agent_runtime.agents.characters.charsheet.pipeline.handedness import detect_mirrored_art

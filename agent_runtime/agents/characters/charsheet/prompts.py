@@ -25,9 +25,9 @@ import re
 # House policy: import upstream pieces, never copy them. `style_hint` is public
 # API of the pet prompt module; its private `_BACKGROUND`, `_spacing_spec` and
 # `_ASSUMED_STRIP_WIDTH` — the chroma-key wording and the proportional-containment
-# spacing math, tuned against a real provider — are read through the package's
-# ONE drift surface, `agent_runtime/agents/characters/charsheet/_upstream_doors.py` (ruling Q5, lane W3-B).
-from agent_runtime.agents.characters.charsheet._upstream_doors import prompt_assumed_strip_width, prompt_background, prompt_spacing_spec
+# spacing math, tuned against a real provider — are read through the call-time
+# doors of `agent_runtime/upstream_doors/pet_art.py` (owner ruling 2026-12-11).
+from agent_runtime.upstream_doors import prompt_assumed_strip_width, prompt_background, prompt_spacing_spec
 from agent.pet.generate.prompts import style_hint
 
 # The frame floor this module ENFORCES, taken from the module that DECLARES it.
