@@ -1,4 +1,4 @@
-"""The phone's ``openai`` shim (``agent_runtime.provider_sdk_shim``): installed only where it must be,
+"""The phone's ``openai`` shim (``agent_runtime.phone.provider_sdk_shim``): installed only where it must be,
 and what upstream's SDK import sites read through it.
 
 Killing mutations (applied, red recorded, reverted — see the commit message):
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import provider_sdk_shim as shim
+from agent_runtime.phone import provider_sdk_shim as shim
 from agent_runtime.providers.sdk_free import client as sdk_free
 
 _SHIM_NAMES = ("openai", "openai.types", "openai.types.chat", "openai.types.chat.chat_completion_message_tool_call")

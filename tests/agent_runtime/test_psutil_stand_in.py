@@ -1,4 +1,4 @@
-"""The phone's ``psutil`` stand-in (``agent_runtime.psutil_stand_in``, FH-FOOTPRINT-PHONE-PSUTIL-STUB):
+"""The phone's ``psutil`` stand-in (``agent_runtime.phone.psutil_stand_in``, FH-FOOTPRINT-PHONE-PSUTIL-STUB):
 installed only where it must be, and upstream's unguarded process reads answer through it exactly as
 the per-site ``except ImportError`` guards it retired did.
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import psutil_stand_in as stand_in
+from agent_runtime.phone import psutil_stand_in as stand_in
 
 
 def _phone_profile() -> None:

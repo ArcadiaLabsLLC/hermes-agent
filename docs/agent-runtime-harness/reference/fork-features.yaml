@@ -965,12 +965,9 @@ features:
     home: agent_runtime/phone/
     door: agent_runtime/phone/__init__.py
     truth: machine
+    extraction: RT-PKG-HERMES-ON-A-PHONE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     paths:
-      - agent_runtime/phone_*.py
-      - agent_runtime/psutil_stand_in.py
-      - agent_runtime/provider_sdk_shim.py
-      - agent_runtime/spawn_stand_ins.py
-      - agent_runtime/terminal_ui_stand_in.py
+      - agent_runtime/phone/
     rows: []
 
   - id: speech

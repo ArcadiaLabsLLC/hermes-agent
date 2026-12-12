@@ -11,7 +11,7 @@ import logging
 
 import pytest
 
-from agent_runtime import phone_native_libs
+from agent_runtime.phone import native_libs as phone_native_libs
 
 
 @pytest.fixture(autouse=True)

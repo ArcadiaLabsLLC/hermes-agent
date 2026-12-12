@@ -107,7 +107,7 @@ project.mkdir(parents=True)
 @case("tool_call")
 def _tool_call():
     """A phone agent's read_file, through the entry every tool call takes (upstream model_tools)."""
-    from agent_runtime import phone_file_tools
+    from agent_runtime.phone import file_tools as phone_file_tools
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspaces import bind, declare
 

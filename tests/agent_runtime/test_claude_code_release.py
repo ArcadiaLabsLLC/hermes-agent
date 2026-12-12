@@ -86,7 +86,7 @@ def test_the_phone_stand_in_names_the_current_release_not_the_static_fallback(mo
     """The stand-in the phone entry binds over ``_detect_claude_code_version`` asks this module."""
     from types import SimpleNamespace
 
-    from agent_runtime.spawn_stand_ins import SPAWN_STAND_INS
+    from agent_runtime.phone import SPAWN_STAND_INS
 
     row = next(s for s in SPAWN_STAND_INS
                if s.target == "agent.anthropic_adapter._detect_claude_code_version")

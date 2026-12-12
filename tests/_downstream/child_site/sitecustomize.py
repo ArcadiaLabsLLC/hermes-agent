@@ -186,7 +186,7 @@ class _HookedLoader(importlib.abc.Loader):
 class _AfterImport(importlib.abc.MetaPathFinder):
     """Wraps the loader another finder returns for a hooked name.
 
-    Another delegating finder (``agent_runtime/spawn_stand_ins.py::_RebindOnImport``) also skips
+    Another delegating finder (``agent_runtime/phone/spawn_stand_ins.py::_RebindOnImport``) also skips
     only itself, so for a name both hook each would call the other forever (RecursionError, seen
     2026-11-16 under the phone gate's spawn probe). The per-thread re-entry guard answers ``None``
     to a lookup of a name this finder is already resolving: the other finder then takes the next

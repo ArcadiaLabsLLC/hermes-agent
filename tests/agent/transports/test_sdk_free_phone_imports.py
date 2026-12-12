@@ -11,7 +11,7 @@ profile gate's static one (``scripts/bundle_profile_gate.py`` no longer reports
 The native gateway itself (``tui_gateway.server``) loads too: its connectors RPCs, the one
 module-level door into the pydantic contract models, sit behind a seam the phone wheel leaves out.
 
-The child registers the phone's ``openai`` shim first (``agent_runtime.provider_sdk_shim``, as the
+The child registers the phone's ``openai`` shim first (``agent_runtime.phone.provider_sdk_shim``, as the
 embedded entry does), so upstream's own SDK import sites run unguarded on the SDK-free classes; the
 only ``openai`` modules loaded are the shim's.
 
@@ -46,7 +46,7 @@ CHILD = textwrap.dedent('''
                 raise ImportError("not packaged on a phone: " + name)
 
     sys.meta_path.insert(0, Blocker())
-    from agent_runtime.provider_sdk_shim import ensure_provider_sdk_shim, is_shim
+    from agent_runtime.phone import ensure_provider_sdk_shim, is_shim
     assert ensure_provider_sdk_shim()
     from types import SimpleNamespace
     import agent.auxiliary_wire, agent.codex_runtime, agent.chat_completion_helpers, agent.acp_openai_bridge

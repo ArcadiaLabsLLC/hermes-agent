@@ -23,8 +23,8 @@ import sys
 
 import pytest
 
-from agent_runtime import phone_tls_trust
-from agent_runtime.phone_tls_trust import ensure_phone_tls_trust
+from agent_runtime.phone import tls_trust as phone_tls_trust
+from agent_runtime.phone import ensure_phone_tls_trust
 from tests.agent.test_ssl_verify import _child_env, _private_https_server
 
 
@@ -113,7 +113,7 @@ def httpx_refused(target):
 
 assert stdlib_refused(url), "positive control: the phone's own store trusted the private CA"
 
-from agent_runtime.phone_tls_trust import ensure_phone_tls_trust
+from agent_runtime.phone import ensure_phone_tls_trust
 assert ensure_phone_tls_trust(platform="android") == ca
 
 assert not stdlib_refused(url), "urllib on a phone refused a server certifi trusts"

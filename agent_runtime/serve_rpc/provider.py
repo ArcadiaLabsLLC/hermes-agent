@@ -313,7 +313,7 @@ def _on_phone() -> bool:
     """A bound host secure store is the only home a key may land in here (no plaintext ``.env``)."""
     import sys
 
-    from agent_runtime.phone_tls_trust import PHONE_PLATFORMS
+    from agent_runtime.phone import PHONE_PLATFORMS
 
     return sys.platform in PHONE_PLATFORMS
 

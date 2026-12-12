@@ -62,9 +62,9 @@ def test_a_prestream_failure_is_retried_once_on_either_client(monkeypatch, clien
     http = httpx.Client(transport=httpx.MockTransport(handler))
     agent = _build_agent(monkeypatch)
     if client_kind == "sdk_free":
-        from agent_runtime.provider_sdk_shim import stand_in_modules
+        from agent_runtime.phone import provider_sdk_shim
 
-        for name, module in stand_in_modules().items():
+        for name, module in provider_sdk_shim.stand_in_modules().items():
             monkeypatch.setitem(sys.modules, name, module)
     agent.client = (OpenAI(api_key="k", base_url=base, http_client=http, max_retries=0) if client_kind == "sdk"
                     else SdkFreeClient(api_key="k", base_url=base, http_client=http))

@@ -101,7 +101,7 @@ sorts:
       names the feature's surface.
     by: lane w1127m-hmdoors-providers re-sort, 2026-12-11
   - paths:
-      - agent_runtime/phone_file_tools.py
+      - agent_runtime/phone/file_tools.py
     kind: copy
     into: tools/file_tools.py (upstream)
     why: A second implementation of upstream tools/file_tools.py read_file, write_file, patch and search_files
@@ -109,17 +109,18 @@ sorts:
       that upstream tools/patch_parser.apply_v4a_operations already applies.
     by: full sort
   - paths:
-      - agent_runtime/spawn_stand_ins.py
+      - agent_runtime/phone/spawn_stand_ins.py
     kind: needs rewrite
     why: Module-level mutable _FINDER import hook that rebinds functions inside other modules, with no 
       accounting beyond a process global (on the module-globals allowlist with its reason still owed).
     by: full sort
   - paths:
-      - agent_runtime/phone_native_libs.py
-      - agent_runtime/phone_tls_trust.py
-      - agent_runtime/provider_sdk_shim.py
-      - agent_runtime/psutil_stand_in.py
-      - agent_runtime/terminal_ui_stand_in.py
+      - agent_runtime/phone/__init__.py
+      - agent_runtime/phone/native_libs.py
+      - agent_runtime/phone/tls_trust.py
+      - agent_runtime/phone/provider_sdk_shim.py
+      - agent_runtime/phone/psutil_stand_in.py
+      - agent_runtime/phone/terminal_ui_stand_in.py
     kind: good
     why: Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design 
       fault.

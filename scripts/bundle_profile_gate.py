@@ -341,8 +341,8 @@ class Absent:
 sys.meta_path.insert(0, Absent())
 import importlib
 from agent_runtime.chat_tools import ensure_lifecycle_placeholders
-from agent_runtime.provider_sdk_shim import ensure_provider_sdk_shim
-from agent_runtime.spawn_stand_ins import ensure_spawn_stand_ins, spawn_stand_in_of
+from agent_runtime.phone import ensure_provider_sdk_shim
+from agent_runtime.phone import ensure_spawn_stand_ins, spawn_stand_in_of
 
 ensure_lifecycle_placeholders()
 ensure_provider_sdk_shim()
@@ -353,7 +353,7 @@ if not installed:  # a profile with a provider SDK (desktop) is not the phone: n
     with open(out, "w", encoding="utf-8") as fh:
         json.dump({"answered": [], "unimportable": {}}, fh)
     sys.exit(0)
-for row in (table if table is not None else importlib.import_module("agent_runtime.spawn_stand_ins").SPAWN_STAND_INS):
+for row in (table if table is not None else importlib.import_module("agent_runtime.phone").SPAWN_STAND_INS):
     obj = importlib.import_module(row.module)
     for part in row.qualname.split("."):
         obj = obj.__dict__[part] if isinstance(obj, type) else getattr(obj, part)
@@ -398,7 +398,7 @@ def _enclosing_defs(tree: ast.AST, line: int) -> list[str]:
 def spawn_seams(manifest, findings: list[dict], index: dict[str, Path], *,
                 table: str = "") -> tuple[list[dict], dict[str, list[str]]]:
     """``findings`` minus the ``subprocess_call`` rows whose enclosing function the phone entry rebinds
-    to a stand-in (``agent_runtime.spawn_stand_ins``), and module -> the answered ``line: function``.
+    to a stand-in (``agent_runtime.phone.spawn_stand_ins``), and module -> the answered ``line: function``.
 
     Proven at run time in a child interpreter with the phone's absences in place: every table row
     must resolve to a real function that the entry really rebound, or the probe FAILS (a stale row is
@@ -458,7 +458,7 @@ def _registered_method(tree: ast.AST, line: int) -> str | None:
 def dropped_method_seams(manifest, findings: list[dict], index: dict[str, Path], *,
                          dropped=None) -> tuple[list[dict], dict[str, list[str]]]:
     """``findings`` minus the ``subprocess_call`` rows inside a gateway handler the phone unregisters
-    (``agent_runtime.spawn_stand_ins.PHONE_DROPPED_METHODS``, dropped by ``drop_phone_methods`` on the
+    (``agent_runtime.phone.spawn_stand_ins.PHONE_DROPPED_METHODS``, dropped by ``drop_phone_methods`` on the
     phone's ``agent.provider_sdks: false``), and module -> the answered ``line: method``. A profile that
     keeps its provider SDKs (desktop) drops nothing, so nothing is answered for it."""
     from agent_runtime.install_roots import apply_to_config
@@ -466,7 +466,7 @@ def dropped_method_seams(manifest, findings: list[dict], index: dict[str, Path],
     if apply_to_config(manifest, {}).get("agent", {}).get("provider_sdks", True) is not False:
         return findings, {}
     if dropped is None:
-        from agent_runtime.spawn_stand_ins import PHONE_DROPPED_METHODS as dropped
+        from agent_runtime.phone import PHONE_DROPPED_METHODS as dropped
     kept, answered = [], {}
     for row in findings:
         tree = _parse(index[row["module"]]) if row["kind"] == "subprocess_call" else None

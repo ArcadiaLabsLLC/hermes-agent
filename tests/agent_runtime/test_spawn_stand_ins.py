@@ -19,8 +19,8 @@ import types
 
 import pytest
 
-from agent_runtime import spawn_stand_ins as ssi
-from agent_runtime.spawn_stand_ins import SpawnNotAvailable, SpawnSeamStale, StandIn
+from agent_runtime.phone import spawn_stand_ins as ssi
+from agent_runtime.phone import SpawnNotAvailable, SpawnSeamStale, StandIn
 
 
 @pytest.fixture(autouse=True)

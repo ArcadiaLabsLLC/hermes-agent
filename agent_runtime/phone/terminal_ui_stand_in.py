@@ -6,7 +6,7 @@ CLI renderers (``hermes_cli/cli_render.py``, ``cli_subagent_monitor.py``, ``cli_
 ``banner.py``, ``journey.py``), the plugin commands' tables, ``tui_gateway/command_discovery.py``'s
 completer. Their sites run only on a terminal, yet they pinned two distributions and, through
 them, ``pygments`` and ``markdown-it-py``: about 1.7 MiB of the phone's compressed download
-(RT-PHONE-ENGINE-BUNDLE-FITS-THE-DOWNLOAD-LIMIT). As :mod:`agent_runtime.psutil_stand_in` does for
+(RT-PHONE-ENGINE-BUNDLE-FITS-THE-DOWNLOAD-LIMIT). As :mod:`agent_runtime.phone.psutil_stand_in` does for
 ``psutil``, this module retires them as a class, without a guard in upstream's files:
 :func:`ensure_terminal_ui_stand_in` registers one module per name upstream imports, whose answers
 are what a phone is —

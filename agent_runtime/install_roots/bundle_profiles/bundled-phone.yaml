@@ -25,7 +25,7 @@ toolsets:
     - terminal          # terminal + process_manage: no shell, no background processes
     - code_execution    # execute_code
     # `file` is ON: upstream's file tools are not packaged (below), and the fork's process-free ones
-    # take their names over the phone's project folders (agent_runtime/phone_file_tools.py, Eternia
+    # take their names over the phone's project folders (agent_runtime/phone/file_tools.py, Eternia
     # MC-PHONE-FILES-A-PHONE-AGENT-READS-AND-WRITES-ITS-PROJECT-FILES).
     - browser
     - browser-cdp
@@ -135,7 +135,7 @@ packaging:
   admitted_native:
     pillow: "image sheets and image prep; the one compiled library architecture §6 admits"
     # Android only: Flet's Pillow links these and they ship as its companions (phone_wheels.lock.json,
-    # owner RULED 2026-11-17, RT-PHONE-PILLOW-ANDROID); agent_runtime/phone_native_libs.py loads them.
+    # owner RULED 2026-11-17, RT-PHONE-PILLOW-ANDROID); agent_runtime/phone/native_libs.py loads them.
     flet-libjpeg: "Pillow's JPEG codec on Android (libjpeg-turbo)"
     flet-libtiff: "Pillow's TIFF codec on Android (libtiff)"
     flet-libfreetype: "Pillow's font rendering on Android (FreeType)"
@@ -186,7 +186,7 @@ packaging:
       imports: [openai]
       # The embedded entry registers this module's `openai` (the SDK-free classes under the SDK's
       # names), so upstream's unguarded import sites resolve; the closure proves each at run time.
-      stand_in: agent_runtime.provider_sdk_shim
+      stand_in: agent_runtime.phone.provider_sdk_shim
       degrades: nothing on the provider wires — agent.provider_sdks false builds the SDK-free clients (agent_runtime/providers/sdk_free/client.py, httpx_responses.py, httpx_anthropic.py); OpenAI cloud STT (openai package check) and OpenAI streaming TTS are unavailable (the shim's client has no audio surface); mem0 OSS uses the SDK-free client
     - distribution: pillow-heif
       imports: [pillow_heif]
@@ -199,7 +199,7 @@ packaging:
       # The embedded entry registers this module's `psutil` (an empty process table under psutil's
       # names), so upstream's unguarded function-local imports in process_identity.py and
       # hermes_constants_scratch.py resolve with upstream's bytes (FH-FOOTPRINT-PHONE-PSUTIL-STUB).
-      stand_in: agent_runtime.psutil_stand_in
+      stand_in: agent_runtime.phone.psutil_stand_in
       degrades: nothing a phone has — it starts no sibling process; pid liveness falls back to the stdlib (hermes_cli/_subprocess_compat.py::pid_exists_stdlib), a process read raises NoSuchProcess, the scratch reap finds nothing; the fork's own sites stay ImportError-guarded (discussions/native.py, conversations/native_peer.py)
     - distribution: rich
       imports: [rich]
@@ -207,11 +207,11 @@ packaging:
       # imports, none drawable: a call raises an ImportError), so the CLI renderers' and plugin
       # commands' unguarded sites resolve; the closure proves each at run time. pygments and
       # markdown-it-py leave with them (only rich and prompt_toolkit require them).
-      stand_in: agent_runtime.terminal_ui_stand_in
+      stand_in: agent_runtime.phone.terminal_ui_stand_in
       degrades: nothing a phone has — the CLI's rich renderers, banner, journey view and plugin command tables draw a terminal, and Eternia draws every phone surface
     - distribution: prompt-toolkit
       imports: [prompt_toolkit]
-      stand_in: agent_runtime.terminal_ui_stand_in
+      stand_in: agent_runtime.phone.terminal_ui_stand_in
       degrades: nothing a phone has — no prompt_toolkit application ever owns a terminal (get_app_or_none() is None, so the guarded TUI reads take their no-TUI path); the CLI's modern layout, subagent monitor and slash-command completer are terminal-only
   # The forced set (switched-off code kept code imports unguarded) ships under `phone_forced/`
   # beside `app/`, never under the scanned `tools/` / `plugins/`: upstream's directory scans
@@ -223,7 +223,7 @@ packaging:
   # ships with the forced set (scripts/bundles/plan.py::forced_modules). The gate counts every lazy
   # edge into an unshipped module left unjudged (scripts/bundle_profile_gate.py::lazy_into_unshipped).
   forced_modules:
-    hermes_cli.local_runtime.recovery: "a chat whose model is a bare custom endpoint (no custom_providers entry) asks hermes_cli/runtime_provider_custom.py::_endpoint_identity, which asks hermes_cli/local_runtime/endpoint.py::_state_endpoint, which imports this; on a phone it finds no local-runtime state file under the profile's home and answers None (psutil answers through agent_runtime.psutil_stand_in, which reports no process); seen refusing every turn on the emulator (RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-BUNDLE-SHIPS)"
+    hermes_cli.local_runtime.recovery: "a chat whose model is a bare custom endpoint (no custom_providers entry) asks hermes_cli/runtime_provider_custom.py::_endpoint_identity, which asks hermes_cli/local_runtime/endpoint.py::_state_endpoint, which imports this; on a phone it finds no local-runtime state file under the profile's home and answers None (psutil answers through agent_runtime.phone.psutil_stand_in, which reports no process); seen refusing every turn on the emulator (RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-BUNDLE-SHIPS)"
     hermes_cli.model_assignment: "a profile the phone creates in-process (the profile.create RPC and profile import reach hermes_cli.profile_provision, which ships forced) assigns its model through this, lazily (hermes_cli/profile_provision.py); upstream v0.23.6 moved the create there, and only the switched-off receipt read needs pydantic"
   # First-party modules ship without their `#` comments, every line kept where it was (tracebacks
   # still point at the source tree's lines; docstrings stay): about 3.3 MiB of the compressed
@@ -572,7 +572,7 @@ packaging:
     # Spawning modules the phone never runs, reached lazily or only from one another (phone-gate
     # plan 2026-09-30, bucket D1). Each starts a process a phone cannot start. A D1 module the phone
     # turn path still imports, or a kept module imports at module level, stays kept and is named
-    # here: its spawn sites are answered by agent_runtime/spawn_stand_ins.py (lane G3).
+    # here: its spawn sites are answered by agent_runtime/phone/spawn_stand_ins.py (lane G3).
     # The messaging gateway's shutdown forensics (service mode is "—" on phones). Kept: gateway.run
     # (the turn path imports it: tui_gateway.agent_callbacks, the pending-sentinel door) and the
     # run_inbound / run_shutdown / slash_commands it imports at module level; gateway.status (the
@@ -686,14 +686,14 @@ packaging:
     # the fork's launch_relaunch, which imports venv_sync (hermes_bootstrap imports it guarded and
     # only recovers without it: an app-store wheel is never re-launched). PDF attach (pdftoppm)
     # stays in upstream's tui_gateway.methods_prompt; the phone unregisters `pdf.attach` after
-    # registration (agent_runtime.spawn_stand_ins.PHONE_DROPPED_METHODS).
+    # registration (agent_runtime.phone.spawn_stand_ins.PHONE_DROPPED_METHODS).
     - hermes_cli.fork_install.launch_relaunch
     - hermes_cli.venv_sync
     # Owner decisions D3/D4/D5 (2026-09-30, phone-gate plan §5). D3: the secrets vault — the local
     # Fernet store and the external password managers; the host's secure store binding is the phone's
     # vault and the vault.* RPCs answer unavailable. D4: DuckDuckGo search runs its query in a worker
     # subprocess; the HTTP-API web providers stay. (D5, no typed slash commands, is the _SlashWorker
-    # row in agent_runtime/spawn_stand_ins.py: tui_gateway.server is kept.)
+    # row in agent_runtime/phone/spawn_stand_ins.py: tui_gateway.server is kept.)
     - agent.vault_store
     - agent.vault_backends
     - plugins.web.ddgs
