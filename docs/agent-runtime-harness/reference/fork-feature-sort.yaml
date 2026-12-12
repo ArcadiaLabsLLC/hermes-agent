@@ -209,6 +209,7 @@ sorts:
       - agent_runtime/upstream_doors/credentials.py
       - agent_runtime/upstream_doors/sign_in.py
       - agent_runtime/upstream_doors/transcription.py
+      - agent_runtime/upstream_doors/pet_art.py
     kind: good
     why: Rebuilt 2026-12-11 (w1127m-hmdoors-upstream-doors) from the 1,106-line _upstream_doors.py god file into one
       module per upstream area behind a lazy facade, each naming its FH-UP hook-PR rows; the three doors with no
@@ -791,11 +792,6 @@ sorts:
     why: "Rebuilt on git_cmd by w1127m-hmdoors-store: status's runtime and repo dirtiness, its git status probe run through vocabulary's run_git door."
     by: lane w1127m-hmdoors-store
   # agents
-  - paths:
-      - agent_runtime/agents/characters/charsheet/_upstream_doors.py
-    kind: needs rewrite
-    why: "Reaches private underscore names of agent.pet.generate.atlas and .prompts (eight entries in import_layers_grandfathered) instead of a public upstream door."
-    by: design sweep (w1127m-hmsort1)
   - paths:
       - hermes_cli/harness_parts/characters/payload_contract.py
     kind: needs rewrite
@@ -2450,12 +2446,14 @@ sorts:
       - agent_runtime/agents/characters/__init__.py
       - agent_runtime/agents/create/__init__.py
       - agent_runtime/agents/profiles/__init__.py
+      - agent_runtime/agents/characters/charsheet/_upstream_doors.py
     kind: good
     why: Rebuilt or re-read by the agents lane - the spawning pause is a marker in the profile home, the mint is
       named steps (gates, mint, resume, finish), the instance reconcile and the profile rebind are short
       step pipelines with their rules, busy check, binding index and report in their own modules, progress admits fields through one
       table, the persona retire is split by job and the template rows are a pure read, the create request is split by job, the
       mission chat reply is named steps over a typed turn, readiness decides through typed findings, independent.py
-      no longer imports state_patches (its custom_providers branch stays because upstream still routes that list), the part facades only re-export, and the seed defaults and copy-delete no longer import the CLI or
+      no longer imports state_patches (its custom_providers branch stays because upstream still routes that list), the part facades only re-export, the charsheet door holds only public upstream names (its eight private reaches
+      live in upstream_doors/pet_art.py), and the seed defaults and copy-delete no longer import the CLI or
       state_patches.
     by: lane w1127m-hmdoors-agents-5, 2026-12-11
