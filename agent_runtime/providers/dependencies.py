@@ -33,7 +33,9 @@ __layer__ = "stores"
 __all__ = [
     "INSTALL_TIMEOUT_SECONDS",
     "install_provider_dependency",
+    "missing_runtime_packages",
     "provider_dependency_report",
+    "runtime_package_scope",
 ]
 
 #: The bound on one ``uv pip install`` attempt.
@@ -77,12 +79,24 @@ def _requirement_rows() -> list[tuple[str, str | None]]:
     return sorted(rows, key=lambda row: (row[0], row[1] or ""))
 
 
-def _missing_for(provider: str, auth_mode: str | None) -> list[str]:
+def missing_runtime_packages(*, provider: str | None = None, api_mode: str | None = None, model: str | None = None,
+                             auth_mode: str | None = None) -> list[str]:
+    """The runtime packages this interpreter lacks for a provider (its api mode, model and auth mode)."""
     from hermes_cli.fork_install import missing_runtime_packages_for
 
-    if auth_mode is None:
-        return missing_runtime_packages_for(provider=provider)
-    return missing_runtime_packages_for(provider=provider, auth_mode=auth_mode)
+    return missing_runtime_packages_for(provider=provider, api_mode=api_mode, model=model, auth_mode=auth_mode)
+
+
+def runtime_package_scope():
+    """One package answer per question inside it (an agents readiness walk, this report's walk); never wrap a
+    span that installs packages."""
+    from hermes_cli.fork_install import runtime_environment_status_scope
+
+    return runtime_environment_status_scope()
+
+
+def _missing_for(provider: str, auth_mode: str | None) -> list[str]:
+    return missing_runtime_packages(provider=provider, auth_mode=auth_mode)
 
 
 def _first_missing(provider: str) -> list[str]:
@@ -109,11 +123,10 @@ def provider_dependency_report() -> dict:
     if _sdk_free():
         return {"sdk_free": True, "providers": []}
     from agent_runtime.providers.packs import bundle_packs, pack_for_extra
-    from hermes_cli.fork_install import runtime_environment_status_scope
 
     bundled = bool(bundle_packs()[1])
     rows = []
-    with runtime_environment_status_scope():
+    with runtime_package_scope():
         for provider, auth_mode in _requirement_rows():
             missing = _missing_for(provider, auth_mode)
             if not missing:

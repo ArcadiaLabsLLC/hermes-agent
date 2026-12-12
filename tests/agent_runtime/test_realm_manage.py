@@ -186,16 +186,16 @@ def test_a_pull_never_archives_a_realm_here_and_never_brings_one_back(tmp_path):
     """Mutation: drop the ``merged["archived"] = local_archived`` line in ``_pulled_artifact_bytes`` -> the
     pulled record's flag is adopted both ways, red (each half)."""
     realm, repo = _synced_realm(tmp_path)
-    _publish_record(repo, realm.id, archived=True, skill_selection=["theirs"])
+    _publish_record(repo, realm.id, archived=True, agent_selection=["theirs"])
     pull_realm_sync(realm.id)
     pulled = RealmStore().get(realm.id)
-    assert (pulled.archived, pulled.skill_selection) == (False, ["theirs"])  # the rest of the record still lands
+    assert (pulled.archived, pulled.agent_selection) == (False, ["theirs"])  # the rest of the record still lands
 
     RealmStore().archive(realm.id)
-    _publish_record(repo, realm.id, archived=False, skill_selection=["theirs", "again"])
+    _publish_record(repo, realm.id, archived=False, agent_selection=["theirs", "again"])
     pull_realm_sync(realm.id)
     pulled = RealmStore().get(realm.id)
-    assert (pulled.archived, pulled.skill_selection) == (True, ["theirs", "again"])
+    assert (pulled.archived, pulled.agent_selection) == (True, ["theirs", "again"])
 
 
 def test_a_first_pull_of_a_record_published_archived_lands_it_live(tmp_path):

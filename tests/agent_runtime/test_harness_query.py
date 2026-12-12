@@ -25,6 +25,8 @@ import json
 import pytest
 
 from agent_runtime.agents import harness_query
+from hermes_cli.harness_parts.query_commands import answer_routed
+from hermes_cli.harness_parts.query_serve_route import query_argv
 from agent_runtime.agents.identity.harness_query import core
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_continuity import runtime_registry
@@ -257,7 +259,7 @@ def test_the_verb_reads_directly_and_says_why_when_no_serve_is_live(capsys):
 
 
 def test_the_serve_runs_the_direct_form_so_it_never_dials_itself():
-    assert harness_query.query_argv("sessions", "personainst_qa_agent_1", 5) == [
+    assert query_argv("sessions", "personainst_qa_agent_1", 5) == [
         "harness", "query", "sessions", "personainst_qa_agent_1", "--limit", "5", "--direct", "--json",
     ]
 
@@ -278,7 +280,7 @@ def test_the_verb_is_answered_by_the_running_serve_over_its_argv_lane(no_residen
         serve_registry = runtime_registry.PersonaChatRuntimeRegistry()
         monkeypatch.setattr(runtime_registry, "_REGISTRY", serve_registry)
         serve_registry.transition(QA_ROOT, "busy")
-        reply = harness_query.answer_routed("live_qa")
+        reply = answer_routed("live_qa")
 
     assert reply["answered_by"]["lane"] == "serve", reply["answered_by"]
     assert reply["observer"]["runtime_observer_id"].startswith("serve:")

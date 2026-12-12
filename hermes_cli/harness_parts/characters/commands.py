@@ -334,7 +334,7 @@ def _cmd_characters_payload_contract(args) -> int:
     The artifact the launcher's fixture is vendored from. Everything about how
     the key set is measured — probing rather than declaring, two vocabularies to
     tell data keys from schema keys, modes for the conditional slot — lives in
-    `agent_runtime/agents/characters/charsheet_payload_contract.py`, which is also where a new
+    `hermes_cli/harness_parts/characters/payload_contract.py`, which is also where a new
     payload kind is added.
 
     It prints through `_characters_print`, not `_characters_emit`: the document is
@@ -343,7 +343,7 @@ def _cmd_characters_payload_contract(args) -> int:
     document and a bare call prints a human line. There is no draft and no slug:
     the probes are built and thrown away inside the call.
     """
-    from agent_runtime.agents import build_payload_contract
+    from hermes_cli.harness_parts.characters.payload_contract import build_payload_contract
 
     document = build_payload_contract()
     kinds = document["payloads"]

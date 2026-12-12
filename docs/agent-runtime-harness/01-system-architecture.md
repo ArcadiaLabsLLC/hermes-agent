@@ -296,14 +296,10 @@ the honest "standalone" answer (`runtime_hud/hud.py:199-203`).
 (`models.py:33`) is the scene and roster boundary. A realm holds
 `workspace_ids` plus a `deleted_workspace_ids` resurrection-guard ledger that
 travels with it, so a member holding a stale local copy neither republishes nor
-re-adopts a deleted workspace. Since 2026-08-28 the same idea guards skill
-packages: `skill_tombstones` (`SkillTombstone`, `models.py:104`), a per-realm
-ledger capped at `SKILL_TOMBSTONE_LEDGER_CAP = 200` (`store/ledgers.py:31`), serialized
-additively at the existing schema version — the delete lane it powers is
-documented under [Skills](#skills).
+re-adopts a deleted workspace. (A realm skill needs no such ledger: it lives in the
+realm's skills folder, and git carries its delete — see [Skills](#skills).)
 
-Realms own what publishes: `skill_publish_mode`
-(`all` | `selected`) and `agent_publish_mode` (`workspace` | `selected`), with
+Realms own which agents publish: `agent_publish_mode` (`workspace` | `selected`), with
 personas required by a roster or an Office placement pinned regardless, so a
 pulled workspace can never point at an absent persona definition. Stores:
 `WorkspaceStore` (`store/workspaces.py:45`), `RealmStore` (`store/realms.py:42`); active pointers are
@@ -397,8 +393,7 @@ record with no baseline yet is adopted as the team has it.
 `deleted_workspace_ids`, per-slug newest-stamp-wins for `skill_tombstones` — so
 a concurrent publish can no longer drop a delete another member recorded. It is
 not gated on `server_id`: a local-only realm with a sync repo loses a guard
-entry the same way. Every OTHER realm field keeps the last-writer-wins posture
-`skill_selection` documents — except `archived`, which is this machine's flag
+entry the same way. Every OTHER realm field is last-writer-wins realm truth — except `archived`, which is this machine's flag
 and never travels (RT-REALM-ARCHIVE-RESTORE): a pull keeps the local value
 whatever the repo says (a first pull lands the realm live), and an archived
 realm publishes its record with the flag off (`_published_realm_record`,
@@ -449,7 +444,10 @@ realigns those exact rows to the last-pulled upstream already on disk:
 archive-never-delete so it is recoverable, and **local-only** — no git, no
 network, no `--credential-file`, and it never mints a realm-visible tombstone.
 
-### The skill family joins the three-way model (2026-09-12)
+### The skill family joins the three-way model (2026-09-12) — retired
+
+Retired by RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3b: a realm's skills folder is their
+home and git is their baseline; what follows is history.
 
 **`skills_drift` now means CONFLICTS ONLY.** The skill family was the last synced
 family deciding two-way — canonical package vs the per-realm inbox mirror, through
@@ -804,8 +802,20 @@ in `Harness_Brain/20 — Active Initiatives/runtime-queue.md`:
   overloaded `Realm.skill_publish_mode` / `skill_selection` that both published and granted.
   Old bare-name lists get no converter: they stop resolving and the user re-assigns.
 
-Until that row lands, the shared canonical root, the inbox and promotion described below and
-under the three-way model are what runs; they are retired by the row, not extended.
+Landed (slices 3b and 3c): a realm's skills folder (`realm_sync.realm_skills_dir`, `<clone>/realms/<realm>/skills/`)
+is their home. Publish commits what git reports changed there (deletions included) after the secret scan;
+a pull's merge updates it in place; a skill's drift row is git's uncommitted change under its folder, and
+revert writes the folder back from the clone's `HEAD` (or a version). The realm skill inbox, the skill
+baselines, held skills (`skills_drift`, `skill::` resolve), skill tombstones and `skills restore` are gone:
+deleting a realm skill is deleting its folder and publishing. The three-way skill model and the
+skill-delete ledger described below are history.
+
+Landed (slice 3d): the promotion copy is gone — `harness skills promote`, its provenance sidecars and
+`agent_runtime/skills/promotion.py`. A realm skill is reached in its realm's folder by a `realm/<realm>/<skill>`
+pointer; `skills.pointers.resolve_skill_pointer` answers `refused` for a realm package the realm-sync admission
+scan (`sync_admission.refuse_package`) refuses, memoized by its content hash. The clone's `.git/info/exclude`
+(`realm_sync.git._ensure_skill_folder_excludes`) keeps dot-prefixed and `EXCLUDED_SKILL_DIRS` names in a realm's
+skills folder out of every publish and out of the skill drift.
 
 `docs/agent-runtime-harness/harness-skills/` is **installed source and stays
 live in place**. It is the repo-side origin
@@ -897,31 +907,27 @@ pinned. **One command per clone arms the hook** — `git config core.hooksPath
 .githooks`, which git shares across every worktree of that clone — and it does
 not cover `git pull --rebase`, which fires no post-merge; serve boot does.
 
-Three adjacent lanes are live. `skill_promotion.py` is the one guarded door
-through which downloaded or authored packages become canonical: downloads land
-in a per-realm inbox the resolver never sees, displaced packages are archived
-not deleted, promotion is an atomic `os.replace`, and provenance lives outside
-skill dirs so it cannot change a package's content hash.
+Three adjacent lanes were here. The first, `skill_promotion.py`, the guarded promotion door, retired with
+RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3d. The second is live:
 `external_skill_links.py` links the shared root into other harnesses on the
 machine (Claude Code, Codex), idempotently and non-destructively.
 
-**The third lane (2026-08-28) makes removal travel.** `hermes harness skills
-delete <slug> [--realm …] [--dry-run]` (`hermes_cli/harness_parts/skills_promotion_commands.py::_cmd_skills_delete`) archives
+**The third lane (2026-08-28) made removal travel — retired** by RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES
+slice 3c: `skills delete <slug>` now only archives the package in this machine's shared folder, and a realm
+skill is deleted by deleting its folder in the realm's skills folder and publishing. What follows is history. `hermes harness skills
+delete <slug> [--realm …] [--dry-run]` (`hermes_cli/harness_parts/skills_commands.py::_cmd_skills_delete`) archives
 the local package — never deletes, `.archive/<timestamp>/` beside the shared
 root — writes a `{slug, deleted_at, deleted_hash}` tombstone into every realm
-that currently publishes the name (the R-E default: a mode-`all` realm
-qualifies only through a covered local package, a mode-`selected` realm by
-naming the slug even with no local copy), prunes the slug from
-`skill_selection` (R-F), and unlinks the per-realm inbox mirror (a cache the
+that currently publishes the name (the R-E default: a realm qualifies through a
+covered local package, or a tombstone it already carries), and unlinks the per-realm inbox mirror (a cache the
 next pull rebuilds). The match rule is single and one-to-many: a bare `foo`
 tombstone covers top-level `foo` AND categorized `<cat>/foo`
-(`store.skill_tombstone_matches`, `store/ledgers.py:117`) — which is why the delete
+(the retired `store.skill_tombstone_matches`) — which is why the delete
 receipt's `archived` array is the truth and its scalar fields are only the
 single-package convenience. Enforcement is entirely client-side, because a
 GitHub-App push has no pre-receive hook, and it closes at three points in
-the `realm_sync/` package: pull applies the ledger (`_apply_skill_tombstones`,
-archive-never-delete), pull's auto-adopt skips tombstoned slugs, and publish
-filters them out of the artifact set (`_skill_artifacts`). Canonical
+the `realm_sync/` package: pull applied the ledger (archive-never-delete), pull's
+auto-adopt skipped tombstoned slugs, and publish filtered them out of the artifact set. Canonical
 ids refuse with `skill_installer_owned` — every pull reinstalls the canonical
 set, so a tombstone would fight the installer forever (the R-B ruling); a
 malformed slug refuses with `skill_slug_invalid`; both are exit-code family 2.
@@ -931,11 +937,10 @@ different answers). The only resurrection door is the explicit
 `skills restore <slug> --realm <id>` (R-C), which STAMPS `restored_at` on the
 ledger entry (RD-11, 2026-08-31 — it used to remove it; see
 [Realms and workspaces](#realms-and-workspaces) for why an absence could not
-survive the union) and hands back the archive path plus the promote command —
-it does NOT re-add the slug to `skill_selection`. The launcher seam reads identical
-`{slug, deleted_at, deleted_hash}` rows in three places: the sidecar,
-`realm_sync_status`, and the additive `tombstones` array on
-`realm skills show`. Both verbs route their success envelopes through
+survive the union) and hands back the archive path plus the promote command.
+The launcher seam reads identical `{slug, deleted_at, deleted_hash}` rows in
+three places: the sidecar, `realm_sync_status`, and the `tombstones` array on
+the `skills restore` receipt. Both verbs route their success envelopes through
 `attach_root_observability` — a delete aimed at the wrong shared root would
 otherwise report a well-formed `skill_unknown` and read as "already gone."
 **Conflict posture is UNION, since 2026-08-31** (`4a8d398268`, plan stamped
@@ -1203,8 +1208,8 @@ these files under `archive/2026-08-22-pre-consolidation/`:
   — built and merged; `agent_runtime/agents/characters/charsheet/` is live, and the sheet contract itself
   is owned by the Launcher spec.
 - [SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md](archive/2026-08-22-pre-consolidation/SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md)
-  — implemented as `agent_runtime/skills/promotion.py`, which names it as its
-  design authority.
+  — implemented as `agent_runtime/skills/promotion.py`, retired by
+  RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3d.
 - [16-mission-lane-removal.md](archive/2026-08-22-pre-consolidation/16-mission-lane-removal.md)
   — superseded only for the *summary* above. It remains the authority for the
   S0–S12 record and the operator rulings; linked, never reproduced.

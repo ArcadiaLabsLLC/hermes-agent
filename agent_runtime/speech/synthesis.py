@@ -6,7 +6,6 @@ import base64
 import re
 import threading
 import time
-import uuid
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Callable
 
@@ -43,8 +42,7 @@ class Synthesis:
         text = params.get("text")
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT_CHARS:
             raise SpeechRefused("text_invalid", "invalid_params", f"text must be 1-{MAX_TEXT_CHARS} characters")
-        # Existing clients still receive attributed frames when they omit the id.
-        synth_id = _synthesis_id(params) if "synth_id" in params else str(uuid.uuid4())
+        synth_id = _synthesis_id(params)
         key = (connection_key, synth_id)
         with self._models.lock:
             if self._models.tts.state != "loaded":

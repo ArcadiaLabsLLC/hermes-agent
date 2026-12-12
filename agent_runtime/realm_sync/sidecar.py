@@ -20,12 +20,12 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
 from .families import REALM_MANIFEST_FILENAME
 from .models import RealmSyncArtifact, _canonicalize_text_bytes, _safe_display_path
-from .ledgers import _skill_tombstone_rows
 from .git import _realm_subtree, _sync_state
 from .artifacts import (
     _distinct_skill_package_count,
     realm_agent_selection_state,
     realm_workspace_ids,
+    skill_folder_artifacts,
     tombstoned_workspace_ids,
 )
 from .workspace_changes import workspace_file_published
@@ -102,12 +102,6 @@ def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
         "state": raw.get("state"),
         "ahead": raw.get("ahead"),
         "behind": raw.get("behind"),
-        "skills_drift": raw.get("skills_drift") or [],
-        "skill_publish_mode": raw.get("skill_publish_mode") or "all",
-        "skill_selection": raw.get("skill_selection") or [],
-        # Additive + absent-tolerant, like ``profile_artifacts_held`` below: a
-        # sidecar written before the skill-delete ledger existed reports none.
-        "skill_tombstones": raw.get("skill_tombstones") or [],
         "skills_published": raw.get("skills_published") or 0,
         "agent_publish_mode": raw.get("agent_publish_mode") or "workspace",
         "agent_selection": raw.get("agent_selection") or [],
@@ -127,7 +121,7 @@ def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
 
 
 def build_realm_publish_states() -> list[dict[str, Any]]:
-    """Per-realm skill publish / drift state from the sync sidecar (pure read).
+    """Per-realm publish state from the sync sidecar (pure read).
 
     ``sync_state`` is ``None`` when the realm has never been checked (the
     Launcher renders that as "not checked", never as in-sync).
@@ -143,11 +137,8 @@ def build_realm_publish_states() -> list[dict[str, Any]]:
                 "name": getattr(realm, "name", realm.id) or realm.id,
                 "server_bound": bool(getattr(realm, "server_id", None)),
                 "sync_state": sidecar.get("state"),
-                "skills_drift": list(sidecar.get("skills_drift") or []),
                 # Read STRAIGHT from the store realm (fresher than the sidecar,
-                # and already loaded) — the picker mode + current selection.
-                "skill_publish_mode": getattr(realm, "skill_publish_mode", "all") or "all",
-                "skill_selection": sorted(getattr(realm, "skill_selection", None) or []),
+                # and already loaded) — the agent picker mode + current selection.
                 "agent_publish_mode": getattr(realm, "agent_publish_mode", "workspace") or "workspace",
                 "agent_selection": sorted(getattr(realm, "agent_selection", None) or []),
                 "last_publish": sidecar.get("last_publish"),
@@ -181,7 +172,6 @@ def _write_sync_sidecar(
     *,
     repo: Path,
     git: dict[str, Any],
-    skills_drift: list[str],
     artifacts: list[RealmSyncArtifact],
     profile_artifacts_held: list[str] | None = None,
 ) -> str:
@@ -198,11 +188,7 @@ def _write_sync_sidecar(
         "state": _sync_state(git),
         "ahead": git["ahead"],
         "behind": git["behind"],
-        "skills_drift": skills_drift,
-        "skill_publish_mode": realm.skill_publish_mode,
-        "skill_selection": sorted(realm.skill_selection or []),
-        "skill_tombstones": _skill_tombstone_rows(realm),
-        "skills_published": _distinct_skill_package_count(artifacts),
+        "skills_published": _distinct_skill_package_count(skill_folder_artifacts(_realm_subtree(repo, realm.id))),
         "agent_publish_mode": agent_state["mode"],
         "agent_selection": agent_state["selection"],
         "agents_published": len(agent_state["published"]),

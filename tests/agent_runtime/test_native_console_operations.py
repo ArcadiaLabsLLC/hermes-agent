@@ -76,5 +76,5 @@ def test_device_authorization_cannot_bypass_console_tier():
              "params":{"persona_instance_id":"missing", "model":"x"}}
     denied = serve_rpc.handle_request(frame, context=RpcContext(caller=UNKNOWN_CALLER))
     assert "error" in denied
-    from agent_runtime.call_authorization import REASON_SCOPE_DENIED
+    from agent_runtime.chat_tools import REASON_SCOPE_DENIED
     assert denied["error"]["data"]["reason"] == REASON_SCOPE_DENIED

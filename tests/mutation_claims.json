@@ -1841,21 +1841,6 @@
       ]
     },
     {
-      "id": "s4-a-restored-entry-blocks-nothing",
-      "path": "agent_runtime/store/ledgers.py",
-      "symbol": "active_skill_tombstones",
-      "operator": "count-restored-entries-as-live-blocks",
-      "find": "    return [\n        entry\n        for entry in (getattr(realm, \"skill_tombstones\", None) or [])\n        if getattr(entry, \"restored_at\", None) is None\n    ]",
-      "replace": "    return list(getattr(realm, \"skill_tombstones\", None) or [])",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_realm_skill_tombstones.py::test_restore_lifts_the_entry_and_is_idempotent"
-      ]
-    },
-    {
       "id": "s4-the-cap-evicts-settled-history-before-a-live-block",
       "path": "agent_runtime/store/ledgers.py",
       "symbol": "prune_settled_ledger",
@@ -1867,7 +1852,7 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_realm_skill_tombstones.py::test_the_ledger_cap_evicts_settled_history_before_a_live_block"
+        "tests/agent_runtime/test_realm_sync_ledger_union.py::test_the_merge_bounds_the_ledger_and_evicts_settled_history_first"
       ]
     },
     {
@@ -2532,7 +2517,7 @@
     },
     {
       "id": "ws4-local-console-arm-runs-before-the-device-equality",
-      "path": "agent_runtime/call_authorization.py",
+      "path": "agent_runtime/chat_tools/call_authorization.py",
       "symbol": "authorize_call",
       "operator": "drop-the-kind-restriction",
       "find": "    if name and name in LOCAL_CONSOLE_METHODS and resolved.kind not in _CONSOLE_KINDS:",
@@ -2547,7 +2532,7 @@
     },
     {
       "id": "ws4-the-restriction-is-a-membership-not-a-blanket",
-      "path": "agent_runtime/call_authorization.py",
+      "path": "agent_runtime/chat_tools/call_authorization.py",
       "symbol": "authorize_call",
       "operator": "widen-the-restriction-to-every-method",
       "find": "    if name and name in LOCAL_CONSOLE_METHODS and resolved.kind not in _CONSOLE_KINDS:",

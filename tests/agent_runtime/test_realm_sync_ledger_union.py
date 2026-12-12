@@ -1,10 +1,13 @@
 """S4 tests for the pull-time UNION of the realm's resurrection-guard ledgers.
 
 RD-11 (decision-close wave, 2026-08-31) upgraded R-D from "LWW acceptable" to
-"union": ``Realm.skill_tombstones`` and ``Realm.deleted_workspace_ids`` used to
-be adopted wholesale with the rest of the pulled realm JSON, so two members
-publishing concurrently silently dropped each other's entries and a
-realm-deleted skill became publishable again.
+"union": ``Realm.deleted_workspace_ids`` used to be adopted wholesale with the
+rest of the pulled realm JSON, so two members publishing concurrently silently
+dropped each other's entries. (The skill-tombstone ledger the matrix below was
+written for is gone — a realm skill's delete travels in git, RT-PKG-AN-AGENTS-
+SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES — but its per-key state register,
+``ledgers._merge_state_register``, is the workspace-lift merge's body, so the
+matrix pins it directly over slug-keyed rows.)
 
 Two layers, deliberately:
 
@@ -13,41 +16,37 @@ Two layers, deliberately:
   the tie/unreadable-stamp/malformed-row rules a peer's bytes can produce;
 - the same shapes end to end through ``pull_realm_sync`` on a local realm, so
   what is pinned is the verb an operator runs, not a helper's signature.
-
-The S1 register semantics (``restored_at`` as a positive marker) live in
-``test_realm_skill_tombstones.py``; enforcement lives in
-``test_realm_sync_skill_inbox.py``.
 """
 
 from __future__ import annotations
 
-import json
 import subprocess
 from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 
-import pytest
-
-from agent_runtime.skills.content_hash import clear_content_hash_cache
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime import store as store_module
 from agent_runtime.realm_sync import (
     merge_deleted_workspace_ledgers,
-    merge_skill_tombstone_ledgers,
     merge_workspace_lift_ledgers,
     pull_realm_sync,
-    realm_sync_status,
 )
+from agent_runtime.realm_sync.ledgers import _ledger_time, _merge_state_register
 from agent_runtime.store import (
     RealmStore,
-    active_skill_tombstones,
     lift_deleted_workspace,
-    skill_tombstoned,
 )
 from tests._downstream._seams import active_workspace_lifts
-from agent_runtime.install_roots import get_shared_skills_dir
 
 T0 = datetime(2026, 8, 31, 12, 0, 0, tzinfo=UTC)
+
+
+def merge_skill_tombstone_ledgers(local, incoming, *, cap: int = 200):
+    """The per-key state register over slug-keyed delete/restore rows (``_merge_state_register``)."""
+
+    return _merge_state_register(
+        local, incoming, key="slug", cap=cap,
+        settled=lambda row: _ledger_time(row.get("restored_at")) is not None,
+    )
 
 
 def _stamp(offset_seconds: int) -> str:
@@ -172,20 +171,14 @@ def test_a_non_list_ledger_is_tolerated_rather_than_iterated():
     assert _slugs(merged) == ["real"]
 
 
-def test_the_merge_bounds_the_ledger_and_evicts_settled_history_first(monkeypatch):
-    monkeypatch.setattr(store_module.ledgers, "SKILL_TOMBSTONE_LEDGER_CAP", 2)
-    # Rebind the module-level import the merge closes over, the way the store's
-    # own cap test narrows the bound rather than minting 201 entries.
-    monkeypatch.setattr(
-        "agent_runtime.realm_sync.ledgers.SKILL_TOMBSTONE_LEDGER_CAP", 2, raising=True
-    )
-
+def test_the_merge_bounds_the_ledger_and_evicts_settled_history_first():
     # The settled entry's transition is the NEWEST of the three, so a plain
     # oldest-first ``[-cap:]`` would keep it and evict a live block — which is
     # the eviction this ledger must never make.
     merged = merge_skill_tombstone_ledgers(
         [_row("settled", deleted=0, restored=50), _row("live-old", deleted=20)],
         [_row("live-new", deleted=30)],
+        cap=2,
     )
 
     assert _slugs(merged) == ["live-old", "live-new"]
@@ -294,14 +287,6 @@ def test_the_lift_register_drops_rows_nothing_can_key_on():
 # ── end to end through the pull verb ─────────────────────────────────────────
 
 
-@pytest.fixture(autouse=True)
-def _clean_hash_cache(monkeypatch):
-    monkeypatch.delenv("HERMES_SHARED_SKILLS", raising=False)
-    clear_content_hash_cache()
-    yield
-    clear_content_hash_cache()
-
-
 def _local_realm(tmp_path: Path, name: str = "Union Realm"):
     """A server-less realm whose sync repo is a local git repo (no remote).
 
@@ -330,96 +315,6 @@ def _publish_record(repo: Path, realm) -> None:
     dest = repo / "realms" / realm.id / "store" / "realms" / f"{token}.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(runtime_paths.realm_path(realm.id).read_bytes())
-
-
-def _set_ledger(realm_id: str, entries: list) -> None:
-    item = RealmStore().get(realm_id)
-    item.skill_tombstones = entries
-    RealmStore().save(item)
-
-
-def _seed_canonical(slug: str) -> Path:
-    pkg = get_shared_skills_dir().joinpath(*slug.split("/"))
-    pkg.mkdir(parents=True, exist_ok=True)
-    (pkg / "SKILL.md").write_bytes(f"---\nname: {slug}\n---\n# Live\n".encode())
-    return pkg
-
-
-def test_a_pull_keeps_this_members_tombstone_the_publisher_never_had(tmp_path):
-    # The concurrent-publish drop, end to end: member A published a ledger
-    # naming only THEIR delete; before RD-11 this pull adopted it wholesale and
-    # this member's own delete vanished from the realm.
-    realm, repo = _local_realm(tmp_path)
-    RealmStore().tombstone_skill(realm.id, "theirs", deleted_hash="sha256:theirs")
-    _publish_record(repo, realm)
-    _set_ledger(realm.id, [])
-    RealmStore().tombstone_skill(realm.id, "mine", deleted_hash="sha256:mine")
-
-    pull_realm_sync(realm.id)
-
-    pulled = RealmStore().get(realm.id)
-    assert sorted(entry.slug for entry in active_skill_tombstones(pulled)) == [
-        "mine",
-        "theirs",
-    ]
-    # The receipt surfaces both, so the operator sees the union they now have.
-    assert [row["slug"] for row in realm_sync_status(realm.id)["skill_tombstones"]] == [
-        "mine",
-        "theirs",
-    ]
-
-
-def test_a_pull_does_not_undo_this_members_restore_with_a_stale_delete(tmp_path):
-    # The restore-vs-stale-delete row, end to end, and the reason a union needed
-    # ``restored_at`` at all: the subtree still carries the ACTIVE delete this
-    # member has since lifted. A union of bare absences would re-block the slug
-    # — and the same pull would archive the live package.
-    realm, repo = _local_realm(tmp_path)
-    _seed_canonical("doomed")
-    RealmStore().tombstone_skill(realm.id, "doomed", deleted_hash="sha256:ab")
-    _publish_record(repo, realm)
-    RealmStore().restore_skill(realm.id, "doomed")
-
-    result = pull_realm_sync(realm.id)
-
-    pulled = RealmStore().get(realm.id)
-    assert skill_tombstoned(pulled, "doomed") is None
-    assert [entry.slug for entry in pulled.skill_tombstones] == ["doomed"]
-    assert pulled.skill_tombstones[0].restored_at is not None
-    # Not archived: the enforcement lane reads the merged ledger, not the
-    # arriving one.
-    assert (get_shared_skills_dir() / "doomed" / "SKILL.md").is_file()
-    assert result.get("skill_tombstones", {}).get("archived", []) == []
-
-
-def test_a_pull_adopts_a_delete_that_lands_after_a_restore(tmp_path):
-    # The inverse, so the restore marker cannot become a permanent immunity: a
-    # member who re-deleted AFTER this member's lift wins on the newer stamp.
-    realm, repo = _local_realm(tmp_path)
-    _seed_canonical("doomed")
-    RealmStore().tombstone_skill(realm.id, "doomed")
-    RealmStore().restore_skill(realm.id, "doomed")
-    local_ledger = RealmStore().get(realm.id).skill_tombstones
-    # Publish a record whose delete is NEWER than this member's restore.
-    _publish_record(repo, realm)
-    token = runtime_paths.safe_path_token(realm.id)
-    published = repo / "realms" / realm.id / "store" / "realms" / f"{token}.json"
-    raw = json.loads(published.read_text(encoding="utf-8"))
-    later = local_ledger[0].restored_at + timedelta(seconds=30)
-    raw["skill_tombstones"] = [
-        {
-            "slug": "doomed",
-            "deleted_at": later.isoformat().replace("+00:00", "Z"),
-            "deleted_hash": "sha256:re",
-        }
-    ]
-    published.write_text(json.dumps(raw), encoding="utf-8")
-
-    result = pull_realm_sync(realm.id)
-
-    pulled = RealmStore().get(realm.id)
-    assert skill_tombstoned(pulled, "doomed") is not None
-    assert result["skill_tombstones"]["archived"] == ["doomed"]
 
 
 def test_a_pull_unions_the_deleted_workspace_ledger(tmp_path):
@@ -498,8 +393,12 @@ def test_a_delete_after_a_lift_supersedes_the_marker_end_to_end(tmp_path):
 def test_a_pull_that_reconciles_nothing_leaves_the_record_byte_identical(tmp_path):
     # The ``merged == incoming`` guard: re-serializing an unchanged record would
     # report ``changed`` on formatting alone, and a no-op pull must not.
+    from agent_runtime.store import record_deleted_workspace
+
     realm, repo = _local_realm(tmp_path)
-    RealmStore().tombstone_skill(realm.id, "doomed")
+    item = RealmStore().get(realm.id)
+    record_deleted_workspace(item, "ws_gone")
+    RealmStore().save(item)
     _publish_record(repo, realm)
     before = runtime_paths.realm_path(realm.id).read_bytes()
 

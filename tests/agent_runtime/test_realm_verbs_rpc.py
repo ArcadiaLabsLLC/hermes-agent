@@ -1,4 +1,4 @@
-"""``runtime.realm.*`` — the ten realm argv twins, one implementation each.
+"""``runtime.realm.*`` — the eight realm argv twins, one implementation each.
 
 Argv census rows 1-10. Each method and its argv verb call the same function in
 ``agent_runtime.realm_verbs``; the method's result is the argv ``--json``
@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import realm_verbs, serve_rpc
-from agent_runtime.call_authorization import LOCAL_CONSOLE_METHODS
+from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.realm_membership import RealmSyncCredential
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
@@ -42,9 +42,9 @@ def _argv_envelope(handler, capsys, **fields) -> tuple[int, dict]:
     return code, json.loads(capsys.readouterr().out)
 
 
-def test_the_ten_are_registered_console_and_remote_answerable():
+def test_the_eight_are_registered_console_and_remote_answerable():
     manifest = serve_rpc.manifest()
-    assert len(REALM_METHODS) == 10
+    assert len(REALM_METHODS) == 8
     for name in REALM_METHODS:
         assert name in manifest["methods"]
         assert manifest["tiers"][name] == TIER_CONSOLE
@@ -66,15 +66,9 @@ _CASES = [
      {"realm_id": "r", "items": ["office_actor:ws:a"], "revert_all": False, "to": "abc", "yes": True, "dry_run": False},
      (("r",), {"items": ["office_actor:ws:a"], "revert_all": False, "to": "abc", "dry_run": False})),
     ("runtime.realm.sync.resolve", "realm_sync_resolve",
-     {"realm_id": "r", "key": "skill::s", "take": "local", "dry_run": True},
-     "_cmd_realm_sync_resolve", {"realm_id": "r", "key": "skill::s", "take": "local", "dry_run": True, "yes": False},
-     (("r",), {"key": "skill::s", "take": "local", "dry_run": True})),
-    ("runtime.realm.skills.show", "realm_skills_show", {"realm_id": "r"},
-     "_cmd_realm_skills_show", {"realm_id": "r"}, (("r",), {})),
-    ("runtime.realm.skills.set", "realm_skills_set", {"realm_id": "r", "skills": ["a", "b"]},
-     "_cmd_realm_skills_set",
-     {"realm_id": "r", "publish_all": False, "skills": "a,b", "publish_none": False, "dry_run": False},
-     (("r",), {"publish_all": False, "skills": ["a", "b"], "publish_none": False, "dry_run": False})),
+     {"realm_id": "r", "key": "record::realm:r", "take": "local", "dry_run": True},
+     "_cmd_realm_sync_resolve", {"realm_id": "r", "key": "record::realm:r", "take": "local", "dry_run": True, "yes": False},
+     (("r",), {"key": "record::realm:r", "take": "local", "dry_run": True})),
     ("runtime.realm.agents.show", "realm_agents_show", {"realm_id": "r"},
      "_cmd_realm_agents_show", {"realm_id": "r"}, (("r",), {})),
     ("runtime.realm.agents.set", "realm_agents_set", {"realm_id": "r", "workspace": True, "dry_run": True},
@@ -131,16 +125,11 @@ def test_destructive_verbs_refuse_without_yes_and_run_nothing(monkeypatch):
         assert error["code"] == ERR_INVALID_PARAMS and error["data"]["reason"] == "confirmation_required", name
 
 
-def test_selection_is_written_and_read_back_through_the_store():
+def test_a_selection_with_two_modes_is_refused():
     realm = RealmStore().create(name="Selection realm")
-    result = _rpc("runtime.realm.skills.set", {"realm_id": realm.id, "skills": ["alpha", "beta"]})["result"]
-    assert (result["kind"], result["mode"], result["selection"]) == ("realm_skill_selection", "selected",
-                                                                     ["alpha", "beta"])
-    assert sorted(RealmStore().get(realm.id).skill_selection) == ["alpha", "beta"]
-    assert _rpc("runtime.realm.skills.show", {"realm_id": realm.id})["result"] == result
-    both = _rpc("runtime.realm.skills.set", {"realm_id": realm.id, "all": True, "none": True})["error"]
+    both = _rpc("runtime.realm.agents.set", {"realm_id": realm.id, "workspace": True, "none": True})["error"]
     assert both["code"] == ERR_INVALID_PARAMS and both["data"]["reason"] == "invalid_request"
-    assert "--all" in both["message"]
+    assert "--workspace" in both["message"]
 
 
 def test_typed_refusals_for_params_and_unknown_realms():
@@ -148,7 +137,7 @@ def test_typed_refusals_for_params_and_unknown_realms():
     assert missing["code"] == ERR_INVALID_PARAMS and missing["data"]["reason"] == "invalid_request"
     take = _rpc("runtime.realm.sync.resolve", {"realm_id": "r", "key": "k", "take": "both", "yes": True})["error"]
     assert take["data"]["reason"] == "invalid_request"
-    unknown = _rpc("runtime.realm.skills.show", {"realm_id": "realm_does_not_exist"})["error"]
+    unknown = _rpc("runtime.realm.agents.show", {"realm_id": "realm_does_not_exist"})["error"]
     assert unknown["code"] == ERR_NOT_FOUND and unknown["data"]["reason"] == "not_found"
     # The store's NotFound text is the realm file's absolute path; it stays home.
     assert unknown["message"] == "Realm not found." and "realm_does_not_exist" not in json.dumps(unknown)

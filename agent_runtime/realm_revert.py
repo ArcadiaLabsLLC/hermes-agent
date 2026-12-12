@@ -30,9 +30,9 @@ Three rulings shape every line below.
 The write arms are the PULL lane's arms, not new ones: ``adopt_remote_actor`` /
 ``adopt_remote_surface`` / ``adopt_remote_board`` / ``adopt_remote_card`` /
 ``restore_actor`` / ``restore_card`` / ``archive_card`` / ``remove_actor``,
-— and, since the SKILL family joined on 2026-09-12, the ONE guarded promotion
-door (``skill_promotion.execute_promotion`` with ``adopt_divergent=True``, and
-``archive_package`` for the local-only arm),
+— and, for the SKILL family, the realm skills folder written back from the
+clone's ``HEAD`` (``realm_sync.git.restore_folder_from_commit``; a skill folder
+``HEAD`` never held is removed, as git's own clean would),
 and — since the replicated persona-INSTANCE family joined on 2026-08-31 —
 ``replicate_instance`` / ``retire_replica``, and since the replicated CANVAS
 family joined on 2026-09-05, ``FlowGraphStore.set_doc`` / ``.archive``, plus the
@@ -90,12 +90,11 @@ from .realm_sync.lens_recipe_drift import (
     refuse_lens_recipe_door,
 )
 from .realm_sync.families import SyncFamily
-from .realm_sync.git import _reset_clone_to_team_copy
+from .realm_sync.git import _reset_clone_to_team_copy, sync_git
 from .realm_sync.status import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from .realm_revert_writes import (  # REVERT_ACTOR_REF is re-exported
     REVERT_ACTOR_REF,
-    _SkillWriteRefused,
     _apply_persona_def,
     _apply_skill,
     _apply_store_row,
@@ -290,6 +289,16 @@ def parse_item_spec(raw: str) -> tuple[str, str, str]:
     return family, container, item_key
 
 
+@dataclass(frozen=True, slots=True)
+class SkillAtCommit:
+    """A realm skill's folder as one commit holds it: ``rel`` (repo-relative) at ``sha`` in ``repo``. The
+    skill family's upstream entity; its write is ``realm_sync.git.restore_folder_from_commit``."""
+
+    repo: Path
+    sha: str
+    rel: str
+
+
 class _Upstream:
     """The last-pulled subtree, read through the PULL lane's own readers.
 
@@ -300,17 +309,14 @@ class _Upstream:
     exists and would not decode can be told apart from one that is absent.
     """
 
-    def __init__(self, subtree: Path, *, realm_id: str | None = None, skill_root: Path | None = None) -> None:
+    def __init__(self, subtree: Path, *, realm_id: str | None = None,
+                 skill_commit: tuple[Path, str] | None = None) -> None:
         self._subtree = subtree
-        #: A version restore (``--to``) reads skills from THAT version's mirror,
-        #: never from the live inbox — see ``realm_revert_version``.
-        self._skill_root = skill_root
-        #: The SKILL family's upstream is NOT under the subtree: it is the
-        #: per-realm INBOX mirror, which is the subtree's ``skills/`` tree copied
-        #: LF-canonical and package-filtered (tombstones dropped) by the pull. The
-        #: revert adopts THAT copy so a revert and a pull install byte-identical
-        #: content — reading the raw subtree here would reintroduce the EOL
-        #: divergence the mirror exists to normalize.
+        #: The SKILL family's upstream is a COMMIT of the realm's skills folder, ``(repo, sha)``: the clone's
+        #: ``HEAD`` for a plain revert, the version's sha for ``--to`` (``realm_revert_version``). The
+        #: folder itself is where the realm's skills live and may hold the edits being reverted.
+        self._skill_commit = skill_commit
+        self._skill_tree: frozenset[str] | None = None
         self._realm_id = realm_id
         self._offices: dict[str, Any] = {}
         self._boards: dict[str, Any] = {}
@@ -402,25 +408,20 @@ class _Upstream:
         return defs.get(persona_id), False
 
     def _skill(self, slug: str) -> tuple[Any, bool]:
-        """The inbox package DIRECTORY for one slug, or ``None`` when the realm
-        does not carry it.
+        """The skill's folder at the upstream commit (:class:`SkillAtCommit`), or ``None`` when that
+        commit holds no ``SKILL.md`` for it.
 
-        Never ``unreadable``: a skill package is a directory of files, not a
-        document that parses, so there is no third state between present and
-        absent. Its admission door runs in :func:`_revert_one` (the pull's own
-        ``refuse_package``, over the same bytes).
+        Never ``unreadable``: a skill package is a directory of files, not a document that parses, so
+        there is no third state between present and absent.
         """
 
-        from agent_runtime.skills import realm_inbox_dir
-
-        if self._skill_root is not None:
-            root = self._skill_root
-        elif self._realm_id is None:
+        if self._skill_commit is None or self._realm_id is None:
             return None, False
-        else:
-            root = realm_inbox_dir(self._realm_id)
-        package = root.joinpath(*slug.split("/"))
-        return (package if (package / "SKILL.md").is_file() else None), False
+        repo, sha = self._skill_commit
+        if self._skill_tree is None:
+            self._skill_tree = sync_git(repo).tree_paths(sha)
+        rel = f"realms/{paths.safe_path_token(self._realm_id)}/skills/{slug}"
+        return (SkillAtCommit(repo, sha, rel) if f"{rel}/SKILL.md" in self._skill_tree else None), False
 
     def _office_surface(self, container: str, _item_key: str) -> tuple[Any, bool]:
         remote = self._office(container)
@@ -474,14 +475,12 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
     from .level_sync import read_level_baseline, write_level_baseline
     from .lens.recipe_shelf import LENS_RECIPE_FAMILY
     from .realm_sync.document_family import read_document_baseline, write_document_baseline
-    from agent_runtime.skills import read_skill_baseline, write_skill_baseline
 
     return {
         "office": (read_office_baseline, write_office_baseline),
         "board": (read_board_baseline, write_board_baseline),
         "instances": (read_persona_instance_baseline, write_persona_instance_baseline),
         "flow_graphs": (read_flow_graph_baseline, write_flow_graph_baseline),
-        "skills": (read_skill_baseline, write_skill_baseline),
         "persona_defs": (read_persona_config_baseline, write_persona_config_baseline),
         "levels": (read_level_baseline, write_level_baseline),
         "lens_recipes": (
@@ -509,10 +508,15 @@ class _Baselines:
         self._touched: set[str] = set()
 
     def for_family(self, family: str) -> dict[str, str]:
-        return self._maps[_FAMILY_ARMS[family].baseline]
+        # A family with no baseline sidecar (the skill family: git's ``HEAD`` is its baseline) edits a
+        # throwaway map that is never written.
+        name = _FAMILY_ARMS[family].baseline
+        return self._maps[name] if name is not None else {}
 
     def mark_applied(self, family: str) -> None:
-        self._touched.add(_FAMILY_ARMS[family].baseline)
+        name = _FAMILY_ARMS[family].baseline
+        if name is not None:
+            self._touched.add(name)
 
     def write_touched(self) -> None:
         for name, (_read, write) in self._io.items():
@@ -619,7 +623,8 @@ def revert_realm_sync(
         store_drift_items(realm.id, workspaces), requested, revert_all=revert_all
     )
 
-    upstream = _Upstream(subtree, realm_id=realm.id)
+    head = sync_git(repo).resolve("HEAD")
+    upstream = _Upstream(subtree, realm_id=realm.id, skill_commit=(repo, head) if head else None)
     office_store = OfficeStore()
     board_store = BoardStore()
     baselines = _Baselines(realm.id)
@@ -730,10 +735,6 @@ def _revert_one(
             item, entity, decision.action,
             office_store=office_store, board_store=board_store, realm_id=realm_id,
         )
-    except _SkillWriteRefused as exc:
-        row.outcome = REFUSED_STORE_ERROR
-        row.detail = exc.code
-        return row
     except Exception as exc:  # accounted, never silent; the pass continues
         row.outcome = REFUSED_STORE_ERROR
         row.detail = type(exc).__name__
@@ -762,15 +763,11 @@ def _refuse_flow_graph_door(item_key: str, entity):
     return _refuse_flow_graph(entity)
 
 
-def _refuse_skill_door(item_key: str, entity):
-    # The skill family's door is ``refuse_package`` over the package DIRECTORY
-    # — the exact door ``apply_skill_inbox_pull`` holds, for the canvas family's
-    # reason: the same bytes must not be admissible through a pull and refused
-    # through a revert. ``refuse_entity`` is not usable here at all; a package
-    # is a tree of files, not a JSON-able entity.
-    from .sync_admission import refuse_package
-
-    return refuse_package(item_key, entity)
+def _skill_door(_item_key: str, _entity):
+    # The skill family adopts a commit the clone already holds: its files passed the secret scan when the
+    # pull brought them in or the publish committed them (``pull._assert_no_secret_artifacts`` over
+    # ``skill_folder_artifacts``), so there is no further door to hold here.
+    return None
 
 
 def _refuse_persona_def_door(item_key: str, entity):
@@ -816,7 +813,8 @@ class FamilyArm:
 
     ``process_order``: the band a pass sorts the family into (below);
     ``upstream_lookup``: the last-pulled subtree's reader, ``(upstream, container, key)``;
-    ``baseline``: which baseline sidecar records the family's rows (:func:`_baseline_io`);
+    ``baseline``: which baseline sidecar records the family's rows (:func:`_baseline_io`), ``None``
+    for a family that keeps none (the skill family: git's ``HEAD`` is its baseline);
     ``apply``: the one store write a decided revert makes; ``refuse_door``: the family's
     OWN admission door where the pull holds one (``None`` = the shared ``refuse_entity``).
     A new drift family is a new row here; ``tests/agent_runtime/test_realm_revert.py``
@@ -825,7 +823,7 @@ class FamilyArm:
 
     process_order: int
     upstream_lookup: Callable[[_Upstream, str, str], tuple[Any, bool]]
-    baseline: str
+    baseline: str | None
     apply: Callable[..., None]
     refuse_door: Callable[[str, Any], Any] | None = None
     #: The post-write baseline hash, ``(item, realm_id)``; ``None`` = ``realm_revert_writes._current_content_hash``.
@@ -845,9 +843,9 @@ class FamilyArm:
 #: for this, and a ``--all`` revert that carried both would otherwise restore
 #: them in family-name order — ``flow_graph`` before ``persona_instance``.
 #: The SKILL family sits in the ROW band (0) and needs nothing from the others:
-#: its upstream is the per-realm inbox mirror and its container is the machine's
-#: shared skills root, so no other family's write can change what a skill row
-#: reverts to, and no skill write changes another family's hash.
+#: its upstream is a commit of the realm's skills folder and its container is
+#: that folder, so no other family's write can change what a skill row reverts
+#: to, and no skill write changes another family's hash.
 _FAMILY_ARMS: dict[str, FamilyArm] = {
     DRIFT_FAMILY_OFFICE_ACTOR: FamilyArm(0, _Upstream._office_actor, "office", _apply_store_row),
     DRIFT_FAMILY_BOARD_CARD: FamilyArm(0, _Upstream._board_card, "board", _apply_store_row),
@@ -856,7 +854,7 @@ _FAMILY_ARMS: dict[str, FamilyArm] = {
         _refuse_persona_instance_door, instance_baseline_after_revert,
     ),
     DRIFT_FAMILY_SKILL: FamilyArm(
-        0, lambda up, _container, key: up._skill(key), "skills", _apply_skill, _refuse_skill_door
+        0, lambda up, _container, key: up._skill(key), None, _apply_skill, _skill_door
     ),
     DRIFT_FAMILY_PERSONA_DEFINITION: FamilyArm(
         0, lambda up, _container, key: up._persona_def(key), "persona_defs", _apply_persona_def,
@@ -895,6 +893,8 @@ def _realign_baseline(
 ) -> None:
     """Record the applied row's post-write content as its new baseline."""
 
+    if _FAMILY_ARMS[item.family].baseline is None:
+        return
     if action is RevertAction.ARCHIVE_LOCAL:
         # A local-only row has no baseline entry by definition; ``pop`` states
         # that rather than assuming it.

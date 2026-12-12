@@ -1,5 +1,6 @@
 """A skill pointer resolves in the folder it names, through the skills door: a local and a realm skill with
-one name both resolve, each to its own copy, and a realm this machine does not know resolves to nothing."""
+one name both resolve, each to its own copy, a realm this machine does not know resolves to nothing, and a realm
+package the admission scan refuses does not resolve."""
 
 from __future__ import annotations
 
@@ -41,3 +42,18 @@ def test_a_local_and_a_realm_skill_with_one_name_each_resolve_by_pointer():
 def test_a_pointer_into_an_unknown_realm_resolves_to_nothing():
     _skill(get_shared_skills_dir(), "review", "mine")
     assert resolve_skill_pointer(parse_skill_pointer("realm/no-such-realm/review")).status == "missing"
+
+
+def test_a_realm_pointer_to_a_package_holding_a_secret_does_not_resolve():
+    # Mutation: drop the admission gate in resolve_skill_pointer -> the realm package resolves and this goes red.
+    realm = RealmStore().create(name="Team")
+    leak = _skill(realm_skills_dir(realm), "review", "the realm's").parent / "references" / "notes.md"
+    leak.parent.mkdir()
+    leak.write_text('api_key = "sk-test-secret-value-123456"\n', encoding="utf-8")
+    _skill(get_shared_skills_dir(), "review", "mine")
+    pointer = parse_skill_pointer(f"realm/{realm.id}/review")
+
+    assert resolve_skill_pointer(pointer).status == "refused"
+    assert resolve_skill_pointer(parse_skill_pointer("local/review")).status == "resolved"
+    leak.write_text("no secret here\n", encoding="utf-8")  # a new content hash is scanned again
+    assert resolve_skill_pointer(pointer).status == "resolved"

@@ -3,7 +3,7 @@
 The tiers a verb declares, the caller kinds a transport can prove, the device kinds and computer
 grant a credential row holds, and :class:`RpcCaller`, the one value a transport builds from what it
 proved and every per-connection map keys on (:meth:`RpcCaller.route_owner`). Split out of
-``agent_runtime/call_authorization.py`` (owner 2026-12-11, call authorization moves to the serve):
+``agent_runtime/chat_tools/call_authorization.py`` (owner 2026-12-11, call authorization moves to the serve):
 the words sit here at the bottom so every feature that names a caller imports them downward, and
 the authorization arms that judge a caller (``call_authorization.authorize_call``,
 ``caller_for_connection``, the method allowlists) keep their own module.

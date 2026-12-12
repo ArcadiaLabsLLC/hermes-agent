@@ -26,7 +26,7 @@ the one caller of :func:`rekey_realm` — at the leave, when the serve is idle, 
   new commit in the workspace's own brain; history is never rewritten.
 
 * What is not JSON under the store root is ``agent_runtime.realm_rekey_outside`` (the ``outside`` step): the
-  machine's slot files, Lens watches, the shared skills' inbox and provenance, the local sync repository.
+  machine's slot files, Lens watches, the local sync repository (the realm's skills folder moves with it).
 
 :data:`OWED_HANDLERS` is empty: every MOVES place has its step.
 """
@@ -85,11 +85,11 @@ _MINTED_CARD = re.compile(r"^card_[0-9a-f]{32}$")
 #: ``realm_sync_state/<realm>.team_baselines/``: written at a leave from ed84b2c01a until the fresh re-join.
 LEGACY_TEAM_BASELINES_SUFFIX = ".team_baselines"
 #: The drift baselines of the families that are this INSTALL's, not a realm's (``PlaceClass.INSTALL``: maps,
-#: prefabs, persona definitions, profile files, skills). Their ids are not re-keyed, so one document serves
+#: prefabs, persona definitions, profile files). Their ids are not re-keyed, so one document serves
 #: the local copy and the server's realm alike, and what this install and the team last agreed on about it
 #: is still true at a re-join. Kept at the leave, handed to the fresh realm (:func:`restore_team_catalogues`).
 CATALOGUE_BASELINES = ("map_baseline.json", "prefab_baseline.json", "persona_config_baseline.json",
-                       "profile_artifact_baseline.json", "skill_baseline.json")
+                       "profile_artifact_baseline.json")
 
 
 class PlaceClass(str, Enum):

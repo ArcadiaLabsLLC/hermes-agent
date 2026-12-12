@@ -720,8 +720,7 @@ def _cascade_instance_profiles(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Re-point every drifted instance projection; ``(moved, failed)``.
 
-    Per-row isolation, mirroring ``skill_promotion.apply_skill_inbox_pull``'s
-    per-package isolation: one unwritable row can never abort the rest of the
+    Per-row isolation: one unwritable row can never abort the rest of the
     cascade. Aborting mid-loop would leave the persona authority already moved
     (it is written first) with an arbitrary suffix of rows stranded, no event
     emitted, and no envelope returned — the operator would get a traceback and

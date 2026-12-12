@@ -45,38 +45,6 @@ def harness_skill_source_package(skill: str) -> Path:
     return harness_skill_source_root() / skill
 
 
-def shipped_harness_skill_sync_hash(slug: str) -> str | None:
-    """This install's shipped copy of a built-in harness skill, as the realm sync hashes it; None for any other slug.
-
-    The build owns a built-in skill's text (RT-FU-A-HERMES-UPDATE-MAKES-EVERY-REALM-ASK-TO-PUBLISH-ITS-BUILT-IN-SKILL,
-    review w1118a.63 D5 (a)): every boot and pull reinstalls it, so a local copy equal to it is never the member's
-    change and is never published. Read through :func:`is_shipped_harness_skill_copy`, the one predicate.
-    """
-
-    if slug not in HARNESS_SKILLS:
-        return None
-    from agent_runtime.skills.promotion import skill_package_sync_hash
-
-    source = harness_skill_source_package(slug)
-    return skill_package_sync_hash(source) if source.is_dir() else None
-
-
-def is_shipped_harness_skill_copy(slug: str, sync_hash: str | None) -> bool:
-    """Is ``sync_hash`` this install's shipped copy of the built-in harness skill ``slug``?
-
-    THE shipped-copy predicate (review w1118a.64 D10 (a)), read alike by the drift walk
-    (``realm_sync.drift``), the publish (``realm_sync.artifacts``) and the pull classifier
-    (``skill_sync.classify_inbox_package``): the build owns a built-in skill's text, so a local copy
-    equal to the shipped one is never drift, never published, and never held or adopted by a pull,
-    whichever side is newer. False for any other slug and for an absent copy.
-    """
-
-    if not sync_hash:
-        return False
-    shipped = shipped_harness_skill_sync_hash(slug)
-    return shipped is not None and sync_hash == shipped
-
-
 def harness_skill_destination(skill: str) -> Path:
     # Built-in Harness skills install to the shared canonical root so every
     # persona references one copy and realm sync publishes it.
@@ -215,6 +183,25 @@ def _archive_replaced_package(skill: str, package: Path, shared_root: Path) -> P
         except Exception:
             shutil.rmtree(package, ignore_errors=True)
             return None
+
+
+def archive_package(package_dir: Path, slug: str) -> Path:
+    """Move ``package_dir`` into the shared skills folder's archive, never deleting it: a fresh
+    ``.archive/<UTC stamp>/<slug, / as __>`` folder (``skills delete``'s answer names it). Returns the destination."""
+
+    from hermes_time import now
+
+    stamp = now().astimezone(UTC).strftime("%Y%m%dT%H%M%S_%fZ")
+    flat = slug.replace("/", "__")
+    parent = get_shared_skills_dir() / REPLACED_ARCHIVE_DIR_NAME / stamp
+    parent.mkdir(parents=True, exist_ok=True)
+    destination = parent / flat
+    counter = 1
+    while destination.exists():
+        destination = parent / f"{flat}-{counter}"
+        counter += 1
+    shutil.move(str(package_dir), str(destination))
+    return destination
 
 
 class HarnessSkillInstallDiverged(RuntimeError):

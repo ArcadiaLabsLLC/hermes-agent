@@ -30,7 +30,8 @@ class SkillResolutionCandidate:
 class SkillResolution:
     """Deterministic filesystem resolution for one skill identifier.
 
-    ``status`` is one of ``resolved``, ``missing``, or ``collision``.  Callers
+    ``status`` is one of ``resolved``, ``missing``, or ``collision``, and ``refused`` for a realm skill
+    pointer whose package the admission scan refuses (``pointers.resolve_skill_pointer``).  Callers
     must never choose a winner for a collision: the point of this result is to
     make the catalog, loader, readiness checks, and prompt receipts agree.
     """

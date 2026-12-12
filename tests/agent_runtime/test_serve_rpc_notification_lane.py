@@ -197,7 +197,7 @@ def test_a_caller_describes_itself_without_leaking_anything_secret():
     """What a refusal or a log line may carry: a kind, a lane, and a key the
     server already echoed back to that same peer on ``hello_ok``."""
 
-    from agent_runtime.call_authorization import caller_for_connection
+    from agent_runtime.chat_tools import caller_for_connection
 
     class _Conn:
         key = "conn-3"
@@ -221,7 +221,7 @@ def test_a_connection_that_never_finished_the_handshake_is_not_the_console():
     inheriting a guarantee it never made.
     """
 
-    from agent_runtime.call_authorization import caller_for_connection
+    from agent_runtime.chat_tools import caller_for_connection
     from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_UNKNOWN
 
     class _Conn:

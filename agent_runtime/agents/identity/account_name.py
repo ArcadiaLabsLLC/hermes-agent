@@ -54,7 +54,7 @@ MAX_NAME_CHARS = 80
 def account_profile_path(env: Mapping[str, str] | None = None) -> Path | None:
     """``<namespace root>/account_profile.json`` for this process, or None on the base root."""
 
-    from hermes_cli._namespace_bootstrap import NamespaceRefused, layout, namespace_stamp
+    from agent_runtime.install_roots import NamespaceRefused, layout, namespace_stamp
 
     source = os.environ if env is None else env
     ns_id = namespace_stamp(source)

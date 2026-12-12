@@ -2,7 +2,7 @@
 
 ``pull_realm_sync`` runs ``_assert_no_secret_artifacts`` over the artifacts the
 GENERIC write-loop maps — and only those. Every specialized applier
-(``board_sync``, ``office_sync``, ``apply_skill_inbox_pull``,
+(``board_sync``, ``office_sync``,
 ``persona_config_sync``, ``profile_artifact_sync``) exists precisely because its
 family is EXCLUDED from that loop (``_destination_for_sync_path`` → ``None``),
 which means those families were never scanned on the way in. The persona-config

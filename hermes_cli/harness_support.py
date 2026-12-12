@@ -105,12 +105,12 @@ ERROR_EXIT_CODES = {
     # invalid_isolation: the fault is the environment the caller handed over, and
     # the identical command refuses identically until that changes.
     "namespace_isolation": 2,
-    # `harness skills delete` refusals (SkillTombstoneRefused). Family 2 because
+    # `harness skills delete` refusals. Family 2 because
     # the fault is in the REQUEST and the operator's next move is to change what
     # they typed: a malformed slug is retyped, and an installer-owned id is
     # deleted through the other lane entirely (the constant plus the repo source
-    # under docs/agent-runtime-harness/harness-skills/) rather than through a
-    # realm ledger the next pull's installer would overrule. Two codes and one
+    # under docs/agent-runtime-harness/harness-skills/), which the next pull's
+    # installer would otherwise overrule. Two codes and one
     # family, on this table's standing rule: the family is the next MOVE, the
     # code is WHICH correction.
     "skill_slug_invalid": 2,
@@ -412,9 +412,8 @@ def _error_code_for_exception(exc: BaseException) -> str:
     # ``StaleModelOverrideWrite`` and ``PersonaProfileRebindError`` have no name
     # for themselves, and inventing one here would be this function guessing.
     #
-    # ``getattr`` and not ``inspect.getattr_static``: three classes
-    # (``WorkspaceDeleteBlocked``, ``SkillTombstoneRefused``,
-    # ``WorkspaceUnresolved``) set ``self.code`` in ``__init__`` -- the machine
+    # ``getattr`` and not ``inspect.getattr_static``: two classes
+    # (``WorkspaceDeleteBlocked``, ``WorkspaceUnresolved``) set ``self.code`` in ``__init__`` -- the machine
     # reason IS per-raise for those, which is the whole reason they take it as a
     # constructor argument.
     #

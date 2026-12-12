@@ -82,13 +82,11 @@ CHAT_VERB_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
         "client_message_id", "client_scope", "display_name", "persona_id", "requested_by", "session_id", "title"),
 }
 
-#: The ten ``runtime.realm.*`` twins (``serve_rpc/realm.py`` ``REALM_METHODS``).
+#: The eight ``runtime.realm.*`` twins (``serve_rpc/realm.py`` ``REALM_METHODS``).
 REALM_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.realm.adopt": ("credential", "dry_run", "server_id", "sort"),
     "runtime.realm.agents.set": ("agents", "dry_run", "none", "realm_id", "workspace"),
     "runtime.realm.agents.show": ("realm_id",),
-    "runtime.realm.skills.set": ("all", "dry_run", "none", "realm_id", "skills"),
-    "runtime.realm.skills.show": ("realm_id",),
     "runtime.realm.sync.publish": ("credential", "dry_run", "realm_id", "yes"),
     "runtime.realm.sync.pull": ("credential", "dry_run", "realm_id"),
     "runtime.realm.sync.resolve": ("dry_run", "key", "realm_id", "take", "yes"),

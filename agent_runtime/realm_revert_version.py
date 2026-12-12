@@ -10,10 +10,10 @@ is its own module and not a flag threaded through that one:
   whose published artifact moved between X and the last-pulled subtree (the store
   still matches the newer upstream, so plain drift cannot see them).
 * **Source.** Every row is read from X's subtree, extracted read-only with
-  ``git archive`` into a temporary directory. Skills are read from X too: X's
-  ``skills/`` tree is mirrored LF-canonical and tombstone-filtered into a
-  temporary inbox by the pull's own mirror, so a restore installs the bytes a
-  pull of X would have.
+  ``git archive`` into a temporary directory. Skills are read from X too: a
+  selected skill's folder in the realm's skills folder is written back as X
+  holds it (``realm_sync.git.restore_folder_from_commit``), its files X lacks
+  removed.
 * **Baselines.** NONE are written. The baseline keeps saying what the realm
   holds now, so every restored row reads as a local edit the operator can
   publish (making X the realm's newest version) or revert away.
@@ -55,7 +55,6 @@ from .realm_revert import (
     _require_pulled_subtree,
     _select_items,
 )
-from .realm_revert_writes import _SkillWriteRefused
 from .realm_sync import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_BOARD_CARD,
@@ -71,7 +70,6 @@ from .realm_sync import (
     RealmSyncError,
     StoreDriftItem,
     _append_realm_sync_event,
-    _mirror_realm_skill_inbox,
     _safe_display_path,
     _workspaces_for_realm,
     store_drift_items,
@@ -177,7 +175,7 @@ def _container_dirs(*subtrees: Path, kind: str) -> list[str]:
 
 
 def _upstream_moved_rows(realm, workspaces, current: _Upstream, version: _Upstream,
-                         current_subtree: Path, version_subtree: Path, version_skills: Path) -> list[StoreDriftItem]:
+                         current_subtree: Path, version_subtree: Path) -> list[StoreDriftItem]:
     """Rows whose PUBLISHED artifact differs between the last-pulled subtree and
     X. The store matches the newer one for these, so the baseline walk cannot
     see them — and they are exactly what "go back to X" has to move."""
@@ -186,7 +184,7 @@ def _upstream_moved_rows(realm, workspaces, current: _Upstream, version: _Upstre
     from .flow_graph_sync import read_remote_flow_graphs
     from .persona_config_sync import read_remote_persona_defs
     from .persona_instance_sync import read_remote_persona_instances
-    from agent_runtime.skills import iter_skill_packages, realm_inbox_dir, skill_package_sync_hash
+    from agent_runtime.skills import iter_skill_packages, skill_package_sync_hash
 
     rows: list[StoreDriftItem] = []
     for ws in workspaces:
@@ -219,8 +217,9 @@ def _upstream_moved_rows(realm, workspaces, current: _Upstream, version: _Upstre
     def _skill_hashes(root: Path) -> dict[str, str]:
         return {slug: skill_package_sync_hash(pkg) for slug, pkg in iter_skill_packages(root)}
 
-    rows += _pair_rows(DRIFT_FAMILY_SKILL, "", _skill_hashes(realm_inbox_dir(realm.id)),
-                       _skill_hashes(version_skills))
+    # The realm's skills folder as it stands against X's: a skill the two hold differently is one to move.
+    rows += _pair_rows(DRIFT_FAMILY_SKILL, "", _skill_hashes(current_subtree / "skills"),
+                       _skill_hashes(version_subtree / "skills"))
     return rows
 
 
@@ -270,8 +269,6 @@ def revert_realm_sync_to_version(
 
     from agent_runtime.board import BoardStore
     from agent_runtime.office import OfficeStore
-    from .store import skill_tombstoned
-
     requested = [spec for spec in (item_specs or []) if str(spec).strip()]
     _check_selection(requested, revert_all=revert_all)
     realm = RealmStore().get(realm_id)
@@ -283,16 +280,11 @@ def revert_realm_sync_to_version(
     with tempfile.TemporaryDirectory(prefix="realm-revert-to-") as tmp:
         tmp_root = Path(tmp)
         version_subtree = _extract_version_subtree(repo, sha, rel, tmp_root)
-        version_skills = tmp_root / "skill_inbox"
-        _mirror_realm_skill_inbox(
-            version_subtree / "skills", version_skills,
-            tombstoned=lambda slug: skill_tombstoned(realm, slug) is not None,
-        )
         current = _Upstream(subtree, realm_id=realm.id)
-        version = _Upstream(version_subtree, realm_id=realm.id, skill_root=version_skills)
+        version = _Upstream(version_subtree, realm_id=realm.id, skill_commit=(repo, sha))
         candidates = _version_candidates(
             store_drift_items(realm.id, workspaces),
-            _upstream_moved_rows(realm, workspaces, current, version, subtree, version_subtree, version_skills),
+            _upstream_moved_rows(realm, workspaces, current, version, subtree, version_subtree),
         )
         selected, rows = _select_items(candidates, requested, revert_all=revert_all)
         office_store, board_store = OfficeStore(), BoardStore()
@@ -343,8 +335,6 @@ def _restore_one(item: StoreDriftItem, version: _Upstream, *, office_store, boar
         return row
     try:
         _apply_revert(item, entity, action, office_store=office_store, board_store=board_store, realm_id=realm_id)
-    except _SkillWriteRefused as exc:
-        row.outcome, row.detail = REFUSED_STORE_ERROR, exc.code
     except Exception as exc:  # accounted, never silent; the pass continues
         row.outcome, row.detail = REFUSED_STORE_ERROR, type(exc).__name__
     return row

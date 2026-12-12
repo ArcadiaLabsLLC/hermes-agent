@@ -36,9 +36,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import call_authorization as ca
+from agent_runtime.chat_tools import call_authorization as ca
 from agent_runtime import vocabulary
-from agent_runtime.call_authorization import caller_for_connection
+from agent_runtime.chat_tools import caller_for_connection
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
 from agent_runtime.peer_calls.reverse_lane import accepts, grants

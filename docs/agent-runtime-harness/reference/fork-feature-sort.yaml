@@ -548,7 +548,6 @@ sorts:
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
-      - agent_runtime/agents/identity/harness_query/serve_route.py
     kind: needs rewrite
     why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
       transport and discovery layer.
@@ -844,7 +843,7 @@ sorts:
     why: "Reaches private underscore names of agent.pet.generate.atlas and .prompts (eight entries in import_layers_grandfathered) instead of a public upstream door."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agents/characters/charsheet_payload_contract.py
+      - hermes_cli/harness_parts/characters/payload_contract.py
     kind: needs rewrite
     why: "658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered)."
     by: design sweep (w1127m-hmsort1)
@@ -854,10 +853,10 @@ sorts:
     why: "A module-level _paused_homes set holds per-profile pause state in the serve process, so the fact lives in a process global rather than in the profile."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agents/identity/persona_instance_push.py
-    kind: needs rewrite
-    why: "A module-level _ANNOUNCED dict holds the last pushed state of every agent in the process, so a per-agent fact is a process global."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/agents/identity/instance_working.py
+    kind: good
+    why: "Rebuilt from persona_instance_push.py: the agents feature reads one agent's working state; the serve owns the push and the marks of what it pushed, so agents no longer imports the serve."
+    by: w1127m-hmdoors-agents-4 slice 7c
   - paths:
       - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
       - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
@@ -1251,7 +1250,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chat-tools
   - paths:
-      - agent_runtime/call_authorization.py
+      - agent_runtime/chat_tools/call_authorization.py
     kind: needs rewrite
     why: "The authorization arms (caller_for_connection, the method allowlists, authorize_call, service_backstop) under a layer named models; its caller words went to agent_runtime/vocabulary/callers.py (w1127m-hmdoors-chat-tools-5). The arms move to the serve once their callers stop reaching up (RT-PKG-CALL-AUTHORIZATION-MOVES-TO-THE-SERVE)."
     by: design sweep (w1127m-hmsort1)
@@ -1369,11 +1368,6 @@ sorts:
     why: "Rebuilt 2026-12-11 from the 837-line resolution.py: name resolution (one resolve core for one name or many), the per-root registry (one declared cache object), the package content hash (declared cache), provenance and surface/mode policy, the frontmatter memo, and the shared disk listing, one job each."
     by: w1127m-hmdoors-skills-2
   - paths:
-      - agent_runtime/skills/promotion.py
-    kind: good
-    why: "Rebuilt 2026-12-11: classify_promotion builds one plan through a partial and one occupancy check; execute_promotion dispatches the plan's action through a step table (policy gate, dry run, hold, noop, install), no 173-line ladder."
-    by: w1127m-hmdoors-skills-2
-  - paths:
       - agent_runtime/skills/publishability.py
     kind: good
     why: "Rebuilt 2026-12-11: its manifest and dir-hash caches declared with their reason; the installer-state ladder is one state function and a code -> refusal-text table; a package's installer ownership is classified once (the slug rule stands alone as reserved_slug_refusal)."
@@ -1400,15 +1394,14 @@ sorts:
       - agent_runtime/skills/inspection.py
       - agent_runtime/skills/install.py
       - agent_runtime/skills/search.py
-      - agent_runtime/skills/sync.py
       - agent_runtime/skills/view_result.py
     kind: good
-    why: "Used skill install, sync, search, review-gate, activity and inspection modules with one job each and no design fault found."
+    why: "Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found."
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/skills/
     kind: good
-    why: "New behind its door: a workspace's own skills, a realm's skills granted to its agents and the give-from-realm write, one job each."
+    why: "New behind its door: a workspace's own skills and where a skill pointer resolves, one job each (the realm grant went with RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3a)."
     by: w1127m-hmskills1 (RT-FU-A-WORKSPACE-HAS-ITS-OWN-SKILLS-AND-A-REALM-GRANTS-ITS-SKILLS-TO-ITS-AGENTS)
   # providers
   - paths:
@@ -1559,11 +1552,6 @@ sorts:
       - agent_runtime/realm_rekey_agents.py
     kind: needs rewrite
     why: A low-layer re-key module imports upward from agent_runtime.state_patches, and import_layers_grandfathered.json lists it as a known offender.
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/realm_sync/skill_inbox.py
-    kind: needs rewrite
-    why: "_admit_inbox_package routes by an if-ladder on the bucket instead of a table, and ladder_routing_grandfathered.json lists it."
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/realm_sync/git.py
@@ -2180,11 +2168,6 @@ sorts:
       - hermes_cli/harness_parts/serve/session.py
     kind: needs rewrite
     why: '1282 lines holding one session object with boot order, end reason, registry row, stdio owner and the serve_loop entry, a god object rebuilt from captured closures.'
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - hermes_cli/harness_parts/skills_promotion_commands.py
-    kind: needs rewrite
-    why: '764 lines holding three jobs (promote, delete, restore) plus shared source-resolution and archive helpers.'
     by: design sweep (w1127m-hmsort1)
   - paths:
       - hermes_cli/harness_support.py

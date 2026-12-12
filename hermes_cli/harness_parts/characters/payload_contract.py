@@ -193,7 +193,7 @@ def _probe_specs() -> list[dict]:
     structure, whatever they do not is data. The second carries a NON-directional
     state as well, so a row with ``direction: null`` is in the sample.
     """
-    from agent_runtime.agents.characters.charsheet.spec import CHAR8, SheetSpec, parse_directions, parse_states
+    from agent_runtime.agents import CHAR8, SheetSpec, parse_directions, parse_states
 
     return [
         {
@@ -224,7 +224,7 @@ def _install_probe_character(probe: dict) -> str:
     helpers ``compose`` writes it with -- so a spec-format change reaches the
     probe instead of leaving a hand-written manifest behind.
     """
-    from agent_runtime.agents.characters.charsheet import draft as charsheet_draft
+    from agent_runtime.agents import draft as charsheet_draft
     from agent.pet.constants import DEFAULT_SCALE, LOOP_MS
 
     spec = probe["spec"]
@@ -270,7 +270,7 @@ def _start_probe_draft(probe: dict, workspace: Path) -> tuple[str, str, str]:
     """
     from PIL import Image
 
-    from agent_runtime.agents.characters.charsheet import draft as charsheet_draft
+    from agent_runtime.agents import draft as charsheet_draft
 
     draft = charsheet_draft.CharacterDraft.create(
         concept="payload contract probe",
@@ -427,7 +427,7 @@ def _palette_files(directories: list[Path]):
     launcher meets for the first time at runtime, and its
     ``sidecarDisagreementsWithHermes`` walks every payload key by default-deny.
     """
-    from agent_runtime.agents.characters.charsheet.draft import PALETTE_FILENAME
+    from agent_runtime.agents import PALETTE_FILENAME
 
     written = [directory / PALETTE_FILENAME for directory in directories]
     for path in written:
@@ -456,7 +456,7 @@ def _status_kind(probes: list[dict], drafts: list[tuple[str, str, str]]) -> tupl
     -- probing only the uncomposed state -- would have recorded a contract that
     is silent about a key every composed character emits.
     """
-    from agent_runtime.agents.characters.charsheet.draft import CharacterDraft
+    from agent_runtime.agents import CharacterDraft
     from hermes_cli.harness_parts.characters.commands import _cmd_characters_status
 
     def emit() -> list[dict]:
@@ -494,7 +494,7 @@ def _list_kind(probes: list[dict], drafts: list[tuple[str, str, str]]) -> tuple[
     no ``palette`` key on its row, one composed after has the table. Both are
     probed because the launcher's swatch strip owes the two different renders.
     """
-    from agent_runtime.agents.characters.charsheet.draft import characters_dir
+    from agent_runtime.agents import characters_dir
     from hermes_cli.harness_parts.characters.commands import _cmd_characters_list
 
     def emit() -> list[dict]:
@@ -524,8 +524,8 @@ def _cells_kind(probes: list[dict], drafts: list[tuple[str, str, str]]) -> tuple
     reference is approved, so the probe answers ``paletteLocked: false`` -- the key, not the value,
     is what is recorded.
     """
-    from agent_runtime.agents.characters.charsheet import draft as charsheet_draft
-    from agent_runtime.agents.characters.charsheet.fake_draftsman import strip_image
+    from agent_runtime.agents import draft as charsheet_draft
+    from agent_runtime.agents import strip_image
     from hermes_cli.harness_parts.characters.commands import _cmd_characters_cells
 
     documents = []

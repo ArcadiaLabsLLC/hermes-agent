@@ -1,8 +1,4 @@
-"""A workspace's own skills: read, add (which also puts the skill in the workspace's realm) and remove.
-
-Removing a skill from a workspace leaves the realm's list alone: other workspaces of the realm may
-have added it too, and the realm's list is changed through ``runtime.realm.skills.set``.
-"""
+"""A workspace's own skills: read, add and remove. A write touches the workspace only, never its realm."""
 
 from __future__ import annotations
 
@@ -11,7 +7,7 @@ from dataclasses import dataclass
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.skills.refusals import SkillGrantReason, SkillGrantRefused
-from agent_runtime.store import RealmStore, WorkspaceStore, _normalize_skill_selection
+from agent_runtime.store import WorkspaceStore
 
 __layer__ = "stores"
 
@@ -22,7 +18,6 @@ class WorkspaceSkills:
     realm_id: str | None
     skills: tuple[str, ...]
     changed: bool = False
-    realm_added: bool = False
 
 
 def _workspace_or_refused(workspace_id: str) -> Workspace:
@@ -33,16 +28,18 @@ def _workspace_or_refused(workspace_id: str) -> Workspace:
 
 
 def skill_slug(skill: str) -> str:
-    """One skill slug in the realm list's shape, or the ``invalid_request`` refusal."""
-    try:
-        (slug,) = _normalize_skill_selection([skill])
-    except ValueError as exc:
-        raise SkillGrantRefused(SkillGrantReason.INVALID, str(exc)) from None
+    """One skill slug (non-empty, no leading dot, no path separator, its own ``safe_path_token`` form), or
+    the ``invalid_request`` refusal."""
+    from agent_runtime.install_roots import safe_path_token
+
+    slug = str(skill).strip()
+    if not slug or slug.startswith(".") or "/" in slug or "\\" in slug or slug != safe_path_token(slug):
+        raise SkillGrantRefused(SkillGrantReason.INVALID, f"malformed skill slug: {slug or skill!r}")
     return slug
 
 
-def _answer(workspace: Workspace, *, changed: bool = False, realm_added: bool = False) -> WorkspaceSkills:
-    return WorkspaceSkills(workspace.id, workspace.realm_id, tuple(workspace.skills), changed, realm_added)
+def _answer(workspace: Workspace, *, changed: bool = False) -> WorkspaceSkills:
+    return WorkspaceSkills(workspace.id, workspace.realm_id, tuple(workspace.skills), changed)
 
 
 def workspace_skills(workspace_id: str) -> WorkspaceSkills:
@@ -50,20 +47,13 @@ def workspace_skills(workspace_id: str) -> WorkspaceSkills:
 
 
 def add_workspace_skill(workspace_id: str, skill: str) -> WorkspaceSkills:
-    """Add a skill to the workspace and to its realm's list (the realm first, so a refused realm
-    write leaves the workspace as it was)."""
+    """Add a skill to the workspace's own list."""
     workspace, slug = _workspace_or_refused(workspace_id), skill_slug(skill)
-    realm_added = False
-    if workspace.realm_id:
-        try:
-            _realm, realm_added = RealmStore().add_skill(workspace.realm_id, slug)
-        except NotFound:
-            raise SkillGrantRefused(SkillGrantReason.REALM_NOT_FOUND, "the workspace's realm is gone") from None
     changed = slug not in workspace.skills
     if changed:
         workspace.skills = sorted({*workspace.skills, slug})
         workspace = WorkspaceStore().save(workspace)
-    return _answer(workspace, changed=changed, realm_added=realm_added)
+    return _answer(workspace, changed=changed)
 
 
 def remove_workspace_skill(workspace_id: str, skill: str) -> WorkspaceSkills:

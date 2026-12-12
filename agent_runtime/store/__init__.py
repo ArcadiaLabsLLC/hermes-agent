@@ -8,8 +8,6 @@ Entry points and the modules to open, at most three:
   (the scope patch).
 * A workspace delete is ``workspace_manage.remove_workspace`` (the workspaces
   feature): it writes through ``WorkspaceStore``, ``RealmStore`` and ``ledgers``.
-* ``RealmStore.tombstone_skill`` (``skills delete``) → ``realms`` → ``ledgers``
-  → ``base``.
 * The agent record's read and write (``AgentStore``, ``ensure_persisted_personas``) are the agents feature's
   (``agent_runtime.agents``); they write through ``base._write_model``.
 * The ledger questions (``realm_sync``, ``realm_revert``, ``default_scope``) →
@@ -29,8 +27,8 @@ event_rotation stores  the log's slices: sealing the live slice at the cap, the
                     manifest, logical offsets that survive rotation
 event_cursor stores  this store's journal id and a bounded page read after a cursor
 store_events stores  ``emit_store_event``: a store write's event and its listeners
-ledgers     policy  skill tombstones, workspace lifts, ``prune_settled_ledger``,
-                    ``ledger_time``, the two caps, the two selection normalizers,
+ledgers     policy  workspace lifts, ``prune_settled_ledger``,
+                    ``ledger_time``, the cap, the two selection normalizers,
                     ``validate_skill_slug`` (the one skill-slug shape check)
 base        stores  the model files (``_write_model`` — the ONE writer), the
                     slug / display-name bounds, the active-pointer
@@ -106,10 +104,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_mcp_admission_config": "agent_runtime.store.config.sections",
     "_mission_chat_config": "agent_runtime.store.config.sections",
     "_normalize_agent_selection": "agent_runtime.store.ledgers",
-    "_normalize_skill_selection": "agent_runtime.store.ledgers",
     "_oversize_marker": "agent_runtime.store.state_patch_words",
     "_parse_intent_basis": "agent_runtime.store.base",
-    "_prune_skill_tombstones": "agent_runtime.store.ledgers",
     "_prune_workspace_lifts": "agent_runtime.store.ledgers",
     "_read_model": "agent_runtime.store.base",
     "_profile_config_paths": "agent_runtime.store.config.loader",
@@ -125,7 +121,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ACTIVATION_DUPLICATE": "agent_runtime.store.base",
     "ACTIVATION_SUPERSEDED": "agent_runtime.store.base",
     "ACTIVE_RUN_STATES": "agent_runtime.store.base",
-    "active_skill_tombstones": "agent_runtime.store.ledgers",
     "add_store_event_listener": "agent_runtime.store.store_events",
     "agent_create_lock": "agent_runtime.store.locks",
     "agent_record_write_lock": "agent_runtime.store.locks",
@@ -269,9 +264,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SECTION_PARSERS": "agent_runtime.store.config.sections",
     "SETTINGS_PATH": "agent_runtime.store.harness_settings",
     "SHIPPED_DELTA_PATCHES": "agent_runtime.store.runtime_config",
-    "SKILL_TOMBSTONE_LEDGER_CAP": "agent_runtime.store.ledgers",
-    "skill_tombstone_matches": "agent_runtime.store.ledgers",
-    "skill_tombstoned": "agent_runtime.store.ledgers",
     "skill_sources_for": "agent_runtime.store.config.persona_records",
     "slot_worktrees_lock": "agent_runtime.store.locks",
     "STATE_PATCHED_EVENT_TYPE": "agent_runtime.store.state_patch_words",

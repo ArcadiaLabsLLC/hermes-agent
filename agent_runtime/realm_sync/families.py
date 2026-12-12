@@ -285,11 +285,11 @@ _LEGACY_PROFILE_FILE_KINDS = (
 #: the ``owner`` column now, and the only generic destinations are the two rows
 #: that have one.
 SYNC_PATH_FAMILIES: Final[tuple[SyncPathFamily, ...]] = (
-    # Skills never overwrite the canonical shared root through the generic loop:
-    # they mirror into the resolver-invisible per-realm inbox and reach the
-    # canonical root only through the one guarded promotion door (C3), so a
-    # realm pull cannot silently clobber a local canonical skill of the same id.
-    SyncPathFamily(SyncFamily.SKILL, _prefix("skills/"), owner="skill_inbox.apply_skill_inbox_pull"),
+    # Skills have no destination: the realm's skills folder in the clone IS their
+    # home (``git.realm_skills_dir``), so the pull's merge updates them in place and
+    # every ``realm/<realm>/<skill>`` pointer reads the new version
+    # (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
+    SyncPathFamily(SyncFamily.SKILL, _prefix("skills/"), owner="git.realm_skills_dir (the merge updates the folder in place)"),
     SyncPathFamily(
         SyncFamily.WORKSPACE,
         _prefix("store/workspaces/"),

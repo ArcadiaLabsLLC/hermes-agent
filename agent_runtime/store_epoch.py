@@ -276,6 +276,17 @@ MIGRATION_REGISTRY: tuple[dict[str, Any], ...] = (
                   "and no compatibility is kept for it (owner 2026-11-22, no old-Hermes support)",
         "pins_sha256": "f7a1e4565fb59af94ed6dd74325e5b41bd1cf63f2f6084e64fe9fec18094b5f3",
     },
+    {
+        "id": "realm-skill-baseline-retired",
+        "date": "2026-12-11",
+        "store": "all",
+        "breaking": False,
+        "reason": "subtractive (lane w1127m-skillptr3, RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES "
+                  "slice 3b): paths.skill_baseline_path leaves with the realm skill inbox and skill baselines "
+                  "(a realm's skills folder in its clone is their home, git their baseline); the file is not "
+                  "deleted and an older edition reads it exactly as before",
+        "pins_sha256": "2afe1ab0c8fa2889b32b20af7859e200ecbd1ebbe2f6bdadd7917c50e563c0b3",
+    },
 )
 
 #: ``1 + count(breaking entries)`` — ``tests/agent_runtime/test_store_epoch_gate.py`` holds it to that.

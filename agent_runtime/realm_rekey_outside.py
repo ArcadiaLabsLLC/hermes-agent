@@ -8,10 +8,8 @@ Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §3
   bound to here), ``machine_slot_env.json`` and ``machine_slot_runs.json`` — JSON, rewritten by value and key
   like the store's.
 * **Lens**: a watch belongs to a workspace by its ``monitors.workspace_id`` column (``lens/store_scope.py``).
-* **Shared skills**: what the realm delivered and nobody promoted yet waits in ``.realm_inbox/<realm>/``, and a
-  promoted skill's provenance names the realm it came from (``source.realm_id``).
 * **The local copy's version history**: a local realm publishes to the ``local`` sync repository, under
-  ``realms/<realm>/``. The subtree is moved with ``git mv``, the ids inside it rewritten as whole tokens (a
+  ``realms/<realm>/``, the realm's skills folder inside it. The subtree is moved with ``git mv``, the ids inside it rewritten as whole tokens (a
   later pull would otherwise hand the old workspace files back), and committed once; earlier commits keep the
   old ids.
 """
@@ -89,27 +87,6 @@ def _rekey_lens(mapping: Any) -> None:
         return  # a store older than the workspace column holds no workspace id
 
 
-def _rekey_skills(mapping: Any) -> None:
-    from .realm_rekey import merge_folder
-    from agent_runtime.skills import provenance_root, realm_inbox_dir
-
-    old, new = realm_inbox_dir(mapping.realm_old), realm_inbox_dir(mapping.realm_new)
-    if old.is_dir():
-        if new.exists():
-            merge_folder(old, new)
-        else:
-            old.rename(new)
-    records = provenance_root()
-    for path in sorted(records.glob("*.json")) if records.is_dir() else []:
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        source = record.get("source") if isinstance(record, dict) else None
-        if isinstance(source, dict) and source.get("realm_id") == mapping.realm_old:
-            atomic_json_write(path, {**record, "source": {**source, "realm_id": mapping.realm_new}}, indent=2, sort_keys=True)
-
-
 def _rekey_local_history(mapping: Any) -> None:
     """The realm's own clone (moved to its new id's folder by the ``rename`` step) and, on an install from
     before clones were per realm, the old shared ``local`` one."""
@@ -163,7 +140,7 @@ def _rekey_history_in(repo: Path, mapping: Any) -> None:
         pass
 
 
-_PARTS = (_rekey_machine_files, _rekey_lens, _rekey_skills, _rekey_local_history)
+_PARTS = (_rekey_machine_files, _rekey_lens, _rekey_local_history)
 
 
 def step_outside(root: Path, mapping: Any) -> None:

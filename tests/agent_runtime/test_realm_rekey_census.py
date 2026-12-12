@@ -471,13 +471,12 @@ def test_every_top_level_store_entry_the_source_builds_is_in_the_table():
 def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     """RT-REKEY-PLACES-OUTSIDE-THE-JSON-STORE. Mutations, each dropping one part of ``_PARTS`` in
     ``realm_rekey_outside``: ``_rekey_machine_files`` -> the slot folder is still filed under the old workspace,
-    red; ``_rekey_lens`` -> the watch is in no workspace of the local copy, red; ``_rekey_skills`` -> the inbox
-    and the provenance still name the old realm, red; ``_rekey_local_history`` -> the next pull of the local
+    red; ``_rekey_lens`` -> the watch is in no workspace of the local copy, red; ``_rekey_local_history`` -> the
+    next pull of the local
     copy hands ``workspaces/ws_shared.json`` back, red. Leave ``cards`` out of ``RekeyMap.forms`` -> the team's
     card id is still the local copy's, red."""
     from agent_runtime.lens.store import LensStore
     from agent_runtime.install_roots import load_machine_roots, write_machine_roots
-    from agent_runtime.skills import provenance_root, realm_inbox_dir
     from agent_runtime.workspace_slot_env import slot_env_path
     from agent_runtime.workspace_slot_runs import runs_path
     from tests.agent_runtime.lens.test_lens_contracts import _manifest
@@ -491,13 +490,6 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"version": 1, "workspaces": {first.id: {"code": {"note": "x"}}}}), encoding="utf-8")
     LensStore().create(_manifest(), workspace_id=first.id)
-    inbox = realm_inbox_dir(realm.id) / "team-skill"
-    inbox.mkdir(parents=True)
-    (inbox / "SKILL.md").write_text("---\nname: team-skill\n---\n", encoding="utf-8")
-    provenance = provenance_root() / "team-skill.json"
-    provenance.parent.mkdir(parents=True, exist_ok=True)
-    provenance.write_text(json.dumps({"skill": "team-skill", "source": {"kind": "realm", "realm_id": realm.id}}),
-                          encoding="utf-8")
     local_repo = runtime_paths.realm_sync_clone_dir(realm.id)  # the realm's own clone (RT-REALM-SYNC-ONE-CLONE-PER-REALM)
     assert (local_repo / "realms" / realm.id / "store" / "workspaces" / f"{first.id}.json").is_file(), (
         "the seed's local-era publish wrote the local copy's history")
@@ -513,8 +505,6 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     for path in (slot_env_path(), runs_path()):
         assert list(json.loads(path.read_text(encoding="utf-8"))["workspaces"]) == [new_first]
     assert [row["workspace_id"] for row in LensStore().monitors()] == [new_first]
-    assert (realm_inbox_dir(new_realm) / "team-skill" / "SKILL.md").is_file() and not realm_inbox_dir(realm.id).exists()
-    assert json.loads(provenance.read_text(encoding="utf-8"))["source"] == {"kind": "realm", "realm_id": new_realm}
     # The team's minted card ids are not the local copy's any more; the cards themselves are all there.
     mine = {card.card_id: card.title for card in BoardStore().list_cards(default_board_id(new_first))}
     assert sorted(mine.values()) == ["Added while local", "Team card"] and not team_cards & set(mine)

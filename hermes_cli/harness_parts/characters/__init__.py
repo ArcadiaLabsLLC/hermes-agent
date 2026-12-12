@@ -4,7 +4,7 @@ This file is the MAP and binds nothing: import the module that owns a name, and
 patch a name in the module that LOOKS IT UP (W0-G4's rule).
 
 Entry points: the parser (``harness_parts.parser``) wires each ``_cmd_characters_*``
-handler from its module; ``agent_runtime.agents.characters.charsheet_payload_contract`` runs the read
+handler from its module; ``hermes_cli.harness_parts.characters.payload_contract`` runs the read
 verbs against a throwaway library.
 
 Modules, by layer (lowest first; a module imports only its own layer or lower):

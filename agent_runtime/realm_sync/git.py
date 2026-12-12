@@ -43,6 +43,7 @@ __all__ = [
     "_authorize",
     "_credential_git_config",
     "_ensure_repo_gitattributes",
+    "_ensure_skill_folder_excludes",
     "_ensure_sync_repo",
     "_git",
     "_git_clone",
@@ -62,7 +63,9 @@ __all__ = [
     "_sync_repo_path",
     "_sync_state",
     "push_step",
+    "is_skill_folder_junk",
     "realm_skills_dir",
+    "restore_folder_from_commit",
     "run_sync_git",
     "sync_git",
     "sync_git_backend",
@@ -177,6 +180,8 @@ def _ensure_sync_repo(realm: Realm, *, credential: RealmSyncCredential | None = 
     _adopt_credential_remote(realm, repo, credential)
     _follow_server_repository(realm, repo, credential)
     _ensure_repo_gitattributes(repo)
+    # MUTATION: drop this call and test_junk_in_a_realm_skills_folder_is_never_published_nor_drift reddens.
+    _ensure_skill_folder_excludes(repo)
     return repo
 
 
@@ -600,6 +605,73 @@ def realm_skills_dir(realm: Realm) -> Path:
     A read: it finds the clone through :func:`_sync_repo_location` and moves nothing."""
 
     return _realm_subtree(_sync_repo_location(realm), realm.id) / "skills"
+
+
+def is_skill_folder_junk(rel_parts: Sequence[str]) -> bool:
+    """Is a path in a realm's skills folder (its parts below ``skills/``) junk that never publishes: a dot-prefixed
+    part or one of ``agent.skill_utils.EXCLUDED_SKILL_DIRS`` (``__pycache__``, ``node_modules``, ``.venv`` …),
+    the same names a skill package's hash and listings leave out."""
+
+    from agent.skill_utils import EXCLUDED_SKILL_DIRS
+
+    return any(part.startswith(".") or part in EXCLUDED_SKILL_DIRS for part in rel_parts)
+
+
+#: The managed block of the clone's ``.git/info/exclude`` (its first line is the marker).
+_SKILL_EXCLUDES_BEGIN = "# >>> hermes realm sync: what a realm's skills folder never publishes"
+_SKILL_EXCLUDES_END = "# <<< hermes realm sync"
+
+
+def _skill_folder_exclude_block() -> str:
+    from agent.skill_utils import EXCLUDED_SKILL_DIRS
+
+    names = [".*", *sorted(name for name in EXCLUDED_SKILL_DIRS if not name.startswith("."))]
+    return "\n".join([_SKILL_EXCLUDES_BEGIN, *(f"realms/*/skills/**/{name}" for name in names), _SKILL_EXCLUDES_END])
+
+
+def _ensure_skill_folder_excludes(repo: Path) -> None:
+    """Keep :func:`is_skill_folder_junk`'s names out of git in every realm's skills folder, through the clone's
+    own ``.git/info/exclude``: the publish's ``git add`` of the subtree skips them, and git's status (the skill
+    drift, the publish's change list) never reports them. Never a committed ``.gitignore``: an untracked one
+    meeting a member's committed copy would refuse the pull's merge, and this file never travels. Idempotent;
+    best-effort, like the ``.gitattributes`` pin."""
+
+    path = repo / ".git" / "info" / "exclude"
+    block = _skill_folder_exclude_block()
+    try:
+        existing = path.read_text(encoding="utf-8") if path.exists() else ""
+        if block in existing:
+            return
+        kept = existing
+        if _SKILL_EXCLUDES_BEGIN in kept and _SKILL_EXCLUDES_END in kept:
+            head, rest = kept.split(_SKILL_EXCLUDES_BEGIN, 1)
+            kept = head + rest.split(_SKILL_EXCLUDES_END, 1)[1].lstrip("\n")
+        if kept and not kept.endswith("\n"):
+            kept += "\n"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{kept}{block}\n", encoding="utf-8")
+    except OSError:
+        return
+
+
+def restore_folder_from_commit(repo: Path, sha: str, rel: str) -> None:
+    """Make the clone's folder ``rel`` exactly what commit ``sha`` holds there: its files written back, files
+    the commit lacks removed, and the folder gone when the commit has none. How a realm skill reverts to the
+    clone's ``HEAD`` or to a published version (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES);
+    read through the port's ``read_tree_at``, so both backends answer alike. Writes no index and no ref."""
+
+    import tempfile
+
+    target = repo.joinpath(*rel.split("/"))
+    with tempfile.TemporaryDirectory(prefix="realm-folder-") as tmp:
+        source = sync_git(repo).read_tree_at(sha, rel, Path(tmp))
+        if target.is_dir() and not target.is_symlink():
+            shutil.rmtree(target)
+        elif target.exists() or target.is_symlink():
+            target.unlink()
+        if source is not None and source.is_dir():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(source, target)
 
 
 def _git_state(repo: Path) -> dict[str, Any]:
