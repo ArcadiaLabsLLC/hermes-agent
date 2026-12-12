@@ -39,10 +39,10 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
+from agent_runtime.agents import persona_by_id
 from .chat_target import (
     _mission_chat_bare_persona_target,
     _mission_chat_target_decision,
-    _persona_by_id,
     _resolve_mission_chat_persona_id,
 )
 
@@ -188,7 +188,7 @@ def resolve_turn_persona(args, cfg) -> tuple[TurnPersona | None, dict[str, Any] 
             persona_id=normalized_persona, relay_chain=list(relay_decision.chain),
             next_expected=_ANSWER_CALLER,
         )
-    persona = _persona_by_id(cfg, normalized_persona)
+    persona = persona_by_id(cfg, normalized_persona)
     if persona is None:
         return None, _rejected(
             ChatErrorKind.UNSUPPORTED_PERSONA, f"unknown persona {safe_assignment_token(args.persona_id)}",

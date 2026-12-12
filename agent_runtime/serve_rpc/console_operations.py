@@ -81,9 +81,9 @@ def _permission_subject(subject):
         name = chat_tools.profile_subject_name(subject)
         return None, (None if profile_exists(name) else {"ok": False, "error": f"profile not found: {name}"})
     from agent_runtime.store import load_agent_runtime_config
-    from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
+    from agent_runtime.agents import persona_by_id
 
-    persona = _persona_by_id(load_agent_runtime_config(), subject)
+    persona = persona_by_id(load_agent_runtime_config(), subject)
     return persona, (None if persona is not None else {"ok": False, "error": f"persona not found: {subject}"})
 
 

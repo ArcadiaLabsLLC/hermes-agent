@@ -18,69 +18,11 @@ from agent_runtime.agents import profile_persona_resolution
 
 __layer__ = "stores"
 __all__ = [
-    "_display_name_for_profile",
     "_maybe_auto_title_persona_chat",
     "_mission_chat_bare_persona_target",
     "_mission_chat_target_decision",
-    "_persona_by_id",
     "_resolve_mission_chat_persona_id",
 ]
-
-
-def _persona_by_id(cfg, persona_id: str):
-    raw = str(persona_id or "").strip()
-    # ensure_persisted_personas returns the seeded base profile plus the dormant
-    # resolvable catalog, so typed pipeline ids and profile model-inheritance both resolve.
-    personas = list(ensure_persisted_personas(cfg))
-    normalized = _normalize_cli_persona_id(raw)
-    exact = next(
-        (persona for persona in personas if getattr(persona, "id", None) == raw),
-        None,
-    ) or next(
-        (persona for persona in personas if getattr(persona, "id", None) == normalized),
-        None,
-    )
-    if exact is not None:
-        return exact
-    if raw.lower().startswith("profile_"):
-        profile_id = safe_assignment_token(raw[len("profile_"):])
-        if not profile_id:
-            return None
-        matching_profile_persona, _, _ = profile_persona_resolution(profile_id, personas)
-        default_model = getattr(matching_profile_persona, "model", None) if matching_profile_persona is not None else None
-        default_provider = getattr(matching_profile_persona, "provider", None) if matching_profile_persona is not None else None
-        default_api_mode = getattr(matching_profile_persona, "api_mode", None) if matching_profile_persona is not None else None
-        default_autonomy = getattr(matching_profile_persona, "autonomy", None) if matching_profile_persona is not None else None
-        default_include_core = (
-            bool(getattr(matching_profile_persona, "include_core_context_files", False))
-            if matching_profile_persona is not None
-            else False
-        )
-        default_readiness = (
-            dict(getattr(matching_profile_persona, "readiness", {}) or {})
-            if matching_profile_persona is not None
-            else {}
-        )
-        return AgentPersona(
-            id=f"profile_{profile_id}",
-            display_name=f"{_display_name_for_profile(profile_id)} Agent",
-            role="profile",
-            model=default_model or getattr(cfg, "default_model", None),
-            provider=default_provider or getattr(cfg, "default_provider", None),
-            api_mode=default_api_mode or getattr(cfg, "default_api_mode", None),
-            system_prompt_path="",
-            autonomy=default_autonomy or AutonomyLevel.PROPOSE_ONLY,
-            hermes_profile=profile_id,
-            skills=[],
-            include_profile_memory=True,
-            include_core_context_files=default_include_core,
-            readiness=default_readiness,
-        )
-    return None
-
-
-def _display_name_for_profile(profile_id: str) -> str:
-    return " ".join(part.capitalize() for part in profile_id.replace("_", "-").split("-") if part) or "Profile"
 
 
 #: Sessions this process has already asked the title model about. The rule is

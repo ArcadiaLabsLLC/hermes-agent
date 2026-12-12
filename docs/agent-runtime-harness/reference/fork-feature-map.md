@@ -9,12 +9,12 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 | | files | lines |
 |---|---:|---:|
 | Mapped fork files | 1599 | 354,691 |
-| ... owned by a feature | 1577 | 351,148 |
-| ... unowned | 22 | 3,543 |
+| ... owned by a feature | 1577 | 351,146 |
+| ... unowned | 22 | 3,545 |
 | dead | 132 | 23,364 |
 | copy | 1 | 164 |
-| needs rewrite | 121 | 61,462 |
-| good | 1312 | 265,041 |
+| needs rewrite | 121 | 61,402 |
+| good | 1312 | 265,099 |
 | not sorted yet | 11 | 1,117 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 455, 368 claimed by a feature.
@@ -28,7 +28,7 @@ Counts are files / lines.
 | <a id="vocabulary"></a>[Shared words and plumbing](fork_feature_map/vocabulary.md) `vocabulary` | L0 | The words and small helpers every other part uses: typed addresses and ids, errors, serialization, the event log's words, clocks, locks and running git or a child process. | `agent_runtime/vocabulary/`, door `agent_runtime/vocabulary/__init__.py` (exists) | none | 37 / 6,067 | 0 / 0 | 0 / 0 | 1 / 452 | 36 / 5,615 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="install-roots"></a>[Where this install lives](fork_feature_map/install-roots.md) `install-roots` | L1 | Knows where this Hermes install keeps its files on this machine: the runtime root, each profile's home, the machine id, namespaces and the path tokens configs carry. | `agent_runtime/install_roots/`, door `agent_runtime/install_roots/__init__.py` (exists) | machine | 48 / 10,344 | 1 / 498 | 0 / 0 | 3 / 2,230 | 44 / 7,616 | 0 / 0 | part | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="store"></a>[The runtime's stores](fork_feature_map/store.md) `store` | L1 | Reads and writes the runtime's own files on disk: workspaces, realms, runs and the event log, with conflict sidecars, typed outcomes and a read-only open for a store it cannot write. | `agent_runtime/store/`, door `agent_runtime/store/__init__.py` (exists) | hermes | 33 / 7,477 | 0 / 0 | 0 / 0 | 1 / 246 | 32 / 7,231 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="agents"></a>[Agents](fork_feature_map/agents.md) `agents` | L2 | Creates, copies, places and retires your agents, and keeps who each agent is: its template, its instances, its profile, its look and the agents it starts. | `agent_runtime/agents/`, door `agent_runtime/agents/__init__.py` (exists) | hermes | 147 / 30,823 | 1 / 559 | 0 / 0 | 3 / 1,770 | 143 / 28,494 | 0 / 0 | part | 56 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME` |
+| <a id="agents"></a>[Agents](fork_feature_map/agents.md) `agents` | L2 | Creates, copies, places and retires your agents, and keeps who each agent is: its template, its instances, its profile, its look and the agents it starts. | `agent_runtime/agents/`, door `agent_runtime/agents/__init__.py` (exists) | hermes | 147 / 30,881 | 1 / 559 | 0 / 0 | 3 / 1,770 | 143 / 28,552 | 0 / 0 | part | 56 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME` |
 | <a id="chats"></a>[Saved chats](fork_feature_map/chats.md) `chats` | L2 | Keeps every agent's chats: which session a chat is, its history and search, undo, redo and checkpoints, moving a chat, and the chats shared into a workspace. | `agent_runtime/chats/`, door `agent_runtime/chats/__init__.py` (to make) | upstream | 107 / 24,263 | 0 / 0 | 0 / 0 | 18 / 7,095 | 89 / 17,168 | 0 / 0 | no | 73 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="chat-turn"></a>[Running a chat turn](fork_feature_map/chat-turn.md) `chat-turn` | L2 | Runs one reply from an agent: builds what the turn must know, sends it to the model on the serve's gateway engine, lets you steer or stop it, and records what it left behind. | `agent_runtime/chat_turn/`, door `agent_runtime/chat_turn/__init__.py` (exists) | hermes | 111 / 29,623 | 1 / 198 | 0 / 0 | 21 / 12,370 | 84 / 16,290 | 5 / 765 | part | 13 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="chat-tools"></a>[What an agent's turn may use](fork_feature_map/chat-tools.md) `chat-tools` | L2 | Decides which tools and toolsets an agent's turn sees and may call, which commands its terminal may run, and what needs your approval. | `agent_runtime/chat_tools/`, door `agent_runtime/chat_tools/__init__.py` (exists) | upstream | 56 / 12,761 | 0 / 0 | 0 / 0 | 1 / 858 | 55 / 11,903 | 0 / 0 | no | 4 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -54,13 +54,13 @@ Counts are files / lines.
 | <a id="serve"></a>[The serve](fork_feature_map/serve.md) `serve` | L4 | The long-running Hermes process Eternia talks to: its socket, its named calls and pushes, who may call what, which serves are running and its stream to subscribers. | `agent_runtime/serve/`, door `agent_runtime/serve/__init__.py` (exists) | none | 104 / 26,854 | 10 / 4,463 | 0 / 0 | 9 / 3,792 | 85 / 18,599 | 0 / 0 | part | 2 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE`, `RT-PKG-HERMES-RECOVERS-ITS-OWN-SERVE-AFTER-ETERNIA-CLOSES` |
 | <a id="upstream-doors"></a>[Doors onto upstream internals](fork_feature_map/upstream-doors.md) `upstream-doors` | L0 | The one place fork code reaches a private name inside upstream Hermes, so a release merge shows what may break. | `agent_runtime/upstream_doors/`, door `agent_runtime/upstream_doors/__init__.py` (exists) | none | 17 / 1,799 | 0 / 0 | 0 / 0 | 0 / 0 | 17 / 1,799 | 0 / 0 | no | 0 | `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE` |
 | <a id="plugin-doors"></a>[The fork plugins' doors](fork_feature_map/plugin-doors.md) `plugin-doors` | L5 | The fork plugins' published API into the runtime: one door per fork plugin, the only fork names on the plugin surface (hermes_cli/data/plugin_api_fork.json). | `agent_runtime/plugin_doors/`, door `agent_runtime/plugin_doors/__init__.py` (exists) | none | 4 / 174 | 0 / 0 | 0 / 0 | 0 / 0 | 4 / 174 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="harness-cli"></a>[The harness commands and serve process](fork_feature_map/harness-cli.md) `harness-cli` | L5 | The `hermes harness` commands and the serve process's boot: each command parses its words and calls the runtime, and the serve starts its parts in order. Eternia uses init and checkout update to set up and maintain the agent service. | `hermes_cli/harness_parts/`, door `hermes_cli/harness_parts/__init__.py` (to make) | none | 138 / 38,184 | 0 / 0 | 0 / 0 | 15 / 10,289 | 121 / 27,804 | 2 / 91 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="harness-cli"></a>[The harness commands and serve process](fork_feature_map/harness-cli.md) `harness-cli` | L5 | The `hermes harness` commands and the serve process's boot: each command parses its words and calls the runtime, and the serve starts its parts in order. Eternia uses init and checkout update to set up and maintain the agent service. | `hermes_cli/harness_parts/`, door `hermes_cli/harness_parts/__init__.py` (to make) | none | 138 / 38,124 | 0 / 0 | 0 / 0 | 15 / 10,229 | 121 / 27,804 | 2 / 91 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="install-and-update"></a>[Installing, starting and updating Hermes](fork_feature_map/install-and-update.md) `install-and-update` | L5 | The fork's additions to how Hermes installs, boots, updates and restarts itself: its environment, interpreter, Windows console and the command-line start-up. | `hermes_cli/fork_install/`, door `hermes_cli/fork_install/__init__.py` (exists) | machine | 44 / 5,824 | 0 / 0 | 0 / 0 | 1 / 697 | 43 / 5,127 | 0 / 0 | no | 0 | `RT-FU-HARNESS-INIT-WRITES-THE-BASE-PROFILES-OWN-RUNTIME-CONFIG`, `RT-FU-A-DEVELOPER-EDITION-UPDATE-APPLIES-THE-FORK-REVISION-AND-LOCAL-COMMIT-CHOICE-SHOWN` |
 | <a id="test-quality"></a>[Test-quality settings](fork_feature_map/test-quality.md) `test-quality` | L5 | The mutation gate's exemptions and notes for the fork's tests. | `tool/test_quality/`, door `tool/test_quality/README.md` (exists) | none | 2 / 136 | 0 / 0 | 0 / 0 | 0 / 0 | 2 / 136 | 0 / 0 | no | 0 |  |
 
 ## Feature dependencies
 
-A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 263 feature edges carry 6,270 links; 34 edges (252 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
+A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 262 feature edges carry 6,280 links; 33 edges (249 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
 
 The drawing puts each layer's features in one box, lowest at the bottom. Black arrows are what a feature waits on once the cycles are cut (an arrow another path implies is left out); red arrows are the upward edges of 5 links or more, labelled with their links (every upward edge is in the table below and on its feature's page).
 
@@ -161,7 +161,7 @@ flowchart BT
   messaging -->|7| serve
   office -->|6| snapshot
   providers -->|13| install_and_update
-  serve -->|15| harness_cli
+  serve -->|14| harness_cli
   serve -->|46| snapshot
   work -->|9| serve
   work -->|10| snapshot
@@ -170,7 +170,7 @@ flowchart BT
 
 ### Cycles
 
-1. 25 features reach one another: board, chat-tools, chat-turn, chats, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, work. Cut first: its 30 upward edges, then board → realms (4), chat-turn → chats (72), chat-turn → work (15), install-roots → store (2), lens → realms (16), office → realms (15), prompt-observability → snapshot (1), providers → chat-turn (5), serve → peer-calls (12), skills → realms (7), work → chats (15), work → realms (4) (the cut costing the fewest links).
+1. 25 features reach one another: board, chat-tools, chat-turn, chats, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, work. Cut first: its 29 upward edges, then board → realms (4), chat-turn → chats (72), chat-turn → work (15), install-roots → store (2), lens → realms (16), office → realms (15), prompt-observability → snapshot (1), providers → chat-turn (5), serve → peer-calls (12), skills → realms (7), work → chats (15), work → realms (4) (the cut costing the fewest links).
 
 ### Every edge
 
@@ -190,7 +190,7 @@ flowchart BT
 | agents | L2 | snapshot | L3 | 8 | **up** |
 | agents | L2 | store | L1 | 61 |  |
 | agents | L2 | upstream-doors | L0 | 24 |  |
-| agents | L2 | vocabulary | L0 | 255 |  |
+| agents | L2 | vocabulary | L0 | 258 |  |
 | agents | L2 | work | L2 | 3 |  |
 | board | L2 | install-roots | L1 | 6 |  |
 | board | L2 | realms | L2 | 4 |  |
@@ -209,7 +209,6 @@ flowchart BT
 | chat-tools | L2 | work | L2 | 5 |  |
 | chat-turn | L2 | board | L2 | 2 |  |
 | chat-turn | L2 | chats | L2 | 72 |  |
-| chat-turn | L2 | harness-cli | L5 | 1 | **up** |
 | chat-turn | L2 | install-roots | L1 | 37 |  |
 | chat-turn | L2 | mcp | L2 | 6 |  |
 | chat-turn | L2 | observability | L1 | 10 |  |
@@ -220,7 +219,7 @@ flowchart BT
 | chat-turn | L2 | snapshot | L3 | 1 | **up** |
 | chat-turn | L2 | store | L1 | 21 |  |
 | chat-turn | L2 | upstream-doors | L0 | 8 |  |
-| chat-turn | L2 | vocabulary | L0 | 171 |  |
+| chat-turn | L2 | vocabulary | L0 | 172 |  |
 | chat-turn | L2 | work | L2 | 15 |  |
 | chats | L2 | chat-turn | L2 | 105 |  |
 | chats | L2 | harness-cli | L5 | 1 | **up** |
@@ -283,7 +282,7 @@ flowchart BT
 | harness-cli | L5 | speech | L2 | 2 |  |
 | harness-cli | L5 | store | L1 | 49 |  |
 | harness-cli | L5 | upstream-doors | L0 | 8 |  |
-| harness-cli | L5 | vocabulary | L0 | 454 |  |
+| harness-cli | L5 | vocabulary | L0 | 461 |  |
 | harness-cli | L5 | work | L2 | 46 |  |
 | install-and-update | L5 | chat-tools | L2 | 1 |  |
 | install-and-update | L5 | install-roots | L1 | 5 |  |
@@ -373,7 +372,7 @@ flowchart BT
 | serve | L4 | chat-turn | L2 | 47 |  |
 | serve | L4 | chats | L2 | 85 |  |
 | serve | L4 | discussions | L2 | 1 |  |
-| serve | L4 | harness-cli | L5 | 15 | **up** |
+| serve | L4 | harness-cli | L5 | 14 | **up** |
 | serve | L4 | install-and-update | L5 | 1 | **up** |
 | serve | L4 | install-roots | L1 | 25 |  |
 | serve | L4 | lens | L2 | 120 |  |
@@ -388,7 +387,7 @@ flowchart BT
 | serve | L4 | speech | L2 | 1 |  |
 | serve | L4 | store | L1 | 21 |  |
 | serve | L4 | upstream-doors | L0 | 2 |  |
-| serve | L4 | vocabulary | L0 | 376 |  |
+| serve | L4 | vocabulary | L0 | 377 |  |
 | serve | L4 | work | L2 | 38 |  |
 | skills | L2 | install-roots | L1 | 16 |  |
 | skills | L2 | realms | L2 | 7 |  |
@@ -419,7 +418,7 @@ flowchart BT
 | store | L1 | vocabulary | L0 | 69 |  |
 | work | L2 | chat-turn | L2 | 86 |  |
 | work | L2 | chats | L2 | 15 |  |
-| work | L2 | harness-cli | L5 | 3 | **up** |
+| work | L2 | harness-cli | L5 | 2 | **up** |
 | work | L2 | install-roots | L1 | 40 |  |
 | work | L2 | office | L2 | 1 |  |
 | work | L2 | providers | L2 | 2 |  |
@@ -429,7 +428,7 @@ flowchart BT
 | work | L2 | snapshot | L3 | 10 | **up** |
 | work | L2 | store | L1 | 24 |  |
 | work | L2 | upstream-doors | L0 | 10 |  |
-| work | L2 | vocabulary | L0 | 175 |  |
+| work | L2 | vocabulary | L0 | 176 |  |
 | workspaces | L2 | board | L2 | 3 |  |
 | workspaces | L2 | chat-turn | L2 | 2 |  |
 | workspaces | L2 | chats | L2 | 4 |  |
@@ -458,10 +457,10 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 4 | [office](fork_feature_map/office.md) | L2 | done | install-roots, store, vocabulary | agents, chat-turn, console, harness-cli, realms, serve, snapshot, work, workspaces | 16 / 4,166 | 0 | 10 | 5 | 1 (6) | 1 |
 | 4 | [skills](fork_feature_map/skills.md) | L2 | done | install-roots, store, upstream-doors, vocabulary | agents, chat-tools, chat-turn, chats, harness-cli, prompt-observability, realms, serve, snapshot, work | 26 / 4,880 | 0 | 10 | 5 | 0 (0) | 1 |
 | 5 | [providers](fork_feature_map/providers.md) | L2 | done | install-roots, observability, store, upstream-doors, vocabulary | agents, chat-turn, chats, harness-cli, phone, serve, snapshot, speech, work | 66 / 11,687 | 4 | 9 | 7 | 1 (13) | 1 |
-| 6 | [chat-turn](fork_feature_map/chat-turn.md) | L2 | in progress | board, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work, workspaces | 111 / 29,623 | 3 | 15 | 15 | 3 (4) | 1 |
+| 6 | [chat-turn](fork_feature_map/chat-turn.md) | L2 | in progress | board, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work, workspaces | 111 / 29,623 | 3 | 15 | 14 | 2 (3) | 1 |
 | 6 | [phone](fork_feature_map/phone.md) | L2 | done | install-roots, providers, upstream-doors, vocabulary | harness-cli, messaging | 8 / 1,753 | 0 | 2 | 4 | 0 (0) | 1 |
 | 6 | [speech](fork_feature_map/speech.md) | L2 | done | providers, upstream-doors, vocabulary | harness-cli, serve | 13 / 2,285 | 0 | 2 | 3 | 0 (0) | 1 |
-| 7 | [work](fork_feature_map/work.md) | L2 | not started | chat-turn, install-roots, office, providers, skills, store, upstream-doors, vocabulary | agents, chat-tools, chats, console, devices, discussions, harness-cli, messaging, peer-calls, realms, serve, snapshot, workspaces | 115 / 30,807 | 4 | 15 | 13 | 3 (22) | 1 |
+| 7 | [work](fork_feature_map/work.md) | L2 | not started | chat-turn, install-roots, office, providers, skills, store, upstream-doors, vocabulary | agents, chat-tools, chats, console, devices, discussions, harness-cli, messaging, peer-calls, realms, serve, snapshot, workspaces | 115 / 30,807 | 4 | 15 | 13 | 3 (21) | 1 |
 | 8 | [chats](fork_feature_map/chats.md) | L2 | not started | chat-turn, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, work | agents, chat-tools, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, workspaces | 107 / 24,263 | 5 | 16 | 12 | 3 (15) | 1 |
 | 9 | [chat-tools](fork_feature_map/chat-tools.md) | L2 | done | chat-turn, chats, install-roots, mcp, skills, store, upstream-doors, vocabulary, work | install-and-update | 56 / 12,761 | 4 | 1 | 10 | 1 (1) | 1 |
 | 9 | [discussions](fork_feature_map/discussions.md) | L2 | not started | chat-turn, chats, install-roots, store, upstream-doors, vocabulary, work | agents, harness-cli, serve | 31 / 4,163 | 0 | 3 | 8 | 1 (3) | 1 |
@@ -472,12 +471,12 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 11 | [console](fork_feature_map/console.md) | L2 | done | board, chats, install-and-update, install-roots, office, store, upstream-doors, vocabulary, work | nothing | 32 / 6,058 | 4 | 0 | 9 | 1 (1) |  |
 | 11 | [prompt-observability](fork_feature_map/prompt-observability.md) | L3 | done | chat-turn, chats, install-roots, realms, skills, store, upstream-doors, vocabulary | harness-cli, serve, snapshot | 16 / 5,132 | 0 | 4 | 9 | 0 (0) | 1 |
 | 11 | [workspaces](fork_feature_map/workspaces.md) | L2 | held: row closed, 8 files outside its home | board, chat-turn, chats, install-roots, office, realms, store, vocabulary, work | nothing | 47 / 8,907 | 3 | 0 | 9 | 0 (0) |  |
-| 12 | [serve](fork_feature_map/serve.md) | L4 | not started | board, chat-turn, chats, discussions, install-roots, lens, messaging, office, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work | devices, harness-cli, peer-calls | 104 / 26,854 | 4 | 11 | 21 | 3 (62) | 1 |
+| 12 | [serve](fork_feature_map/serve.md) | L4 | not started | board, chat-turn, chats, discussions, install-roots, lens, messaging, office, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work | devices, harness-cli, peer-calls | 104 / 26,854 | 4 | 11 | 21 | 3 (61) | 1 |
 | 12 | [snapshot](fork_feature_map/snapshot.md) | L3 | not started | board, chat-turn, chats, install-roots, lens, observability, office, prompt-observability, providers, realms, skills, store, upstream-doors, vocabulary, work | agents, harness-cli | 54 / 14,900 | 0 | 10 | 17 | 2 (6) | 1 |
-| 13 | [agents](fork_feature_map/agents.md) | L2 | done | board, chat-turn, chats, discussions, install-roots, mcp, observability, office, providers, realms, skills, snapshot, store, upstream-doors, vocabulary, work | nothing | 147 / 30,823 | 5 | 0 | 16 | 1 (8) |  |
+| 13 | [agents](fork_feature_map/agents.md) | L2 | done | board, chat-turn, chats, discussions, install-roots, mcp, observability, office, providers, realms, skills, snapshot, store, upstream-doors, vocabulary, work | nothing | 147 / 30,881 | 5 | 0 | 16 | 1 (8) |  |
 | 13 | [devices](fork_feature_map/devices.md) | L2 | done | chat-turn, chats, install-and-update, install-roots, messaging, serve, store, vocabulary, work | nothing | 43 / 9,537 | 3 | 0 | 9 | 2 (5) |  |
 | 13 | [peer-calls](fork_feature_map/peer-calls.md) | L4 | done | install-roots, messaging, serve, store, vocabulary, work | harness-cli | 16 / 3,324 | 0 | 2 | 6 | 0 (0) | 1 |
-| 14 | [harness-cli](fork_feature_map/harness-cli.md) | L5 | not started | board, chat-turn, chats, discussions, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, upstream-doors, vocabulary, work | nothing | 138 / 38,184 | 0 | 4 | 25 | 0 (0) | 1 |
+| 14 | [harness-cli](fork_feature_map/harness-cli.md) | L5 | not started | board, chat-turn, chats, discussions, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, upstream-doors, vocabulary, work | nothing | 138 / 38,124 | 0 | 3 | 25 | 0 (0) | 1 |
 
 ## Upstream areas
 
@@ -622,7 +621,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 
 ## Unowned files
 
-- `agent_runtime/agents/__init__.py` (465 lines)
+- `agent_runtime/agents/__init__.py` (467 lines)
 - `agent_runtime/agents/identity/__init__.py` (28 lines)
 - `agent_runtime/agents/identity/agent_store.py` (94 lines)
 - `agent_runtime/agents/identity/mission_chat_turn_inputs.py` (129 lines)

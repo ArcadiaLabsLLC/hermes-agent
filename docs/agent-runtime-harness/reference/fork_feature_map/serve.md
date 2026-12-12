@@ -22,14 +22,14 @@ Extraction: not started; wave 12 of the [extraction order](../fork-feature-map.m
 
 - Waits on: board, chat-turn, chats, discussions, install-roots, lens, messaging, office, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work.
 - Waited on by: devices, harness-cli, peer-calls.
-- Uses (links): vocabulary (376), lens (120), chats (85), realms (51), chat-turn (47), snapshot (46, up), work (38), install-roots (25), providers (25), office (21), store (21), skills (16), harness-cli (15, up), peer-calls (12), board (10), prompt-observability (10), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), speech (1).
+- Uses (links): vocabulary (377), lens (120), chats (85), realms (51), chat-turn (47), snapshot (46, up), work (38), install-roots (25), providers (25), office (21), store (21), skills (16), harness-cli (14, up), peer-calls (12), board (10), prompt-observability (10), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), speech (1).
 - Used by (links): harness-cli (87), peer-calls (36), chats (12, up), work (9, up), messaging (7, up), install-roots (6, up), snapshot (4, up), devices (3, up), discussions (3, up), realms (3, up), lens (2, up).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
 - to **snapshot** (L3, 46): `agent_runtime/serve_office_subscriptions.py` 131, 133; `agent_runtime/serve_rpc/console_operations.py` 158, 171; `agent_runtime/serve_rpc/office_read.py` 213; `agent_runtime/stream/__init__.py` 60, 62; `agent_runtime/stream/build.py` 11, 12, 13, 15, 16, 18, 19, 20, 21, 22; `agent_runtime/stream/build_policy.py` 13; `agent_runtime/stream/fingerprint.py` 11; `agent_runtime/stream/fold_variants.py` 17; `agent_runtime/stream/frames.py` 19, 25, 577, 578, 579; `agent_runtime/stream/session.py` 10, 15, 16; `agent_runtime/stream_resume.py` 81, 82
-- to **harness-cli** (L5, 15): `agent_runtime/serve_rpc/characters.py` 304, 346; `agent_runtime/serve_rpc/console_operations.py` 40, 60, 84, 256, 279; `agent_runtime/serve_rpc/gateway_actions.py` 81, 96, 115, 142, 160, 173; `agent_runtime/serve_rpc/pets.py` 100
+- to **harness-cli** (L5, 14): `agent_runtime/serve_rpc/characters.py` 304, 346; `agent_runtime/serve_rpc/console_operations.py` 40, 60, 256, 279; `agent_runtime/serve_rpc/gateway_actions.py` 81, 96, 115, 142, 160, 173; `agent_runtime/serve_rpc/pets.py` 100
 - to **install-and-update** (L5, 1): `agent_runtime/gateway/contract_seam.py` 55
 
 ## Files

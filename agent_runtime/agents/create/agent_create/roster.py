@@ -12,8 +12,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona
-from agent_runtime.vocabulary import safe_assignment_token
+from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona, normalize_persona_id
+from agent_runtime.agents.identity.personas import profile_persona_resolution
+from agent_runtime.agents.identity.roster import ensure_persisted_personas
+from agent_runtime.vocabulary import AgentPersona, AutonomyLevel, safe_assignment_token
 from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_roster_unavailable_message
 
 __layer__ = "stores"
@@ -56,11 +58,67 @@ def _roster_ids_for(persona_id: Any) -> tuple[str, str]:
     return raw, safe_assignment_token(raw)
 
 
+def persona_by_id(cfg, persona_id: str):
+    raw = str(persona_id or "").strip()
+    # ensure_persisted_personas returns the seeded base profile plus the dormant
+    # resolvable catalog, so typed pipeline ids and profile model-inheritance both resolve.
+    personas = list(ensure_persisted_personas(cfg))
+    normalized = normalize_persona_id(raw)
+    exact = next(
+        (persona for persona in personas if getattr(persona, "id", None) == raw),
+        None,
+    ) or next(
+        (persona for persona in personas if getattr(persona, "id", None) == normalized),
+        None,
+    )
+    if exact is not None:
+        return exact
+    if raw.lower().startswith("profile_"):
+        profile_id = safe_assignment_token(raw[len("profile_"):])
+        if not profile_id:
+            return None
+        matching_profile_persona, _, _ = profile_persona_resolution(profile_id, personas)
+        default_model = getattr(matching_profile_persona, "model", None) if matching_profile_persona is not None else None
+        default_provider = getattr(matching_profile_persona, "provider", None) if matching_profile_persona is not None else None
+        default_api_mode = getattr(matching_profile_persona, "api_mode", None) if matching_profile_persona is not None else None
+        default_autonomy = getattr(matching_profile_persona, "autonomy", None) if matching_profile_persona is not None else None
+        default_include_core = (
+            bool(getattr(matching_profile_persona, "include_core_context_files", False))
+            if matching_profile_persona is not None
+            else False
+        )
+        default_readiness = (
+            dict(getattr(matching_profile_persona, "readiness", {}) or {})
+            if matching_profile_persona is not None
+            else {}
+        )
+        return AgentPersona(
+            id=f"profile_{profile_id}",
+            display_name=f"{display_name_for_profile(profile_id)} Agent",
+            role="profile",
+            model=default_model or getattr(cfg, "default_model", None),
+            provider=default_provider or getattr(cfg, "default_provider", None),
+            api_mode=default_api_mode or getattr(cfg, "default_api_mode", None),
+            system_prompt_path="",
+            autonomy=default_autonomy or AutonomyLevel.PROPOSE_ONLY,
+            hermes_profile=profile_id,
+            skills=[],
+            include_profile_memory=True,
+            include_core_context_files=default_include_core,
+            readiness=default_readiness,
+        )
+    return None
+
+
+def display_name_for_profile(profile_id: str) -> str:
+    return " ".join(part.capitalize() for part in profile_id.replace("_", "-").split("-") if part) or "Profile"
+
+
 def resolve_persona(persona_id: str) -> Any | None:
     """The persisted persona for *persona_id*, or ``None``.
 
     Deliberately narrow: exact id, then the safe-token spelling. It does NOT
-    synthesise a ``profile_`` persona the way the CLI's ``_persona_by_id`` does,
+    synthesise a ``profile_`` persona the way ``persona_by_id`` does,
     because the only field its callers read off the result is ``display_name``
     and a synthesised profile persona's is derived from the profile token —
     which is exactly what the display-name fallback computes anyway. Never
@@ -168,7 +226,7 @@ def _persona_is_unknown(persona_id: str, persona: Any | None = None) -> bool:
     Decision **D-U1**, and it is load-bearing: a ``profile_``-prefixed id is
     deliberately NOT checked. The launcher's template/preset browser sends
     ``profile_<token>`` ids for profiles that own no persona row at all, and
-    the CLI's ``_persona_by_id`` SYNTHESISES a persona for them on purpose
+    ``persona_by_id`` SYNTHESISES a persona for them on purpose
     (``profile_persona_resolution`` returns ``None`` matches without raising).
     Making validation uniform would break that lane silently, since nothing
     else covers it — so the carve-out has its own witness test.

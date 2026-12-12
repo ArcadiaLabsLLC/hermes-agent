@@ -269,7 +269,7 @@ def test_the_cli_create_flags_lower_to_the_one_sequence(monkeypatch, capsys, fla
 
     for name in ("perform_agent_create", "perform_agent_place"):
         monkeypatch.setattr(agent_create, name, spy(name))
-    monkeypatch.setattr(lifecycle_commands, "_persona_by_id", lambda cfg, persona_id: SimpleNamespace(id="qa"))
+    monkeypatch.setattr(lifecycle_commands, "persona_by_id", lambda cfg, persona_id: SimpleNamespace(id="qa"))
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: None)
     args = SimpleNamespace(
         json=True, persona_id="qa", title="t", display_name="Cli Orchid", requested_by="cli", coordinator_id=None,

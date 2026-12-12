@@ -33,14 +33,13 @@ Extraction: in progress (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DO
 
 - Waits on: board, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work, workspaces.
-- Uses (links): vocabulary (171), chats (72), install-roots (37), providers (29), store (21), work (15), observability (10), skills (9), upstream-doors (8), mcp (6), board (2), office (2), prompt-observability (2, up), harness-cli (1, up), snapshot (1, up).
+- Uses (links): vocabulary (172), chats (72), install-roots (37), providers (29), store (21), work (15), observability (10), skills (9), upstream-doors (8), mcp (6), board (2), office (2), prompt-observability (2, up), snapshot (1, up).
 - Used by (links): harness-cli (222), chats (105), work (86), serve (47), agents (37), snapshot (10), chat-tools (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
 - to **prompt-observability** (L3, 2): `agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py` 68; `agent_runtime/chat_turn/engine/operator_turn_runtime.py` 55
-- to **harness-cli** (L5, 1): `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` 542
 - to **snapshot** (L3, 1): `agent_runtime/turn_section_reuse.py` 55
 
 ## Files

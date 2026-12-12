@@ -354,14 +354,14 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
         _persona_chat_native_tip,
         _session_model_config,
     )
-    from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
+    from agent_runtime.agents import persona_by_id
 
     root, instance, session_db = _live_chat_root()
 
     request, _runner = prewarm_module._prepare(root, None)
 
     cfg = load_agent_runtime_config()
-    persona = apply_instance_model_overrides(_persona_by_id(cfg, "dev"), instance)
+    persona = apply_instance_model_overrides(persona_by_id(cfg, "dev"), instance)
     session_model_config = _session_model_config(session_db, root)
     context = build_mission_chat_turn_context(
         persona=persona,
@@ -437,14 +437,14 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
         _persona_chat_native_tip,
         _session_model_config,
     )
-    from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
+    from agent_runtime.agents import persona_by_id
 
     root, instance, session_db = _live_chat_root()
     request, _runner = prewarm_module._prepare(root, None)
     revision = _persona_chat_native_revision(session_db, root)
 
     def _turn_signature(cfg):
-        persona = apply_instance_model_overrides(_persona_by_id(cfg, "dev"), instance)
+        persona = apply_instance_model_overrides(persona_by_id(cfg, "dev"), instance)
         session_model_config = _session_model_config(session_db, root)
         return build_mission_chat_turn_context(
             persona=persona,
@@ -559,10 +559,10 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
         _chat_model_override_from_config,
         _session_model_config,
     )
-    from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
+    from agent_runtime.agents import persona_by_id
 
     cfg = load_agent_runtime_config()
-    persona = apply_instance_model_overrides(_persona_by_id(cfg, "dev"), instance)
+    persona = apply_instance_model_overrides(persona_by_id(cfg, "dev"), instance)
     session_model_config = _session_model_config(session_db, root)
     turn = mission_chat_runtime_signature_digests(
         mission_chat_runtime_signature_components(

@@ -539,7 +539,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
         _session_model_config,
         next_turn_model_selection,
     )
-    from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
+    from agent_runtime.agents import persona_by_id
 
     from pathlib import Path
 
@@ -562,7 +562,7 @@ def _prepare(root: str, instance: Any) -> tuple[Any, Any]:
         raise _PrewarmRefused(OUTCOME_SKIPPED_NO_CHAT_ROOT)
 
     cfg = load_agent_runtime_config()
-    persona = _persona_by_id(cfg, str(getattr(instance, "persona_id", "") or ""))
+    persona = persona_by_id(cfg, str(getattr(instance, "persona_id", "") or ""))
     if persona is None:
         raise _PrewarmRefused(OUTCOME_SKIPPED_PERSONA_UNRESOLVED)
     instance = _instance_as_the_send_path_stamps_it(persona, instance, root)

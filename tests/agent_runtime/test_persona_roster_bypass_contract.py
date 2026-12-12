@@ -71,7 +71,7 @@ PERSONA_TAKING_ENTRY_POINTS = {
 #: object. (``_cli_create_persona`` left with the argv ``agent create``,
 #: deleted 2026-10-02.)
 STRICT_RESOLVERS = {
-    "_persona_by_id(cfg, persona_id)",
+    "persona_by_id(cfg, persona_id)",
 }
 
 #: The caller set, as of RD-H6. ``(file, enclosing function, resolver)``.
@@ -90,7 +90,7 @@ PERSONA_ARGUMENT_CONTRACT = {
     (
         "hermes_cli/harness_parts/persona/lifecycle_commands.py",
         "_cmd_persona_instance_create",
-        "_persona_by_id(cfg, persona_id)",
+        "persona_by_id(cfg, persona_id)",
     ),
     # The argv twins of the create and the place forward the persona
     # ``_cmd_persona_instance_create`` resolved strictly and checked with
