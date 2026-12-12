@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from agent_runtime.mcp import _admitted_clause
+from agent_runtime.mcp.admission.outcomes import _admitted_clause
 from agent_runtime.chat_tools.downstream_schema import promoted_brief
 
 

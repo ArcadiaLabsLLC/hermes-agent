@@ -17,7 +17,7 @@ from agent_runtime.vocabulary import positive_float
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget, McpTeardownOutcome
 from agent_runtime.mcp.admission.resident import RESIDENT_SCOPES, SLOT_ATTR, BudgetSlot, ResidentScope, deregister_server_tools
 from agent_runtime.mcp.admission.transport import _default_registrar, classify_admission_transport, mcp_sdk_available
-from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, _MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "lanes"
 
@@ -465,7 +465,7 @@ def _bind_call_budget(
 def _meter_server(registry: Any, server: str, slot: BudgetSlot) -> list[str]:
     """Meter every registered tool of ``mcp-<server>`` against ``slot``; remove the rest."""
 
-    toolset = f"{_MCP_TOOLSET_PREFIX}{server}"
+    toolset = f"{MCP_TOOLSET_PREFIX}{server}"
     try:
         tool_names = list(registry.get_tool_names_for_toolset(toolset) or [])
     except Exception:  # pragma: no cover - defensive

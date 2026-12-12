@@ -7,7 +7,7 @@ from typing import Dict
 __layer__ = "policy"
 
 logger = logging.getLogger("tools.mcp.client")
-_ENV_VAR_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+ENV_VAR_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _MCP_ENV_OVERRIDE_PREFIX = "HERMES_MCP_ENV_"
 
 
@@ -37,11 +37,11 @@ def _normalize_mcp_env_server_name(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", str(name or "")).upper().strip("_")
 
 
-def _get_process_mcp_env_overrides(server_name: str) -> dict:
+def get_process_mcp_env_overrides(server_name: str) -> dict:
     """Extract ``HERMES_MCP_ENV_<SERVER>_<KEY>=VALUE`` entries for one server.
 
     Returns a mapping of child env names (the part after the prefix) to
-    their string values. Names that fail ``_ENV_VAR_NAME_RE`` are skipped
+    their string values. Names that fail ``ENV_VAR_NAME_RE`` are skipped
     with a WARNING log. The warning intentionally logs only the full
     process-env key name (which the user typed) and never the value.
     """
@@ -54,7 +54,7 @@ def _get_process_mcp_env_overrides(server_name: str) -> dict:
         if not key.startswith(prefix):
             continue
         child_key = key[len(prefix):]
-        if not _ENV_VAR_NAME_RE.match(child_key):
+        if not ENV_VAR_NAME_RE.match(child_key):
             logger.warning(
                 "Ignoring MCP env override with invalid child name for "
                 "server %r (process env key %r)",
@@ -66,7 +66,7 @@ def _get_process_mcp_env_overrides(server_name: str) -> dict:
     return overrides
 
 
-def _resolve_machine_root_tokens(servers: dict[str, dict]) -> dict[str, dict]:
+def resolve_machine_root_tokens(servers: dict[str, dict]) -> dict[str, dict]:
     """Apply the machine-root / platform-gate chokepoint to an mcp_servers map.
 
     Fails OPEN on import error only (a checkout without ``agent_runtime``

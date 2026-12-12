@@ -34,7 +34,8 @@ from agent_runtime.install_roots import (
     resolve_mcp_servers,
     write_machine_roots,
 )
-from agent_runtime.mcp import mcp_server_issues, mcp_servers_in_issue_scope
+from agent_runtime.mcp import mcp_server_issues
+from agent_runtime.mcp.server_templates import mcp_servers_in_issue_scope
 
 
 @pytest.fixture(autouse=True)

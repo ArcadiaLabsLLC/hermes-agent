@@ -382,7 +382,7 @@ def test_a_denied_server_still_reports_its_denial(admission_enabled_root, monkey
     requirement-failure lane that stopped speaking."""
 
     from agent_runtime.chat_tools import tool_visibility as TV
-    from agent_runtime.mcp import McpAdmissionDenial
+    from agent_runtime.mcp.admission.outcomes import McpAdmissionDenial
 
     real = TV.resolve_mcp_admission
 
