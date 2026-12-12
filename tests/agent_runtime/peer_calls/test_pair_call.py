@@ -128,7 +128,7 @@ class _Engine:
         self.credentials: dict[str, DeviceCredential] = {}
 
     def pair_on(self, other: _Engine) -> None:
-        code = mint_pairing_code(other.root, name=self.name)
+        code = mint_pairing_code(other.root, name=self.name, client_scope="d" * 64)
         assert isinstance(code, PairingCode)
         credential = redeem_pairing_code(other.root, code.code, **hello_fields())
         assert isinstance(credential, DeviceCredential)
@@ -379,7 +379,7 @@ def test_a_computers_eternia_uses_the_phones_engine_on_a_lane_of_the_call_the_ph
 
     computer = _Engine(tmp_path / "computer-root", "computer")
     try:
-        code = mint_pairing_code(computer.root, name="phone")
+        code = mint_pairing_code(computer.root, name="phone", client_scope="d" * 64)
         device = redeem_pairing_code(computer.root, code.code, **hello_fields())
         machine = install_address()["machine_id"]
         credential = grants.grant_computer(_phone_root(), computer_install_id=computer.install,
@@ -501,7 +501,7 @@ def test_the_phones_eternia_reaches_its_computer_through_the_call_door_on_the_ca
     phone, _ready = embedded_phone
     computer = _Engine(tmp_path / "computer-root", "computer")
     try:
-        code = mint_pairing_code(computer.root, name="phone")
+        code = mint_pairing_code(computer.root, name="phone", client_scope="d" * 64)
         device = redeem_pairing_code(computer.root, code.code, **hello_fields())
         answer = phone.rpc("runtime.gateway.call.dial", {
             "install_id": computer.install, "host": "127.0.0.1", "port": computer.port,

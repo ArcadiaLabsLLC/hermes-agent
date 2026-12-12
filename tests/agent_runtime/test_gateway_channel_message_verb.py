@@ -65,6 +65,7 @@ def _meta(session_id: str) -> dict:
         return {key: sessions.get_model_config_value(session_id, key) for key in ("channel_source", "channel_key")}
 
 
+@pytest.mark.usefixtures("bound_device_scope")
 def test_one_channel_key_lands_in_one_session_and_a_second_key_opens_a_second(placed_agent):
     instance = placed_agent["persona_instance_id"]
     caller = _channel(instance)
@@ -88,6 +89,7 @@ def test_one_channel_key_lands_in_one_session_and_a_second_key_opens_a_second(pl
     assert PersonaInstanceStore().get(instance).session_id not in {first["session_id"], other["session_id"]}
 
 
+@pytest.mark.usefixtures("bound_device_scope")
 def test_two_gateways_sharing_a_channel_key_never_share_a_session(placed_agent):
     """Killing mutation: derive ``channel_session_key`` from ``channel_key`` alone (drop the
     device id) → both gateways replay one root and the inequality reds."""
@@ -98,6 +100,7 @@ def test_two_gateways_sharing_a_channel_key_never_share_a_session(placed_agent):
     assert a["session_id"] != b["session_id"]
 
 
+@pytest.mark.usefixtures("bound_device_scope")
 def test_the_session_lists_in_the_instances_conversations(placed_agent):
     from agent_runtime.devices.gateway_identity import ensure_install_identity
 
@@ -116,6 +119,7 @@ def test_the_session_lists_in_the_instances_conversations(placed_agent):
         "channel_source": "channel:dev_bot_a", "channel_key": "telegram:42"}
 
 
+@pytest.mark.usefixtures("bound_device_scope")
 def test_refusals_are_typed(placed_agent):
     instance = placed_agent["persona_instance_id"]
     device = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev_phone",
@@ -132,7 +136,8 @@ def test_refusals_are_typed(placed_agent):
 def test_a_channel_message_over_the_real_gateway_lane(gateway_on, placed_agent):
     instance = placed_agent["persona_instance_id"]
     root = paths.store_root()
-    code = mint_pairing_code(root, name="tg-bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[instance])
+    code = mint_pairing_code(root, name="tg-bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[instance],
+                              client_scope="d" * 64)
     credential = redeem_pairing_code(root, code.code, **hello_fields())
     with running_serve() as handle:
         with device_client(handle, credential) as (connection, reply):
@@ -176,25 +181,24 @@ def test_a_scoped_channel_conversation_lists_under_its_account(placed_agent):
     root = paths.store_root()
     scoped = redeem_pairing_code(root, mint_pairing_code(
         root, name="tg-bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[instance], client_scope=_ACCOUNT).code, **hello_fields())
-    plain = redeem_pairing_code(root, mint_pairing_code(
-        root, name="tg-old", kind=DEVICE_KIND_CHANNEL, bound_instances=[instance]).code, **hello_fields())
+    # A channel code with no account is refused (owner 2026-12-12: "for ours we should also require it to
+    # go through the accounts namespace or originate from it").
+    plain = mint_pairing_code(root, name="tg-old", kind=DEVICE_KIND_CHANNEL, bound_instances=[instance])
+    assert plain.reason == "client_scope_required"
     first = _send(_channel(instance, scoped.device_id), channel_key="telegram:42", turn="s-1")
     assert "result" in first, first
     sent = first["result"]
     again = _send(_channel(instance, scoped.device_id), channel_key="telegram:42", turn="s-2")["result"]
-    legacy = _send(_channel(instance, plain.device_id), channel_key="telegram:42", turn="s-3")["result"]
 
     assert sent["client_scope"] == _ACCOUNT and again["session_id"] == sent["session_id"]
     listed = _scoped_list(instance, _ACCOUNT)
     assert sent["session_id"] in listed
-    # A channel paired without a scope keeps today's answer: listed only under all_accounts.
-    assert legacy["session_id"] not in listed and "client_scope" not in legacy
     assert sent["session_id"] not in _scoped_list(instance, "b" * 64)
 
 
-def test_a_client_scope_is_a_channel_digest_or_refused():
+def test_a_client_scope_is_a_launcher_digest_or_refused():
     root = paths.store_root()
-    wrong_kind = mint_pairing_code(root, name="phone", client_scope=_ACCOUNT)
+    phone = mint_pairing_code(root, name="phone", client_scope="Not-A-Digest")
     malformed = mint_pairing_code(root, name="bot", kind=DEVICE_KIND_CHANNEL,
                                   bound_instances=["personainst_x"], client_scope="Not-A-Digest")
-    assert (wrong_kind.reason, malformed.reason) == ("invalid_client_scope", "invalid_client_scope")
+    assert (phone.reason, malformed.reason) == ("invalid_client_scope", "invalid_client_scope")

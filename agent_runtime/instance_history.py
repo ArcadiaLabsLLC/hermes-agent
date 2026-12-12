@@ -137,7 +137,7 @@ def _openable(raw, asker):
     """Whether the asking client may open this conversation: the open path's own check, unchanged.
 
     ``asker`` is the request's ``client_scope`` even on an ``all_accounts`` page, so a row
-    another account (or no account) owns says ``False`` before the client offers an Open
+    another account owns says ``False`` (an untagged one ``True``) before the client offers an Open
     the runtime would refuse (RT-HISTORY-ROWS-SAY-WHETHER-THIS-CLIENT-MAY-OPEN-THEM).
     """
 

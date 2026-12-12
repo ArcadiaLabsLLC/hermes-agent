@@ -8,10 +8,9 @@ it (``monitors.client_scope``), and the trigger stamps that first.
 
 The stored scope is account authority: whatever it names is the account every later Episode chat
 is filed under. So only a scope the server verified for the sealing request is stored
-(:func:`verified_seal_scope`): the request's own ``client_scope`` checked by
-``conversation_owner.request_client_scope`` (the opaque launcher digest, never a credential), and
-for a paired DEVICE caller, the scope bound at its pairing — a device that names any other scope
-is refused, as is one with no bound scope that names one. A re-seal by a scoped client never moves
+(``conversation_owner.checked_client_scope``, the one rule Lens and every chat verb share): the
+request's own ``client_scope`` (the opaque launcher digest, never a credential), and for a paired
+DEVICE caller, the scope bound at its pairing — a device that names any other scope is refused. A re-seal by a scoped client never moves
 a monitor recorded for another account (``conversation_owner_changed``); an unscoped native
 operator's re-seal keeps the recorded owner, as ``require_session_owner`` lets an unscoped caller
 keep its authority without adopting anything.
@@ -21,7 +20,6 @@ from __future__ import annotations
 
 import sqlite3
 from enum import Enum
-from typing import Any, Mapping
 
 from .wire_value import LensRefusal
 
@@ -32,6 +30,8 @@ class OwnerRefusal(str, Enum):
 
     INVALID_CLIENT_SCOPE = "invalid_client_scope"
     OWNER_CHANGED = "conversation_owner_changed"
+    DEVICE_UNBOUND = "device_account_unbound"
+    DEVICE_MISMATCH = "device_account_mismatch"
 
 
 class LensOwnerError(LensRefusal):
@@ -46,26 +46,6 @@ def add_owner_column(conn: sqlite3.Connection) -> None:
 
     if "client_scope" not in {row[1] for row in conn.execute("PRAGMA table_info(monitors)")}:
         conn.execute("ALTER TABLE monitors ADD COLUMN client_scope TEXT")
-
-
-def verified_seal_scope(params: Mapping[str, Any], bound_scope: str | None, *, device: bool) -> str | None:
-    """The scope the sealing request may record, or :class:`LensOwnerError`.
-
-    ``device``: the caller is a paired device, held to ``bound_scope`` (its pairing's, read off the
-    device store by the transport's caller, never off the request). Any other caller kind holds the
-    install's own credential, so the request's checked scope is the account's namespace."""
-
-    from ..conversation_owner import ConversationOwnerError, request_client_scope
-
-    try:
-        requested = request_client_scope(params)
-    except ConversationOwnerError as exc:
-        raise LensOwnerError(OwnerRefusal.INVALID_CLIENT_SCOPE) from exc
-    if not device:
-        return requested
-    if requested is not None and requested != bound_scope:
-        raise LensOwnerError(OwnerRefusal.OWNER_CHANGED)
-    return bound_scope
 
 
 def owner_for_seal(row: sqlite3.Row, scope: str | None) -> str | None:

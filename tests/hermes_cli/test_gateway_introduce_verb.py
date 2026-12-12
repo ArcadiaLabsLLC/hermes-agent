@@ -1265,6 +1265,24 @@ def test_introduce_for_machine_binds_the_redeemed_row(capsys, hermetic_runtime_r
     assert json.loads(payload["device"]["qr_payload"])["machine_id"] == mine["machine_id"]
 
 
+def test_introduce_client_scope_binds_the_redeemed_device_to_that_account(capsys, hermetic_runtime_root):
+    """``--client-scope`` (the minting Eternia's account digest) rides the device code onto the row, the
+    scope the serve holds that device to on every call (hermes row
+    ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``).
+
+    MUTATION: drop ``bound_scope`` from ``pairing._kind_fields``'s device arm -> the row binds none, red."""
+
+    from agent_runtime.devices.hello_address import hello_fields
+    from agent_runtime.devices.serve_gateway_auth import DeviceCredential, list_devices, redeem_pairing_code
+
+    code, payload = _introduce(capsys, "--for-device", "dev-acct-1", "--client-scope", "a" * 64)
+    assert code == 0, payload
+    credential = redeem_pairing_code(hermetic_runtime_root, payload["device"]["code"], **hello_fields())
+    assert isinstance(credential, DeviceCredential), credential
+    [row] = list_devices(hermetic_runtime_root)
+    assert row.client_scope == "a" * 64
+
+
 def test_introduce_refuses_a_machine_id_hermes_never_minted(capsys):
     code, payload = _introduce(capsys, "--for-device", "dev-acct-1", "--for-machine", "laptop")
     assert code != 0

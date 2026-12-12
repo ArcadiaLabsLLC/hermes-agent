@@ -57,6 +57,10 @@ from agent_runtime.serve_socket.server import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener
 from tests.agent_runtime.peer_calls.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
 
+#: Paired devices here are bound to an account, as account pairing binds them.
+pytestmark = pytest.mark.usefixtures("bound_device_scope")
+
+
 INSTALL = "computer-install"
 
 
@@ -94,7 +98,7 @@ class _Computer:
                               RpcContext(reverse_lanes=lambda: self.lanes))
 
     def pair_phone(self) -> DeviceCredential:
-        code = mint_pairing_code(self.root, name="phone")
+        code = mint_pairing_code(self.root, name="phone", client_scope="d" * 64)
         assert isinstance(code, PairingCode)
         credential = redeem_pairing_code(self.root, code.code, **hello_fields())
         assert isinstance(credential, DeviceCredential)

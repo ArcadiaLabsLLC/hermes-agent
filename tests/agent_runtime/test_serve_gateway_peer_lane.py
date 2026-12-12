@@ -202,7 +202,7 @@ def pair_peer(*, peer_install_id: str = FAR_INSTALL, **kwargs) -> PeerCredential
 
 def pair_device() -> DeviceCredential:
     root = _store_root()
-    code = mint_pairing_code(root, name="a phone")
+    code = mint_pairing_code(root, name="a phone", client_scope="d" * 64)
     assert isinstance(code, PairingCode)
     credential = redeem_pairing_code(root, code.code, **hello_fields())
     assert isinstance(credential, DeviceCredential)
@@ -534,7 +534,7 @@ def test_a_device_pairing_code_is_refused_as_a_peer_code_and_the_reverse():
     reason as every other credential failure — so a caller cannot learn which of
     the two it just failed."""
 
-    device_code = mint_pairing_code(_store_root())
+    device_code = mint_pairing_code(_store_root(), client_scope="d" * 64)
     peer_code = mint_peer_code(_store_root())
     assert isinstance(device_code, PairingCode)
     assert isinstance(peer_code, PeerPairingCode)

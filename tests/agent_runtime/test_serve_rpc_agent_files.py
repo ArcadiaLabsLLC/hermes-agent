@@ -41,6 +41,10 @@ from agent_runtime.vocabulary import (
 )
 from agent_runtime.chat_turn import record_patch_diff
 
+#: Paired devices here are bound to an account, as account pairing binds them.
+pytestmark = pytest.mark.usefixtures("bound_device_scope")
+
+
 INDEX = "runtime.media.index"
 GET = "runtime.media.get"
 

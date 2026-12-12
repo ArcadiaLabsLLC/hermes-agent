@@ -31,6 +31,10 @@ from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.store import clear_parse_cache
 from agent_runtime.agents import AgentStore
 
+#: Paired devices here are bound to an account, as account pairing binds them.
+pytestmark = pytest.mark.usefixtures("bound_device_scope")
+
+
 DETAIL = "runtime.persona.instance.detail"
 
 #: Every secret the profile's config.yaml carries; none may reach any reply.

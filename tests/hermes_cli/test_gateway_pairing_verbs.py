@@ -255,13 +255,13 @@ def test_a_channel_pairing_is_bound_and_refused_while_the_external_switch_is_off
     from agent_runtime.devices.serve_gateway_auth import read_pairing
 
     monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: False)
-    code = _dispatch(["harness", "gateway", "pair", "--kind", "channel", "--instance", "personainst_qa", "--json"])
+    code = _dispatch(["harness", "gateway", "pair", "--kind", "channel", "--instance", "personainst_qa", "--client-scope", "d" * 64, "--json"])
     refusal = json.loads(capsys.readouterr().out)
     assert code != 0 and refusal["error"]["reason"] == "external_access_off", refusal
     assert not pending_codes(read_pairing(paths.store_root()))
 
     monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: True)
-    _code, payload = _run(capsys, "pair", "--kind", "channel", "--instance", "personainst_qa")
+    _code, payload = _run(capsys, "pair", "--kind", "channel", "--instance", "personainst_qa", "--client-scope", "d" * 64)
     assert (payload["device_kind"], payload["bound_instances"]) == ("channel", ["personainst_qa"])
     [entry] = pending_codes(read_pairing(paths.store_root())).values()
     assert (entry["device_kind"], entry["bound_instances"]) == ("channel", ["personainst_qa"])

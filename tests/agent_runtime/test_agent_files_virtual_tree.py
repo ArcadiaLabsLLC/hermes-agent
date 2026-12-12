@@ -43,6 +43,10 @@ from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.serve_rpc.dispatch import handle_request
 from agent_runtime.serve_rpc.protocol import RpcContext
 
+#: Paired devices here are bound to an account, as account pairing binds them.
+pytestmark = pytest.mark.usefixtures("bound_device_scope")
+
+
 VIRTUAL = "runtime.agent.files.virtual"
 VIRTUAL_WRITE = "runtime.agent.files.virtual.write"
 _WRITE_ARGS = {"document_id": "doc-1", "path": "/doc/a.luau", "read_version": "r1"}

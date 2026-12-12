@@ -88,7 +88,11 @@ def test_creation_requires_exact_owned_instance(placed_agent, field, invalid):
     assert pointers(placed_agent) == before
 
 
-def test_creation_is_console_authorized_and_rejects_selection_flags(placed_agent):
+def test_creation_is_console_authorized_and_rejects_selection_flags(placed_agent, monkeypatch):
+    from agent_runtime.serve_rpc import channel
+
+    # The paired device below is bound to the account the request names, as account pairing binds it.
+    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", OWNER))
     params = create_params(placed_agent)
     before = pointers(placed_agent)
     assert CREATE_CONVERSATION_METHOD in serve_rpc.manifest()["methods"]

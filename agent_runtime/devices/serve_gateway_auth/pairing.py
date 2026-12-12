@@ -65,7 +65,8 @@ def mint_pairing_code(
     """
 
     bound = clean_bound_instances(list(bound_instances or ()))
-    refusal = _channel_mint_refusal(kind, bound) or _client_scope_refusal(kind, client_scope)
+    refusal = (_channel_mint_refusal(kind, bound) or _client_scope_refusal(kind, client_scope)
+               or _channel_scope_refusal(kind, client_scope))
     if refusal is not None:
         return refusal
     stamp = now if now is not None else time.time()
@@ -216,15 +217,23 @@ def _channel_mint_refusal(kind: str, bound: tuple[str, ...]) -> StoreRefusal | N
     return None
 
 
+def _channel_scope_refusal(kind: str, value: str | None) -> StoreRefusal | None:
+    """A channel code binds an account (owner 2026-12-12: "for ours we should also require it to go
+    through the accounts namespace or originate from it")."""
+
+    if kind == DEVICE_KIND_CHANNEL and value is None:
+        return StoreRefusal("client_scope_required", "a channel credential must be bound to an account's client scope")
+    return None
+
+
 def _client_scope_refusal(kind: str, value: str | None) -> StoreRefusal | None:
-    """Only a channel carries an account namespace, and only the launcher's 64-hex digest form."""
+    """The account namespace a code binds is the launcher's 64-hex digest form, for a channel or a
+    person's device alike: a device is held to it on every call (``conversation_owner.checked_client_scope``)."""
 
     from agent_runtime.conversation_owner import ConversationOwnerError, client_scope
 
     if value is None:
         return None
-    if kind != DEVICE_KIND_CHANNEL:
-        return StoreRefusal("invalid_client_scope", "only a channel credential carries a client scope")
     try:
         client_scope(value)
     except ConversationOwnerError:
@@ -246,11 +255,12 @@ def _kind_fields(matched: dict[str, Any], machine_id: str | None) -> dict[str, A
     # A device's machine (``_bound_machine``), or a channel's kind and binding copied through from the
     # pending entry; absent → ``device``.
 
-    if matched.get("device_kind") != DEVICE_KIND_CHANNEL:
-        return {"machine_id": machine_id} if machine_id else {}
     scope = decode_client_scope(matched.get("client_scope"))
+    bound_scope = {"client_scope": scope} if scope else {}
+    if matched.get("device_kind") != DEVICE_KIND_CHANNEL:
+        return ({"machine_id": machine_id} if machine_id else {}) | bound_scope
     return {"kind": DEVICE_KIND_CHANNEL, "bound_instances": list(clean_bound_instances(matched.get("bound_instances"))),
-            **({"client_scope": scope} if scope else {})}
+            **bound_scope}
 
 
 def _locked_out(seconds: int) -> StoreRefusal:
@@ -282,7 +292,8 @@ def _pending_extra(
     ``for_device_id`` is a LABEL carried to the row (R-S2-4) and ``correlation`` the grant id the redeem-time
     event names, never a row field or a secret. ``for_machine_id`` is the machine the requester's account
     record names: the redeeming hello must name it, and the row is bound to it. A channel adds ``device_kind``
-    (never ``kind``: the entry's ``kind`` is the ceremony's) and its binding; a plain device code carries none.
+    (never ``kind``: the entry's ``kind`` is the ceremony's) and its binding. ``client_scope``, when given, is
+    the account the redeemed row is held to, for a channel or a person's device.
     """
 
     machine = clean_machine_id(for_machine_id)
@@ -294,7 +305,7 @@ def _pending_extra(
         **({"for_machine_id": machine} if machine else {}),
         "correlation": clean_name(correlation) or None,
         **({"device_kind": kind, "bound_instances": list(bound)} if kind == DEVICE_KIND_CHANNEL else {}),
-        **({"client_scope": client_scope} if kind == DEVICE_KIND_CHANNEL and client_scope else {}),
+        **({"client_scope": client_scope} if client_scope else {}),
     }
 
 

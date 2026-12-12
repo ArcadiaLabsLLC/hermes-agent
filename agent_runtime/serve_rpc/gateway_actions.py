@@ -103,11 +103,12 @@ def _runtime_gateway_id(rid: Any, params: dict, context: RpcContext | None = Non
 @method("runtime.gateway.introduce", tier=TIER_CONSOLE)
 def _runtime_gateway_introduce(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness gateway introduce``. Params: ``for_install`` / ``for_device`` (at least one), ``for_machine``
-    (the requester's machine id: the redeemed row is bound to it), ``note``,
+    (the requester's machine id: the redeemed row is bound to it), ``client_scope`` (the minting
+    Eternia's account digest: the redeemed device is held to it on every call), ``note``,
     ``correlation`` (the backend grant id). The answer carries the minted codes, once."""
 
     try:
-        flags = _texts(params, "for_install", "for_device", "for_machine", "note", "correlation")
+        flags = _texts(params, "for_install", "for_device", "for_machine", "note", "correlation", "client_scope")
     except ParamRefused as refused:
         return refused.frame(rid)
 

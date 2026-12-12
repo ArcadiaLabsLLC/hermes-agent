@@ -212,7 +212,7 @@ def _serving_row(root, pid: int) -> None:
 
 def pair_device(*, name: str = "phone") -> DeviceCredential:
     root = _store_root()
-    code = mint_pairing_code(root, name=name)
+    code = mint_pairing_code(root, name=name, client_scope="d" * 64)
     assert isinstance(code, PairingCode)
     # Redeemed as from THIS process's machine and namespace, as its hello would name them.
     credential = redeem_pairing_code(root, code.code, **hello_fields())
@@ -1088,7 +1088,7 @@ def test_a_pairing_code_becomes_a_credential_in_one_round_trip(gateway_on):
     """Without this the device tier is a tier no device can ever enter: the
     operator prints eight characters and there is nowhere to spend them."""
 
-    code = mint_pairing_code(_store_root(), name="the phone")
+    code = mint_pairing_code(_store_root(), name="the phone", client_scope="d" * 64)
     assert isinstance(code, PairingCode)
 
     with running_serve() as handle:
@@ -1125,7 +1125,7 @@ def test_a_pairing_code_becomes_a_credential_in_one_round_trip(gateway_on):
 
 
 def test_a_code_is_one_shot_and_the_second_attempt_is_refused(gateway_on):
-    code = mint_pairing_code(_store_root())
+    code = mint_pairing_code(_store_root(), client_scope="d" * 64)
     assert isinstance(code, PairingCode)
 
     with running_serve() as handle:
@@ -1175,7 +1175,7 @@ def test_a_hello_carrying_both_a_code_and_a_device_id_is_refused(gateway_on):
     server must not get to pick which one it liked."""
 
     credential = pair_device()
-    code = mint_pairing_code(_store_root())
+    code = mint_pairing_code(_store_root(), client_scope="d" * 64)
     assert isinstance(code, PairingCode)
 
     with running_serve() as handle:
@@ -1208,7 +1208,7 @@ def test_the_pairing_code_is_not_a_credential_on_the_loopback_lane(gateway_on):
     """The doors do not trade credentials in either direction: the root token is
     refused on the gateway lane (above) and a pairing code is refused here."""
 
-    code = mint_pairing_code(_store_root())
+    code = mint_pairing_code(_store_root(), client_scope="d" * 64)
     assert isinstance(code, PairingCode)
 
     with running_serve() as handle:
@@ -1231,7 +1231,7 @@ def test_a_paired_device_never_shows_its_credential_on_the_connections_block(
     """The one-shot slot must not survive into anything an operator, a log, or
     another attached client can read."""
 
-    code = mint_pairing_code(_store_root())
+    code = mint_pairing_code(_store_root(), client_scope="d" * 64)
     assert isinstance(code, PairingCode)
 
     with running_serve() as handle:

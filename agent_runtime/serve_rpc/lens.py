@@ -231,18 +231,18 @@ def _runtime_lens_create(rid: Any, params: dict, context: RpcContext | None = No
 
 
 def _seal_scope(params: dict, context: RpcContext | None) -> str | None:
-    """The account scope this seal may record (``store_owner.verified_seal_scope``): a paired
-    device is held to the scope its pairing bound, read off the device store, never the request."""
+    """The account scope this seal may record: the caller's checked scope
+    (``serve_rpc.channel.caller_client_scope``; a paired device is held to the scope its pairing
+    bound, read off the device store, never the request), a refusal as a :class:`LensOwnerError`."""
 
-    from agent_runtime.vocabulary import CALLER_DEVICE
-    from agent_runtime.lens.store_owner import verified_seal_scope
+    from agent_runtime.conversation_owner import ConversationOwnerError
+    from agent_runtime.lens.store_owner import LensOwnerError, OwnerRefusal
+    from agent_runtime.serve_rpc.channel import caller_client_scope
 
-    caller = getattr(context, "caller", None)
-    if getattr(caller, "kind", None) != CALLER_DEVICE:
-        return verified_seal_scope(params or {}, None, device=False)
-    from agent_runtime.serve_rpc.channel import _device_identity
-
-    return verified_seal_scope(params or {}, _device_identity(caller.device_id)[1], device=True)
+    try:
+        return caller_client_scope(params or {}, getattr(context, "caller", None))
+    except ConversationOwnerError as exc:
+        raise LensOwnerError(OwnerRefusal(exc.reason)) from exc
 
 
 @method("runtime.lens.seal", tier=TIER_CONSOLE)

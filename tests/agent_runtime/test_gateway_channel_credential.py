@@ -64,7 +64,7 @@ def switch_on(monkeypatch):
 
 def test_a_channel_code_redeems_to_a_channel_row_bound_to_its_instances(tmp_path: Path):
     code = mint_pairing_code(tmp_path, name="telegram bot", kind=DEVICE_KIND_CHANNEL,
-                             bound_instances=[BOUND, BOUND, " "])
+                             bound_instances=[BOUND, BOUND, " "], client_scope="d" * 64)
     assert isinstance(code, PairingCode)
     credential = redeem_pairing_code(tmp_path, code.code, **hello_fields())
     assert isinstance(credential, DeviceCredential)

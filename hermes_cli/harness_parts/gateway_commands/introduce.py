@@ -164,6 +164,7 @@ def cmd_gateway_introduce(args) -> int:
         for_device_id=str(getattr(args, "for_device", "") or "").strip(),
         for_machine_id=str(getattr(args, "for_machine", "") or "").strip(),
         note=getattr(args, "note", None),
+        client_scope=str(getattr(args, "client_scope", "") or "").strip() or None,
     )
     try:
         introduction.flags()
@@ -185,7 +186,8 @@ class Introduce:
     that turns it back into the return value, and the one place that prints.
     """
 
-    def __init__(self, args, *, for_install_id: str, for_device_id: str, for_machine_id: str, note: Any) -> None:
+    def __init__(self, args, *, for_install_id: str, for_device_id: str, for_machine_id: str, note: Any,
+                 client_scope: str | None = None) -> None:
         from agent_runtime.install_roots import paths
 
         self.args = args
@@ -194,6 +196,7 @@ class Introduce:
         self.for_device_id = for_device_id
         self.for_machine_id = for_machine_id
         self.note = note
+        self.client_scope = client_scope
         self.correlation: str | None = None
         self.peer_block: dict[str, Any] | None = None
         self.device_block: dict[str, Any] | None = None
@@ -222,6 +225,21 @@ class Introduce:
                     message="--for-machine must be a hermes machine id (mach_…), as the requester's account record names it.",
                 )
             )
+        if self.client_scope is not None:
+            from agent_runtime.conversation_owner import ConversationOwnerError, client_scope
+
+            try:
+                client_scope(self.client_scope)
+            except ConversationOwnerError:
+                raise PhaseStop(
+                    emit_harness_error(
+                        RuntimeError("invalid_client_scope"),
+                        reason="invalid_client_scope",
+                        args=self.args,
+                        code="invalid_payload",
+                        message="--client-scope must be the launcher's account digest: 64 lowercase hex characters.",
+                    )
+                ) from None
         if self.for_install_id or self.for_device_id:
             return
         # At least one, never both required: a PHONE has no install id (the
@@ -357,6 +375,7 @@ class Introduce:
             for_device_id=self.for_device_id,
             for_machine_id=self.for_machine_id or None,
             correlation=self.correlation,
+            client_scope=self.client_scope,
         )
         if isinstance(minted, StoreRefusal):
             self._refused_half("device", minted)

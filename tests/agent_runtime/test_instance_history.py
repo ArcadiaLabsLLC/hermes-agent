@@ -180,11 +180,14 @@ def test_a_store_file_without_its_schema_lists_no_conversations(placed_agent):
 
 
 def test_each_row_says_whether_the_asking_client_may_open_it(placed_agent):
-    """``openable`` is the open path's own answer (``require_session_owner``), row by row."""
+    """``openable`` is the open path's own answer (``require_session_owner``), row by row: an untagged
+    (``legacy``, command-line) chat opens for a scoped client, another account's does not (row
+    ``RT-PKG-A-MESSAGE-SENT-FROM-ETERNIA-INTO-A-CHAT-MADE-FROM-THE-COMMAND-LINE-GOES-THROUGH``; killing
+    mutation: refuse an owner ``None`` in ``require_session_owner`` -> the legacy row reads False, red)."""
 
     own, other, legacy = create(placed_agent, "own"), create(placed_agent, "other", OTHER), create(placed_agent, "legacy", None)
     rows = {row["session_id"]: row for row in read_history(all_accounts=True)["result"]["conversations"]}
-    assert (rows[own]["openable"], rows[other]["openable"], rows[legacy]["openable"]) == (True, False, False)
+    assert (rows[own]["openable"], rows[other]["openable"], rows[legacy]["openable"]) == (True, False, True)
     assert all(row["openable"] for row in read_history()["result"]["conversations"])
     # The flag agrees with the open the client would send for each row.
     for session, row in ((own, rows[own]), (other, rows[other]), (legacy, rows[legacy])):

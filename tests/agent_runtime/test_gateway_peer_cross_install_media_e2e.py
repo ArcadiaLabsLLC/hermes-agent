@@ -149,7 +149,7 @@ port, fingerprint = int(sys.argv[1]), sys.argv[2]
 handles = sys.argv[3:]
 
 root = paths.store_root()
-code = mint_pairing_code(root, name="the phone")
+code = mint_pairing_code(root, name="the phone", client_scope="d" * 64)
 from agent_runtime.devices.hello_address import hello_fields
 credential = redeem_pairing_code(root, code.code, **hello_fields())
 

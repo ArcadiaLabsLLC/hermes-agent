@@ -744,6 +744,7 @@
     "runtime.gateway.devices.list": [],
     "runtime.gateway.id": [],
     "runtime.gateway.introduce": [
+      "client_scope",
       "correlation",
       "for_device",
       "for_install",
@@ -774,6 +775,101 @@
     ],
     "runtime.lists.subscribe": [
       "watch"
+    ],
+    "runtime.local_llama.catalog.scan": [
+      "expect_config_revision",
+      "expect_epoch",
+      "expect_revision",
+      "request_id"
+    ],
+    "runtime.local_llama.config.get": [],
+    "runtime.local_llama.config.set": [
+      "config",
+      "expect_config_revision",
+      "expect_epoch",
+      "expect_revision",
+      "request_id"
+    ],
+    "runtime.local_llama.hardware.get": [],
+    "runtime.local_llama.host_paths.validate": [
+      "path",
+      "purpose"
+    ],
+    "runtime.local_llama.installation.apply": [
+      "acknowledged_warning_ids",
+      "expect_config_revision",
+      "expect_epoch",
+      "expect_revision",
+      "plan_id",
+      "plan_revision",
+      "request_id"
+    ],
+    "runtime.local_llama.installation.plan": [
+      "destination_parent",
+      "release_id",
+      "tag",
+      "variant_id"
+    ],
+    "runtime.local_llama.installations.activate": [
+      "expect_config_revision",
+      "expect_epoch",
+      "expect_inventory_revision",
+      "expect_revision",
+      "installation_id",
+      "request_id",
+      "validation_token"
+    ],
+    "runtime.local_llama.installations.detect": [],
+    "runtime.local_llama.installations.validate": [
+      "executable_path"
+    ],
+    "runtime.local_llama.load": [
+      "expect_config_revision",
+      "expect_epoch",
+      "expect_revision",
+      "generation",
+      "load",
+      "model_id",
+      "preset_revision",
+      "replace_model_id",
+      "request_id"
+    ],
+    "runtime.local_llama.logs.get": [
+      "cursor",
+      "limit"
+    ],
+    "runtime.local_llama.operations.cancel": [
+      "operation_id",
+      "request_id"
+    ],
+    "runtime.local_llama.releases.list": [],
+    "runtime.local_llama.setup.capabilities": [],
+    "runtime.local_llama.setup.status": [
+      "operation_id",
+      "request_id"
+    ],
+    "runtime.local_llama.start": [
+      "expect_config_revision",
+      "expect_epoch",
+      "expect_revision",
+      "request_id"
+    ],
+    "runtime.local_llama.status": [
+      "operation_id",
+      "request_id"
+    ],
+    "runtime.local_llama.stop": [
+      "expect_config_revision",
+      "expect_epoch",
+      "expect_revision",
+      "request_id"
+    ],
+    "runtime.local_llama.unload": [
+      "expect_config_revision",
+      "expect_epoch",
+      "expect_revision",
+      "model_id",
+      "request_id"
     ],
     "runtime.operator.channel.deliveries.subscribe": [
       "watch"

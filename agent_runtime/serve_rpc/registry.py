@@ -271,6 +271,9 @@ def manifest() -> dict[str, Any]:
     WORK_READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
     if runs_here("agent_runtime.work"):
         from ..work.model import READ_METHOD_PARAMS as WORK_READ_METHOD_PARAMS
+    LOCAL_LLAMA_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
+    if runs_here("agent_runtime.providers.local_llama"):
+        from agent_runtime.providers import LOCAL_LLAMA_METHOD_PARAMS
     from .workspace_slots import WORKSPACE_CONTENT_METHOD_PARAMS
     from .agent_files import AGENT_FILES_METHOD_PARAMS
 
@@ -300,6 +303,7 @@ def manifest() -> dict[str, Any]:
                 **WORK_READ_METHOD_PARAMS,
                 **WORKSPACE_CONTENT_METHOD_PARAMS,
                 **AGENT_FILES_METHOD_PARAMS,
+                **LOCAL_LLAMA_METHOD_PARAMS,
                 # Listed with the workspace content contract the launcher mirrors.
                 "runtime.persona.instance.recall.set": ("persona_instance_id", "enabled", "issued_at"),
             }.items())
