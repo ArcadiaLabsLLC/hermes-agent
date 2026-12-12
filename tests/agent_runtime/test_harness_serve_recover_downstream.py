@@ -17,10 +17,20 @@ from agent_runtime import serve_registry
 from agent_runtime.serve_registry import ProcessProbe, list_serve_instances, read_serve_ended
 from hermes_cli.harness_parts.serve.handle_message import MessageHandling
 from hermes_cli.harness_parts.serve.idle_drain import serve_drain_for_restart
+from hermes_cli.harness_parts.serve.recover_command import _replacement_prefix
 from tests.waiting import wait_until
 
 
 CLI = [sys.executable, "-m", "hermes_cli.main", "harness", "serve"]
+
+
+def test_source_replacement_launches_the_running_checkout_from_another_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    command = [*_replacement_prefix(), "--version"]
+    check = subprocess.run(command, capture_output=True, text=True, timeout=45)
+    assert check.returncode == 0, check.stderr
+    assert command[1:3] == ["-I", "-c"]
+    assert "import hermes_bootstrap" in command[3]
 
 
 def test_recovery_prune_spares_a_replacement_registration(tmp_path, monkeypatch):
