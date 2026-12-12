@@ -38,7 +38,10 @@ from pathlib import Path
 import pytest
 
 from tests._downstream._seams import READ_ONLY_ALLOWLIST_PROFILE
-from agent_runtime.mcp import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_NOT_REGISTERED_ON_LANE, MCP_SDK_UNAVAILABLE, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, render_mcp_admission_line, resolve_mcp_admission, scope_toolsets_to_admission, teardown_mcp_admission
+from agent_runtime.mcp import LANE_MISSION_CHAT, MCP_SDK_UNAVAILABLE, render_mcp_admission_line, resolve_mcp_admission, scope_toolsets_to_admission
+from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_NOT_REGISTERED_ON_LANE, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS
+from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome
+from agent_runtime.mcp.admission.registration import teardown_mcp_admission
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.store import McpAdmissionConfig
 from tests._downstream.split_package_source import patch_where_bound
@@ -229,7 +232,7 @@ def test_a_following_admission_re_registers_cleanly(clean_registry, warm_launche
     path.
     """
 
-    from agent_runtime.mcp import _default_registrar
+    from agent_runtime.mcp.admission.transport import _default_registrar
 
     _default_registrar({"launcher_qa": {"command": "noop"}})
     first = _registered_launcher_qa_tools(clean_registry)
@@ -255,7 +258,7 @@ def test_profile_default_then_read_only_subtracts_at_registration_time(
     the model's list. Here the mutators are not REGISTERED at all.
     """
 
-    from agent_runtime.mcp import _default_registrar
+    from agent_runtime.mcp.admission.transport import _default_registrar
 
     full = resolve_mcp_admission(
         _persona("qa"), permission_mode="profile_default", cfg=_cfg(enabled=True)
@@ -334,7 +337,7 @@ def test_a_teardown_that_cannot_take_the_admission_mutex_is_typed(
     refuses any MCP toolset it was not admitted.
     """
 
-    from agent_runtime.mcp import admission as mcp_admission
+    import agent_runtime.mcp.admission as mcp_admission
     from tools.mcp.registration import _register_server_tools
 
     _register_server_tools("launcher_qa", warm_launcher_qa, {})
@@ -422,7 +425,7 @@ def test_a_missing_warm_seam_fails_closed(monkeypatch, clean_registry, warm_laun
     """
 
     from tools.mcp import client as mcp_tool
-    from agent_runtime.mcp import _default_registrar
+    from agent_runtime.mcp.admission.transport import _default_registrar
 
     from tools.mcp import registration
 
@@ -450,7 +453,7 @@ def test_a_parked_server_is_not_live(monkeypatch, clean_registry):
     """
 
     from tools.mcp import client as mcp_tool
-    from agent_runtime.mcp import _live_mcp_sessions
+    from agent_runtime.mcp.admission.transport import _live_mcp_sessions
 
     parked = _FakeConnectedServer("launcher_qa", ("mcp_launcher_qa_get_auth_state",))
     parked.session = None
@@ -1002,8 +1005,8 @@ def torn_down(monkeypatch):
     D1.01 (owner ruling 2026-10-10): the runner RELEASES the run's budget and keeps the
     resident scope; the release still runs on both the completed and the raised path."""
 
-    from agent_runtime.mcp import admission as mcp_admission
-    from agent_runtime.mcp import McpTeardownOutcome
+    import agent_runtime.mcp.admission as mcp_admission
+    from agent_runtime.mcp.admission.outcomes import McpTeardownOutcome
 
     seen: list[tuple[str, ...]] = []
 

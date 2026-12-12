@@ -116,7 +116,7 @@ def test_instance_resolves_by_instance_id_and_by_persona_id_and_misses_honestly(
 
 def test_instance_says_whether_this_process_has_an_mcp_client(monkeypatch):
     """The launcher's acceptance preflight reads readiness here, before a turn (M9)."""
-    from agent_runtime.mcp import transport
+    import agent_runtime.mcp.admission.transport as transport
 
     qa, _dev = _qa_and_dev()
     monkeypatch.setattr(transport, "mcp_sdk_available_flag", lambda: False)

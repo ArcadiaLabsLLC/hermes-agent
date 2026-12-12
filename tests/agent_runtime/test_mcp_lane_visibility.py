@@ -20,7 +20,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.mcp import HARNESS_LANE, MCP_NOT_REGISTERED_ON_LANE, MCP_REGISTERING_LANES, UNKNOWN_LANE, _lane_from_argv, current_entry_point_lane, lane_registers_mcp, mcp_lane_requirement_failures
+from agent_runtime.mcp import HARNESS_LANE, current_entry_point_lane, mcp_lane_requirement_failures
+from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
+from agent_runtime.mcp.lane import MCP_REGISTERING_LANES, UNKNOWN_LANE, _lane_from_argv, lane_registers_mcp
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 

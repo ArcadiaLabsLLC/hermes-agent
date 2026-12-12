@@ -110,7 +110,7 @@ def admitted_mcp_tools(agent: Any) -> tuple:
 
     from tools.registry import registry
 
-    from agent_runtime.mcp import _MCP_TOOLSET_PREFIX
+    from agent_runtime.mcp import MCP_TOOLSET_PREFIX
 
     enabled = getattr(agent, "enabled_toolsets", None)
     disabled = set(getattr(agent, "disabled_toolsets", None) or ())
@@ -121,7 +121,7 @@ def admitted_mcp_tools(agent: Any) -> tuple:
     rows = []
     for entry in registry.get_all_entries():
         toolset = str(entry.toolset)
-        if not toolset.startswith(_MCP_TOOLSET_PREFIX) or toolset in disabled:
+        if not toolset.startswith(MCP_TOOLSET_PREFIX) or toolset in disabled:
             continue
         if scope is not None and toolset not in scope:
             continue

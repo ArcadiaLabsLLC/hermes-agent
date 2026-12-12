@@ -19,7 +19,10 @@ import json
 
 import pytest
 
-from agent_runtime.mcp import LANE_MISSION_CHAT, MCP_ADMISSION_BUDGET_EXHAUSTED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, McpAdmission, admit_mcp_servers, release_mcp_admission, teardown_mcp_admission
+from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers, release_mcp_admission
+from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS
+from agent_runtime.mcp.admission.outcomes import McpAdmission
+from agent_runtime.mcp.admission.registration import teardown_mcp_admission
 
 _SERVER = "launcher_qa"
 _TOOLSET = f"mcp-{_SERVER}"
@@ -177,7 +180,7 @@ def _raw(registry) -> set[str]:
 
 
 def test_a_narrower_admission_re_registers_instead_of_inheriting(registry, warm_server):
-    from agent_runtime.mcp import _default_registrar
+    from agent_runtime.mcp.admission.transport import _default_registrar
 
     wide = admit_mcp_servers(_admission(), register=_default_registrar)
     assert "mcp_launcher_qa_kill_launcher" in _raw(registry)
@@ -203,7 +206,7 @@ class _CountingDefaultRegistrar:
         self.calls = 0
 
     def __call__(self, servers):
-        from agent_runtime.mcp import _default_registrar
+        from agent_runtime.mcp.admission.transport import _default_registrar
 
         self.calls += 1
         return _default_registrar(servers)
@@ -260,7 +263,7 @@ def test_a_partial_registration_is_re_registered_whole(registry):
 
 @pytest.mark.parametrize("named", [True, False])
 def test_drop_resident_scopes_empties_the_registry_of_that_server(registry, named):
-    from agent_runtime.mcp import drop_resident_scopes
+    from agent_runtime.mcp.admission.registration import drop_resident_scopes
 
     registrar = _CountingRegistrar(registry)
     release_mcp_admission(admit_mcp_servers(_admission(), register=registrar).admitted)

@@ -9,7 +9,7 @@ from typing import Any, Iterable, Mapping, Sequence
 from agent_runtime.vocabulary import positive_float, positive_int
 
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial
-from agent_runtime.mcp.admission.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN, _MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.admission.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN, MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "stores"
 
@@ -402,7 +402,7 @@ def scope_toolsets_to_admission(
     """
 
     admitted = [str(name).strip() for name in admitted_servers or [] if str(name or "").strip()]
-    keep = {f"{_MCP_TOOLSET_PREFIX}{name}" for name in admitted} | set(admitted)
+    keep = {f"{MCP_TOOLSET_PREFIX}{name}" for name in admitted} | set(admitted)
     # ONE registry read per call, not one per toolset name. On every lane that
     # registers no MCP at all — which is every lane until an operator flips the
     # flag — the alias map is empty and the prefix test is the whole check.
@@ -413,7 +413,7 @@ def scope_toolsets_to_admission(
         if not _is_mcp_toolset(name, aliases) or str(name) in keep
     ]
     for name in admitted:
-        toolset = f"{_MCP_TOOLSET_PREFIX}{name}"
+        toolset = f"{MCP_TOOLSET_PREFIX}{name}"
         if toolset not in scoped:
             scoped.append(toolset)
     return scoped
@@ -446,7 +446,7 @@ def _mcp_toolset_aliases() -> frozenset[str]:
     return frozenset(
         str(alias)
         for alias, target in (aliases or {}).items()
-        if str(target).startswith(_MCP_TOOLSET_PREFIX)
+        if str(target).startswith(MCP_TOOLSET_PREFIX)
     )
 
 
@@ -461,7 +461,7 @@ def _is_mcp_toolset(name: Any, aliases: frozenset[str]) -> bool:
     text = str(name or "").strip()
     if not text:
         return False
-    return text.startswith(_MCP_TOOLSET_PREFIX) or text in aliases
+    return text.startswith(MCP_TOOLSET_PREFIX) or text in aliases
 
 
 def admitted_operating_skill_ids(

@@ -29,7 +29,7 @@ def test_the_mission_chat_lane_token_is_one_spelling_in_two_files():
     only this fence stands between them and two different lanes wearing one name.
     """
 
-    from agent_runtime.mcp import admission as mcp_admission
+    import agent_runtime.mcp.admission as mcp_admission
     from agent_runtime.chat_tools import terminal_envelope
 
     assert mcp_admission.LANE_MISSION_CHAT == terminal_envelope.LANE_MISSION_CHAT, (

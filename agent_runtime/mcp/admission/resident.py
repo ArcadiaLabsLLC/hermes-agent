@@ -20,7 +20,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Iterator, Mapping
 
-from agent_runtime.mcp.admission.vocabulary import _MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.admission.vocabulary import MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "stores"
 
@@ -138,7 +138,7 @@ def registered_tool_names(server: str) -> frozenset[str]:
     """The tools of ``mcp-<server>`` the registry holds now, from the current scope."""
 
     try:
-        return frozenset(_registry().get_tool_names_for_toolset(f"{_MCP_TOOLSET_PREFIX}{server}") or ())
+        return frozenset(_registry().get_tool_names_for_toolset(f"{MCP_TOOLSET_PREFIX}{server}") or ())
     except Exception:  # pragma: no cover - registry is always importable in-process
         logger.debug("MCP admission could not read %r's registered tools", server, exc_info=True)
         return frozenset()
@@ -301,7 +301,7 @@ def deregister_server_tools(server: str, registry: Any = None) -> list[str]:
 
     registry = registry if registry is not None else _registry()
     removed: list[str] = []
-    for tool_name in list(registry.get_tool_names_for_toolset(f"{_MCP_TOOLSET_PREFIX}{server}") or []):
+    for tool_name in list(registry.get_tool_names_for_toolset(f"{MCP_TOOLSET_PREFIX}{server}") or []):
         registry.deregister(tool_name)
         removed.append(tool_name)
     return removed

@@ -89,7 +89,7 @@ MCP_CLIENT_DISABLED = "mcp_client_disabled"
 LANE_MISSION_CHAT = "mission_chat"
 
 #: Toolset-name prefix ``tools/mcp_tool.py`` registers every MCP server under.
-_MCP_TOOLSET_PREFIX = "mcp-"
+MCP_TOOLSET_PREFIX = "mcp-"
 
 #: How an admitted server's tools reached the registry on THIS run.
 #:

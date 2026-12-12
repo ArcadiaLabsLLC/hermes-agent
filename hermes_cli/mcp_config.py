@@ -27,7 +27,7 @@ from hermes_cli.plugins import discover_plugins
 
 logger = logging.getLogger(__name__)
 
-from agent_runtime.mcp import _ENV_VAR_NAME_RE
+from agent_runtime.mcp import ENV_VAR_NAME_RE as _ENV_VAR_NAME_RE
 
 
 # MCP test/dashboard surfaces must not fingerprint credential header values

@@ -3,7 +3,7 @@ Tests for one-shot stdio MCP env overrides.
 
 Covers:
 - ``_normalize_mcp_env_server_name``
-- ``_get_process_mcp_env_overrides``
+- ``get_process_mcp_env_overrides``
 - ``_build_safe_env`` with the new ``server_name`` / ``runtime_env`` kwargs
 
 These are pure-function tests and do not spawn any MCP subprocess.
@@ -15,7 +15,8 @@ import pytest
 from unittest.mock import patch
 
 from tools.mcp.config import _build_safe_env
-from agent_runtime.mcp import _get_process_mcp_env_overrides, _normalize_mcp_env_server_name
+from agent_runtime.mcp import get_process_mcp_env_overrides
+from agent_runtime.mcp.environment import _normalize_mcp_env_server_name
 
 
 # ---------------------------------------------------------------------------
@@ -60,7 +61,7 @@ class TestNormalizeMcpEnvServerName:
 
 
 # ---------------------------------------------------------------------------
-# _get_process_mcp_env_overrides
+# get_process_mcp_env_overrides
 # ---------------------------------------------------------------------------
 
 class TestGetProcessMcpEnvOverrides:
@@ -73,7 +74,7 @@ class TestGetProcessMcpEnvOverrides:
             "SOME_OTHER_VAR": "ignored",
         }
         with patch.dict("os.environ", env, clear=True):
-            result = _get_process_mcp_env_overrides("foo-bar")
+            result = get_process_mcp_env_overrides("foo-bar")
         assert result == {"RUNTIME_FILE": "/tmp/r", "TOKEN": "abc"}
 
     def test_skips_invalid_child_name(self, caplog):
@@ -84,7 +85,7 @@ class TestGetProcessMcpEnvOverrides:
         }
         with patch.dict("os.environ", env, clear=True), \
              caplog.at_level(logging.WARNING, logger="tools.mcp.client"):
-            result = _get_process_mcp_env_overrides("foo")
+            result = get_process_mcp_env_overrides("foo")
         assert result == {"OK": "kept"}
         # The warning must name the full process-env key but not the value.
         assert any("1BAD" in rec.getMessage() for rec in caplog.records)
@@ -97,7 +98,7 @@ class TestGetProcessMcpEnvOverrides:
             "HERMES_MCP_ENV_FOO_X": "yes",
         }
         with patch.dict("os.environ", env, clear=True):
-            assert _get_process_mcp_env_overrides("foo") == {"X": "yes"}
+            assert get_process_mcp_env_overrides("foo") == {"X": "yes"}
 
     def test_no_value_in_warning(self, caplog):
         env = {
@@ -105,7 +106,7 @@ class TestGetProcessMcpEnvOverrides:
         }
         with patch.dict("os.environ", env, clear=True), \
              caplog.at_level(logging.WARNING, logger="tools.mcp.client"):
-            _get_process_mcp_env_overrides("foo")
+            get_process_mcp_env_overrides("foo")
         for rec in caplog.records:
             rendered = rec.getMessage()
             assert "super-secret-value" not in rendered
@@ -113,12 +114,12 @@ class TestGetProcessMcpEnvOverrides:
     def test_empty_server_name_returns_empty(self):
         with patch.dict("os.environ",
                         {"HERMES_MCP_ENV__X": "v"}, clear=True):
-            assert _get_process_mcp_env_overrides("") == {}
-            assert _get_process_mcp_env_overrides(None) == {}
+            assert get_process_mcp_env_overrides("") == {}
+            assert get_process_mcp_env_overrides(None) == {}
 
     def test_no_matches_returns_empty(self):
         with patch.dict("os.environ", {"PATH": "/usr/bin"}, clear=True):
-            assert _get_process_mcp_env_overrides("foo") == {}
+            assert get_process_mcp_env_overrides("foo") == {}
 
 
 # ---------------------------------------------------------------------------
