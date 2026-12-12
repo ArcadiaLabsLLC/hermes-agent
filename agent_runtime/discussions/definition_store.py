@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import closing
 from dataclasses import dataclass, replace
 from enum import StrEnum
@@ -153,14 +153,25 @@ def _next_revision(current: int) -> int:
     return current + 1
 
 
-def _assert_table_editable(conn: sqlite3.Connection, key: tuple[str, str, str]) -> None:
-    if key[0] != "table":
-        return
+def _refuse_while_claimed(conn: sqlite3.Connection, key: tuple[str, str, str]) -> None:
     # The optional run schema may not exist in a pure authoring-only client.
     # Checking and writing are inside the SAME immediate transaction as Start.
     if conn.execute("SELECT 1 FROM sqlite_master WHERE name='mc_discussion_table_claims'").fetchone():
         if conn.execute("SELECT 1 FROM mc_discussion_table_claims WHERE workspace_id=? AND table_id=?", key[1:]).fetchone():
             raise DefinitionError("table_busy", "definition_id")
+
+
+#: Per kind, the fence an edit or delete passes first: a table is refused while a run claims it.
+_EDIT_FENCES: Mapping[DefinitionKind, Callable[[sqlite3.Connection, tuple[str, str, str]], None] | None] = {
+    DefinitionKind.TABLE: _refuse_while_claimed,
+    DefinitionKind.PRESET: None,
+}
+
+
+def _assert_table_editable(conn: sqlite3.Connection, key: tuple[str, str, str]) -> None:
+    fence = _EDIT_FENCES[DefinitionKind(key[0])]
+    if fence is not None:
+        fence(conn, key)
 
 
 def _write(conn: sqlite3.Connection, key: tuple[str, str, str], spec: TableSpec | PresetSpec,

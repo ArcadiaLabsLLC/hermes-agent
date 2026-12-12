@@ -12,6 +12,7 @@ import sqlite3
 import time
 from collections.abc import Callable, Mapping
 from contextlib import closing
+from dataclasses import dataclass
 from typing import Any
 
 from gateway.hosted_rooms_common import connect
@@ -34,6 +35,37 @@ MAX_PENDING_COMMANDS = 64
 #: A run still holds its members until it ends or fails: ``owned`` and ``seated_instances`` share it.
 _RUNNING = "phase NOT IN ('ended','failed')"
 COMMANDS = frozenset({"send", "stop", "end", "invite", "remove", "answer", "retry", "abandon"})
+
+
+@dataclass(frozen=True, slots=True)
+class _PhaseFence:
+    """The commands a run in this phase still takes, and the refusal for every other one."""
+    allows: frozenset[str]
+    reason: str
+    names_phase: bool
+
+
+@dataclass(frozen=True, slots=True)
+class _CommandMove:
+    """The phase a recorded command moves its run to, and whether it cancels pending work first."""
+    phase: str | None
+    cancels_pending: bool
+
+
+_NOT_EDITABLE = _PhaseFence(frozenset(), "run_not_editable", names_phase=True)
+#: Phases absent here take every command.
+_PHASE_FENCES: Mapping[str, _PhaseFence] = {
+    "ended": _NOT_EDITABLE,
+    "failed": _NOT_EDITABLE,
+    "initializing": _PhaseFence(frozenset({"end"}), "run_not_editable", names_phase=True),
+    "ending": _PhaseFence(frozenset({"end", "abandon"}), "run_ending", names_phase=False),
+}
+_STAYS = _CommandMove(None, cancels_pending=False)
+#: Commands absent here leave the phase alone and cancel nothing.
+_COMMAND_MOVES: Mapping[str, _CommandMove] = {
+    "stop": _CommandMove("stopping", cancels_pending=True),
+    "end": _CommandMove("ending", cancels_pending=True),
+}
 
 
 class RunStore:
@@ -147,25 +179,21 @@ class RunStore:
                     raise DiscussionError("idempotency_conflict")
                 return False
             _expect_run(run, expect_revision)
-            if any(run["initial"].get(key, {}).get("state") == "pending"
-                   for key in ("group_migration",)):
-                raise DiscussionError("migration_in_progress")
-            if run["phase"] in {"ended", "failed"} or (run["phase"] == "initializing" and operation != "end"):
-                raise DiscussionError("run_not_editable", phase=run["phase"])
-            if run["phase"] == "ending" and operation not in {"end", "abandon"}:
-                raise DiscussionError("run_ending")
+            fence = _PHASE_FENCES.get(run["phase"])
+            if fence is not None and operation not in fence.allows:
+                raise DiscussionError(fence.reason, **({"phase": run["phase"]} if fence.names_phase else {}))
             count = conn.execute("SELECT COUNT(*) FROM mc_discussion_commands WHERE run_id=? AND state='pending'", (run_id,)).fetchone()[0]
             if count >= MAX_PENDING_COMMANDS:
                 raise DiscussionError("command_queue_full")
             if conn.execute("SELECT COUNT(*) FROM mc_discussion_commands WHERE run_id=?", (run_id,)).fetchone()[0] >= 10000:
                 raise DiscussionError("command_history_limit")
-            if operation in {"stop", "end"}:
+            move = _COMMAND_MOVES.get(operation, _STAYS)
+            if move.cancels_pending:
                 conn.execute("""UPDATE mc_discussion_commands SET state='cancelled_by_stop'
                     WHERE run_id=? AND state='pending' AND operation IN ('send','invite','answer','retry')""", (run_id,))
             conn.execute("INSERT INTO mc_discussion_commands VALUES(?,?,?,?,?,'pending',?)",
                          (run_id, key, operation, command_digest, encode(body), time.time()))
-            phase = {"end": "ending", "stop": "stopping"}.get(operation)
-            _advance(conn, run, phase=phase)
+            _advance(conn, run, phase=move.phase)
             return True
 
     def pending(self, run_id: str) -> list[dict[str, Any]]:
