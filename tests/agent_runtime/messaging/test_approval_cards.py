@@ -41,8 +41,7 @@ def _manual_approvals():
     home.mkdir(parents=True, exist_ok=True)
     (home / "config.yaml").write_text(json.dumps({"approvals": {"mode": "manual", "timeout": 30}}), encoding="utf-8")
     yield
-    for root in list(approval_notifiers):
-        session_controls.unregister_approval_notifier(root)
+    approval_notifiers.reset()
 
 
 class _Instances:
@@ -154,9 +153,9 @@ def test_a_notifier_is_registered_only_for_bound_roots(rig):
     """Killing mutation: ``refresh`` never unregisters a root no binding reaches (drop the ``gone`` loop) → the
     cleared chat's root keeps getting cards → red."""
     assert rig.cards.refresh() == {ROOT}
-    assert set(approval_notifiers) == {ROOT} and ROOTS["inst-bob"] not in approval_notifiers
+    assert approval_notifiers.roots() == {ROOT}
     BindingStore().clear(TG, "-1001")
-    assert rig.cards.refresh() == set() and approval_notifiers == {}
+    assert rig.cards.refresh() == set() and not approval_notifiers.roots()
     rig.cards.on_pending(ROOT, {"request_id": "r2", "command": "x"})
     assert rig.api.sent == []
 

@@ -1,7 +1,7 @@
 """Native approval and speed policy for the Mission Chat conversation owner.
 
-Approvals off-desktop (p10-messaging §2.5, M4): :data:`approval_notifiers` maps a chat root to the
-callable a surface renders a pending approval with (the messaging bridge's approval cards). The
+Approvals off-desktop (p10-messaging §2.5, M4): :data:`approval_notifiers` (:class:`ApprovalNotifiers`)
+maps a chat root to the callable a surface renders a pending approval with (the messaging bridge's approval cards). The
 launcher reads the queue off the agent list's ``running_work`` section (``running_work.approval_presence``);
 a notifier only adds a second place the same approval shows, and
 both answer through ``operator_session_controls.respond_operator_approval``. Pinned by
@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from agent_runtime.chats.console.session_control_store import SessionControlStore
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
 
@@ -25,22 +26,48 @@ logger = logging.getLogger(__name__)
 #: offers and ``respond_operator_approval`` accepts.
 APPROVAL_CHOICES = ("once", "deny")
 
-#: chat root -> ``cb(approval_data)``; read when an approval is raised, so a notifier registered
-#: mid-turn is heard. Written only through :func:`register_approval_notifier` / ``unregister``.
-approval_notifiers: dict[str, Callable[[dict], None]] = {}
-_notifiers_lock = threading.Lock()
+class ApprovalNotifiers:
+    """Chat root -> ``cb(approval_data)``; read when an approval is raised, so a notifier registered
+    mid-turn is heard."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._by_root: dict[str, Callable[[dict], None]] = {}
+
+    def roots(self) -> frozenset[str]:
+        with self._lock:
+            return frozenset(self._by_root)
+
+    def get(self, session_id: object) -> Callable[[dict], None] | None:
+        with self._lock:
+            return self._by_root.get(session_id)
+
+    def register(self, session_id: str, cb: Callable[[dict], None]) -> None:
+        with self._lock:
+            self._by_root[session_id] = cb
+
+    def unregister(self, session_id: str, cb: Callable[[dict], None] | None = None) -> None:
+        """Remove the root's notifier (only ``cb``'s, when given — a newer registration is kept)."""
+        with self._lock:
+            if cb is None or self._by_root.get(session_id) is cb:
+                self._by_root.pop(session_id, None)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._by_root.clear()
+
+
+approval_notifiers = ApprovalNotifiers()
+register_process_state(__name__, approval_notifiers.reset, holds=("approval_notifiers",))
 
 
 def register_approval_notifier(session_id: str, cb: Callable[[dict], None]) -> None:
-    with _notifiers_lock:
-        approval_notifiers[session_id] = cb
+    approval_notifiers.register(session_id, cb)
 
 
 def unregister_approval_notifier(session_id: str, cb: Callable[[dict], None] | None = None) -> None:
     """Remove the root's notifier (only ``cb``'s, when given — a newer registration is kept)."""
-    with _notifiers_lock:
-        if cb is None or approval_notifiers.get(session_id) is cb:
-            approval_notifiers.pop(session_id, None)
+    approval_notifiers.unregister(session_id, cb)
 
 
 def _notify_root(session_id: str, data: dict) -> None:
@@ -59,8 +86,7 @@ def _notify_root(session_id: str, data: dict) -> None:
 
     # MUTATION: drop this call and test_a_turns_approval_reaches_the_running_work_section reddens.
     approval_raised(session_id, data)
-    with _notifiers_lock:
-        cb = approval_notifiers.get(session_id)
+    cb = approval_notifiers.get(session_id)
     if cb is None:
         return
     try:

@@ -230,11 +230,11 @@ def test_the_tick_follows_a_root_the_launcher_moved(built):
     lane = MessagingLane(session)
     try:
         lane.tick()
-        assert "persona_chat_root_before" in approval_notifiers
+        assert "persona_chat_root_before" in approval_notifiers.roots()
         roots["current"] = "persona_chat_root_after"  # the launcher's /new
         lane.tick()
-        assert "persona_chat_root_after" in approval_notifiers
-        assert "persona_chat_root_before" not in approval_notifiers
+        assert "persona_chat_root_after" in approval_notifiers.roots()
+        assert "persona_chat_root_before" not in approval_notifiers.roots()
     finally:
         lane.close()
 
