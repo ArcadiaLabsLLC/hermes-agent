@@ -48,9 +48,17 @@ def require_session_owner(row: Mapping[str, Any], expected: str | None) -> str |
     owner 2026-12-12)."""
 
     owner = session_client_scope(row)
-    if client_scope(expected) is not None and owner is not None and expected != owner:
+    if not owner_admits(owner, expected):
         raise ConversationOwnerError("conversation_owner_changed")
     return owner
+
+
+def owner_admits(owner: str | None, expected: str | None) -> bool:
+    """Whether a chat whose recorded owner is *owner* is open to a caller acting as *expected*: the rule
+    :func:`require_session_owner` enforces, for a list that leaves out what it would refuse (an unscoped
+    caller sees every chat; a scoped one its account's and the untagged ones)."""
+
+    return client_scope(expected) is None or client_scope(owner) is None or expected == owner
 
 
 def request_client_scope(params: Mapping[str, Any]) -> str | None:
