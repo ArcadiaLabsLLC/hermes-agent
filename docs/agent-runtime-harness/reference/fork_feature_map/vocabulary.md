@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log's words): What an event is: the types the log accepts and the fields each carries, one line's record, and a cursor's text form.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 452; good 34 / 5,256; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 452; good 34 / 5,270; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -19,7 +19,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-SHARED-WORDS
 - Waits on: nothing.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, work, workspaces.
 - Uses (links): nothing.
-- Used by (links): harness-cli (391), serve (305), agents (248), chats (243), chat-turn (153), realms (149), work (124), chat-tools (86), store (69), peer-calls (65), office (57), snapshot (56), board (48), devices (39), prompt-observability (33), workspaces (32), install-roots (31), skills (30), console (29), providers (23), lens (16), messaging (15), mcp (13), discussions (10), observability (10), install-and-update (2), speech (1).
+- Used by (links): harness-cli (391), serve (305), agents (249), chats (243), chat-turn (153), realms (149), work (124), chat-tools (86), store (69), peer-calls (65), office (57), snapshot (56), board (48), devices (39), prompt-observability (33), workspaces (32), install-roots (31), skills (30), console (29), providers (23), lens (16), messaging (15), mcp (13), discussions (10), observability (10), install-and-update (2), speech (1).
 
 ### Upward edges it owns
 
@@ -30,7 +30,7 @@ None.
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
 | `agent_runtime/__init__.py` | words | 5 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, lens, store |  |
-| `agent_runtime/vocabulary/__init__.py` | words | 371 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. | agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, other, peer-calls, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream, work, workspaces | terminal_backends/ (2) |
+| `agent_runtime/vocabulary/__init__.py` | words | 372 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. | agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, other, peer-calls, prompt-observability, providers, realms, serve, skills, snapshot, store, upstream, work, workspaces | terminal_backends/ (2) |
 | `agent_runtime/vocabulary/address.py` | words | 128 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn |  |
 | `agent_runtime/vocabulary/board_records.py` | words | 77 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
 | `agent_runtime/vocabulary/callers.py` | words | 322 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. |  |  |
@@ -58,7 +58,7 @@ None.
 | `agent_runtime/vocabulary/redaction.py` | words | 625 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents |  |
 | `agent_runtime/vocabulary/row_envelopes.py` | words | 343 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/vocabulary/run_records.py` | words | 47 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
-| `agent_runtime/vocabulary/serde.py` | words | 519 | good | move whole | Records go to JSON through one singledispatch table and come back through one origin -> reader table (rebuilt from the isinstance ladders by w1127m-hmdoors-vocabulary-2), beside the bounded wire-value readers and the LF-pinned atomic writers; standard library only. |  |  |
+| `agent_runtime/vocabulary/serde.py` | words | 532 | good | move whole | Records go to JSON through one singledispatch table and come back through one origin -> reader table (rebuilt from the isinstance ladders by w1127m-hmdoors-vocabulary-2), beside the bounded wire-value readers and the LF-pinned atomic writers; standard library only. |  |  |
 | `agent_runtime/vocabulary/skill_pointer.py` | words | 69 | good | move whole | New 2026-12-11 (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES): the skill pointer word (local/<skill>, realm/<realm>/<skill>), printed and parsed in one leaf, standard library only. |  |  |
 | `agent_runtime/vocabulary/states.py` | words | 89 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli |  |
 | `agent_runtime/vocabulary/turn_binding.py` | process | 55 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
