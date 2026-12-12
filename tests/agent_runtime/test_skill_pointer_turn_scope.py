@@ -137,3 +137,45 @@ def test_a_realm_skill_loaded_mid_chat_resolves_on_the_chat_turn(persisted_perso
 
     assert [r.status for r in seen] == ["resolved"]
     assert seen[0].candidate.skill_md.resolve() == shared.resolve()
+
+
+def test_a_realm_pull_changes_what_a_pointing_agent_loads(tmp_path):
+    """Close-out door test: a teammate edits realm/<realm>/review and publishes; after this machine pulls, an agent
+    pointing at it loads the new SKILL.md. KILLING MUTATION (run 2026-12-11): skip ``_pull_remote_into_repo`` in
+    ``pull_realm_sync`` -> the realm folder keeps v1 and the turn loads it, red."""
+    import subprocess
+
+    from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+    from agent_runtime.store import WorkspaceStore
+
+    def git(repo: Path, *args: str) -> None:
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
+
+    bare, clone, teammate = tmp_path / "origin.git", tmp_path / "mine", tmp_path / "teammate"
+    subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True, text=True)
+    subprocess.run(["git", "init", str(clone)], check=True, capture_output=True, text=True)
+    git(clone, "config", "user.email", "me@localhost")
+    git(clone, "config", "user.name", "Me")
+    git(clone, "commit", "--allow-empty", "-m", "init")
+    git(clone, "remote", "add", "origin", str(bare))
+    git(clone, "push", "-u", "origin", "HEAD")
+    realm = RealmStore().create(name="Team")
+    realm.sync_manifest_ref = str(clone)
+    realm = RealmStore().save(realm)
+    WorkspaceStore().create(name="WS", realm_id=realm.id)
+    _skill(realm_skills_dir(realm), "review", "v1")
+    publish_realm_sync(realm.id)
+
+    subprocess.run(["git", "clone", str(bare), str(teammate)], check=True, capture_output=True, text=True)
+    git(teammate, "config", "user.email", "teammate@localhost")
+    git(teammate, "config", "user.name", "Teammate")
+    _skill(teammate / "realms" / realm.id / "skills", "review", "v2")
+    git(teammate, "commit", "-am", "review v2")
+    git(teammate, "push", "origin", "HEAD")
+
+    pull_realm_sync(realm.id)
+
+    with skill_pointer_scope(skill_pointers([f"realm/{realm.id}/review"])):
+        loaded = resolve_skill("review", roots=skill_search_roots())
+    assert loaded.status == "resolved"
+    assert loaded.candidate.skill_md.read_text(encoding="utf-8").endswith("v2\n")

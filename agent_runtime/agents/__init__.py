@@ -355,6 +355,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REFUSED": "agent_runtime.agents.create.agent_create.seat",
     "REGISTRY_HYGIENE_BLOCKED_TOOLS": "agent_runtime.agents.identity.personas",
     "replace_profile_avatar": "agent_runtime.agents.profiles.profile_avatar",
+    "repoint_agent_skill": "agent_runtime.agents.identity.skill_repoint",
     "request_actor": "agent_runtime.agents.identity.request_actor:request_actor",
     "require_known_persona": "agent_runtime.agents.create.agent_create.request",
     "reserve_agent_create": "agent_runtime.agents.create.agent_create_reservations",

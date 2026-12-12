@@ -1225,7 +1225,7 @@ def test_junk_in_a_realm_skills_folder_is_never_published_nor_drift(isolate_agen
     """A realm skill folder's dot-prefixed and excluded names (``__pycache__``, ``node_modules``, ``.DS_Store`` …)
     stay out of the publish's commit and out of git's status. KILLING MUTATION: skip
     ``_ensure_skill_folder_excludes`` in ``_ensure_sync_repo`` -> the junk is committed and the drift lists it, red."""
-    from agent_runtime.realm_sync.drift import _skill_store_drift_items
+    from agent_runtime.realm_sync.drift import skill_store_drift_items
 
     realm, repo = _realm_with_remote(tmp_path)
     WorkspaceStore().create(name="WS", realm_id=realm.id)
@@ -1239,7 +1239,7 @@ def test_junk_in_a_realm_skills_folder_is_never_published_nor_drift(isolate_agen
     committed = _git_in(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", f"realms/{realm.id}/skills").stdout
     assert committed.split() == [f"realms/{realm.id}/skills/team-kit/SKILL.md"]
     assert _git_in(repo, "status", "--porcelain").stdout == ""
-    assert _skill_store_drift_items(realm.id) == []
+    assert skill_store_drift_items(realm.id) == []
 
 
 def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pull(isolate_agent_runtime_root, tmp_path):

@@ -86,8 +86,8 @@ def build_shared_catalog() -> tuple[Path | None, bool, list[dict[str, Any]]]:
                 "file_count": len(files),
                 "content_hash": skill_package_content_hash(skill_dir, skill_dir / "SKILL.md"),
                 # Publishability is a CONSTANT for this walk — every row here is
-                # by construction in the shared root, the sole source realm sync
-                # publishes from. Stated explicitly rather than left implicit in
+                # by construction in the shared folder, the one tier Share takes
+                # to a realm. Stated explicitly rather than left implicit in
                 # "we only walked the shared root", so the field carries the same
                 # meaning here as on the ``resolvable_skills`` rows below (where
                 # it is false for most packages) and a consumer never infers it.
@@ -134,8 +134,8 @@ def build_skills_inventory(cfg=None, *, realms: list[dict[str, Any]]) -> dict[st
     ``resolvable_skills`` is the honest answer to "which skills exist, and can
     they reach a realm": one typed row per resolvable package across ALL three
     resolver tiers (``profile_local`` / ``shared_core`` / ``external``), each
-    carrying ``publishable`` + a typed ``publishable_reason`` and, when it
-    cannot be promoted, a typed ``promotion_block_reason``. The pre-existing
+    carrying ``publishable`` + a typed ``publishable_reason`` and, when Share
+    may not take it to a realm, a typed ``share_block_reason``. The pre-existing
     ``skills`` list is unchanged in meaning (shared root only) — a consumer that
     reads only ``skills`` sees exactly what it saw before, additively enriched.
 
@@ -190,8 +190,8 @@ def build_skills_inventory(cfg=None, *, realms: list[dict[str, Any]]) -> dict[st
             "total": len(resolvable),
             "publishable": sum(1 for row in resolvable if row["publishable"]),
             "unpublishable": sum(1 for row in resolvable if not row["publishable"]),
-            "promotable": sum(1 for row in resolvable if row["promotable"]),
-            "blocked_by_reason": _count_by(resolvable, "promotion_block_reason"),
+            "shareable": sum(1 for row in resolvable if row["shareable"]),
+            "blocked_by_reason": _count_by(resolvable, "share_block_reason"),
         },
     }
 

@@ -607,6 +607,13 @@ def realm_skills_dir(realm: Realm) -> Path:
     return _realm_subtree(_sync_repo_location(realm), realm.id) / "skills"
 
 
+def realm_has_clone(realm: Realm) -> bool:
+    """Does this machine hold the realm's synced clone (the repository its skills folder lives in)? A read: it
+    finds the clone through :func:`_sync_repo_location` and moves nothing."""
+
+    return (_sync_repo_location(realm) / ".git").exists()
+
+
 def is_skill_folder_junk(rel_parts: Sequence[str]) -> bool:
     """Is a path in a realm's skills folder (its parts below ``skills/``) junk that never publishes: a dot-prefixed
     part or one of ``agent.skill_utils.EXCLUDED_SKILL_DIRS`` (``__pycache__``, ``node_modules``, ``.venv`` …),

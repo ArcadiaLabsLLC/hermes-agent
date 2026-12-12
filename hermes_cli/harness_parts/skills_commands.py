@@ -77,7 +77,7 @@ def _rel_to_shared_skills(path) -> str | None:
 
 def _cmd_skills_publishable(args) -> int:
     """Read-only: every resolvable skill package, whether it can reach a realm,
-    and — when it cannot be promoted into the shared root — the typed reason.
+    and — when Share may not take it to a realm — the typed reason.
 
     Names ALL offenders in one listing with a per-row typed code; a surface that
     reported only the shared root is exactly how "resolvable but structurally

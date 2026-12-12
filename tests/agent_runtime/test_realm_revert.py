@@ -912,7 +912,7 @@ def _edit_the_realm_skills(skills) -> None:
 def test_skill_drift_reads_git(tmp_path):
     """A skill's drift row is git's uncommitted change under its folder: ``changed`` edited, ``added`` new to
     ``HEAD``, ``removed`` deleted. KILLING MUTATION: answer ``DRIFT_KIND_CHANGED`` for every slug in
-    ``_skill_store_drift_items`` -> ``fresh`` and ``gone`` read ``changed``, red."""
+    ``skill_store_drift_items`` -> ``fresh`` and ``gone`` read ``changed``, red."""
 
     realm_id, _repo, skills = _skill_repo(tmp_path)
     assert _skill_rows(realm_id) == []

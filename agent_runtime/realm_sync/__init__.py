@@ -27,8 +27,9 @@ families           policy  ``SyncFamily`` (the ONE family vocabulary) and
 ledgers            policy  the RD-11 ledger unions
 git_port           models  ``SyncGit`` — the named git steps realm sync asks
                            for, and their typed answers (the ONE verb contract)
-git                stores  authorization, the sync repo and the realm's skills
-                           folder in it (``realm_skills_dir``), ``sync_git`` /
+git                stores  authorization, the sync repo (``realm_has_clone``) and the
+                           realm's skills folder in it (``realm_skills_dir``,
+                           ``is_skill_folder_junk``), ``sync_git`` /
                            ``sync_git_backend`` (which git answers, per call),
                            ``_git`` (over ``agent_runtime.vocabulary.git_cmd.run_git``),
                            redaction
@@ -101,6 +102,8 @@ from agent_runtime.realm_sync.git import (
     _realm_subtree,
     _redact_text,
     _sync_repo_path,
+    is_skill_folder_junk,
+    realm_has_clone,
     realm_skills_dir,
 )
 from agent_runtime.realm_sync.publish_scans import (
@@ -147,6 +150,7 @@ from agent_runtime.realm_sync.drift import (
     _drift_counts,
     _office_store_drift,
     _persona_instance_store_drift_items,
+    skill_store_drift_items,
     store_drift_items,
 )
 from agent_runtime.realm_sync.sidecar import (
@@ -232,17 +236,20 @@ __all__ = [
     "_realm_subtree",
     "_redact_text",
     "_resolve_artifacts_with_projection",
+    "skill_store_drift_items",
     "_safe_display_path",
     "_sync_repo_path",
     "_workspaces_for_realm",
     "build_realm_publish_states",
     "is_secretish_path",
+    "is_skill_folder_junk",
     "merge_deleted_workspace_ledgers",
     "merge_workspace_lift_ledgers",
     "publish_realm_sync",
     "pull_realm_sync",
     "read_realm_sync_sidecar",
     "realm_agent_selection_state",
+    "realm_has_clone",
     "realm_sync_sidecar_path",
     "realm_skills_dir",
     "realm_sync_status",

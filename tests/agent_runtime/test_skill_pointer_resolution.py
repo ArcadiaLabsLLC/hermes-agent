@@ -57,3 +57,19 @@ def test_a_realm_pointer_to_a_package_holding_a_secret_does_not_resolve():
     assert resolve_skill_pointer(parse_skill_pointer("local/review")).status == "resolved"
     leak.write_text("no secret here\n", encoding="utf-8")  # a new content hash is scanned again
     assert resolve_skill_pointer(pointer).status == "resolved"
+
+
+def test_a_flat_realm_skill_file_does_not_resolve():
+    # Mutation: resolve_skill_pointer answers the flat file's resolution unrefused -> the bare review.md in the realm
+    # folder, holding a secret the package scan never read, resolves (red 2026-12-11: 'resolved' == 'refused').
+    realm = RealmStore().create(name="Team")
+    flat = realm_skills_dir(realm) / "review.md"
+    flat.parent.mkdir(parents=True)
+    flat.write_text('---\nname: review\ndescription: flat\n---\napi_key = "sk-test-secret-value-123456"\n',
+                    encoding="utf-8")
+    flat_local = get_shared_skills_dir() / "triage.md"
+    flat_local.parent.mkdir(parents=True, exist_ok=True)
+    flat_local.write_text("---\nname: triage\ndescription: flat\n---\nmine\n", encoding="utf-8")
+
+    assert resolve_skill_pointer(parse_skill_pointer(f"realm/{realm.id}/review")).status == "refused"
+    assert resolve_skill_pointer(parse_skill_pointer("local/triage")).status == "resolved"

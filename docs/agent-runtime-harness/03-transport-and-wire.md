@@ -73,6 +73,20 @@ A workspace's own skills (`agent_runtime/serve_rpc/skill_grants.py`, the `skills
 touches the workspace's realm: no realm grants its skills (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
 Refusals carry `error.data.reason`: `invalid_request` or `workspace_not_found` (4001).
 
+A realm's folder skills, in the same module: `runtime.realm.skills.list` (`realm_id`, read tier) answers
+`{realm_id, skills}`, every skill package in the realm's skills folder by name, each a pointer row
+`{pointer, skill, source}` plus `description` (its frontmatter) and `changed` (the realm's clone holds an
+uncommitted change to it); a realm this machine holds no clone of answers `skills: []`.
+`runtime.realm.skills.share` (`realm_id`, `pointer`, console tier) takes a local pointer (`local/<skill>`): the
+skill's folder moves from this machine's shared skills folder into the realm's skills folder, and every persona
+list, instance overlay and workspace list that held `local/<skill>` holds `realm/<realm>/<skill>` in its place.
+It answers `{old, new, agents_repointed, workspaces_repointed}` (`old` and `new` pointer rows). The move is an
+uncommitted change in the realm's clone; the realm's next `runtime.realm.sync.publish` commits it. Refusals
+(nothing moved) carry `error.data.reason`: `invalid_request` (not a local pointer), `realm_not_found` or
+`skill_not_found` (4001), `realm_not_cloned`, `skill_stays_local` (the share check's code in
+`error.data.detail`: `shipped_with_hermes` or `package_refused`) or `skill_name_taken` (the realm's folder
+already holds that name; these three 4090).
+
 The saved flow charts read back at the console tier of `runtime.flow.apply` (`agent_runtime/serve_rpc/console_operations.py`): `runtime.flow.get` (`graph_id`) answers `{found: true, graph_id, owner_instance_id, doc, updated_at}`, the document as applied, or `{found: false, graph_id}`; `runtime.flow.list` (`instance_id?`) answers `{flow_charts: [{graph_id, owner_instance_id, updated_at}]}` newest first, the charts binding that agent to a node or owned by it, unscoped the 5 most recently saved (`agent_runtime/board/flow_graph_reads.py`; pinned by `tests/agent_runtime/test_flow_chart_and_steering_reads.py`).
 
 ## Events after a durable cursor
