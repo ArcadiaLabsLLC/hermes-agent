@@ -11,7 +11,7 @@ Connects agents to model providers: sign-in, keys and credentials, usage, health
 - **models** (Model choice): Which model and reasoning effort a chat runs on, and the choices a client may offer.
 - **local** (Models on this device): Runs and admits local models (llama, embeddings, image tags) within this device's budget.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 387; good 65 / 11,316; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 387; good 65 / 11,324; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.embed.texts`: hermes-connection
@@ -41,13 +41,13 @@ Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, phone, running-work, serve, snapshot, speech.
-- Uses (links): upstream-doors (26), vocabulary (23), install-and-update (13, up), store (10), install-roots (9), chat-turn (5), observability (2).
+- Uses (links): upstream-doors (26), vocabulary (23), install-and-update (13, up), install-roots (10), store (10), chat-turn (5), observability (2).
 - Used by (links): chat-turn (29), serve (26), harness-cli (23), agents (14), chats (14), phone (6), speech (4), snapshot (3), running-work (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **install-and-update** (L5, 13): `agent_runtime/providers/configuration.py` 33; `agent_runtime/providers/credential_source.py` 108; `agent_runtime/providers/dependencies.py` 55, 56, 75, 85, 93, 166; `agent_runtime/providers/health.py` 7; `agent_runtime/providers/local_llama/provider.py` 69; `agent_runtime/providers/sdk_free/client.py` 215
+- to **install-and-update** (L5, 13): `agent_runtime/providers/configuration.py` 33; `agent_runtime/providers/credential_source.py` 108; `agent_runtime/providers/dependencies.py` 55, 56, 75, 85, 93, 166; `agent_runtime/providers/health.py` 7; `agent_runtime/providers/local_llama/provider.py` 78; `agent_runtime/providers/sdk_free/client.py` 215
 
 ## Files
 
@@ -85,12 +85,12 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/providers/local_inference/runners.py` | local | 125 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/local_inference/service.py` | local | 339 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/local_inference/wordpiece.py` | local | 117 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
-| `agent_runtime/providers/local_llama/__init__.py` | local | 36 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | agents, chat-turn, chats, serve |  |
+| `agent_runtime/providers/local_llama/__init__.py` | local | 36 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | agents, chat-turn, chats, harness-cli, other, serve |  |
 | `agent_runtime/providers/local_llama/binding.py` | local | 50 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/local_llama/config.py` | local | 204 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/local_llama/engine.py` | local | 307 | good | move whole | Re-read 2026-12-11 (w1127m-hmdoors-providers-3): not a copy. Upstream's presets.render_presets / generate_presets derive one INI per staged model from its context policy with no per-model override (the owner-ruled KEEP of the operator's load knobs, row 9), and bootstrap.staged_in globs models_dir() only, while scan walks the operator's extra model roots with link refusal, a deadline and shard grouping (GAP-PR-2). The process itself is upstream's LlamaServerSupervisor. Retires only when upstream grows per-model preset overrides and extra model roots. |  |  |
 | `agent_runtime/providers/local_llama/manager.py` | local | 535 | good | move whole | Rebuilt 2026-12-11: the manager's operations are one table (_OPERATION_FIELDS, router-touching set) with a _check_<kind> / _run_<kind> step each; rpc.py is two handler tables (LIFECYCLE, SETUP) of tier, fields and handler. |  |  |
-| `agent_runtime/providers/local_llama/provider.py` | local | 102 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
+| `agent_runtime/providers/local_llama/provider.py` | local | 110 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/local_llama/rpc.py` | local | 100 | good | move whole | Rebuilt 2026-12-11: the manager's operations are one table (_OPERATION_FIELDS, router-touching set) with a _check_<kind> / _run_<kind> step each; rpc.py is two handler tables (LIFECYCLE, SETUP) of tier, fields and handler. |  |  |
 | `agent_runtime/providers/local_llama/setup.py` | local | 466 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/login_catalog.py` | accounts | 304 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |

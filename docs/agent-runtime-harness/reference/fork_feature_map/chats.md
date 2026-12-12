@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,103; good 89 / 17,438; not sorted yet 5 / 66.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 18 / 7,095; good 89 / 17,438; not sorted yet 5 / 66.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -92,18 +92,17 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: chat-turn, harness-cli, install-roots, observability, providers, running-work, serve, skills, store, upstream-doors, vocabulary, work.
+- Waits on: chat-turn, install-roots, observability, providers, running-work, serve, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (268), chat-turn (107), upstream-doors (58), install-roots (38), store (22), running-work (17), providers (14), serve (12, up), work (12), skills (8), harness-cli (1, up), observability (1).
+- Uses (links): vocabulary (268), chat-turn (106), upstream-doors (58), install-roots (38), store (22), running-work (17), providers (14), work (12), skills (8), serve (5, up), observability (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 12): `agent_runtime/chats/sessions/conversations/in_process_peer.py` 125; `agent_runtime/chats/sessions/conversations/worker_app_functions.py` 36; `agent_runtime/chats/sessions/conversations/worker_permissions.py` 75; `agent_runtime/chats/sessions/conversations/worker_skills.py` 126; `agent_runtime/chats/sessions/conversations/worker_subagents.py` 112; `agent_runtime/chats/sessions/persona_open_chat.py` 135, 291, 305, 329
-- to **harness-cli** (L5, 1): `agent_runtime/chats/console/operator_session_models.py` 353
+- to **serve** (L4, 5): `agent_runtime/chats/sessions/conversations/in_process_peer.py` 125; `agent_runtime/chats/sessions/conversations/worker_app_functions.py` 36; `agent_runtime/chats/sessions/conversations/worker_permissions.py` 75; `agent_runtime/chats/sessions/conversations/worker_skills.py` 126; `agent_runtime/chats/sessions/conversations/worker_subagents.py` 112
 
 ## Files
 
@@ -122,7 +121,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/console/operator_conversation.py` | console | 108 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/console/operator_session_controls.py` | console | 86 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/console/operator_session_inspection.py` | console | 191 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
-| `agent_runtime/chats/console/operator_session_models.py` | console | 379 | needs rewrite | rewrite | Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain depends on the command line. | other |  |
+| `agent_runtime/chats/console/operator_session_models.py` | console | 409 | needs rewrite | rewrite | Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain depends on the command line. | other |  |
 | `agent_runtime/chats/console/session_control_store.py` | console | 38 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/console/session_controls.py` | console | 336 | needs rewrite | rewrite | The approval_notifiers map is a module-level registry from chat root to callable, holding per-chat state as a process global. | other |  |
 | `agent_runtime/chats/history/__init__.py` | history | 19 | not sorted yet |  |  |  |  |
@@ -212,7 +211,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/sessions/persona_chat_mints.py` | sessions | 231 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_move.py` | sessions | 203 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_session.py` | sessions | 632 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
-| `agent_runtime/chats/sessions/persona_open_chat.py` | sessions | 376 | needs rewrite | rewrite | Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without the RPC layer. | other |  |
+| `agent_runtime/chats/sessions/persona_open_chat.py` | sessions | 338 | needs rewrite | rewrite | Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without the RPC layer. | other |  |
 | `agent_runtime/chats/sessions/session_extensions.py` | sessions | 110 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/session_lineage_stamp.py` | sessions | 188 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/session_model_catalog.py` | sessions | 87 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |

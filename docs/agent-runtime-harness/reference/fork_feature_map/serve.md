@@ -10,7 +10,7 @@ The long-running Hermes process Eternia talks to: its socket, its named calls an
 - **socket** (The socket and its stream): One durable socket per runtime root, its stream hub and resume, and its pushes.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery): Reconciles one local runtime root and reports the authenticated boot or replaces it on request from Eternia's Hermes connection.
-Kinds (files / lines): dead 10 / 4,463; copy 0 / 0; needs rewrite 10 / 3,845; good 86 / 18,907; not sorted yet 0 / 0.
+Kinds (files / lines): dead 10 / 4,463; copy 0 / 0; needs rewrite 10 / 3,845; good 86 / 18,983; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.events.after`: hermes-connection.snapshot-read-model
@@ -22,8 +22,8 @@ Extraction: not started; wave 11 of the [extraction order](../fork-feature-map.m
 
 - Waits on: board, chat-turn, discussions, install-roots, lens, messaging, office, prompt-observability, providers, realms, running-work, skills, speech, store, upstream-doors, vocabulary, work.
 - Waited on by: chats, devices, harness-cli, peer-calls.
-- Uses (links): vocabulary (490), lens (121), realms (53), chat-turn (46), snapshot (46, up), providers (26), install-roots (25), running-work (23), work (23), office (21), store (21), skills (18), harness-cli (14, up), peer-calls (12), board (10), prompt-observability (10), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), speech (1).
-- Used by (links): harness-cli (87), peer-calls (38), chats (12, up), messaging (7, up), install-roots (6, up), snapshot (4, up), discussions (3, up), realms (3, up), devices (2, up), lens (2, up).
+- Uses (links): vocabulary (497), lens (121), realms (53), chat-turn (47), snapshot (46, up), providers (26), install-roots (25), running-work (23), work (23), office (21), store (21), skills (18), harness-cli (14, up), peer-calls (12), board (10), prompt-observability (10), messaging (4), upstream-doors (2), discussions (1), install-and-update (1, up), speech (1).
+- Used by (links): harness-cli (87), peer-calls (38), messaging (7, up), install-roots (6, up), chats (5, up), snapshot (4, up), discussions (3, up), realms (3, up), devices (2, up), lens (2, up).
 
 ### Upward edges it owns
 
@@ -50,16 +50,16 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/serve_office_subscriptions.py` | socket | 1122 | needs rewrite | rewrite | A 261-line subscription class that reaches up into serve_rpc, state_patches and the stream, mixing transport envelope, hub registration and office derivation in one file. | harness-cli |  |
 | `agent_runtime/serve_peer_directory_subscriptions.py` | socket | 71 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | harness-cli |  |
 | `agent_runtime/serve_registry.py` | registry | 1105 | needs rewrite | rewrite | Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties together as god files. | harness-cli, install-roots, realms |  |
-| `agent_runtime/serve_rpc/__init__.py` | rpc | 265 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | chats |  |
+| `agent_runtime/serve_rpc/__init__.py` | rpc | 265 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/admission.py` | rpc | 92 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/agent.py` | rpc | 435 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/agent_files.py` | rpc | 257 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/batch.py` | rpc | 52 | needs rewrite | rewrite | Task/batch RPC methods do more than check, call one door and shape the answer |  |  |
 | `agent_runtime/serve_rpc/board.py` | rpc | 371 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
-| `agent_runtime/serve_rpc/channel.py` | rpc | 211 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
+| `agent_runtime/serve_rpc/channel.py` | rpc | 213 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/character_assignment.py` | rpc | 57 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/characters.py` | rpc | 420 | needs rewrite | rewrite | Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain depends on the command line. |  |  |
-| `agent_runtime/serve_rpc/chat.py` | rpc | 327 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
+| `agent_runtime/serve_rpc/chat.py` | rpc | 401 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/chat_goal.py` | rpc | 66 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/chat_prompt_context.py` | rpc | 97 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve_rpc/chat_verbs.py` | rpc | 313 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
