@@ -149,24 +149,27 @@ _STATE_BY_OUTCOME = {
 }
 
 
+#: Before ``queued``: identity unproven, or the process gone with nothing recorded (it ended; how is lost).
+_STATE_BEFORE_QUEUED = {LIVENESS_UNKNOWN: BUILD_STATE_UNCONFIRMED, LIVENESS_DEAD: BUILD_STATE_LOST}
+#: After ``queued`` (a queued build is never "stalled"): the live ladder, ``stalling`` deciding the rest.
+_STATE_AFTER_QUEUED = {LIVENESS_STALLED: BUILD_STATE_STALLED}
+
+
 def build_state(liveness: str, outcome: str | None, stage: str, *, stalling: bool) -> str:
     """The build's one state, the word the card shows as is.
 
-    Ended first (the outcome is the last word), then unproven identity, then queued (a
-    queued build is never "stalled"), then the liveness ladder. A dead build with no
-    outcome is ``lost``: it ended and nothing recorded how.
+    Ended first (the outcome is the last word), then unproven identity, then queued, then
+    the liveness ladder, each step one table above.
     """
 
     if outcome is not None:
         return _STATE_BY_OUTCOME[spelled(outcome, BUILD_OUTCOMES, "outcome")]
-    if liveness == LIVENESS_UNKNOWN:
-        return BUILD_STATE_UNCONFIRMED
-    if liveness == LIVENESS_DEAD:
-        return BUILD_STATE_LOST
+    if liveness in _STATE_BEFORE_QUEUED:
+        return _STATE_BEFORE_QUEUED[liveness]
     if stage == STAGE_QUEUED:
         return BUILD_STATE_QUEUED
-    if liveness == LIVENESS_STALLED:
-        return BUILD_STATE_STALLED
+    if liveness in _STATE_AFTER_QUEUED:
+        return _STATE_AFTER_QUEUED[liveness]
     return BUILD_STATE_SLOWING if stalling else BUILD_STATE_BUILDING
 
 
