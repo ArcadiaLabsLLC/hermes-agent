@@ -10,7 +10,7 @@ Read in code first (``SWITCH_AUDIT.md`` finding 1, and the row): the shim's shar
   refuses EVERY sender, the operator included, and the fork never hears of it.
 
 The first test of each pair records the hazard with the shim's open gate (``is_allowed=None``); the rest run
-the per-adapter overrides in ``agent_runtime/messaging/upstream_adapter_transport.py``. Neither library
+the per-adapter overrides in ``agent_runtime/messaging/platforms/upstream_adapter_transport.py``. Neither library
 (signal-cli, discord.py) is needed: Signal's adapter is httpx-only and its fetch is spied, Discord's admission
 runs with the two ``discord`` names it reads stood in when discord.py is absent. No network.
 """
@@ -22,7 +22,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.messaging.upstream_adapter_transport import (
+from agent_runtime.messaging import (
     DiscordUpstreamAdapterTransport, SignalUpstreamAdapterTransport)
 
 OPERATOR, STRANGER, ACCOUNT = "+15550000042", "+15550000099", "+15550000001"

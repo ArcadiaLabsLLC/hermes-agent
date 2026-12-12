@@ -31,13 +31,13 @@ from agent_runtime.chats import chat_root_is_busy
 from agent_runtime.work import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, instance_runs_here
 from agent_runtime.work import WorkRefused
 from agent_runtime.work import emit
-from . import rpc
-from .approvals import ApprovalCards
-from .bindings import BindingStore
-from .models import MessagingRefused, Platform, Reason
-from .operators import OperatorStore
-from .refused import RefusedSenders
-from .transport import CallbackPress, InboundMessage, Transport, Update
+from agent_runtime.messaging.platforms import rpc
+from agent_runtime.messaging.platforms.approvals import ApprovalCards
+from agent_runtime.messaging.platforms.bindings import BindingStore
+from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason
+from agent_runtime.messaging.platforms.operators import OperatorStore
+from agent_runtime.messaging.platforms.refused import RefusedSenders
+from agent_runtime.messaging.platforms.transport import CallbackPress, InboundMessage, Transport, Update
 
 __layer__ = "lanes"
 __all__ = ["PERSONA_COMMAND", "MessagingBridge", "messaging_origin"]

@@ -36,10 +36,10 @@ from agent_runtime.chats import operator_session_controls
 from agent_runtime.chats import session_controls
 from agent_runtime.work import PersonaTurnExecutor
 from agent_runtime.work import emit
-from .bindings import BindingStore
-from .models import Platform, Reason
-from .operators import OperatorStore
-from .transport import Button, CallbackPress, MessageRef, Transport
+from agent_runtime.messaging.platforms.bindings import BindingStore
+from agent_runtime.messaging.platforms.models import Platform, Reason
+from agent_runtime.messaging.platforms.operators import OperatorStore
+from agent_runtime.messaging.platforms.transport import Button, CallbackPress, MessageRef, Transport
 
 __layer__ = "lanes"
 __all__ = ["CALLBACK_PREFIX", "ApprovalCards", "card_choices", "card_text"]

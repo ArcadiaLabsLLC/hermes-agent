@@ -10,8 +10,9 @@ import pytest
 
 from agent_runtime.store import binding as host_binding
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
-from agent_runtime.messaging import credentials, rpc
-from agent_runtime.messaging.models import MessagingRefused, Platform, Reason
+from agent_runtime.messaging import credentials
+from agent_runtime.messaging import rpc
+from agent_runtime.messaging import MessagingRefused, Platform, Reason
 from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve_rpc import handle_request

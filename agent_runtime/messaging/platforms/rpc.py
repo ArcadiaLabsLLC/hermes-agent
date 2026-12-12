@@ -21,14 +21,15 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.store import PLUGIN_ID, harness_setting
-from ..serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
+from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
 from agent_runtime.work import emit
-from . import credentials, serve_lane
-from .bindings import Binding, BindingStore, chat_key, field_text
-from .models import MessagingRefused, Platform, Reason, platform_of
-from .operators import Operator, OperatorStore
-from .refused import RefusedSenders
-from .status_feed import LaneMark
+from agent_runtime.messaging.platforms import credentials
+from agent_runtime.messaging.platforms import serve_lane
+from agent_runtime.messaging.platforms.bindings import Binding, BindingStore, chat_key, field_text
+from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
+from agent_runtime.messaging.platforms.operators import Operator, OperatorStore
+from agent_runtime.messaging.platforms.refused import RefusedSenders
+from agent_runtime.messaging.platforms.status_feed import LaneMark
 
 __layer__ = "lanes"
 __all__ = ["METHOD_PREFIX", "OPS", "TIERS", "execute", "register", "status"]

@@ -43,7 +43,7 @@ import threading
 from collections.abc import Callable, Coroutine, Sequence
 from typing import Any
 
-from .transport import Button, CallbackPress, InboundMessage, MessageRef, OnUpdate, SendResult
+from agent_runtime.messaging.platforms.transport import Button, CallbackPress, InboundMessage, MessageRef, OnUpdate, SendResult
 
 __layer__ = "lanes"
 __all__ = ["INTAKE_GATED", "DiscordUpstreamAdapterTransport", "OnRefused", "SignalUpstreamAdapterTransport",

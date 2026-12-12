@@ -21,7 +21,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import write_json_atomic
-from .models import MessagingRefused, Platform, Reason, platform_of
+from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
 
 __layer__ = "stores"
 __all__ = ["FIELDS", "Binding", "BindingStore", "chat_key", "field_text"]

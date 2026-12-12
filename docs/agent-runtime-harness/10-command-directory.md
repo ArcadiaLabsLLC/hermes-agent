@@ -249,7 +249,7 @@ bot token is set through `runtime.messaging.credential.set` from this machine's 
 `runtime.messaging.refused.recent`), then send `/persona <name>` in the chat.
 
 **The Telegram connector** is upstream's Telegram adapter, used as a plain pipe behind
-`agent_runtime/messaging/upstream_adapter_transport.py::TelegramUpstreamAdapterTransport`, with the fork's bridge,
+`agent_runtime/messaging/platforms/upstream_adapter_transport.py::TelegramUpstreamAdapterTransport`, with the fork's bridge,
 operator list, bindings and approval cards on top. The Harness's own httpx connector and its
 `messaging_telegram_transport` setting were retired after the opt-in trial (RT-MESSAGING-RETIRE-FORK-TELEGRAM); a
 value left in `config.yaml` is ignored. python-telegram-bot is the opt-in `messaging` extra: the serve asks the
@@ -266,7 +266,7 @@ every request; any other value leaves the lane `start_failed` rather than fallin
 real Bot API is used.
 
 An upstream connector is wired in only for a platform whose shim subclass puts the operator list at that
-adapter's own intake (`agent_runtime/messaging/upstream_adapter_transport.py::INTAKE_GATED`: Telegram, and
+adapter's own intake (`agent_runtime/messaging/platforms/upstream_adapter_transport.py::INTAKE_GATED`: Telegram, and
 Signal and Discord ready for their builds); any other platform's upstream row reads `start_failed`.
 [Transport](03-transport-and-wire.md) owns the verbs; [multi-device](09-multi-device-runtime.md) the
 service model.

@@ -168,8 +168,8 @@ def start_serve_work_engine(session: Any) -> Any:
     if shipped("agent_runtime.chats.workspace_shared.workspace_chat_fold"):
         # A realm-less workspace's shared chats ride no realm pull (RT-PROJECT-CHAT-FOLD-REALMLESS).
         start_realmless_fold_ticker(stop_event=session.liveness_stop, home=home)
-    if runs_here("agent_runtime.messaging"):  # both bundle manifests switch it off (p10-messaging §2.6)
-        from agent_runtime.messaging.serve_lane import start_messaging_bridge
+    if runs_here("agent_runtime.messaging.platforms"):  # both bundle manifests switch it off (p10-messaging §2.6)
+        from agent_runtime.messaging import start_messaging_bridge
 
         start_messaging_bridge(session)
     return session.work_engine

@@ -2,7 +2,7 @@
 
 RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON: the phone ships switched-off modules kept
 code imports unguarded (pinned: the ``agent_runtime.work.boards`` modules, ``agent_runtime.vocabulary.git_cmd``,
-the batch dispatcher, ``agent_runtime.messaging``, ``agent_runtime.providers.local_llama``,
+the batch dispatcher, ``agent_runtime.messaging.platforms``, ``agent_runtime.providers.local_llama``,
 ``terminal_backends.process_registry``, ``hermes_cli.local_runtime``), so ``module_presence.shipped`` answers True
 there and every gate that asked it started a feature the phone's profile switches off. ``module_presence.runs_here``
 asks the profile (``installed_profile``, ``models``) first.
@@ -96,9 +96,9 @@ def test_the_source_gate_sees_a_presence_probe_of_a_switched_off_module():
     of a module no profile switches off is not."""
     source = ('import importlib.util\nDOOR = "agent_runtime.vocabulary.git_cmd"\n'
               'if shipped("agent_runtime.work.boards.store"): pass\nif shipped(DOOR): pass\n'
-              'importlib.util.find_spec("agent_runtime.messaging")\nshipped("agent_runtime.chats.workspace_shared.workspace_chat_fold")\n')
+              'importlib.util.find_spec("agent_runtime.messaging.platforms")\nshipped("agent_runtime.chats.workspace_shared.workspace_chat_fold")\n')
     assert _probe_sites("x.py", source, _switched_off()) == {
-        "x.py|agent_runtime.work.boards.store", "x.py|agent_runtime.vocabulary.git_cmd", "x.py|agent_runtime.messaging"}
+        "x.py|agent_runtime.work.boards.store", "x.py|agent_runtime.vocabulary.git_cmd", "x.py|agent_runtime.messaging.platforms"}
 
 
 def test_no_feature_gate_probes_a_switched_off_module():

@@ -12,8 +12,8 @@ Slack, Signal) were built with no `GatewayRunner`, given one handler, and handed
 message through the real `handle_message`. In every case the handler got the message, the
 reply went out through the adapter's `send`, no `SessionStore` was built and `gateway.run`
 was never imported. Then the fork side was built as a throwaway trial: one shim class behind
-`agent_runtime/messaging/transport.py::Transport`, with the real
-`agent_runtime/messaging/bridge.py::MessagingBridge` on top. A message through each of the
+`agent_runtime/messaging/platforms/transport.py::Transport`, with the real
+`agent_runtime/messaging/platforms/bridge.py::MessagingBridge` on top. A message through each of the
 four upstream adapters became a queued turn on the persona's one chat root, and the settle's
 reply went back out through the adapter — 24 tests passed. No adapter was connected to its
 real platform; that is the main thing still not shown.
@@ -144,10 +144,10 @@ adapters must be built that way.
   honours that callback before its own environment allowlist needs one live message per app.
 - Approval cards: `send_card`, `edit` and `answer_callback` raise in the shim. Upstream has
   `send_exec_approval` per adapter; mapping the fork's cards onto it is not tried.
-- The bridge was labelled `telegram` in every run: `agent_runtime/messaging/models.py::Platform`
+- The bridge was labelled `telegram` in every run: `agent_runtime/messaging/platforms/models.py::Platform`
   has one member, and a new member, its token shape and its page in Eternia are per-app work.
 - Token storage: the adapters read `PlatformConfig.token`; feeding it from
-  `agent_runtime/messaging/credentials.py::bot_token` was not tried.
+  `agent_runtime/messaging/platforms/credentials.py::bot_token` was not tried.
 - Whether each adapter library can enter the bundled-desktop and bundled-phone closures.
 - Long replies: each adapter splits at its own limit inside `send`, which the recorder
   replaced, so chunking through an upstream adapter was not observed.

@@ -148,7 +148,7 @@ confirmed.
 
 **Built, on `main`, off by default** (`RT-MESSAGING-TELEGRAM-ON-UPSTREAM-ADAPTER-OPT-IN`):
 the harness setting `messaging_telegram_transport` (`fork` by default, `upstream` to opt
-in) picks the connector in `agent_runtime/messaging/serve_lane.py`; a changed setting stops
+in) picks the connector in `agent_runtime/messaging/platforms/serve_lane.py`; a changed setting stops
 the running connector before the other starts. Beyond the audit branch, the build:
 
 - asks the fork's operator list at the adapter's intake with the sender's NAME, so the

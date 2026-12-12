@@ -1,6 +1,6 @@
 """A recording in-memory ``Transport`` for the bridge and approval-card tests — never a platform, never the network.
 
-The bridge and the cards talk to :class:`~agent_runtime.messaging.transport.Transport` only, so their tests
+The bridge and the cards talk to :class:`~agent_runtime.messaging.platforms.transport.Transport` only, so their tests
 need no Bot API: this fake queues updates (``push_message`` / ``push_press``), hands them to a handler on
 ``poll_once`` and records every outbound call as ``(method, payload)`` in ``calls``, named and shaped like the
 Telegram Bot API call it stands for (``sendMessage``, ``editMessageText``, ``sendChatAction``,
@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from agent_runtime.messaging.transport import (Button, CallbackPress, InboundMessage, MessageRef, OnUpdate,
+from agent_runtime.messaging import (Button, CallbackPress, InboundMessage, MessageRef, OnUpdate,
                                                SendResult, Update)
 
 

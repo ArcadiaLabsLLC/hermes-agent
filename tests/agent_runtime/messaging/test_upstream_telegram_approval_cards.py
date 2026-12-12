@@ -13,9 +13,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.messaging.approvals import CALLBACK_PREFIX
-from agent_runtime.messaging.transport import Button, CallbackPress, Transport
-from agent_runtime.messaging.upstream_adapter_transport import TelegramUpstreamAdapterTransport
+from agent_runtime.messaging import CALLBACK_PREFIX
+from agent_runtime.messaging import Button, CallbackPress, Transport
+from agent_runtime.messaging import TelegramUpstreamAdapterTransport
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
 from tests.agent_runtime.messaging.test_upstream_telegram_end_to_end import GATE_ENV, TOKEN, _wait
 from tests.agent_runtime.messaging._telegram_extra import require_telegram_extra

@@ -101,6 +101,6 @@ def test_the_settings_are_declared_off_and_no_bundle_turns_them_on():
     assert schema["messaging_enabled"]["default"] is False and "messaging_default_persona" in schema
     for profile in ("bundled-desktop", "bundled-phone"):
         manifest = load_profile(profile, validate=False)
-        assert "agent_runtime.messaging" in manifest.switched_off_modules, profile
+        assert "agent_runtime.messaging.platforms" in manifest.switched_off_modules, profile
         applied = apply_to_config(manifest, {})
         assert harness_settings.harness_setting("messaging_enabled", False, config=applied) is False, profile

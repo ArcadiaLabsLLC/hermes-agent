@@ -17,11 +17,11 @@ import pytest
 from agent_runtime.chats import operator_session_controls
 from agent_runtime.chats import session_controls
 from agent_runtime.install_roots import paths
-from agent_runtime.messaging.approvals import ApprovalCards, card_choices
-from agent_runtime.messaging.bindings import Binding, BindingStore
-from agent_runtime.messaging.bridge import MessagingBridge
-from agent_runtime.messaging.models import Platform
-from agent_runtime.messaging.operators import Operator, OperatorStore
+from agent_runtime.messaging import ApprovalCards, card_choices
+from agent_runtime.messaging import Binding, BindingStore
+from agent_runtime.messaging import MessagingBridge
+from agent_runtime.messaging import Platform
+from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.chats import OperatorConversationRefused
 from agent_runtime.chats import APPROVAL_CHOICES, approval_notifiers, session_approval_scope
 from agent_runtime.work import PersonaTurnExecutor

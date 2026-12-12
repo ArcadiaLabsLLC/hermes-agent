@@ -831,13 +831,28 @@ features:
     home: agent_runtime/messaging/
     door: agent_runtime/messaging/__init__.py
     truth: upstream
-    paths:
-      - agent_runtime/messaging/
-      - agent_runtime/gateway_channel.py
-      - agent_runtime/gateway_queue_status.py
-      - hermes_cli/gateway_downstream.py
-      - hermes_cli/gateway_home_receipt.py
-    rows: []
+    extraction: RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      - id: messaging.platforms
+        name: The Telegram bridge
+        does: >-
+          Binds a platform chat to an agent, admits its senders, carries its messages and
+          approval cards, and answers the runtime.messaging calls.
+        calls:
+          - runtime.messaging.*
+        paths:
+          - agent_runtime/messaging/platforms/
+      - id: messaging.upstream_gateway
+        name: Upstream's messaging gateway, fork side
+        does: >-
+          What an external gateway's channel credential may reach and when, the /queue-status
+          command, and which home a gateway booted under.
+        paths:
+          - agent_runtime/gateway_channel.py
+          - agent_runtime/gateway_queue_status.py
+          - hermes_cli/gateway_downstream.py
+          - hermes_cli/gateway_home_receipt.py
 
   - id: devices
     name: Your devices together

@@ -8,16 +8,16 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1674 | 359,736 |
-| ... owned by a feature | 1649 | 355,469 |
-| ... unowned | 25 | 4,267 |
+| Mapped fork files | 1674 | 359,800 |
+| ... owned by a feature | 1648 | 355,446 |
+| ... unowned | 26 | 4,354 |
 | dead | 132 | 23,364 |
 | copy | 1 | 164 |
-| needs rewrite | 68 | 35,033 |
-| good | 1442 | 296,620 |
+| needs rewrite | 68 | 35,034 |
+| good | 1441 | 296,596 |
 | not sorted yet | 6 | 288 |
 
-Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 456, 369 claimed by a feature.
+Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 456, 383 claimed by a feature.
 
 ## Features
 
@@ -42,7 +42,7 @@ Counts are files / lines.
 | <a id="work"></a>[Todo boards and course authoring](fork_feature_map/work.md) `work` | L2 | Work on the workspace todo boards: tasks, their claims and outcomes, schedules, the batch dispatcher that runs ready rows, and an agent authoring a git course. | `agent_runtime/work/`, door `agent_runtime/work/__init__.py` (exists) | hermes | 65 / 13,545 | 0 / 0 | 0 / 0 | 1 / 455 | 64 / 13,090 | 0 / 0 | no | 17 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES` |
 | <a id="lens"></a>[Eternia Lens](fork_feature_map/lens.md) `lens` | L2 | Watches what you point it at, folds it into episodes and proposals, and tells Eternia when the Lens moved. | `agent_runtime/lens/`, door `agent_runtime/lens/__init__.py` (exists) | hermes | 55 / 10,673 | 0 / 0 | 0 / 0 | 3 / 1,746 | 52 / 8,927 | 0 / 0 | no | 36 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="discussions"></a>[Discussions](fork_feature_map/discussions.md) `discussions` | L2 | Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions. | `agent_runtime/discussions/`, door `agent_runtime/discussions/__init__.py` (exists) | hermes | 31 / 4,147 | 0 / 0 | 0 / 0 | 7 / 1,555 | 24 / 2,592 | 0 / 0 | no | 0 | `RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS`, `RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS` |
-| <a id="messaging"></a>[Messaging platforms](fork_feature_map/messaging.md) `messaging` | L2 | Lets your agents talk on chat platforms such as Telegram through the fork's gateway. | `agent_runtime/messaging/`, door `agent_runtime/messaging/__init__.py` (exists) | upstream | 17 / 2,973 | 0 / 0 | 1 / 164 | 1 / 264 | 15 / 2,545 | 0 / 0 | no | 0 |  |
+| <a id="messaging"></a>[Messaging platforms](fork_feature_map/messaging.md) `messaging` | L2 | Lets your agents talk on chat platforms such as Telegram through the fork's gateway. | `agent_runtime/messaging/`, door `agent_runtime/messaging/__init__.py` (exists) | upstream | 16 / 2,950 | 0 / 0 | 1 / 164 | 1 / 265 | 14 / 2,521 | 0 / 0 | no | 14 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="devices"></a>[Your devices together](fork_feature_map/devices.md) `devices` | L2 | Lets your other devices pair with this install, see and call it, run agents on each other and fetch each other's media. | `agent_runtime/devices/`, door `agent_runtime/devices/__init__.py` (exists) | hermes | 42 / 9,298 | 0 / 0 | 0 / 0 | 1 / 377 | 41 / 8,921 | 0 / 0 | no | 18 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="phone"></a>[Hermes on a phone](fork_feature_map/phone.md) `phone` | L2 | Lets Hermes run inside the phone app: stand-ins for desktop-only modules, the phone's file tools, TLS trust and native libraries. | `agent_runtime/phone/`, door `agent_runtime/phone/__init__.py` (exists) | machine | 8 / 1,753 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,753 | 0 / 0 | no | 0 |  |
 | <a id="speech"></a>[Speech](fork_feature_map/speech.md) `speech` | L2 | Turns speech into text and text into speech on this device, and prepares a chat turn's spoken reply. | `agent_runtime/speech/`, door `agent_runtime/speech/__init__.py` (exists) | machine | 13 / 2,285 | 0 / 0 | 0 / 0 | 0 / 0 | 13 / 2,285 | 0 / 0 | no | 10 |  |
@@ -264,7 +264,7 @@ flowchart BT
 | harness-cli | L5 | install-roots | L1 | 119 |  |
 | harness-cli | L5 | lens | L2 | 4 |  |
 | harness-cli | L5 | mcp | L2 | 1 |  |
-| harness-cli | L5 | messaging | L2 | 3 |  |
+| harness-cli | L5 | messaging | L2 | 2 |  |
 | harness-cli | L5 | observability | L1 | 29 |  |
 | harness-cli | L5 | office | L2 | 4 |  |
 | harness-cli | L5 | peer-calls | L4 | 6 |  |
@@ -280,7 +280,7 @@ flowchart BT
 | harness-cli | L5 | speech | L2 | 2 |  |
 | harness-cli | L5 | store | L1 | 49 |  |
 | harness-cli | L5 | upstream-doors | L0 | 8 |  |
-| harness-cli | L5 | vocabulary | L0 | 576 |  |
+| harness-cli | L5 | vocabulary | L0 | 577 |  |
 | harness-cli | L5 | work | L2 | 11 |  |
 | install-and-update | L5 | chat-tools | L2 | 1 |  |
 | install-and-update | L5 | install-roots | L1 | 5 |  |
@@ -374,7 +374,7 @@ flowchart BT
 | serve | L4 | install-and-update | L5 | 1 | **up** |
 | serve | L4 | install-roots | L1 | 25 |  |
 | serve | L4 | lens | L2 | 115 |  |
-| serve | L4 | messaging | L2 | 4 |  |
+| serve | L4 | messaging | L2 | 3 |  |
 | serve | L4 | office | L2 | 21 |  |
 | serve | L4 | peer-calls | L4 | 12 |  |
 | serve | L4 | phone | L2 | 1 |  |
@@ -387,7 +387,7 @@ flowchart BT
 | serve | L4 | speech | L2 | 1 |  |
 | serve | L4 | store | L1 | 21 |  |
 | serve | L4 | upstream-doors | L0 | 1 |  |
-| serve | L4 | vocabulary | L0 | 489 |  |
+| serve | L4 | vocabulary | L0 | 490 |  |
 | serve | L4 | work | L2 | 23 |  |
 | skills | L2 | install-roots | L1 | 16 |  |
 | skills | L2 | realms | L2 | 9 |  |
@@ -459,7 +459,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 8 | [work](fork_feature_map/work.md) | L2 | held: row closed, 1 files outside its home | chat-turn, install-roots, office, skills, store, vocabulary | agents, chats, harness-cli, messaging, realms, serve, workspaces | 65 / 13,545 | 2 | 9 | 7 | 0 (0) | 1 |
 | 9 | [chat-tools](fork_feature_map/chat-tools.md) | L2 | done | chat-turn, install-roots, mcp, running-work, skills, store, upstream-doors, vocabulary | install-and-update | 56 / 12,760 | 4 | 1 | 9 | 1 (1) | 1 |
 | 9 | [discussions](fork_feature_map/discussions.md) | L2 | not started | chat-turn, install-roots, running-work, store, upstream-doors, vocabulary | agents, harness-cli, serve | 31 / 4,147 | 0 | 3 | 7 | 1 (3) | 1 |
-| 9 | [messaging](fork_feature_map/messaging.md) | L2 | not started | chat-turn, install-roots, store, upstream-doors, vocabulary, work | devices, harness-cli, peer-calls, serve | 17 / 2,973 | 0 | 4 | 8 | 2 (9) | 1 |
+| 9 | [messaging](fork_feature_map/messaging.md) | L2 | in progress | chat-turn, install-roots, store, upstream-doors, vocabulary, work | devices, harness-cli, peer-calls, serve | 16 / 2,950 | 2 | 4 | 8 | 2 (9) | 1 |
 | 9 | [realms](fork_feature_map/realms.md) | L2 | not started | board, chat-turn, install-roots, lens, office, running-work, skills, store, vocabulary, work | agents, harness-cli, prompt-observability, serve, snapshot, workspaces | 62 / 22,191 | 5 | 12 | 12 | 2 (5) | 1 |
 | 10 | [install-and-update](fork_feature_map/install-and-update.md) | L5 | held: row closed, 1 files outside its home | chat-tools, install-roots, store, upstream-doors, vocabulary | console, devices, harness-cli | 44 / 5,836 | 0 | 9 | 5 | 0 (0) | 1 |
 | 10 | [prompt-observability](fork_feature_map/prompt-observability.md) | L3 | done | chat-turn, install-roots, realms, skills, store, upstream-doors, vocabulary | harness-cli, serve, snapshot | 16 / 5,123 | 0 | 3 | 8 | 0 (0) | 1 |
@@ -563,7 +563,7 @@ Made by Eternia (or listened for), registered as no serve-RPC method. *Named in 
 - `runtime.speech.recognize.partial` (named in Hermes): speech.client
 - `runtime.speech.synthesize.chunk` (named in Hermes): speech.client
 
-Registered but claimed by no feature's `calls:` (see *Calls no feature claims*): `runtime.batch.approve`, `runtime.batch.land`, `runtime.batch.plan`, `runtime.batch.start`, `runtime.batch.status`, `runtime.batch.stop`, `runtime.default_model.get`, `runtime.default_model.set`, `runtime.discussion.capabilities`, `runtime.discussion.run.member_model`, `runtime.discussion.run.member_models`, `runtime.discussion.run.start_room`, `runtime.discussion.workspaces`, `runtime.messaging.binding.clear`, `runtime.messaging.binding.list`, `runtime.messaging.binding.set`, `runtime.messaging.credential.clear`, `runtime.messaging.credential.set`, `runtime.messaging.operator.allow`, `runtime.messaging.operator.list`, `runtime.messaging.operator.revoke`, `runtime.messaging.platform.disable`, `runtime.messaging.platform.enable`, `runtime.messaging.refused.recent`, `runtime.messaging.status`, `runtime.messaging.status.subscribe`, `runtime.messaging.status.unsubscribe`, `runtime.profile.identity.get`, `runtime.schedule.arm`, `runtime.schedule.disarm`, `runtime.schedule.list`, `runtime.schedule.pause`, `runtime.schedule.resume`, `runtime.text.summarize`.
+Registered but claimed by no feature's `calls:` (see *Calls no feature claims*): `runtime.batch.approve`, `runtime.batch.land`, `runtime.batch.plan`, `runtime.batch.start`, `runtime.batch.status`, `runtime.batch.stop`, `runtime.default_model.get`, `runtime.default_model.set`, `runtime.discussion.capabilities`, `runtime.discussion.run.member_model`, `runtime.discussion.run.member_models`, `runtime.discussion.run.start_room`, `runtime.discussion.workspaces`, `runtime.profile.identity.get`, `runtime.schedule.arm`, `runtime.schedule.disarm`, `runtime.schedule.list`, `runtime.schedule.pause`, `runtime.schedule.resume`, `runtime.text.summarize`.
 
 ## Calls served that Eternia never uses
 
@@ -613,7 +613,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 
 ## Calls no feature claims
 
-`runtime.batch.approve`, `runtime.batch.land`, `runtime.batch.plan`, `runtime.batch.start`, `runtime.batch.status`, `runtime.batch.stop`, `runtime.console_suggestions.settings.get`, `runtime.console_suggestions.settings.set`, `runtime.console_suggestions.settings.subscribe`, `runtime.console_suggestions.settings.unsubscribe`, `runtime.course.checkout`, `runtime.course.commit`, `runtime.course.pull_request`, `runtime.default_model.get`, `runtime.default_model.set`, `runtime.discussion.capabilities`, `runtime.discussion.preset.delete`, `runtime.discussion.preset.get`, `runtime.discussion.preset.list`, `runtime.discussion.preset.save`, `runtime.discussion.roster`, `runtime.discussion.run.abandon`, `runtime.discussion.run.active`, `runtime.discussion.run.answer`, `runtime.discussion.run.end`, `runtime.discussion.run.get`, `runtime.discussion.run.invite`, `runtime.discussion.run.list`, `runtime.discussion.run.member_model`, `runtime.discussion.run.member_models`, `runtime.discussion.run.remove`, `runtime.discussion.run.respond`, `runtime.discussion.run.retry`, `runtime.discussion.run.send`, `runtime.discussion.run.start`, `runtime.discussion.run.start_room`, `runtime.discussion.run.stop`, `runtime.discussion.subscribe`, `runtime.discussion.table.custom`, `runtime.discussion.table.delete`, `runtime.discussion.table.get`, `runtime.discussion.table.list`, `runtime.discussion.table.load_preset`, `runtime.discussion.table.revert`, `runtime.discussion.table.save`, `runtime.discussion.workspaces`, `runtime.local_llama.catalog.scan`, `runtime.local_llama.config.get`, `runtime.local_llama.config.set`, `runtime.local_llama.hardware.get`, `runtime.local_llama.host_paths.validate`, `runtime.local_llama.installation.apply`, `runtime.local_llama.installation.plan`, `runtime.local_llama.installations.activate`, `runtime.local_llama.installations.detect`, `runtime.local_llama.installations.validate`, `runtime.local_llama.load`, `runtime.local_llama.logs.get`, `runtime.local_llama.operations.cancel`, `runtime.local_llama.releases.list`, `runtime.local_llama.setup.capabilities`, `runtime.local_llama.setup.status`, `runtime.local_llama.start`, `runtime.local_llama.status`, `runtime.local_llama.stop`, `runtime.local_llama.unload`, `runtime.messaging.binding.clear`, `runtime.messaging.binding.list`, `runtime.messaging.binding.set`, `runtime.messaging.credential.clear`, `runtime.messaging.credential.set`, `runtime.messaging.operator.allow`, `runtime.messaging.operator.list`, `runtime.messaging.operator.revoke`, `runtime.messaging.platform.disable`, `runtime.messaging.platform.enable`, `runtime.messaging.refused.recent`, `runtime.messaging.status`, `runtime.messaging.status.subscribe`, `runtime.messaging.status.unsubscribe`, `runtime.profile.identity.get`, `runtime.schedule.arm`, `runtime.schedule.disarm`, `runtime.schedule.list`, `runtime.schedule.pause`, `runtime.schedule.resume`, `runtime.text.summarize`
+`runtime.batch.approve`, `runtime.batch.land`, `runtime.batch.plan`, `runtime.batch.start`, `runtime.batch.status`, `runtime.batch.stop`, `runtime.console_suggestions.settings.get`, `runtime.console_suggestions.settings.set`, `runtime.console_suggestions.settings.subscribe`, `runtime.console_suggestions.settings.unsubscribe`, `runtime.course.checkout`, `runtime.course.commit`, `runtime.course.pull_request`, `runtime.default_model.get`, `runtime.default_model.set`, `runtime.discussion.capabilities`, `runtime.discussion.preset.delete`, `runtime.discussion.preset.get`, `runtime.discussion.preset.list`, `runtime.discussion.preset.save`, `runtime.discussion.roster`, `runtime.discussion.run.abandon`, `runtime.discussion.run.active`, `runtime.discussion.run.answer`, `runtime.discussion.run.end`, `runtime.discussion.run.get`, `runtime.discussion.run.invite`, `runtime.discussion.run.list`, `runtime.discussion.run.member_model`, `runtime.discussion.run.member_models`, `runtime.discussion.run.remove`, `runtime.discussion.run.respond`, `runtime.discussion.run.retry`, `runtime.discussion.run.send`, `runtime.discussion.run.start`, `runtime.discussion.run.start_room`, `runtime.discussion.run.stop`, `runtime.discussion.subscribe`, `runtime.discussion.table.custom`, `runtime.discussion.table.delete`, `runtime.discussion.table.get`, `runtime.discussion.table.list`, `runtime.discussion.table.load_preset`, `runtime.discussion.table.revert`, `runtime.discussion.table.save`, `runtime.discussion.workspaces`, `runtime.local_llama.catalog.scan`, `runtime.local_llama.config.get`, `runtime.local_llama.config.set`, `runtime.local_llama.hardware.get`, `runtime.local_llama.host_paths.validate`, `runtime.local_llama.installation.apply`, `runtime.local_llama.installation.plan`, `runtime.local_llama.installations.activate`, `runtime.local_llama.installations.detect`, `runtime.local_llama.installations.validate`, `runtime.local_llama.load`, `runtime.local_llama.logs.get`, `runtime.local_llama.operations.cancel`, `runtime.local_llama.releases.list`, `runtime.local_llama.setup.capabilities`, `runtime.local_llama.setup.status`, `runtime.local_llama.start`, `runtime.local_llama.status`, `runtime.local_llama.stop`, `runtime.local_llama.unload`, `runtime.profile.identity.get`, `runtime.schedule.arm`, `runtime.schedule.disarm`, `runtime.schedule.list`, `runtime.schedule.pause`, `runtime.schedule.resume`, `runtime.text.summarize`
 
 ## Unowned files
 
@@ -631,6 +631,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `agent_runtime/install_roots/anchor_config.py` (269 lines)
 - `agent_runtime/install_roots/checkout_probe.py` (178 lines)
 - `agent_runtime/install_roots/this_address.py` (68 lines)
+- `agent_runtime/messaging/__init__.py` (87 lines)
 - `agent_runtime/providers/anthropic_source.py` (167 lines)
 - `agent_runtime/providers/qa_credential_marks.py` (126 lines)
 - `agent_runtime/providers/visibility.py` (520 lines)

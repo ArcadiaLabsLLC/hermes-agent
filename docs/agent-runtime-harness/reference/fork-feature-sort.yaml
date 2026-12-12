@@ -374,7 +374,7 @@ sorts:
       no copy.
     by: full sort
   - paths:
-      - agent_runtime/messaging/rpc.py
+      - agent_runtime/messaging/platforms/rpc.py
     kind: needs rewrite
     why: 'Layer violation: messaging domain code imports agent_runtime.serve_rpc.protocol (grandfathered, 5 reaches).'
     by: full sort
@@ -389,17 +389,17 @@ sorts:
       - agent_runtime/gateway_channel.py
       - agent_runtime/gateway_queue_status.py
       - agent_runtime/messaging/__init__.py
-      - agent_runtime/messaging/approvals.py
-      - agent_runtime/messaging/bindings.py
-      - agent_runtime/messaging/bridge.py
-      - agent_runtime/messaging/credentials.py
-      - agent_runtime/messaging/models.py
-      - agent_runtime/messaging/operators.py
-      - agent_runtime/messaging/refused.py
-      - agent_runtime/messaging/serve_lane.py
-      - agent_runtime/messaging/status_feed.py
-      - agent_runtime/messaging/transport.py
-      - agent_runtime/messaging/upstream_adapter_transport.py
+      - agent_runtime/messaging/platforms/approvals.py
+      - agent_runtime/messaging/platforms/bindings.py
+      - agent_runtime/messaging/platforms/bridge.py
+      - agent_runtime/messaging/platforms/credentials.py
+      - agent_runtime/messaging/platforms/models.py
+      - agent_runtime/messaging/platforms/operators.py
+      - agent_runtime/messaging/platforms/refused.py
+      - agent_runtime/messaging/platforms/serve_lane.py
+      - agent_runtime/messaging/platforms/status_feed.py
+      - agent_runtime/messaging/platforms/transport.py
+      - agent_runtime/messaging/platforms/upstream_adapter_transport.py
       - hermes_cli/gateway_home_receipt.py
     kind: good
     why: Messaging bridge, bindings, credentials, operators, approvals, transport and gateway 
@@ -527,7 +527,7 @@ sorts:
       ladder), and the unsent remedies are one table keyed by failure reason.
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/messaging/rpc.py
+      - agent_runtime/messaging/platforms/rpc.py
     kind: needs rewrite
     why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
       the RPC layer.
