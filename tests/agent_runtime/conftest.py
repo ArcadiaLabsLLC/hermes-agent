@@ -633,3 +633,26 @@ def pytest_generate_tests(metafunc):
         if "realm_sync_arm" not in metafunc.fixturenames:
             metafunc.fixturenames.append("realm_sync_arm")
         metafunc.parametrize("realm_sync_arm", ["binary", "dulwich"], indirect=True)
+
+
+#: The account a test's paired device is bound to when its row binds none (``bound_device_scope``).
+TEST_DEVICE_SCOPE = "d" * 64
+
+
+@pytest.fixture
+def bound_device_scope(monkeypatch):
+    """A paired person device bound to :data:`TEST_DEVICE_SCOPE` when its row (or a made-up device id)
+    binds none: the serve refuses an unbound person device every call (``device_account_unbound``, row
+    ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``), so a
+    test about something else pairs its device with an account, as Eternia's account pairing does."""
+
+    from agent_runtime.serve_rpc import channel
+
+    read = channel._device_identity
+
+    def bound(device_id):
+        name, scope = read(device_id)
+        return name, scope or TEST_DEVICE_SCOPE
+
+    monkeypatch.setattr(channel, "_device_identity", bound)
+    return TEST_DEVICE_SCOPE

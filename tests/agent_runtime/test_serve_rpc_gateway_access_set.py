@@ -30,6 +30,10 @@ from agent_runtime.vocabulary import (
 from agent_runtime.devices.gateway_access import REASON_ACCESS_OFF, drop_remote_callers
 from agent_runtime.serve_rpc.registry import method_tier
 
+#: Paired devices here are bound to an account, as account pairing binds them.
+pytestmark = pytest.mark.usefixtures("bound_device_scope")
+
+
 DEVICE = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev-phone",
                    device_tier=TIER_CONSOLE, device_kind="device")
 CHANNEL = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev-bot", device_tier=TIER_CONSOLE,

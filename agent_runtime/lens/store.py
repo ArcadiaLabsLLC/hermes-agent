@@ -394,7 +394,7 @@ class LensStore:
 
     def seal(self, monitor_id: str, *, client_scope: str | None = None) -> dict[str, Any]:
         """Freeze the draft as the next revision. ``client_scope``: the account the server verified
-        for the sealing request (``store_owner.verified_seal_scope``), recorded as the monitor's owner.
+        for the sealing request (``conversation_owner.checked_client_scope``), recorded as the monitor's owner.
         A recipe's draft hands its mark to the revision it becomes; any other draft leaves the mark."""
 
         from .store_owner import owner_for_seal

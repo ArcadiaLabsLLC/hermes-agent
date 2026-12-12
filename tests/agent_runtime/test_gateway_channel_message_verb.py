@@ -116,6 +116,7 @@ def test_the_session_lists_in_the_instances_conversations(placed_agent):
         "channel_source": "channel:dev_bot_a", "channel_key": "telegram:42"}
 
 
+@pytest.mark.usefixtures("bound_device_scope")
 def test_refusals_are_typed(placed_agent):
     instance = placed_agent["persona_instance_id"]
     device = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev_phone",
@@ -192,9 +193,9 @@ def test_a_scoped_channel_conversation_lists_under_its_account(placed_agent):
     assert sent["session_id"] not in _scoped_list(instance, "b" * 64)
 
 
-def test_a_client_scope_is_a_channel_digest_or_refused():
+def test_a_client_scope_is_a_launcher_digest_or_refused():
     root = paths.store_root()
-    wrong_kind = mint_pairing_code(root, name="phone", client_scope=_ACCOUNT)
+    phone = mint_pairing_code(root, name="phone", client_scope="Not-A-Digest")
     malformed = mint_pairing_code(root, name="bot", kind=DEVICE_KIND_CHANNEL,
                                   bound_instances=["personainst_x"], client_scope="Not-A-Digest")
-    assert (wrong_kind.reason, malformed.reason) == ("invalid_client_scope", "invalid_client_scope")
+    assert (phone.reason, malformed.reason) == ("invalid_client_scope", "invalid_client_scope")

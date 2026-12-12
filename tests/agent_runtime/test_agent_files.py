@@ -40,6 +40,10 @@ from agent_runtime.workspaces import bind, declare
 
 T0 = "2026-11-21T10:00:00+00:00"
 T1 = "2026-11-21T11:00:00+00:00"
+#: Paired devices here are bound to an account, as account pairing binds them.
+pytestmark = pytest.mark.usefixtures("bound_device_scope")
+
+
 INSTANCE = "personainst_files"
 VERBS = ("runtime.agent.files.tree", "runtime.agent.files.read", "runtime.agent.files.grep")
 

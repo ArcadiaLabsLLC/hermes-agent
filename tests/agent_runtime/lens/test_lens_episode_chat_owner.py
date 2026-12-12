@@ -200,10 +200,10 @@ def test_a_paired_device_is_held_to_its_pairing_scope():
     _created()
     # Naming another account than the one its pairing bound: refused, nothing sealed.
     refused = _seal({"monitor_id": "status", "client_scope": OTHER}, device=True, device_scope=SCOPE)["error"]
-    assert refused["data"] == {"reason": "conversation_owner_changed", "detail": ""}
-    # A device with no bound scope cannot name one.
+    assert refused["data"] == {"reason": "device_account_mismatch", "detail": ""}
+    # A device whose pairing bound no account is refused, naming one or not.
     refused = _seal({"monitor_id": "status", "client_scope": SCOPE}, device=True, device_scope=None)["error"]
-    assert refused["data"] == {"reason": "conversation_owner_changed", "detail": ""}
+    assert refused["data"] == {"reason": "device_account_unbound", "detail": ""}
     assert monitor_client_scope("status") is None
     # Naming nothing: the pairing's own scope is what is recorded.
     assert _seal({"monitor_id": "status"}, device=True, device_scope=SCOPE)["result"]["sealed"]["revision"] == 1

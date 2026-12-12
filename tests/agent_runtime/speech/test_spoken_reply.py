@@ -18,6 +18,10 @@ from hermes_cli.harness_parts.persona.chat_turn_commit import run, settle
 from tests.agent_runtime.persona_assignments_helpers import _assignment_config, _TranscriptDB
 
 
+#: Paired devices here are bound to an account, as account pairing binds them.
+pytestmark = pytest.mark.usefixtures("bound_device_scope")
+
+
 def _frames(capsys):
     return [json.loads(line) for line in capsys.readouterr().out.splitlines()]
 

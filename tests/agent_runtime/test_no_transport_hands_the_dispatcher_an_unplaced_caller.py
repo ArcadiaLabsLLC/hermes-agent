@@ -35,6 +35,10 @@ from tests.agent_runtime.test_serve_gateway_lane import (
 )
 
 
+#: Paired devices here are bound to an account, as account pairing binds them.
+pytestmark = pytest.mark.usefixtures("bound_device_scope")
+
+
 @pytest.fixture
 def placed(monkeypatch) -> list[str]:
     """Every caller kind the transport hands the dispatcher, in order."""

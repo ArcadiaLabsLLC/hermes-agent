@@ -5,13 +5,16 @@ runs the handler.
 
 from __future__ import annotations
 
+import functools
 from typing import Any
 
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.gateway_channel import channel_target_refusal
 from agent_runtime.install_roots import execution_identity
+from agent_runtime.vocabulary import CALLER_DEVICE
 
 from agent_runtime.serve_rpc.protocol import (
+    ERR_CONFLICT,
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     ERR_INVALID_REQUEST,
@@ -167,6 +170,12 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
             decision.detail or f"{name} requires the {decision.tier} tier",
             decision.refusal_data(),
         )
+    if getattr(context.caller, "kind", None) == CALLER_DEVICE:
+        # The account a paired device may act as, checked once here for every verb, so each
+        # handler reads the checked scope in ``params`` and never the one the device named.
+        params, refusal = _device_scoped_params(rid, name, params, context.caller)
+        if refusal is not None:
+            return refusal
     try:
         if "execution_id" in req and req["execution_id"] != execution_identity()["execution_id"]:
             return err(rid, 4090, "The connected service belongs to another Hermes installation.",
@@ -181,3 +190,37 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
             f"handler error: {exc}",
             {"reason": "handler_failed", "method": name},
         )
+
+
+def _device_scoped_params(rid: Any, name: str, params: dict, caller: Any) -> tuple[dict, dict | None]:
+    """``params`` carrying the account the paired device may act as (``channel.caller_client_scope``),
+    or the refusal frame when it named another (row
+    ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``)."""
+
+    from agent_runtime.conversation_owner import ConversationOwnerError
+    from agent_runtime.serve_rpc.channel import caller_client_scope
+
+    try:
+        scope = caller_client_scope(params, caller)
+    except ConversationOwnerError as exc:
+        code = ERR_INVALID_PARAMS if exc.reason == "invalid_client_scope" else ERR_CONFLICT
+        return params, err(rid, code, "Invalid conversation owner.", {"reason": exc.reason})
+    if scope is None or "client_scope" in params or not _hears_client_scope(name):
+        return params, None
+    return {**params, "client_scope": scope}, None
+
+
+def _hears_client_scope(name: str) -> bool:
+    """Whether method ``name`` may read ``client_scope``: its published ``params`` list it, or it
+    publishes none (the lane ignores unknown params by contract). A method publishing a list without
+    it never reads one, and a strict one (``runtime.health``) refuses a key it does not take."""
+
+    keys = _published_params().get(name)
+    return keys is None or "client_scope" in keys
+
+
+@functools.cache
+def _published_params() -> dict[str, tuple[str, ...]]:
+    from agent_runtime.serve_rpc.registry import manifest
+
+    return {name: tuple(keys) for name, keys in manifest()["params"].items()}

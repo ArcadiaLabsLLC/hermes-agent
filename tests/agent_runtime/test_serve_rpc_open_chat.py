@@ -440,6 +440,7 @@ def test_an_explicit_session_id_rebinds_and_answers_the_rebind_arms_row(placed_a
     assert "previous_session_id" in row
 
 
+@pytest.mark.usefixtures("bound_device_scope")
 def test_requested_by_defaults_to_the_calling_devices_id(placed_agent, monkeypatch):
     """Provenance comes off what the TRANSPORT proved, never off ``params`` — a
     request that could name its own requester would name its own provenance.

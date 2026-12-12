@@ -73,8 +73,8 @@ def test_a_sender_on_another_chat_head_is_read_there(db, tmp_path, monkeypatch):
 def test_an_unscoped_operator_send_mints_unscoped_as_before(db):
     row = _relay_mint(db, args=Namespace(), requested_by_session=None)
     assert require_session_owner(row, None) is None
-    with pytest.raises(ConversationOwnerError):
-        require_session_owner(row, OPERATOR)
+    # An untagged chat is open to a scoped send too, and stays untagged.
+    assert require_session_owner(row, OPERATOR) is None
 
 
 def test_a_relayed_thread_names_who_sent_it(db, monkeypatch):
