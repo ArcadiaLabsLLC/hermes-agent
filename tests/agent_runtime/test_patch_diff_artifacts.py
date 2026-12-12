@@ -12,16 +12,9 @@ import json
 
 import pytest
 
-from agent_runtime import patch_diff_artifacts
+from agent_runtime.chat_turn import patch_diff_artifacts
 from agent_runtime.install_roots import paths
-from agent_runtime.patch_diff_artifacts import (
-    PATCH_DIFF_MAX_BYTES,
-    PATCH_DIFF_RETAIN,
-    PATCH_DIFF_TRUNCATION_MARKER,
-    diff_counts,
-    record_patch_diff,
-    result_diff,
-)
+from agent_runtime.chat_turn import PATCH_DIFF_MAX_BYTES, PATCH_DIFF_RETAIN, PATCH_DIFF_TRUNCATION_MARKER, diff_counts, record_patch_diff, result_diff
 
 _DIFF = (
     "--- a/lib/main.dart\n"

@@ -425,7 +425,7 @@
       "grandfathered": true,
       "files": "304 -> 300",
       "deleted_lines": "1882 -> 1881",
-      "reason": "usage ledger: agent_runtime/usage_ledger.py (ContextVar list bound by the persona runner around run_conversation) fed by the eternia-harness post_api_request hook; the Codex app-server path, which never fires that hook, calls record_usage itself; the session_usage_ledger seeds and the turn-result key are gone; agent/usage_pricing.py, turn_usage.py, turn_finalizer.py, auxiliary_client.py byte-identical to f24a1d7f92 (the construction counter moved into its only consumer, the test; agent_runtime/auxiliary_probe.py deleted)"
+      "reason": "usage ledger: agent_runtime/chat_turn/record/usage_ledger.py (ContextVar list bound by the persona runner around run_conversation) fed by the eternia-harness post_api_request hook; the Codex app-server path, which never fires that hook, calls record_usage itself; the session_usage_ledger seeds and the turn-result key are gone; agent/usage_pricing.py, turn_usage.py, turn_finalizer.py, auxiliary_client.py byte-identical to f24a1d7f92 (the construction counter moved into its only consumer, the test; agent_runtime/auxiliary_probe.py deleted)"
     },
     {
       "change": "lane MOVE-A group 16 (seam/carry-move-a-2026-09-24)",

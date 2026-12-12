@@ -82,7 +82,7 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
     """Locate one completed turn in the same visible history that branch copies."""
     from session_rules.turns import user_originated_turn_view
     from .persona_chat_history.vocabulary import logical_persona_chat_client_message_id
-    from .turn_visibility import persisted_row_is_reply
+    from agent_runtime.chat_turn import persisted_row_is_reply
 
     rows = db.get_messages_as_conversation(tip, include_ancestors=True, include_compacted=True, include_row_ids=True)
     starts = [i for i, row in enumerate(rows) if user_originated_turn_view(row) is not None]

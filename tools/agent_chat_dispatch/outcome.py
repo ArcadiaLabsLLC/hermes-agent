@@ -100,7 +100,7 @@ def payload_completion(payload: dict[str, Any], returncode: int | None) -> dict[
     """
 
     from agent_runtime.dispatch_store.models import STATE_COMPLETED, STATE_ERROR
-    from agent_runtime.turn_visibility import TurnVisibility
+    from agent_runtime.chat_turn import TurnVisibility
 
     ok = bool(payload.get("ok")) and returncode in (0, None)
     return {

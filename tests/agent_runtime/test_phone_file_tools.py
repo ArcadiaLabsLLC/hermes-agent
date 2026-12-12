@@ -304,7 +304,7 @@ def test_a_replace_patch_answers_the_diff_the_runner_records_as_a_v4a_patch_does
     through one helper, so the same edit answers the same diff either way. Killing mutation: drop
     ``"diff"`` from the replace arm's answer -> ``record_patch_diff`` records nothing, red."""
 
-    from agent_runtime.patch_diff_artifacts import record_patch_diff
+    from agent_runtime.chat_turn import record_patch_diff
 
     replaced = tools.patch({"path": "notes/TODO.md", "old_string": "call mum", "new_string": "call dad"})
     assert json.loads(replaced)["replacements"] == 1

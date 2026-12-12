@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from agent_runtime.chat_verbs.turn_audit import _git_changes, turn_audit
 from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
-from agent_runtime.turn_usage import safe_turn_usage
+from agent_runtime.chat_turn import safe_turn_usage
 
 
 def _tool(seq, command, *, exit_code=0, duration_ms=10, outcome="passed", name="terminal"):

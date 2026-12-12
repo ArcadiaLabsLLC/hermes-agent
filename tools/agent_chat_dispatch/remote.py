@@ -450,7 +450,7 @@ class RemoteDispatch:
 
     def _settle_payload(self, answered: dict[str, Any]) -> None:
         from agent_runtime import dispatch_store
-        from agent_runtime.turn_visibility import TurnVisibility
+        from agent_runtime.chat_turn import TurnVisibility
 
         payload = answered["payload"]
         remote = {"install_id": self.install_id, "attempts": self.attempts}

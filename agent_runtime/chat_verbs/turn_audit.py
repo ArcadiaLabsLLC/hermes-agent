@@ -152,8 +152,8 @@ def _price_usage(usage: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _audit_turn_row(record: dict[str, Any], price: Callable[[dict[str, Any]], dict[str, Any] | None]) -> dict[str, Any]:
-    from agent_runtime.turn_outcome import TURN_OUTCOME_KEY
-    from agent_runtime.turn_usage import TURN_USAGE_KEY
+    from agent_runtime.chat_turn import TURN_OUTCOME_KEY
+    from agent_runtime.chat_turn import TURN_USAGE_KEY
 
     tools = [element for element in record.get("elements") or () if element.get("kind") == "tool"]
     worktrees: list[dict[str, Any]] = []

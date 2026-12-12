@@ -113,7 +113,7 @@ def test_a_summary_calls_usage_reaches_the_ledger_once_the_plugin_is_loaded(tmp_
 
         from agent.context_compressor import MAX_ITERATIONS_SUMMARY_REQUEST
         from agent_runtime.observability import install_transport_phase_trace
-        from agent_runtime.usage_ledger import bind_usage_ledger
+        from agent_runtime.chat_turn.record.usage_ledger import bind_usage_ledger
 
         usage = {"prompt_tokens": 1990, "completion_tokens": 10, "total_tokens": 2000}
         body = json.dumps({"choices": [], "usage": usage}).encode()

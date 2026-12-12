@@ -88,7 +88,7 @@ def test_every_harness_door_name_is_the_runtime_object_it_names():
     for name, spec in door.DOOR.items():
         source, _, attr = spec.partition(":")
         assert getattr(door, name) is getattr(importlib.import_module(source), attr or name), name
-    assert door.fold_turn_outcome is importlib.import_module("agent_runtime.turn_outcome").on_post_tool_call
+    assert door.fold_turn_outcome is importlib.import_module("agent_runtime.chat_turn.record.turn_outcome").on_post_tool_call
 
 
 def test_loading_the_harness_door_imports_no_runtime_module():

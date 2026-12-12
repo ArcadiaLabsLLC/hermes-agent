@@ -27,9 +27,9 @@ from agent_runtime.prompt_observability import slim_chat_final_observability
 from agent_runtime.chat_turn import CUT_OFF_KEY, reply_cut_off
 from agent_runtime.chat_turn import turn_run_budget_metadata
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.turn_outcome import VERDICT_FAILED
-from agent_runtime.turn_visibility import TurnVisibility, printable_reply_text
-from agent_runtime.turn_usage import TURN_USAGE_KEY, turn_usage_block
+from agent_runtime.chat_turn import VERDICT_FAILED
+from agent_runtime.chat_turn import TurnVisibility, printable_reply_text
+from agent_runtime.chat_turn import TURN_USAGE_KEY, turn_usage_block
 from ..chat_events import (
     _mission_chat_emit,
     _publish_persona_chat_metadata_event,
@@ -644,7 +644,7 @@ class _SettlePhases:
             row_ids=self.stored_row_ids,
         )
         self.turn_phases.mark("projected")
-        # What the turn left behind (agent_runtime.turn_outcome), on the terminal
+        # What the turn left behind (agent_runtime.chat_turn.record.turn_outcome), on the terminal
         # record only; absent when the runner folded nothing.
         turn_outcome = getattr(self.chat_result, "turn_outcome", None)
         self.terminal_outcome = transition_mission_chat_turn(

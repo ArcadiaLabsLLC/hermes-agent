@@ -17,7 +17,7 @@ from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chat_turn import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY
 from ..transcript_order import TURN_SEQ_TERMINAL, order_transcript_rows
-from ..turn_outcome import TURN_OUTCOME_KEY, turn_outcome_block
+from agent_runtime.chat_turn import TURN_OUTCOME_KEY, turn_outcome_block
 
 #: A never-sent turn's marker words by the credential reason hermes named (review w1118a.69):
 #: a saved key with a hidden character (RT-FU-AN-API-KEY-WITH-A-HIDDEN-CONTROL-CHARACTER-IS-REFUSED-
@@ -29,7 +29,7 @@ _CREDENTIAL_MARKER_TEXT = {
                                  "cannot be used right now; a saved API key is not used unless you switch "
                                  "to it. Switch credentials or wait, then send a new message."),
 }
-from ..turn_visibility import TURN_VISIBILITY_KEY, classify_persisted_turn_row
+from agent_runtime.chat_turn import TURN_VISIBILITY_KEY, classify_persisted_turn_row
 from .vocabulary import (
     PERSONA_TURN_SILENT_KIND,
     SILENT_TURN_MARKER_TEXTS,

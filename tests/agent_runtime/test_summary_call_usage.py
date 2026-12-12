@@ -1,6 +1,6 @@
 """RT-ITERATION-SUMMARY-CALL-UNCOUNTED — the iteration-summary call's tokens are counted.
 
-Upstream's summary request fires no ``post_api_request``; ``agent_runtime/summary_call_usage.py``
+Upstream's summary request fires no ``post_api_request``; ``agent_runtime/chat_turn/record/summary_call_usage.py``
 reads its usage at the httpx client ``transport_phase_trace`` already hooks. Real httpx clients over
 a ``MockTransport``; no provider, no serve.
 
@@ -23,7 +23,7 @@ from types import SimpleNamespace
 import httpx
 
 from agent.context_compressor import MAX_ITERATIONS_SUMMARY_REQUEST as NUDGE
-from agent_runtime.summary_call_usage import is_summary_request, usage_from_body
+from agent_runtime.chat_turn import is_summary_request, usage_from_body
 
 USAGE = {"prompt_tokens": 1_990, "completion_tokens": 10, "total_tokens": 2_000}
 
@@ -42,7 +42,7 @@ def _client(responder) -> httpx.Client:
 
 
 def _rows(http: httpx.Client, body: dict, *, stream: bool = False) -> list[dict]:
-    from agent_runtime.usage_ledger import bind_usage_ledger
+    from agent_runtime.chat_turn import bind_usage_ledger
 
     with bind_usage_ledger() as rows:
         if stream:
@@ -95,7 +95,7 @@ def test_usage_reads_the_responses_and_anthropic_shapes():
 
 
 def test_the_turn_record_totals_take_in_the_calls_past_api_calls():
-    from agent_runtime.turn_usage import turn_usage_block
+    from agent_runtime.chat_turn import turn_usage_block
 
     row = {"call_index": 1, "prompt_tokens": 2_000, "input_tokens": 2_000, "output_tokens": 10,
            "cache_read_tokens": 0, "cache_write_tokens": 0, "reasoning_tokens": 0}

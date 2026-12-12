@@ -167,7 +167,7 @@ def record_completion(
     inference, never the other way round.
 
     ``visibility`` is the target turn's typed ``TurnVisibility`` block
-    (``agent_runtime.turn_visibility``), passed only by the writer that HELD the
+    (``agent_runtime.chat_turn.record.turn_visibility``), passed only by the writer that HELD the
     child's payload — nobody else can know it. It rides the result blob, so
     absent stays absent and there is no schema to migrate: a row written by an
     older process simply carries no block, and the delivery formatter falls back

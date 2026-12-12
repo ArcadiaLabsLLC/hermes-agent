@@ -1204,7 +1204,7 @@ operator has to grep prose to learn a fact was clipped.
 **What the turn left behind** (`RT-TURN-LEFT-BEHIND-RECORD`, plan `archive/p10-turn-2026-10-19.md` §1)
 rides the terminal record as ONE optional block, `turn_outcome {schema: 1, tests[{command, exit_code,
 verdict}], commits[{command, sha, pushed}], files[{path, op}], truncated}`. The persona runner binds a
-fold around `run_conversation` (`agent_runtime/turn_outcome.py::bind_turn_outcome`, beside the usage
+fold around `run_conversation` (`agent_runtime/chat_turn/record/turn_outcome.py::bind_turn_outcome`, beside the usage
 ledger in `operator_turn_runtime.py::_run_conversation_with_usage_ledger`); the eternia-harness
 plugin's `post_tool_call` hook feeds it (`turn_outcome.py::on_post_tool_call`), classifying a terminal
 command by the `COMMAND_SHAPES` table. Failed calls are included (a red test is what a turn left

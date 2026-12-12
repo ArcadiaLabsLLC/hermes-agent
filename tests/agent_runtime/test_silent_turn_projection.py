@@ -20,11 +20,7 @@ from agent_runtime.persona_chat_history.vocabulary import (
     PERSONA_TURN_SILENT_KIND,
     SILENT_TURN_MARKER_TEXTS,
 )
-from agent_runtime.turn_visibility import (
-    SILENT_REASONS,
-    TURN_VISIBILITY_KEY,
-    VisibilityReason,
-)
+from agent_runtime.chat_turn import SILENT_REASONS, TURN_VISIBILITY_KEY, VisibilityReason
 
 SESSION = "persona_chat_personainst_silent_turn"
 TURN = "agent-chat-send-149683f2"

@@ -342,7 +342,7 @@ def _delivery_outcome(payload: dict[str, Any] | None) -> tuple[str, str]:
     thread either way. The turn happened. It just answered with nothing.
 
     The drain does not decide this — it READS it. ``TurnVisibility`` is the one
-    authority (``agent_runtime.turn_visibility``); the handler stamps a typed
+    authority (``agent_runtime.chat_turn.record.turn_visibility``); the handler stamps a typed
     block on every payload carrying a reply, and ``from_payload`` falls back to
     the reply text only for a payload that predates the block, which a
     long-running serve process will keep producing until it restarts.
@@ -353,7 +353,7 @@ def _delivery_outcome(payload: dict[str, Any] | None) -> tuple[str, str]:
     other way.
     """
 
-    from ..turn_visibility import TurnVisibility
+    from agent_runtime.chat_turn import TurnVisibility
 
     visibility = TurnVisibility.from_payload(payload)
     if not visibility.is_silent:

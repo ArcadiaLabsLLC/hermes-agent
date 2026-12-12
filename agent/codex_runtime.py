@@ -207,7 +207,7 @@ def _record_codex_app_server_usage(agent, turn, messages=None) -> dict[str, Any]
             set_usage_anchor(agent, anchor)
     for key, value in usage_dict.items():
         setattr(agent, f"session_{key}", getattr(agent, f"session_{key}") + value)
-    from agent_runtime.usage_ledger import record_usage  # this path never fires post_api_request
+    from agent_runtime.chat_turn import record_usage  # this path never fires post_api_request
     record_usage(canonical_usage)
     cost_result = estimate_usage_cost(
         agent.model, canonical_usage, provider=agent.provider, base_url=agent.base_url, api_key=getattr(agent, "api_key", ""),

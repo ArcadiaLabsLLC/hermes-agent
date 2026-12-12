@@ -17,12 +17,7 @@ from pathlib import Path
 import pytest
 
 from agent.usage_pricing import CanonicalUsage
-from agent_runtime.usage_ledger import (
-    USAGE_LEDGER_MAX_ROWS,
-    bind_usage_ledger,
-    on_post_api_request,
-    record_usage,
-)
+from agent_runtime.chat_turn import USAGE_LEDGER_MAX_ROWS, bind_usage_ledger, on_post_api_request, record_usage
 from agent_runtime.prompt_observability import turn_usage_from_result
 from agent_runtime.prompt_observability.context_budget import (
     BUDGET_BASIS_ESTIMATE_MESSAGES_ONLY,
@@ -48,7 +43,7 @@ FINAL_INPUT_NO_TOOLS = {"messages": [{"bytes": 40_000}, {"bytes": 100}]}
 
 
 # --------------------------------------------------------------------------
-# H1 — per-call usage ledger (agent_runtime.usage_ledger, fed by post_api_request)
+# H1 — per-call usage ledger (agent_runtime.chat_turn.record.usage_ledger, fed by post_api_request)
 # --------------------------------------------------------------------------
 
 

@@ -27,7 +27,7 @@ from agent_runtime.persona_chat_history.vocabulary import (
     TERMINAL_TURN_MARKERS,
 )
 from agent_runtime.chat_turn import _normalize_result
-from agent_runtime.turn_visibility import classify_persisted_turn_row, classify_turn_visibility
+from agent_runtime.chat_turn import classify_persisted_turn_row, classify_turn_visibility
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _install_chat_lane
 

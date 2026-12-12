@@ -8,13 +8,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.turn_outcome import (
-    TURN_OUTCOME_MAX_TESTS,
-    CommandKind,
-    bind_turn_outcome,
-    classify_command,
-    on_post_tool_call,
-)
+from agent_runtime.chat_turn import TURN_OUTCOME_MAX_TESTS, CommandKind, bind_turn_outcome, classify_command, on_post_tool_call
 
 
 def _terminal(command: str, *, exit_code, output: str = "", status: str = "ok") -> None:
@@ -71,7 +65,7 @@ def test_pushed_is_null_never_false_and_an_unknown_exit_is_unknown():
 
 # 3. Mutation: default-construct a fold when unbound -> a block appears outside a turn.
 def test_unbound_hook_records_nothing_and_raises_nothing():
-    from agent_runtime import turn_outcome
+    from agent_runtime.chat_turn import turn_outcome
 
     _terminal("pytest", exit_code=0)
     on_post_tool_call()
@@ -245,13 +239,13 @@ def test_a_failed_quiet_commit_claims_no_sha(tmp_path):
 def test_the_module_imports_first_in_a_fresh_interpreter():
     """Red-fix pass 2026-11-21: ``running_work`` came to import ``mission_chat_turns`` (f2f183a6db),
     whose ``records`` imports this module, so a module-level ``running_work.rows`` import here made
-    ``import agent_runtime.turn_outcome`` alone a circular ImportError — the phone bundle's closure
+    ``import agent_runtime.chat_turn.record.turn_outcome`` alone a circular ImportError — the phone bundle's closure
     refused it. Killing mutation: move the ``bounded_operator_text`` import back to module level."""
 
     import subprocess
     import sys
     from pathlib import Path
 
-    done = subprocess.run([sys.executable, "-c", "import agent_runtime.turn_outcome"], capture_output=True,
+    done = subprocess.run([sys.executable, "-c", "import agent_runtime.chat_turn.record.turn_outcome"], capture_output=True,
                           text=True, cwd=Path(__file__).resolve().parents[2], timeout=60, check=False)
     assert done.returncode == 0, done.stderr[-2000:]

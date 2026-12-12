@@ -19,15 +19,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.turn_visibility import (
-    SILENT_REASONS,
-    TURN_VISIBILITY_KEY,
-    TurnVisibility,
-    VisibilityReason,
-    VisibilityState,
-    classify_persisted_turn_row,
-    classify_turn_visibility,
-)
+from agent_runtime.chat_turn import SILENT_REASONS, TURN_VISIBILITY_KEY, TurnVisibility, VisibilityReason, VisibilityState, classify_persisted_turn_row, classify_turn_visibility
 
 
 def _assistant(finish_reason: str, content: str = "") -> dict:

@@ -17,7 +17,7 @@ from typing import Any, Mapping
 from agent_runtime.chat_turn import TERMINAL_TURN_STATES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
-from ..turn_visibility import SILENT_REASONS, VisibilityReason
+from agent_runtime.chat_turn import SILENT_REASONS, VisibilityReason
 
 __layer__ = "policy"
 __all__ = [

@@ -125,7 +125,7 @@ groups:
     keeps: agent_runtime/vocabulary/git_cmd.py (run_git)
     goes:
       - 'agent_runtime/work_store/tasks.py: _git and its raw cat-file call'
-      - 'agent_runtime/turn_outcome.py: its raw subprocess git call'
+      - 'agent_runtime/chat_turn/record/turn_outcome.py: its raw subprocess git call'
     rec: The raw calls go through run_git; run_git itself is built on upstream's utils/git.py (group git-on-upstream).
       workspace_slot_recipe_store's went through run_git (lane w1127m-hmdoors-workspaces-2).
   - id: queue-until-idle

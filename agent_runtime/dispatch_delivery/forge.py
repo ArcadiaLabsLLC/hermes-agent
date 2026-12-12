@@ -155,7 +155,7 @@ def format_dispatch_delivery(row: dict[str, Any]) -> str:
         # answer that never made it back. Re-dispatching is right for one of
         # them and pointless for the other, so the block says which when it
         # knows and keeps the honest shrug when it does not.
-        from ..turn_visibility import TurnVisibility
+        from agent_runtime.chat_turn import TurnVisibility
 
         visibility = TurnVisibility.from_dict((result or {}).get("visibility"))
         if visibility.is_silent:

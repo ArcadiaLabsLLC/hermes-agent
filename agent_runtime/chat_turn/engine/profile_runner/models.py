@@ -174,7 +174,7 @@ class AgentRunResult:
     # in call order. The token fields above are turn-cumulative and answer "what
     # did this turn burn"; row 1 answers "how big was the assembled context",
     # which is the only honest source for Mission Control's context budget.
-    # Collected per API call by agent_runtime.usage_ledger (bound around run_conversation).
+    # Collected per API call by agent_runtime.chat_turn.record.usage_ledger (bound around run_conversation).
     usage_ledger: list[dict[str, Any]] = field(default_factory=list)
     # The turn's ``reasoning_tokens`` / ``reasoning_ms`` from the stream-gap
     # window (``stream_gap_receipt.TurnReasoning.fields``): ``{}`` when the
@@ -182,7 +182,7 @@ class AgentRunResult:
     # tells "reported zero" from "not reported" -- the Thinking row reads this.
     reasoning_window: dict[str, int] = field(default_factory=dict)
     # What the turn left behind (tests, commits, files), folded by
-    # agent_runtime.turn_outcome from post_tool_call. None when nothing was folded
+    # agent_runtime.chat_turn.record.turn_outcome from post_tool_call. None when nothing was folded
     # or the path fires no post_tool_call (Codex app-server): absent stays absent.
     turn_outcome: dict[str, Any] | None = None
     latency_ms: int | None = None

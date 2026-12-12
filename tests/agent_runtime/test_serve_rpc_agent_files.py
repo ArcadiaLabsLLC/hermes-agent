@@ -39,7 +39,7 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.patch_diff_artifacts import record_patch_diff
+from agent_runtime.chat_turn import record_patch_diff
 
 INDEX = "runtime.media.index"
 GET = "runtime.media.get"

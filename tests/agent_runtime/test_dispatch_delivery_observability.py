@@ -870,7 +870,7 @@ def test_a_silent_background_completion_keeps_its_producer_detail(
 # ---------------------------------------------------------------------------
 # 11. the drain READS the verdict, it does not make one
 #
-# `TurnVisibility` is the single authority (agent_runtime.turn_visibility). The
+# `TurnVisibility` is the single authority (agent_runtime.chat_turn.record.turn_visibility). The
 # drain's job is to record what the handler already determined — a second
 # derivation here would be the very thing the authority was extracted to end,
 # and it would drift the moment the two disagreed about, say, whether a
@@ -879,7 +879,7 @@ def test_a_silent_background_completion_keeps_its_producer_detail(
 
 
 def _payload(reply: str, block: dict | None = None) -> dict:
-    from agent_runtime.turn_visibility import TURN_VISIBILITY_KEY
+    from agent_runtime.chat_turn import TURN_VISIBILITY_KEY
 
     payload = {"ok": True, "reply": reply}
     if block is not None:

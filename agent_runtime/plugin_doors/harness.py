@@ -63,7 +63,7 @@ DOOR: dict[str, str] = {
     "arm_review_prompts": "agent_runtime.skills",
     "fold_review_timing": "agent_runtime.skills",
     "record_review_skill_change": "agent_runtime.skills",
-    "fold_turn_outcome": "agent_runtime.turn_outcome:on_post_tool_call",
+    "fold_turn_outcome": "agent_runtime.chat_turn.record.turn_outcome:on_post_tool_call",
     "generated_tree_write_refusal": "agent_runtime.chat_tools",
     "generated_tree_read_result": "agent_runtime.chat_tools",
     "flutter_build_refusal": "agent_runtime.chat_tools",
@@ -78,14 +78,14 @@ DOOR: dict[str, str] = {
     "install_stream_observers": "agent_runtime.observability",
     "time_provider_dispatch": "agent_runtime.observability",
     "transform_skill_view_result": "agent_runtime.skills",
-    "on_post_api_request": "agent_runtime.usage_ledger",
+    "on_post_api_request": "agent_runtime.chat_turn.record.usage_ledger",
     "answer_queue_status": "agent_runtime.gateway_queue_status",
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
     # registration
     "register_suggestion_task": "agent_runtime.console",
     "register_summary_tasks": "agent_runtime.console",
-    "arm_summary_usage": "agent_runtime.summary_call_usage",
+    "arm_summary_usage": "agent_runtime.chat_turn.record.summary_call_usage",
 }
 
 __all__ = sorted(DOOR)

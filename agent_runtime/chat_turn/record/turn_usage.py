@@ -5,7 +5,7 @@ output / cache tokens could not be read once it ended: they reached the live res
 (``AgentRunResult``) and evaporated. The settle writes this block beside ``phases`` on the
 terminal record; ``mission_chat_turns.records`` re-admits it through :func:`safe_turn_usage`.
 
-The per-call rows are ``agent_runtime.usage_ledger``'s (one per provider call, in call order); the
+The per-call rows are ``agent_runtime.chat_turn.record.usage_ledger``'s (one per provider call, in call order); the
 totals are the runner's turn-cumulative counters. Cost is NOT stored: a price is a lookup against a
 table that changes, so the audit read (``chat_verbs.turn_audit``) prices the stored tokens when it
 is asked, and says when it could not.
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .usage_ledger import CALL_FIELDS, USAGE_LEDGER_MAX_ROWS
+from agent_runtime.chat_turn.record.usage_ledger import CALL_FIELDS, USAGE_LEDGER_MAX_ROWS
 
 __layer__ = "policy"
 

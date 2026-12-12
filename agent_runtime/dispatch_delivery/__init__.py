@@ -41,7 +41,7 @@ deep, on a real completion notice. So the drain classifies every successful
 forge (:func:`_delivery_outcome`) and records ``delivered_silent`` when the
 turn produced nothing visible. The classification itself is NOT made here: it
 is read off the typed block the handler stamps, whose one authority is
-``agent_runtime.turn_visibility`` — the drain consumes it exactly like any
+``agent_runtime.chat_turn.record.turn_visibility`` — the drain consumes it exactly like any
 other consumer, and a silence it cannot prove stays a plain delivery.
 
 Where the chat database comes from

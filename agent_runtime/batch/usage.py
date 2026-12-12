@@ -22,7 +22,7 @@ USAGE_TOTALS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_wri
 def usage_index(records: Iterable[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
     """``{run_id: provider_usage}`` over turn records — one pass, so a status call reads the records once."""
 
-    from agent_runtime.turn_usage import TURN_USAGE_KEY
+    from agent_runtime.chat_turn import TURN_USAGE_KEY
 
     out: dict[str, Mapping[str, Any]] = {}
     for record in records:

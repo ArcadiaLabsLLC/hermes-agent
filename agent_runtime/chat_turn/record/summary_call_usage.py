@@ -122,7 +122,7 @@ def _record_summary_usage(agent: Any, raw: bytes) -> None:
             return
         from agent.usage_pricing import normalize_usage
 
-        from .usage_ledger import record_usage
+        from agent_runtime.chat_turn.record.usage_ledger import record_usage
 
         canonical = normalize_usage(usage, provider=getattr(agent, "provider", None),
                                     api_mode=getattr(agent, "api_mode", None))

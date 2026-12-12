@@ -410,13 +410,7 @@ features:
         name: What a turn left behind
         does: What one turn cost, produced, changed and showed, and where its context came from.
         paths:
-          - agent_runtime/turn_outcome.py
-          - agent_runtime/turn_usage.py
-          - agent_runtime/usage_ledger.py
-          - agent_runtime/turn_visibility.py
-          - agent_runtime/summary_call_usage.py
-          - agent_runtime/tool_turn_history.py
-          - agent_runtime/patch_diff_artifacts.py
+          - agent_runtime/chat_turn/record/
 
   - id: chat-tools
     name: What an agent's turn may use

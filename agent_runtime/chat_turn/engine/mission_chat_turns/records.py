@@ -27,18 +27,8 @@ from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcom
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import TURN_STATE_COMPLETED, _record_state
 from agent_runtime.vocabulary import has_secret_value, mask_local_paths
 from agent_runtime.running_work.rows import bounded_operator_text
-from agent_runtime.turn_outcome import (
-    FILE_OPS as _TURN_OUTCOME_FILE_OPS,
-    SHA_RE as _TURN_OUTCOME_SHA_RE,
-    TEST_VERDICTS as _TURN_OUTCOME_VERDICTS,
-    TURN_OUTCOME_KEY,
-    TURN_OUTCOME_MAX_COMMITS,
-    TURN_OUTCOME_MAX_FILES,
-    TURN_OUTCOME_MAX_TESTS,
-    TURN_OUTCOME_SCHEMA,
-    TURN_OUTCOME_TEXT_LIMIT,
-)
-from agent_runtime.turn_usage import TURN_USAGE_KEY, safe_turn_usage
+from agent_runtime.chat_turn.record.turn_outcome import FILE_OPS as _TURN_OUTCOME_FILE_OPS, SHA_RE as _TURN_OUTCOME_SHA_RE, TEST_VERDICTS as _TURN_OUTCOME_VERDICTS, TURN_OUTCOME_KEY, TURN_OUTCOME_MAX_COMMITS, TURN_OUTCOME_MAX_FILES, TURN_OUTCOME_MAX_TESTS, TURN_OUTCOME_SCHEMA, TURN_OUTCOME_TEXT_LIMIT
+from agent_runtime.chat_turn.record.turn_usage import TURN_USAGE_KEY, safe_turn_usage
 
 __layer__ = "policy"
 
@@ -373,7 +363,7 @@ def safe_provider_refusal(value: Any) -> dict[str, Any] | None:
 
 
 #: ``TURN_OUTCOME_KEY`` (``turn_outcome``): what the turn left behind, folded by
-#: ``agent_runtime.turn_outcome`` and persisted on the terminal record. No
+#: ``agent_runtime.chat_turn.record.turn_outcome`` and persisted on the terminal record. No
 #: ``TURN_RECORD_SCHEMA_VERSION`` bump: the phases block bumped to v3 because it
 #: changed what a v2 reader could assume; an optional block whose absence means
 #: "not recorded" changes nothing a reader assumes.
@@ -499,7 +489,7 @@ def _safe_journal_metadata(value: Any) -> dict[str, Any]:
     turn_outcome = safe_turn_outcome(value.get(TURN_OUTCOME_KEY))
     if turn_outcome is not None:
         result[TURN_OUTCOME_KEY] = turn_outcome
-    # Provider tokens per turn and per call (RT-TURN-RECORD-USAGE, agent_runtime.turn_usage).
+    # Provider tokens per turn and per call (RT-TURN-RECORD-USAGE, agent_runtime.chat_turn.record.turn_usage).
     usage = safe_turn_usage(value.get(TURN_USAGE_KEY))
     if usage is not None:
         result[TURN_USAGE_KEY] = usage

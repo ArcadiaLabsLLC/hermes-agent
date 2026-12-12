@@ -35,10 +35,7 @@ def _stamp_turn_visibility(data: dict, reply_text, *, chat_result=None) -> dict:
     Function-local import, like the rest of this file.
     """
 
-    from agent_runtime.turn_visibility import (
-        TURN_VISIBILITY_KEY,
-        classify_turn_visibility,
-    )
+    from agent_runtime.chat_turn import TURN_VISIBILITY_KEY, classify_turn_visibility
 
     data[TURN_VISIBILITY_KEY] = classify_turn_visibility(
         reply_text=reply_text,

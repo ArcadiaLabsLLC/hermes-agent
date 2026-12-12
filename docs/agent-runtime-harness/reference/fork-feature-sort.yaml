@@ -1131,7 +1131,7 @@ sorts:
       - agent_runtime/chat_turn/engine/operator_files.py
       - agent_runtime/chat_turn/engine/operator_images.py
       - agent_runtime/chat_turn/engine/operator_message.py
-      - agent_runtime/patch_diff_artifacts.py
+      - agent_runtime/chat_turn/record/patch_diff_artifacts.py
       - agent_runtime/chat_turn/engine/persona_turn_binding.py
       - agent_runtime/chat_turn/warmup/plugin_uses.json
       - agent_runtime/chat_turn/warmup/plugin_uses.py
@@ -1157,23 +1157,23 @@ sorts:
       - agent_runtime/chat_turn/engine/repo_context.py
       - agent_runtime/chat_turn/engine/run_budget.py
       - agent_runtime/chat_turn/engine/run_context.py
-      - agent_runtime/summary_call_usage.py
+      - agent_runtime/chat_turn/record/summary_call_usage.py
       - agent_runtime/chat_turn/engine/surface_prompt_note.py
       - agent_runtime/chat_turn/engine/thinking_echo.py
       - agent_runtime/chat_turn/engine/title_upgrade_defer.py
       - agent_runtime/chat_turn/engine/tool_call_outcome.py
-      - agent_runtime/tool_turn_history.py
+      - agent_runtime/chat_turn/record/tool_turn_history.py
       - agent_runtime/chat_turn/engine/turn_attendance.py
       - agent_runtime/chat_turn/engine/turn_budget.py
       - agent_runtime/chat_turn/engine/turn_interruption_note.py
       - agent_runtime/chat_turn/engine/turn_lock_wait.py
-      - agent_runtime/turn_outcome.py
+      - agent_runtime/chat_turn/record/turn_outcome.py
       - agent_runtime/chat_turn/engine/turn_secrets.py
       - agent_runtime/chat_turn/engine/turn_stop.py
       - agent_runtime/chat_turn/engine/turn_token_budget.py
-      - agent_runtime/turn_usage.py
-      - agent_runtime/turn_visibility.py
-      - agent_runtime/usage_ledger.py
+      - agent_runtime/chat_turn/record/turn_usage.py
+      - agent_runtime/chat_turn/record/turn_visibility.py
+      - agent_runtime/chat_turn/record/usage_ledger.py
       - agent_runtime/chat_turn/engine/voice_call_rules.py
       - agent_runtime/chat_turn/engine/volatile_tail.py
     kind: good
@@ -2372,7 +2372,7 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/work_store/tasks.py
-      - agent_runtime/turn_outcome.py
+      - agent_runtime/chat_turn/record/turn_outcome.py
     kind: needs rewrite
     why: Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git).
     by: same-job sweep (w1127m-hmdedupe1)

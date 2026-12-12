@@ -10,7 +10,7 @@ import importlib.util
 import json
 from pathlib import Path
 
-from agent_runtime.turn_outcome import bind_turn_outcome
+from agent_runtime.chat_turn import bind_turn_outcome
 
 PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "eternia-harness" / "__init__.py"
 

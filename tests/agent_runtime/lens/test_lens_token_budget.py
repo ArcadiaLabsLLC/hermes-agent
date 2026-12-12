@@ -62,7 +62,7 @@ def _calls(agent: _Agent, *sizes: int) -> None:
     """The turn's provider calls, as the ``post_api_request`` hook reports them."""
 
     from agent_runtime.vocabulary import bind_persona_turn_agent
-    from agent_runtime.usage_ledger import bind_usage_ledger, record_usage
+    from agent_runtime.chat_turn import bind_usage_ledger, record_usage
 
     with bind_usage_ledger(), bind_persona_turn_agent(agent):
         for size in sizes:

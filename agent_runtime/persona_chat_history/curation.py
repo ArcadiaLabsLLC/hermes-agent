@@ -26,7 +26,7 @@ from ..relay_policy import parse_harness_delivery_marker, parse_lens_episode_mar
 from ..dispatch_delivery.vocabulary import delivery_reader_parts
 from .operator_envelopes import strip_operator_envelopes
 from ..transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
-from ..turn_visibility import persisted_row_is_reply, printable_reply_text
+from agent_runtime.chat_turn import persisted_row_is_reply, printable_reply_text
 from .markers import (
     _carry_run_budget,
     _carry_turn_outcome,
@@ -532,7 +532,7 @@ class _AgentCurator:
         # projection reads the journal, it never writes it.
         turn_record = state.turn_records_by_message.get(str(ctx.logical_client_message_id or ""))
         _carry_run_budget(row, turn_record)
-        # What the turn left behind, copied off the same record (agent_runtime.turn_outcome).
+        # What the turn left behind, copied off the same record (agent_runtime.chat_turn.record.turn_outcome).
         _carry_turn_outcome(row, turn_record)
         if persisted_row_is_reply(ctx.raw):
             _carry_redo(state, row, turn_record, str(ctx.logical_client_message_id or ""))

@@ -39,7 +39,7 @@ from agent_runtime.prompt_observability import (
     turn_usage_from_result,
 )
 from agent_runtime.skills import TurnRootRegistries, revalidate_served_roots
-from agent_runtime.tool_turn_history import persist_tool_turn_actual
+from agent_runtime.chat_turn import persist_tool_turn_actual
 from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.observability import begin_turn_attempts
 from agent_runtime.providers import execution_model_route
