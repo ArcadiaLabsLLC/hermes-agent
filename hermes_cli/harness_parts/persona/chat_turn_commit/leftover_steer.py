@@ -61,8 +61,7 @@ def _next_turn_text(pending: Any) -> str:
     your final reply now", a tool-availability note) speaks to the turn it was steered into. Handed
     back because that turn ended first, it was queued with the operator's steer — drawn in their own
     bubble — and, alone, as a turn nobody sent (RT-LATE-STEER-CARRIES-THE-ENDED-TURNS-TIME-NOTICE, seen
-    live 2026-11-12). A background-process notice still rides: it is news for whoever runs next. A
-    hand-back that kept no provenance (upstream's plain join) is sent as it is.
+    live 2026-11-12). A background-process notice still rides: it is news for whoever runs next.
     """
 
     inputs = getattr(pending, "inputs", None)
@@ -239,14 +238,11 @@ def requeue_undelivered_steers(
     )
 
 
-def _handed_back(pending: Any, steer_id: str, text: str) -> bool:
-    """Whether the turn's ``pending_steer`` carries this steer: by its id, or — when the
-    hand-back is plain text that kept no ids — by its text."""
+def _handed_back(pending: Any, steer_id: str) -> bool:
+    """Whether the turn's ``pending_steer`` carries this steer, by its id. The steer buffer's join keeps
+    every typed steer's id (``upstream_doors.join_steer_texts``), so a steer's words are never read for it."""
 
-    inputs = getattr(pending, "inputs", None)
-    if inputs:
-        return any(str(getattr(item, "platform_id", None) or "").strip() == steer_id for item in inputs)
-    return bool(text) and text in str(pending or "")
+    return steer_id in steer_ids(pending)
 
 
 def _requeue_from_ledger(
@@ -269,7 +265,7 @@ def _requeue_from_ledger(
             continue
         # MUTATION: skip every record of a returned turn here (drop the ``_handed_back`` term) and
         # test_steer_accepted_as_reply_ends' "accepted as the reply ends" row reddens.
-        if turn_returned and steer.get("turn") == client_message_id and _handed_back(handed_back, steer_id, text):
+        if turn_returned and steer.get("turn") == client_message_id and _handed_back(handed_back, steer_id):
             continue
         if _persona_chat_existing_turn(
             session_db=session_db, session_id=session_id, client_message_id=steer_id,

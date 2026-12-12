@@ -119,15 +119,24 @@ def insert_pending_steer_rows(messages: list, index: int, text: str) -> None:
     messages[index:index] = pending_steer_rows(text)
 
 
+def _buffered(text: str) -> PendingSteer:
+    """One buffer part as a ``PendingSteer`` of the same value. A part ``steer()`` typed already is one; a
+    raw string another writer put back (``requeue_drained_steer``'s plain path) keeps its text exactly as
+    written, since ``_steer_parts`` reads the buffer as its parts' plain join."""
+    typed = PendingSteer.from_text(text)
+    if typed == text:
+        return typed
+    return PendingSteer((replace(typed.inputs[0], text=str(text)),))
+
+
 def join_steer_texts(texts) -> str | None:
     """The steer buffer's value for its parts, in order: their newline join, as a ``PendingSteer``
-    keeping each input's provenance. A part whose text is not already stripped would change the
-    join's value, so that buffer stays the plain join (``_steer_parts`` compares against it)."""
-    texts = [text for text in texts if text]
+    keeping each input's provenance — a raw part beside typed steers never costs them their ids
+    (RT-FU-EVERY-STEER-HERMES-DELIVERS-NAMES-THE-MESSAGE-IT-STEERED)."""
     joined = None
     for text in texts:
-        joined = join_pending_steer(joined, text)
-    if joined is None:
-        return None
-    plain = "\n".join(texts)
-    return joined if joined == plain else plain
+        if text:
+            joined = join_pending_steer(joined, _buffered(text))
+    # MUTATION: join a raw part stripped (``PendingSteer.from_text``) and fall back to the parts' plain join
+    # when that changes the value, and test_every_steer_names_its_message's raw-part case reddens.
+    return joined

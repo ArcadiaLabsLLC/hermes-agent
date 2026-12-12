@@ -125,13 +125,13 @@ def test_a_handed_back_steer_is_queued_naming_every_operator_steer_and_no_notice
     assert entry.client_message_id == "steer-next-cm-steer-a" and entry.args["steer_of"] == ["cm-steer-a", "cm-steer-b"]
 
 
-def test_a_hand_back_that_kept_no_ids_names_no_steer(monkeypatch, isolate_agent_runtime_root,
-                                                     persisted_persona_samples):
-    """Upstream's plain join keeps no ids: the turn is ``steer-next-<the turn's own id>`` and names no steer —
-    the case an id-prefix rule gets wrong (it would read the TURN's id as a steer's)."""
+def test_a_hand_back_of_input_sent_with_no_id_names_no_steer(monkeypatch, isolate_agent_runtime_root,
+                                                             persisted_persona_samples):
+    """Input buffered with no id (a redirect the turn could not apply) names nothing: the turn is
+    ``steer-next-<the turn's own id>`` — the case an id-prefix rule gets wrong (it would read the TURN's id
+    as a steer's)."""
 
-    gap._a_turn_returns_after_accepting(
-        monkeypatch, [("cm-steer-late", "also check the logs")], pending="first thing\nalso check the logs")
+    gap._a_turn_returns_after_accepting(monkeypatch, [], pending=PendingSteer.from_text("first thing"))
 
     [entry] = send_queue.entries(ROOT)
     assert entry.client_message_id == "steer-next-cm-fine" and "steer_of" not in entry.args

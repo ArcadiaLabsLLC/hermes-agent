@@ -133,15 +133,6 @@ def test_a_steer_the_turn_handed_back_is_queued_once(monkeypatch, isolate_agent_
     assert [entry.client_message_id for entry in chat_root_send_queue.entries(ROOT)] == ["steer-next-cm-steer-late"]
 
 
-def test_a_steer_handed_back_as_plain_text_is_queued_once(monkeypatch, isolate_agent_runtime_root):
-    """A hand-back that kept no ids (upstream's plain join) is matched by its text."""
-
-    _a_turn_returns_after_accepting(
-        monkeypatch, [("cm-steer-late", "also check the logs")], pending="first thing\nalso check the logs")
-
-    assert [entry.client_message_id for entry in chat_root_send_queue.entries(ROOT)] == ["steer-next-cm-fine"]
-
-
 def test_a_steer_the_returned_turn_absorbed_is_not_sent_again(monkeypatch, isolate_agent_runtime_root):
     """The twin: its row is in the transcript (the first test proves a real one is found)."""
 
