@@ -559,6 +559,19 @@ def _device_env() -> dict[str, str]:
     return {**os.environ, "PATH": os.pathsep.join(keep)}
 
 
+@pytest.mark.parametrize("platform", ["android", "ios"])
+def test_phone_boot_skips_relaunch_when_the_module_is_present(monkeypatch, platform):
+    from hermes_cli import fork_install
+    from hermes_cli.fork_install import launch_relaunch
+
+    # The module is loaded and resolves on desktop. Its presence cannot opt a phone in.
+    assert fork_install.relaunch_if_needed is launch_relaunch.relaunch_if_needed
+    monkeypatch.setattr(sys, "platform", platform)
+    with pytest.raises(ModuleNotFoundError) as refusal:
+        fork_install.relaunch_if_needed
+    assert refusal.value.name == launch_relaunch.__name__
+
+
 @pytest.mark.slow_native
 @pytest.mark.timeout(300)  # the phone case stages the wheel first (the packager's walk, ~40 s)
 @pytest.mark.parametrize("wheel", ["phone", "full"])

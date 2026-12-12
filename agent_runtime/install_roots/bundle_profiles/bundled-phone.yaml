@@ -695,8 +695,8 @@ packaging:
     - agent_runtime.store.file_io_windows
     - agent_runtime.devices.gateway_endpoints.route_command
     # Doors with fork carry (phone-gate plan 2026-09-30, bucket D4): the launch relaunch lives in
-    # the fork's launch_relaunch, which imports venv_sync. The install facade checks for it
-    # before importing, so bootstrap only recovers in the phone bundle. PDF attach (pdftoppm)
+    # the fork's launch_relaunch, which imports venv_sync. The install facade leaves it off on
+    # mobile even if closure ships it as a dependency. Phone bootstrap only recovers. PDF attach (pdftoppm)
     # stays in upstream's tui_gateway.methods_prompt; the phone unregisters `pdf.attach` after
     # registration (agent_runtime.phone.spawn_stand_ins.PHONE_DROPPED_METHODS).
     - hermes_cli.fork_install.launch_relaunch
