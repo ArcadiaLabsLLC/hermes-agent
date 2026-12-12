@@ -12,9 +12,9 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from typing import Any
 
-from agent_runtime import chat_session_scope
+from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.vocabulary import safe_assignment_text
-from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_session_owner
 from agent_runtime.chats.sessions.persona_chat_history.curation import (
     _decode_history_cursor,
     _encode_history_cursor,

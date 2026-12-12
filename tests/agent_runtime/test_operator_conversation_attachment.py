@@ -177,7 +177,7 @@ def test_a_long_choice_reads_whole_and_the_tools_own_limit_bounds_it(tmp_path, m
     MUTATION: restore ``choice[:300]`` in ``safe_auxiliary_result`` and both reads redden (the
     owner's ticket ``clarify-9a0145fdd7e5`` ended "Then I'd s")."""
     from tools import clarify_tool
-    from agent_runtime.auxiliary_chat import safe_auxiliary_result
+    from agent_runtime.chats import safe_auxiliary_result
 
     a = fixture(tmp_path / "a", monkeypatch, "Amelia")
     store = PersonaChatClarifyTicketStore()

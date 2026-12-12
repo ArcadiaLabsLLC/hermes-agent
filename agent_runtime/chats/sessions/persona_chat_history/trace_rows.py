@@ -13,7 +13,7 @@ from agent_runtime.vocabulary import mask_secret_lines
 from agent_runtime.vocabulary import strict_int
 from agent_runtime.chat_turn import carried_tool_outcome
 from agent_runtime.observability import REASONING_USAGE_STEP
-from agent_runtime.transcript_order import TURN_SEQ_CONTENT
+from agent_runtime.chats.sessions.transcript_order import TURN_SEQ_CONTENT
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     MAX_PERSONA_CHAT_MESSAGE_TAIL,

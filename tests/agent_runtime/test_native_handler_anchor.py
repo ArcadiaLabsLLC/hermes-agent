@@ -10,7 +10,7 @@ from agent_runtime.chat_turn import mission_chat_phases
 from agent_runtime.chat_turn import read_chat_turn_receipt
 from agent_runtime.chat_turn import TurnPhaseMarks, safe_handler_anchor, safe_turn_phases, turn_timing_block
 from agent_runtime.chat_turn import persist_mission_chat_turn
-from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
+from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
 from tests.agent_runtime.operator_lane_fixture import OperatorLane
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance

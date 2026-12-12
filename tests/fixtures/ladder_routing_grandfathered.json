@@ -51,7 +51,7 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/transcript_order.py|pre_trace_ack_text|ladder|tool_name"
+   "site": "agent_runtime/chats/sessions/transcript_order.py|pre_trace_ack_text|ladder|tool_name"
   },
   {
    "arms": 3,

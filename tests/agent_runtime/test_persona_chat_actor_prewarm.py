@@ -295,7 +295,7 @@ def _live_chat_root(persona_id: str = "dev") -> tuple[str, object, object]:
     """
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_chat_durability import (
+    from agent_runtime.chats import (
         default_persona_session_db,
         ensure_persona_chat_session,
     )
@@ -347,7 +347,7 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.chat_turn import build_mission_chat_turn_context
     from agent_runtime.vocabulary import apply_instance_model_overrides
-    from agent_runtime.persona_chat_session import (
+    from agent_runtime.chats import (
         _chat_effective_model_payload,
         _chat_model_override_from_config,
         _persona_chat_native_history,
@@ -430,7 +430,7 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
     from agent_runtime.chat_turn import build_mission_chat_turn_context
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.chats import PersonaChatRuntimeRegistry
-    from agent_runtime.persona_chat_session import (
+    from agent_runtime.chats import (
         _chat_effective_model_payload,
         _chat_model_override_from_config,
         _persona_chat_native_history,
@@ -556,7 +556,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
 
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
-    from agent_runtime.persona_chat_session import (
+    from agent_runtime.chats import (
         _chat_effective_model_payload,
         _chat_model_override_from_config,
         _session_model_config,
@@ -603,7 +603,7 @@ def test_the_assembled_request_keys_acquire_on_the_root_the_tip_and_the_revision
     or ``revision`` is a REBUILD, so all three must come from the send path's own
     helpers."""
 
-    from agent_runtime.persona_chat_session import (
+    from agent_runtime.chats import (
         _persona_chat_native_revision,
         _persona_chat_native_tip,
     )
@@ -661,7 +661,7 @@ def test_a_chat_override_onto_another_provider_warms_on_that_providers_api_mode(
     ``anthropic_messages`` POSTs ``…/codex/v1/messages`` and every turn on it is a 403."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_chat_session import _persist_chat_model_override
+    from agent_runtime.chats import _persist_chat_model_override
 
     root, instance, session_db = _live_chat_root()
     instance.provider, instance.model, instance.api_mode = "anthropic", "claude-opus-5-5", "anthropic_messages"
@@ -1030,7 +1030,7 @@ def _home_store(monkeypatch, rows, *, home="neko_supervisor", ready=()):
                 out.append(instance)
             return out
 
-    from agent_runtime import home_next_chat
+    from agent_runtime.chats import home_next_chat
 
     patch_where_bound(monkeypatch, persona_assignments, "PersonaInstanceStore", _Store)
     monkeypatch.setattr(prewarm_module, "_home_agent_id", lambda: home)

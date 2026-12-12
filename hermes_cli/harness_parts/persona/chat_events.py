@@ -948,7 +948,7 @@ class _ChatProtocolV2Emitter:
         """
         if not isinstance(trace_payload, dict):
             return
-        from agent_runtime.transcript_order import pre_trace_ack_text
+        from agent_runtime.chats import pre_trace_ack_text
 
         self._emit_chat_frame(
             {

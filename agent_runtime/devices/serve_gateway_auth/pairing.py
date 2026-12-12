@@ -234,7 +234,7 @@ def _client_scope_refusal(kind: str, value: str | None) -> StoreRefusal | None:
     """The account namespace a code binds is the launcher's 64-hex digest form, for a channel or a
     person's device alike: a device is held to it on every call (``conversation_owner.checked_client_scope``)."""
 
-    from agent_runtime.conversation_owner import ConversationOwnerError, client_scope
+    from agent_runtime.chats import ConversationOwnerError, client_scope
 
     if value is None:
         return None

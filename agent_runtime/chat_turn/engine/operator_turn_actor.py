@@ -22,7 +22,7 @@ def open_owned_session(turn: OperatorTurn) -> Any:
     its agent is built on a writer of its own (pinned to the turn writer's store generation) and
     releases it when it closes. A writer no request owner leased stays the caller's."""
 
-    from agent_runtime.chat_session_writer import current_chat_session_writer_owner
+    from agent_runtime.chats import current_chat_session_writer_owner
 
     writer = getattr(turn.runner, "_session_db", None)
     owner = current_chat_session_writer_owner()
@@ -57,7 +57,7 @@ def adopt_actor(turn: OperatorTurn, agent: Any) -> None:
 def acquire_session(turn: OperatorTurn) -> None:
     """The chat's actor, built (a new gateway session) or reused from the resident registry."""
 
-    from agent_runtime.persona_chat_identity import resolved_runtime_revision
+    from agent_runtime.chats import resolved_runtime_revision
 
     request, timing = turn.request, turn.timing
     if request.persona_chat_runtime_registry is None:
@@ -83,7 +83,7 @@ def acquire_session(turn: OperatorTurn) -> None:
     # so `agent_construct_ms` is ABSENT rather than reporting the
     # cost of work that was thrown away — `resident_actor_reused`
     # says why, so the absence is typed, never silent.
-    from agent_runtime.chat_session_writer import current_chat_session_writer_owner
+    from agent_runtime.chats import current_chat_session_writer_owner
     from agent_runtime.chats import OwnedResidentActor
 
     writer = getattr(turn.runner, "_session_db", None)

@@ -149,7 +149,7 @@ import threading
 import time
 from typing import Any, NamedTuple
 
-from agent_runtime.chat_session_writer import with_chat_session_writer_owner
+from agent_runtime.chats import with_chat_session_writer_owner
 from agent_runtime.chat_turn.warmup.launcher_link_prewarm import LauncherLinkPreparation, launcher_link_prewarm_scope
 from agent_runtime.chat_turn.warmup.prewarm_worker import DEFER, DONE, REQUEUE, PrewarmWorker
 
@@ -557,9 +557,9 @@ def _prepare(root: str, instance: Any, resolvers: Any) -> tuple[Any, Any]:
     imported at serve boot.
     """
 
-    from agent_runtime.chat_session_scope import resolve_instance_chat_scope
+    from agent_runtime.chats import resolve_instance_chat_scope
     from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
-    from agent_runtime.persona_chat_durability import persona_session_db_for
+    from agent_runtime.chats import persona_session_db_for
 
     cfg, persona, instance, binding = _persona_as_the_turn_folds_it(root, instance)
     # The root's own head (its instance's), the store its first turn writes.
@@ -614,7 +614,7 @@ def _next_reply_model(session_db: Any, root: str, persona: Any, cfg: Any, instan
     dispatched thread's inherited model is the one warmed, so its first reply pays no rebuild. Refused when a
     turn on it would refuse before it ran: warming an actor it cannot use is work for nobody."""
 
-    from agent_runtime.persona_chat_session import _session_model_config, next_turn_model_selection
+    from agent_runtime.chats import _session_model_config, next_turn_model_selection
     from agent_runtime.providers import assert_provider_health_for_persona
 
     selection = next_turn_model_selection(
@@ -681,7 +681,7 @@ def _prewarm_request(
     from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
     from agent_runtime.install_roots import paths
     from agent_runtime.chats import persona_chat_runtime_registry
-    from agent_runtime.persona_chat_session import _persona_chat_native_revision, _persona_chat_native_tip
+    from agent_runtime.chats import _persona_chat_native_revision, _persona_chat_native_tip
     from agent_runtime.skills import agent_skill_pointers
 
     lane_bundle = chat_lane_bundle(persona, session_id=root)
@@ -760,7 +760,7 @@ def _instance_as_the_send_path_stamps_it(persona: Any, instance: Any, root: str)
     the prewarm re-reads the row as it is on disk. Fail-open: the instance as given.
     """
 
-    from agent_runtime.auxiliary_chat import is_auxiliary_chat
+    from agent_runtime.chats import is_auxiliary_chat
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agents import is_runtime_persona
 
@@ -1055,7 +1055,7 @@ def _boot_candidates() -> list[str]:
         return []
     if not home:
         return []
-    from agent_runtime.home_next_chat import ready_session_ids_for
+    from agent_runtime.chats import ready_session_ids_for
 
     try:
         ready = ready_session_ids_for(home)

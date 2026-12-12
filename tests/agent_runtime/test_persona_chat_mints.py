@@ -4,7 +4,7 @@ import hashlib
 import threading
 
 from agent_runtime.install_roots import paths
-from agent_runtime.persona_chat_mints import reserve_persona_chat_mint
+from agent_runtime.chats import reserve_persona_chat_mint
 
 
 def test_persona_chat_mint_receipt_hashes_client_key(isolate_agent_runtime_root):

@@ -461,7 +461,7 @@ def _client_scope_param(params: dict) -> tuple[bool, str | None]:
     """``(ok, value)``: the account the caller acts as (the dispatcher's checked one for a paired
     device), absent, or a well-formed scope (``conversation_owner.request_client_scope``)."""
 
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.chats import ConversationOwnerError, request_client_scope
 
     try:
         return (True, request_client_scope(params))

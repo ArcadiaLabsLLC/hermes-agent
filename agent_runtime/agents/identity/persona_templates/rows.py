@@ -135,7 +135,7 @@ def _first_chat_model(agent) -> dict[str, str | None]:
     """
 
     from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.persona_chat_session import next_turn_model_selection
+    from agent_runtime.chats import next_turn_model_selection
 
     try:
         selection = next_turn_model_selection(

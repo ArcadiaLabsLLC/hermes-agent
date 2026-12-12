@@ -19,7 +19,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.persona_chat_durability import default_persona_session_db
+from agent_runtime.chats import default_persona_session_db
 from agent.subagents.child_run import _register_child
 from agent.subagents.registry import _unregister_subagent
 from tests.agent_runtime.test_operator_session_inspection import target, inspect

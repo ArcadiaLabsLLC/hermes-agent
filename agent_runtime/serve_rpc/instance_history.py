@@ -1,8 +1,8 @@
 """The operator-authorized native conversation directory."""
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.conversation_owner import ConversationOwnerError
-from agent_runtime.instance_history import (
+from agent_runtime.chats import ConversationOwnerError
+from agent_runtime.chats import (
     CONVERSATION_LIST_METHOD, InstanceHistoryRefused, list_instance_conversations,
 )
 from .protocol import RpcContext, defer_read, err, ok

@@ -261,13 +261,13 @@ def _declared_head(config_path):
 def _explicit_scope(head):
     """A scope naming *head* explicitly — the serve-with-HERMES_HEAD_HOME posture."""
 
-    from agent_runtime.chat_session_scope import ChatHeadSource, ChatSessionScope
+    from agent_runtime.chats import ChatHeadSource, ChatSessionScope
 
     return ChatSessionScope(head, ChatHeadSource.ENV_HEAD_HOME)
 
 
 def _ambient_scope(head):
-    from agent_runtime.chat_session_scope import ChatHeadSource, ChatSessionScope
+    from agent_runtime.chats import ChatHeadSource, ChatSessionScope
 
     return ChatSessionScope(head, ChatHeadSource.AMBIENT_HOME)
 
@@ -289,7 +289,7 @@ def test_the_declared_head_wins_the_config_rung_for_an_ambient_process(
 
     from agent_runtime.vocabulary import yaml_io
 
-    from agent_runtime.chat_session_scope import (
+    from agent_runtime.chats import (
         ChatHeadSource,
         declared_chat_head_home,
         resolve_process_chat_scope,
@@ -548,7 +548,7 @@ def test_the_two_key_names_match_the_readers(head_env):
     """The writer and the reader spell the keys in their own vocabularies; a
     rename on either side must fail here rather than in production silence."""
 
-    from agent_runtime.chat_session_scope import DECLARED_HEAD_HOME_KEY
+    from agent_runtime.chats import DECLARED_HEAD_HOME_KEY
     from agent_runtime.install_roots import HEAD_HOME_KEY, STORE_ROOT_KEY
 
     assert HEAD_HOME_KEY == DECLARED_HEAD_HOME_KEY

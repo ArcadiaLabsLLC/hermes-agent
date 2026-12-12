@@ -361,7 +361,7 @@ def test_the_read_projection_pins_the_window_and_routes_aux_without_credentials(
 
 
 def test_generation_parameters_ride_the_factory_and_bust_the_resident_actor():
-    from agent_runtime.persona_chat_identity import resolved_runtime_revision
+    from agent_runtime.chats import resolved_runtime_revision
 
     resolved = runtime_row()
     kwargs = provider.construction_kwargs(resolved)

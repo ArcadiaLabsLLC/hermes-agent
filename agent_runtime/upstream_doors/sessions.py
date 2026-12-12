@@ -222,7 +222,7 @@ def non_continuation_child_filter(alias: str = "") -> str:
     child is NOT a compression continuation" (branch / delegate / reset forks,
     tool sessions; markers bound to the parent id). Every ``?`` in the clause
     binds the parent id. Read by
-    ``agent_runtime/session_extensions.py::delete_compression_lineage``; upstream
+    ``agent_runtime/chats/sessions/session_extensions.py::delete_compression_lineage``; upstream
     2759f0fe97 keeps the constant, built by ``_non_continuation_child_sql``."""
     from persistence.sqlite.conversation._store.sessions import _NON_CONTINUATION_CHILD_FILTER_SQL
 
@@ -232,7 +232,7 @@ def non_continuation_child_filter(alias: str = "") -> str:
 def session_chain_search_where(where_sql: str, id_needle: str, search_needle: str) -> tuple[str, list]:
     """``persistence.sqlite.conversation._store.sessions._chain_search_where`` — upstream's stored session.list
     search rule (own id, forward compression chain, titles, punctuation-stripped), so the persona chat list
-    (``agent_runtime/instance_history.py``) finds a chat exactly as upstream's list does."""
+    (``agent_runtime/chats/sessions/instance_history.py``) finds a chat exactly as upstream's list does."""
 
     from persistence.sqlite.conversation._store.sessions import _chain_search_where
 

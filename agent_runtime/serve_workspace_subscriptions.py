@@ -49,7 +49,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from agent_runtime.conversation_owner import ConversationOwnerError, owner_admits
+from agent_runtime.chats import ConversationOwnerError, owner_admits
 from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS, DISPATCH_DELIVERY_SUBSCRIPTIONS
 from agent_runtime.vocabulary import WorkspaceSubscriptions
 

@@ -95,8 +95,8 @@ def _chat_db(session_id: str, persona_instance_id: str | None = None) -> Iterato
     the serve's process store is base's: a hide written there lands on no row (read live on the QA
     serve 2026-11-23, the ready chat stayed in ``conversation.list`` and the snapshot)."""
 
-    from agent_runtime.chat_heads import resolve_conversation_chat_scope
-    from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chats.sessions.chat_session_scope import SessionDbAccess, open_chat_session_db
 
     scope = resolve_conversation_chat_scope(session_id=session_id, persona_instance_id=persona_instance_id)
     db = open_chat_session_db(scope, access=SessionDbAccess.WRITE)
@@ -144,7 +144,7 @@ def ready_chat(params: dict) -> dict:
 
 
 def _open_chat(params: dict, *, caller: Any) -> dict:
-    from agent_runtime.persona_open_chat import perform_persona_instance_open_chat
+    from agent_runtime.chats.sessions.persona_open_chat import perform_persona_instance_open_chat
 
     # An absent key, never a None one: open-chat refuses an ``install_id`` that is present but empty.
     params = {key: value for key, value in params.items() if value is not None}

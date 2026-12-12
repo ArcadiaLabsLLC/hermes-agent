@@ -812,7 +812,7 @@ def test_repair_skips_when_head_home_is_not_authoritative(monkeypatch):
     operator chat as absent — the live 2026-07-25 reconcile cleared 10 live
     bindings exactly this way. Fail closed with a typed skip instead."""
 
-    from agent_runtime import chat_session_scope
+    from agent_runtime.chats import chat_session_scope
 
     _bind("personainst_gone", persona_id="dev", session_id="persona_chat_gone")
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
@@ -833,7 +833,7 @@ def test_repair_skips_when_head_home_is_not_authoritative(monkeypatch):
 def test_reconcile_repairs_stale_chat_bindings_and_dry_run_is_inert(monkeypatch):
     import os
 
-    from agent_runtime import chat_session_scope
+    from agent_runtime.chats import chat_session_scope
 
     _bind("personainst_gone", persona_id="dev", session_id="persona_chat_gone")
     # The presence probe fails closed without an explicit head authority; the

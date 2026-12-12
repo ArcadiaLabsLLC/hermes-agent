@@ -11,7 +11,7 @@ from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     logical_persona_chat_client_message_id,
 )
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.transcript_order import order_transcript_rows
+from agent_runtime.chats.sessions.transcript_order import order_transcript_rows
 
 from agent_runtime.chats.console.operator_channels.history_messages import AGENT, _conversation_history_message
 from agent_runtime.chats.console.operator_channels.trace_messages import _conversation_tool_call_messages, _conversation_trace_message

@@ -16,9 +16,9 @@ from argparse import Namespace
 
 import pytest
 
-from agent_runtime.conversation_owner import ConversationOwnerError, require_session_owner
+from agent_runtime.chats import ConversationOwnerError, require_session_owner
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+from agent_runtime.chats import ensure_persona_chat_session
 from hermes_cli.harness_parts.persona import chat_turn_message
 from hermes_state import SessionDB
 
@@ -64,7 +64,7 @@ def test_a_sender_on_another_chat_head_is_read_there(db, tmp_path, monkeypatch):
     (tmp_path / "target").mkdir()
     target_db = SessionDB(tmp_path / "target" / "state.db")
     monkeypatch.setattr(
-        "agent_runtime.chat_session_scope.open_chat_session_db", lambda scope, *, access: db,
+        "agent_runtime.chats.sessions.chat_session_scope.open_chat_session_db", lambda scope, *, access: db,
     )
     row = _relay_mint(target_db, args=Namespace(), requested_by_session=SENDER_ROOT)
     assert require_session_owner(row, OPERATOR) == OPERATOR

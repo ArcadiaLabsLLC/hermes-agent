@@ -82,7 +82,7 @@ def _runtime_persona_instance_open_chat(
     ``payload_sink`` seam. Everything below is envelope work; every refusal
     string, ``error_kind`` and ``next_expected`` comes out of the CLI handler
     unchanged, because a second spelling here would be the copy the discipline
-    exists to abolish. See :mod:`agent_runtime.persona_open_chat`.
+    exists to abolish. See :mod:`agent_runtime.chats.sessions.persona_open_chat`.
 
     Adding this name GROWS the manifest's ``methods`` set without moving
     ``RPC_CONTRACT_VERSION``: a manifest is a set plus an integer, and the
@@ -101,7 +101,7 @@ def _runtime_agent_conversation_create(
     The native mint, durable root, replay receipt and prewarm are the same as
     open-chat; only the explicit pointer-selection intent differs.
     """
-    from agent_runtime.persona_open_chat import CREATE_CONVERSATION_METHOD_PARAMS
+    from agent_runtime.chats import CREATE_CONVERSATION_METHOD_PARAMS
     from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
 
     required = ("persona_id", "persona_instance_id", "client_scope", "install_id")
@@ -113,7 +113,7 @@ def _runtime_agent_conversation_create(
 
 def _open_chat_request(rid: Any, params: dict, context: RpcContext | None, *, select_session: bool = True) -> dict:
     from agent_runtime.console import bind_launcher_link, launcher_link_of, reset_launcher_link
-    from agent_runtime.persona_open_chat import perform_persona_instance_open_chat
+    from agent_runtime.chats import perform_persona_instance_open_chat
 
     # h-chatperf: the open's chat-actor prewarm asks THIS connection for its app
     # functions before it builds, so its tool contract is the first turn's.

@@ -108,7 +108,7 @@ def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona
     """The agent's own next-turn model answer (no chat yet: a draft), through the one resolver every chat reads."""
 
     from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.persona_chat_session import next_turn_model_selection
+    from agent_runtime.chats import next_turn_model_selection
 
     return next_turn_model_selection(
         session_db=None, session_id=None, persona=visibility_persona, config=load_agent_runtime_config(),

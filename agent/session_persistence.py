@@ -198,7 +198,7 @@ def _db_flush_row(agent, msg: dict, is_current_turn_user: bool, msg_idx: int = 0
     ):
         api_content = content
     if getattr(agent, "_persona_chat_root_session_id", None):
-        from agent_runtime.native_persistence import project_native_message
+        from agent_runtime.chats import project_native_message
         role, content = project_native_message(agent, msg, content, msg_idx)
     # Key order is the divert-JSONL wire order (divert_session_transcript_jsonl).
     row = {
@@ -216,7 +216,7 @@ def _db_flush_row(agent, msg: dict, is_current_turn_user: bool, msg_idx: int = 0
         "observed": bool(msg.get("observed")),
     }
     if getattr(agent, "_persona_chat_root_session_id", None):
-        from agent_runtime.native_persistence import project_native_sidecar
+        from agent_runtime.chats import project_native_sidecar
         project_native_sidecar(row)
     if isinstance(msg.get("_row_id"), int):
         row["_row_id"] = msg["_row_id"]

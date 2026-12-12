@@ -235,7 +235,7 @@ def _seal_scope(params: dict, context: RpcContext | None) -> str | None:
     (``serve_rpc.channel.caller_client_scope``; a paired device is held to the scope its pairing
     bound, read off the device store, never the request), a refusal as a :class:`LensOwnerError`."""
 
-    from agent_runtime.conversation_owner import ConversationOwnerError
+    from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.lens.store_owner import LensOwnerError, OwnerRefusal
     from agent_runtime.serve_rpc.channel import caller_client_scope
 
@@ -439,7 +439,7 @@ def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None =
     (``serve_workspace_subscriptions.watch_as_account``)."""
 
     import agent_runtime.lens_push  # registers the push on the store's listener list
-    from agent_runtime.conversation_owner import ConversationOwnerError
+    from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.serve_rpc.channel import caller_client_scope
     from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED
     from agent_runtime.serve_workspace_subscriptions import LENS_SUBSCRIPTIONS, LENS_WATCH_KEY, watch_as_account

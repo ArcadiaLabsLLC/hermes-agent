@@ -21,7 +21,7 @@ from agent_runtime.chat_turn import REPLY_RECOVERABLE_TURN_STATES, RESEND_BLOCKI
 from agent_runtime.vocabulary import apply_instance_model_overrides
 from agent_runtime.agents import RetiredPersonaInstanceError
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.persona_chat_durability import (
+from agent_runtime.chats import (
     PersonaChatPersistenceError,
     ensure_persona_chat_session as _ensure_persona_chat_session,
 )
@@ -38,7 +38,7 @@ from ..chat_request import (
     _requested_turn_model,
     _retired_persona_instance_payload,
 )
-from agent_runtime.persona_chat_session import (
+from agent_runtime.chats import (
     _persona_chat_native_revision,
     _persona_chat_native_tip,
     _resolve_turn_model_selection,

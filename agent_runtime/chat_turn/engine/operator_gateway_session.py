@@ -234,7 +234,7 @@ def _ensure_session_row(execution: Any, home: Path, tip: str) -> None:
         else:
             # A chat still holding the old mint placeholder builds its agent's prompt on this turn
             # instead of replaying the placeholder (RT-FU-A-CHAT-WHOSE-FIRST-TURNS-FAILED-…).
-            from agent_runtime.persona_chat_durability import heal_mint_stub_prompt
+            from agent_runtime.chats import heal_mint_stub_prompt
 
             heal_mint_stub_prompt(store, tip)
     finally:

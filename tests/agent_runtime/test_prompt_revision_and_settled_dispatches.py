@@ -29,9 +29,9 @@ def _result(method: str, params: dict | None = None) -> dict:
 def chatting_agent(isolate_agent_runtime_root, dev_persona):
     """A placed agent bound to a chat that exists in the chat store, and a writer on that store."""
 
-    from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats import SessionDbAccess, open_chat_session_db
     from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
-    from agent_runtime.persona_chat_durability import ensure_persona_chat_session
+    from agent_runtime.chats import ensure_persona_chat_session
 
     store = PersonaInstanceStore()
     agent = store.add_instance(persona_id="dev", placement_id="prompt_agent_1", display_name="Prompt Agent")

@@ -14,7 +14,7 @@ import pytest
 
 from agent.agent_init_session import stand_in_interface
 from agent.session_persistence import SessionPersistenceMixin
-from agent_runtime import native_persistence
+from agent_runtime.chats import native_persistence
 from agent_runtime.chats import (
     BOUND_ACTION_TRUNCATED, BOUND_PART_SKILL_PRELOAD, ContentBoundNote,
     native_wire_row, safe_native_history,

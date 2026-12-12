@@ -11,7 +11,7 @@ and none may import the CLI namespace: that is the runtime reaching UP.
 
 The same door carries the CLI's OPEN-CHAT handler
 (``chat_open._cmd_persona_instance_open_chat``), which the method lane's
-``runtime.persona.open_chat`` shim (``agent_runtime/persona_open_chat.py``)
+``runtime.persona.open_chat`` shim (``agent_runtime/chats/sessions/persona_open_chat.py``)
 runs in-process: :func:`bind_open_chat` / :func:`run_open_chat`, the same
 payload-sink contract and the same typed refusal when unbound (lane W3-B).
 

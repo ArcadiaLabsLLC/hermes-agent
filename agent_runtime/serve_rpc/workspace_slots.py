@@ -347,8 +347,8 @@ def _chat_share(params):
     A scoped ``client_scope`` shares only a chat its account may read (the one owner rule): sharing
     copies the transcript out, so another account's chat is refused ``conversation_owner_changed``."""
 
-    from agent_runtime.chat_session_scope import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.chats import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
+    from agent_runtime.chats import ConversationOwnerError, request_client_scope
     from agent_runtime.chats import chat_owner_refusal
     from agent_runtime.chats import ChatHome, share
     from agent_runtime.workspaces import SlotRefused

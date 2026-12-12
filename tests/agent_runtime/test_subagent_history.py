@@ -158,7 +158,7 @@ def test_changed_result_or_owner_during_read_refuses(stored):
 
 
 def test_operator_history_uses_the_existing_console_owner(request, tmp_path):
-    from agent_runtime.persona_chat_durability import default_persona_session_db
+    from agent_runtime.chats import default_persona_session_db
     placement = request.getfixturevalue("placed_agent")
     params = target(placement["persona_instance_id"])
     with closing(default_persona_session_db()) as db:

@@ -64,7 +64,7 @@ def _history_ids(call: dict) -> set[str]:
 
 
 def _stored_chat_model(lane) -> object:
-    from agent_runtime.persona_chat_session import _chat_model_override_from_config, _session_model_config
+    from agent_runtime.chats import _chat_model_override_from_config, _session_model_config
 
     return _chat_model_override_from_config(_session_model_config(lane.db, ROOT))
 

@@ -116,7 +116,7 @@ def test_the_core_and_the_overlay_keep_the_same_chats(isolate_agent_runtime_root
     """
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
+    from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.chat_turn import read_turn_sections
     from agent_runtime.snapshot.details import persona_session_db_scope
@@ -175,7 +175,7 @@ def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtim
     ``HistorySummary._session_pool`` -> every page of the store is read (``rows_read`` 60+).
     """
 
-    from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
+    from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.chats import persona_chat_history_summary
     from agent_runtime.vocabulary import ProjectionAccountant
 

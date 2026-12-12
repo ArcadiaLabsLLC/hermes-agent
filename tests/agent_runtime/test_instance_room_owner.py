@@ -4,7 +4,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.conversation_owner import session_client_scope
+from agent_runtime.chats import session_client_scope
 from agent_runtime.discussions import service as service_module
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from hermes_state import SessionDB

@@ -39,7 +39,7 @@ def set_persona_chat_archived(params: dict, *, archived: bool, caller: Any | Non
     ``requested_by``. Row: ``ok``, ``session_id``, ``persona_instance_id``, ``archived`` (the state
     now), ``changed`` (whether this call moved it)."""
 
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
     from agent_runtime.chats.live_log.chat_verbs.door import caller_requester
@@ -91,7 +91,7 @@ def _write_archive(chat: SavedChat, session_id: str, *, archived: bool, requeste
         emit_session_deleted(store.scope.profile_dir, change.archived_ids, reason="archive", primary=session_id)
         was = bool(current.get("archived") and not current.get("auto_archived"))
         if was != archived:
-            from agent_runtime.conversation_owner import session_client_scope
+            from agent_runtime.chats.sessions.conversation_owner import session_client_scope
             from agent_runtime.chats.sessions.persona_chat_history.chat_list import announce_chat_list_move
 
             # MUTATION: skip this and test_a_chats_delete_archive_and_rename_each_push_one_notice reddens.

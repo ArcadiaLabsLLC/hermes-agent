@@ -268,7 +268,7 @@ def _transcript_chats(candidates: set[str]) -> dict[str, int]:
     minted id's (``chat_session_held_by``) — the same holder Chat history lists a retired holder's chat
     under (``persona_chat_history.summary``). Read-only; empty when there is no store."""
 
-    from agent_runtime import chat_session_scope
+    from agent_runtime.chats import chat_session_scope
     from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_held_by
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
     from agent_runtime.chats import _list_sessions, _persisted_persona_instance_id

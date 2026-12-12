@@ -113,7 +113,7 @@ def _caller(context: RpcContext | None):
 def _asker_scope(params: dict) -> tuple[str | None, dict | None]:
     """The request's checked ``client_scope`` (the dispatcher already held a paired device to its
     account), or the ``invalid_client_scope`` row."""
-    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.chats import ConversationOwnerError, request_client_scope
 
     try:
         return request_client_scope(params), None

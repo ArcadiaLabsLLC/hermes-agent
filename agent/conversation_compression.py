@@ -3200,7 +3200,7 @@ def _publish_rotated_compaction(
                  else agent._session_db.get_session_title(agent.session_id))
     new_session_id = mint_session_id()
     from agent.context_compressor import _DB_PERSISTED_MARKER
-    from agent_runtime.compression_metadata import child_model_config
+    from agent_runtime.chats import child_model_config
     from approval.yolo import with_session_yolo
     child = dict(
         source=_compression_child_source(agent, old_session_id), model=agent.model,

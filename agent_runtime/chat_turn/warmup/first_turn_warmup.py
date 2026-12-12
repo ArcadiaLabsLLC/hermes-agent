@@ -78,7 +78,7 @@ FIRST_TURN_MODULES = (
     "nemo_relay", "hermes_cli.observability.relay_shared_metrics",
     "hermes_cli.observability.shared_metrics_send_config", "hermes_cli.moa_config",
     "agent_runtime.chat_turn.engine.persona_turn_binding", "agent_runtime.chat_turn.record.usage_ledger", "agent_runtime.chat_turn.record.turn_outcome",
-    "agent.title_generator", "agent_runtime.native_persistence", "bots.dm_delivery", "agent.tool_snapshot",
+    "agent.title_generator", "agent_runtime.chats.sessions.native_persistence", "bots.dm_delivery", "agent.tool_snapshot",
     "hermes_cli.build_info", "hermes_cli.lifecycle",
     "agent.opencode_affinity", "agent.plugin_stream_hooks", "agent.replay_cleanup",
     "hermes_cli.observability.shared_metrics_process", "agent_runtime.skills.publishability",

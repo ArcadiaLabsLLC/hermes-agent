@@ -438,7 +438,7 @@ def _safe_journal_metadata(value: Any) -> dict[str, Any]:
     for key in ("stored_reply", "pending_user_message"):
         if isinstance(value.get(key), str):
             result[key] = _redacted(value[key])
-    from agent_runtime.auxiliary_chat import safe_auxiliary_result
+    from agent_runtime.chats import safe_auxiliary_result
 
     auxiliary = safe_auxiliary_result(value.get("auxiliary_result"))
     if auxiliary is not None:

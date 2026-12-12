@@ -142,7 +142,7 @@ def _self_perturbed_inputs() -> _SelfPerturbedInputs | None:
     trees: list[str] = []
     try:
         from agent_runtime.store import event_rotation as _event_rotation
-        from ..chat_session_scope import chat_session_db_path
+        from agent_runtime.chats import chat_session_db_path
         from agent_runtime.running_work import running_work_store_paths
         from agent_runtime.running_work import STATE_DB_FILENAME
 

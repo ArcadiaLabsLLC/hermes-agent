@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import chat_session_scope
-from agent_runtime.chat_session_scope import (
+from agent_runtime.chats import chat_session_scope
+from agent_runtime.chats import (
     SESSION_DB_ABSENT,
     ChatHeadSource,
     ChatSessionScope,

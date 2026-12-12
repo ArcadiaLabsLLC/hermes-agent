@@ -16,7 +16,7 @@ from agent_runtime.chat_turn import execution_status, operator_execution_reserva
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 from agent_runtime.running_work import session_belongs_to_chat_lane
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope
 
 __layer__ = "lanes"
 

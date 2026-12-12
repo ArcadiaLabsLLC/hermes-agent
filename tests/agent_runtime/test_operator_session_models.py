@@ -12,11 +12,11 @@ from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chats import PersonaChatClarifyTicketStore
-from agent_runtime.persona_chat_durability import default_persona_session_db
-from agent_runtime.persona_chat_session import (
+from agent_runtime.chats import default_persona_session_db
+from agent_runtime.chats import (
     _chat_model_override_from_config, _resolve_turn_model_selection, _session_model_config,
 )
-from agent_runtime.session_model_catalog import model_key
+from agent_runtime.chats import model_key
 from hermes_cli import models as hermes_models
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, _call, qa_persona, placed_agent
@@ -117,7 +117,7 @@ def test_return_to_agent_default_clears_only_this_chat_and_preserves_permissions
     from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
     from hermes_constants import get_hermes_home
 
-    caplog.set_level(logging.INFO, logger="agent_runtime.persona_chat_session")
+    caplog.set_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_session")
     params = target(placed_agent["persona_instance_id"])
     assert "result" in choose(params, "first", "agent_default")
     opened = _call(dict(persona_id=PERSONA, persona_instance_id=params["persona_instance_id"],
@@ -236,7 +236,7 @@ def receipts(caplog, prefix):
 
 
 def test_select_then_facts_then_the_next_turn_name_one_model(placed_agent, catalog, caplog):
-    caplog.set_level(logging.INFO, logger="agent_runtime.persona_chat_session")
+    caplog.set_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_session")
     params = target(placed_agent["persona_instance_id"])
 
     def agree(chat, name, source):
@@ -265,7 +265,7 @@ def test_select_then_facts_then_the_next_turn_name_one_model(placed_agent, catal
 
 
 def test_a_refused_selection_leaves_a_receipt_and_moves_nothing(placed_agent, catalog, caplog):
-    caplog.set_level(logging.INFO, logger="agent_runtime.persona_chat_session")
+    caplog.set_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_session")
     params = target(placed_agent["persona_instance_id"])
     before = next_turn(params)
     assert choose(params, "unavailable")["error"]["data"]["reason"] == "model_unavailable"
@@ -331,7 +331,7 @@ def test_effort_select_facts_and_the_next_request_agree(placed_agent, catalog, c
 def test_an_effort_change_moves_the_resident_actor_key():
     from dataclasses import replace
     from agent_runtime.vocabulary import PersonaInstance
-    from agent_runtime.persona_chat_identity import INSTANCE_IDENTITY_FIELDS, identity_revision
+    from agent_runtime.chats import INSTANCE_IDENTITY_FIELDS, identity_revision
 
     import inspect as _inspect
     fields = {name: None for name in _inspect.signature(PersonaInstance).parameters}

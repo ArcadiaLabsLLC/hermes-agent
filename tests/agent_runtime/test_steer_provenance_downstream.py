@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from agent.interrupt_control import InterruptControlMixin
 from agent.agent_runtime_helpers import apply_pending_steer_to_tool_results
 from agent.completion_notices.rendering import TimelineNotification
-from agent_runtime.native_persistence import project_native_message
+from agent_runtime.chats import project_native_message
 
 
 class Agent(InterruptControlMixin):

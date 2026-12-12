@@ -144,7 +144,7 @@ def test_positive_control_a_new_chat_of_a_bound_agent_stays_on_its_recorded_head
     """Same mint, one variable changed: the agent was bound before (its first chat already stamped the
     head), so the new chat lands on the recorded head exactly as ``resolve_instance_chat_scope`` says."""
 
-    from agent_runtime.chat_session_scope import resolve_instance_chat_scope
+    from agent_runtime.chats import resolve_instance_chat_scope
     from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()

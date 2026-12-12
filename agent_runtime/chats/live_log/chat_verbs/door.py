@@ -26,7 +26,7 @@ COORDINATOR_ARGS_CLOSED = {
 def caller_requester(params: dict, caller: Any | None) -> str:
     """``requested_by``: the param, else the device the transport proved, else
     the argparse default ``"cli"`` (the ``persona_open_chat`` rule)."""
-    from agent_runtime.persona_open_chat import _caller_device_id, _first_text
+    from agent_runtime.chats.sessions.persona_open_chat import _caller_device_id, _first_text
 
     return _first_text(params, "requested_by") or _caller_device_id(caller) or "cli"
 

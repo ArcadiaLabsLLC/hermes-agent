@@ -274,7 +274,7 @@ class _OpenChat:
         self.roots: dict[str, str] = {}
 
     def __call__(self, args) -> int:
-        from agent_runtime.persona_chat_durability import ensure_durable_persona_chat_root
+        from agent_runtime.chats import ensure_durable_persona_chat_root
 
         self.calls.append(args)
         root = self.roots.setdefault(args.idempotency_key, f"persona_chat_qa_{len(self.roots) + 1}")
@@ -338,7 +338,7 @@ def test_an_investigate_episode_forges_one_titled_turn_with_lens_provenance(door
     assert (receipt["outcome"], receipt["session_id"], receipt["tool_admission"]) == (
         "forged", "persona_chat_qa_1", "read_only")
     from agent_runtime.upstream_doors import session_store
-    from agent_runtime.persona_chat_durability import default_persona_session_db
+    from agent_runtime.chats import default_persona_session_db
 
     assert session_store(default_persona_session_db()).sessions.get_title("persona_chat_qa_1") == "status · cpu_hot · #1"
     assert _episode_row(store)["turn_id"] == f"lens-episode-{episode_id}"

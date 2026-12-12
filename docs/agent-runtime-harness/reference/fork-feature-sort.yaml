@@ -523,7 +523,7 @@ sorts:
   - paths:
       - agent_runtime/messaging/rpc.py
       - agent_runtime/chats/history/operator_history.py
-      - agent_runtime/persona_open_chat.py
+      - agent_runtime/chats/sessions/persona_open_chat.py
     kind: needs rewrite
     why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
       the RPC layer.
@@ -593,7 +593,7 @@ sorts:
   - paths:
       - agent_runtime/serve_registry.py
       - agent_runtime/serve_stream_hub.py
-      - agent_runtime/chat_session_scope.py
+      - agent_runtime/chats/sessions/chat_session_scope.py
     kind: needs rewrite
     why: Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties 
       together as god files.
@@ -966,7 +966,7 @@ sorts:
     why: 'Listed in ladder_routing_grandfathered.json: kind dispatch is an if-ladder instead of a table.'
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/transcript_order.py
+      - agent_runtime/chats/sessions/transcript_order.py
     kind: needs rewrite
     why: 'Listed in ladder_routing_grandfathered.json: ordering dispatches through an if-ladder instead of a table.'
     by: design sweep (w1127m-hmsort1)
@@ -976,9 +976,9 @@ sorts:
     why: 'Listed in duplicate_bodies_grandfathered.json: it holds function bodies duplicated elsewhere.'
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/auxiliary_chat.py
-      - agent_runtime/chat_heads.py
-      - agent_runtime/chat_session_writer.py
+      - agent_runtime/chats/sessions/auxiliary_chat.py
+      - agent_runtime/chats/sessions/chat_heads.py
+      - agent_runtime/chats/sessions/chat_session_writer.py
       - agent_runtime/chat_turn/engine/operator_execution.py
       - agent_runtime/chats/console/operator_channels/__init__.py
       - agent_runtime/chats/console/operator_channels/conversation.py
@@ -1053,21 +1053,21 @@ sorts:
       - agent_runtime/chats/workspace_shared/workspace_chat_export.py
       - agent_runtime/chats/workspace_shared/workspace_chat_fold.py
       - agent_runtime/chats/workspace_shared/workspace_chat_recall.py
-      - agent_runtime/compression_metadata.py
-      - agent_runtime/conversation_access.py
-      - agent_runtime/conversation_owner.py
-      - agent_runtime/home_next_chat.py
-      - agent_runtime/instance_history.py
-      - agent_runtime/instance_sessions.py
-      - agent_runtime/native_persistence.py
-      - agent_runtime/persona_chat_durability.py
-      - agent_runtime/persona_chat_identity.py
-      - agent_runtime/persona_chat_mints.py
-      - agent_runtime/persona_chat_move.py
-      - agent_runtime/persona_chat_session.py
-      - agent_runtime/session_extensions.py
-      - agent_runtime/session_lineage_stamp.py
-      - agent_runtime/session_model_catalog.py
+      - agent_runtime/chats/sessions/compression_metadata.py
+      - agent_runtime/chats/sessions/conversation_access.py
+      - agent_runtime/chats/sessions/conversation_owner.py
+      - agent_runtime/chats/sessions/home_next_chat.py
+      - agent_runtime/chats/sessions/instance_history.py
+      - agent_runtime/chats/sessions/instance_sessions.py
+      - agent_runtime/chats/sessions/native_persistence.py
+      - agent_runtime/chats/sessions/persona_chat_durability.py
+      - agent_runtime/chats/sessions/persona_chat_identity.py
+      - agent_runtime/chats/sessions/persona_chat_mints.py
+      - agent_runtime/chats/sessions/persona_chat_move.py
+      - agent_runtime/chats/sessions/persona_chat_session.py
+      - agent_runtime/chats/sessions/session_extensions.py
+      - agent_runtime/chats/sessions/session_lineage_stamp.py
+      - agent_runtime/chats/sessions/session_model_catalog.py
     kind: good
     why: Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs).
     by: sort sweep (w1127m-hmsort1)
@@ -2397,7 +2397,7 @@ sorts:
       answer on a read fault; one serve_registry helper serves all (fork-same-jobs.yaml live-serve-check).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/chat_session_scope.py
+      - agent_runtime/chats/sessions/chat_session_scope.py
       - agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py
       - agent_runtime/work/boards/work_store/writer.py
     kind: needs rewrite

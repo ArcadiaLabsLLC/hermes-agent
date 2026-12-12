@@ -13,7 +13,7 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
-from agent_runtime.persona_chat_durability import PersonaChatPersistenceError
+from agent_runtime.chats import PersonaChatPersistenceError
 from agent_runtime.agents.create.agent_create.attempt import CreateAttempt, MintedAgent, SeatedMint
 from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, PHASE_INSTANCE, AGENT_NAME_TAKEN_REASON, AgentCreateNameTaken, AgentCreateOutcome, refused
 

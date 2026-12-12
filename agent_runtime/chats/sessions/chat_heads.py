@@ -1,4 +1,4 @@
-"""Per-conversation and per-profile chat heads, over :mod:`agent_runtime.chat_session_scope`.
+"""Per-conversation and per-profile chat heads, over :mod:`agent_runtime.chats.sessions.chat_session_scope`.
 
 The scope module resolves WHERE one chat lives (the ladder, the process and
 instance doors); this one answers the questions a ``per_profile`` record adds
@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime import chat_session_scope as _scope
-from agent_runtime.chat_session_scope import (
+from agent_runtime.chats.sessions import chat_session_scope as _scope
+from agent_runtime.chats.sessions.chat_session_scope import (
     SESSION_DB_ABSENT,
     ChatHeadSource,
     ChatSessionScope,
@@ -197,7 +197,7 @@ def first_bind_chat_head(
     if db is None:
         return None
     try:
-        from agent_runtime.instance_sessions import instance_session_ids
+        from agent_runtime.chats.sessions.instance_sessions import instance_session_ids
 
         if session_id and db.get_session(session_id) is not None:
             return None

@@ -22,10 +22,10 @@ def turn_reasoning_config(request: AgentRunRequest, model: str | None) -> dict |
     upstream surface uses. Before this, a run without an instance effort passed
     nothing and the codex transport sent its own ``medium`` whatever the profile said.
     Runs inside the persona's profile scope, so ``load_config`` is that profile's.
-    The resolution itself is :func:`agent_runtime.persona_chat_session.reasoning_config_for`
+    The resolution itself is :func:`agent_runtime.chats.sessions.persona_chat_session.reasoning_config_for`
     (the stores layer, which the effective-model payload reads too)."""
 
-    from agent_runtime.persona_chat_session import reasoning_config_for
+    from agent_runtime.chats import reasoning_config_for
 
     return reasoning_config_for(request.reasoning_effort, model)
 
@@ -33,7 +33,7 @@ def turn_reasoning_config(request: AgentRunRequest, model: str | None) -> dict |
 def log_turn_effort(request: AgentRunRequest, agent: Any, *, reused: bool) -> None:
     """Receipt the reasoning effort this run's agent will send, and where it came from."""
 
-    from agent_runtime.persona_chat_session import TURN_EFFORT_RECEIPT, reasoning_effort_label
+    from agent_runtime.chats import TURN_EFFORT_RECEIPT, reasoning_effort_label
 
     model = getattr(agent, "model", None) or request.model
     effort = reasoning_effort_label(getattr(agent, "reasoning_config", None))
