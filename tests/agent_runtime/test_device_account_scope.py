@@ -76,7 +76,8 @@ def test_a_device_whose_pairing_bound_no_account_is_refused_every_call(chat_db, 
 
 
 def test_a_same_install_caller_acts_as_the_account_it_names(chat_db):
-    """Kill-mutation: answer every caller as a device in ``caller_client_scope`` -> refused, red."""
+    """Kill-mutation: hold every caller to the device rule (the dispatcher's ``CALLER_DEVICE`` test and
+    ``caller_client_scope``'s non-device arm both dropped) -> refused ``device_account_unbound``, red."""
     console = RpcContext(caller=RpcCaller(kind=CALLER_LOCAL_CONSOLE, connection_key="c", transport="socket"))
     others = _scoped_chat(chat_db, OTHER_SCOPE)
     assert _delete(others, console, client_scope=OTHER_SCOPE)["result"]["deleted_session"] is True
