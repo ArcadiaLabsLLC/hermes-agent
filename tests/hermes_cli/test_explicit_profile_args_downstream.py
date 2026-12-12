@@ -3,7 +3,7 @@
 Upstream ``_profile_arg`` answers "" for the default home, so an unsupervised child launched from
 it read the sticky ``active_profile`` in ``main._apply_profile_override`` and booted that profile
 instead (seen on Windows 2026-11-15 for the elevated install handoff). Each launch path below
-builds its argv through ``gateway_downstream.explicit_profile_arg`` and is then booted with a
+builds its argv through ``agent_runtime.messaging.explicit_profile_arg`` and is then booted with a
 sticky ``active_profile`` set, which must leave the child on the default home.
 """
 
@@ -75,7 +75,7 @@ def _tail_from(argv: list[str], first: str) -> list[str]:
 
 
 def test_the_helper_names_the_default_root_a_named_home_and_nothing_for_another_root(default_home, tmp_path):
-    from hermes_cli.gateway_downstream import explicit_profile_arg
+    from agent_runtime.messaging import explicit_profile_arg
 
     assert explicit_profile_arg() == "--profile default"
     assert explicit_profile_arg(home=default_home / "profiles" / "sticky") == "--profile sticky"

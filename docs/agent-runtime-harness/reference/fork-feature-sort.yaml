@@ -380,14 +380,16 @@ sorts:
     why: 'The messaging verbs table and the status subscription, refusing with typed reasons; the runtime.messaging.* methods that shape them live in serve_rpc/messaging.py (rebuilt from rpc.py, which imported serve_rpc.protocol upward).'
     by: full sort; rebuilt by w1127m-hmdoors-messaging
   - paths:
-      - hermes_cli/gateway_downstream.py
-    kind: copy
-    into: upstream's interpreter and venv lookup
-    why: Recorded parallel of upstream venv detection (_pm_runtime_venv_dir, deleted upstream) and of 
-      get_python_path with a different fallback, kept as a fork copy until the install moves.
-    by: full sort
+      - agent_runtime/messaging/upstream_gateway/gateway_boot.py
+    kind: good
+    why: The hermes gateway command's fork half (the launcher's interpreter, the uid guard, the boot receipt, a child's
+      profile argument); its venv lookup is upstream's project_venv_dir (folded from the recorded parallel of
+      _pm_runtime_venv_dir), keeping only the refuse-rather-than-guess rule.
+    by: full sort; rebuilt by w1127m-hmdoors-messaging
   - paths:
       - agent_runtime/messaging/__init__.py
+      - agent_runtime/messaging/platforms/__init__.py
+      - agent_runtime/messaging/upstream_gateway/__init__.py
       - agent_runtime/messaging/platforms/approvals.py
       - agent_runtime/messaging/platforms/bindings.py
       - agent_runtime/messaging/platforms/bridge.py

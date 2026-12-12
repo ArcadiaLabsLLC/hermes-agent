@@ -34,6 +34,12 @@
 #   rows             its task and subtask rows
 #   extraction       the row moving the feature into its home (optional): while it is open the map
 #                    shows the feature's extraction in progress; done is read from the tree
+#   fixed_homes      files of the feature that live outside its home for good (optional): each a
+#                    `path` (same patterns as paths) and a `reason` from one closed set: package
+#                    root, upstream discovery path (a path upstream finds or recognises code by, as a
+#                    built-in tool's registrar in tools/), upstream data folder, native crate. The map reads
+#                    them as home for the done state; --check refuses a reason outside the set, a
+#                    path naming no file of the feature, or one naming a file sorted dead
 # A part leaves out layer, home, door and truth when they are its feature's. Two levels at
 # most: features, and the parts they are built from.
 
@@ -63,6 +69,9 @@ features:
     door: agent_runtime/vocabulary/__init__.py
     truth: none
     extraction: RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    fixed_homes:
+      # The agent_runtime package's own root module: its docstring, __layer__ and __version__.
+      - {path: agent_runtime/__init__.py, reason: package root}
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: vocabulary.words
@@ -583,6 +592,10 @@ features:
     door: agent_runtime/workspaces/__init__.py
     truth: hermes
     extraction: RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    fixed_homes:
+      # A cargo cdylib crate built by scripts/native/build_project_files_match.py; its wheels are
+      # pinned by path in install_roots/bundle_profiles/phone_wheels.lock.json and fork-gates.yml.
+      - {path: crates/project_files_match/, reason: native crate}
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT
@@ -678,6 +691,11 @@ features:
     door: agent_runtime/board/__init__.py
     truth: hermes
     extraction: RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH
+    fixed_homes:
+      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
+      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
+      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
+      - {path: tools/board_tool.py, reason: upstream discovery path}
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: board.cards
@@ -736,6 +754,11 @@ features:
     door: agent_runtime/running_work/__init__.py
     truth: hermes
     extraction: RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    fixed_homes:
+      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
+      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
+      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
+      - {path: tools/agent_chat_tool.py, reason: upstream discovery path}
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES
@@ -774,6 +797,11 @@ features:
     door: agent_runtime/work/__init__.py
     truth: hermes
     extraction: RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    fixed_homes:
+      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
+      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
+      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
+      - {path: tools/course_tool.py, reason: upstream discovery path}
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES
@@ -847,11 +875,9 @@ features:
         name: Upstream's messaging gateway, fork side
         does: >-
           What an external gateway's channel credential may reach and when, the /queue-status
-          command, and which home a gateway booted under.
+          command, which home a gateway booted under, and the hermes gateway command's fork half.
         paths:
           - agent_runtime/messaging/upstream_gateway/
-          # hermes_cli/gateway_downstream.py: inside the feature, until its rebuild slice moves it.
-          - hermes_cli/gateway_downstream.py
 
   - id: devices
     name: Your devices together

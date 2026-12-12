@@ -13,6 +13,7 @@ import pytest
 
 from scripts import fork_feature_callers as fcallers
 from scripts import fork_feature_deps as fdeps
+from scripts import fork_feature_homes as fhomes
 from scripts import fork_feature_map as fmap
 
 pytestmark = pytest.mark.gate
@@ -158,8 +159,20 @@ def test_extraction_state_reads_the_door_the_home_and_the_open_row(tmp_path):
     (tmp_path / "pkg" / "__init__.py").write_text("", encoding="utf-8")
     feature = fmap.Feature("f", "F", "", "L2", "pkg/", "pkg/__init__.py", "none", [], extraction="ROW-F")
 
-    assert fmap.extraction_state(feature, ["pkg/__init__.py", "pkg/a.py"], set(), tmp_path) == "done"
-    assert fmap.extraction_state(feature, ["pkg/a.py", "flat_a.py"], {"ROW-F"}, tmp_path) == "in progress"
-    assert fmap.extraction_state(feature, ["pkg/a.py", "flat_a.py"], set(), tmp_path) == "not started"
-    assert fmap.extraction_state(feature, ["pkg/a.py", "flat_a.py"], set(), tmp_path, frozenset({"ROW-F"})) == (
+    assert fhomes.extraction_state(feature, ["pkg/__init__.py", "pkg/a.py"], set(), tmp_path) == "done"
+    assert fhomes.extraction_state(feature, ["pkg/a.py", "flat_a.py"], {"ROW-F"}, tmp_path) == "in progress"
+    assert fhomes.extraction_state(feature, ["pkg/a.py", "flat_a.py"], set(), tmp_path) == "not started"
+    assert fhomes.extraction_state(feature, ["pkg/a.py", "flat_a.py"], set(), tmp_path, frozenset({"ROW-F"})) == (
+        "held: row closed, 1 files outside its home")
+
+
+def test_a_file_with_no_fixed_home_still_holds_its_feature(tmp_path):
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "__init__.py").write_text("", encoding="utf-8")
+    feature = fmap.Feature("f", "F", "", "L2", "pkg/", "pkg/__init__.py", "none", [], extraction="ROW-F",
+                           fixed_homes={"crate/": "native crate"})
+    closed = frozenset({"ROW-F"})
+
+    assert fhomes.extraction_state(feature, ["pkg/a.py", "crate/lib.rs"], set(), tmp_path, closed) == "done"
+    assert fhomes.extraction_state(feature, ["pkg/a.py", "crate/lib.rs", "flat_a.py"], set(), tmp_path, closed) == (
         "held: row closed, 1 files outside its home")

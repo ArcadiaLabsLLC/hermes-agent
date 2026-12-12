@@ -14,7 +14,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-INSTALL-FILE
 
 - Waits on: chat-tools, install-roots, store, upstream-doors, vocabulary.
 - Waited on by: console, devices, harness-cli, messaging.
-- Uses (links): install-roots (5), store (5), upstream-doors (3), vocabulary (2), chat-tools (1).
+- Uses (links): install-roots (5), store (5), upstream-doors (3), vocabulary (3), chat-tools (1).
 - Used by (links): install-roots (44, up), harness-cli (34), providers (13, up), devices (2, up), snapshot (2, up), chat-tools (1, up), console (1, up), messaging (1, up), serve (1, up).
 
 ### Upward edges it owns

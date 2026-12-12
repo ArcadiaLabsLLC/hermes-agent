@@ -27,8 +27,9 @@ only the names in ``__all__``; the modules here import one another, never this d
     reconciled per tick.
 
 - ``upstream_gateway/``: the fork's side of upstream's messaging gateway: what an external gateway's channel credential
-  may reach and when (``gateway_channel``), the ``/queue-status`` command (``gateway_queue_status``), and which home a
-  gateway booted under (``gateway_home_receipt``).
+  may reach and when (``gateway_channel``), the ``/queue-status`` command (``gateway_queue_status``), which home a
+  gateway booted under (``gateway_home_receipt``), and the ``hermes gateway`` command's fork half: the launcher's
+  interpreter, the uid guard, the boot receipt and a child's profile argument (``gateway_boot``).
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -56,7 +57,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "clean_bound_instances": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "credentials": "agent_runtime.messaging.platforms.credentials",
     "DiscordUpstreamAdapterTransport": "agent_runtime.messaging.platforms.upstream_adapter_transport",
+    "emit_gateway_home_receipt": "agent_runtime.messaging.upstream_gateway.gateway_boot",
     "env_key_names": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
+    "explicit_profile_arg": "agent_runtime.messaging.upstream_gateway.gateway_boot",
     "external_access_on": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "FIELDS": "agent_runtime.messaging.platforms.bindings",
     "gateway_channel": "agent_runtime.messaging.upstream_gateway.gateway_channel",
@@ -65,6 +68,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_channel_caller": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "LaneReason": "agent_runtime.messaging.platforms.serve_lane",
     "LaneState": "agent_runtime.messaging.platforms.serve_lane",
+    "ManagedPythonUnavailable": "agent_runtime.messaging.upstream_gateway.gateway_boot",
     "MessageRef": "agent_runtime.messaging.platforms.transport",
     "messaging_status": "agent_runtime.messaging.platforms.verbs",
     "MESSAGING_VERBS": "agent_runtime.messaging.platforms.verbs",
@@ -75,6 +79,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Operator": "agent_runtime.messaging.platforms.operators",
     "OperatorStore": "agent_runtime.messaging.platforms.operators",
     "Platform": "agent_runtime.messaging.platforms.models",
+    "posix_uid_or_zero": "agent_runtime.messaging.upstream_gateway.gateway_boot",
     "profile_name_of": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "QUEUED_NOTICE": "agent_runtime.messaging.platforms.bridge",
     "Reason": "agent_runtime.messaging.platforms.models",
@@ -86,6 +91,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RESOLUTION_ENV_PROFILE_DIR": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "RESOLUTION_FLAG": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "RESOLUTION_RUNGS": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
+    "resolve_managed_python": "agent_runtime.messaging.upstream_gateway.gateway_boot",
     "run_messaging_verb": "agent_runtime.messaging.platforms.verbs",
     "SendResult": "agent_runtime.messaging.platforms.transport",
     "serve_lane": "agent_runtime.messaging.platforms.serve_lane",

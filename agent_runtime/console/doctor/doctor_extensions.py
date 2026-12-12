@@ -20,11 +20,9 @@ def _check_gateway_launcher_interpreter(issues: list[str]) -> None:
     """
     try:
         from hermes_cli import gateway_windows
-        from hermes_cli.gateway import (
-            ManagedPythonUnavailable,
-            is_windows,
-            resolve_managed_python,
-        )
+        from hermes_cli.gateway import is_windows
+
+        from agent_runtime.messaging import ManagedPythonUnavailable, resolve_managed_python
     except Exception as e:
         check_warn("Gateway launcher interpreter", f"(could not import gateway helpers: {e})")
         return

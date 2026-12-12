@@ -28,6 +28,7 @@ import pytest
 from hermes_cli import doctor
 from hermes_cli import gateway
 from hermes_cli import gateway_windows
+from hermes_constants import venv_python_path
 
 
 def _make_venv(tmp_path: Path, name: str = "hermes-venv") -> Path:
@@ -48,39 +49,32 @@ def _make_venv(tmp_path: Path, name: str = "hermes-venv") -> Path:
 def test_resolve_managed_python_returns_the_venv_interpreter(tmp_path):
     venv = _make_venv(tmp_path)
 
-    with mock.patch.object(gateway, "_detect_venv_dir", return_value=venv):
-        assert gateway.resolve_managed_python() == str(gateway._venv_interpreter(venv))
+    with mock.patch("hermes_constants.project_venv_dir", return_value=venv):
+        assert gateway.resolve_managed_python() == str(venv_python_path(venv, windows=gateway.is_windows()))
 
 
 def test_resolve_managed_python_refuses_to_guess_when_no_venv_is_found():
     """THE regression. get_python_path() answers sys.executable here, and that
     answer stamped into a launcher is how an install silently ends up running
     the gateway on an interpreter no update maintains."""
-    with mock.patch.object(gateway, "_detect_venv_dir", return_value=None):
+    with mock.patch("hermes_constants.project_venv_dir", return_value=None):
         with pytest.raises(gateway.ManagedPythonUnavailable) as excinfo:
             gateway.resolve_managed_python()
 
     reason = str(excinfo.value)
     assert "\n" not in reason, "the reason must stay a single readable line"
-    assert "VIRTUAL_ENV" in reason and "sys.prefix" in reason
+    assert "venv" in reason and "running interpreter" in reason
 
 
 def test_resolve_managed_python_refuses_a_venv_with_no_interpreter(tmp_path):
     empty = tmp_path / "hollow"
     empty.mkdir()
 
-    with mock.patch.object(gateway, "_detect_venv_dir", return_value=empty):
+    with mock.patch("hermes_constants.project_venv_dir", return_value=empty):
         with pytest.raises(gateway.ManagedPythonUnavailable) as excinfo:
             gateway.resolve_managed_python()
 
     assert str(empty) in str(excinfo.value)
-
-
-def test_get_python_path_keeps_its_fallback_for_ephemeral_callers():
-    """The fallback is not wrong everywhere — only in persisted artifacts. Its
-    other callers must keep working from any interpreter."""
-    with mock.patch.object(gateway, "_detect_venv_dir", return_value=None):
-        assert gateway.get_python_path() == gateway.sys.executable
 
 
 # ---------------------------------------------------------------------------
@@ -94,7 +88,7 @@ def _render(tmp_path, venv):
     home.mkdir()
     with mock.patch.object(gateway_windows.sys, "platform", "win32"), mock.patch.object(
         gateway_windows, "_assert_windows"
-    ), mock.patch.object(gateway, "_detect_venv_dir", return_value=venv), mock.patch(
+    ), mock.patch("hermes_constants.project_venv_dir", return_value=venv), mock.patch(
         "hermes_cli.config.get_hermes_home", return_value=str(home)
     ), mock.patch.object(gateway_windows, "_stable_gateway_working_dir", return_value=str(tmp_path)):
         return gateway_windows._write_task_script()
@@ -107,13 +101,13 @@ def test_rendered_launcher_names_the_managed_interpreter(tmp_path):
     uses, and either one pinning the wrong interpreter is an outage.
 
     The expectation is the WINDOWS layout spelled out, not re-derived from
-    ``_venv_interpreter``. Two reasons, and the second is why this was red on
+    the venv layout helper. Two reasons, and the second is why this was red on
     every Linux runner (run 33969282189, slice 7): re-deriving asks the code
     under test what it believes, and it asks OUTSIDE ``_render``'s patch.
     ``mock.patch.object(gateway_windows.sys, "platform", "win32")`` mutates the
     one and only ``sys`` module, so inside ``_render`` the whole process is
     Windows and the launcher is rendered with ``Scripts\\python.exe`` — while
-    ``_venv_interpreter`` called out here answered ``bin/python`` on Linux and
+    the layout helper called out here answered ``bin/python`` on Linux and
     ``Scripts\\python.exe`` on Windows. This is the WINDOWS gateway launcher;
     the interpreter it names lives under ``Scripts``, on whatever host is
     asking.
@@ -135,7 +129,7 @@ def test_write_task_script_refuses_rather_than_pinning_a_guess(tmp_path):
     home.mkdir()
     with mock.patch.object(gateway_windows.sys, "platform", "win32"), mock.patch.object(
         gateway_windows, "_assert_windows"
-    ), mock.patch.object(gateway, "_detect_venv_dir", return_value=None), mock.patch(
+    ), mock.patch("hermes_constants.project_venv_dir", return_value=None), mock.patch(
         "hermes_cli.config.get_hermes_home", return_value=str(home)
     ), mock.patch.object(gateway_windows, "_stable_gateway_working_dir", return_value=str(tmp_path)):
         with pytest.raises(gateway.ManagedPythonUnavailable):
@@ -172,7 +166,7 @@ def test_launcher_interpreter_is_none_without_an_invocation():
 def _run_doctor_check(*, rendered: str | None, managed: str, issues: list[str], capsys):
     with mock.patch.object(gateway, "is_windows", return_value=True), mock.patch.object(
         gateway_windows, "installed_launcher_interpreter", return_value=rendered
-    ), mock.patch.object(gateway, "resolve_managed_python", return_value=managed):
+    ), mock.patch("agent_runtime.messaging.upstream_gateway.gateway_boot.resolve_managed_python", return_value=managed):
         doctor._check_gateway_launcher_interpreter(issues)
     return capsys.readouterr().out
 

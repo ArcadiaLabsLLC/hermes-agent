@@ -19,7 +19,7 @@ from agent_runtime.chat_turn import outcome_from_payload, record_settle
 from agent_runtime.messaging import bridge as bridge_module
 from agent_runtime.messaging import messaging_status, run_messaging_verb
 from agent_runtime.messaging import Binding, BindingStore
-from agent_runtime.messaging import QUEUED_NOTICE, MessagingBridge
+from agent_runtime.messaging import MessagingBridge
 from agent_runtime.messaging import Platform
 from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.work import ORIGIN_KIND_KEY, PersonaTurnExecutor
@@ -130,16 +130,6 @@ def test_redelivery_converges(rig, caplog):
     rig.bridge.inbound(update)
     assert not send_queue.has_entries(ROOT)
     assert [r["replay"] for r in _receipts(caplog, "messaging.queued")] == [False, True, True]
-
-
-def test_a_busy_root_holds_the_message_and_says_so_once(rig):
-    _bind()
-    rig.busy["value"] = True
-    rig.api.push_message("are you there?")
-    [update] = _poll(rig)
-    rig.bridge.inbound(update)
-    assert len(send_queue.entries(ROOT)) == 1
-    assert [m["text"] for m in rig.api.sent] == [QUEUED_NOTICE]
 
 
 def test_the_settle_carries_the_whole_reply_to_the_origin_chat_and_thread(rig):

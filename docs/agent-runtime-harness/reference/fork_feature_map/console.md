@@ -10,7 +10,7 @@ The Mission Control runtime strip, draft suggestions, one-shot text summaries, t
 - **drafts** (Drafts and summaries): The optional next-message draft in the Agent Console and one-shot text summaries, both through the user's own model.
 - **doctor** (The harness doctor): The diagnostics census of this install, its probes and runner, and the downstream checks `hermes doctor` shows.
 - **app-functions** (Eternia's app functions as tools): Eternia's app functions offered to agents as tools, their answers and the caller's placement.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 32 / 6,064; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 32 / 6,062; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.client.capabilities`: hermes-connection
@@ -21,7 +21,7 @@ Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 
 - Waits on: board, install-and-update, install-roots, office, running-work, store, upstream-doors, vocabulary.
 - Waited on by: nothing.
-- Uses (links): vocabulary (38), store (13), install-roots (5), board (2), upstream-doors (2), install-and-update (1, up), office (1), running-work (1).
+- Uses (links): vocabulary (40), store (13), install-roots (5), board (2), upstream-doors (2), install-and-update (1, up), office (1), running-work (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -39,7 +39,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/console/app_functions/launcher_invocation.py` | app-functions | 34 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/doctor/__init__.py` | doctor | 92 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/doctor/census.py` | doctor | 691 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
-| `agent_runtime/console/doctor/doctor_extensions.py` | doctor | 62 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
+| `agent_runtime/console/doctor/doctor_extensions.py` | doctor | 60 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/doctor/model.py` | doctor | 103 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/doctor/probes.py` | doctor | 269 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/doctor/run.py` | doctor | 253 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
