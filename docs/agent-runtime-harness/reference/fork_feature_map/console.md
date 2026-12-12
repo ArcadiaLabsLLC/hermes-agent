@@ -10,7 +10,7 @@ The Mission Control runtime strip, draft suggestions, one-shot text summaries, t
 - **drafts** (Drafts and summaries): The optional next-message draft in the Agent Console and one-shot text summaries, both through the user's own model.
 - **doctor** (The harness doctor): The diagnostics census of this install, its probes and runner, and the downstream checks `hermes doctor` shows.
 - **app-functions** (Eternia's app functions as tools): Eternia's app functions offered to agents as tools, their answers and the caller's placement.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 32 / 6,022; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 32 / 6,058; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.client.capabilities`: hermes-connection
@@ -48,7 +48,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/console/drafts/next_message.py` | drafts | 48 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/drafts/notifications.py` | drafts | 44 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/drafts/plugin_llm.py` | drafts | 57 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
-| `agent_runtime/console/drafts/service.py` | drafts | 437 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
+| `agent_runtime/console/drafts/service.py` | drafts | 473 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/drafts/settings.py` | drafts | 165 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/drafts/store.py` | drafts | 159 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/drafts/text_summary.py` | drafts | 226 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |

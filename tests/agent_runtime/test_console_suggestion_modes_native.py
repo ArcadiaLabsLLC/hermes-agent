@@ -3,7 +3,7 @@ from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_console_suggestions_native import native
 from agent_runtime import serve_rpc
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
-from hermes_cli.harness_parts.serve.session import suggestion_install_id
+from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_install_id
 
 
 def test_manual_rpc_observation_click_and_owner_fences(native):

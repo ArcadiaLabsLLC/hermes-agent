@@ -15,7 +15,7 @@ from agent_runtime.persona_chat_history.suggestion_context import suggestion_con
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_state import SessionDB
-from hermes_cli.harness_parts.serve.session import suggestion_install_id
+from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_install_id
 
 
 @pytest.fixture

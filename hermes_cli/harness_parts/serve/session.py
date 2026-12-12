@@ -63,6 +63,7 @@ from hermes_cli.harness_parts.serve.request_pool import RequestPool, TurnClaims
 from hermes_cli.harness_parts.serve.settle_push import SettlePush
 from hermes_cli.harness_parts.serve.shell import ServeShell, default_shell
 from hermes_cli.harness_parts.serve.subscriptions import SubscriptionLanes
+from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_install_id, suggestion_process_probe
 from agent_runtime.install_roots import namespace_stamp
 
 __layer__ = "lanes"
@@ -71,29 +72,6 @@ __all__ = ["ServeSession", "serve_loop"]
 
 #: How long a serve's end waits, in all, for its background workers to finish (``_stop_background_workers``).
 _WORKER_JOIN_SECONDS = 3.0
-
-
-def suggestion_process_probe():
-    """The process probe console drafts read a left-over attempt's liveness with: the pid
-    registry's on the desktop, the single-process stand-in on the phone, whose wheel leaves
-    the registry out."""
-    try:
-        from agent_runtime.serve_registry import default_process_probe
-    except ImportError as exc:
-        if exc.name != "agent_runtime.serve_registry":
-            raise
-        from agent_runtime.console import single_process_probe
-
-        return single_process_probe()
-    return default_process_probe()
-
-
-def suggestion_install_id() -> str:
-    """This installation's id, read in the caller's home scope: console drafts refuse a call naming another."""
-    from agent_runtime.devices import read_install_identity
-    from agent_runtime.install_roots import paths
-
-    return read_install_identity(paths.store_root()).install_id
 
 
 class ServeSession(
