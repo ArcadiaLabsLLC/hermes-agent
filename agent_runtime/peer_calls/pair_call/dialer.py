@@ -71,6 +71,13 @@ class CallDialer:
         if self._thread.is_alive() and self._thread is not threading.current_thread():
             self._thread.join(timeout)
 
+    @property
+    def far_refusal(self) -> str | None:
+        """The word the far device refused this side's last dial with (``refused:<word>``), else None."""
+
+        kind, _, word = (self.last_failure or "").partition(":")
+        return (word or None) if kind == "refused" else None
+
     def status(self) -> dict[str, Any]:
         return {"far_install": self.far_install, "state": self.state, "calls_made": self.calls_made,
                 "last_failure": self.last_failure, "stopped_reason": self.stopped_reason}
@@ -99,6 +106,7 @@ class CallDialer:
                 outcome = self._dial_once()
                 if outcome is True or isinstance(outcome, PairCall):
                     self.calls_made += 1
+                    self.last_failure = None
                     backoff = self._first
                     continue
                 text = str(outcome or "dial_failed")
