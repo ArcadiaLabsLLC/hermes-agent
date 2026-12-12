@@ -14,14 +14,20 @@ from typing import Callable
 
 __layer__ = "stores"
 
-__all__ = ["add_lens_change_listener", "lens_changed"]
+__all__ = ["UNREADABLE_OWNER", "add_lens_change_listener", "lens_changed"]
 
 logger = logging.getLogger(__name__)
 
-#: (kind: monitor | episode | receipt, store_revision, monitor_id or None) -> None
-LensChangeListener = Callable[[str, int, "str | None"], None]
+#: (kind: monitor | episode | receipt, store_revision, monitor_id or None, the monitor's recorded owner) -> None.
+#: The owner is the account that sealed the monitor (``None``: none, or no monitor named; :data:`UNREADABLE_OWNER`
+#: when it could not be read, which no account rule admits), so the push reaches only its readers.
+LensChangeListener = Callable[[str, int, "str | None", "str | None"], None]
 
 _LISTENERS: list[LensChangeListener] = []
+
+#: A monitor owner that could not be read: not an account scope, so the push's owner rule admits only the
+#: unscoped operator (``serve_workspace_subscriptions.watch_as_account`` fails closed on it).
+UNREADABLE_OWNER = "unreadable"
 
 
 def add_lens_change_listener(listener: LensChangeListener) -> None:
@@ -29,11 +35,11 @@ def add_lens_change_listener(listener: LensChangeListener) -> None:
         _LISTENERS.append(listener)
 
 
-def lens_changed(kind: str, store_revision: int, monitor_id: str | None) -> None:
+def lens_changed(kind: str, store_revision: int, monitor_id: str | None, owner: str | None) -> None:
     """Tell every listener; a listener's failure is logged and never the caller's (the write already landed)."""
 
     for listener in tuple(_LISTENERS):
         try:
-            listener(kind, store_revision, monitor_id)
+            listener(kind, store_revision, monitor_id, owner)
         except Exception:  # health: allow BLE001 -- a listener is a notification, never the write it reports
             logger.warning("lens change listener failed for %s", kind, exc_info=True)

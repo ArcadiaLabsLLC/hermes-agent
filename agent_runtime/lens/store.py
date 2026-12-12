@@ -303,8 +303,25 @@ class LensStore:
             self._event_log = EventLog()
         revision = self.store_revision()
         emit_store_event(self._event_log, event_type, payload | {"store_revision": revision}, domain="lens")
-        # The push to subscribed connections (``runtime.lens.changed``): ids and the revision, no Lens data.
-        lens_changed(event_type.split(".")[1], revision, payload.get("monitor_id"))
+        # The push to subscribed connections (``runtime.lens.changed``): ids and the revision, no Lens data,
+        # heard only by the accounts that may read the monitor.
+        monitor_id = payload.get("monitor_id")
+        lens_changed(event_type.split(".")[1], revision, monitor_id, self._monitor_owner(monitor_id))
+
+    def _monitor_owner(self, monitor_id: str | None) -> str | None:
+        """The account that sealed ``monitor_id`` (``None`` for none or no monitor), or
+        :data:`changes.UNREADABLE_OWNER` when it cannot be read: the push then fails closed."""
+
+        from .changes import UNREADABLE_OWNER
+
+        if not monitor_id:
+            return None
+        try:
+            with self._db() as conn:
+                row = self._row(conn, monitor_id)
+        except Exception:  # health: allow BLE001 -- the write already landed; its push fails closed
+            return UNREADABLE_OWNER
+        return UNREADABLE_OWNER if row is None else row["client_scope"]
 
     def exists(self) -> bool:
         return self.path.is_file()

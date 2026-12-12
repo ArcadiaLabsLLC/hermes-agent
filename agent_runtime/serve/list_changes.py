@@ -22,6 +22,9 @@ chats          ``persona_instance_id``, ``session_id``         a new chat of the
                                                                ``runtime.persona.chat.list``
 =============  ==============================================  =======================================
 
+A ``chats`` notice reaches only the connections whose account may read that chat (its recorded owner rides
+the publish's facts, ``serve_workspace_subscriptions.OWNER_FACT``); the other kinds name nothing an account owns.
+
 ``change`` is the store event's type (``workspace.created``, ``realm.updated``, ...). The senders are the
 stores' own write points, which call DOWN into listener lists (``store_events``,
 ``persona_instance_changes``); this lane registers into them when it loads, in the process that holds the
@@ -38,7 +41,7 @@ from enum import StrEnum
 from typing import Any
 
 from agent_runtime.agents import add_chat_listed_listener, add_listing_listener
-from agent_runtime.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY
+from agent_runtime.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT
 from agent_runtime.store import add_store_event_listener
 
 __layer__ = "lanes"
@@ -57,12 +60,13 @@ class ListKind(StrEnum):
 _EVENT_KINDS: dict[str, ListKind] = {"workspace.": ListKind.WORKSPACES, "realm.": ListKind.REALMS}
 
 
-def publish_list_change(kind: ListKind, facts: Mapping[str, Any]) -> int:
-    """Tell every subscribed connection that the *kind* list moved; how many were told."""
+def publish_list_change(kind: ListKind, facts: Mapping[str, Any], *, owned_by: Mapping[str, Any] | None = None) -> int:
+    """Tell every subscribed connection that the *kind* list moved; how many were told. ``owned_by``
+    (``{OWNER_FACT: <scope or None>}``) names the moved thing's owner, so only its readers hear it."""
 
     if not LIST_SUBSCRIPTIONS.has_subscribers():
         return 0
-    return LIST_SUBSCRIPTIONS.publish(LIST_WATCH_KEY, {"kind": kind.value, **facts})
+    return LIST_SUBSCRIPTIONS.publish(LIST_WATCH_KEY, {"kind": kind.value, **facts}, owned_by)
 
 
 def _store_event(event_type: str, payload: Mapping[str, Any]) -> None:
@@ -81,8 +85,9 @@ def _agent_listing(persona_instance_id: str, workspace_ids: tuple[str, ...]) -> 
                                           "workspace_ids": list(workspace_ids)})
 
 
-def _chat_listed(persona_instance_id: str, session_id: str) -> None:
-    publish_list_change(ListKind.CHATS, {"persona_instance_id": persona_instance_id, "session_id": session_id})
+def _chat_listed(persona_instance_id: str, session_id: str, client_scope: str | None) -> None:
+    publish_list_change(ListKind.CHATS, {"persona_instance_id": persona_instance_id, "session_id": session_id},
+                        owned_by={OWNER_FACT: client_scope})
 
 
 add_store_event_listener(_store_event)

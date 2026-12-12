@@ -35,12 +35,21 @@ The feeds:
   RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME,
   RT-PKG-ETERNIA-HEARS-WHEN-A-NEW-CHAT-IS-LISTED-WITHOUT-THE-FRAME), published by
   ``serve.list_changes``. One feed for every list, under :data:`LIST_WATCH_KEY`.
+
+WHO hears a notice (row RT-PKG-A-SUBSCRIBED-CONNECTION-HEARS-ONLY-OF-WHAT-ITS-ACCOUNT-MAY-READ): a notice that
+names an account-owned thing (a chat, a Lens monitor) carries its recorded owner in the publish's ``facts``
+under :data:`OWNER_FACT`, and a connection subscribed through :func:`watch_as_account` hears it only when the
+one owner rule (``conversation_owner.owner_admits``) would let its account read that thing: an unscoped
+operator hears everything, a scoped connection its own account's and the untagged ones. An owner the
+publisher could not read (any value that is not an account scope) reaches only unscoped connections. A
+notice with no owner fact names nothing account-owned and reaches every subscriber.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
+from agent_runtime.conversation_owner import ConversationOwnerError, owner_admits
 from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS, DISPATCH_DELIVERY_SUBSCRIPTIONS
 from agent_runtime.vocabulary import WorkspaceSubscriptions
 
@@ -55,9 +64,12 @@ __all__ = [
     "LISTS_CHANGED_METHOD",
     "LIST_SUBSCRIPTIONS",
     "LIST_WATCH_KEY",
+    "OWNER_FACT",
+    "publish_lens_notice",
     "PERSONA_INSTANCE_CHANGED_METHOD",
     "PERSONA_INSTANCE_SUBSCRIPTIONS",
     "release_all",
+    "watch_as_account",
 ]
 
 DISCUSSION_CHANGED_METHOD = "runtime.discussion.changed"
@@ -66,6 +78,8 @@ LENS_CHANGED_METHOD = "runtime.lens.changed"
 LENS_WATCH_KEY = "lens"
 LISTS_CHANGED_METHOD = "runtime.lists.changed"
 LIST_WATCH_KEY = "lists"
+#: The publish ``facts`` key naming the recorded owner of the account-owned thing a notice names.
+OWNER_FACT = "client_scope"
 
 DISCUSSION_SUBSCRIPTIONS = WorkspaceSubscriptions(DISCUSSION_CHANGED_METHOD)
 PERSONA_INSTANCE_SUBSCRIPTIONS = WorkspaceSubscriptions(PERSONA_INSTANCE_CHANGED_METHOD)
@@ -80,3 +94,38 @@ def release_all(key: Any) -> None:
 
     for subscriptions in _ALL:
         subscriptions.release(key)
+
+
+def publish_lens_notice(params: dict[str, Any], monitor_owner: str | None) -> int:
+    """Push one ``runtime.lens.changed`` to the Lens subscribers whose account may read the monitor it
+    names (``monitor_owner``, its sealing account); a notice naming no monitor reaches every subscriber."""
+
+    owned = {OWNER_FACT: monitor_owner} if params.get("monitor_id") else None
+    # MUTATION: publish with no facts here and test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor
+    # reddens (account B's device hears account A's monitor).
+    return LENS_SUBSCRIPTIONS.publish(LENS_WATCH_KEY, params, owned)
+
+
+def watch_as_account(subscriptions: WorkspaceSubscriptions, key: Any, emit: Callable[[dict], None] | None,
+                     watch_key: str, client_scope: str | None) -> bool:
+    """Subscribe a connection acting as ``client_scope`` (the caller's checked account,
+    ``serve_rpc.channel.caller_client_scope``); ``False`` when it has no push channel."""
+
+    return subscriptions.register(key, emit, watch_key, _account_accepts(client_scope))
+
+
+def _account_accepts(client_scope: str | None) -> Callable[[Any], bool] | None:
+    if client_scope is None:
+        return None
+
+    def accepts(facts: Any) -> bool:
+        if OWNER_FACT not in facts:
+            return True
+        try:
+            # MUTATION: return True here and test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor
+            # reddens (account B's device hears account A's chat and monitor ids).
+            return owner_admits(facts[OWNER_FACT], client_scope)
+        except ConversationOwnerError:
+            return False
+
+    return accepts

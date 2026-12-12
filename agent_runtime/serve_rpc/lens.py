@@ -432,24 +432,33 @@ def _runtime_lens_fold(rid: Any, params: dict, context: RpcContext | None = None
     return _lens_call(rid, lambda: lens_fold(workspace_id=workspace_param(params)))
 
 
-@method("runtime.lens.subscribe", tier=TIER_CONSOLE, takes_client_scope=False)
+@method("runtime.lens.subscribe", tier=TIER_CONSOLE)
 def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Watch the Lens: ``runtime.lens.changed`` per transition, so Eternia re-reads ``fold`` without the frame."""
+    """Watch the Lens: ``runtime.lens.changed`` per transition, so Eternia re-reads ``fold`` without the frame.
+    ``{watch?, client_scope?}``: the connection hears only of the monitors its checked account may read
+    (``serve_workspace_subscriptions.watch_as_account``)."""
 
     import agent_runtime.lens_push  # registers the push on the store's listener list
+    from agent_runtime.conversation_owner import ConversationOwnerError
+    from agent_runtime.serve_rpc.channel import caller_client_scope
     from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED
-    from agent_runtime.serve_workspace_subscriptions import LENS_SUBSCRIPTIONS, LENS_WATCH_KEY
+    from agent_runtime.serve_workspace_subscriptions import LENS_SUBSCRIPTIONS, LENS_WATCH_KEY, watch_as_account
 
     params = params or {}
     watching = params.get("watch", True)
-    if set(params) - {"watch"} or type(watching) is not bool:
-        return err(rid, ERR_INVALID_PARAMS, "runtime.lens.subscribe takes only watch (a boolean).",
+    if set(params) - {"watch", "client_scope"} or type(watching) is not bool:
+        return err(rid, ERR_INVALID_PARAMS, "runtime.lens.subscribe takes only watch (a boolean) and client_scope.",
                    {"reason": "invalid_params"})
     key = context.connection_key if context is not None else None
     if not watching:
         LENS_SUBSCRIPTIONS.unwatch(key, LENS_WATCH_KEY)
         return _lens_call(rid, lambda: {"subscribed": False})
-    if context is None or not LENS_SUBSCRIPTIONS.register(key, context.emit, LENS_WATCH_KEY):
+    try:
+        scope = caller_client_scope(params, getattr(context, "caller", None))
+    except ConversationOwnerError as exc:
+        return err(rid, ERR_INVALID_PARAMS if exc.reason == "invalid_client_scope" else ERR_CONFLICT,
+                   "Invalid conversation owner.", {"reason": exc.reason})
+    if context is None or not watch_as_account(LENS_SUBSCRIPTIONS, key, context.emit, LENS_WATCH_KEY, scope):
         return err(rid, ERR_HANDLER_FAILED, "runtime.lens.subscribe needs a connection that can be pushed to; "
                    "read runtime.lens.fold instead.", {"reason": "no_push_channel"})
     return _lens_call(rid, lambda: {"subscribed": True})
