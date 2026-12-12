@@ -43,7 +43,7 @@ def _git_root(root: str) -> str:
 
 
 def _sync_git(root: str):
-    from agent_runtime.realm_sync.git import sync_git
+    from agent_runtime.realm_sync import sync_git
 
     return sync_git(Path(root))
 

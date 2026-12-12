@@ -292,7 +292,7 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
       and it is refused unless both hold, with nothing written:
 
       - **the caller may publish to the source realm.** ``realm_sync``'s own publish gate runs
-        (``_authorize(source, "publish", …)`` with the launcher-brokered ``credential``) and its
+        (``realm_sync.may_publish(source, …)`` with the launcher-brokered ``credential``) and its
         ``RealmSyncError`` propagates: ``sync_auth_failed`` (no credential, or one for another
         realm), ``role_insufficient`` / ``membership_denied``, ``realm_revoked``. Asked FIRST when
         a credential is given, so a member who may not publish is told so before being asked to
@@ -380,11 +380,11 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
 def _admit_leaving_shared_realms(shared: list, from_realm_id: str | None, confirm: Any, credential: Any,
                                  membership: Any) -> None:
     """The two gates of a move out of server-bound realm(s) — see :func:`move_workspace_realm`."""
-    from agent_runtime.realm_sync.git import _authorize
+    from agent_runtime.realm_sync import may_publish
 
     def authorize() -> None:
         for source in shared:
-            _authorize(source, "publish", membership, credential)
+            may_publish(source, credential, membership=membership)
 
     if credential is not None:
         authorize()
