@@ -45,7 +45,7 @@ _TRANSPORT_STAMP_STEPS = (
     TRANSPORT_REQUEST_SENT_STEP,
     TRANSPORT_RESPONSE_HEADERS_STEP,
 )
-from agent_runtime.chat_turn import mission_chat_phases
+from agent_runtime.chat_turn import PHASE_LABELS, mission_chat_phases, safe_turn_phases
 from agent_runtime.chat_turn import PHASE_ORDER, TURN_PHASES_KEY, TURN_RECORD_SCHEMA_VERSION, TurnPhaseMarks, mark_from_trace_payload, safe_turn_phases
 from agent_runtime.chat_turn import TURN_PROFILE_TIMING_KEY
 from agent_runtime.agents import _chat_trace_sink
@@ -273,8 +273,8 @@ def test_the_block_carries_the_wall_anchor_as_a_STRING(streamed_turn):
     for key, value in phases.items():
         if key == "anchored_at":
             continue
-        if key in mission_chat_phases.PHASE_LABELS:
-            assert value in mission_chat_phases.PHASE_LABELS[key], f"{key} is a closed-set label, got {value!r}"
+        if key in PHASE_LABELS:
+            assert value in PHASE_LABELS[key], f"{key} is a closed-set label, got {value!r}"
             continue
         assert isinstance(value, (int, bool)), (
             f"{key} must be an elapsed-ms int (or a bool flag), got {value!r}"
@@ -296,10 +296,10 @@ def test_the_native_history_source_label_admits_only_its_closed_set():
     assert marks.snapshot()["context_native_history_source"] == "resident", "first label wins"
     with pytest.raises(ValueError):
         marks.label("not_a_label", "read")
-    assert mission_chat_phases.safe_turn_phases(
+    assert safe_turn_phases(
         {"context_native_history_source": "resident", "request_received": 0}
     ) == {"request_received": 0, "context_native_history_source": "resident"}
-    assert mission_chat_phases.safe_turn_phases({"context_native_history_source": "elsewhere"}) is None
+    assert safe_turn_phases({"context_native_history_source": "elsewhere"}) is None
 
 
 def test_request_received_is_the_anchor_and_is_always_zero(streamed_turn):
@@ -813,16 +813,16 @@ def test_a_plan_that_measured_nothing_leaves_session_db_open_ms_ABSENT(
     measurement must produce no key.
     """
 
-    from agent_runtime.chat_turn import mission_chat_outcome
+    from agent_runtime.chat_turn import mission_chat_turn_plan
 
-    real_plan = mission_chat_outcome.MissionChatTurnPlan
+    real_plan = mission_chat_turn_plan.MissionChatTurnPlan
 
     def _unmeasured_plan(*args, **kwargs):
         kwargs["session_db_open_ms"] = None
         return real_plan(*args, **kwargs)
 
     monkeypatch.setattr(
-        mission_chat_outcome, "MissionChatTurnPlan", _unmeasured_plan
+        mission_chat_turn_plan, "MissionChatTurnPlan", _unmeasured_plan
     )
     _drive(
         monkeypatch,

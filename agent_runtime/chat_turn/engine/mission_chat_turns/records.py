@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Mapping
 
-from agent_runtime.chat_turn.engine.mission_chat_phases import TURN_PHASES_KEY, safe_turn_phases
+from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY, safe_turn_phases
 from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE, read_model_route
 from agent_runtime.chat_turn.engine.mission_chat_workdir_words import MISSION_CHAT_WORKDIR_UNRESOLVED, TURN_WORKDIR_KEY, WORKDIR_REASONS, WORKDIR_SOURCES
 from agent_runtime.chat_turn.engine.run_budget import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY, safe_accounting_block as safe_run_budget_accounting
@@ -304,7 +304,7 @@ def _safe_workdir_issue(row: Any) -> dict[str, Any] | None:
 
 
 #: The provider's own verdict on a turn it refused to run
-#: (``mission_chat_outcome.ProviderRefusal.as_dict``), carried onto the record
+#: (``provider_refusal_verdict.ProviderRefusal.as_dict``), carried onto the record
 #: as ONE structured entry — the same treatment the run-budget accounting gets,
 #: and for the same reason: flattening it into six text fields would put six
 #: more keys in a whitelist that is read as "what a turn record may say".

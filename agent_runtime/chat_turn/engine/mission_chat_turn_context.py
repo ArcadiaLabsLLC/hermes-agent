@@ -29,22 +29,6 @@ by tests that assert the composed OUTPUT.
 
 Pinned semantics (do not "tidy" these)
 --------------------------------------
-* **The MCP admission line is a SEPARATE voice from the capability block.** Its
-  denials are resolved at a different lifecycle point (execution-time
-  degradations reach the agent through ``agent.steer``, after this envelope is
-  sealed) and it is gated on the admission kill switch. Folding it into the
-  capability account would give one fact two voices, which is how an agent
-  learns to discount both.
-* **Wall-budget visibility rides the volatile tail** (``8e7a37d6d``) — never the
-  hashed HUD body, which a cached ``unchanged`` delivery would serve stale.
-* **Capability drops and envelope grants/refusals ride the volatile tail too**
-  (``ddc5af110``), and simultaneously the HUD dict, so the operator's CONTEXT
-  peek shows the SAME account the agent was told.
-* **An admitted MCP surface's operating manual loads ON DEMAND** (owner ruling
-  L1.13, 2026-10-10). The manuals (``mcp_admission.MCP_OPERATING_SKILLS``) stay in
-  the chat lane's skill index (``chat_lane_bundle.operating_skills``) and are read
-  with ``skill_view`` when a turn needs them; a 9k-token manual preloaded into
-  every chat stayed in history for the life of the chat.
 * **One resolve, one object.** The wall budget the agent is told about is the
   same object the runner's clamp enforces; the capability account recorded for
   the operator is the same object rendered for the agent. Resolving either twice
@@ -63,27 +47,11 @@ Pinned semantics (do not "tidy" these)
   receipt is HISTORICAL since 2026-09-02: ``all_registered_toolsets`` stopped
   asking for an availability verdict it discarded, so this walk resolves no
   probe at all; the once-per-turn resolution stands on the composition it saves.
-* **The reuse key is a function of actor IDENTITY, never of row liveness — and
-  never of ambient process state.** :func:`mission_chat_runtime_signature` folds
-  the persona, the instance, the permission answer and the runtime config
-  through explicit field allowlists (:data:`identity.PERSONA_IDENTITY_FIELDS`,
-  :data:`identity.INSTANCE_IDENTITY_FIELDS`, :data:`_ACTOR_PERMISSION_FIELDS`,
-  :data:`identity.ACTOR_CONFIG_IDENTITY_FIELDS`) rather than hashing the whole record or
-  the whole document. See those constants for the live receipt that forced each.
-  It is PUBLIC because
-  :mod:`agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm` must compute the SAME key
-  (not an equal one) when it builds a chat's resident actor ahead of the first
-  turn — see its docstring.
-* **A rebuild NAMES the input that moved.** The signature is composed once as a
-  flat dict (:func:`mission_chat_runtime_signature_components`) and folded two
-  ways: ``sha256`` of the whole thing is the reuse key, and one digest per
-  component (:func:`mission_chat_runtime_signature_digests`) rides with it to
-  ``PersonaChatRuntimeRegistry.acquire``. A key that refuses to match therefore
-  reports ``resident_rebuild_component_<name>`` per moved component instead of
-  only ``resident_rebuild_runtime_signature_changed``. NAMES only — the digests
-  are one-way and no value is ever emitted, because the components include
-  prompt- and policy-adjacent material (``surface_prompt_sha256``, the tool
-  contract) and "which one moved" is the whole diagnostic.
+
+Its parts live beside it, one job each: the skill preload (``mission_chat_skill_preload``), the workspace
+facts (``mission_chat_workspace_context``), the resident actor's reuse key (``mission_chat_actor_reuse_key``)
+and the volatile tail's roster (``mission_chat_tail_roster``); this module holds the frozen
+:class:`MissionChatTurnContext`, the builder that resolves it in order, and the capability account it joins.
 
 Impurity is confined to :class:`MissionChatTurnResolvers`
 ---------------------------------------------------------
@@ -98,40 +66,37 @@ authorities the turn itself uses.
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import time
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Sequence
 
-from agent_runtime import persona_chat_identity as identity
-from agent_runtime.chat_turn.engine.mission_chat_turn_resolvers import PRELOAD_SURFACE, MissionChatTurnResolvers
+from agent_runtime.chat_turn.engine.mission_chat_turn_resolvers import MissionChatTurnResolvers
+from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import (
+    mission_chat_runtime_signature_components,
+    mission_chat_runtime_signature_digests,
+    mission_chat_runtime_signature_from_components,
+)
+from agent_runtime.chat_turn.engine.mission_chat_skill_preload import MissionChatSkillPreload, _resolve_skill_preload
+from agent_runtime.chat_turn.engine.mission_chat_tail_roster import _compose_volatile_tail
+from agent_runtime.chat_turn.engine.mission_chat_workspace_context import (
+    _turn_workspace,
+    _workspace_agents_path,
+    workspace_content,
+)
 from agent_runtime.console import (
-    render_capability_block,
     render_situational_hud_block,
     situational_hud_revision,
     with_tool_surface,
 )
-from agent_runtime.vocabulary import (
-    render_runtime_context_envelope,
-    render_skill_preload_envelope,
-    runtime_context_delivery,
-    skill_preload_delivery,
-    skill_preload_revision,
-)
-from agent_runtime.chat_turn.engine.turn_budget import TurnWallBudget, render_turn_budget_line, resolve_turn_wall_budget
-from agent_runtime.chat_turn.engine.volatile_tail import VolatileTail, VolatileTailBuilder
+from agent_runtime.vocabulary import render_runtime_context_envelope, runtime_context_delivery
+from agent_runtime.chat_turn.engine.turn_budget import TurnWallBudget, resolve_turn_wall_budget
+from agent_runtime.chat_turn.engine.volatile_tail import VolatileTail
 from agent_runtime.workspaces import LaneWorkspace
 
 __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
-
-#: The prompt-contract revision folded into the runtime signature. A resident
-#: actor is reusable only while every prompt/provider/tool input is identical,
-#: and this constant is how a deliberate change to the CONTRACT (rather than to
-#: any one input) invalidates every resident actor at once.
-PROMPT_CONTRACT_REVISION = "mc-chat-continuity-v1"
 
 
 #: chat-turn-prep Stage 6 item 2: the sub-spans this builder measures, in the
@@ -163,58 +128,7 @@ def _elapsed_ms(started: float) -> int:
     return max(0, int((time.monotonic() - float(started)) * 1000))
 
 
-# ── volatile-tail roster ─────────────────────────────────────────────────────
-#
-# The tail is the ONE channel emitted on every delivery, so what may ride it —
-# and how much room each fact gets — is a contract, not an accident of whatever
-# each renderer happened to produce. Budgets are per contributor so a long
-# capability account cannot squeeze out the countdown and a chatty admission
-# line cannot squeeze out the capability account.
-#
-# Each budget is set several times the realistic maximum of its renderer (all
-# three are hard-capped upstream: the capability block caps each name list at
-# ``SITUATIONAL_HUD_CAPABILITY_CAP``; the admission line emits one entry per
-# declared server; the budget line is a fixed two sentences). So on any standard
-# turn the composed tail is byte-identical to the hand-joined list this replaced.
-# The budgets exist for the day a policy widens — and when that day comes the
-# shortfall is stated in band and recorded, never silently swallowed.
-
-TAIL_TURN_BUDGET = "turn_budget"
-TAIL_CAPABILITY = "capability"
-TAIL_MCP_ADMISSION = "mcp_admission"
-TAIL_CLARIFY_DISMISSED = "clarify_dismissed"
-
-TAIL_BUDGET_BYTES: dict[str, int] = {
-    TAIL_TURN_BUDGET: 1024,
-    TAIL_CAPABILITY: 4096,
-    TAIL_MCP_ADMISSION: 2048,
-    # One sentence naming a question of at most 200 characters.
-    TAIL_CLARIFY_DISMISSED: 512,
-}
-
-
 # ── the assembled context ────────────────────────────────────────────────────
-
-
-@dataclass(frozen=True, slots=True)
-class MissionChatSkillPreload:
-    """The turn's skill preload: what was asked for, what loaded, what is missing.
-
-    ``prompt`` is already wrapped in its structural ``<skill_preload>`` envelope,
-    because that envelope is what makes the persisted native row
-    projection-safe — wrapping at the ONE producer means no downstream caller can
-    forget. ``delivery`` is ``snapshot`` only when no matching snapshot survives
-    in the effective native lineage (cold resume / post-compression re-anchor);
-    otherwise a compact ``unchanged`` stub re-asserts the active skills.
-    """
-
-    prompt: str
-    queued: tuple[str, ...] = ()
-    required: tuple[str, ...] = ()
-    loaded: tuple[str, ...] = ()
-    missing: tuple[str, ...] = ()
-    revision: str = ""
-    delivery: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -503,447 +417,8 @@ def _turn_capability(
     return capability
 
 
-def _turn_workspace(
-    resolvers: MissionChatTurnResolvers, persona: Any, instance: Any, agents_file: Any, run_workdir: str | None = None,
-    *, chat_session_id: str | None = None,
-) -> tuple[Any, Any, dict[str, Any] | None, Any, Any]:
-    """``(slot context, workspace agents, its receipt, workdir, category context)``: the turn's workspace facts, each once.
-
-    The category context is loaded whether or not the instance holds an assignment; its receipts
-    ride the workspace receipt under ``categories`` so the signature folds what the prompt carries.
-
-    The workdir is resolved HERE (D1.12 S1) because this is where its three inputs are first
-    in hand — the persona, the loaded ``AGENTS.md`` pointer, the primary slot's path. Under an
-    assignment the slot sections are then deduplicated against the cwd chain the prompt
-    builder injects for that workdir (D1.12 S2), BEFORE the receipt is composed so the receipt
-    (and the signature it folds into) names what the prompt carries. A run's own ``run_workdir`` (a
-    batch lane's worktree, dispatcher plan §2.2 B5) goes on top of the ladder's answer.
-    """
-
-    from agent_runtime.chat_turn.engine.mission_chat_workdir import chat_folder_path_for, with_run_override
-    from agent_runtime.workspaces import slot_context_for_prompt
-
-    # Rung 4 (chat-folder plan §2.3): this chat's own folder, created only if the ladder reaches it.
-    folder = chat_folder_path_for(getattr(instance, "id", None), chat_session_id)
-    slot_context = resolvers.slot_context(instance)
-    category_context = resolvers.category_context(instance)
-    if slot_context is None:
-        workspace_agents, receipt = _workspace_context(resolvers, agents_file, None)
-        workdir = resolvers.mission_chat_workdir(
-            persona, workspace_agents_path=_workspace_agents_path(None, workspace_agents), primary_slot_path=None,
-            chat_folder_path=folder,
-        )
-        return (None, workspace_agents, _with_categories(receipt, category_context),
-                with_run_override(workdir, run_workdir), category_context)
-    workdir = with_run_override(resolvers.mission_chat_workdir(
-        persona, workspace_agents_path=None, primary_slot_path=slot_context.primary_path, chat_folder_path=folder,
-    ), run_workdir)
-    slot_context = slot_context_for_prompt(slot_context, persona=persona, workdir=workdir)
-    workspace_agents, receipt = _workspace_context(resolvers, agents_file, slot_context)
-    return slot_context, workspace_agents, _with_categories(receipt, category_context), workdir, category_context
-
-
-def _with_categories(receipt: dict[str, Any] | None, category_context: Any) -> dict[str, Any] | None:
-    """The workspace receipt plus the category context's receipts (``categories``), when there are any."""
-
-    if category_context is None or not category_context.receipts:
-        return receipt
-    base = dict(receipt) if receipt else {"kind": "workspace_context", "source": "categories"}
-    return {**base, "categories": [dict(item) for item in category_context.receipts]}
-
-
-def workspace_content(slot_context: Any, workspace_agents: Any, category_context: Any) -> str | None:
-    """The workspace text the system message carries: the slots' (or the alias's), then the categories'.
-
-    The ONE composition, shared by the turn (:attr:`MissionChatTurnContext.workspace_agents_content`)
-    and the prewarm's first-turn message, so the warmed prompt stays byte-equal to the turn's.
-    """
-
-    if slot_context is not None:
-        base = slot_context.content or None
-    else:
-        base = getattr(workspace_agents, "content", None)
-    extra = category_context.content if category_context is not None else ""
-    return "\n\n".join(part for part in (base, extra) if part) or None
-
-
-def _workspace_agents_path(slot_context: Any, workspace_agents: Any) -> str | None:
-    """The loaded ``AGENTS.md``'s own path (the G6 pointer); None under an assignment or when it never loaded."""
-
-    if slot_context is not None:
-        return None  # the alias is superseded; the primary slot grounds the turn
-    receipt = getattr(workspace_agents, "receipt", None)
-    if not isinstance(receipt, dict) or not receipt.get("included"):
-        return None
-    return str(receipt.get("path") or "") or None
-
-
-def _workspace_context(
-    resolvers: MissionChatTurnResolvers, agents_file: Any, slot_context: Any
-) -> tuple[Any, dict[str, Any] | None]:
-    """The workspace context and its receipt: the assigned slots', or the ``--agents-file`` alias.
-
-    Under an assignment the alias is IGNORED (call 4e) and its receipt says so,
-    ``superseded_by_assignment``, so the one operator still on the old chip sees why
-    the file stopped loading. The preview is operator-facing content, never a runtime
-    input, so it never reaches the receipt the signature folds.
-    """
-
-    if slot_context is not None:
-        from agent_runtime.workspaces import SUPERSEDED_BY_ASSIGNMENT
-
-        receipt: dict[str, Any] = {
-            "kind": "workspace_context",
-            "source": "assigned_slots",
-            "slots": [dict(item) for item in slot_context.receipts],
-            "primary_slot": slot_context.primary_slot,
-            "primary_source": slot_context.primary_source,
-        }
-        if slot_context.dedup_receipt is not None:
-            receipt["dedup"] = slot_context.dedup_receipt
-        if str(agents_file or "").strip():
-            receipt["agents_file"] = {"path": str(agents_file), "included": False, "status": SUPERSEDED_BY_ASSIGNMENT}
-        return None, receipt
-    workspace_agents = resolvers.load_workspace_agents(agents_file)
-    if workspace_agents is None:
-        return None, None
-    receipt = getattr(workspace_agents, "receipt", None)
-    workspace_agents_receipt = dict(receipt) if isinstance(receipt, dict) else {}
-    workspace_agents_receipt.pop("preview", None)
-    return workspace_agents, workspace_agents_receipt
-
-
-def _compose_volatile_tail(
-    *,
-    persona: Any,
-    session_id: str,
-    wall_budget: TurnWallBudget | None,
-    capability: dict[str, Any],
-    resolvers: MissionChatTurnResolvers,
-) -> VolatileTail:
-    """The registered roster of facts that must be true THIS turn.
-
-    Every contributor here describes something a cached ``unchanged`` delivery
-    (or an ``unavailable`` one, which drops the HUD body entirely) must not be
-    allowed to serve stale: how much wall clock is left, what this lane's policy
-    took away and what its envelope will refuse, and which declared MCP servers
-    this turn did not get. Each renderer returns ``""`` when it has nothing to
-    report, so a lane with no drops and no denials pays no line.
-
-    The MCP line stays a SEPARATE contributor from the capability account on
-    purpose — see this module's docstring.
-    """
-
-    builder = VolatileTailBuilder()
-    builder.add(
-        TAIL_TURN_BUDGET,
-        render_turn_budget_line(wall_budget),
-        budget_bytes=TAIL_BUDGET_BYTES[TAIL_TURN_BUDGET],
-    )
-    builder.add(
-        TAIL_CAPABILITY,
-        render_capability_block(capability),
-        budget_bytes=TAIL_BUDGET_BYTES[TAIL_CAPABILITY],
-    )
-    builder.add(
-        TAIL_MCP_ADMISSION,
-        _safe_admission_line(persona, session_id=session_id, resolvers=resolvers),
-        budget_bytes=TAIL_BUDGET_BYTES[TAIL_MCP_ADMISSION],
-    )
-    builder.add(
-        TAIL_CLARIFY_DISMISSED,
-        _safe_clarify_dismissal_line(session_id=session_id, resolvers=resolvers),
-        budget_bytes=TAIL_BUDGET_BYTES[TAIL_CLARIFY_DISMISSED],
-    )
-    return builder.build()
-
-
-def _safe_clarify_dismissal_line(*, session_id: str, resolvers: MissionChatTurnResolvers) -> str:
-    try:
-        return str(resolvers.clarify_dismissal_line(session_id) or "")
-    except Exception:  # pragma: no cover - a context line must never fail a turn
-        logger.debug("clarify dismissal note unavailable for this turn", exc_info=True)
-        return ""
-
-
-def _safe_admission_line(
-    persona: Any, *, session_id: str, resolvers: MissionChatTurnResolvers
-) -> str:
-    try:
-        return str(resolvers.admission_line(persona, session_id=session_id) or "")
-    except Exception:  # pragma: no cover - a context line must never fail a turn
-        logger.debug("MCP admission line unavailable for this turn", exc_info=True)
-        return ""
-
-
-def _required_preload_skills(
-    resolvers: MissionChatTurnResolvers,
-    skills: Sequence[Any],
-    root_registries: dict[str, Any] | None,
-) -> list[str]:
-    """Call the preload resolver, passing CP-5's shared map only if it takes one.
-
-    ``MissionChatTurnResolvers`` is an injection seam and its fakes are written
-    across a dozen test modules against the old one-positional-argument shape.
-    Widening the contract by force would red every one of them for a reason that
-    has nothing to do with what they assert, so the keyword is offered and a
-    resolver that does not accept it is called exactly as before. The production
-    default accepts it, which is the path that matters for the walk count.
-    """
-
-    fn = resolvers.required_preload_skills
-    if root_registries is None:
-        return list(fn(skills))
-    try:
-        return list(fn(skills, root_registries=root_registries))
-    except TypeError:
-        return list(fn(skills))
-
-
-def _resolve_skill_preload(
-    *,
-    persona: Any,
-    session_id: str,
-    native_history: Iterable[dict[str, Any]] | None,
-    resolvers: MissionChatTurnResolvers,
-    root_registries: dict[str, Any] | None = None,
-    requested_skills: Sequence[str] = (),
-) -> MissionChatSkillPreload:
-    """Consume the queued skills, load the preload, wrap it in its envelope.
-
-    Consuming the queue is a real mutation and happens exactly once per turn, in
-    this one place, ahead of every other resolution — a second consume would
-    silently swallow an operator's queued skill.
-
-    ``required`` is the persona's own grants whose frontmatter declares
-    ``load_policy: required_preload`` for this surface. An admitted MCP surface's
-    operating manual is NOT here: it loads on demand through ``skill_view``
-    (owner ruling L1.13, 2026-10-10); the skill index still lists it.
-    """
-
-    from agent_runtime.chat_verbs.queue_skill import require_loadable_turn_skills
-
-    # Validate before consuming anything. This selection belongs to the durable
-    # message, so another client or a queued follow-up cannot consume it.
-    selected = require_loadable_turn_skills(requested_skills)
-    queued = list(
-        resolvers.consume_queued_skills(
-            persona_id=str(getattr(persona, "id", "") or ""), session_id=session_id
-        )
-        or []
-    )
-    queued = list(dict.fromkeys([*queued, *selected]))
-    required = list(
-        dict.fromkeys(
-            _required_preload_skills(resolvers, getattr(persona, "skills", []) or [], root_registries)
-        )
-    )
-    to_preload = list(dict.fromkeys([*required, *queued]))
-
-    prompt = ""
-    loaded: list[str] = []
-    missing: list[str] = []
-    if to_preload:
-        try:
-            # h-chatperf: the loader resolves through upstream's ``skill_view``,
-            # which takes no registry map; the scope hands it the turn's, so the
-            # roots the policy just validated are not walked a second time.
-            from agent_runtime.skills import skill_pointer_scope, skill_pointers, skill_root_registry_scope
-
-            # A pointed name loads from the folder its pointer names (``skill_view`` resolves through the scope).
-            with skill_root_registry_scope(root_registries), skill_pointer_scope(
-                    skill_pointers(getattr(persona, "skills", None))):
-                prompt, loaded, missing = resolvers.build_preloaded_skills_prompt(
-                    to_preload,
-                    task_id=session_id,
-                    required_skill_names=set(required) if required else None,
-                )
-        except Exception:
-            # A preload fault degrades the turn's skills; it never fails the
-            # turn. The missing list is what the observability row reports.
-            logger.debug("skill preload failed for this turn", exc_info=True)
-            prompt, loaded, missing = "", [], list(to_preload)
-
-    revision = skill_preload_revision(prompt)
-    delivery = skill_preload_delivery(native_history, revision)
-    return MissionChatSkillPreload(
-        prompt=render_skill_preload_envelope(
-            skill_names=loaded,
-            skill_preload_content=prompt,
-            revision=revision,
-            delivery=delivery,
-        ),
-        queued=tuple(queued),
-        required=tuple(required),
-        loaded=tuple(loaded),
-        missing=tuple(missing),
-        revision=revision,
-        delivery=delivery,
-    )
-
-
-def mission_chat_runtime_signature_components(
-    *,
-    persona: Any,
-    instance: Any,
-    config: Any,
-    session_id: str,
-    session_model_config: dict[str, Any],
-    model_selection: dict[str, Any],
-    workspace_agents_receipt: dict[str, Any] | None,
-    surface_prompt: str,
-    resolvers: MissionChatTurnResolvers,
-) -> dict[str, Any]:
-    """The reuse key's COMPONENTS, before they are folded into one digest.
-
-    Public for the same reason ``chat_lane_bundle.chat_lane_bundle_key_material``
-    is: a digest is unreadable evidence. When ``acquire`` refuses to reuse an
-    actor, the only useful question is WHICH input moved, and that cannot be
-    answered from the composite. :func:`mission_chat_runtime_signature` is
-    exactly ``sha256(this)``; :func:`mission_chat_runtime_signature_digests`
-    turns it into the per-component map a rebuild diffs.
-
-    Every value here is either an id, a bounded scalar, or already a hash —
-    config objects are HASHED before inclusion rather than embedded, so neither
-    this dict nor the digests taken from it can become an observability channel
-    for prompt/config text.
-    """
-
-    return {
-        "persona_revision": identity.identity_revision(persona, identity.PERSONA_IDENTITY_FIELDS),
-        "instance_revision": identity.identity_revision(instance, identity.INSTANCE_IDENTITY_FIELDS),
-        "root": session_id,
-        "root_model_config_revision": identity.identity_revision(
-            session_model_config, identity.SESSION_MODEL_CONFIG_IDENTITY_FIELDS
-        ),
-        "provider": model_selection.get("effective_provider"),
-        "model": model_selection.get("effective_model"),
-        "api_mode": model_selection.get("effective_api_mode")
-        or getattr(persona, "api_mode", None),
-        "reasoning_effort": model_selection.get("effective_reasoning_effort"),
-        "profile": getattr(persona, "hermes_profile", None),
-        # STAYS, and may not be dropped: the actor is CONSTRUCTED from these two
-        # lists (``operator_turn_runtime._enabled_toolsets_for_run`` /
-        # ``_blocked_tool_names_for_run``) and
-        # ``_prepare_resident_persona_chat_agent`` does not re-apply them on
-        # reuse — it refreshes callbacks, the cache scope and the iteration cap
-        # and nothing else. A resident actor whose tool surface moved is stale,
-        # so a rebuild here is correct behaviour, not churn.
-        "tool_contract": resolvers.tool_contract(persona, session_id=session_id),
-        "permissions": identity.actor_permission_identity(
-            resolvers.permission_state(persona, session_id=session_id)
-        ),
-        # The config's ACTOR-IDENTITY projection, never the loaded document: the
-        # document is ambient (another thread's profile binding decides which
-        # file it is) and everything in it that reaches a constructed actor is
-        # already stated, resolved, by a component above. See
-        # ``identity.ACTOR_CONFIG_IDENTITY_FIELDS`` and the 2026-08-23T21:38:29Z receipt.
-        "relevant_config_revision": identity.identity_revision(
-            config, identity.ACTOR_CONFIG_IDENTITY_FIELDS
-        ),
-        "workspace_agents": workspace_agents_receipt,
-        "surface_prompt_sha256": hashlib.sha256(
-            str(surface_prompt or "").encode("utf-8")
-        ).hexdigest(),
-        "runtime_root": resolvers.store_root(),
-        "chat_head": resolvers.chat_head(instance),
-        "prompt_contract_revision": PROMPT_CONTRACT_REVISION,
-    }
-
-
-def mission_chat_runtime_signature_from_components(
-    components: Mapping[str, Any],
-) -> str:
-    """Fold composed components into the composite reuse key.
-
-    The ONE fold. Both callers that need the key compose the components first
-    (the turn builder, so it can keep the digests; the prewarm, for the same
-    reason) and would otherwise each spell the hash themselves — which is the
-    drift :func:`mission_chat_runtime_signature` already exists to prevent, one
-    level down.
-    """
-
-    return identity.revision_hash(dict(components))
-
-
-def mission_chat_runtime_signature_digests(
-    components: Mapping[str, Any],
-) -> dict[str, str]:
-    """One digest per component — the map a rebuild diffs to NAME what moved.
-
-    Names only ever leave this map as names: the digests are one-way, and the
-    receipt that consumes them (``PersonaChatRuntimeRegistry.acquire``) emits
-    component NAMES and never values. ``surface_prompt_sha256`` and the tool
-    contract are prompt- and policy-adjacent, and "which component moved" is the
-    whole diagnostic — "what it moved to" is not.
-    """
-
-    return {str(name): identity.revision_hash(value) for name, value in components.items()}
-
-
-def mission_chat_runtime_signature(
-    *,
-    persona: Any,
-    instance: Any,
-    config: Any,
-    session_id: str,
-    session_model_config: dict[str, Any],
-    model_selection: dict[str, Any],
-    workspace_agents_receipt: dict[str, Any] | None,
-    surface_prompt: str,
-    resolvers: MissionChatTurnResolvers,
-) -> str:
-    """Reuse key for a resident actor: identical inputs ⇒ reusable actor.
-
-    Config objects are HASHED before inclusion rather than embedded, so the
-    signature can never become an observability channel for prompt/config text.
-
-    The persona and instance contribute their ACTOR-IDENTITY projection, not
-    their whole row — see :data:`identity.PERSONA_IDENTITY_FIELDS` /
-    :data:`identity.INSTANCE_IDENTITY_FIELDS` and the 2026-08-23T14:45:14Z receipt
-    recorded there. The chat permission answer contributes the same way — see
-    :data:`_ACTOR_PERMISSION_FIELDS` and the 2026-08-23T19:03Z receipt. So does
-    the runtime config — see :data:`identity.ACTOR_CONFIG_IDENTITY_FIELDS` and the
-    2026-08-23T21:38:29Z receipt.
-
-    PUBLIC because a second caller now needs the SAME key rather than an equal
-    one: :mod:`agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm` builds a chat's
-    resident actor before its first turn arrives, and a pre-built actor whose
-    signature does not BYTE-MATCH the next turn's is discarded by
-    ``PersonaChatRuntimeRegistry.acquire`` — which would make the prewarm pure
-    cost. Re-deriving the composition there (rather than calling this) is
-    exactly the drift this export exists to make impossible; the prewarm's job
-    is only to reproduce the INPUTS.
-    """
-
-    return mission_chat_runtime_signature_from_components(
-        mission_chat_runtime_signature_components(
-            persona=persona,
-            instance=instance,
-            config=config,
-            session_id=session_id,
-            session_model_config=session_model_config,
-            model_selection=model_selection,
-            workspace_agents_receipt=workspace_agents_receipt,
-            surface_prompt=surface_prompt,
-            resolvers=resolvers,
-        )
-    )
-
-
 __all__ = [
-    "PRELOAD_SURFACE",
-    "PROMPT_CONTRACT_REVISION",
-    "TAIL_BUDGET_BYTES",
-    "TAIL_CAPABILITY",
-    "TAIL_MCP_ADMISSION",
-    "TAIL_TURN_BUDGET",
-    "MissionChatSkillPreload",
+    "CONTEXT_TIMING_KEYS",
     "MissionChatTurnContext",
-    "MissionChatTurnResolvers",
     "build_mission_chat_turn_context",
-    "mission_chat_runtime_signature",
-    "mission_chat_runtime_signature_components",
-    "mission_chat_runtime_signature_digests",
-    "mission_chat_runtime_signature_from_components",
 ]

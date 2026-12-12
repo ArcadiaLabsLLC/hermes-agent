@@ -393,10 +393,9 @@ sorts:
     by: full sort
   - paths:
       - agent_runtime/chat_turn/engine/chat_turn.py
-    kind: needs rewrite
-    why: A domain module that imports the serve_rpc transport and state_patches upward and routes the chat 
-      verb through an if-ladder instead of a table.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "The chat-turn service: refusals carry their kind and the serve maps the code (no serve_rpc or state_patches import), and the chat verbs are one _CHAT_VERBS table (w1127m-hmdoors-chat-turn S4a, S6f)."
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/core_cache/convergence.py
     kind: needs rewrite
@@ -496,7 +495,7 @@ sorts:
   - paths:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
-      - agent_runtime/chat_turn/engine/mission_chat_outcome.py
+      - agent_runtime/chat_turn/engine/provider_refusal_verdict.py
       - agent_runtime/realm_revert.py
     kind: needs rewrite
     why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
@@ -1058,6 +1057,37 @@ sorts:
     why: "The one prewarm worker shape (w1127m-hmdoors-chat-turn): a keyed priority queue and one daemon thread that never dies, used by both prewarms; standard library only"
     by: lane w1127m-hmdoors-chat-turn
   - paths:
+      - agent_runtime/chat_turn/engine/mission_chat_phases.py
+      - agent_runtime/chat_turn/engine/mission_chat_phase_hooks.py
+      - agent_runtime/chat_turn/engine/mission_chat_phase_vocabulary.py
+      - agent_runtime/chat_turn/engine/mission_chat_turn_timing.py
+      - agent_runtime/chat_turn/engine/mission_chat_turn_context.py
+      - agent_runtime/chat_turn/engine/mission_chat_actor_reuse_key.py
+      - agent_runtime/chat_turn/engine/mission_chat_skill_preload.py
+      - agent_runtime/chat_turn/engine/mission_chat_tail_roster.py
+      - agent_runtime/chat_turn/engine/mission_chat_workspace_context.py
+      - agent_runtime/chat_turn/engine/mission_chat_outcome.py
+      - agent_runtime/chat_turn/engine/mission_chat_finalization.py
+      - agent_runtime/chat_turn/engine/mission_chat_turn_plan.py
+      - agent_runtime/chat_turn/engine/turn_failure_classification.py
+      - agent_runtime/chat_turn/engine/operator_gateway_turn.py
+      - agent_runtime/chat_turn/engine/operator_gateway_door.py
+      - agent_runtime/chat_turn/engine/operator_gateway_goal.py
+      - agent_runtime/chat_turn/engine/operator_gateway_records.py
+      - agent_runtime/chat_turn/engine/operator_gateway_session.py
+      - agent_runtime/chat_turn/engine/operator_harness_notice.py
+      - agent_runtime/chat_turn/engine/operator_agent_build.py
+      - agent_runtime/chat_turn/engine/resident_chat_agent.py
+      - agent_runtime/chat_turn/engine/turn_reasoning.py
+      - agent_runtime/chat_turn/engine/user_row_marker.py
+      - agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py
+      - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_receipt.py
+      - agent_runtime/chat_turn/engine/profile_runner/prompt_surface_accounting.py
+      - agent_runtime/chat_turn/engine/profile_runner/system_prompt_sections.py
+    kind: good
+    why: "The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d)."
+    by: lane w1127m-hmdoors-chat-turn
+  - paths:
       - agent_runtime/chat_turn/engine/mission_chat_door.py
     kind: good
     why: "process state declared by w1127m-hmdoors-chat-turn: the bound turn, open-chat and verb handlers live in one _DoorSlots owner with one registered reset"
@@ -1082,26 +1112,6 @@ sorts:
     kind: good
     why: "process state declared by w1127m-hmdoors-chat-turn: the runtime-resolve memo is one _RuntimeResolveMemo owner keyed by the profile's runtime key, with one registered reset"
     by: lane w1127m-hmdoors-chat-turn
-  - paths:
-      - agent_runtime/chat_turn/engine/mission_chat_phases.py
-    kind: needs rewrite
-    why: "857 lines holding phase spans, trace markers, request-sent listeners and the timing fold: several jobs in one file (its globals are now one declared _PhaseHooks owner, w1127m-hmdoors-chat-turn)."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/chat_turn/engine/mission_chat_turn_context.py
-    kind: needs rewrite
-    why: "946 lines holding budget, skills, AGENTS.md, runtime signature, capability account, HUD and volatile tail assembly: several jobs in one file."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/chat_turn/engine/operator_gateway_turn.py
-    kind: needs rewrite
-    why: "817 lines and 37 top-level defs mixing turn construction, policy seams and run handling: several jobs in one file."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py
-    kind: needs rewrite
-    why: "714 lines holding compaction receipt, model-input record, section receipts, cache routing, skills accounting and prompt redaction: several jobs in one file."
-    by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chat_turn/engine/mission_chat_steer.py
     kind: good
@@ -2349,7 +2359,7 @@ sorts:
       owns (fork-same-jobs.yaml realm-baselines).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py
+      - agent_runtime/chat_turn/engine/profile_runner/prompt_redaction.py
       - agent_runtime/prompt_observability/safe_views.py
     kind: needs rewrite
     why: Both carry the same prompt-secret pattern list and loop byte for byte; one redact_prompt_text in

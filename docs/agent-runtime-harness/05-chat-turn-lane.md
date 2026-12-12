@@ -178,7 +178,7 @@ A Mission Control chat's turn runs on the one in-process engine
 session of its own (`source="eternia_operator"`), resumed on the chat's tip in the store
 that holds the chat (the persona's profile store, or the head's), built by the operator
 lane through the gateway's factory seam (`worker_app_functions.operator_agent` →
-`OperatorTurn.construct_agent` → `operator_turn_policy.build_agent`, the one builder of an
+`OperatorTurn.construct_agent` → `operator_agent_build.build_agent`, the one builder of an
 operator chat's agent). The runner (`ProfileAgentRunner._converse`) acquires the session
 and submits an empty-text `prompt.submit` to it, and the gateway's turn thread runs the
 operator lane's turn policy (`agent_runtime/chat_turn/engine/operator_turn_policy.py::OperatorTurn.converse`:
@@ -412,7 +412,7 @@ listener sends the settle's reply back to the chat it came from. There is no sec
 ## 2. The turn phases contract
 
 `agent_runtime/chat_turn/engine/mission_chat_phases.py` is the turn's monotonic timeline; records carry it under
-`phases` (`TURN_PHASES_KEY`) at schema **v3** (`TURN_RECORD_SCHEMA_VERSION`). A v2 record has no `phases` key and is never migrated —
+`phases` (`TURN_PHASES_KEY`) at schema **v3** (`TURN_RECORD_SCHEMA_VERSION`, both in `mission_chat_phase_vocabulary.py`). A v2 record has no `phases` key and is never migrated —
 the bump is how a reader tells "predates instrumentation" from "instrumented and never got there".
 `PHASE_ORDER`:
 
@@ -537,7 +537,7 @@ operator cannot write that script.
 
 So the turn's terminal payload carries a closed projection — seven keys at RO-7, thirteen since
 prep-cost Stage 6 widened it (2026-09-07) — built by
-`mission_chat_phases.turn_timing_block` and copied in at commit inside
+`mission_chat_turn_timing.turn_timing_block` and copied in at commit inside
 `_mission_chat_commit_turn`, from the same two instruments the terminal persist writes in the same
 breath (`turn_phases` for the marks and counters, the handler's folded `profile_timing` superset
 for the runner's durations):
@@ -1196,7 +1196,7 @@ is reserved for the graceful checkpoint, so a 240 s turn has ~180 s of tool-usin
 
 **The volatile tail** is how the agent is told any of this. Contributors register by name with their
 own byte budget — `turn_budget` 1024, `capability` 4096, `mcp_admission` 2048
-(`mission_chat_turn_context.py:178-184`, where the byte budgets are defined). Per-contributor, not global, so a
+(`mission_chat_tail_roster.py::TAIL_BUDGET_BYTES`, where the byte budgets are defined). Per-contributor, not global, so a
 long capability account cannot squeeze out the countdown. Over-budget content states its shortfall
 twice: in band, so the agent reads it was not told everything, and as a typed accounting row, so no
 operator has to grep prose to learn a fact was clipped.
@@ -1409,7 +1409,7 @@ the hermes side of the split) and right before the provider call; it carries no
 `duration_ms`/`timing_key` because it names an INSTANT, which also keeps it out of the
 profile-timing dict. Step constant: `CONVERSATION_REQUEST_ASSEMBLED_STEP =
 "conversation_request_assembled"` (`agent_runtime/observability/conversation.py::CONVERSATION_REQUEST_ASSEMBLED_STEP`); `mark_from_trace_payload`
-(`mission_chat_phases.py:433-469`) is the only converter, and it takes nothing from a malformed one.
+(`mission_chat_phases.py::mark_from_trace_payload`) is the only converter, and it takes nothing from a malformed one.
 
 **The payload has to survive the sink to reach that converter.** Its real route is
 `agent.status_callback → profile_runner._profile_status_callback (:1489) → ChatProgressSink.emit →
@@ -1420,7 +1420,7 @@ an instant rather than work. That silently unmeasured `request_assembled` on eve
 ahead of the filter) now forwards the marker to `on_trace` ONLY: no EventLog row, no
 `before_first_trace` latch, no chat-log mirror, and only a `step` matched against the closed set of
 marker steps plus a bare `status` token — so the noise rule and the redaction boundary both stay
-intact. `phase_timing_marker_step` (`mission_chat_phases.py:488-518`) is the single authority both
+intact. `phase_timing_marker_step` (`mission_chat_phase_hooks.py::phase_timing_marker_step`) is the single authority both
 sides read, so producer and consumer cannot drift apart again.
 
 The live measurement that motivated the split (turn `c59ab99e`, 2026-08-22): **1,762 ms of a 13,532
@@ -1456,7 +1456,7 @@ no-credential acceptance is not claimed by this deterministic proof.
 
 ### Known setup refusal before provider dispatch
 
-`mission_chat_outcome.classify_turn_failure` retains the phase-aware repair from
+`turn_failure_classification.classify_turn_failure` retains the phase-aware repair from
 `7fbd3688e6`: failure before agent-ready settles terminal `provider_unavailable`.
 Agent-ready itself precedes prompt assembly and HTTP dispatch. A typed
 `ProviderNotConfiguredError` after that handoff also settles unavailable when

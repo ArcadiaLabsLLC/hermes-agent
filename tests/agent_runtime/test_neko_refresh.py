@@ -10,7 +10,7 @@ from threading import Event
 import pytest
 
 from agent_runtime import chat_session_scope, serve_rpc
-from agent_runtime.chat_turn import operator_gateway_turn
+from agent_runtime.chat_turn import operator_gateway_session
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.conversations.in_process_peer import start_in_process_worker
 from agent_runtime.vocabulary import AgentPersona
@@ -69,14 +69,14 @@ def test_refresh_with_a_second_persona_at_the_model(mode, monkeypatch, placed_ag
                                               placement_id="neko_agent_07c76f93")
     other = placed_agent["persona_instance_id"]
     with ExitStack() as cleanup:
-        prior_homes = set(operator_gateway_turn._peers)
+        prior_homes = set(operator_gateway_session._peers)
 
         @cleanup.callback
         def release_test_sessions():
-            for actor in list(operator_gateway_turn._actors.values()):
+            for actor in list(operator_gateway_session._actors.values()):
                 if actor.home not in prior_homes:
                     actor.close()
-            for store, peer in list(operator_gateway_turn._peers.items()):
+            for store, peer in list(operator_gateway_session._peers.items()):
                 if store not in prior_homes:
                     peer.transport.close()
 
@@ -120,7 +120,7 @@ def test_refresh_with_a_second_persona_at_the_model(mode, monkeypatch, placed_ag
             return peer
 
         if rotated:
-            actor = operator_gateway_turn._actors[store, root]
+            actor = operator_gateway_session._actors[store, root]
             agent = server._sessions[actor.sid]["agent"]
             # Only the summarizer is scripted. The gateway rotates the session and its lease
             # and persists the real child in the persona's database.
@@ -138,7 +138,7 @@ def test_refresh_with_a_second_persona_at_the_model(mode, monkeypatch, placed_ag
         elif mode not in {"cold", "warm"}:
             # End only the test's idle Neko actor so a separate gateway client can open the same
             # durable chat. Never engineer the mismatch by editing either registry's map.
-            actor = operator_gateway_turn._actors.get((store, root))
+            actor = operator_gateway_session._actors.get((store, root))
             if actor is not None:
                 actor.close()
 

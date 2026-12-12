@@ -24,7 +24,6 @@ message. The per-turn phases are the old ``AgentRunExecution``'s, in the same or
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
-import logging
 from threading import Event, Timer
 import time
 from typing import Any
@@ -32,7 +31,6 @@ from typing import Any
 import agent_runtime.chat_turn.warmup.idle_turn_keeper as idle_turn_keeper
 import agent_runtime.chat_turn.engine.live_turns as live_turns
 import agent_runtime.chat_turn.engine.turn_budget as turn_budget
-from agent_runtime.upstream_doors import sanitize_surrogates
 from agent_runtime.chat_turn.warmup.first_turn_warmup import warm_first_turn_paths
 import agent_runtime.chat_turn.engine.operator_turn_runtime as operator_turn_runtime
 from agent_runtime.chat_turn.engine.operator_turn_runtime import _FIRST_TURN_STORE_STEPS, _blocked_tool_names_for_run, _cleanup_agent_ready, _enabled_toolsets_for_run, _local_engine_construction_kwargs, _local_engine_prewarm_scope, _notify_agent_ready, _qa_silence, _run_conversation_with_usage_ledger, _run_transport
@@ -47,211 +45,20 @@ from agent_runtime.chat_tools import bound_tool_block
 from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
 from agent_runtime.chat_turn.engine.profile_runner.errors import PrewarmYielded, RunBudgetExceeded, _NO_WALL_BUDGET_SECONDS
 from agent_runtime.chat_turn.engine.profile_runner.mcp_lane import _steer_mcp_admission_notice
-from agent_runtime.chat_turn.engine.profile_runner.model_input_observability import _apply_chat_compaction_threshold, _attach_model_input_observability
+from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_receipt import _apply_chat_compaction_threshold
+from agent_runtime.chat_turn.engine.profile_runner.model_input_observability import _attach_model_input_observability
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 from agent_runtime.chat_turn.engine.profile_runner.progress import ToolFinishJoin, _progress_adapter
 from agent_runtime.chat_turn.engine.profile_runner.status import _emit_request_timing, _profile_status_callback
 from agent_runtime.chat_turn.engine.profile_runner.workdir import _agent_workdir, _posix_process_home, _workspace_turnstile, last_root_lock_wait, root_run_lock
+from agent_runtime.chat_turn.engine.operator_agent_build import build_agent
+from agent_runtime.chat_turn.engine.resident_chat_agent import _finish_resident_persona_chat_agent, _prepare_resident_persona_chat_agent
+from agent_runtime.chat_turn.engine.turn_reasoning import log_turn_effort, turn_reasoning_config
+from agent_runtime.chat_turn.engine.user_row_marker import stage_persona_chat_user_row_marker
 
 __layer__ = "lanes"
 
-__all__ = [
-    "OperatorTurn",
-    "_finish_resident_persona_chat_agent",
-    "_prepare_resident_persona_chat_agent",
-    "_sanitized_user_message_text",
-    "build_agent",
-    "log_turn_effort",
-    "stage_persona_chat_user_row_marker",
-    "turn_reasoning_config",
-]
-
-_logger = logging.getLogger(__name__)
-
-
-# ── the resident actor's turn-local state ───────────────────────────────────
-
-def _prepare_resident_persona_chat_agent(agent: Any, turn_state: dict[str, Any]) -> None:
-    """Refresh turn-scoped state without erasing native compressor memory.
-
-    ``turn_state`` is the per-turn values resolved from the REQUEST (see
-    ``_execute_agent_run``), not read back off a freshly constructed agent. That
-    distinction is the whole of T3: the seven values below are the only thing a
-    resident actor ever wanted from the candidate, and building a ~1.5 s agent to
-    carry them across — then discarding it — was the cost of the warm lane.
-    """
-
-    for name, value in turn_state.items():
-        if hasattr(agent, name):
-            setattr(agent, name, value)
-    for name in (
-        "session_prompt_tokens", "session_completion_tokens", "session_total_tokens",
-        "session_api_calls", "session_input_tokens", "session_output_tokens",
-        "session_cache_read_tokens", "session_cache_write_tokens",
-        "session_reasoning_tokens", "session_estimated_cost_usd", "_api_call_count",
-    ):
-        if hasattr(agent, name):
-            setattr(agent, name, 0.0 if name.endswith("cost_usd") else 0)
-    for name, value in (
-        ("_stream_callback", None), ("_interrupt_requested", False),
-        ("_interrupt_reason", None), ("_current_api_request_id", ""),
-        ("_current_turn_id", None), ("_current_task_id", None),
-    ):
-        if hasattr(agent, name):
-            setattr(agent, name, value)
-
-
-def _finish_resident_persona_chat_agent(agent: Any) -> None:
-    """Detach every turn-local handle while preserving conversation state."""
-
-    for name in (
-        "status_callback",
-        "tool_progress_callback",
-        "tool_start_callback",
-        "tool_complete_callback",
-        "clarify_callback",
-        "_stream_callback",
-    ):
-        if hasattr(agent, name):
-            setattr(agent, name, None)
-    for name, value in (
-        ("_interrupt_requested", False),
-        ("_interrupt_reason", None),
-        ("_current_api_request_id", ""),
-        ("_current_turn_id", None),
-        ("_current_task_id", None),
-        ("_persona_chat_client_message_id", None),
-        ("_persona_chat_turn_id", None),
-        ("_pending_cli_user_message", None),
-    ):
-        if hasattr(agent, name):
-            setattr(agent, name, value)
-
-
-def _sanitized_user_message_text(text: str) -> str:
-    """The prologue's own view of this turn's clean user text.
-
-    ``build_turn_context`` sanitizes surrogates BEFORE comparing the staged
-    message below, so an unsanitized copy of a surrogate-bearing message would
-    silently fail the match and drop the marker. Falls back to the raw text if
-    the upstream helper ever moves — a no-op for every non-surrogate message.
-    """
-
-    try:
-        return sanitize_surrogates(text)
-    except Exception:  # pragma: no cover - upstream helper relocated, or defensive
-        return text
-
-
-def stage_persona_chat_user_row_marker(
-    agent: Any, request: AgentRunRequest
-) -> dict[str, Any] | None:
-    """Stage this turn's user-message dict so its NATIVE row carries a marker.
-
-    Since native session continuity landed, the mission-chat lane no longer
-    appends the incoming operator row itself — the runtime persists it as part
-    of the turn. ``build_turn_context`` adopts an already-staged
-    ``_pending_cli_user_message`` whose clean text matches this turn's message,
-    appends THAT dict as the turn's user message, and preserves every extra key
-    on it; the session flush then writes ``finish_reason=msg.get(
-    "finish_reason")`` onto the persisted row. Staging here is therefore the one
-    seam where a fork-owned lane can TYPE the row the runtime writes — no second
-    write, no duplicate row, and the model's prompt is untouched.
-
-    Always writes the attribute: a stale dict left on a RESIDENT chat agent
-    would otherwise be adopted by a later turn. No marker (every operator/CLI
-    send) clears it, and the turn behaves exactly as it did before attribution
-    existed. Returns the staged dict, or ``None`` when nothing was staged.
-    """
-
-    marker = getattr(request, "persona_chat_user_finish_reason", None)
-    if (
-        not marker
-        # The retry lane reuses a row that is already durable (and already
-        # carries the marker from the attempt that wrote it); re-staging would
-        # be a no-op the prologue never reads.
-        or request.reuse_current_user_message
-        or not isinstance(request.user_message, str)
-    ):
-        agent._pending_cli_user_message = None
-        return None
-    staged = {
-        "role": "user",
-        "content": _sanitized_user_message_text(request.user_message),
-        "finish_reason": str(marker),
-    }
-    agent._pending_cli_user_message = staged
-    return staged
-
-
-def turn_reasoning_config(request: AgentRunRequest, model: str | None) -> dict | None:
-    """The instance's effort when the request carries one, else the ACTIVE profile's
-    ``agent.reasoning_effort`` (per-model override first) — the chokepoint every
-    upstream surface uses. Before this, a run without an instance effort passed
-    nothing and the codex transport sent its own ``medium`` whatever the profile said.
-    Runs inside the persona's profile scope, so ``load_config`` is that profile's.
-    The resolution itself is :func:`agent_runtime.persona_chat_session.reasoning_config_for`
-    (the stores layer, which the effective-model payload reads too)."""
-
-    from agent_runtime.persona_chat_session import reasoning_config_for
-
-    return reasoning_config_for(request.reasoning_effort, model)
-
-
-def log_turn_effort(request: AgentRunRequest, agent: Any, *, reused: bool) -> None:
-    """Receipt the reasoning effort this run's agent will send, and where it came from."""
-
-    from agent_runtime.persona_chat_session import TURN_EFFORT_RECEIPT, reasoning_effort_label
-
-    model = getattr(agent, "model", None) or request.model
-    effort = reasoning_effort_label(getattr(agent, "reasoning_config", None))
-    source = "instance" if request.reasoning_effort else ("profile" if effort else "default")
-    actor = "prewarm" if request.prewarm_only else ("reused" if reused else "built")
-    _logger.info(TURN_EFFORT_RECEIPT, request.root_chat_session_id or request.session_id or "-",
-                 request.turn_id or "-", model or "-", request.reasoning_effort or "-",
-                 effort or "-", source, actor)
-
-
-# ── the one builder of an operator chat's agent ─────────────────────────────
-
-def build_agent(factory: Any = None, **kwargs: Any) -> Any:
-    """An operator chat's agent: upstream's ``AIAgent`` with the operator lane's construction policy.
-
-    The engine's agent build for an operator session reaches here (``operator_gateway_turn.construct`` ->
-    :meth:`OperatorTurn.construct_agent`). ``factory`` is an injected stand-in (a test's fake), which
-    receives the lane's keyword arguments as they are; None is upstream's ``AIAgent``.
-    """
-
-    if factory is not None:
-        return factory(**kwargs)
-    from run_agent import AIAgent
-    from agent_runtime.checkpoint_config import checkpoint_constructor_kwargs
-
-    # ``cache_scope_id`` is a fork-runtime, header-only codex cache-scope hint —
-    # NOT part of the upstream AIAgent constructor. Pop it before construction so
-    # the upstream signature is untouched, then apply it as an attribute the
-    # codex build seam reads via ``getattr(agent, "cache_scope_id", None)``. It
-    # never participates in session/transcript loading.
-    cache_scope_id = kwargs.pop("cache_scope_id", None)
-    # The run's blocked tools are not an upstream constructor parameter either: the
-    # agent is pruned once here, and the wire and the call are guarded by the
-    # eternia-harness plugin against the block the run binds (agent_runtime.chat_tools).
-    blocked_tool_names = kwargs.pop("blocked_tool_names", None)
-    # The chat lane's per-persona defer (agent_runtime.chat_tools.chat_lane_defer) is not one either:
-    # the eager list is re-assembled with the persona's names deferred, BEFORE the block is
-    # pruned, since the re-assembly starts from the lane's unpruned definitions.
-    chat_lane_defer_tools = kwargs.pop("chat_lane_defer_tools", None)
-    agent = AIAgent(**{**checkpoint_constructor_kwargs(), **kwargs})
-    if cache_scope_id:
-        agent.cache_scope_id = cache_scope_id
-    # The tool form has one owner (agent_runtime.chat_tools.chat_lane_tool_form, settled in the
-    # eternia-harness pre_llm_call hook): upstream's between-turns MCP refresh is switched off
-    # through its own per-agent door; the owner lands this run's admitted MCP scope instead.
-    agent._skip_mcp_refresh = True
-    from agent_runtime.chat_tools import apply_chat_lane_defer
-
-    apply_chat_lane_defer(agent, chat_lane_defer_tools, blocked=blocked_tool_names)
-    return agent
+__all__ = ["OperatorTurn"]
 
 
 # ── one turn, phase by phase ───────────────────────────────────────────────
@@ -637,7 +444,7 @@ class OperatorTurn:
         live_turns.tool_finished(self.request.turn_id, payload.get("tool_call_id"))
 
     def construct_agent(self) -> Any:
-        """Build the chat's agent for the engine's agent build (``operator_gateway_turn.construct``)
+        """Build the chat's agent for the engine's agent build (``operator_gateway_door.construct``)
         and time it: the session's one construction."""
 
         construction_kwargs = _local_engine_construction_kwargs()
@@ -907,9 +714,9 @@ class OperatorTurn:
 
     def open_session(self) -> Any:
         """A new actor: the chat's gateway session, whose agent the engine builds through
-        :meth:`construct_agent` (``operator_gateway_turn.open_actor``)."""
+        :meth:`construct_agent` (``operator_gateway_session.open_actor``)."""
 
-        from agent_runtime.chat_turn.engine.operator_gateway_turn import open_actor
+        from agent_runtime.chat_turn.engine.operator_gateway_session import open_actor
 
         return open_actor(self)
 

@@ -54,7 +54,7 @@ the create receipt (`agent_create_phases.py:23-24`) then inherited verbatim.
 
 1. **Absent is never zero.** A phase that did not happen has no key — not `0`,
    not `null`, not present-and-empty. `safe_turn_phases`
-   (`agent_runtime/chat_turn/engine/mission_chat_phases.py::safe_turn_phases`) drops keys it
+   (`agent_runtime/chat_turn/engine/mission_chat_phase_vocabulary.py::safe_turn_phases`) drops keys it
    cannot read rather than defaulting them; upstream's `post_api_request` hook
    passes `first_chunk_at=None` rather than a zero when no first chunk was seen
    (the fork's `ttfb=` log token that said the same was retired 2026-09-24 as a
@@ -204,7 +204,7 @@ what the fixture mirror below enforces.
 | `API call #N: model=… provider=… in=… out=… total=… latency=…s[ cache=…][ ttfb=…s]` | `agent/conversation_loop.py:3473-3479` | provider-vs-hermes attribution; `tests/run_agent/test_api_call_ttfb.py` |
 | `stream_gap_receipt request=… model=… end=… gap_ms=… events=… kinds=… chunks=… bytes=… first_chunk_ms=… last_chunk_ms=… text_chunk_ms=… parse_first_ms=… parse_last_ms=… first_lag_ms=… max_lag_ms=… text_lag_ms=… stall_samples=… stall_max_ms=… stall_over50_ms=… output_tokens=… reasoning_tokens=… reasoning_summary_chars=… gap_ms_per_reasoning_token=…` | `agent_runtime/observability/stream_gap_receipt.py` (`STREAM_GAP_RECEIPT`), one line per streamed Codex request on its terminal event (just ahead of `API call #N`); byte stamps ride `install_transport_phase_trace` (the wrap goes on the first response after the receipt opens, any content type, and every hook reads the receipt off the httpx client -- h-send-window: all live receipts before it read `chunks=0`), parse stamps the fork seam in `run_codex_stream`'s `_on_event` | splits the first-event → first-text gap: no bytes in the window (`chunks=0`, late `text_chunk_ms`) is provider silence; counted `kinds` with ~0 lag is provider frames that are not reply text; large `max_lag_ms` or `stall_max_ms`/`stall_over50_ms` is this process (a GIL-starved reader or a slow parse). Window times are ms from the first parsed event; lag is a lower bound. `first_lag_ms` is the first event's own (a cold process pays the SDK's event-model build there). Offline cases in `tests/agent_runtime/test_stream_gap_receipt.py` |
 | `send_window_receipt request=… model=… end=… conn=new/reused http=… body_bytes=… content_type=… pool_ms=… connect_ms=… tls_ms=… upload_ms=… request_sent_ms=… server_wait_ms=… response_headers_ms=… first_byte_ms=… first_event_ms=… first_event_lag_ms=… stall_samples=… stall_max_ms=… stall_over50_ms=… wait_on=local/network/server` | `agent_runtime/observability/send_window_receipt.py` (`SEND_WINDOW_RECEIPT`), one line per streamed Codex request on its first parsed event (ahead of its `stream_gap_receipt`); the httpx request hook opens it, httpcore's trace events, the byte wrap and the `_on_event` seam stamp it | splits request start → first event. Times are ms from the httpx request hook. `conn=reused` with `connect_ms=na tls_ms=na` is a pooled connection; `server_wait_ms` (body sent → response headers) is the network round trip plus the provider; `stall_*` is a sampler thread's wake-up lateness over the whole window -- a GIL-starved or stalled serve shows there, and also inflates the httpcore stamps taken on the sending thread, so read `connect_ms`/`upload_ms` against it. `first_event_lag_ms` is the SDK parse of the first event (a cold process pays its event-model build). `wait_on` names the largest share. Offline cases in `tests/agent_runtime/test_send_window_receipt.py` |
-| turn-record `phases` block (schema v3) | `agent_runtime/chat_turn/engine/mission_chat_phases.py`; the key lands via `_safe_journal_metadata` (`mission_chat_turns.py::_safe_journal_metadata`) → `mission_chat_phases.py::safe_turn_phases` | `tool/mission_chat_latency_audit.dart` |
+| turn-record `phases` block (schema v3) | `agent_runtime/chat_turn/engine/mission_chat_phases.py`; the key lands via `_safe_journal_metadata` (`mission_chat_turns.py::_safe_journal_metadata`) → `mission_chat_phase_vocabulary.py::safe_turn_phases` | `tool/mission_chat_latency_audit.dart` |
 | `[MissionChatTiming]` / `[MissionChatOutcome]` / `[MissionDropTiming]` | launcher — see the launcher section below | `tool/mission_chat_latency_audit.dart`; drop line read by eye |
 | `[MissionAgentCreate] lane=… gesture=… correlation=… …` and `[MissionOfficeWrite] <ws> retire lane: …` | launcher — see the launcher section below | the placement verb's two lanes, read by eye; the ADOPT line is also read by `mission_office_placement_instance_key_test.dart` |
 | `prompt_observability` rows + `trace_events` | `agent_runtime/prompt_observability/mission_chat.py:62`, persisted by `persist_prompt_observability_context` (`agent_runtime/prompt_observability/catalog_store.py:71`) | `harness prompt-context show --context-id` (`prompt_context_commands.py::_cmd_prompt_context_show`) and the slimmed `chat.final` echo |
@@ -405,7 +405,7 @@ wedges before `ready` still carries everything it finished.
 
 ### The turn record's `phases` block (schema v3)
 
-`TURN_RECORD_SCHEMA_VERSION = 3` (`mission_chat_phases.py:70`) is the version
+`TURN_RECORD_SCHEMA_VERSION = 3` (`mission_chat_phase_vocabulary.py::TURN_RECORD_SCHEMA_VERSION`) is the version
 that carries `phases`. A v2 record is NOT migrated — bumping is how a reader
 tells "this turn predates phase spans" from "this turn was instrumented and
 never reached that phase", two facts a silent version would collapse. Marks, in
@@ -472,7 +472,7 @@ durable record through this key — by construction, not by scrubbing.
 Persisted at `<store>/mission_chat_turns/<safe_session_key>.json`
 (`mission_chat_turns/storage.py:33-48`) with `sort_keys=True` (`mission_chat_turns/storage.py:365`), so the on-disk order is
 alphabetical and **nothing may depend on ordering** — the join contract is the
-key names and their meaning (`mission_chat_phases.py:157-163`). A "phase" more
+key names and their meaning (`mission_chat_phase_vocabulary.py::_BLOCK_ORDER`). A "phase" more
 than 24 h after the anchor is rejected on READ as corrupt; the writer cannot
 produce one (`:208-213`). The emitter's own `ttft_ms` keeps its meaning: it is
 constructed only after replay checks, native history load, turn-context build

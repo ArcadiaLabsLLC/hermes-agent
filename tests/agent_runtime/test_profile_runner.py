@@ -1750,10 +1750,10 @@ def test_runner_defaults_cache_scope_id_none_for_worker_lanes(monkeypatch):
 
 
 def test_default_agent_factory_applies_cache_scope_without_ctor_kwarg(monkeypatch):
-    """The operator chat's one builder (``operator_turn_policy.build_agent``) pops cache_scope_id and
+    """The operator chat's one builder (``operator_agent_build.build_agent``) pops cache_scope_id and
     sets it on the constructed agent — it is NEVER forwarded to the (upstream) AIAgent constructor, and
     it never touches the session_id the agent loads its transcript from."""
-    from agent_runtime.chat_turn import operator_turn_policy
+    from agent_runtime.chat_turn import build_agent
 
     seen_kwargs = {}
 
@@ -1764,7 +1764,7 @@ def test_default_agent_factory_applies_cache_scope_without_ctor_kwarg(monkeypatc
 
     monkeypatch.setattr("run_agent.AIAgent", _RecordingAgent, raising=False)
 
-    agent = operator_turn_policy.build_agent(session_id=None, cache_scope_id="chat-persona-xyz")
+    agent = build_agent(session_id=None, cache_scope_id="chat-persona-xyz")
 
     # Applied as an attribute the codex seam reads…
     assert agent.cache_scope_id == "chat-persona-xyz"
@@ -1774,7 +1774,7 @@ def test_default_agent_factory_applies_cache_scope_without_ctor_kwarg(monkeypatc
 
     # Unset scope leaves no attribute (getattr default None at the seam).
     seen_kwargs.clear()
-    agent2 = operator_turn_policy.build_agent(session_id="worker-1", cache_scope_id=None)
+    agent2 = build_agent(session_id="worker-1", cache_scope_id=None)
     assert getattr(agent2, "cache_scope_id", None) is None
     assert "cache_scope_id" not in seen_kwargs
 

@@ -22,24 +22,54 @@ budgets it, and pushes when it settles. Its modules:
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.
 - ``live_turns``: Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's
   interrupt seam.
+- ``mission_chat_actor_reuse_key``: The resident actor's reuse key: one turn's identity inputs composed once, then
+  folded into one digest.
 - ``mission_chat_clarify``: Non-blocking ``clarify`` bridge for the Mission Control operator/relay lane.
 - ``mission_chat_door``: The runtime's door onto the CLI's mission-chat turn (program ruling Q10).
+- ``mission_chat_finalization``: A mission-chat turn's bookkeeping after its reply: deferred past the chat-root
+  lease, and warned on, never silent.
 - ``mission_chat_outcome``: Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``.
 - ``mission_chat_persona``: Which persona a mission-chat target names — the runtime's own resolver.
+- ``mission_chat_phase_hooks``: The phase marks' process-wide hooks: the ``request_sent`` listeners and the trace
+  payloads that carry a mark.
+- ``mission_chat_phase_vocabulary``: The ``phases`` block's closed vocabulary: its keys, their bounds and the read-side
+  sanitizer.
 - ``mission_chat_phases``: Per-turn phase spans for one Mission Control chat turn (turn record v3).
 - ``mission_chat_prompts``: The Mission Control chat lane's system-prompt text.
+- ``mission_chat_skill_preload``: The turn's skill preload: consume the queued skills, load the required and queued
+  ones, wrap them in their envelope.
 - ``mission_chat_steer``: Steering an active mission-chat turn: the steer handle, its inbox watch and the steer submit
   (no module docstring).
+- ``mission_chat_tail_roster``: The volatile tail's roster: the facts that must be true THIS turn, each with its own
+  byte budget.
 - ``mission_chat_turn_context``: Everything one mission-chat turn must KNOW, assembled in one testable place.
+- ``mission_chat_turn_plan``: Everything a mission-chat turn resolved before it started writing: the plan/commit
+  boundary.
 - ``mission_chat_turn_resolvers``: The impure seams one mission-chat turn's context is assembled through, each bound
   to its ONE authority.
+- ``mission_chat_turn_timing``: The turn's own timing split on the wire: the ``timing`` block a chat turn's terminal
+  payload carries (RO-7).
 - ``mission_chat_turns/``: The chat-turn journal — one file per chat session (the package map, rule 16).
 - ``mission_chat_workdir``: Repo grounding for a mission-chat turn — which directory the turn runs in.
 - ``mission_chat_workdir_words``: The words a mission-chat workdir receipt speaks: its rungs, its refusal reasons, its
   issue code.
+- ``mission_chat_workspace_context``: The turn's workspace facts: the slots or ``--agents-file`` alias, the categories,
+  the receipt and the workdir.
+- ``operator_agent_build``: The one builder of an operator chat's agent: upstream's ``AIAgent`` under the operator
+  lane's construction policy.
 - ``operator_execution``: Execution-scoped control through the existing operator admission receipt.
 - ``operator_files``: Reviewed files on the operator chat send: staged on disk, named to the agent by a path line.
+- ``operator_gateway_door``: The fork seams the gateway calls on an operator chat: building its agent, pinning its
+  model, the turn door.
+- ``operator_gateway_goal``: The operator chat's goal on the turn engine: the gateway judges each turn, the operator
+  lane settles it first.
+- ``operator_gateway_records``: The records an operator chat's gateway turn shares: a build, a turn, one store's
+  gateway transport, one lock.
+- ``operator_gateway_session``: An operator chat's gateway session: the store's in-process gateway, the session actor
+  on it, its frames.
 - ``operator_gateway_turn``: The operator chat's turn, run on the serve's in-process gateway engine (one turn engine).
+- ``operator_harness_notice``: Keep harness notices out of an operator chat's turns, and stop one delivery repeating
+  into a chat.
 - ``operator_images``: Pasted images on the operator chat send: bounded PNG/JPEG parts in, image parts to a vision
   model.
 - ``operator_message``: Admission for operator-authored text, shared by RPC, CLI and steer.
@@ -53,9 +83,13 @@ budgets it, and pushes when it settles. Its modules:
 - ``prompt_guidance``: Stable downstream tool guidance, independent of upstream prompt layout.
 - ``prompt_sources``: Where a persona's system prompt file resolves from (``resolve_persona_system_prompt_path``; no
   module docstring).
+- ``provider_refusal_verdict``: A provider's own verdict on a request it declined to run, read off the typed error
+  it left.
 - ``qa_turn_overrides``: QA-only per-turn limit overrides (RT-QA-TURN-LIMIT-OVERRIDES).
 - ``reply_cut_off``: Whether a reply stopped short, and why: the one typed cut-off fact a chat turn carries.
 - ``repo_context``: The harness worktrees a turn's repo context is cut into and removed from (no module docstring).
+- ``resident_chat_agent``: Reset a resident persona chat agent's turn-local state between turns, keeping its
+  conversation.
 - ``run_budget``: ONE per-run budget authority — "what bounded this turn?", answered once.
 - ``run_context``: The run's context-local process facts: what a turn used to publish through ``os.environ``.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
@@ -68,15 +102,19 @@ budgets it, and pushes when it settles. Its modules:
 - ``turn_attendance``: Whether a person is reading the Mission Control chat turn that is running (RT-MC-TURN-READS-
   UNATTENDED).
 - ``turn_budget``: Wall-clock turn budget — one authority for a mission-chat turn's time window.
+- ``turn_failure_classification``: Name a failed mission-chat turn: the wall budget, then the provider's verdict,
+  then the failure table.
 - ``turn_interruption_note``: A message that cut off the agent's spoken reply tells the model so, on that turn only
   (RT-FU-ETERNIAS-AGENT-CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES).
 - ``turn_lock_wait``: The ``turn_root_lock_wait`` receipt: how long a chat turn waited for its chat's run lock, and on
   what.
+- ``turn_reasoning``: The reasoning effort a chat turn's agent sends, and the receipt saying where it came from.
 - ``turn_secrets``: Turn-scoped secrets held in the serve process, never in argv (RT-COURSE-TURN-SECRETS).
 - ``turn_section_read``: One chat root's ``persona_chat_turn`` sections, read by the core's own builders.
 - ``turn_stop``: Stop on a running reply, ONE function for every door and every starter (``RT-STOP-REACHES-EVERY-
   RUNNING-REPLY-THROUGH-ONE-SEAM``).
 - ``turn_token_budget``: A token and provider-call ceiling for ONE turn, checked between provider calls.
+- ``user_row_marker``: Stage a turn's user message so the row the runtime writes for it carries the turn's marker.
 - ``voice_call_rules``: Hermes's voice-call rules for a client that owns its own microphone (RT-FU-ETERNIAS-AGENT-
   CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES).
 - ``volatile_tail``: The runtime-context envelope's VOLATILE TAIL, as a registered, budgeted value object.

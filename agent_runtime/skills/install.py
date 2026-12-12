@@ -275,7 +275,7 @@ class SkillSizeCeiling:
 #:
 #: A ``required_preload`` skill is not read when an agent needs it. Its whole
 #: ``SKILL.md`` body is pasted into EVERY turn of every persona that lists it
-#: (``mission_chat_turn_context._resolve_skill_preload`` ->
+#: (``mission_chat_skill_preload._resolve_skill_preload`` ->
 #: ``agent.skill_commands.build_preloaded_skills_prompt`` ->
 #: ``_build_skill_message``, which appends ``content.strip()`` verbatim), so the
 #: file's length is a cost paid forever by turns that never look at it. Nothing

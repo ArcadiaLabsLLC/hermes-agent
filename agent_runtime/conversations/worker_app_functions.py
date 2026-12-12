@@ -198,15 +198,15 @@ class TurnScopes:
 
 
 def bind(sid, session):
-    from agent_runtime.chat_turn import operator_gateway_turn
+    from agent_runtime.chat_turn import is_operator, pin_session
 
     from . import worker_permissions
 
-    if operator_gateway_turn.is_operator(session):
+    if is_operator(session):
         # A Mission Control chat's turn carries the Launcher link of the request that sent it (the
         # operator lane binds it around the submit, and the turn thread inherits it): the session never
         # gets a link record of its own, which would answer the chat's Launcher tools on a sink nobody reads.
-        operator_gateway_turn.pin_session(session)
+        pin_session(session)
         launcher = app.bind_launcher_link(app.current_launcher_link())
     else:
         binding, _ = _binding(sid, session)
@@ -231,11 +231,11 @@ def reset(token):
 def operator_agent(sid, source):
     """A Mission Control chat's agent, built by its own lane (``agent_runtime.chat_turn.engine.operator_gateway_turn``),
     or None: ``tui_gateway.agent_factory._make_agent`` asks before it resolves a model of its own."""
-    from agent_runtime.chat_turn import operator_gateway_turn
+    from agent_runtime.chat_turn import construct, is_operator
 
-    if not operator_gateway_turn.is_operator({"source": source}):
+    if not is_operator({"source": source}):
         return None
-    return operator_gateway_turn.construct(sid)
+    return construct(sid)
 
 
 def create_agent(factory, sid, session, **kwargs):

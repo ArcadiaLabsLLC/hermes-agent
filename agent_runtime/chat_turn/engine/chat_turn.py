@@ -853,6 +853,38 @@ def mint_chat_turn_request_id() -> str:
     return f"{CHAT_TURN_REQUEST_ID_PREFIX}{uuid.uuid4().hex[:16]}"
 
 
+@dataclass(frozen=True)
+class _ChatVerb:
+    """One chat verb's row: how its params become a request, and which scope admits it."""
+
+    normalize: Callable[[dict, str], ChatTurnRequest]
+    admission_scope: Callable[[str], str]
+
+
+def _own_scope(session_scope: str) -> str:
+    return session_scope
+
+
+def _peer_target_scope(session_scope: str) -> str:
+    """A peer turn's session scope is ``<peer>/<target>``; it is admitted on the target."""
+
+    return session_scope.partition('/')[2]
+
+
+#: The chat verbs ``perform_chat_turn`` serves. The peer normaliser is handed
+#: ``peer_install_id or ""`` rather than guarded here: it refuses an empty one
+#: with its own typed reason, so there is one place that decides what "no proven
+#: peer" means. The other two ignore the peer id.
+_CHAT_VERBS: Mapping[str, _ChatVerb] = {
+    CHAT_MESSAGE_METHOD: _ChatVerb(lambda params, _peer: normalize_chat_message(params), _own_scope),
+    CHAT_STEER_METHOD: _ChatVerb(lambda params, _peer: normalize_chat_steer(params), _own_scope),
+    PEER_CHAT_EXECUTE_METHOD: _ChatVerb(
+        lambda params, peer: normalize_peer_chat_execute(params, peer_install_id=peer),
+        _peer_target_scope,
+    ),
+}
+
+
 def perform_chat_turn(
     params: dict,
     *,
@@ -879,19 +911,10 @@ def perform_chat_turn(
     from agent_runtime.conversation_owner import ConversationOwnerError
 
     try:
-        if verb == CHAT_MESSAGE_METHOD:
-            request = normalize_chat_message(params)
-        elif verb == CHAT_STEER_METHOD:
-            request = normalize_chat_steer(params)
-        elif verb == PEER_CHAT_EXECUTE_METHOD:
-            # ``peer_install_id or ""`` rather than a guard here: the normaliser
-            # refuses an empty one with its own typed reason, so there is one
-            # place that decides what "no proven peer" means.
-            request = normalize_peer_chat_execute(
-                params, peer_install_id=peer_install_id or ""
-            )
-        else:  # pragma: no cover - the registry is the only caller
+        chat_verb = _CHAT_VERBS.get(verb)
+        if chat_verb is None:  # pragma: no cover - the registry is the only caller
             raise ChatTurnInvalid("unknown_chat_verb", f"unknown chat verb: {verb}")
+        request = chat_verb.normalize(params, peer_install_id or "")
         if request.client_scope is not None:
             validate_conversation_access({"client_scope": request.client_scope,
                                          "session_id": params.get("session_id"),
@@ -930,8 +953,7 @@ def perform_chat_turn(
             turn_request_id=request.turn_request_id,
             verb=request.verb,
             session_scope=request.session_scope,
-            admission_scope=(request.session_scope.partition('/')[2]
-                             if verb == PEER_CHAT_EXECUTE_METHOD else request.session_scope),
+            admission_scope=chat_verb.admission_scope(request.session_scope),
         ) as reservation:
             reservation.verify_payload(request.argv)
             if reservation.replayed and reservation.state is not None:

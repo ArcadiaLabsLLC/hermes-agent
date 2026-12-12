@@ -13,7 +13,7 @@ CONVERSATION_REQUEST_ASSEMBLED_STEP = "conversation_request_assembled"
 #: ``provider_request_started -> provider_first_byte`` span, which on cold turn
 #: ``1e4c06ba`` was 12.4 s with only ``request_assembled`` inside it. Each step
 #: is ``conversation_<mark>`` and the mission-chat handler converts it into the
-#: phase mark of that name (``mission_chat_phases._trace_marker_steps``).
+#: phase mark of that name (``mission_chat_phase_hooks._trace_marker_steps``).
 #:
 #: * ``conversation_started`` -- ``run_conversation`` entered; the gap before it
 #:   is the runner's own hand-off.
