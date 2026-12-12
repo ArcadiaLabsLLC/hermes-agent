@@ -265,6 +265,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REASON_ARCHIVED_LOCAL": "agent_runtime.vocabulary.sync_merge",
     "REASON_CONVERGED": "agent_runtime.vocabulary.sync_merge",
     "recent_history": "agent_runtime.vocabulary.event_record",
+    "redact_prompt_text": "agent_runtime.vocabulary.redaction",
     "redact_transport_text": "agent_runtime.vocabulary.redaction",
     "redact_url": "agent_runtime.vocabulary.redaction",
     "REDACTED_VALUE": "agent_runtime.vocabulary.redaction",

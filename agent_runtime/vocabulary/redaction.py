@@ -111,12 +111,37 @@ TEXT_SECRET_ASSIGNMENT_RE = re.compile(
 #: Prose redaction, SURGICAL value (``[^\s,;]+`` — stops at a list separator).
 #: Two groups: (1) key, (2) value. Used where the redacted text must stay
 #: readable around the removed value — prompt capture and repo-context
-#: excerpts that are fed back to an agent. Consumers: ``profile_runner``,
-#: ``prompt_observability``, and the test seam's repo-context excerpts
+#: excerpts that are fed back to an agent. Consumers: ``redact_prompt_text`` below
+#: and the test seam's repo-context excerpts
 #: (``tests/_downstream/_seams.py``).
 TEXT_SECRET_VALUE_ASSIGNMENT_RE = re.compile(
     r"(?i)(" + TEXT_SECRET_KEYS + r")" + SECRET_KEY_SEPARATOR + r"([^\s,;]+)"
 )
+
+#: What a captured model prompt hides: the surgical assignment rule plus the bare
+#: provider-key shapes. Two-group matches keep ``key=<redacted>``; one-group
+#: matches are replaced whole.
+_PROMPT_SECRET_PATTERNS = (
+    TEXT_SECRET_VALUE_ASSIGNMENT_RE,
+    re.compile(r"(?i)\b(sk-[A-Za-z0-9_-]{12,})\b"),
+    re.compile(r"(?i)\b(xox[baprs]-[A-Za-z0-9-]{12,})\b"),
+)
+
+
+def _redacted_prompt_match(match: re.Match[str]) -> str:
+    return f"{match.group(1)}=<redacted>" if match.lastindex and match.lastindex >= 2 else "<redacted>"
+
+
+def redact_prompt_text(value: str) -> str:
+    """Prompt text with every secret value replaced, line structure kept.
+
+    Consumers: the model-input record and system-prompt section receipts
+    (``chat_turn``) and the observability views (``prompt_observability``).
+    """
+    text = value
+    for pattern in _PROMPT_SECRET_PATTERNS:
+        text = pattern.sub(_redacted_prompt_match, text)
+    return text
 
 
 # ── file labels ───────────────────────────────────────────────────────────────

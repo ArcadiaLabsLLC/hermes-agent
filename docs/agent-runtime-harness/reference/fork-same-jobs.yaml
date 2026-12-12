@@ -59,10 +59,10 @@ groups:
     sort: twice
     job: Mask secrets in a prompt before it is shown (one pattern list, byte for byte twice).
     keeps: agent_runtime/vocabulary/redaction.py (one redact_prompt_text beside TEXT_SECRET_VALUE_ASSIGNMENT_RE)
-    goes:
-      - 'agent_runtime/chat_turn/engine/profile_runner/prompt_redaction.py: _PROMPT_SECRET_PATTERNS, _redact_prompt_text'
-      - 'agent_runtime/prompt_observability/safe_views.py: _OBSERVABILITY_PROMPT_SECRET_PATTERNS and its loop'
-    rec: One redact_prompt_text in redaction.py; both callers use it.
+    rec: >-
+      Done as ruled (lane w1127m-hmdoors-chat-turn): profile_runner/prompt_redaction.py is deleted; the chat turn's
+      model-input record and system-prompt sections and prompt_observability/safe_views.py call
+      vocabulary.redact_prompt_text.
   - id: turn-log-parsers
     side: fork
     sort: twice

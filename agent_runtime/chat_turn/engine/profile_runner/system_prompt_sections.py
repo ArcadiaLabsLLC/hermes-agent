@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from agent_runtime.chat_turn.engine.profile_runner.prompt_redaction import _redact_prompt_text
+from agent_runtime.vocabulary import redact_prompt_text
 
 __layer__ = "models"
 
@@ -66,7 +66,7 @@ def _system_prompt_section_receipts(
         return []
 
     safe_parts = [
-        (kind, name, _redact_prompt_text(value)) for kind, name, value in nonempty
+        (kind, name, redact_prompt_text(value)) for kind, name, value in nonempty
     ]
     safe_joined = "\n\n".join(value for _, _, value in safe_parts)
     if not safe_joined.startswith(captured_content):

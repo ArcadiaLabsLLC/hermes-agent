@@ -17,7 +17,6 @@ module                     layer   owns
 errors                     models  runner errors, provider-error capture
 models                     models  ``AgentRunRequest``, ``AgentRunResult``
 chat_compaction_receipt    models  the compaction threshold decision and its receipt
-prompt_redaction           models  secrets scrubbed out of a captured prompt
 system_prompt_sections     models  prompt tier and block offsets, a reused prompt's slots
 prompt_surface_accounting  models  tool schema, skills index and prompt surface sizes
 budget                     policy  wall budget, tool guard, result budgets
@@ -44,7 +43,7 @@ import time
 from hermes_cli.profiles import get_profile_dir, normalize_profile_name, profile_exists
 from hermes_cli.runtime_provider import resolve_runtime_provider
 from agent_runtime.agents import persona_profile_context
-from agent_runtime.chat_turn.engine.profile_runner import errors, models, budget, runner, mcp_lane, workdir, status, progress, dispatch_payloads, tool_payloads, operator_redaction, model_input_observability, chat_compaction_receipt, prompt_redaction, system_prompt_sections, prompt_surface_accounting
+from agent_runtime.chat_turn.engine.profile_runner import errors, models, budget, runner, mcp_lane, workdir, status, progress, dispatch_payloads, tool_payloads, operator_redaction, model_input_observability, chat_compaction_receipt, system_prompt_sections, prompt_surface_accounting
 from agent_runtime.chat_turn.engine.profile_runner.errors import PrewarmYielded, ProfileRunnerError, RunBudgetExceeded
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest, AgentRunResult
 from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard

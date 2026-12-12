@@ -6,12 +6,11 @@ boundary, and nothing here reads a store.
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import non_negative_int
-from agent_runtime.vocabulary import TEXT_SECRET_VALUE_ASSIGNMENT_RE
+from agent_runtime.vocabulary import redact_prompt_text
 
 __layer__ = "policy"
 __all__ = [
@@ -150,30 +149,10 @@ def _safe_user_message_wire(value: Any) -> dict[str, Any] | None:
     return receipt
 
 
-# The assignment rule is single-homed in ``agent_runtime.vocabulary.redaction`` (see the
-# header there for the JSON blind spot every local spelling shared). Two-group
-# contract preserved — the substitution below branches on ``lastindex >= 2``.
-_OBSERVABILITY_PROMPT_SECRET_PATTERNS = [
-    TEXT_SECRET_VALUE_ASSIGNMENT_RE,
-    re.compile(r"(?i)\b(sk-[A-Za-z0-9_-]{12,})\b"),
-    re.compile(r"(?i)\b(xox[baprs]-[A-Za-z0-9-]{12,})\b"),
-]
-
-
 def _safe_prompt_body(value: Any, *, limit: int) -> str:
     """Redact prompt text while preserving its readable line structure."""
 
-    text = str(value or "").replace("\x00", " ")
-    for pattern in _OBSERVABILITY_PROMPT_SECRET_PATTERNS:
-        text = pattern.sub(
-            lambda match: (
-                f"{match.group(1)}=<redacted>"
-                if match.lastindex and match.lastindex >= 2
-                else "<redacted>"
-            ),
-            text,
-        )
-    return text[:limit]
+    return redact_prompt_text(str(value or "").replace("\x00", " "))[:limit]
 
 
 def _safe_system_prompt_sections(value: Any) -> list[dict[str, Any]]:

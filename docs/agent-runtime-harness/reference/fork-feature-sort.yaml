@@ -2368,13 +2368,6 @@ sorts:
       owns (fork-same-jobs.yaml realm-baselines).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/chat_turn/engine/profile_runner/prompt_redaction.py
-      - agent_runtime/prompt_observability/safe_views.py
-    kind: needs rewrite
-    why: Both carry the same prompt-secret pattern list and loop byte for byte; one redact_prompt_text in
-      agent_runtime/vocabulary/redaction.py serves both (fork-same-jobs.yaml prompt-secret-redaction).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
       - agent_runtime/realm_rekey_triggers.py
       - agent_runtime/install_roots/namespace_admin.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
