@@ -105,6 +105,8 @@ def _progress_adapter(
         return None
     callback = callback or (lambda _payload: None)
     guard = guard or _ToolBudgetGuard()
+    # The label is fixed per adapter, so what it does besides publishing is chosen once, here.
+    starts_response = echo.next_response if echo is not None and event_type == "run.tool.started" else None
 
     def emit(*args, **kwargs):
         try:
@@ -115,8 +117,8 @@ def _progress_adapter(
             if (echo is not None and event_type not in RUN_EVENTS and len(args) > 2
                     and str(args[0]) == "reasoning.available" and echo.repeats(str(args[2] or ""))):
                 return  # a summary that is the reply again: no Thinking row that repeats the reply
-            if echo is not None and event_type == "run.tool.started":
-                echo.next_response()
+            if starts_response is not None:
+                starts_response()
             if join is not None and event_type == "run.tool.finished":
                 kwargs = {**join.claim(_safe_label(args[1]) if len(args) > 1 else None), **kwargs}
             payload = _progress_payload_from_callback(event_type, args, kwargs)
