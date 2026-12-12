@@ -8,6 +8,8 @@ Entry points (what calls in):
 * ``sidecar.read_realm_sync_sidecar`` and ``sidecar.build_realm_publish_states`` (every realm's
   publish/drift row) — the only surfaces ``build_snapshot``, prompt observability and the skills
   inventory's caller may read (zero git, zero artifact resolution).
+* ``revocation.read_realm_shared_from`` — where a left realm's local copy came from, the
+  ``shared_from`` the workspace and realm rows carry.
 * ``git.may_publish`` — the publish right, asked by every feature that writes a realm-synced
   artifact (slot declarations, workspace categories and skills, a move out of a shared realm);
   ``git.sync_git`` / ``sync_git_backend`` and the ``git_port`` / ``git_binary`` verbs — the git
@@ -52,6 +54,8 @@ artifacts          stores  ``_resolve_artifacts_with_projection`` — the ONE
 drift              stores  ``DRIFT_WALKS`` -> ``store_drift_items`` and the
                            counts derived from its rows
 sidecar            stores  status sidecar, manifest, timestamps, sync events
+revocation         stores  the revoked mark and the ``shared_from`` record a
+                           left realm's local copy keeps
 pull               lanes   ``pull_realm_sync`` over ``PULL_APPLIERS`` (ORDER is
                            the argument); the secret scan both verbs run
 publish            lanes   ``publish_realm_sync`` and ``BASELINE_FAMILIES``
@@ -173,6 +177,7 @@ from agent_runtime.realm_sync.sidecar import (
     read_realm_sync_sidecar,
     realm_sync_sidecar_path,
 )
+from agent_runtime.realm_sync.revocation import read_realm_shared_from
 from agent_runtime.realm_sync.pull import (
     PULL_APPLIERS,
     PullApplier,
@@ -269,6 +274,7 @@ __all__ = [
     "merge_workspace_lift_ledgers",
     "publish_realm_sync",
     "pull_realm_sync",
+    "read_realm_shared_from",
     "read_realm_sync_sidecar",
     "realm_agent_selection_state",
     "realm_has_clone",
