@@ -12,6 +12,9 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 47 / 8,902; not sorted yet 0 / 0.
 
+Fixed homes (outside the home for good, read as home for the done state):
+- `crates/project_files_match/`: native crate
+
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.instance.slots.set`: workspace-slots
 - `runtime.persona.instance.slots.show`: workspace-slots
@@ -43,7 +46,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: held: row closed, 8 files outside its home (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: board, chat-turn, install-roots, office, realms, running-work, store, vocabulary, work.
 - Waited on by: nothing.

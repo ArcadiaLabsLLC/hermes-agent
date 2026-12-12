@@ -11,6 +11,9 @@ Work on the workspace todo boards: tasks, their claims and outcomes, schedules, 
 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 455; good 64 / 13,090; not sorted yet 0 / 0.
 
+Fixed homes (outside the home for good, read as home for the done state):
+- `tools/course_tool.py`: upstream discovery path
+
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.work.answer`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
 - `runtime.work.assign`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
@@ -32,7 +35,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: held: row closed, 1 files outside its home (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chat-turn, install-roots, office, skills, store, vocabulary.
 - Waited on by: agents, chats, harness-cli, messaging, realms, serve, workspaces.

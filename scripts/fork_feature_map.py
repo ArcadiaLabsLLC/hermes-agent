@@ -52,6 +52,7 @@ if str(ROOT) not in sys.path:
 from agent_runtime.vocabulary import yaml_io
 from scripts import god_file_domain_layers as domain
 from scripts.fork_feature_callers import CALLERS, ETERNIA_EXPORT, Callers, load_callers, stale_callers
+from scripts.fork_feature_homes import extraction_state, fixed_home_problems, load_fixed_homes, specificity
 from scripts.fork_feature_deps import Deps, cut_cycles, render_dependencies, render_feature_deps, render_order, strong_components, waves_of
 from scripts.god_file_domain_layers import Home, run_imports
 from scripts.god_file_scope import module_name, resolve_from
@@ -82,7 +83,8 @@ DEAD_REASONS = ("unreached", "legacy")
 COLUMNS = (*KINDS, NOT_SORTED)
 TRUTHS = ("hermes", "upstream", "backend", "machine", "none")
 LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
-FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts", "extraction"}
+FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts", "extraction",
+                "fixed_homes"}
 #: Where open queue rows live; a row found only under the archive is closed.
 QUEUES = "Harness_Brain/20 — Active Initiatives"
 ARCHIVE = "Harness_Brain/80 — Archive"
@@ -130,6 +132,7 @@ class Feature:
     rows: list[str]
     owners: list[Owner] = field(default_factory=list)
     extraction: str = ""  # the row moving it into its home, while one is open or after it closed
+    fixed_homes: dict[str, str] = field(default_factory=dict)  # path pattern -> why it lives outside the home
 
 
 def _owner(raw: dict, feature: str) -> Owner:
@@ -148,6 +151,8 @@ def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
         feature = Feature(raw.get("id", "?"), raw.get("name", ""), " ".join(str(raw.get("does", "")).split()),
                           raw.get("layer", ""), raw.get("home", ""), raw.get("door", ""), raw.get("truth", ""),
                           list(raw.get("rows") or []), extraction=str(raw.get("extraction") or ""))
+        feature.fixed_homes, fixed_problems = load_fixed_homes(feature.id, list(raw.get("fixed_homes") or []))
+        problems += fixed_problems
         if feature.truth not in TRUTHS:
             problems.append(f"{feature.id}: truth {feature.truth!r} is not one of {', '.join(TRUTHS)}")
         if feature.layer not in LAYERS:
@@ -232,31 +237,6 @@ def _shape(raw: dict, allowed: set[str], required: Iterable[str]) -> list[str]:
 
 
 # ---------------------------------------------------------------- matching paths
-
-
-#: A glob's tokens, and what each becomes in a regex: ``**`` any depth, ``*`` and ``?`` within one
-#: segment, ``{a,b}`` either word; any other character stands for itself.
-_GLOB_TOKEN = re.compile(r"\*\*|\*|\?|\{[^}]*\}|.", re.DOTALL)
-_GLOB_REGEX = {
-    "**": lambda t: ".*",
-    "*": lambda t: "[^/]*",
-    "?": lambda t: "[^/]",
-    "{": lambda t: "(?:" + "|".join(re.escape(a) for a in t[1:-1].split(",")) + ")",
-}
-
-
-def _glob_regex(pattern: str) -> re.Pattern:
-    parts = [_GLOB_REGEX.get(t[:1] if len(t) > 2 else t, re.escape)(t) for t in _GLOB_TOKEN.findall(pattern)]
-    return re.compile("".join(parts) + r"\Z")
-
-
-def specificity(pattern: str, path: str) -> tuple[int, int] | None:
-    """How closely ``pattern`` names ``path``: exact (3) > glob (2) > folder (1, its length); None if not."""
-    if pattern.endswith("/"):
-        return (1, len(pattern)) if path.startswith(pattern) else None
-    if any(c in pattern for c in "*?{"):
-        return (2, 0) if _glob_regex(pattern).match(path) else None
-    return (3, 0) if path == pattern else None
 
 
 def assign(paths: Iterable[str], owners: list[Owner]) -> tuple[dict[str, Owner], list[str], dict[str, int]]:
@@ -566,21 +546,6 @@ def open_rows(root: Path) -> tuple[set[str], set[str]]:
     return live, ids(ARCHIVE) - live
 
 
-def extraction_state(feature: Feature, files: list[str], live: set[str], root: Path,
-                     closed: frozenset[str] = frozenset()) -> str:
-    """done: its door exists and no file of it lives outside its home; in progress: its extraction row is
-    open; held: the row closed with files still outside the home; else not started."""
-    # MUTATION: drop the outside-home test and test_extraction_state_reads_the_door_the_home_and_the_open_row
-    # reddens.
-    if (root / feature.door).is_file() and files and all(p.startswith(feature.home) for p in files):
-        return "done"
-    if feature.extraction in live:
-        return "in progress"
-    if feature.extraction in closed:
-        return f"held: row closed, {sum(1 for p in files if not p.startswith(feature.home))} files outside its home"
-    return "not started"
-
-
 def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[str, ast.Module],
                root: Path, live: set[str], closed: frozenset[str] = frozenset()) -> Deps:
     layers = {f.id: f.layer for f in features if f.layer in domain.LAYERS}
@@ -614,6 +579,7 @@ def draw(root: Path = ROOT) -> Map:
     entries, sort_problems = load_sort((root / SORT).read_text(encoding="utf-8")) if (root / SORT).is_file() else ([], [])
     verdict, applied = apply_sort(files, entries)
     problems += sort_problems + applied
+    problems += fixed_home_problems(features, owner, verdict)
     for path, v in verdict.items():
         if v.kind == "dead" and v.dead == "unreached" and path in graph.reached:
             problems.append(f"{path}: sorted dead but the import graph reaches it")
@@ -740,6 +706,9 @@ def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
     if feature.owners[0].id != feature.id:
         head.append("")
     head.append("Kinds (files / lines): " + _counts_line(m.counts(mine)) + ".")
+    if feature.fixed_homes:
+        head += ["", "Fixed homes (outside the home for good, read as home for the done state):"]
+        head += [f"- `{p}`: {r}" for p, r in feature.fixed_homes.items()]
     served = sorted(meth for meth, o in m.calls.items() if o.feature == feature.id)
     if served:
         head += ["", "Calls it serves" + (", with the Eternia entries that make each (`eternia-callers.json`):"
