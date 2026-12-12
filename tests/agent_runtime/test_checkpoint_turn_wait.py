@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 from types import SimpleNamespace
 
-from agent_runtime.chat_turn import OperatorTurn
+from agent_runtime.chat_turn import operator_turn_agent
 from agent_runtime.chat_turn import TurnWallBudget
 from agent.checkpoints.manager import CheckpointManager
 
@@ -43,7 +43,7 @@ def test_checkpoint_and_write_waits_share_remaining_turn_budget(tmp_path, monkey
         request=SimpleNamespace(root_chat_session_id=None),
         wall_checkpoint=SimpleNamespace(budget=TurnWallBudget(60, 160)),
     )
-    OperatorTurn.bind_chat_root(execution)
+    operator_turn_agent.bind_chat_root(execution)
     assert manager.ensure_checkpoint(str(work))
     # Of the 40 wall seconds left at second 120, ten remain for new work.
     assert [timeout for _, timeout in deadlines] == [10, 10]
@@ -55,7 +55,7 @@ def test_checkpoint_and_write_waits_share_remaining_turn_budget(tmp_path, monkey
     clock[0] = 161
     manager.record_agent_write(str(file))
     execution.wall_checkpoint = SimpleNamespace(budget=TurnWallBudget(2, 163))
-    OperatorTurn.bind_chat_root(execution)
+    operator_turn_agent.bind_chat_root(execution)
     manager.record_agent_write(str(file))
     assert waits == [10, .25, 0, 2]
     assert manager.capture_work_budget() == 2

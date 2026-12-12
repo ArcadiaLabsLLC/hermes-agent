@@ -299,19 +299,19 @@ def test_stop_ends_a_waiting_helper(lead, monkeypatch):
 
 
 def test_the_turns_hard_wall_waits_out_a_person_wait(lead, monkeypatch):
-    """The turn's own wall (``OperatorTurn.start_wall_timers``) re-arms for a dispatched turn's
+    """The turn's own wall (``operator_turn_conversation.start_wall_timers``) re-arms for a dispatched turn's
     person-wait. Killing mutation: fire the wall in ``wall_timer_fired`` regardless of ``waited`` (red:
     the budget trips while the person is still answering)."""
     from threading import Event
 
-    from agent_runtime.chat_turn import OperatorTurn
+    from agent_runtime.chat_turn import OperatorTurn, operator_turn_conversation
     from approval.human_wait import human_wait_window
 
     turn = OperatorTurn.__new__(OperatorTurn)
     turn.request = SimpleNamespace(client_message_id="wall-turn-1")
     turn._wall_closed = False
     tripped = Event()
-    monkeypatch.setattr(turn, "interrupt_for_budget", lambda seconds, expired: tripped.set(), raising=False)
+    monkeypatch.setattr(operator_turn_conversation, "interrupt_for_budget", lambda turn, seconds, expired: tripped.set())
     waiting, done = Event(), Event()
 
     def person_wait():
@@ -326,7 +326,7 @@ def test_the_turns_hard_wall_waits_out_a_person_wait(lead, monkeypatch):
         assert waiting.wait(5)
         time.sleep(0.4)
         timers: list = []
-        turn.wall_timer_fired(1.0, Event(), timers, 0.0)
+        operator_turn_conversation.wall_timer_fired(turn, 1.0, Event(), timers, 0.0)
         assert not tripped.is_set() and len(timers) == 1
         time.sleep(0.6)
         assert not tripped.is_set()  # still waiting: each re-arm credits the wait so far

@@ -150,10 +150,10 @@ def scripted_model(monkeypatch):
     instead of the send path.
     """
 
-    from agent_runtime.chat_turn import operator_turn_policy
+    from agent_runtime.chat_turn import operator_turn_agent
     from agent_runtime.chat_turn import operator_turn_runtime
 
-    monkeypatch.setattr(operator_turn_policy, "build_agent", lambda factory=None, **kwargs: _ScriptedAgent(**kwargs))
+    monkeypatch.setattr(operator_turn_agent, "build_agent", lambda factory=None, **kwargs: _ScriptedAgent(**kwargs))
     monkeypatch.setattr(
         operator_turn_runtime,
         "resolve_runtime_provider",

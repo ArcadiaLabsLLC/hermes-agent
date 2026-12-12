@@ -9,7 +9,7 @@ import pytest
 from agent_runtime.persona_chat_continuity.runtime_registry import (
     PersonaChatRuntimeRegistry,
 )
-from agent_runtime.chat_turn import OperatorTurn
+from agent_runtime.chat_turn import OperatorTurn, operator_turn_actor
 from agent_runtime.chat_turn import AgentRunRequest
 
 
@@ -26,7 +26,7 @@ def _execution(registry, runtime, factory):
     execution.runtime = deepcopy(runtime)
     # The actor build is the leaf (``open_session``: a gateway session around the constructed agent).
     execution.open_session = factory
-    execution.acquire_session()
+    operator_turn_actor.acquire_session(execution)
     return execution
 
 
@@ -78,9 +78,9 @@ def test_unchanged_client_reuses_but_clears_turn_state_and_keeps_usage_anchor():
     )
     assert second.agent is agent and factory.call_count == 1
     assert second.timing["resident_actor_reused"] == 1
-    # The engine's turn adopts the reused actor (``OperatorTurn.adopt_actor``, in the door): that is
+    # The engine's turn adopts the reused actor (``operator_turn_actor.adopt_actor``, in the door): that is
     # where the last turn's state is cleared and the usage anchor kept.
-    second.adopt_actor(second.agent)
+    operator_turn_actor.adopt_actor(second, second.agent)
     assert agent._usage_anchor is anchor
     assert agent.session_prompt_tokens == 0
     assert not agent._interrupt_requested and agent._current_turn_id is None

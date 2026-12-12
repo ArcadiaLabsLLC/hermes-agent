@@ -15,7 +15,7 @@ from agent_runtime.chat_session_writer import ChatSessionWriterLease, chat_sessi
 from agent_runtime.chat_turn import MissionChatDeferredFinalization
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.persona_chat_continuity import runtime_registry as residents
-from agent_runtime.chat_turn import OperatorTurn
+from agent_runtime.chat_turn import OperatorTurn, operator_turn_actor
 from agent_runtime.chat_turn import AgentRunRequest
 from tests.agent_runtime.test_chat_session_writer import (
     assert_closed, assert_open, canonical_scope, closes, live_writers_at,
@@ -34,7 +34,7 @@ def owned_execution(registry, db, factory=None, *, root="root", signature="conte
     # resident's pin), as ``OperatorTurn.construct_agent`` passes it.
     build = factory or (lambda execution: SimpleNamespace(db=execution.resident_writer, close=Mock()))
     execution.open_session = lambda: build(execution)
-    execution.acquire_session()
+    operator_turn_actor.acquire_session(execution)
     return execution
 
 

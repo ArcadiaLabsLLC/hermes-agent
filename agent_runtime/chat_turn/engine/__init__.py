@@ -73,9 +73,19 @@ budgets it, and pushes when it settles. Its modules:
 - ``operator_images``: Pasted images on the operator chat send: bounded PNG/JPEG parts in, image parts to a vision
   model.
 - ``operator_message``: Admission for operator-authored text, shared by RPC, CLI and steer.
+- ``operator_turn_actor``: The operator chat's actor (its gateway session): opened on a writer of its own, reused
+  from the resident registry, or adopted by a turn the engine runs on it.
+- ``operator_turn_agent``: The operator turn's agent: its callbacks, its one construction, the chat's speed and the
+  chat-root binding with its compaction threshold.
+- ``operator_turn_bounds``: The operator turn's declared bounds before its agent exists: the wall checkpoint and the
+  MCP admission.
+- ``operator_turn_conversation``: The operator turn's conversation, unbounded or under the wall (timers, person-wait
+  credit, budget interrupt).
 - ``operator_turn_policy``: The operator chat's turn policy, run by the serve's one turn engine (``tui_gateway``).
 - ``operator_turn_runtime``: The operator chat's turn runtime on the gateway engine: what the turn policy
   (``agent_runtime.chat_turn.engine.operator_turn_policy``) reads around one turn of a Mission Control chat.
+- ``operator_turn_scopes``: The operator turn's whole-run scope stack, the chat root's lock first and the run's MCP
+  scope last.
 - ``persona_turn_binding``: The bound persona turn's wire-tool receipt: what its first dispatched request carried.
 - ``preparation_reads``: An explicit request-preparation snapshot of the persona instances; authority always uses
   fresh readers.

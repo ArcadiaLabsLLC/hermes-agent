@@ -572,7 +572,6 @@ sorts:
       - agent_runtime/serve_registry.py
       - agent_runtime/serve_stream_hub.py
       - agent_runtime/chat_session_scope.py
-      - agent_runtime/chat_turn/engine/operator_turn_policy.py
     kind: needs rewrite
     why: Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties 
       together as god files.
@@ -1090,6 +1089,18 @@ sorts:
       - agent_runtime/chat_turn/engine/profile_runner/system_prompt_sections.py
     kind: good
     why: "The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d)."
+    by: lane w1127m-hmdoors-chat-turn
+  - paths:
+      - agent_runtime/chat_turn/engine/operator_turn_policy.py
+      - agent_runtime/chat_turn/engine/operator_turn_scopes.py
+      - agent_runtime/chat_turn/engine/operator_turn_bounds.py
+      - agent_runtime/chat_turn/engine/operator_turn_agent.py
+      - agent_runtime/chat_turn/engine/operator_turn_actor.py
+      - agent_runtime/chat_turn/engine/operator_turn_conversation.py
+    kind: good
+    why: "OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per
+      job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged
+      (w1127m-hmdoors-chat-turn S6d2)."
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chat_turn/__init__.py
