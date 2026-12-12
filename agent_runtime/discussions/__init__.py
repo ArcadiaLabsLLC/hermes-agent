@@ -59,7 +59,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "apply_preset": "agent_runtime.discussions.definitions",
     "attempt_store": "agent_runtime.discussions.attempt_store",
     "bind_discussions": "agent_runtime.discussions.service:bind",
-    "conclude_discussion": "agent_runtime.discussions.hosted_room_limits:_conclude",
+    "conclude_discussion": "agent_runtime.discussions.hosted_room_limits",
     "console_actor_id": "agent_runtime.discussions.rpc",
     "discussion_digest": "agent_runtime.discussions.run_values:digest",
     "discussion_run_id": "agent_runtime.discussions.run_values",

@@ -1,6 +1,6 @@
 """J2 A2 (RT-J2-HOSTED-ROOM-LIMITS): the scheduled conclusion freezes its bounded input.
 
-``hosted_room_limits._conclude`` builds the conclusion on upstream's ``_bounded_task_delta`` and
+``hosted_room_limits.conclude_discussion`` builds the conclusion on upstream's ``_bounded_task_delta`` and
 always carries ``input_context``, so the admitted task reconstructs after a late member message.
 """
 from dataclasses import replace

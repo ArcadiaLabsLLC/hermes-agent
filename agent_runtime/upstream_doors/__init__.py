@@ -26,6 +26,8 @@ Its modules, by upstream area:
 - ``transcription``: local Whisper's confident-segment join.
 - ``tui_sessions``: the TUI gateway's session store handle, turn interrupt, history projection, event replay ring and
   notification park.
+- ``hosted_rooms``: Group Chat's room file transaction, row and authority checks, room argument checks and the
+  Discussion policy's private planner pieces.
 - ``pet_art``: the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
 
 Fork modules upstream lines call into (the other direction: upstream reaches them only through this door):
@@ -34,7 +36,7 @@ Fork modules upstream lines call into (the other direction: upstream reaches the
 - ``docs/upstream_sync_workflow.md``: how a release merge is checked against these doors.
 
 Layer ``models``, the lowest, so every layer may use a door without an upward import (W0-G6). The surface is exported
-lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the seventeen.
+lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the eighteen.
 """
 
 import importlib
@@ -95,6 +97,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_hermes_home": "agent_runtime.upstream_doors.cli_home",
     "delegation_knobs": "agent_runtime.upstream_doors.subagents",
     "delegation_managed_keys": "agent_runtime.upstream_doors.subagents",
+    "discussion_bounded_int": "agent_runtime.upstream_doors.hosted_rooms",
+    "discussion_bounded_task_delta": "agent_runtime.upstream_doors.hosted_rooms",
+    "discussion_build_prompt": "agent_runtime.upstream_doors.hosted_rooms",
+    "discussion_identifier": "agent_runtime.upstream_doors.hosted_rooms",
+    "discussion_make_task_plan": "agent_runtime.upstream_doors.hosted_rooms",
+    "discussion_terminal_event_kinds": "agent_runtime.upstream_doors.hosted_rooms",
+    "discussion_thread_messages": "agent_runtime.upstream_doors.hosted_rooms",
+    "discussion_turn_id_match": "agent_runtime.upstream_doors.hosted_rooms",
     "dispatch_streams": "agent_runtime.upstream_doors.agent_loop",
     "display_source": "agent_runtime.upstream_doors.credentials",
     "doctor_section": "agent_runtime.upstream_doors.cli_home",
@@ -107,6 +117,15 @@ _LAZY_EXPORTS: dict[str, str] = {
     "format_exhausted_status": "agent_runtime.upstream_doors.credentials",
     "gateway_agent_pending_sentinel": "agent_runtime.upstream_doors.gateway_state",
     "gguf_file_header": "agent_runtime.upstream_doors.model_transports",
+    "hosted_room_actor_id": "agent_runtime.upstream_doors.hosted_rooms",
+    "hosted_room_id": "agent_runtime.upstream_doors.hosted_rooms",
+    "hosted_room_positive_int": "agent_runtime.upstream_doors.hosted_rooms",
+    "hosted_room_read": "agent_runtime.upstream_doors.hosted_rooms",
+    "hosted_room_require_authority": "agent_runtime.upstream_doors.hosted_rooms",
+    "hosted_room_row_with_bytes": "agent_runtime.upstream_doors.hosted_rooms",
+    "hosted_room_table_exists": "agent_runtime.upstream_doors.hosted_rooms",
+    "hosted_room_with_bytes": "agent_runtime.upstream_doors.hosted_rooms",
+    "hosted_room_write": "agent_runtime.upstream_doors.hosted_rooms",
     "insert_pending_steer_rows": "agent_runtime.upstream_doors.steering",
     "is_session_store": "agent_runtime.upstream_doors.sessions",
     "iter_named_profile_dirs": "agent_runtime.upstream_doors.cli_home",

@@ -227,6 +227,7 @@ sorts:
       - agent_runtime/upstream_doors/sign_in.py
       - agent_runtime/upstream_doors/transcription.py
       - agent_runtime/upstream_doors/pet_art.py
+      - agent_runtime/upstream_doors/hosted_rooms.py
     kind: good
     why: Rebuilt 2026-12-11 (w1127m-hmdoors-upstream-doors) from the 1,106-line _upstream_doors.py god file into one
       module per upstream area behind a lazy facade, each naming its FH-UP hook-PR rows; the three doors with no
