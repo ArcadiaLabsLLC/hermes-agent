@@ -222,6 +222,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "publish_store_root_anchor": "agent_runtime.install_roots.root_anchor",
     "pull_checkout": "agent_runtime.install_roots.brain_remote",
     "qa_blocked_push_url": "agent_runtime.install_roots.namespace",
+    "qa_namespace": "agent_runtime.install_roots.namespace",
     "ran_by": "agent_runtime.install_roots.run_provenance",
     "read_machine_id": "agent_runtime.install_roots.machine_identity",
     "record_hermes_head_home_if_unset": "agent_runtime.install_roots.profile_home",

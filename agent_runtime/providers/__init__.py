@@ -10,7 +10,8 @@ Accounts: ``account`` (list,
 usage, refresh, sign-out), ``account_metadata`` and ``account_render`` (account display fields),
 ``agent_scope`` (a provider read for one agent, under its profile), ``api_key_check`` (the one
 check a key passes), ``auth_extensions`` (credential selection state, Codex readiness),
-``auth_noninteractive`` (the machine-drivable ``hermes auth`` verbs), ``browser_login``
+``auth_noninteractive`` (the machine-drivable ``hermes auth`` verbs), ``qa_credential_marks`` (a QA copy
+marks its own credential spent or refused), ``browser_login``
 (machine sign-in over upstream's account flows), ``challenge`` (a Cloudflare 403, typed),
 ``configuration`` and ``credentials`` (the bound owner's provider definitions and credential reads,
 which upstream's credential readers and writers call through this door),
@@ -99,6 +100,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "assert_provider_health_for_persona": "agent_runtime.providers.health",
     "attach_provider_failure": "agent_runtime.providers.failure",
     "auth_login_command": "agent_runtime.providers.auth_noninteractive",
+    "auth_mark_command": "agent_runtime.providers.qa_credential_marks",
     "auth_set_key_command": "agent_runtime.providers.auth_noninteractive",
     "authentication_owner_stamps": "agent_runtime.providers.credentials",
     "benched_entry_ids": "agent_runtime.providers.credential_source",

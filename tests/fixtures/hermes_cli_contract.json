@@ -427,6 +427,7 @@
       "positionals": [],
       "subcommands": [
         "login",
+        "mark",
         "set-key"
       ]
     },
@@ -488,6 +489,55 @@
           "action": "store",
           "choices": null,
           "name": "provider",
+          "nargs": 1,
+          "required": true,
+          "type": null
+        }
+      ],
+      "subcommands": []
+    },
+    "harness auth mark": {
+      "exclusive_groups": [],
+      "options": {
+        "--help": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
+        "-h": {
+          "action": "help",
+          "canonical": "--help",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        }
+      },
+      "path": [
+        "harness",
+        "auth",
+        "mark"
+      ],
+      "positionals": [
+        {
+          "action": "store",
+          "choices": null,
+          "name": "provider",
+          "nargs": 1,
+          "required": true,
+          "type": null
+        },
+        {
+          "action": "store",
+          "choices": [
+            "clear",
+            "refused",
+            "spent"
+          ],
+          "name": "mark",
           "nargs": 1,
           "required": true,
           "type": null
