@@ -24,7 +24,7 @@ from hermes_cli.runtime_provider import resolve_runtime_provider
 import agent_runtime.chat_turn.warmup.idle_turn_keeper as idle_turn_keeper
 from agent_runtime.agents import blocked_tool_names_with_registry_hygiene
 from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import RAN_ON_RUN_END, run_deferred_turn_persist
-from agent_runtime.vocabulary import positive_float
+from agent_runtime.vocabulary import positive_float, register_process_state
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 
 __layer__ = "lanes"
@@ -32,8 +32,7 @@ __layer__ = "lanes"
 __all__ = [
     "RUNTIME_RESOLVE_CACHE_TTL_SECONDS",
     "_FIRST_TURN_STORE_STEPS",
-    "_RUNTIME_RESOLVE_CACHE",
-    "_RUNTIME_RESOLVE_CACHE_LOCK",
+    "_RUNTIME_RESOLVE_MEMO",
     "_RUNTIME_RESOLVE_STAMPED_FILES",
     "_blocked_tool_names_for_run",
     "_cleanup_agent_ready",
@@ -147,10 +146,44 @@ RUNTIME_RESOLVE_CACHE_TTL_SECONDS = 30.0
 _RUNTIME_RESOLVE_STAMPED_FILES = ("config.yaml", ".env")
 
 
-_RUNTIME_RESOLVE_CACHE: dict[tuple, tuple[float, dict[str, Any]]] = {}
+class _RuntimeResolveMemo:
+    """This process's memo of ``resolve_runtime_provider`` answers, keyed by
+    :func:`_runtime_resolve_cache_key` (home, provider, model, config stamps, auth stamps).
+
+    Process scope because a resolution is the same for every turn of one key; the home in the key
+    keeps two profiles' answers apart.
+    """
+
+    def __init__(self) -> None:
+        self._lock = RLock()
+        #: key -> (monotonic stored at, the resolved fields).
+        self._entries: dict[tuple, tuple[float, dict[str, Any]]] = {}
+
+    def get(self, key: tuple) -> tuple[float, dict[str, Any]] | None:
+        with self._lock:
+            return self._entries.get(key)
+
+    def store(self, key: tuple, at: float, resolved: dict[str, Any], *, replace_only: bool = False) -> None:
+        with self._lock:
+            if replace_only and key not in self._entries:
+                return
+            # Bounded: one entry per live (profile, provider, model, config) tuple,
+            # and the set of those is small. Evict the oldest wholesale rather than
+            # keep an LRU — a cold re-resolve costs one turn 0.3 s, a leak costs the
+            # process.
+            if len(self._entries) >= 64:
+                self._entries.clear()
+            self._entries[key] = (at, dict(resolved))
+
+    def clear(self) -> None:
+        """Drop every memoized resolution, as a fresh import left the memo."""
+
+        with self._lock:
+            self._entries.clear()
 
 
-_RUNTIME_RESOLVE_CACHE_LOCK = RLock()
+_RUNTIME_RESOLVE_MEMO = _RuntimeResolveMemo()
+register_process_state(__name__, _RUNTIME_RESOLVE_MEMO.clear, holds=("_RUNTIME_RESOLVE_MEMO",))
 
 
 def _runtime_resolve_cache_key(request: AgentRunRequest) -> tuple:
@@ -236,12 +269,11 @@ def _resolve_request_runtime(
         return {}
     key = _runtime_resolve_cache_key(request)
     now = time.monotonic()
-    with _RUNTIME_RESOLVE_CACHE_LOCK:
-        cached = _RUNTIME_RESOLVE_CACHE.get(key)
-        if cached is not None and now - cached[0] <= RUNTIME_RESOLVE_CACHE_TTL_SECONDS:
-            if timing is not None:
-                timing["runtime_resolve_cached"] = 1
-            return dict(cached[1])
+    cached = _RUNTIME_RESOLVE_MEMO.get(key)
+    if cached is not None and now - cached[0] <= RUNTIME_RESOLVE_CACHE_TTL_SECONDS:
+        if timing is not None:
+            timing["runtime_resolve_cached"] = 1
+        return dict(cached[1])
     resolved = _resolved_fields(resolve_runtime_provider(requested=request.provider, target_model=request.model))
     # h-idle-turn: between turns the idle keeper re-resolves this entry before it lapses, in this
     # turn's context (the profile binding), so the next turn after a pause reads it warm.
@@ -259,16 +291,7 @@ def _resolve_request_runtime(
 def _store_resolved(key: tuple, at: float, resolved: dict[str, Any], *, replace_only: bool = False) -> None:
     """The memo's one write path (a turn's resolve; the idle keeper's, ``replace_only``)."""
 
-    with _RUNTIME_RESOLVE_CACHE_LOCK:
-        if replace_only and key not in _RUNTIME_RESOLVE_CACHE:
-            return
-        # Bounded: one entry per live (profile, provider, model, config) tuple,
-        # and the set of those is small. Evict the oldest wholesale rather than
-        # keep an LRU — a cold re-resolve costs one turn 0.3 s, a leak costs the
-        # process.
-        if len(_RUNTIME_RESOLVE_CACHE) >= 64:
-            _RUNTIME_RESOLVE_CACHE.clear()
-        _RUNTIME_RESOLVE_CACHE[key] = (at, dict(resolved))
+    _RUNTIME_RESOLVE_MEMO.store(key, at, resolved, replace_only=replace_only)
 
 
 def _resolved_fields(runtime: dict[str, Any]) -> dict[str, Any]:
@@ -284,8 +307,7 @@ def _idle_refresh_runtime_resolve(provider: str, model: str) -> bool:
 
     request = SimpleNamespace(provider=provider, model=model)
     key = _runtime_resolve_cache_key(request)  # type: ignore[arg-type]
-    with _RUNTIME_RESOLVE_CACHE_LOCK:
-        cached = _RUNTIME_RESOLVE_CACHE.get(key)
+    cached = _RUNTIME_RESOLVE_MEMO.get(key)
     lapse_after = max(0.0, RUNTIME_RESOLVE_CACHE_TTL_SECONDS - idle_turn_keeper.KEEPER_INTERVAL_SECONDS)
     if cached is None or time.monotonic() - cached[0] < lapse_after:
         return False  # gone (a config edit moved the key) or still fresh

@@ -155,11 +155,12 @@ fill, and there is nothing to flush.
 from __future__ import annotations
 
 import logging
-import queue
 import threading
 import time
 from dataclasses import dataclass
 from typing import Any
+
+from agent_runtime.chat_turn.warmup.prewarm_worker import ALREADY_RUNNING, DONE, PrewarmWorker
 
 __layer__ = "lanes"
 
@@ -298,13 +299,6 @@ def warm_persona_memos(persona: Any) -> None:
 
 # ── the background worker ────────────────────────────────────────────────────
 
-_queue: queue.Queue[Any] = queue.Queue()
-_lock = threading.Lock()
-_pending: set[str] = set()
-#: Agents whose warm is also their FIRST readying (``readiness_demand``): once the
-#: warm is done, their readied row is published to every subscriber.
-_publish: set[str] = set()
-_worker: threading.Thread | None = None
 #: Set by the turn authority's idle boundary (``turn_activity.notify_turn_idle``).
 _turns_idle = threading.Event()
 
@@ -341,68 +335,56 @@ def _wait_out_live_turns() -> int:
     return int(max(0.0, time.monotonic() - started) * 1000)
 
 
-def _drain() -> None:
-    """Warm one persona at a time, forever, and never die.
+def _warm_one(persona_id: str, persona: Any, _priority: int) -> str:
+    """The worker's unit: wait out live turns, warm one persona, publish its first readied row.
 
-    Every failure mode is contained here rather than at the call site, because
-    the call site is a JSON-RPC handler that has already answered. A raise that
-    escaped this loop would kill the worker thread and silently turn every LATER
-    prewarm into a no-op — the failure shape that is hardest to notice, since
-    the only symptom is the slow create the prewarm was supposed to prevent.
+    Every failure is contained here: the caller is a JSON-RPC handler that has
+    already answered, and a cache that did not fill costs latency, never
+    correctness.
     """
 
-    while True:
-        persona_id, persona = _queue.get()
-        # A live chat turn goes first: the warm waits until no turn is accepted
-        # or admitted, then runs. Inside the try below would be wrong -- the
-        # wait is not the warm, and a raise from it must not kill the worker.
-        try:
-            waited_ms = _wait_out_live_turns()
-        except Exception:
-            waited_ms = 0
-            logger.debug("persona prewarm could not read the turn counters", exc_info=True)
-        if waited_ms:
-            logger.info(PREWARM_DEFERRED_RECEIPT, persona_id, waited_ms)
-        # Started AFTER the get and the turn wait, so the receipt measures the
-        # warm and not the idle wait for work — a queue that sat empty for a
-        # minute must not report a minute-long warm.
-        started = time.monotonic()
-        try:
-            # The serve loads only the plugins its readied agents use: this
-            # agent's, before its warm reads the registry (``plugin_uses``).
-            from agent_runtime.chat_turn.warmup.plugin_uses import admit_for_agents
+    # A live chat turn goes first: the warm waits until no turn is accepted
+    # or admitted, then runs. Inside the try below would be wrong -- the
+    # wait is not the warm, and a raise from it must not drop the warm.
+    try:
+        waited_ms = _wait_out_live_turns()
+    except Exception:
+        waited_ms = 0
+        logger.debug("persona prewarm could not read the turn counters", exc_info=True)
+    if waited_ms:
+        logger.info(PREWARM_DEFERRED_RECEIPT, persona_id, waited_ms)
+    # Started AFTER the turn wait, so the receipt measures the warm and not the
+    # wait -- a queue that sat behind a turn for a minute must not report a
+    # minute-long warm.
+    started = time.monotonic()
+    try:
+        # The serve loads only the plugins its readied agents use: this
+        # agent's, before its warm reads the registry (``plugin_uses``).
+        from agent_runtime.chat_turn.warmup.plugin_uses import admit_for_agents
 
-            admit_for_agents([persona])
-            warm_persona_memos(persona)
-        except Exception:
-            # Swallowed on purpose: the caller was answered long ago, and a
-            # cache that did not fill costs latency, never correctness. The
-            # elapsed cost rides this line too: a warm that failed after seconds
-            # of probing occupied the single worker for exactly that long, and a
-            # pacing census that could only see the successes would under-count
-            # the queue's real service time.
-            logger.warning(
-                "persona prewarm failed for %s after %d ms; the next create "
-                "pays the cold cost it would have avoided",
-                persona_id,
-                int(max(0.0, time.monotonic() - started) * 1000),
-                exc_info=True,
-            )
-        else:
-            logger.info(
-                PREWARM_DONE_RECEIPT,
-                persona_id,
-                int(max(0.0, time.monotonic() - started) * 1000),
-            )
-            with _lock:
-                publish = persona_id in _publish
-                _publish.discard(persona_id)
-            if publish:
-                _publish_readied(persona)
-        finally:
-            with _lock:
-                _pending.discard(persona_id)
-            _queue.task_done()
+        admit_for_agents([persona])
+        warm_persona_memos(persona)
+    except Exception:
+        # The elapsed cost rides this line too: a warm that failed after seconds
+        # of probing occupied the single worker for exactly that long, and a
+        # pacing census that could only see the successes would under-count
+        # the queue's real service time.
+        logger.warning(
+            "persona prewarm failed for %s after %d ms; the next create "
+            "pays the cold cost it would have avoided",
+            persona_id,
+            int(max(0.0, time.monotonic() - started) * 1000),
+            exc_info=True,
+        )
+        return DONE
+    logger.info(
+        PREWARM_DONE_RECEIPT,
+        persona_id,
+        int(max(0.0, time.monotonic() - started) * 1000),
+    )
+    if _PREWARMS.take_publish(persona_id):
+        _publish_readied(persona)
+    return DONE
 
 
 def _publish_readied(persona: Any) -> None:
@@ -422,26 +404,51 @@ def _publish_readied(persona: Any) -> None:
         logger.warning("persona readied patch failed for %s", getattr(persona, "id", "?"), exc_info=True)
 
 
-def _ensure_worker() -> None:
-    """Start the single daemon worker on first use. Call under ``_lock``."""
+class _PersonaPrewarms:
+    """This process's persona warms: the one worker and the agents whose warm publishes their readied row.
 
-    global _worker
-    if _worker is not None and _worker.is_alive():
-        return
-    _worker = threading.Thread(
-        target=_drain, name="persona-prewarm", daemon=True
-    )
-    _worker.start()
+    Process scope because the memos it fills are process-wide (one serve process
+    serves one profile); keyed by persona id. The worker starts on the first
+    request; a reset forgets it (its thread ends after the item it is on).
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.worker = PrewarmWorker(_warm_one, name="persona-prewarm", autostart=True)
+        #: Agents whose warm is also their FIRST readying (``readiness_demand``): once the
+        #: warm is done, their readied row is published to every subscriber.
+        self._publish: set[str] = set()
+
+    def queue(self, persona_id: str, persona: Any, *, publish: bool) -> str:
+        """Queue one warm; ``started`` or ``already_running``."""
+
+        if publish:
+            with self._lock:
+                self._publish.add(persona_id)
+        return self.worker.request(persona_id, payload=persona)
+
+    def take_publish(self, persona_id: str) -> bool:
+        with self._lock:
+            publish = persona_id in self._publish
+            self._publish.discard(persona_id)
+        return publish
+
+    def publishes(self, persona_id: str) -> bool:
+        with self._lock:
+            return persona_id in self._publish
+
+    def reset(self) -> None:
+        self.worker.stop()
+        with self._lock:
+            self.worker = PrewarmWorker(_warm_one, name="persona-prewarm", autostart=True)
+            self._publish.clear()
 
 
-def _reset_publish() -> None:
-    with _lock:
-        _publish.clear()
-
+_PREWARMS = _PersonaPrewarms()
 
 from agent_runtime.vocabulary import register_process_state
 
-register_process_state(__name__, _reset_publish, holds=("_publish",))
+register_process_state(__name__, _PREWARMS.reset, holds=("_PREWARMS",))
 
 from agent_runtime.chat_turn import register_turn_idle_listener
 
@@ -527,17 +534,7 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
     from agent_runtime.chat_turn.warmup.readiness_demand import mark_readied
 
     first_ask = mark_readied(persona_id)
-    with _lock:
-        if first_ask:
-            _publish.add(persona_id)
-        already = persona_id in _pending
-        if not already:
-            _pending.add(persona_id)
-            _ensure_worker()
-            # Inside the lock: the worker discards from ``_pending`` only after
-            # it has finished the item, so enqueueing here cannot race a discard
-            # into a state where a queued id looks absent.
-            _queue.put((persona_id, persona))
+    already = _PREWARMS.queue(persona_id, persona, publish=first_ask) == ALREADY_RUNNING
 
     result: dict[str, Any] = {
         "persona_id": persona_id,

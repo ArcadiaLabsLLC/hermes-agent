@@ -683,7 +683,7 @@ def test_a_real_turn_runs_through_the_bound_door_in_this_process(store_home, mon
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
     from agent_runtime.chat_turn import mission_chat_door
 
-    monkeypatch.setattr(mission_chat_door, "_turn", None)
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", None)
     bind_mission_chat_door()
 
     def no_spawn(*a, **k):

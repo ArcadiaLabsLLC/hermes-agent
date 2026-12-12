@@ -1140,7 +1140,7 @@ def test_an_agent_request_never_runs_the_target_turn_in_the_senders_call():
 def test_an_unbound_door_arrives_as_a_failure_not_a_silent_no_op(monkeypatch):
     from agent_runtime.chat_turn import mission_chat_door
 
-    monkeypatch.setattr(mission_chat_door, "_turn", None)
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", None)
     data = _send(target="dev", message="hi")
 
     assert data["ok"] is True

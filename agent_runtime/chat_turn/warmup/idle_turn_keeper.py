@@ -63,10 +63,54 @@ KEEPER_MAX_TICKS = 20
 #: A window older than this never reached ``request_sent`` (the turn failed first): not open.
 WINDOW_MAX_SECONDS = 240.0
 
-_LOCK = threading.Lock()
-_WINDOWS: weakref.WeakKeyDictionary[Any, float] = weakref.WeakKeyDictionary()
-_REFRESHES: dict[str, Callable[[], Any]] = {}
-_STATE: dict[str, Any] = {"thread": None, "ticks": 0, "agent": None, "stop": threading.Event()}
+class _IdleKeeper:
+    """This process's idle keeper: the open turn windows, the registered refreshes, the keeper
+    thread and its tick count, the last active actor, and the serve's registry-live answers.
+
+    Process scope because the memos it refreshes and the connection pool it keeps warm are
+    process-wide (one serve process serves one profile); windows are keyed by each turn's marks.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.windows: weakref.WeakKeyDictionary[Any, float] = weakref.WeakKeyDictionary()
+        self.refreshes: dict[str, Callable[[], Any]] = {}
+        self.thread: threading.Thread | None = None
+        self.ticks = 0
+        self.agent: weakref.ref | None = None
+        self.stop_event = threading.Event()
+        #: Whether this process is a serve that has set up its chat registry -- resident chats ON
+        #: OR OFF -- and whether it keeps resident chats. Injected by the layer that owns the
+        #: registry (``persona_chat_continuity.runtime_registry.initialize_persona_chat_runtime_registry``)
+        #: so this policy module never imports a store.
+        self.live_check: Callable[[], bool] | None = None
+        self.resident_check: Callable[[], bool] | None = None
+
+    def answer(self, check: Callable[[], bool] | None) -> bool:
+        try:
+            return bool(check()) if check is not None else False
+        except Exception:
+            return False
+
+    def stop(self) -> None:
+        with self.lock:
+            self.stop_event.set()
+            self.thread = None
+
+    def reset(self) -> None:
+        """Back to a fresh import: the thread stopped, no windows, refreshes, actor or live answers."""
+
+        self.stop()
+        with self.lock:
+            self.windows.clear()
+            self.refreshes.clear()
+            self.ticks = 0
+            self.agent = None
+            self.live_check = None
+            self.resident_check = None
+
+
+_KEEPER = _IdleKeeper()
 
 
 # ── turn windows ────────────────────────────────────────────────────────────
@@ -75,8 +119,8 @@ def note_window_opened(marks: Any) -> None:
     """A turn took its anchor."""
 
     try:
-        with _LOCK:
-            _WINDOWS[marks] = time.monotonic()
+        with _KEEPER.lock:
+            _KEEPER.windows[marks] = time.monotonic()
     except TypeError:  # not weak-referenceable: not a turn this module can track
         pass
 
@@ -84,8 +128,8 @@ def note_window_opened(marks: Any) -> None:
 def note_window_closed(marks: Any) -> None:
     """The turn's request left (``request_sent``): its window is shut, and the keeper is re-armed."""
 
-    with _LOCK:
-        _WINDOWS.pop(marks, None)
+    with _KEEPER.lock:
+        _KEEPER.windows.pop(marks, None)
     arm()
 
 
@@ -93,8 +137,8 @@ def turn_window_open() -> bool:
     """True while any turn in this process is between its anchor and ``request_sent``."""
 
     now = time.monotonic()
-    with _LOCK:
-        return any(now - anchored < WINDOW_MAX_SECONDS for anchored in _WINDOWS.values())
+    with _KEEPER.lock:
+        return any(now - anchored < WINDOW_MAX_SECONDS for anchored in _KEEPER.windows.values())
 
 
 # ── what a tick refreshes ───────────────────────────────────────────────────
@@ -106,8 +150,8 @@ def register_refresh(key: str, refresh: Callable[[], Any]) -> None:
     context it must run in, and never raises (a failure is logged at debug and skipped).
     """
 
-    with _LOCK:
-        _REFRESHES[key] = refresh
+    with _KEEPER.lock:
+        _KEEPER.refreshes[key] = refresh
 
 
 #: The tick's own refresh: the store's disk tiers write this process's fresh parses back off the turn thread.
@@ -124,9 +168,9 @@ def note_active_agent(agent: Any) -> None:
     """The actor of the turn that is starting: the chat whose connection the keeper keeps."""
 
     try:
-        _STATE["agent"] = weakref.ref(agent)
+        _KEEPER.agent = weakref.ref(agent)
     except TypeError:
-        _STATE["agent"] = None
+        _KEEPER.agent = None
     from agent_runtime.providers import remember_process_target
 
     remember_process_target(agent)
@@ -134,20 +178,13 @@ def note_active_agent(agent: Any) -> None:
 
 # ── the thread ──────────────────────────────────────────────────────────────
 
-#: Whether this process is a serve that has set up its chat registry -- resident chats ON OR OFF.
-#: Injected by the layer that owns the registry
-#: (``persona_chat_continuity.runtime_registry.initialize_persona_chat_runtime_registry``) so this
-#: policy module never imports a store.
-_LIVE: dict[str, Callable[[], bool] | None] = {"check": None, "resident": None}
-
-
 def bind_registry_live(check: Callable[[], bool] | None, resident: Callable[[], bool] | None = None) -> None:
     """Set the callables that answer "has this serve set up its chat registry?" and "does it keep
     resident chats?" (None: no). Without resident chats the last actor is discarded at turn end, so
     the socket refresh never reads it back (it would build a client on a closed actor)."""
 
-    _LIVE["check"] = check
-    _LIVE["resident"] = resident
+    _KEEPER.live_check = check
+    _KEEPER.resident_check = resident
     from agent_runtime.store import on_disk_tier_dirty
 
     # A serve that takes no turn still writes its parses back: a disk tier's fresh load arms the thread.
@@ -156,16 +193,8 @@ def bind_registry_live(check: Callable[[], bool] | None, resident: Callable[[], 
     on_disk_tier_dirty(arm if check is not None else None)
 
 
-def _keeper_answer(name: str) -> bool:
-    check = _LIVE[name]
-    try:
-        return bool(check()) if check is not None else False
-    except Exception:
-        return False
-
-
 def _enabled() -> bool:
-    return _keeper_answer("check")
+    return _KEEPER.answer(_KEEPER.live_check)
 
 
 def arm() -> threading.Thread | None:
@@ -174,14 +203,14 @@ def arm() -> threading.Thread | None:
     try:
         if not _enabled():
             return None
-        with _LOCK:
-            _STATE["ticks"] = 0
-            thread = _STATE["thread"]
+        with _KEEPER.lock:
+            _KEEPER.ticks = 0
+            thread = _KEEPER.thread
             if thread is not None and thread.is_alive():
                 return thread
             stop_event = threading.Event()
             thread = threading.Thread(target=_keeper_loop, args=(stop_event,), name=KEEPER_THREAD_NAME, daemon=True)
-            _STATE.update(thread=thread, stop=stop_event)
+            _KEEPER.thread, _KEEPER.stop_event = thread, stop_event
         thread.start()
         return thread
     except Exception:
@@ -192,20 +221,18 @@ def arm() -> threading.Thread | None:
 def stop() -> None:
     """Stop the thread (the serve's drain, a test's teardown)."""
 
-    with _LOCK:
-        _STATE["stop"].set()
-        _STATE["thread"] = None
+    _KEEPER.stop()
 
 
 def _keeper_loop(stop_event: threading.Event) -> None:
     while not stop_event.wait(KEEPER_INTERVAL_SECONDS):
-        with _LOCK:
-            if _STATE["ticks"] >= KEEPER_MAX_TICKS or not _enabled():
-                if _STATE["thread"] is threading.current_thread():
-                    _STATE["thread"] = None
+        with _KEEPER.lock:
+            if _KEEPER.ticks >= KEEPER_MAX_TICKS or not _enabled():
+                if _KEEPER.thread is threading.current_thread():
+                    _KEEPER.thread = None
                 return
-            _STATE["ticks"] += 1
-            tick = _STATE["ticks"]
+            _KEEPER.ticks += 1
+            tick = _KEEPER.ticks
         if turn_window_open():
             continue
         tick_once(tick)
@@ -216,8 +243,8 @@ def tick_once(tick: int = 0) -> tuple[list[str], str]:
 
     started = time.perf_counter()
     # MUTATION: drop the disk-tier refresh and test_the_write_back_waits_for_the_idle_tick reddens.
-    with _LOCK:
-        refreshes = {DISK_TIERS_REFRESH: _flush_disk_tiers, **_REFRESHES}
+    with _KEEPER.lock:
+        refreshes = {DISK_TIERS_REFRESH: _flush_disk_tiers, **_KEEPER.refreshes}
     refreshed: list[str] = []
     for key, refresh in refreshes.items():
         if turn_window_open():  # a turn arrived mid-tick: the rest waits for the next idle tick
@@ -228,8 +255,8 @@ def tick_once(tick: int = 0) -> tuple[list[str], str]:
         except Exception:
             logger.debug("idle refresh %s failed", key, exc_info=True)
     socket = "none"
-    ref = _STATE.get("agent")
-    agent = ref() if ref is not None and _keeper_answer("resident") else None
+    ref = _KEEPER.agent
+    agent = ref() if ref is not None and _KEEPER.answer(_KEEPER.resident_check) else None
     if not turn_window_open():
         from agent_runtime.providers import refresh_idle_connection, refresh_process_connection
 
@@ -241,18 +268,14 @@ def tick_once(tick: int = 0) -> tuple[list[str], str]:
 
 
 def keeper_thread_for_tests() -> threading.Thread | None:
-    return _STATE["thread"]
+    return _KEEPER.thread
 
 
 def reset_for_tests() -> None:
-    stop()
-    with _LOCK:
-        _WINDOWS.clear()
-        _REFRESHES.clear()
-        _STATE.update(ticks=0, agent=None)
+    _KEEPER.reset()
 
 
-register_process_state(__name__, reset_for_tests, holds=("_WINDOWS", "_REFRESHES", "_STATE"))
+register_process_state(__name__, reset_for_tests, holds=("_KEEPER",))
 
 
 __all__ = [

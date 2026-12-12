@@ -95,11 +95,9 @@ def _reset_constructed():
 def _drain_pending():
     """The module's queue is process-global; keep tests from inheriting it."""
 
-    with prewarm_module._lock:
-        prewarm_module._pending.clear()
+    prewarm_module._ACTORS.reset()
     yield
-    with prewarm_module._lock:
-        prewarm_module._pending.clear()
+    prewarm_module._ACTORS.reset()
 
 
 @pytest.fixture
@@ -984,7 +982,7 @@ def test_every_hook_is_a_no_op_when_the_registry_is_off(monkeypatch):
     )
 
     initialize_persona_chat_runtime_registry(enabled=False)
-    before = prewarm_module._worker
+    before = prewarm_module._ACTORS.worker
 
     assert request_chat_actor_prewarm("chat_root_1") == OUTCOME_REGISTRY_OFF
     assert prewarm_chat_actor("chat_root_1", resolvers=chat_turn_resolvers()) == OUTCOME_REGISTRY_OFF
@@ -993,8 +991,8 @@ def test_every_hook_is_a_no_op_when_the_registry_is_off(monkeypatch):
         "queued": 0,
         "skipped": 0,
     }
-    assert prewarm_module._worker is before, "no worker thread was started"
-    assert not prewarm_module._pending
+    assert prewarm_module._ACTORS.worker is before, "no worker thread was started"
+    assert before is None or not before.pending()
 
 
 def test_a_queued_root_is_not_queued_twice(monkeypatch):
@@ -1005,7 +1003,7 @@ def test_a_queued_root_is_not_queued_twice(monkeypatch):
     patch_where_bound(
         monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: registry
     )
-    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda resolvers=None: True)
+    prewarm_module._ACTORS.adopt(chat_turn_resolvers())  # a worker, not started: the queue holds
 
     assert request_chat_actor_prewarm("chat_root_1") == "started"
     assert request_chat_actor_prewarm("chat_root_1") == "already_running"
@@ -1145,7 +1143,7 @@ def test_the_worker_logs_one_outcome_line_per_item(monkeypatch, caplog):
     monkeypatch.setattr(
         prewarm_module, "prewarm_chat_actor", lambda root, **_kw: OUTCOME_WARMED
     )
-    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda resolvers=None: True)
+    worker = prewarm_module._ACTORS.adopt(chat_turn_resolvers())
     registry = PersonaChatRuntimeRegistry()
     patch_where_bound(
         monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: registry
@@ -1153,9 +1151,8 @@ def test_the_worker_logs_one_outcome_line_per_item(monkeypatch, caplog):
 
     request_chat_actor_prewarm("chat_root_1")
     with caplog.at_level("INFO", logger=prewarm_module.__name__):
-        worker = threading.Thread(target=prewarm_module._drain, args=(chat_turn_resolvers(),), daemon=True)
         worker.start()
-        prewarm_module._queue.join()
+        assert worker.join(10), "the worker did not finish the item"
 
     line = next(
         record.getMessage()

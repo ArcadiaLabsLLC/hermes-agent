@@ -39,14 +39,14 @@ def test_the_forge_runs_the_bound_handler_and_reads_its_last_payload(monkeypatch
         args.payload_sink({"ok": True, "reply": "thanks"})
         return 0
 
-    monkeypatch.setattr(mission_chat_door, "_turn", handler)
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", handler)
 
     assert _forge() == (True, {"ok": True, "reply": "thanks"})
     assert seen == [("persona_chat_personainst_neko_aaaaaaaaaaaa", "dispatch-delivery-d1", False)]
 
 
 def test_an_unbound_door_is_a_forge_failure_not_a_silent_delivery(monkeypatch):
-    monkeypatch.setattr(mission_chat_door, "_turn", None)
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", None)
 
     with pytest.raises(MissionChatDoorUnbound):
         _forge()

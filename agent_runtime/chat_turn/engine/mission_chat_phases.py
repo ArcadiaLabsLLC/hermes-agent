@@ -59,7 +59,7 @@ import time
 from datetime import datetime
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import now_iso_micro
+from agent_runtime.vocabulary import now_iso_micro, register_process_state
 import agent_runtime.chat_turn.warmup.idle_turn_keeper as idle_turn_keeper
 from agent_runtime.providers import note_process_request_sent
 from agent_runtime.observability import CpuAnchor, emit_send_prep_receipt
@@ -196,20 +196,42 @@ _BLOCK_ORDER: tuple[str, ...] = (
 
 _KNOWN_MARKS = frozenset(PHASE_ORDER)
 
-#: h-warm-phases: work a turn defers to its own ``request_sent`` (the request has left; the turn
-#: waits on the network). Registered by the module that owns the work, at its import.
-_REQUEST_SENT_LISTENERS: list[Callable[[], Any]] = []
+class _PhaseHooks:
+    """This module's process-wide wiring and memo: the ``request_sent`` listeners and the
+    trace-marker map.
+
+    Process scope because the listeners are import-time wiring every turn in the process runs,
+    and the marker map is one lazily built memo of a constant table, the same for every turn.
+    """
+
+    def __init__(self) -> None:
+        #: h-warm-phases: work a turn defers to its own ``request_sent`` (the request has left; the
+        #: turn waits on the network). Registered by the module that owns the work, at its import.
+        self.request_sent_listeners: list[Callable[[], Any]] = []
+        #: ``step`` -> mark name, built on the first marker of the first turn
+        #: (:func:`_trace_marker_steps`); None until then.
+        self.trace_marker_steps: dict[str, str] | None = None
+
+    def reset(self) -> None:
+        """Drop the marker memo; keep the listeners, which are import-time wiring no re-import
+        puts back (declarations, not state)."""
+
+        self.trace_marker_steps = None
+
+
+_HOOKS = _PhaseHooks()
+register_process_state(__name__, _HOOKS.reset, holds=("_HOOKS",))
 
 
 def on_request_sent(listener: Callable[[], Any]) -> None:
     """Run ``listener`` at every turn's ``request_sent`` mark (once per listener; never raises into the turn)."""
 
-    if listener not in _REQUEST_SENT_LISTENERS:
-        _REQUEST_SENT_LISTENERS.append(listener)
+    if listener not in _HOOKS.request_sent_listeners:
+        _HOOKS.request_sent_listeners.append(listener)
 
 
 def _notify_request_sent() -> None:
-    for listener in tuple(_REQUEST_SENT_LISTENERS):
+    for listener in tuple(_HOOKS.request_sent_listeners):
         try:
             listener()
         except Exception:
@@ -472,9 +494,6 @@ class TurnPhaseMarks:
 #: :func:`phase_timing_marker_step`.
 PHASE_TIMING_PHASE = "timing"
 
-_TRACE_MARKER_STEPS: dict[str, str] | None = None
-
-
 def _trace_marker_steps() -> dict[str, str]:
     """``step`` → mark name, for the trace payloads this module converts.
 
@@ -483,18 +502,17 @@ def _trace_marker_steps() -> dict[str, str]:
     for. One dict per process, built on the first marker of the first turn.
     """
 
-    global _TRACE_MARKER_STEPS
-    if _TRACE_MARKER_STEPS is None:
+    if _HOOKS.trace_marker_steps is None:
         from agent_runtime.observability import CONVERSATION_MARKER_STEPS
 
         # Only steps naming a KNOWN mark: ``mark()`` raises on an unknown name,
         # and a table drift must not become a turn failure on the progress path.
-        _TRACE_MARKER_STEPS = {
+        _HOOKS.trace_marker_steps = {
             step: mark
             for step, mark in CONVERSATION_MARKER_STEPS.items()
             if mark in _KNOWN_MARKS
         }
-    return _TRACE_MARKER_STEPS
+    return _HOOKS.trace_marker_steps
 
 
 def phase_timing_marker_step(payload: Any) -> str | None:

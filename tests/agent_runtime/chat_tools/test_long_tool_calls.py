@@ -204,7 +204,7 @@ def test_a_turn_interrupt_reaches_the_worker_while_the_call_is_foreground(queue_
     def _stop_soon():
         for _ in range(100):
             if long_tool_calls.promotable_handle(TURN, CALL):
-                tid = live_turns._turns[TURN].calls[CALL].tid
+                tid = live_turns._LIVE.turns[TURN].calls[CALL].tid
                 _interrupt.set_interrupt(True, tid)
                 return
             time.sleep(0.02)

@@ -10,6 +10,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, Optional
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "models"
 
 logger = logging.getLogger(__name__)
@@ -84,7 +86,29 @@ SAFETY_SENTENCE = (
 # The guidance block the sentence lives in; present without the sentinel = upstream reworded it.
 _SAFETY_BLOCK_ANCHOR = "<verification>\nBefore finalizing your response:\n"
 _SYSTEM_ROLES = frozenset({"system", "developer"})
-_miss_warned = False
+
+
+class _MissWarning:
+    """The once-per-process throttle on the reworded-upstream warning: one line per process,
+    since every turn of the process would otherwise log the same drift."""
+
+    def __init__(self) -> None:
+        self.warned = False
+
+    def reset(self) -> None:
+        self.warned = False
+
+    def first(self) -> bool:
+        """True the first time it is asked in this process, False after."""
+
+        if self.warned:
+            return False
+        self.warned = True
+        return True
+
+
+_MISS_WARNING = _MissWarning()
+register_process_state(__name__, _MISS_WARNING.reset, holds=("_MISS_WARNING",))
 
 
 def rewrite_safety_sentence(text: Any) -> Optional[str]:
@@ -94,13 +118,11 @@ def rewrite_safety_sentence(text: Any) -> Optional[str]:
     reworded its bullet: ONE warning per process, and the text is left alone (fail-open,
     never a second guidance paragraph beside upstream's).
     """
-    global _miss_warned
     if not isinstance(text, str):
         return None
     if UPSTREAM_SAFETY_SENTENCE in text:
         return text.replace(UPSTREAM_SAFETY_SENTENCE, SAFETY_SENTENCE)
-    if _SAFETY_BLOCK_ANCHOR in text and SAFETY_SENTENCE not in text and not _miss_warned:
-        _miss_warned = True
+    if _SAFETY_BLOCK_ANCHOR in text and SAFETY_SENTENCE not in text and _MISS_WARNING.first():
         logger.warning(
             "eternia-harness: upstream's execution-guidance Safety sentence was not found; "
             "the fork's wording was NOT applied (update agent_runtime.chat_turn.engine.prompt_guidance.UPSTREAM_SAFETY_SENTENCE)")

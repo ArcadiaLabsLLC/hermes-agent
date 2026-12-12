@@ -143,15 +143,15 @@ composer) — so a CLI one-shot pays nothing and starts no thread.
 
 from __future__ import annotations
 
-import itertools
+import functools
 import logging
-import queue
 import threading
 import time
 from typing import Any, NamedTuple
 
 from agent_runtime.chat_session_writer import with_chat_session_writer_owner
 from agent_runtime.chat_turn.warmup.launcher_link_prewarm import LauncherLinkPreparation, launcher_link_prewarm_scope
+from agent_runtime.chat_turn.warmup.prewarm_worker import DEFER, DONE, REQUEUE, PrewarmWorker
 
 __layer__ = "lanes"
 
@@ -184,16 +184,62 @@ logger = logging.getLogger(__name__)
 #: long-lived serve cannot grow it.
 _MAX_CONSTRUCTION_SPANS = 256
 
-_span_lock = threading.Lock()
-_construction_spans: list[tuple[float, float]] = []
-#: Has this process ever RUN a construction? Distinct from the list's length
-#: because the ring evicts; once true it stays true, and it is what separates
-#: "none overlapped" from "not observable here".
-_constructed_any = False
-#: Starts of constructions still running. Counted as overlaps for the same
-#: reason ``snapshot_build_ledger._open`` is (h-chatperf): a turn reads this at
-#: ``stream_done``, and a construction still in flight then was invisible.
-_open_constructions: dict[int, float] = {}
+class _ConstructionLedger:
+    """This process's construction spans: a bounded ring of closed spans and the ones still open.
+
+    Process scope because the GIL a construction holds is process-wide, so every
+    turn in the process reads the same ledger.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._spans: list[tuple[float, float]] = []
+        #: Has this process ever RUN a construction? Distinct from the ring's length
+        #: because the ring evicts; once true it stays true, and it is what separates
+        #: "none overlapped" from "not observable here".
+        self._constructed_any = False
+        #: Starts of constructions still running. Counted as overlaps for the same
+        #: reason ``snapshot_build_ledger._open`` is (h-chatperf): a turn reads this at
+        #: ``stream_done``, and a construction still in flight then was invisible.
+        self._open: dict[int, float] = {}
+
+    def record(self, start: float, end: float) -> None:
+        with self._lock:
+            self._constructed_any = True
+            self._spans.append((start, end))
+            if len(self._spans) > _MAX_CONSTRUCTION_SPANS:
+                del self._spans[:-_MAX_CONSTRUCTION_SPANS]
+
+    def opened(self, span_id: int, start: float) -> None:
+        with self._lock:
+            self._constructed_any = True
+            self._open[span_id] = start
+
+    def closed(self, span_id: int) -> None:
+        with self._lock:
+            self._open.pop(span_id, None)
+
+    def overlapping(self, window_start: float, window_end: float) -> int | None:
+        with self._lock:
+            if not self._constructed_any:
+                return None
+            spans = list(self._spans)
+            open_starts = list(self._open.values())
+        closed = sum(
+            1
+            for span_start, span_end in spans
+            if span_end >= window_start and span_start <= window_end
+        )
+        return closed + sum(1 for span_start in open_starts if span_start <= window_end)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._spans.clear()
+            self._open.clear()
+            self._constructed_any = False
+
+
+_CONSTRUCTIONS = _ConstructionLedger()
 
 
 def record_construction(*, started: float, ended: float) -> None:
@@ -204,7 +250,6 @@ def record_construction(*, started: float, ended: float) -> None:
     same price. Same rule as ``snapshot_build_ledger.record_build``.
     """
 
-    global _constructed_any
     try:
         start = float(started)
         end = float(ended)
@@ -212,11 +257,7 @@ def record_construction(*, started: float, ended: float) -> None:
         return
     if end < start:
         return
-    with _span_lock:
-        _constructed_any = True
-        _construction_spans.append((start, end))
-        if len(_construction_spans) > _MAX_CONSTRUCTION_SPANS:
-            del _construction_spans[:-_MAX_CONSTRUCTION_SPANS]
+    _CONSTRUCTIONS.record(start, end)
 
 
 def overlapping_constructions(*, start: float, end: float) -> int | None:
@@ -239,27 +280,13 @@ def overlapping_constructions(*, start: float, end: float) -> int | None:
         return None
     if window_end < window_start:
         return None
-    with _span_lock:
-        if not _constructed_any:
-            return None
-        spans = list(_construction_spans)
-        open_starts = list(_open_constructions.values())
-    closed = sum(
-        1
-        for span_start, span_end in spans
-        if span_end >= window_start and span_start <= window_end
-    )
-    return closed + sum(1 for span_start in open_starts if span_start <= window_end)
+    return _CONSTRUCTIONS.overlapping(window_start, window_end)
 
 
 def reset_construction_spans_for_tests() -> None:
     """Drop every recorded span AND the observed flag. Tests only."""
 
-    global _constructed_any
-    with _span_lock:
-        _construction_spans.clear()
-        _open_constructions.clear()
-        _constructed_any = False
+    _CONSTRUCTIONS.reset()
 
 
 class _ConstructionSpan:
@@ -268,16 +295,12 @@ class _ConstructionSpan:
     __slots__ = ("_started",)
 
     def __enter__(self) -> _ConstructionSpan:
-        global _constructed_any
         self._started = time.monotonic()
-        with _span_lock:
-            _constructed_any = True
-            _open_constructions[id(self)] = self._started
+        _CONSTRUCTIONS.opened(id(self), self._started)
         return self
 
     def __exit__(self, exc_type, exc, tb) -> bool:
-        with _span_lock:
-            _open_constructions.pop(id(self), None)
+        _CONSTRUCTIONS.closed(id(self))
         try:
             record_construction(started=self._started, ended=time.monotonic())
         except Exception:  # pragma: no cover - an instrument never fails a prewarm
@@ -338,7 +361,7 @@ OUTCOME_REGISTRY_OFF = "registry_off"
 OUTCOME_SKIPPED_TURN_ACTIVE = "skipped_turn_active"
 
 #: h-prewarm-order: a BOOT item stood down because the operator opened a chat
-#: meanwhile; the worker requeues it behind the open (``_drain``).
+#: meanwhile; the worker requeues it behind the open (``_warm_root``).
 OUTCOME_PREEMPTED_BY_OPEN = "preempted_by_open"
 
 #: No chat root was named, or no persona instance owns the one that was.
@@ -503,7 +526,7 @@ def _stand_down_outcome() -> str | None:
     (h-prewarm-order): turn ``5377d205`` was accepted 01:25:04.23 and anchored
     04.909, and a same-root prewarm passed the admitted/running reads at 04.73
     and constructed through that turn's pre-admit. And a BOOT item yields to a
-    chat the operator has opened since it started (``_open_waiting``).
+    chat the operator has opened since it started (``_ChatActorPrewarms.open_preempts_boot``).
     """
 
     from agent_runtime.chat_turn import agent_runs_in_flight
@@ -511,9 +534,7 @@ def _stand_down_outcome() -> str | None:
 
     if chat_turns_accepted() > 0 or chat_turns_admitted() > 0 or agent_runs_in_flight() > 0:
         return OUTCOME_SKIPPED_TURN_ACTIVE
-    with _lock:
-        preempt = _running_priority == PRIORITY_BOOT and _open_waiting_locked()
-    return OUTCOME_PREEMPTED_BY_OPEN if preempt else None
+    return OUTCOME_PREEMPTED_BY_OPEN if _ACTORS.open_preempts_boot() else None
 
 
 class _PrewarmRefused(Exception):
@@ -777,108 +798,113 @@ def _instance_for_root(root: str) -> Any:
 PRIORITY_OPEN = 0
 PRIORITY_BOOT = 1
 
-#: ``(priority, sequence, root)``; FIFO within a priority. An entry whose
-#: priority no longer matches ``_pending[root]`` was superseded by a promotion.
-_queue: queue.PriorityQueue[tuple[int, int, str]] = queue.PriorityQueue()
-_lock = threading.Lock()
-#: root -> the priority it is queued at (or running at, until the worker ends it).
-_pending: dict[str, int] = {}
-_sequence = itertools.count()
-#: The item the worker is running (root, priority); None while it waits.
-_running_root: str | None = None
-_running_priority: int | None = None
-#: The one worker: its thread and the turn resolvers the composer started it with.
-_worker: "_Worker | None" = None
 #: How long the worker waits for an open's app-function refresh before it
 #: prepares anyway (the reply normally lands in one round trip).
 LINK_REFRESH_WAIT_SECONDS = 10.0
 
 
-#: Both the opening connection and its discovery, not just the discovery
-#: thread: availability is checked in the worker's construction context.
-_links: dict[str, LauncherLinkPreparation] = {}
+def _warm_root(root: str, link: LauncherLinkPreparation | None, priority: int, *, resolvers: Any) -> str:
+    """The worker's unit: prewarm one root under its opening connection; the outcome's disposition.
+
+    The payload ``link`` is the opening connection and its discovery, not just the
+    discovery thread: availability is checked in the worker's construction context.
+    A turn-active stand-down parks the item until the turn authority's idle
+    boundary (``_resume_after_turn``); a boot item preempted by an open is queued
+    again behind it (it built nothing yet); every other outcome finishes the item.
+    """
+
+    started = time.monotonic()
+    try:
+        with launcher_link_prewarm_scope(link, timeout=LINK_REFRESH_WAIT_SECONDS):
+            outcome = prewarm_chat_actor(root, resolvers=resolvers)
+    except Exception:
+        outcome = OUTCOME_SKIPPED_CONSTRUCT_FAILED
+        logger.warning(
+            "chat-actor prewarm raised for %s after %d ms; the next turn on "
+            "that chat pays the cold construction it would have avoided",
+            root,
+            int(max(0.0, time.monotonic() - started) * 1000),
+            exc_info=True,
+        )
+    logger.info(
+        CHAT_ACTOR_PREWARM_DONE_RECEIPT,
+        root,
+        outcome,
+        int(max(0.0, time.monotonic() - started) * 1000),
+    )
+    if outcome == OUTCOME_SKIPPED_TURN_ACTIVE:
+        return DEFER
+    if outcome == OUTCOME_PREEMPTED_BY_OPEN:
+        return REQUEUE
+    return DONE
 
 
-_deferred_until_idle: dict[str, int] = {}
+class _ChatActorPrewarms:
+    """This process's chat-actor prewarm worker, keyed by chat root, priority-ordered (open before boot).
+
+    Process scope because the resident-chat registry it fills is (one serve
+    process serves one profile). None until the serve composer starts it with
+    its turn resolvers; a reset forgets it (its thread ends after the item it is on).
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.worker: PrewarmWorker | None = None
+
+    def adopt(self, resolvers: Any) -> PrewarmWorker:
+        """The worker, built with ``resolvers`` if there is none yet; not started."""
+
+        with self._lock:
+            if self.worker is None:
+                self.worker = PrewarmWorker(
+                    functools.partial(_warm_root, resolvers=resolvers),
+                    name="persona-chat-actor-prewarm",
+                    # Closes the race where the last turn exits before an item parks.
+                    after_item=_resume_after_turn,
+                )
+            return self.worker
+
+    def open_preempts_boot(self) -> bool:
+        """Is the worker on a boot item while a chat-open item waits?"""
+
+        worker = self.worker
+        if worker is None:
+            return False
+        running = worker.running()
+        if running is None or running[1] != PRIORITY_BOOT:
+            return False
+        return any(priority == PRIORITY_OPEN for priority in worker.pending().values())
+
+    def reset(self) -> None:
+        with self._lock:
+            worker, self.worker = self.worker, None
+        if worker is not None:
+            worker.stop()
+
+
+_ACTORS = _ChatActorPrewarms()
+
+from agent_runtime.vocabulary import register_process_state
+
+
+
+def _reset_process_state() -> None:
+    """Forget the worker and every construction span, as a fresh import has them."""
+
+    _ACTORS.reset()
+    _CONSTRUCTIONS.reset()
+
+
+register_process_state(__name__, _reset_process_state, holds=("_ACTORS", "_CONSTRUCTIONS"))
 
 
 def _resume_after_turn() -> None:
     """Requeue yielded roots once the turn authority observes an idle boundary."""
     if _stand_down_outcome() == OUTCOME_SKIPPED_TURN_ACTIVE:
         return
-    with _lock:
-        for root, priority in tuple(_deferred_until_idle.items()):
-            if _pending.get(root) == priority:
-                _queue.put((priority, next(_sequence), root))
-        _deferred_until_idle.clear()
-
-
-class _Worker(NamedTuple):
-    thread: threading.Thread
-    resolvers: Any
-
-
-def _drain(resolvers: Any) -> None:
-    """Warm one chat root at a time, forever, and never die.
-
-    Every failure is contained here. A raise that escaped would kill the thread
-    and silently turn every LATER prewarm into a no-op — the failure shape that
-    is hardest to notice, since its only symptom is the slow first turn the
-    prewarm was supposed to prevent.
-    """
-
-    global _running_priority, _running_root
-    while True:
-        priority, _, root = _queue.get()
-        with _lock:
-            if _pending.get(root) != priority:
-                # Superseded by a promotion (the open's entry already ran it).
-                _queue.task_done()
-                continue
-            _running_priority, _running_root = priority, root
-            link = _links.pop(root, None)
-        started = time.monotonic()
-        try:
-            with launcher_link_prewarm_scope(link, timeout=LINK_REFRESH_WAIT_SECONDS):
-                outcome = prewarm_chat_actor(root, resolvers=resolvers)
-        except Exception:
-            outcome = OUTCOME_SKIPPED_CONSTRUCT_FAILED
-            logger.warning(
-                "chat-actor prewarm raised for %s after %d ms; the next turn on "
-                "that chat pays the cold construction it would have avoided",
-                root,
-                int(max(0.0, time.monotonic() - started) * 1000),
-                exc_info=True,
-            )
-        logger.info(
-            CHAT_ACTOR_PREWARM_DONE_RECEIPT,
-            root,
-            outcome,
-            int(max(0.0, time.monotonic() - started) * 1000),
-        )
-        with _lock:
-            _running_priority, _running_root = None, None
-            if outcome == OUTCOME_SKIPPED_TURN_ACTIVE and _pending.get(root) == priority:
-                _deferred_until_idle[root] = priority
-                if link is not None:
-                    _links[root] = link
-            elif outcome == OUTCOME_PREEMPTED_BY_OPEN and _pending.get(root) == priority:
-                # Behind the open that preempted it; it built nothing yet.
-                _queue.put((priority, next(_sequence), root))
-            else:
-                _pending.pop(root, None)
-                # An open during construction can leave a late preparation.
-                # It belongs to this completed item, never a later boot pass.
-                _links.pop(root, None)
-        _queue.task_done()
-        # Closes the race where the last turn exits before this item parks.
-        _resume_after_turn()
-
-
-def _open_waiting_locked() -> bool:
-    """Is a chat-open item queued? Call under ``_lock``."""
-
-    return any(priority == PRIORITY_OPEN for priority in _pending.values())
+    worker = _ACTORS.worker
+    if worker is not None:
+        worker.resume_idle()
 
 
 from agent_runtime.chat_turn import register_turn_idle_listener
@@ -892,26 +918,7 @@ def start_chat_actor_prewarm(resolvers: Any) -> None:
     request is ``registry_off`` (a CLI one-shot never starts it).
     """
 
-    with _lock:
-        _ensure_worker(resolvers)
-
-
-def _ensure_worker(resolvers: Any = None) -> bool:
-    """Is the worker running? (Re)start it with *resolvers*, else the ones it was started with. Call under ``_lock``."""
-
-    global _worker
-    if _worker is not None:
-        if _worker.thread.is_alive():
-            return True
-        resolvers = resolvers if resolvers is not None else _worker.resolvers
-    if resolvers is None:
-        return False
-    thread = threading.Thread(
-        target=_drain, args=(resolvers,), name="persona-chat-actor-prewarm", daemon=True
-    )
-    _worker = _Worker(thread, resolvers)
-    thread.start()
-    return True
+    _ACTORS.adopt(resolvers).start()
 
 
 def request_chat_actor_prewarm(
@@ -942,20 +949,11 @@ def request_chat_actor_prewarm(
     root = str(root_session_id or "").strip()
     if not root:
         return OUTCOME_SKIPPED_NO_CHAT_ROOT
-    with _lock:
-        if not _ensure_worker():
-            return OUTCOME_REGISTRY_OFF
-        if launcher_link is not None:
-            _links[root] = LauncherLinkPreparation.start(launcher_link)
-        held = _pending.get(root)
-        if held is not None and (priority >= held or root == _running_root):
-            return "already_running"
-        _pending[root] = priority
-        # Inside the lock: the worker drops a root from ``_pending`` only after
-        # it has finished the item, so enqueueing here cannot race a removal
-        # into a state where a queued root looks absent.
-        _queue.put((priority, next(_sequence), root))
-    return "started" if held is None else "promoted"
+    worker = _ACTORS.worker
+    if worker is None:
+        return OUTCOME_REGISTRY_OFF
+    link = LauncherLinkPreparation.start(launcher_link) if launcher_link is not None else None
+    return worker.request(root, priority=priority, payload=link)
 
 
 # ── the boot pass ────────────────────────────────────────────────────────────

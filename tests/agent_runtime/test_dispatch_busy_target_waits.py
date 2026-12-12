@@ -82,7 +82,7 @@ def _children(monkeypatch, payloads: list[dict]) -> list[dict]:
         args.payload_sink(payload)
         return 0 if payload.get("ok") else 2
 
-    monkeypatch.setattr(mission_chat_door, "_turn", turn)
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", turn)
     return ran
 
 

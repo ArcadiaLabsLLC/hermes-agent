@@ -518,7 +518,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
         monkeypatch.setattr(execute, "resolve_runtime_provider", lambda **_kw: {
             "provider": "openai-codex", "api_mode": "codex_responses", "base_url": provider.base_url,
             "api_key": "test-key", "model": MODEL})
-        execute._RUNTIME_RESOLVE_CACHE.clear()
+        execute._RUNTIME_RESOLVE_MEMO.clear()
         _seed_persona()
         _seed_chat()  # the agent and its previous chat
         initialize_persona_chat_runtime_registry()
@@ -685,7 +685,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
             executor_mod.unbind()
             # Process state a bundled run's next file must not inherit.
             initialize_persona_chat_runtime_registry(enabled=False)
-            execute._RUNTIME_RESOLVE_CACHE.clear()
+            execute._RUNTIME_RESOLVE_MEMO.clear()
             root_logger.removeHandler(log)
             root_logger.setLevel(previous_level)
 

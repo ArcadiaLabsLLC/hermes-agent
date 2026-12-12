@@ -11,7 +11,6 @@ then ran beside turn ``5377d205``, which was accepted at 04.23 and anchored at
 from __future__ import annotations
 
 import logging
-import queue
 import threading
 from types import SimpleNamespace
 
@@ -35,20 +34,15 @@ def worker(monkeypatch):
     patch_where_bound(
         monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: registry
     )
-    monkeypatch.setattr(prewarm_module, "_queue", queue.PriorityQueue())
-    monkeypatch.setattr(prewarm_module, "_pending", {})
-    monkeypatch.setattr(prewarm_module, "_links", {})
-    monkeypatch.setattr(prewarm_module, "_deferred_until_idle", {})
-    monkeypatch.setattr(prewarm_module, "_running_root", None)
-    monkeypatch.setattr(prewarm_module, "_running_priority", None)
-    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda resolvers=None: True)
+    prewarm_module._ACTORS.reset()
+    queued = prewarm_module._ACTORS.adopt(chat_turn_resolvers())  # not started: requests queue up
 
     def drain():
-        thread = threading.Thread(target=prewarm_module._drain, args=(chat_turn_resolvers(),), daemon=True)
-        thread.start()
-        prewarm_module._queue.join()
+        queued.start()
+        assert queued.join(10), "the worker did not drain its queue"
 
-    return drain
+    yield drain
+    prewarm_module._ACTORS.reset()
 
 
 def test_an_opened_chat_runs_ahead_of_queued_boot_items(worker, monkeypatch):
@@ -61,7 +55,7 @@ def test_an_opened_chat_runs_ahead_of_queued_boot_items(worker, monkeypatch):
     worker()
 
     assert ran == ["opened", "boot_a", "boot_b"]
-    assert not prewarm_module._pending
+    assert not prewarm_module._ACTORS.worker.pending()
 
 
 def test_opening_a_chat_the_boot_pass_queued_promotes_it_and_it_runs_once(worker, monkeypatch):
@@ -100,7 +94,7 @@ def test_a_boot_item_yields_to_an_open_and_is_requeued_behind_it(worker, monkeyp
         ("opened", OUTCOME_WARMED),
         ("boot_a", OUTCOME_WARMED),
     ]
-    assert not prewarm_module._pending
+    assert not prewarm_module._ACTORS.worker.pending()
 
 
 @pytest.mark.parametrize(
@@ -282,9 +276,8 @@ def test_active_turn_yield_requeues_once_at_idle_boundary(worker, monkeypatch):
         request_chat_actor_prewarm("yielded", priority=PRIORITY_BOOT)
         worker()
         assert ran == ["yielded"]
-        assert prewarm_module._pending == {"yielded": PRIORITY_BOOT}
-        assert prewarm_module._queue.empty()
-    prewarm_module._queue.join()
+        assert prewarm_module._ACTORS.worker.pending() == {"yielded": PRIORITY_BOOT}
+        assert prewarm_module._ACTORS.worker.join(0), "a parked item is not queued"
+    assert prewarm_module._ACTORS.worker.join(10)
     assert ran == ["yielded", "yielded"]
-    assert not prewarm_module._pending
-    assert not prewarm_module._deferred_until_idle
+    assert not prewarm_module._ACTORS.worker.pending()

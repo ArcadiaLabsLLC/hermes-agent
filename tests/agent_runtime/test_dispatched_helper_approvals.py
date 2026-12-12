@@ -261,7 +261,7 @@ def test_a_manual_leads_helper_waits_past_its_budget_then_runs(lead, monkeypatch
     monkeypatch.setattr(native, "SUPERVISE_POLL_SECONDS", 0.02)
     monkeypatch.setattr(native, "ABANDON_GRACE_SECONDS", 0.5)
     outcome: dict = {}
-    monkeypatch.setattr(mission_chat_door, "_turn", _door_turn(lead, outcome))
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", _door_turn(lead, outcome))
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = pool.submit(native.run_turn, _spec(1.0), budget=1.0, stop_requested=lambda: False)
         card = _waiting_card()
@@ -287,7 +287,7 @@ def test_stop_ends_a_waiting_helper(lead, monkeypatch):
     monkeypatch.setattr(native, "ABANDON_GRACE_SECONDS", 5.0)
     stop = threading.Event()
     outcome: dict = {}
-    monkeypatch.setattr(mission_chat_door, "_turn", _door_turn(lead, outcome))
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", _door_turn(lead, outcome))
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = pool.submit(native.run_turn, _spec(600), budget=600, stop_requested=stop.is_set)
         _waiting_card()

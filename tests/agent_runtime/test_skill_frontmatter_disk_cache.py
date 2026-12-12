@@ -150,7 +150,7 @@ def test_a_child_that_never_idles_flushes_its_parses_at_exit(root):
 
 def test_a_serve_that_takes_no_turn_arms_the_keeper_on_its_first_parse(root):
     """No ``request_sent`` ever arms a serve that only builds snapshots; its first parse must."""
-    previous = idle_turn_keeper._LIVE["check"]
+    previous = idle_turn_keeper._KEEPER.live_check
     idle_turn_keeper.bind_registry_live(lambda: True)
     try:
         assert idle_turn_keeper.keeper_thread_for_tests() is None

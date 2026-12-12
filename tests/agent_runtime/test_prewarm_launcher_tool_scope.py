@@ -9,7 +9,6 @@ from __future__ import annotations
 from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
 import json
-import queue
 import threading
 
 import pytest
@@ -53,51 +52,23 @@ def _tool_contract():
     )
 
 
-class _WorkerStopped(Exception):
-    pass
-
-
-class _TestQueue(queue.PriorityQueue):
-    def get(self, *args, **kwargs):
-        item = super().get(*args, **kwargs)
-        if item[2] is None:
-            raise _WorkerStopped
-        return item
-
-
 @pytest.fixture
 def worker(monkeypatch):
     app._reset_for_tests()
     resident = PersonaChatRuntimeRegistry()
     patch_where_bound(monkeypatch, persona_chat_continuity,
                       "persona_chat_runtime_registry", lambda: resident)
-    items = _TestQueue()
-    monkeypatch.setattr(prewarm, "_queue", items)
-    monkeypatch.setattr(prewarm, "_pending", {})
-    monkeypatch.setattr(prewarm, "_links", {})
-    monkeypatch.setattr(prewarm, "_running_root", None)
-    monkeypatch.setattr(prewarm, "_running_priority", None)
-    monkeypatch.setattr(prewarm, "_ensure_worker", lambda resolvers=None: True)
+    prewarm._ACTORS.reset()
+    queued = prewarm._ACTORS.adopt(chat_turn_resolvers())  # not started: requests queue up
     finished = threading.Event()
-    threads = []
-
-    def run():
-        try:
-            prewarm._drain(chat_turn_resolvers())
-        except _WorkerStopped:
-            pass
 
     def drain():
-        thread = threading.Thread(target=run, daemon=True)
-        threads.append(thread)
-        thread.start()
+        queued.start()
         assert finished.wait(10), "prewarm worker did not complete the test item"
 
     yield resident, finished, drain
-    for thread in threads:
-        items.put((99, 99, None))
-        thread.join(2)
-        assert not thread.is_alive(), "test worker leaked into another fixture"
+    assert queued.stop(timeout=2), "test worker leaked into another fixture"
+    prewarm._ACTORS.reset()
     app._reset_for_tests()
 
 
@@ -200,7 +171,7 @@ def test_reopening_a_running_chat_does_not_retain_its_link_for_later_boot(worker
                          registry.get_definitions({_CREATE["name"]}, quiet=True)))
         if len(observed) == 1:
             assert prewarm.request_chat_actor_prewarm(root, launcher_link=link) == "already_running"
-            late_preparation = prewarm._links[root]
+            late_preparation = prewarm._ACTORS.worker.payload(root)
             late_preparation.refresh.join(2)
             assert not late_preparation.refresh.is_alive(), "catalog refresh leaked from the fixture"
         finished.set()
@@ -209,16 +180,16 @@ def test_reopening_a_running_chat_does_not_retain_its_link_for_later_boot(worker
     monkeypatch.setattr(prewarm, "prewarm_chat_actor", construct)
     assert prewarm.request_chat_actor_prewarm("reopened", launcher_link=link) == "started"
     drain()
-    prewarm._queue.join()
+    assert prewarm._ACTORS.worker.join(10)
     finished.clear()
 
     assert prewarm.request_chat_actor_prewarm("reopened", priority=prewarm.PRIORITY_BOOT) == "started"
     assert finished.wait(10), "later boot work did not complete"
-    prewarm._queue.join()
+    assert prewarm._ACTORS.worker.join(10)
     assert observed[0][1] is link
     assert observed[0][2], "positive control: linked construction offers its tool"
     assert observed[1] == ("reopened", None, [])
-    assert prewarm._links == {}, "completed work must release even a late opening link"
+    assert prewarm._ACTORS.worker.payloads() == {}, "completed work must release even a late opening link"
     assert app.current_launcher_link() is None
 
 
@@ -241,11 +212,11 @@ def test_a_preempted_boot_item_keeps_a_late_open_link_for_its_retry(worker, monk
     monkeypatch.setattr(prewarm, "prewarm_chat_actor", construct)
     assert prewarm.request_chat_actor_prewarm("preempted", priority=prewarm.PRIORITY_BOOT) == "started"
     drain()
-    prewarm._queue.join()
+    assert prewarm._ACTORS.worker.join(10)
     assert observed == [None, link]
     assert tools[0] == []
     assert tools[1], "the retried opening must offer its Launcher tool"
-    assert prewarm._links == {}
+    assert prewarm._ACTORS.worker.payloads() == {}
     assert app.current_launcher_link() is None
 
 

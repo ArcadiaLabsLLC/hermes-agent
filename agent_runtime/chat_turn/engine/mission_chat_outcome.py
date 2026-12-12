@@ -634,6 +634,7 @@ class TurnOutcome:
 #: which froze BOTH ends of a relay and cost an operator two manual
 #: ``turn-resolve --action abandon`` calls plus a full re-brief. A budget death
 #: is the opposite of ambiguous — the harness knows exactly why it stopped.
+_NOT_SUBMITTED = TurnOutcome(ExecutionState.FAILED, ChatErrorKind.CHAT_TURN_NOT_SUBMITTED)
 _FAILURE_TABLE: dict[tuple[bool, bool], TurnOutcome] = {
     (True, True): TurnOutcome(
         ExecutionState.BUDGET_EXHAUSTED, ChatErrorKind.CHAT_TURN_BUDGET_EXHAUSTED
@@ -641,14 +642,12 @@ _FAILURE_TABLE: dict[tuple[bool, bool], TurnOutcome] = {
     (False, True): TurnOutcome(
         ExecutionState.BLOCKED, ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
     ),
-    (False, False): TurnOutcome(
-        ExecutionState.FAILED, ChatErrorKind.CHAT_TURN_NOT_SUBMITTED
-    ),
+    (False, False): _NOT_SUBMITTED,
+    # A wall-budget trip is only knowable AFTER the provider boundary — the budget
+    # is what the runner enforces, so nothing can trip it before submission. The
+    # row is unreachable by construction and stated so rather than left implicit.
+    (True, False): _NOT_SUBMITTED,
 }
-# A wall-budget trip is only knowable AFTER the provider boundary — the budget
-# is what the runner enforces, so nothing can trip it before submission. The
-# row is unreachable by construction and stated so rather than left implicit.
-_FAILURE_TABLE[(True, False)] = _FAILURE_TABLE[(False, False)]
 
 #: The outcome a post-submission PROVIDER REFUSAL settles as. Deliberately not
 #: a row in the table above: the table is keyed on two booleans, and the whole

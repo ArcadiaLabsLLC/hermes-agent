@@ -32,13 +32,15 @@ serve boot (``ServeSession._boot_and_serve``), both through
 through :func:`run_mission_chat_turn`. An unbound door raises
 :class:`MissionChatDoorUnbound` — a typed refusal, never a silent no-op.
 
-Layer: ``models`` — it imports nothing, so every layer may call it (W0-G6).
+Layer: ``models`` — it imports only the models-layer vocabulary, so every layer may call it (W0-G6).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
+
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "models"
 __all__ = [
@@ -59,9 +61,37 @@ CHAT_DELETE_VERB = "persona.chat.delete"
 INSTANCE_CREATE_VERB = "persona.instance.create"
 TURN_TARGET_VERB = "mission.chat.target"
 
-_turn: Callable[[Any], int] | None = None
-_open_chat: Callable[[Any], int] | None = None
-_verbs: dict[str, Callable[[Any], int]] = {}
+
+
+class _DoorSlots:
+    """The handlers the CLI bound onto this door, one table per process.
+
+    Process scope because the CLI binds once per process (plugin registration, serve boot) and
+    every caller in that process runs through the same handlers. The last binding wins.
+    """
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        """Unbind every handler, as a fresh import left the door."""
+
+        #: The mission-chat turn handler, or None when unbound.
+        self.turn: Callable[[Any], int] | None = None
+        #: The open-chat handler, or None when unbound.
+        self.open_chat: Callable[[Any], int] | None = None
+        #: verb capability id -> its handler.
+        self.verbs: dict[str, Callable[[Any], int]] = {}
+
+    def bind_verb(self, name: str, handler: Callable[[Any], int] | None) -> None:
+        if handler is None:
+            self.verbs.pop(name, None)
+        else:
+            self.verbs[name] = handler
+
+
+_DOOR = _DoorSlots()
+register_process_state(__name__, _DOOR.reset, holds=("_DOOR",))
 
 
 class MissionChatDoorUnbound(RuntimeError):
@@ -70,18 +100,16 @@ class MissionChatDoorUnbound(RuntimeError):
 
 def bind_mission_chat_turn(handler: Callable[[Any], int] | None) -> None:
     """Bind the turn handler (``None`` unbinds). The last binding wins."""
-    global _turn
-    _turn = handler
+    _DOOR.turn = handler
 
 
 def bind_open_chat(handler: Callable[[Any], int] | None) -> None:
     """Bind the open-chat handler (``None`` unbinds). The last binding wins."""
-    global _open_chat
-    _open_chat = handler
+    _DOOR.open_chat = handler
 
 
 def mission_chat_turn_bound() -> bool:
-    return _turn is not None
+    return _DOOR.turn is not None
 
 
 def _run_handler(handler: Callable[[Any], int] | None, what: str, args: Any) -> tuple[int, dict | None]:
@@ -105,7 +133,7 @@ def run_mission_chat_turn(args: Any) -> tuple[int, dict | None]:
     door installs the sink and returns the LAST payload, or ``None`` when the
     handler produced none.
     """
-    return _run_handler(_turn, "mission-chat turn", args)
+    return _run_handler(_DOOR.turn, "mission-chat turn", args)
 
 
 def run_open_chat(args: Any) -> tuple[int, dict | None]:
@@ -114,18 +142,15 @@ def run_open_chat(args: Any) -> tuple[int, dict | None]:
     Same contract as :func:`run_mission_chat_turn`: ``(exit_code, last payload
     or None)``, :class:`MissionChatDoorUnbound` when nothing is bound.
     """
-    return _run_handler(_open_chat, "open-chat", args)
+    return _run_handler(_DOOR.open_chat, "open-chat", args)
 
 
 def bind_chat_verb(name: str, handler: Callable[[Any], int] | None) -> None:
     """Bind (``None`` unbinds) the handler for one named chat verb."""
-    if handler is None:
-        _verbs.pop(name, None)
-    else:
-        _verbs[name] = handler
+    _DOOR.bind_verb(name, handler)
 
 
 def run_chat_verb(name: str, args: Any) -> tuple[int, dict | None]:
     """Run one named chat verb in-process: same contract as
     :func:`run_mission_chat_turn`."""
-    return _run_handler(_verbs.get(name), name, args)
+    return _run_handler(_DOOR.verbs.get(name), name, args)

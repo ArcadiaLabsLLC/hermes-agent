@@ -135,17 +135,12 @@ def test_a_not_checked_agent_resolves_no_tools(three_agents, monkeypatch):
 def test_a_prewarm_readies_the_agent_for_every_later_build(three_agents, monkeypatch):
     from agent_runtime.chat_turn import persona_prewarm
 
-    monkeypatch.setattr(persona_prewarm, "_ensure_worker", lambda: None)
+    monkeypatch.setattr(persona_prewarm._PREWARMS.worker, "start", lambda: False)
     outcome = persona_prewarm.request_persona_prewarm({"persona_id": "qa_helper"})
     assert outcome.refusal is None
     assert "qa_helper" in readied_persona_ids()
-    assert "qa_helper" in persona_prewarm._publish, "the first ask publishes the readied row"
-    with persona_prewarm._lock:
-        persona_prewarm._pending.clear()
-        persona_prewarm._publish.clear()
-    while not persona_prewarm._queue.empty():
-        persona_prewarm._queue.get_nowait()
-        persona_prewarm._queue.task_done()
+    assert persona_prewarm._PREWARMS.publishes("qa_helper"), "the first ask publishes the readied row"
+    persona_prewarm._PREWARMS.reset()
 
 
 def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
@@ -153,7 +148,7 @@ def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
     from agent_runtime.chat_turn import persona_prewarm
     from agent_runtime.serve_rpc import chat
 
-    monkeypatch.setattr(persona_prewarm, "_ensure_worker", lambda: None)
+    monkeypatch.setattr(persona_prewarm._PREWARMS.worker, "start", lambda: False)
     monkeypatch.setattr(
         chat_turn, "perform_chat_turn",
         lambda params, **_: SimpleNamespace(refusal=None, result={"accepted": True}),
@@ -161,12 +156,7 @@ def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
     reply = chat._runtime_chat_message("r1", {"persona_id": "base", "message": "hi", "turn_request_id": "t"})
     assert "error" not in reply
     assert "base" in readied_persona_ids()
-    with persona_prewarm._lock:
-        persona_prewarm._pending.clear()
-        persona_prewarm._publish.clear()
-    while not persona_prewarm._queue.empty():
-        persona_prewarm._queue.get_nowait()
-        persona_prewarm._queue.task_done()
+    persona_prewarm._PREWARMS.reset()
 
 
 def test_the_readied_row_is_a_merge_carrying_the_walked_readiness(three_agents):
