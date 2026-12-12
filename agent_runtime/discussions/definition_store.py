@@ -24,6 +24,7 @@ from .definitions import (
     MAX_REVISION, Configuration, DefinitionError, PresetSpec, TableSpec,
     apply_preset, fields, identifier, revision,
 )
+from .run_schema import versioned_schema
 from .run_values import encode
 
 __layer__ = "stores"
@@ -86,22 +87,11 @@ class DefinitionPage:
     next_cursor: str | None
 
 
-def _schema_ready(conn: sqlite3.Connection) -> bool:
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mc_discussion_schema'").fetchone() is None:
-        return False
-    rows = conn.execute("SELECT version FROM mc_discussion_schema").fetchall()
-    if len(rows) != 1 or rows[0][0] != _SCHEMA_VERSION:
-        raise DefinitionError("unsupported_schema", "discussion_definitions")
-    return True
-
-
-def _initialize(conn: sqlite3.Connection) -> None:
-    if _schema_ready(conn):  # Recheck AFTER acquiring the IMMEDIATE schema lock.
-        return
-    # No user_version: SessionDB and the upstream hosted-room store own their
-    # own migrations in this same file. DDL + version are committed atomically.
-    conn.execute("CREATE TABLE mc_discussion_schema (singleton INTEGER PRIMARY KEY CHECK(singleton=1), version INTEGER NOT NULL)")
-    conn.execute("""CREATE TABLE mc_discussion_definitions (
+# No user_version: SessionDB and the upstream hosted-room store own their
+# own migrations in this same file. DDL + version are committed atomically.
+_schema_ready, _initialize = versioned_schema("mc_discussion_schema", _SCHEMA_VERSION, (
+    "CREATE TABLE mc_discussion_schema (singleton INTEGER PRIMARY KEY CHECK(singleton=1), version INTEGER NOT NULL)",
+    """CREATE TABLE mc_discussion_definitions (
         kind TEXT NOT NULL CHECK(kind IN ('table','preset')),
         workspace_id TEXT NOT NULL,
         definition_id TEXT NOT NULL,
@@ -110,8 +100,8 @@ def _initialize(conn: sqlite3.Connection) -> None:
         preset_origin TEXT,
         deleted INTEGER NOT NULL DEFAULT 0 CHECK(deleted IN (0,1)),
         PRIMARY KEY(kind, workspace_id, definition_id)
-    )""")
-    conn.execute("INSERT INTO mc_discussion_schema(singleton, version) VALUES (1, ?)", (_SCHEMA_VERSION,))
+    )""",
+), lambda: DefinitionError("unsupported_schema", "discussion_definitions"))
 
 
 def _key(kind: DefinitionKind | str, workspace_id: str, definition_id: str) -> tuple[str, str, str]:

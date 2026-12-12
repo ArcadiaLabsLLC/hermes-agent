@@ -15,33 +15,23 @@ from typing import Any, Mapping
 from gateway.hosted_rooms_common import connect
 from hermes_cli.sqlite_util import transaction
 from .run_store import DiscussionError, digest, text
+from .run_schema import versioned_schema
 from .run_values import encode
 
 __layer__ = "stores"
 
 
-def _ready(conn: sqlite3.Connection) -> bool:
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE name='mc_discussion_attempts_schema'").fetchone() is None:
-        return False
-    rows = conn.execute("SELECT version FROM mc_discussion_attempts_schema").fetchall()
-    if len(rows) != 1 or rows[0][0] != 1:
-        raise DiscussionError("unsupported_attempt_schema")
-    return True
-
-
-def _initialize(conn: sqlite3.Connection) -> None:
-    if _ready(conn):
-        return
-    conn.execute("""CREATE TABLE mc_discussion_attempts (
+_ready, _initialize = versioned_schema("mc_discussion_attempts_schema", 1, (
+    """CREATE TABLE mc_discussion_attempts (
         run_id TEXT NOT NULL, task_id TEXT NOT NULL, generation INTEGER NOT NULL,
         member_id TEXT NOT NULL, session_id TEXT NOT NULL, continuation INTEGER NOT NULL DEFAULT 0,
         native_id TEXT NOT NULL, prompt TEXT NOT NULL,
         stage TEXT NOT NULL CHECK(stage IN ('pending','running','waiting_input','terminal','uncertain')),
         receipt_json TEXT, question_json TEXT, answer_key TEXT, answer_digest TEXT,
         owner_pid INTEGER, owner_started INTEGER,
-        PRIMARY KEY(run_id,task_id,generation))""")
-    conn.execute("CREATE TABLE mc_discussion_attempts_schema (singleton INTEGER PRIMARY KEY CHECK(singleton=1),version INTEGER NOT NULL)")
-    conn.execute("INSERT INTO mc_discussion_attempts_schema VALUES(1,1)")
+        PRIMARY KEY(run_id,task_id,generation))""",
+    "CREATE TABLE mc_discussion_attempts_schema (singleton INTEGER PRIMARY KEY CHECK(singleton=1),version INTEGER NOT NULL)",
+), lambda: DiscussionError("unsupported_attempt_schema"))
 
 
 def _attempt_row(row: sqlite3.Row | None) -> dict[str, Any] | None:
