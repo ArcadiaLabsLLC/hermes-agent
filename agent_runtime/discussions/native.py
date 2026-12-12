@@ -79,7 +79,7 @@ class NativeTurns:
 
     def approval_question(self, row: Mapping[str, Any]) -> dict[str, Any] | None:
         """Project one exact pending approval from the queue into room activity."""
-        from agent_runtime.session_controls import pending_session_approvals
+        from agent_runtime.chats import pending_session_approvals
 
         with self._lock:
             ids = frozenset(self._approval_ids.get(row["native_id"], ()))
@@ -95,7 +95,7 @@ class NativeTurns:
 
     def respond_approval(self, row: Mapping[str, Any], request_id: str, choice: str) -> None:
         from approval.gate import resolve_gateway_approval
-        from agent_runtime.session_controls import APPROVAL_CHOICES
+        from agent_runtime.chats import APPROVAL_CHOICES
 
         if choice not in APPROVAL_CHOICES:
             raise DiscussionError("invalid_approval_response")

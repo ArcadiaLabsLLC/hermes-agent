@@ -125,7 +125,7 @@ def construct_agent(turn: OperatorTurn) -> Any:
 def apply_chat_speed(turn: OperatorTurn, agent) -> None:
     if not turn.request.root_chat_session_id:
         return
-    from agent_runtime.session_controls import apply_session_speed, resolved_session_controls
+    from agent_runtime.chats import apply_session_speed, resolved_session_controls
 
     controls = resolved_session_controls(turn.request.root_chat_session_id,
         provider=turn.runtime.get("provider") or turn.request.provider,

@@ -304,7 +304,7 @@ def test_relay_trace_scrubs_the_secret_value_and_keeps_the_briefing():
 
 
 def test_conversation_drops_thinking_rows_that_echo_the_reply():
-    from agent_runtime.operator_channels import _dedupe_conversation_messages
+    from agent_runtime.chats import _dedupe_conversation_messages
 
     messages = [
         {"kind": "operator_message", "display_text": "say hi", "id": "1"},

@@ -21,7 +21,7 @@ Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 
 - Waits on: board, chats, install-and-update, install-roots, office, running-work, store, upstream-doors, vocabulary.
 - Waited on by: nothing.
-- Uses (links): vocabulary (36), store (13), install-roots (5), board (2), chats (2), upstream-doors (2), install-and-update (1, up), office (1), running-work (1).
+- Uses (links): vocabulary (37), store (13), install-roots (5), board (2), upstream-doors (2), chats (1), install-and-update (1, up), office (1), running-work (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns

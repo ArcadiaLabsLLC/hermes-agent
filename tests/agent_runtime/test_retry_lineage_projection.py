@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import persist_mission_chat_turn
-from agent_runtime.operator_channels import _conversation_history_message
+from agent_runtime.chats import _conversation_history_message
 from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
 from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 

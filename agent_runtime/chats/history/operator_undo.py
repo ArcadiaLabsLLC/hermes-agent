@@ -15,9 +15,9 @@ from agent_runtime import chat_session_scope
 from agent_runtime.conversation_owner import require_session_owner
 from agent_runtime.chats.history.history_recovery import fence_history_operation, clear_history_operation
 from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
-from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
 from agent_runtime.chats.history.operator_history import _receipt_key, _digest, _apply_native, history_write_scope
-from agent_runtime.operator_session_inspection import operator_session_read, inspection_identity
+from agent_runtime.chats.console.operator_session_inspection import operator_session_read, inspection_identity
 from agent_runtime.chats.history.operator_turn_changes import preview_operator_undo
 from agent_runtime.chats.history.history_cancellation import require_not_cancelled
 

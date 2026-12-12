@@ -13,7 +13,7 @@ proved is not enough: marker in, marker out, typed kind, typed facts.
 from __future__ import annotations
 
 from agent_runtime.running_work import dispatch_delivery
-from agent_runtime.operator_channels import _conversation_history_message
+from agent_runtime.chats import _conversation_history_message
 from agent_runtime.persona_chat_history import (
     PERSONA_HARNESS_DELIVERY_KIND,
     PERSONA_RELAYED_MESSAGE_KIND,

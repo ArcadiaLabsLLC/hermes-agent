@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.operator_channels import _turn_identity_dropped, operator_channel_summary
+from agent_runtime.chats import _turn_identity_dropped, operator_channel_summary
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.persona_chat_history import persona_chat_history_summary
 from agent_runtime.vocabulary import WorkerSessionState

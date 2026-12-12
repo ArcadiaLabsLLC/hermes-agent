@@ -32,7 +32,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .. import operator_session_controls, session_controls
+from agent_runtime.chats import operator_session_controls
+from agent_runtime.chats import session_controls
 from agent_runtime.work import PersonaTurnExecutor
 from agent_runtime.work import emit
 from .bindings import BindingStore

@@ -147,7 +147,7 @@ def test_a_held_copy_is_never_addressable():
 
 def test_a_channel_naming_no_instance_is_not_filed_under_a_hidden_copy():
     """Kill-mutation: restore the ``persona_instance_id_for`` fallback in ``channel_identity`` → red."""
-    from agent_runtime.operator_channels.instances import channel_identity
+    from agent_runtime.chats import channel_identity
 
     builder = SimpleNamespace(
         _bound_history=lambda: {"persona_id": "dev", "session_id": "persona_chat_legacy"},

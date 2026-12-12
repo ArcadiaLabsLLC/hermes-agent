@@ -641,7 +641,7 @@ def test_relay_incoming_row_carries_marker_and_projects_relayed_with_sender_name
     # kind=relayed_message + actor_persona_id/actor_instance_id/actor_display_name.
     from hermes_state import SessionDB
 
-    from agent_runtime.operator_channels import operator_channel_summary
+    from agent_runtime.chats import operator_channel_summary
     from agent_runtime.persona_chat_history import PERSONA_RELAYED_MESSAGE_KIND
 
     store = PersonaInstanceStore()
@@ -703,7 +703,7 @@ def test_operator_row_carries_no_marker_and_projects_as_operator(isolate_agent_r
     # today: actor_persona_id="operator", kind="operator_message", no name.
     from hermes_state import SessionDB
 
-    from agent_runtime.operator_channels import operator_channel_summary
+    from agent_runtime.chats import operator_channel_summary
 
     store = PersonaInstanceStore()
     target_session = _session_for_test(store, persona_id="qa")
@@ -752,7 +752,7 @@ def test_unresolvable_sender_projects_as_agent_without_a_name(isolate_agent_runt
     # the honest unknown, never the operator.
     from hermes_state import SessionDB
 
-    from agent_runtime.operator_channels import operator_channel_summary
+    from agent_runtime.chats import operator_channel_summary
     from agent_runtime.persona_chat_history import PERSONA_RELAYED_MESSAGE_KIND
     from agent_runtime.running_work import build_relay_sender_marker
 
@@ -1001,7 +1001,7 @@ def test_the_staged_row_survives_the_native_projection_and_attributes(
     # read side attributes it to the SENDING agent.
     from hermes_state import SessionDB
 
-    from agent_runtime.operator_channels import operator_channel_summary
+    from agent_runtime.chats import operator_channel_summary
     from agent_runtime.persona_chat_continuity import safe_native_message
     from agent_runtime.persona_chat_history import PERSONA_RELAYED_MESSAGE_KIND
     from agent_runtime.chat_turn import AgentRunRequest

@@ -127,7 +127,7 @@ def wall_timer_fired(turn: OperatorTurn, max_wall_seconds: float, expired: Event
     ``RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS``). The timer re-arms for the
     wait not yet credited; any other turn's wait reads 0 and the wall fires as before."""
 
-    from agent_runtime.session_controls import dispatched_person_wait_seconds
+    from agent_runtime.chats import dispatched_person_wait_seconds
 
     if turn._wall_closed:
         return

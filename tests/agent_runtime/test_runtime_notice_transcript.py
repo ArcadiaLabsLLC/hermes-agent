@@ -12,7 +12,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from agent_runtime.upstream_doors import RUNTIME_NOTE_ENVELOPE, PendingSteer
-from agent_runtime.operator_channels.history_messages import _conversation_history_message
+from agent_runtime.chats import _conversation_history_message
 from agent_runtime.persona_chat_history.curation import _safe_curated_messages
 from agent.completion_notices.rendering import TimelineNotification
 from tests._downstream.split_package_source import patch_where_bound

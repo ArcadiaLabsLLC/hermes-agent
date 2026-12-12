@@ -102,7 +102,7 @@ def _session_target(args, persona_instance_id: str | None, normalized_persona: s
     written back onto ``args`` so every later reader agrees with the turn.
     """
 
-    from agent_runtime.operator_channels.instances import split_operator_channel_id
+    from agent_runtime.chats import split_operator_channel_id
     from agent_runtime.agents import canonical_persona_instance_id, personas_equal
     from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX
 

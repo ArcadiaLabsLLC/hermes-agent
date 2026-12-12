@@ -16,7 +16,8 @@ import inspect
 
 from hermes_time import now
 
-from agent_runtime import operator_channels, status, store
+from agent_runtime import status, store
+from agent_runtime.chats import operator_channels
 import agent_runtime.observability.health as observability
 from agent_runtime.vocabulary import AgentRun
 from agent_runtime.vocabulary import from_jsonable

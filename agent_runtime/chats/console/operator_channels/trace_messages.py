@@ -7,9 +7,9 @@ from typing import Any
 from agent_runtime.vocabulary import parse_iso
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chat_turn import carried_tool_outcome
-from ..transcript_order import TURN_SEQ_CONTENT
+from agent_runtime.transcript_order import TURN_SEQ_CONTENT
 
-from .vocabulary import (
+from agent_runtime.chats.console.operator_channels.vocabulary import (
     TRACE_BLOCKER_STATUSES,
     TRACE_FINAL_STATUSES,
     TRACE_HANDOFF_STATUSES,

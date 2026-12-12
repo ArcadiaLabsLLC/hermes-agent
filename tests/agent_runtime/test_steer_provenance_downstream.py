@@ -54,7 +54,7 @@ def test_native_steer_keeps_identity_and_parent_turn_position():
 def test_steer_stays_between_tools_and_reply_after_projection(isolate_agent_runtime_root):
     from agent_runtime.upstream_doors import PendingSteer
     from agent_runtime.persona_chat_history.curation import _safe_curated_messages
-    from agent_runtime.operator_channels.history_messages import _conversation_history_message
+    from agent_runtime.chats import _conversation_history_message
     from agent_runtime.persona_chat_history.markers import _ordered_message_rows
 
     rows = [
@@ -105,7 +105,7 @@ def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, iso
     from agent.session_persistence import SessionPersistenceMixin
     from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer
     from agent_runtime.persona_chat_history.curation import _safe_curated_messages
-    from agent_runtime.operator_channels.history_messages import _conversation_history_message
+    from agent_runtime.chats import _conversation_history_message
     from agent_runtime.persona_chat_history.markers import _ordered_message_rows
     from hermes_state import SessionDB
     from hermes_cli.harness_parts.persona.chat_events import _ChatProtocolV2Emitter

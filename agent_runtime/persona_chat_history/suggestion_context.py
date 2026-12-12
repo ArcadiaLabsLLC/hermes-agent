@@ -12,7 +12,7 @@ import time
 
 from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chat_turn import TURN_STATE_PROJECTED, INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
-from agent_runtime.operator_session_inspection import operator_session_read, inspection_identity
+from agent_runtime.chats.console.operator_session_inspection import operator_session_read, inspection_identity
 from agent_runtime.chat_turn import waiting_clarify_ticket
 from .operator_envelopes import strip_operator_envelopes
 from .text import _curate_chat_message_text

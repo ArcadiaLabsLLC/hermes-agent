@@ -6,17 +6,17 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Callable, Mapping
 
-from ..persona_chat_history.vocabulary import (
+from agent_runtime.persona_chat_history.vocabulary import (
     canonical_persona_chat_turn_id,
     logical_persona_chat_client_message_id,
 )
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from ..transcript_order import order_transcript_rows
+from agent_runtime.transcript_order import order_transcript_rows
 
-from .history_messages import AGENT, _conversation_history_message
-from .trace_messages import _conversation_tool_call_messages, _conversation_trace_message
-from .turn_interleave import seat_tool_calls_by_elements
-from .vocabulary import (
+from agent_runtime.chats.console.operator_channels.history_messages import AGENT, _conversation_history_message
+from agent_runtime.chats.console.operator_channels.trace_messages import _conversation_tool_call_messages, _conversation_trace_message
+from agent_runtime.chats.console.operator_channels.turn_interleave import seat_tool_calls_by_elements
+from agent_runtime.chats.console.operator_channels.vocabulary import (
     TOOL_CALL_RUNNING,
     OPERATOR_CONVERSATION_SCHEMA_VERSION,
     _CONVERSATION_MESSAGE_CAP,

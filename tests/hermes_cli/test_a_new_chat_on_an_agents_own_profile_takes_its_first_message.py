@@ -105,7 +105,7 @@ def _send(capsys, instance_id: str, root: str) -> dict:
 def _model_read(instance, root: str) -> dict:
     from agent_runtime.install_roots import paths
     from agent_runtime.devices.gateway_identity import ensure_install_identity
-    from agent_runtime.operator_session_inspection import inspect_operator_settings
+    from agent_runtime.chats import inspect_operator_settings
 
     return inspect_operator_settings({
         "install_id": ensure_install_identity(paths.store_root()).install_id,

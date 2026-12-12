@@ -136,7 +136,7 @@ def pending_approvals() -> list[dict[str, Any]]:
         roots = sorted(_roots)
     rows: list[dict[str, Any]] = []
     try:
-        from agent_runtime.session_controls import pending_session_approvals
+        from agent_runtime.chats import pending_session_approvals
     except Exception:
         return rows
     for root in roots:

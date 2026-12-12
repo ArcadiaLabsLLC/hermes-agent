@@ -3,7 +3,7 @@ from functools import partial
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.console import CHAT_PREFIX, SETTINGS_PREFIX, SUGGESTION_OPERATIONS, SuggestionRefused
-from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats import OperatorConversationRefused
 from .protocol import err, ok, defer_or_inline
 from .registry import method
 

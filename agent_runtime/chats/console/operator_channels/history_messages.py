@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from ..persona_chat_history.vocabulary import (
+from agent_runtime.persona_chat_history.vocabulary import (
     PERSONA_FAILED_TURN_KIND,
     PERSONA_HARNESS_DELIVERY_KIND,
     PERSONA_LENS_EPISODE_KIND,
@@ -29,7 +29,7 @@ from agent_runtime.chat_turn import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.running_work.dispatch.dispatch_store.models import REPLY_LIMIT
 
-from .vocabulary import _TERMINAL_TURN_MARKER_PRESENTATION
+from agent_runtime.chats.console.operator_channels.vocabulary import _TERMINAL_TURN_MARKER_PRESENTATION
 
 __layer__ = "policy"
 

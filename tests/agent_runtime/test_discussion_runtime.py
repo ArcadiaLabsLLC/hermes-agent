@@ -348,7 +348,7 @@ def test_the_lease_ttl_reaches_the_room_driver_and_production_keeps_thirty_secon
 def test_room_settles_only_its_live_native_approval(engine):
     from approval.gate import resolve_gateway_approval
     from approval.gateway_wait import _await_gateway_decision
-    from agent_runtime.session_controls import _notify_root
+    from agent_runtime.chats import _notify_root
 
     service, context = engine
     original = context.invoke

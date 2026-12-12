@@ -11,9 +11,9 @@ import time
 from agent_runtime.chats.history import history_controls
 from agent_runtime.chats.history.history_controls import HistoryControlError
 from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
-from agent_runtime.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
 from agent_runtime.chats.history.operator_history import _digest, _receipt_key, require_history_idle
-from agent_runtime.operator_session_inspection import inspection_identity, operator_session_read
+from agent_runtime.chats.console.operator_session_inspection import inspection_identity, operator_session_read
 
 __layer__ = "lanes"
 

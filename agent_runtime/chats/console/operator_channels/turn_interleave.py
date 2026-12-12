@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from ..transcript_order import TURN_SEQ_CONTENT, TURN_SEQ_TERMINAL
+from agent_runtime.transcript_order import TURN_SEQ_CONTENT, TURN_SEQ_TERMINAL
 
 __layer__ = "policy"
 

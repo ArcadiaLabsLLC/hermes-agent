@@ -85,7 +85,7 @@ def test_it_opens_onto_a_placement_with_its_turns(qa_workspace):
 def test_an_operator_channel_does_not_warn_about_a_retired_holders_chat(qa_workspace):
     """Kill-mutation: drop the ``holder_retired`` arm in ``operator_channel_summary`` → the channel
     carries ``history_without_instance``, red."""
-    from agent_runtime.operator_channels.summary import operator_channel_summary
+    from agent_runtime.chats import operator_channel_summary
 
     _, _chat = _retired_chat("hist-f")
     instances = PersonaInstanceStore().list_all()

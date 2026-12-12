@@ -11,8 +11,8 @@ import pytest
 from agent_runtime.install_roots import paths
 from agent_runtime.persona_chat_durability import default_persona_session_db
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
-from agent_runtime.session_control_store import SessionControlStore
-from agent_runtime.session_controls import apply_session_speed, resolved_session_controls, speed_options
+from agent_runtime.chats import SessionControlStore
+from agent_runtime.chats import apply_session_speed, resolved_session_controls, speed_options
 from agent_runtime.agents import AgentStore
 from agent_runtime.persona_chat_continuity.lease import persona_chat_root_lease
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
@@ -166,7 +166,7 @@ def test_real_runner_waits_for_exact_owner_approval_then_honors_the_answer(chat,
 
 def test_off_keeps_native_hardline_and_deny_rule_floors():
     from approval.gate import check_all_command_guards
-    from agent_runtime.session_controls import session_approval_scope
+    from agent_runtime.chats import session_approval_scope
 
     SessionControlStore().update("off-chat", "approval_mode", "off")
     with session_approval_scope("off-chat"):
@@ -177,7 +177,7 @@ def test_off_keeps_native_hardline_and_deny_rule_floors():
 def test_timeout_and_withdrawal_never_authorize_an_action(monkeypatch):
     from hermes_constants import get_hermes_home
     from approval.gate import check_all_command_guards, list_gateway_approvals, withdraw_gateway_approval, unregister_gateway_notify
-    from agent_runtime.session_controls import session_approval_scope
+    from agent_runtime.chats import session_approval_scope
 
     home = get_hermes_home()
     home.mkdir(parents=True, exist_ok=True)

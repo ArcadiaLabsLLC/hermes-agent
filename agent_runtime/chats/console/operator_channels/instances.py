@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Any, Iterable
 
 from agent_runtime.vocabulary import parse_iso
 from agent_runtime.vocabulary import PersonaInstance
-from ..persona_chat_history.vocabulary import canonical_chat_persona_id
+from agent_runtime.persona_chat_history.vocabulary import canonical_chat_persona_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
-from .vocabulary import (
+from agent_runtime.chats.console.operator_channels.vocabulary import (
     _CHAT_INSTANCE_MODES,
     first_present_text,
     _safe_instance_id,
@@ -19,7 +19,7 @@ from .vocabulary import (
 )
 
 if TYPE_CHECKING:  # the builder imports this module; annotation only
-    from .summary import _OperatorChannelBuilder
+    from agent_runtime.chats.console.operator_channels.summary import _OperatorChannelBuilder
 
 __layer__ = "policy"
 

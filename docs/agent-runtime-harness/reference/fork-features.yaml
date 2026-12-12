@@ -352,12 +352,8 @@ features:
           - runtime.operator.*
           - runtime.channel.*
         paths:
-          - agent_runtime/operator_channels/
-          - agent_runtime/operator_conversation.py
-          - agent_runtime/operator_session_*.py
           # operator_execution.py moved to chat-turn's engine (RT-PKG-OPERATOR-EXECUTION-MOVES-TO-THE-CHAT-TURN).
-          - agent_runtime/session_controls.py
-          - agent_runtime/session_control_store.py
+          - agent_runtime/chats/console/
       - id: chats.workspace-shared
         name: Chats shared into a workspace
         does: Shares a chat into its workspace and recalls across the workspace's shared chats.

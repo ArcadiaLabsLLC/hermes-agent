@@ -24,8 +24,8 @@ from agent_runtime.chat_turn import live_turns
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import process_home_scope
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.session_control_store import SessionControlStore
-from agent_runtime.session_controls import (
+from agent_runtime.chats import SessionControlStore
+from agent_runtime.chats import (
     APPROVAL_CHOICES,
     dispatched_person_wait_seconds,
     pending_session_approvals,
@@ -121,7 +121,7 @@ def test_a_manual_leads_helper_card_waits_past_the_helpers_window_until_answered
 def test_a_helper_answers_once_or_deny_never_a_standing_approval(lead):
     """No agent and no card answer picks a session/always approval for a helper. Killing mutation: add
     ``"session"`` to ``APPROVAL_CHOICES`` -> the console accepts a standing answer (red)."""
-    from agent_runtime.operator_session_controls import OperatorConversationRefused, respond_operator_approval
+    from agent_runtime.chats import OperatorConversationRefused, respond_operator_approval
 
     SessionControlStore().update(lead.root, "approval_mode", "manual")
     with ThreadPoolExecutor(max_workers=1) as pool:

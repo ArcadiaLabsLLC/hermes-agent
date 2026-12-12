@@ -34,7 +34,7 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
     )
     from agent_runtime.chat_tools import terminal_envelope_scope
     from agent_runtime.skills import skill_pointer_scope, skill_pointers, skill_runtime_scope
-    from agent_runtime.session_controls import session_approval_scope
+    from agent_runtime.chats import session_approval_scope
 
     with (
         # Run-serialization S5: a run starts only between workspace writers, then
