@@ -62,9 +62,9 @@ def test_every_defect_fixture_row_is_a_defect() -> None:
 
 def test_a_live_check_says_why_its_builder_could_not_check_it() -> None:
     """RT-QUEUE-LIVE-CHECK-NEEDS-HANDOFF (owner 2026-11-12, "yes"). KILLING MUTATIONS: ``if False and Status(...) is
-    Status.LIVE_CHECK`` in ``grammar._status_defects`` -> the bare rows read clean and the lane's set-status is
+    Status.LIVE_CHECK`` in ``grammar.defects._status_defects`` -> the bare rows read clean and the lane's set-status is
     written, red (and the shared defects fixture reds on FX-LIVE-CHECK-NO-HANDOFF / -EMPTY-HANDOFF); drop the
-    ``payload.handoff`` append in ``grammar._set_status`` -> the board's drop is refused, red."""
+    ``payload.handoff`` append in ``grammar.edits._set_status`` -> the board's drop is refused, red."""
     live = "- **`RT-L` — a row** · group: p · LIVE CHECK 2026-11-12: open the board, read the pill"
     for said in (" · handoff 2026-11-12: context spent", " · handoff 2026-11-12 (w1112b-x): REQUIRES windows",
                  " · handoff 2026-11-12 w1112b-x: waits on another landing"):

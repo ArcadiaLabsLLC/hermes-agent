@@ -212,7 +212,7 @@ def _board_live_check(segment: str, who: str) -> dict[str, str]:
     """The SET_STATUS payload for a status a board or a console wrote. A row left ``LIVE CHECK`` says in a handoff why
     its builder could not read it live (RT-QUEUE-LIVE-CHECK-NEEDS-HANDOFF); a drop on the Live check column gives
     no reason, so the row says exactly that — who set it, and that no reason was recorded — unless the status or
-    the row already carries a handoff (``grammar._set_status``)."""
+    the row already carries a handoff (``grammar.edits._set_status``)."""
 
     payload = {"status": segment}
     if segment.startswith(Status.LIVE_CHECK.value + " "):

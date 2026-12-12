@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1645 | 357,269 |
-| ... owned by a feature | 1622 | 353,634 |
+| Mapped fork files | 1650 | 357,549 |
+| ... owned by a feature | 1627 | 353,914 |
 | ... unowned | 23 | 3,635 |
 | dead | 132 | 23,364 |
 | copy | 1 | 164 |
-| needs rewrite | 87 | 43,736 |
-| good | 1396 | 286,084 |
+| needs rewrite | 86 | 42,838 |
+| good | 1402 | 287,262 |
 | not sorted yet | 6 | 286 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 455, 368 claimed by a feature.
@@ -39,7 +39,7 @@ Counts are files / lines.
 | <a id="board"></a>[The Mission Board and flow charts](fork_feature_map/board.md) `board` | L2 | The Mission Board's cards, their order and the board tool agents use, and the agent flow charts you draw, read back whole. | `agent_runtime/board/`, door `agent_runtime/board/__init__.py` (exists) | hermes | 14 / 3,157 | 1 / 183 | 0 / 0 | 0 / 0 | 13 / 2,974 | 0 / 0 | part | 11 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="office"></a>[The office floor, levels, maps and prefabs](fork_feature_map/office.md) `office` | L2 | Where each agent sits on the office floor and its surfaces, workspace levels and maps, and the prefabs you save. | `agent_runtime/office/`, door `agent_runtime/office/__init__.py` (exists) | hermes | 16 / 4,166 | 1 / 288 | 0 / 0 | 0 / 0 | 15 / 3,878 | 0 / 0 | part | 18 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="running-work"></a>[Dispatch and running work](fork_feature_map/running-work.md) `running-work` | L2 | Work agents hand each other and what runs in the background: dispatched tasks and their delivery, what is running now, builds, and cancelling or restarting it. | `agent_runtime/running_work/`, door `agent_runtime/running_work/__init__.py` (exists) | hermes | 72 / 18,271 | 0 / 0 | 0 / 0 | 0 / 0 | 72 / 18,271 | 0 / 0 | no | 9 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES`, `RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-MODEL-ROUTE` |
-| <a id="work"></a>[Todo boards and course authoring](fork_feature_map/work.md) `work` | L2 | Work on the workspace todo boards: tasks, their claims and outcomes, schedules, the batch dispatcher that runs ready rows, and an agent authoring a git course. | `agent_runtime/work/`, door `agent_runtime/work/__init__.py` (exists) | hermes | 53 / 13,000 | 0 / 0 | 0 / 0 | 3 / 2,444 | 50 / 10,556 | 0 / 0 | no | 17 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES` |
+| <a id="work"></a>[Todo boards and course authoring](fork_feature_map/work.md) `work` | L2 | Work on the workspace todo boards: tasks, their claims and outcomes, schedules, the batch dispatcher that runs ready rows, and an agent authoring a git course. | `agent_runtime/work/`, door `agent_runtime/work/__init__.py` (exists) | hermes | 58 / 13,280 | 0 / 0 | 0 / 0 | 2 / 1,546 | 56 / 11,734 | 0 / 0 | no | 17 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES` |
 | <a id="lens"></a>[Eternia Lens](fork_feature_map/lens.md) `lens` | L2 | Watches what you point it at, folds it into episodes and proposals, and tells Eternia when the Lens moved. | `agent_runtime/lens/`, door `agent_runtime/lens/__init__.py` (exists) | hermes | 55 / 10,498 | 0 / 0 | 0 / 0 | 3 / 1,714 | 52 / 8,784 | 0 / 0 | no | 36 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="discussions"></a>[Discussions](fork_feature_map/discussions.md) `discussions` | L2 | Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions. | `agent_runtime/discussions/`, door `agent_runtime/discussions/__init__.py` (exists) | hermes | 31 / 4,147 | 0 / 0 | 0 / 0 | 7 / 1,555 | 24 / 2,592 | 0 / 0 | no | 0 | `RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS`, `RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS` |
 | <a id="messaging"></a>[Messaging platforms](fork_feature_map/messaging.md) `messaging` | L2 | Lets your agents talk on chat platforms such as Telegram through the fork's gateway. | `agent_runtime/messaging/`, door `agent_runtime/messaging/__init__.py` (exists) | upstream | 18 / 3,033 | 0 / 0 | 1 / 164 | 1 / 264 | 16 / 2,605 | 0 / 0 | no | 0 |  |
@@ -470,7 +470,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 7 | [phone](fork_feature_map/phone.md) | L2 | done | install-roots, providers, upstream-doors, vocabulary | harness-cli, messaging | 8 / 1,753 | 0 | 2 | 4 | 0 (0) | 1 |
 | 7 | [speech](fork_feature_map/speech.md) | L2 | done | providers, upstream-doors, vocabulary | harness-cli, serve | 13 / 2,285 | 0 | 2 | 3 | 0 (0) | 1 |
 | 8 | [running-work](fork_feature_map/running-work.md) | L2 | in progress | chat-turn, install-roots, providers, store, upstream-doors, vocabulary | chat-tools, chats, console, devices, discussions, harness-cli, peer-calls, realms, serve, snapshot, workspaces | 72 / 18,271 | 2 | 12 | 7 | 0 (0) | 1 |
-| 8 | [work](fork_feature_map/work.md) | L2 | in progress | chat-turn, install-roots, office, skills, store, vocabulary | agents, chats, harness-cli, messaging, realms, serve, workspaces | 53 / 13,000 | 2 | 9 | 8 | 0 (0) | 1 |
+| 8 | [work](fork_feature_map/work.md) | L2 | in progress | chat-turn, install-roots, office, skills, store, vocabulary | agents, chats, harness-cli, messaging, realms, serve, workspaces | 58 / 13,280 | 2 | 9 | 8 | 0 (0) | 1 |
 | 9 | [chats](fork_feature_map/chats.md) | L2 | not started | chat-turn, install-roots, observability, providers, running-work, skills, store, upstream-doors, vocabulary, work | agents, chat-tools, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, workspaces | 107 / 24,426 | 5 | 17 | 12 | 2 (13) | 1 |
 | 10 | [chat-tools](fork_feature_map/chat-tools.md) | L2 | done | chat-turn, chats, install-roots, mcp, running-work, skills, store, upstream-doors, vocabulary | install-and-update | 56 / 12,760 | 4 | 1 | 10 | 1 (1) | 1 |
 | 10 | [discussions](fork_feature_map/discussions.md) | L2 | not started | chat-turn, chats, install-roots, running-work, store, upstream-doors, vocabulary | agents, harness-cli, serve | 31 / 4,147 | 0 | 3 | 8 | 1 (3) | 1 |

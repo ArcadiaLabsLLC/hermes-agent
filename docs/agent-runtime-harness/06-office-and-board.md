@@ -1319,7 +1319,7 @@ The write path (plan §5), in six lines:
    tip already carries the commit.
 3. The op's precondition is read at the tip (claim: present and untaken; release: held by `who`;
    re-status / delete / assign: a taken row answers only its holder or the operator).
-4. The edit is one line by ID (`agent_runtime/work/boards/work_store/grammar.py::apply`), never a text merge; a note
+4. The edit is one line by ID (`agent_runtime/work/boards/work_store/grammar/edits.py::apply`), never a text merge; a note
    whose rows fail the grammar is never edited (`grammar_invalid`).
 5. The commit carries hermes's identity as `-c` pairs (`Eternia Harness <harness+<machine>@eternia.local>`);
    the push is fast-forward only, and a rejection replays from the fetch, at most 8 times
