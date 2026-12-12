@@ -360,61 +360,61 @@ def _generation(rid: Any, params: dict, context: Any, verb: str) -> dict:
     return defer_or_inline(rid, method_name, context, build)
 
 
-@method("runtime.characters.base", tier=TIER_CONSOLE)
+@method("runtime.characters.base", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_base(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters base``: ``{draft, image}`` (a path on THIS machine) -> ``{ok, draft, stage, baseImage}``."""
     return _generation(rid, params, context, "base")
 
 
-@method("runtime.characters.turnaround", tier=TIER_CONSOLE)
+@method("runtime.characters.turnaround", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_turnaround(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters turnaround``: ``{draft}`` -> the proposed direction references. Long-run."""
     return _generation(rid, params, context, "turnaround")
 
 
-@method("runtime.characters.reroll_direction", tier=TIER_CONSOLE)
+@method("runtime.characters.reroll_direction", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_reroll_direction(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters reroll-direction``: ``{draft, direction, note?}``. Long-run."""
     return _generation(rid, params, context, "reroll_direction")
 
 
-@method("runtime.characters.approve_direction", tier=TIER_CONSOLE)
+@method("runtime.characters.approve_direction", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_approve_direction(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters approve-direction``: ``{draft, direction, attempt?}`` or ``{draft, all: true}``."""
     return _generation(rid, params, context, "approve_direction")
 
 
-@method("runtime.characters.rows", tier=TIER_CONSOLE)
+@method("runtime.characters.rows", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_rows(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters rows``: ``{draft, only?: [row key]}``; a batch that died names its resume in ``next``. Long-run."""
     return _generation(rid, params, context, "rows")
 
 
-@method("runtime.characters.reroll_row", tier=TIER_CONSOLE)
+@method("runtime.characters.reroll_row", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_reroll_row(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters reroll-row``: ``{draft, row, note?}``. Long-run."""
     return _generation(rid, params, context, "reroll_row")
 
 
-@method("runtime.characters.compose", tier=TIER_CONSOLE)
+@method("runtime.characters.compose", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_compose(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters compose``: ``{draft, accept_handedness?: ['<row>:<basis>']}``. Long-run."""
     return _generation(rid, params, context, "compose")
 
 
-@method("runtime.characters.auto", tier=TIER_CONSOLE)
+@method("runtime.characters.auto", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_auto(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters auto``: ``{draft, through?}`` -> the SUMMARY line plus ``receipts`` (every earlier line). Long-run."""
     return _generation(rid, params, context, "auto")
 
 
-@method("runtime.characters.reopen", tier=TIER_CONSOLE)
+@method("runtime.characters.reopen", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_reopen(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters reopen``: ``{draft}``."""
     return _generation(rid, params, context, "reopen")
 
 
-@method("runtime.characters.add_state", tier=TIER_CONSOLE)
+@method("runtime.characters.add_state", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_characters_add_state(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters add-state``: ``{draft, state}`` (``'jumping:6'`` / ``'cheer:4:fixed'``)."""
     return _generation(rid, params, context, "add_state")

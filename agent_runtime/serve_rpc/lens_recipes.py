@@ -120,7 +120,7 @@ def _monitors() -> dict[str, dict]:
     return {row["monitor_id"]: row for row in _store().monitors()}
 
 
-@method("runtime.lens.recipe.list", tier=TIER_CONSOLE)
+@method("runtime.lens.recipe.list", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.recipe_shelf import read_shelf
@@ -135,7 +135,7 @@ def _runtime_lens_recipe_list(rid: Any, params: dict, context: RpcContext | None
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.recipe.share", tier=TIER_CONSOLE)
+@method("runtime.lens.recipe.share", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_share(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.recipe_shelf import (
@@ -158,7 +158,7 @@ def _runtime_lens_recipe_share(rid: Any, params: dict, context: RpcContext | Non
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.recipe.withdraw", tier=TIER_CONSOLE)
+@method("runtime.lens.recipe.withdraw", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_withdraw(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
         from agent_runtime.lens.recipe_shelf import RecipeChange, announce, withdrawn_document, write_recipe
@@ -171,7 +171,7 @@ def _runtime_lens_recipe_withdraw(rid: Any, params: dict, context: RpcContext | 
     return _lens_call(rid, body)
 
 
-@method("runtime.lens.recipe.add", tier=TIER_CONSOLE)
+@method("runtime.lens.recipe.add", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_add(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The recipe becomes a DRAFT through ``LensStore.create`` — the one door, and the only write
     this verb makes: it seals nothing and enables nothing."""

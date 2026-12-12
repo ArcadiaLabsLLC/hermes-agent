@@ -28,6 +28,7 @@ from agent_runtime.serve_rpc.registry import (
     _METHODS,
     ensure_lazy_families,
     method_names,
+    method_takes_client_scope,
     method_tier,
 )
 
@@ -212,11 +213,13 @@ def _device_scoped_params(rid: Any, name: str, params: dict, caller: Any) -> tup
 
 def _hears_client_scope(name: str) -> bool:
     """Whether method ``name`` may read ``client_scope``: its published ``params`` list it, or it
-    publishes none (the lane ignores unknown params by contract). A method publishing a list without
-    it never reads one, and a strict one (``runtime.health``) refuses a key it does not take."""
+    publishes none and was not registered ``takes_client_scope=False`` (``registry.method``). A method
+    publishing a list without it never reads one, and a strict one refuses a key it does not take."""
 
     keys = _published_params().get(name)
-    return keys is None or "client_scope" in keys
+    # MUTATION: drop the registration check and test_device_hello_account's remote scoped running-work
+    # read is refused -32602 invalid_parameters field client_scope.
+    return "client_scope" in keys if keys is not None else method_takes_client_scope(name)
 
 
 @functools.cache

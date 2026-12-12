@@ -29,6 +29,7 @@ __all__ = [
     "manifest",
     "method",
     "method_names",
+    "method_takes_client_scope",
     "method_tier",
     "method_tiers",
 ]
@@ -63,9 +64,21 @@ _METHODS: dict[str, Callable[[Any, dict, RpcContext], dict]] = {}
 #: already-paired console device, is on ``_runtime_chat_message``.
 _METHOD_TIERS: dict[str, str] = {}
 
+#: The methods registered ``takes_client_scope=False``: they refuse a key they do not know and read no
+#: account scope, so the dispatcher hands a paired device's checked scope to none of them
+#: (``dispatch._hears_client_scope``).
+_METHODS_WITHOUT_CLIENT_SCOPE: set[str] = set()
 
-def method(name: str, tier: str):
+
+def method(name: str, tier: str, *, takes_client_scope: bool = True):
     """Register a handler AND declare the tier a caller must hold to run it.
+
+    ``takes_client_scope=False`` is the declaration of a STRICT method that publishes no ``params``
+    list: it refuses a key it does not know and reads no account scope, so the serve dispatcher never
+    writes a paired device's checked ``client_scope`` into its params (row
+    ``RT-PKG-A-DEVICE-PAIRED-WITHOUT-AN-ACCOUNT-IS-REFUSED-ON-EVERY-HELLO-AND-A-BOUND-DEVICES-STRICT-CALLS-ANSWER``).
+    The default is the safe direction: a method that reads ``client_scope`` and forgets the flag
+    still receives the checked scope; a strict one that forgets it refuses a device's call loudly.
 
     ``tier`` is REQUIRED and has no default. A default is what turns a
     registration into a hole — either it defaults open, and a new verb ships
@@ -88,6 +101,10 @@ def method(name: str, tier: str):
     def dec(fn):
         _METHODS[name] = fn
         _METHOD_TIERS[name] = tier
+        if takes_client_scope:
+            _METHODS_WITHOUT_CLIENT_SCOPE.discard(name)
+        else:
+            _METHODS_WITHOUT_CLIENT_SCOPE.add(name)
         return fn
 
     return dec
@@ -174,6 +191,12 @@ def method_tier(name: str) -> str:
     """
 
     return _METHOD_TIERS.get(name, TIER_CONSOLE)
+
+
+def method_takes_client_scope(name: str) -> bool:
+    """False for a method registered ``takes_client_scope=False`` (see :func:`method`)."""
+
+    return name not in _METHODS_WITHOUT_CLIENT_SCOPE
 
 
 def method_tiers() -> dict[str, str]:

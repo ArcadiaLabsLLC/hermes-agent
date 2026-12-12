@@ -28,7 +28,7 @@ __all__ = [
 ]
 
 
-@method("runtime.agent.directory", tier=TIER_CONSOLE)
+@method("runtime.agent.directory", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Every instance on this install, account-wide: ``{install_id, instance_conversations, agents: [row]}``.
 
@@ -49,7 +49,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
 
 # New chat's instance resolver: it serves only starting a chat
 # (RT-FU-A-COMPUTER-GIVEN-RUN-CHATS-OPENS-THE-CHAT-IT-STARTED-AND-STARTS-ONE-BY-AGENT, review w1122b.5).
-@method("runtime.agent.idle_instances", tier=TIER_CONSOLE)
+@method("runtime.agent.idle_instances", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_agent_idle_instances(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Which idle instances of an agent a new chat reuses, in the order to try them.
 
@@ -93,7 +93,7 @@ def _running_group_chat_seats(install_id: str) -> frozenset[str] | None:
     return running_group_chat_seats(install_id)
 
 
-@method("runtime.agent.duplicate", tier=TIER_CONSOLE)
+@method("runtime.agent.duplicate", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_agent_duplicate(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Copy an agent, memory included, under a name no other agent has (one step).
 
@@ -121,7 +121,7 @@ def _runtime_agent_duplicate(rid: Any, params: dict, context: RpcContext | None 
         return err(rid, code, str(exc), {"reason": exc.reason, **exc.data})
 
 
-@method("runtime.agent.delete", tier=TIER_CONSOLE)
+@method("runtime.agent.delete", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_agent_delete(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Delete an agent COPY you made, in one step (``agent_copy_delete.delete_agent_copy``).
 
@@ -156,7 +156,7 @@ def _runtime_agent_delete(rid: Any, params: dict, context: RpcContext | None = N
         return err(rid, code, str(exc), {"reason": exc.reason, **exc.data})
 
 
-@method("runtime.agent.templates", tier=TIER_CONSOLE)
+@method("runtime.agent.templates", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_agent_templates(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The same persisted persona catalog that validates agent.create."""
     from agent_runtime.agents import PersonaRosterUnavailable, agent_template_rows
