@@ -39,6 +39,7 @@ __layer__ = "models"
 
 __all__ = [
     "BASE_ID",
+    "base_root",
     "ENV",
     "Layout",
     "NamespaceIsolationViolation",

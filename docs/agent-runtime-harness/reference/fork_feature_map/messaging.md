@@ -9,7 +9,7 @@ Lets your agents talk on chat platforms such as Telegram through the fork's gate
 - **platforms** (The Telegram bridge): Binds a platform chat to an agent, admits its senders, carries its messages and approval cards, and answers the runtime.messaging calls.
 - **upstream_gateway** (Upstream's messaging gateway, fork side): What an external gateway's channel credential may reach and when, the /queue-status command, and which home a gateway booted under.
 
-Kinds (files / lines): dead 0 / 0; copy 1 / 164; needs rewrite 0 / 0; good 15 / 2,754; not sorted yet 2 / 29.
+Kinds (files / lines): dead 0 / 0; copy 1 / 164; needs rewrite 0 / 0; good 15 / 2,755; not sorted yet 2 / 29.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.messaging.binding.clear`: hermes-connection
@@ -33,13 +33,13 @@ Extraction: in progress (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-O
 
 - Waits on: chat-turn, install-and-update, install-roots, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (19), work (13), install-roots (5), store (4), install-and-update (3, up), chat-turn (2), upstream-doors (1).
+- Uses (links): vocabulary (19), work (13), install-roots (7), store (4), chat-turn (2), install-and-update (1, up), upstream-doors (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **install-and-update** (L5, 3): `agent_runtime/messaging/upstream_gateway/gateway_channel.py` 75
+- to **install-and-update** (L5, 1): `agent_runtime/messaging/upstream_gateway/gateway_channel.py` 76
 
 ## Files
 
@@ -59,7 +59,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/messaging/platforms/upstream_adapter_transport.py` | platforms | 506 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/verbs.py` | platforms | 228 | good | move whole | The messaging verbs table and the status subscription, refusing with typed reasons; the runtime.messaging.* methods that shape them live in serve_rpc/messaging.py (rebuilt from rpc.py, which imported serve_rpc.protocol upward). | other |  |
 | `agent_runtime/messaging/upstream_gateway/__init__.py` | upstream_gateway | 10 | not sorted yet |  |  |  |  |
-| `agent_runtime/messaging/upstream_gateway/gateway_channel.py` | upstream_gateway | 138 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
+| `agent_runtime/messaging/upstream_gateway/gateway_channel.py` | upstream_gateway | 139 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/upstream_gateway/gateway_home_receipt.py` | upstream_gateway | 231 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/upstream_gateway/gateway_queue_status.py` | upstream_gateway | 130 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `hermes_cli/gateway_downstream.py` | upstream_gateway | 164 | copy | delete-copy → upstream's interpreter and venv lookup | Recorded parallel of upstream venv detection (_pm_runtime_venv_dir, deleted upstream) and of get_python_path with a different fallback, kept as a fork copy until the install moves. | upstream | hermes_cli/ (3) |
