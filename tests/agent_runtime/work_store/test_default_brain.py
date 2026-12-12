@@ -58,8 +58,8 @@ def test_ensure_default_brain_inits_commits_and_records_a_machine_local_binding(
     assert record == {"slot": "brain", "path": str(root), "brain_dir": "Work_Brain/20 — Active Initiatives",
                       "default_branch": "main", "created_at": ISSUED, "machine": install_id(),
                       "remote_url": None}
-    assert [b.slot for b in board.boards(workspace)] == ["brain"]
-    assert all(board.has_brain_here(b) for b in board.boards(workspace))
+    assert [b.slot for b in board.workspace_boards(workspace)] == ["brain"]
+    assert all(board.has_brain_here(b) for b in board.workspace_boards(workspace))
 
 
 def test_ensure_is_idempotent(workspace):
@@ -78,7 +78,7 @@ def test_a_workspace_with_a_brain_slot_still_gets_its_own(workspace, tmp_path):
     assert got.slot == "brain" and got.is_default
     assert "brain" not in load_document(workspace)["slots"]
     assert (paths.default_brain_dir(workspace) / ".git").is_dir()
-    assert [b.slot for b in board.boards(workspace)] == ["hermes", "brain"]
+    assert [b.slot for b in board.workspace_boards(workspace)] == ["hermes", "brain"]
 
 
 def test_a_server_bound_realm_builds_its_brain_without_the_publish_right(monkeypatch):
@@ -248,7 +248,7 @@ def test_promotion_creates_a_private_repo_pushes_and_declares_the_slot_in_a_no_r
     assert slot["repo"]["clone_url"] == record["remote_url"] and slot["context"]["brain_dir"] == brain_skeleton.QUEUE_DIR
     assert bound_path("brain", workspace_id=workspace) == root
     assert board.default_board(workspace) is None
-    listed = [b for b in board.boards(workspace) if b.slot == "brain"]
+    listed = [b for b in board.workspace_boards(workspace) if b.slot == "brain"]
     assert len(listed) == 1 and board.has_brain_here(listed[0]) and not listed[0].is_default
     assert made == listed[0]
     assert _git(host.bare(name), "rev-parse", "main") == _git(root, "rev-parse", "HEAD")
@@ -277,7 +277,7 @@ def test_promotion_in_a_server_bound_realm_stages_the_declaration(workspace, hos
     assert default_brain.ensure_default_brain(workspace, issued_at=LATER).slot == "brain"
     assert _record(workspace)["declaration"] == {"state": "declared"}
     assert bound_path("brain", workspace_id=workspace) == paths.default_brain_dir(workspace)
-    assert [b.slot for b in board.boards(workspace)] == ["brain"]
+    assert [b.slot for b in board.workspace_boards(workspace)] == ["brain"]
 
 
 def test_not_connected_is_a_receipt_and_the_brain_stays_local(workspace, host, caplog):
@@ -432,12 +432,12 @@ def test_second_machine_with_a_local_brain_folds_its_rows_into_the_adopted_brain
     remote = _git(host.bare(name), "show", f"main:{QUEUE_NOTE_PATH}")
     assert "- **`WORK-TWOAAA` — carried** · READY 2026-10-19" in remote and "`WORK-TWOBBB`" in remote
     assert len(_git(host.bare(name), "rev-list", "main").split()) == before + 1  # one commit
-    assert [b.is_default for b in board.boards(workspace)] == [False]
+    assert [b.is_default for b in board.workspace_boards(workspace)] == [False]
     record = _record(workspace)
     assert record["folded_into"] == record["remote_url"] and record["declaration"] == {"state": "declared"}
     work_sync.synced(workspace)
     again = default_brain.ensure_default_brain(workspace, issued_at=LATER)
-    assert again.checkout == made.checkout and len(board.boards(workspace)) == 1
+    assert again.checkout == made.checkout and len(board.workspace_boards(workspace)) == 1
     assert len(_git(host.bare(name), "rev-list", "main").split()) == before + 1  # folded once
 
 
@@ -456,7 +456,7 @@ def test_a_fold_that_clashes_keeps_both_boards_and_backs_off(workspace, host, tm
     _commit_row(local.checkout, "WORK-SAMEAA", push=False)
     slots_file.write_text(declared, encoding="utf-8")
     default_brain.ensure_default_brain(workspace, issued_at=LATER)
-    assert [b.is_default for b in board.boards(workspace)] == [False, True]
+    assert [b.is_default for b in board.workspace_boards(workspace)] == [False, True]
     assert _record(workspace)["fold_refused"]["reason"] == "id_exists"
     assert "WORK-SAMEAA" in board.ids_in_brain(board.default_board(workspace))
     assert _git(host.bare(name), "show", f"main:{QUEUE_NOTE_PATH}").count("`WORK-SAMEAA`") == 1
@@ -560,7 +560,7 @@ def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
     assert (record["remote_url"], record["declaration"]) == (None, None)
     assert record["left_remote"]["url"] == url
     assert "brain" not in workspace_slots.live_slots(load_document(workspace))
-    [listed] = [b for b in board.boards(workspace) if b.slot == "brain"]
+    [listed] = [b for b in board.workspace_boards(workspace) if b.slot == "brain"]
     assert listed.is_default and listed.local and listed.clone_url is None
     raw = "- **`WORK-LOCALA` — written in the local copy** · READY 2026-11-12"
     receipt = work_sync.writer_for(listed).apply(RowOp(RowRef("brain", QUEUE_NOTE_PATH, "WORK-LOCALA"), Op.APPEND,

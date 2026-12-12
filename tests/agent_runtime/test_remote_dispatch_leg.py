@@ -91,7 +91,7 @@ def deliverable_lane(monkeypatch):
 
     token = _SESSION_ASYNC_DELIVERY.set(_SESSION_ASYNC_DELIVERY.get())
     declare_async_delivery_channel()
-    patch_where_bound(monkeypatch, dispatch_delivery, "_sender_persona",
+    patch_where_bound(monkeypatch, dispatch_delivery, "sender_persona",
         lambda root: ("neko_supervisor", "personainst_neko") if root == SENDER_ROOT else None,
     )
     yield

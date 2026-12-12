@@ -44,7 +44,6 @@ __all__ = [
     "archive_notes",
     "binding_path",
     "board_rows",
-    "boards",
     "brain_dir_of",
     "declaration_state",
     "declared_boards",
@@ -57,6 +56,7 @@ __all__ = [
     "read_binding",
     "ready",
     "rows",
+    "workspace_boards",
 ]
 
 #: The slot name the machine-local default brain is listed under (§4, ruling 2026-10-18).
@@ -195,7 +195,7 @@ def declaration_state(record: Mapping[str, Any] | None) -> str | None:
     return str(declaration.get("state")) if isinstance(declaration, Mapping) and declaration.get("state") else None
 
 
-def boards(workspace_id: str, *, read_roots: Mapping[str, Path] | None = None) -> list[Board]:
+def workspace_boards(workspace_id: str, *, read_roots: Mapping[str, Path] | None = None) -> list[Board]:
     """The declared boards, then the default brain's while its binding is live."""
 
     found = declared_boards(workspace_id, read_roots=read_roots)
@@ -242,7 +242,7 @@ def rows(
 ) -> list[Row]:
     """Every row on the workspace's boards, filtered by status, slot and assignee token."""
 
-    found = [row for board in boards(workspace_id, read_roots=read_roots)
+    found = [row for board in workspace_boards(workspace_id, read_roots=read_roots)
              if slot is None or board.slot == slot
              for row in board_rows(board)]
     return [

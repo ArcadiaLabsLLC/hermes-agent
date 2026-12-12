@@ -119,12 +119,9 @@ REARM_OUTCOME_BY_STATE: Mapping[str, str] = {
     DELIVERY_DROPPED: REARM_REARMED,
 }
 
-#: Bound on the stored ask/reply text. The reply bound matches the delivery lane's
-#: ``dispatch_delivery.REPLY_LIMIT``; nothing downstream ever needs more, and the
-#: store is not a transcript (the thread itself is, and the row points at it).
-#: The two spellings are FENCED, not merely documented:
-#: ``tests/agent_runtime/test_mirrored_constant_fences.py`` asserts they are
-#: equal, because two bounds that disagree truncate one answer twice.
+#: Bound on the stored ask/reply text. ``REPLY_LIMIT`` is the one reply limit: the store bounds the persisted row by
+#: it and the delivery lane bounds the text it carries into the forged turn by it; nothing downstream ever needs more,
+#: and the store is not a transcript (the thread itself is, and the row points at it).
 ASK_LIMIT = 4000
 REPLY_LIMIT = 8000
 

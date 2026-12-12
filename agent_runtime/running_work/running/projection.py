@@ -305,7 +305,7 @@ from agent_runtime.running_work.running.vocabulary import (
     TAIL_PREVIEW_LIMIT,
     _CHECKPOINT_FILENAME,
     _MAX_ROWS_PER_SOURCE,
-    _STATE_DB_FILENAME,
+    STATE_DB_FILENAME,
 )
 
 __layer__ = "lanes"

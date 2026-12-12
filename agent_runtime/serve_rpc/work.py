@@ -43,7 +43,7 @@ def _work_id(rid, params):
     return work_id, None
 
 
-def _refusal(rid, result):
+def _refused_target(rid, result):
     code = result["code"]
     error, message = _REFUSALS[code]
     if code == "restart_unsupported":
@@ -65,7 +65,7 @@ def _runtime_work_cancel(rid, params, context=None):
     result = stop_running(work_id, issued_at=str(params.get("issued_at") or ""),
                           reason=str(params.get("reason") or "operator_cancel"))
     if result.get("status") == "refused":
-        return _refusal(rid, result)
+        return _refused_target(rid, result)
     if result.get("status") in _CANCEL_ACCEPTED:
         return ok(rid, result)
     return err(rid, ERR_CONFLICT, "What is running could not be stopped.",
@@ -82,7 +82,7 @@ def _runtime_work_restart(rid, params, context=None):
         return refusal
     result = restart_running(work_id, issued_at=str(params.get("issued_at") or ""))
     if result.get("status") == "refused":
-        return _refusal(rid, result)
+        return _refused_target(rid, result)
     if result.get("status") == "restarted":
         return ok(rid, result)
     return err(rid, ERR_CONFLICT, "The build could not be restarted.",

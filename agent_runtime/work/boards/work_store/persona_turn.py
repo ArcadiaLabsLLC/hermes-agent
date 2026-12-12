@@ -55,7 +55,7 @@ from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 __layer__ = "lanes"
 logger = logging.getLogger(__name__)
 __all__ = ["BRIEF_MAX_LINES", "ORIGIN_KIND_KEY", "REPORT_CLOSING", "REPORT_INFO", "OriginKind", "OriginListener",
-           "PersonaTurnExecutor", "Queued", "origin_kind", "parse_work_report", "render_brief", "runs_here"]
+           "PersonaTurnExecutor", "Queued", "origin_kind", "parse_work_report", "render_brief", "instance_runs_here"]
 
 REPORT_INFO = "work_report"
 BRIEF_MAX_LINES = 40
@@ -158,7 +158,7 @@ def _norm(value: Any) -> str:
     return os.path.normcase(os.path.abspath(str(value)))
 
 
-def runs_here(runtime_root: str) -> bool:
+def instance_runs_here(runtime_root: str) -> bool:
     """The instance lives in THIS runtime's store (an instance of another machine is not runnable here)."""
 
     return bool(str(runtime_root or "").strip()) and _norm(runtime_root) == _norm(paths.store_root())
@@ -261,7 +261,7 @@ class PersonaTurnExecutor:
         if self._draining():
             return Reason.DRAIN_BEGUN
         instance = self._instance(a.persona_instance_id)
-        if instance is None or not runs_here(getattr(instance, "runtime_root", "")):
+        if instance is None or not instance_runs_here(getattr(instance, "runtime_root", "")):
             return Reason.PERSONA_UNAVAILABLE
         return None
 

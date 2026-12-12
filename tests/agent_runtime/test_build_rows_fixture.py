@@ -158,7 +158,7 @@ def test_a_writer_word_outside_its_vocabulary_is_the_unknown_arm_never_a_guess()
 
 def test_a_sub_reason_outside_its_vocabulary_refuses_the_sub():
     from agent_runtime.running_work import DetectScan
-    from agent_runtime.running_work import _sub
+    from agent_runtime.running_work.running.lanes_build import _sub
 
     for reason in v.DETECTED_SUB_REASONS:
         assert DetectScan(status="unavailable", reason=reason).sub()["reason"] == reason

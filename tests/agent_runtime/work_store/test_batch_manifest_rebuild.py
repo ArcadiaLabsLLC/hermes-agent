@@ -119,12 +119,12 @@ def test_the_manifest_lives_in_the_default_brain_through_the_writer():
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
     ensure_install_identity(paths.store_root())
-    caps = service.execute("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     assert caps["default_brain"][ws]["state"] == "created"
     owner = next(row["owner"] for row in caps["owners"] if row["workspace_id"] == ws)
     alice = mint_free_floating("alice")
     for i, title in enumerate(("Review", "Ship")):
-        service.execute("start", {"install_id": caps["install_id"], "owner": owner, "request_id": f"r{i}",
+        service.work_request("start", {"install_id": caps["install_id"], "owner": owner, "request_id": f"r{i}",
                                   "title": title, "assignee": f"persona:{alice.id}"}, STDIO_OWNER)
     executor, manifests = FakeExecutor(), BrainManifestStore()
     d = BatchDispatcher(source_for=BoardSource, manifests=manifests, executor=executor, machine=machine_id,

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.running_work.running.rows import _module, bounded_operator_text, work_id_of
-from agent_runtime.running_work.running.vocabulary import KIND_DISPATCH, _STATE_DB_FILENAME
+from agent_runtime.running_work.running.vocabulary import KIND_DISPATCH, STATE_DB_FILENAME
 
 __layer__ = "lanes"
 
@@ -132,7 +132,7 @@ def _chat_titles(session_ids: set[str]) -> dict[str, str]:
         by_home.setdefault(home, []).append(session_id)
     titles: dict[str, str] = {}
     for home, ids in by_home.items():
-        titles.update(_titles_in(home / _STATE_DB_FILENAME, ids))
+        titles.update(_titles_in(home / STATE_DB_FILENAME, ids))
     return titles
 
 

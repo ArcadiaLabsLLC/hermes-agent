@@ -210,7 +210,7 @@ from tools.agent_chat_tool import agent_chat_send
 SENDER_ROOT = "persona_chat_personainst_sender_aaaaaaaaaaaa"
 SENDER = ("sender", "personainst_sender")
 declare_async_delivery_channel()
-dispatch_delivery._sender_persona = lambda root: SENDER if root == SENDER_ROOT else None
+dispatch_delivery.sender_persona = lambda root: SENDER if root == SENDER_ROOT else None
 
 address = f"machine:{sys.argv[1]}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev"
 handle = json.loads(agent_chat_send(

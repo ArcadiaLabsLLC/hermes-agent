@@ -44,16 +44,16 @@ def _persona_of_chat_root(root_session_id) -> str:
     """The persona that owns a chat root, or ``""`` when it owns none.
 
     Deliberately THE SAME resolver the delivery drain routes on
-    (``dispatch_delivery._sender_persona``), not a second one. That is what makes
+    (``dispatch_delivery.sender_persona``), not a second one. That is what makes
     the admission check below sound: if this cannot name the sender, the drain
     will not be able to either, and accepting the dispatch would mean running
     real work whose answer is guaranteed to be dropped.
     """
 
     try:
-        from agent_runtime.running_work.dispatch.dispatch_delivery import _sender_persona
+        from agent_runtime.running_work.dispatch.dispatch_delivery import sender_persona
 
-        owner = _sender_persona(str(root_session_id or ""))
+        owner = sender_persona(str(root_session_id or ""))
     except Exception:  # pragma: no cover - defensive
         return ""
     return owner[0] if owner else ""

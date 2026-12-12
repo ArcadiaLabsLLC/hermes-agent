@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.work.boards.work_store.board import boards
+from agent_runtime.work.boards.work_store.board import workspace_boards
 from agent_runtime.work import brain_siblings, close_and_step
 from agent_runtime.work import Op, RowRef, parse_note
 from agent_runtime.work import BRAIN_QUEUE_DIRS, SIBLING_QUEUE_DIRS
@@ -53,7 +53,7 @@ def _seed(tmp_path: Path, workspace: str, rows: str, *, note: str = NOTE, slot: 
     git("clone", "-q", str(origin), str(clone), cwd=tmp_path)
     declare_slots(workspace, slot_decl(slot))
     bind_here(workspace, **{slot: clone})
-    board = next(b for b in boards(workspace) if b.slot == slot)
+    board = next(b for b in workspace_boards(workspace) if b.slot == slot)
     return SimpleNamespace(origin=origin, seed=seed, board=board)
 
 

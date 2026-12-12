@@ -236,7 +236,7 @@ def test_creating_a_slot_brain_rewrites_the_list(monkeypatch):
 
     board = SimpleNamespace(bound_here=True, brain_dir=None, slot="s")
     writer = SimpleNamespace(apply=lambda _op: SimpleNamespace(wire=dict))
-    monkeypatch.setattr(work_store.boards_store, "boards", lambda _ws: [board])
+    monkeypatch.setattr(work_store.boards_store, "workspace_boards", lambda _ws: [board])
     monkeypatch.setattr(work_store.boards_store, "pick", lambda found, *_: found[0])
     monkeypatch.setattr(work_store, "worktree_brain", lambda found: found)
     monkeypatch.setattr(work_store, "replace", lambda found, **_: found)

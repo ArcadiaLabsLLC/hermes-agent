@@ -39,7 +39,7 @@ from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.running_work import build_running_work
 from agent_runtime.running_work import KIND_CHAT_TURN
-from agent_runtime.work import _turn_args
+from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as turn_run
 from tests.agent_runtime.held_model_turn import Running
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures

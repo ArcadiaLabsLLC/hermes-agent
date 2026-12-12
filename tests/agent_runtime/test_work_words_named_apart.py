@@ -48,7 +48,7 @@ def test_a_task_method_refuses_in_task_words(monkeypatch):
     def refuse(operation, params, caller):
         raise WorkRefused(Reason.INVALID, "no such row")
 
-    monkeypatch.setattr(task_rpc, "execute", refuse)
+    monkeypatch.setattr(task_rpc, "work_request", refuse)
     reply = task_rpc._work_reply("r2", "claim", {}, SimpleNamespace())
     assert reply["error"]["message"] == "This task request could not be accepted."
 

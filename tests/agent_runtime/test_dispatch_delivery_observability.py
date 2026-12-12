@@ -647,7 +647,7 @@ def test_a_bound_spawn_becomes_a_delivered_turn_in_the_senders_own_thread(
     persona = next(item for item in AgentStore().list_all() if item.id == "dev")
     instance = mint_hidden_copy(store=PersonaInstanceStore(), persona=persona)
     root = persona_chat_session_id_for(instance.id)
-    assert dispatch_delivery._sender_persona(root) == (persona.id, instance.id)
+    assert dispatch_delivery.sender_persona(root) == (persona.id, instance.id)
 
     # ---- producer half -----------------------------------------------------
     registry = _drain_the_queue()
@@ -712,7 +712,7 @@ def test_a_bound_spawn_becomes_a_delivered_turn_in_the_senders_own_thread(
     monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
-    # Real `_chat_root_of_completion`, real `_sender_persona`, real
+    # Real `_chat_root_of_completion`, real `sender_persona`, real
     # `_sender_is_idle`, real `forge_delivery_turn`.
     tally = dispatch_delivery.drain_background_completions()
     capsys.readouterr()

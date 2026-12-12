@@ -117,7 +117,7 @@ def board_clone(workspace_id: str, slot: str) -> Clone:
 
     from agent_runtime.work.boards.work_store import board as boards_store
 
-    found = next((b for b in boards_store.boards(workspace_id) if b.slot == slot), None)
+    found = next((b for b in boards_store.workspace_boards(workspace_id) if b.slot == slot), None)
     if found is None or found.checkout is None or not (found.checkout / ".git").exists():
         raise WorkRefused(Reason.SLOT_UNBOUND, slot)
     return Clone(found.checkout, found.default_branch, found.local)

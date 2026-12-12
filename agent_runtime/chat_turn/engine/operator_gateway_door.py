@@ -218,9 +218,9 @@ def _is_goal_continuation(actor: Any, agent: Any, text: str) -> bool:
 def _deliver(agent: Any, actor: Any, text: str, kwargs: dict) -> Any:
     import uuid
 
-    from agent_runtime.running_work import _sender_persona, forge_delivery_turn
+    from agent_runtime.running_work import sender_persona, forge_delivery_turn
 
-    owner = _sender_persona(actor.root) if actor.root else None
+    owner = sender_persona(actor.root) if actor.root else None
     if owner is None:
         logger.warning("operator_gateway_notice_unowned root=%s: no persona instance owns the chat", actor.root)
         return _empty_turn(kwargs)

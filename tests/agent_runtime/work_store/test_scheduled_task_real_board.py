@@ -25,7 +25,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.work import schedule_store
-from agent_runtime.work.boards.work_store.board import boards
+from agent_runtime.work.boards.work_store.board import workspace_boards
 from agent_runtime.work import WorkEngine, records
 from agent_runtime.work import (
     Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, Verdict,
@@ -103,7 +103,7 @@ def served(tmp_path: Path, workspace: str) -> SimpleNamespace:
     git("clone", "-q", str(origin), str(clone), cwd=tmp_path)
     declare_slots(workspace, slot_decl("hermes"))
     bind_here(workspace, hermes=clone)
-    assert [b.slot for b in boards(workspace)] == ["hermes"]
+    assert [b.slot for b in workspace_boards(workspace)] == ["hermes"]
     executor = _Executor()
     engine = WorkEngine(executor=executor, workspaces=lambda: [workspace], cap_for=lambda ws: 4,
                         now=lambda: AT)

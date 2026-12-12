@@ -21,17 +21,6 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "_addressable": "agent_runtime.running_work.dispatch.agent_chat.addressing",
-    "_append_approval_event": "agent_runtime.running_work.running.approval_presence",
-    "_CHECKPOINT_FILENAME": "agent_runtime.running_work.running.vocabulary",
-    "_clarify_lines": "agent_runtime.running_work.dispatch.dispatch_delivery.forge",
-    "_dispatch_homes": "agent_runtime.running_work.dispatch.agent_chat.detached",
-    "_event_key": "agent_runtime.running_work.dispatch.dispatch_delivery.accounting",
-    "_record_local_outcome": "agent_runtime.running_work.dispatch.agent_chat_dispatch.local",
-    "_sender_persona": "agent_runtime.running_work.dispatch.dispatch_delivery.forge",
-    "_source": "agent_runtime.running_work.running.rows",
-    "_STATE_DB_FILENAME": "agent_runtime.running_work.running.vocabulary",
-    "_sub": "agent_runtime.running_work.running.lanes_build",
     "addressing": "agent_runtime.running_work.dispatch.agent_chat.addressing",
     "agent_add_instance": "agent_runtime.running_work.dispatch.agent_chat.instances",
     "agent_chat_dispatch": "agent_runtime.running_work.dispatch.agent_chat_dispatch",
@@ -206,6 +195,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RUNNING_WORK_SOURCES": "agent_runtime.running_work.running.vocabulary",
     "running_work_store_paths": "agent_runtime.running_work.running.ownership",
     "SCOPE_KEYS": "agent_runtime.running_work.running.scoped",
+    "sender_persona": "agent_runtime.running_work.dispatch.dispatch_delivery.forge",
     "session_belongs_to_chat_lane": "agent_runtime.running_work.dispatch.agent_chat.lane",
     "session_established_payload": "agent_runtime.running_work.dispatch.dispatch_session_policy",
     "set_dispatch_owner": "agent_runtime.running_work.dispatch.dispatch_store.delivery",
@@ -217,6 +207,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "start_delivery_drain": "agent_runtime.running_work.dispatch.dispatch_delivery.drain",
     "STATE_CANCELLED": "agent_runtime.running_work.dispatch.dispatch_store.models",
     "STATE_COMPLETED": "agent_runtime.running_work.dispatch.dispatch_store.models",
+    "STATE_DB_FILENAME": "agent_runtime.running_work.running.vocabulary",
     "STATE_ERROR": "agent_runtime.running_work.dispatch.dispatch_store.models",
     "STATE_RUNNING": "agent_runtime.running_work.dispatch.dispatch_store.models",
     "STATE_UNKNOWN": "agent_runtime.running_work.dispatch.dispatch_store.models",
@@ -244,7 +235,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "unknowns": "agent_runtime.running_work.running.builds.unknowns",
     "UnknownsIndex": "agent_runtime.running_work.running.builds.unknowns",
     "UnknownWorkKind": "agent_runtime.running_work.running.surface",
-    "vocabulary": "agent_runtime.running_work.running.vocabulary",
     "work_row": "agent_runtime.running_work.running.rows",
     "writes": "agent_runtime.running_work.dispatch.dispatch_store.writes",
 }

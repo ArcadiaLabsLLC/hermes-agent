@@ -48,7 +48,7 @@ _READS = {"list": listing.list_work, "inspect": listing.inspect}
 OBSERVE_OPERATIONS = ("capabilities", "list", "inspect")
 
 
-def execute(operation, params, caller):
+def work_request(operation, params, caller):
     if not authorize_call(TIER_CONSOLE, caller, method="runtime.work." + operation).ok:
         raise WorkRefused(Reason.DENIED)
     install = read_install_identity(store_root()).install_id
@@ -185,10 +185,10 @@ def _slot_brain_states(workspace_id):
     checkout bound on this machine — what "Make this brain remote" would create and push, before the press
     (RT-SLOT-BRAIN-OFFER-NAMES-REPO-AND-BRANCH). A workspace whose slots cannot be read lists none."""
     from agent_runtime.install_roots import checkout_remote_state
-    from agent_runtime.work.boards.work_store.board import boards
+    from agent_runtime.work.boards.work_store.board import workspace_boards
 
     try:
-        found = boards(workspace_id)
+        found = workspace_boards(workspace_id)
     except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):
         return {}
     return {board.slot: checkout_remote_state(board.checkout) for board in found

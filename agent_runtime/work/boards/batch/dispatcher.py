@@ -675,14 +675,14 @@ def _slot_roles(workspace_id: str) -> dict[str, str]:
 def _slot_gates(workspace_id: str) -> dict[str, tuple[str, ...] | None]:
     """Each board's landing gate (``gate.slot_gate``): declared, by toolchain kind, the default brain's no-op, or None."""
 
-    from agent_runtime.work.boards.work_store.board import boards
+    from agent_runtime.work.boards.work_store.board import workspace_boards
     from agent_runtime.workspaces import resolve_slot
 
     def declared(board) -> dict | None:
         resolved = resolve_slot(workspace_id, board.slot)
         return resolved.declaration if resolved else None
 
-    return {board.slot: slot_gate(declared(board), is_default=board.is_default) for board in boards(workspace_id)}
+    return {board.slot: slot_gate(declared(board), is_default=board.is_default) for board in workspace_boards(workspace_id)}
 
 
 def _budget(workspace_id: str) -> Budget:

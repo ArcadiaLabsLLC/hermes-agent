@@ -59,10 +59,10 @@ def test_every_workspace_without_a_repo_brain_gets_one_automatically(work):
     surface = paths.office_surface_path(other)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
-    caps = service.execute("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     assert caps["default_brain"][other] == {"state": "created", "reason": "needs_git_account"}
     assert caps["default_brain"][work.ws] == {"state": "present", "reason": "needs_git_account"}
-    assert [b.slot for b in board.boards(other)] == ["brain"]
+    assert [b.slot for b in board.workspace_boards(other)] == ["brain"]
 
 
 def test_binding_a_repo_brain_keeps_the_workspace_brain_and_its_rows(work, tmp_path):
@@ -80,7 +80,7 @@ def test_binding_a_repo_brain_keeps_the_workspace_brain_and_its_rows(work, tmp_p
     assert by_slot == {"hermes": ["RT-A"], "brain": [first, second]}
     assert next(row for row in rows_of(listed) if row["id"] == second)["taken"]["who"] == f"persona:{alice.id}"
     assert commits(origin) == 1 and board.default_board(work.ws) is not None
-    caps = service.execute("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     assert caps["default_brain"][work.ws] == {"state": "present", "reason": "needs_git_account"}
 
 
@@ -105,9 +105,9 @@ def test_a_workspace_bound_to_a_repo_brain_first_still_gets_its_own(tmp_path):
     ensure_install_identity(paths.store_root())
     _, clone = repo_with_brain(tmp_path / "hermes")
     bind(ws, hermes=clone)
-    caps = service.execute("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     assert caps["default_brain"][ws] == {"state": "created", "reason": "needs_git_account"}
-    assert [b.slot for b in board.boards(ws)] == ["hermes", "brain"]
+    assert [b.slot for b in board.workspace_boards(ws)] == ["hermes", "brain"]
 
 
 def test_a_binding_an_older_build_retired_is_live_again(work, tmp_path):

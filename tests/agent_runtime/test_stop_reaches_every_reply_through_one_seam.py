@@ -34,7 +34,7 @@ from agent_runtime.chat_turn import run_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.work import first_cmid
-from agent_runtime.work import _turn_args
+from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_call, operator_params, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
