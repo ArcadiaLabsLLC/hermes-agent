@@ -1101,7 +1101,7 @@ features:
         paths:
           - agent_runtime/console/app_functions/
     paths:
-      - agent_runtime/launcher_supervision/
+      - agent_runtime/console/supervision/
 
   - id: peer-calls
     name: Calls between your devices

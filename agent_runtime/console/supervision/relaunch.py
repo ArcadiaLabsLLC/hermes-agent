@@ -23,7 +23,7 @@ import os
 import subprocess
 from collections.abc import Mapping, Sequence
 
-from .policy import RelaunchReason
+from agent_runtime.console.supervision.policy import RelaunchReason
 
 __layer__ = "lanes"
 

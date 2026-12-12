@@ -301,13 +301,13 @@ sorts:
       - agent_runtime/console/app_functions/launcher_app_function_answers.py
       - agent_runtime/console/app_functions/launcher_app_functions.py
       - agent_runtime/console/app_functions/launcher_invocation.py
-      - agent_runtime/launcher_supervision/__init__.py
-      - agent_runtime/launcher_supervision/contract.py
-      - agent_runtime/launcher_supervision/game_watch.py
-      - agent_runtime/launcher_supervision/play_sessions.py
-      - agent_runtime/launcher_supervision/policy.py
-      - agent_runtime/launcher_supervision/relaunch.py
-      - agent_runtime/launcher_supervision/watchdog.py
+      - agent_runtime/console/supervision/__init__.py
+      - agent_runtime/console/supervision/contract.py
+      - agent_runtime/console/supervision/game_watch.py
+      - agent_runtime/console/supervision/play_sessions.py
+      - agent_runtime/console/supervision/policy.py
+      - agent_runtime/console/supervision/relaunch.py
+      - agent_runtime/console/supervision/watchdog.py
       - agent_runtime/vocabulary/row_envelopes.py
     kind: good
     why: Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live 

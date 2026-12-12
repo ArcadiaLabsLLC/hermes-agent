@@ -10,24 +10,24 @@ The Mission Control runtime strip, draft suggestions, one-shot text summaries, t
 - **drafts** (Drafts and summaries): The optional next-message draft in the Agent Console and one-shot text summaries, both through the user's own model.
 - **doctor** (The harness doctor): The diagnostics census of this install, its probes and runner, and the downstream checks `hermes doctor` shows.
 - **app-functions** (Eternia's app functions as tools): Eternia's app functions offered to agents as tools, their answers and the caller's placement.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 5 / 885; good 25 / 5,142; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 5 / 885; good 25 / 5,123; not sorted yet 1 / 11.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.client.capabilities`: hermes-connection
 
 ## Dependencies
 
-Extraction: in progress (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: board, chats, install-roots, office, store, upstream-doors, vocabulary, work.
-- Waited on by: harness-cli.
+- Waits on: board, chats, install-and-update, install-roots, office, serve, snapshot, store, upstream-doors, vocabulary, work.
+- Waited on by: nothing.
 - Uses (links): vocabulary (32), store (13), install-roots (5), serve (5, up), board (2), chats (2), upstream-doors (2), install-and-update (1, up), office (1), snapshot (1, up), work (1).
-- Used by (links): harness-cli (5).
+- Used by (links): nothing.
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 5): `agent_runtime/console/app_functions/launcher_app_functions.py` 50; `agent_runtime/console/drafts/store.py` 36; `agent_runtime/launcher_supervision/watchdog.py` 39
+- to **serve** (L4, 5): `agent_runtime/console/app_functions/launcher_app_functions.py` 50; `agent_runtime/console/drafts/store.py` 36; `agent_runtime/console/supervision/watchdog.py` 39
 - to **install-and-update** (L5, 1): `agent_runtime/console/drafts/settings.py` 32
 - to **snapshot** (L3, 1): `agent_runtime/console/doctor/run.py` 13
 
@@ -35,6 +35,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
+| `agent_runtime/console/app_functions/__init__.py` | app-functions | 11 | not sorted yet |  |  |  |  |
 | `agent_runtime/console/app_functions/launcher_app_function_answers.py` | app-functions | 155 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/app_functions/launcher_app_functions.py` | app-functions | 549 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other, plugin-doors |  |
 | `agent_runtime/console/app_functions/launcher_invocation.py` | app-functions | 34 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
@@ -58,10 +59,10 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/console/hud/capability_account.py` | hud | 101 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/hud/fields.py` | hud | 155 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
 | `agent_runtime/console/hud/hud.py` | hud | 486 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
-| `agent_runtime/launcher_supervision/__init__.py` |  | 31 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | harness-cli |  |
-| `agent_runtime/launcher_supervision/contract.py` |  | 82 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/launcher_supervision/game_watch.py` |  | 376 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/launcher_supervision/play_sessions.py` |  | 120 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | harness-cli |  |
-| `agent_runtime/launcher_supervision/policy.py` |  | 292 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/launcher_supervision/relaunch.py` |  | 138 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/launcher_supervision/watchdog.py` |  | 280 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+| `agent_runtime/console/supervision/__init__.py` |  | 13 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+| `agent_runtime/console/supervision/contract.py` |  | 82 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
+| `agent_runtime/console/supervision/game_watch.py` |  | 376 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
+| `agent_runtime/console/supervision/play_sessions.py` |  | 120 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
+| `agent_runtime/console/supervision/policy.py` |  | 292 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
+| `agent_runtime/console/supervision/relaunch.py` |  | 138 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |
+| `agent_runtime/console/supervision/watchdog.py` |  | 279 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | other |  |

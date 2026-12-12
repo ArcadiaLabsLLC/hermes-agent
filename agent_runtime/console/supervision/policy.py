@@ -25,7 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from .contract import LauncherBeat, LauncherState
+from agent_runtime.console.supervision.contract import LauncherBeat, LauncherState
 
 __layer__ = "policy"
 

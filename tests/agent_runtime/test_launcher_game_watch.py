@@ -18,10 +18,10 @@ import threading
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.launcher_supervision import LauncherBeat, LauncherState, LauncherWatchdog, policy
-from agent_runtime.launcher_supervision import game_watch
-from agent_runtime.launcher_supervision.game_watch import GameRecord, GameWatcher, Outcome, ProcessProbe
-from agent_runtime.launcher_supervision.policy import RelaunchReason, Record, SupervisionState
+from agent_runtime.console import LauncherBeat, LauncherState, LauncherWatchdog, policy
+from agent_runtime.console import game_watch
+from agent_runtime.console import GameRecord, GameWatcher, Outcome, ProcessProbe
+from agent_runtime.console import RelaunchReason, Record, SupervisionState
 
 _GAME = {"session_id": "play_1", "canonical_game_id": "game_x", "mapping_id": "map_1", "title": "X",
          "pid": 4321, "executable": "/games/x/x.bin", "install_dir": "/games/x", "started_at": "2026-10-29T10:00:00Z"}

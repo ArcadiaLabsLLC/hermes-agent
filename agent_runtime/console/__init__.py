@@ -10,6 +10,8 @@ only the names in ``__all__``; the modules here import one another, never this d
   ``hermes doctor`` runs.
 - ``app_functions/``: Eternia's app functions offered to agents as tools, their answers, and who is calling (the
   invocation placement).
+- ``supervision/``: the bundled Hermes supervising Eternia (its beats, the hang and crash policy, the relaunch and a
+  handed-over game's watch and play sessions).
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -31,6 +33,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_duplicate_placement_reason": "agent_runtime.console.doctor.census",
     "_persona_binding_report": "agent_runtime.console.doctor.probes",
     "_root_config_misplacement_report": "agent_runtime.console.doctor.probes",
+    "_write_game_record": "agent_runtime.console.supervision.game_watch",
+    "ack": "agent_runtime.console.supervision.play_sessions",
     "always_loaded_app_function_tools": "agent_runtime.console.app_functions.launcher_app_functions",
     "ambient": "agent_runtime.console.hud.ambient",
     "answers_launcher_requests": "agent_runtime.console.app_functions.launcher_app_functions",
@@ -38,6 +42,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "app_function_tools_registered": "agent_runtime.console.app_functions.launcher_app_functions",
     "APP_FUNCTIONS_TOOLSET": "agent_runtime.console.app_functions.launcher_app_functions",
     "AppFunctionEntry": "agent_runtime.console.app_functions.launcher_app_functions",
+    "BeatRefused": "agent_runtime.console.supervision.contract",
     "bind_launcher_link": "agent_runtime.console.app_functions.launcher_app_functions",
     "capability_account": "agent_runtime.console.hud.capability_account",
     "capability_block_for_persona": "agent_runtime.console.hud.capability_account",
@@ -55,6 +60,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "doctor_detail_sources": "agent_runtime.console.doctor.run",
     "DoctorSection": "agent_runtime.console.doctor.model",
     "forget_launcher_connection": "agent_runtime.console.app_functions.launcher_app_functions",
+    "game_watch": "agent_runtime.console.supervision.game_watch",
+    "GameRecord": "agent_runtime.console.supervision.game_watch",
+    "GameWatcher": "agent_runtime.console.supervision.game_watch",
     "generate_suggestion": "agent_runtime.console.drafts.generation",
     "generation": "agent_runtime.console.drafts.generation",
     "HEALTH_DEFECT": "agent_runtime.console.doctor.model",
@@ -71,15 +79,27 @@ _LAZY_EXPORTS: dict[str, str] = {
     "launcher_app_functions": "agent_runtime.console.app_functions.launcher_app_functions",
     "launcher_invocation": "agent_runtime.console.app_functions.launcher_invocation:launcher_invocation",
     "launcher_link_of": "agent_runtime.console.app_functions.launcher_app_functions",
+    "LauncherBeat": "agent_runtime.console.supervision.contract",
     "LauncherLink": "agent_runtime.console.app_functions.launcher_app_functions",
+    "LauncherState": "agent_runtime.console.supervision.contract",
+    "LauncherWatchdog": "agent_runtime.console.supervision.watchdog",
     "METHOD_PREFIX": "agent_runtime.console.app_functions.launcher_app_functions",
     "mutating_app_function_tools": "agent_runtime.console.app_functions.launcher_app_functions",
     "next_message": "agent_runtime.console.drafts.next_message",
     "ORIGIN_LOCAL": "agent_runtime.console.app_functions.launcher_app_functions",
     "ORIGIN_PAIRED_DEVICE": "agent_runtime.console.app_functions.launcher_app_functions",
     "ORPHAN_ACTOR_INSTANCE_UNKNOWN": "agent_runtime.console.doctor.census",
+    "Outcome": "agent_runtime.console.supervision.game_watch",
+    "parse_beat": "agent_runtime.console.supervision.contract",
+    "pending": "agent_runtime.console.supervision.play_sessions",
+    "play_sessions": "agent_runtime.console.supervision.play_sessions",
+    "policy": "agent_runtime.console.supervision.policy",
+    "ProcessProbe": "agent_runtime.console.supervision.game_watch",
+    "Record": "agent_runtime.console.supervision.policy",
     "refresh_app_function_tools": "agent_runtime.console.app_functions.launcher_app_functions",
     "register_suggestion_task": "agent_runtime.console.drafts.generation",
+    "relaunch": "agent_runtime.console.supervision.relaunch",
+    "RelaunchReason": "agent_runtime.console.supervision.policy",
     "render_capability_block": "agent_runtime.console.hud.capability",
     "render_situational_hud_block": "agent_runtime.console.hud.hud",
     "reset_launcher_link": "agent_runtime.console.app_functions.launcher_app_functions",
@@ -100,6 +120,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SuggestionStore": "agent_runtime.console.drafts.store",
     "summarize": "agent_runtime.console.drafts.text_summary",
     "SummaryRefused": "agent_runtime.console.drafts.text_summary",
+    "SupervisionState": "agent_runtime.console.supervision.policy",
     "text_summary": "agent_runtime.console.drafts.text_summary",
     "with_tool_surface": "agent_runtime.console.hud.capability",
 }

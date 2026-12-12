@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.launcher_supervision import relaunch
+from agent_runtime.console import relaunch
 from hermes_cli import _subprocess_compat
 
 BREAKAWAY = 0x01000000

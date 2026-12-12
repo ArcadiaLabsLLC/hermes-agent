@@ -278,9 +278,9 @@ side. A launcher that finds `launcher_beat` in a runtime's ops (local transports
 `OPS_GATEWAY_DENIED`) beats every 5 s with its `pid`, `state` (`running` / `suspended` /
 `closing_for_game` / `quitting`), `executable`, `build` and `supervise`, and is answered
 `launcher_beat_ok {seq, watching}`. Each beat re-targets the parent watch to the beat's
-pid (`agent_runtime/launcher_supervision/watchdog.py::LauncherWatchdog`, a
+pid (`agent_runtime/console/supervision/watchdog.py::LauncherWatchdog`, a
 creation-time check so a reused POSIX pid never passes for the launcher), and the pure
-table in `agent_runtime/launcher_supervision/policy.py` decides what a gone pid, a hang
+table in `agent_runtime/console/supervision/policy.py` decides what a gone pid, a hang
 or a dropped connection means: after `quitting` the runtime drains with end reason
 `launcher_quit` (latched on the beat, so the launcher's own stop frame ends under that
 word too, and a quitting launcher still alive 30 awake seconds later is not waited on);
@@ -291,7 +291,7 @@ excluded). Every decision is one `launcher_supervision` receipt line in `agent.l
 with no `game`), or hangs, is relaunched from its last beat's `executable` as
 `<executable> --harness-relaunch=<crashed|hung>` (plus `--start-hidden` when the beat had
 `window_visible: false`), out of the harness's process tree and with no `HERMES_*` in its
-environment (`agent_runtime/launcher_supervision/relaunch.py`). A hang first kills that one pid,
+environment (`agent_runtime/console/supervision/relaunch.py`). A hang first kills that one pid,
 never its tree. The beat's `executable` must be the file its pid runs, or the beat is answered and
 ignored (`launcher_identity_mismatch`). Backoff 2 s / 10 s / 30 s; at most 3 relaunches per rolling
 10 minutes, persisted in `launcher_supervision/state.json`, and a relaunch no beat answers within
@@ -303,7 +303,7 @@ SIGTERM). `quitting`, `supervise: false`, and `closing_for_game` / a `suspended`
 **Game watch (G1):** on a `--service` runtime, a supervised beat's `game` is watched when one of its
 locators resolves at receipt — the handed-over `pid` (with its creation time), a process of this
 user running `executable`, or one under `install_dir` — and `watching` answers that; a non-service
-runtime always answers `false` (`agent_runtime/launcher_supervision/game_watch.py`, `psutil`, polled
+runtime always answers `false` (`agent_runtime/console/supervision/game_watch.py`, `psutil`, polled
 every 5 s, 60 s start grace, ended after two consecutive misses). While a game is watched, a launcher
 that closed for it, or crashed while `suspended` over it, does not end the runtime: the game's end
 relaunches it `game_ended` (unbudgeted, and always shown: never `--start-hidden`, though the
@@ -317,7 +317,7 @@ exit_code, outcome}`, oldest first, deleting nothing (at least once; the launche
 `session_id`) — and `play_sessions_ack {session_ids}` → `play_sessions_ack_ok {ok}` is the only delete, of
 ENDED records only (an acked `still_running` record is the live watch's and is kept). The store holds at
 most 64 records and none older than 30 days, oldest ended record dropped first and each drop logged
-(`agent_runtime/launcher_supervision/play_sessions.py`). Hermes computes no duration → [plan](planned/launcher-mutual-supervision-2026-10-27.md).
+(`agent_runtime/console/supervision/play_sessions.py`). Hermes computes no duration → [plan](planned/launcher-mutual-supervision-2026-10-27.md).
 
 **Started by the OS instead of a launcher (p10-messaging M5, owner RULED 2026-10-19).** v1's service is a
 documented template, not an installer: [Task Scheduler](reference/service/windows-task.xml),

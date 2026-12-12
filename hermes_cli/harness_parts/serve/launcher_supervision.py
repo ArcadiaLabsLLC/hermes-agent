@@ -2,7 +2,7 @@
 
 Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` slices W1, W2, G1 and P1
 (the ``play_sessions_pending`` / ``play_sessions_ack`` ops). The
-watchdog (``agent_runtime.launcher_supervision``) owns the watch and the table; this mixin answers
+watchdog (``agent_runtime.console.supervision``) owns the watch and the table; this mixin answers
 the op (``SubscriptionLanes._on_connection_closed`` routes a closed connection to it), and carries out its effects — latch an end reason,
 drain through the serve's existing drain path (``LauncherSupervision._on_parent_gone``), and answer whether a
 relaunch may still fire.
@@ -28,7 +28,7 @@ _WATCHDOG_LOCK = threading.Lock()
 
 
 class _ServeEffects:
-    """:class:`agent_runtime.launcher_supervision.SupervisionEffects` over one serve session."""
+    """:class:`agent_runtime.console.supervision.watchdog.SupervisionEffects` over one serve session."""
 
     def __init__(self, session: Any) -> None:
         self._session = session
@@ -64,7 +64,7 @@ class LauncherSupervision:
     def _launcher_watchdog(self) -> Any:
         with _WATCHDOG_LOCK:
             if self.launcher_watchdog is None:
-                from agent_runtime.launcher_supervision import LauncherWatchdog
+                from agent_runtime.console import LauncherWatchdog
 
                 self.launcher_watchdog = LauncherWatchdog(parent_pid=self.parent_pid,
                                                           effects=_ServeEffects(self),
@@ -127,7 +127,7 @@ class LauncherSupervision:
                 "detail": "launcher_beat supervises the local launcher; a paired device never sends it",
             })
             return None
-        from agent_runtime.launcher_supervision import BeatRefused, parse_beat
+        from agent_runtime.console import BeatRefused, parse_beat
 
         beat = parse_beat(message)
         if isinstance(beat, BeatRefused):
@@ -143,7 +143,7 @@ class LauncherSupervision:
 
         if _refused_on_gateway("play_sessions_pending", sink, connection):
             return None
-        from agent_runtime.launcher_supervision.play_sessions import pending
+        from agent_runtime.console import pending
 
         sink.emit({"id": message.get("id"), "event": "play_sessions_pending_ok", "sessions": pending()})
         return None
@@ -158,7 +158,7 @@ class LauncherSupervision:
             sink.emit({"id": message.get("id"), "event": "error", "error": "invalid_play_sessions_ack",
                        "field": "session_ids", "detail": "session_ids is a list of non-empty strings"})
             return None
-        from agent_runtime.launcher_supervision.play_sessions import ack
+        from agent_runtime.console import ack
 
         ack(ids)
         sink.emit({"id": message.get("id"), "event": "play_sessions_ack_ok", "ok": True})

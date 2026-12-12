@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime import parent_watch
-from agent_runtime.launcher_supervision import LauncherWatchdog, parse_beat
+from agent_runtime.console import LauncherWatchdog, parse_beat
 from agent_runtime.serve_registry import read_serve_ended
 from hermes_cli.harness_parts.serve import handle_message
 from hermes_cli.harness_parts.serve.manifest import ops_manifest
@@ -137,7 +137,7 @@ def test_only_the_connection_that_beat_can_drop_it(caplog):
     watchdog = LauncherWatchdog(parent_pid=None, effects=effects, tick_seconds=3600.0)
     beating, other = object(), object()
     try:
-        with caplog.at_level(logging.INFO, logger="agent_runtime.launcher_supervision.watchdog"):
+        with caplog.at_level(logging.INFO, logger="agent_runtime.console.supervision.watchdog"):
             watchdog.beat(beat, connection=beating)
             watchdog.connection_closed(other)
             assert "event=connection_dropped" not in caplog.text
