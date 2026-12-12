@@ -98,10 +98,10 @@ def stop_compute_host() -> None:
 
 def _install_gateway_methods() -> None:
     """What the worker subprocess's entry point installs, once per process."""
-    _GATEWAY.install_once(_install)
+    _GATEWAY.install_once(_install_worker_gateway_methods)
 
 
-def _install() -> None:
+def _install_worker_gateway_methods() -> None:
     _import_gateway_keeping_stdout()
     from agent_runtime.chats.sessions.conversations.worker_skills import install
 
