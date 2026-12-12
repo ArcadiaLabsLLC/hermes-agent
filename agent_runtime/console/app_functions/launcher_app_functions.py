@@ -20,7 +20,7 @@ launcher half as landed"). This module is the agent's side of that door:
 Policy is the Launcher's, never re-decided here: an entry the Launcher refuses
 comes back as a JSON-RPC error carrying ``data.refusal``, and the tool returns
 that refusal to the model as its result, read through
-:mod:`agent_runtime.launcher_app_function_answers`. The runtime offers exactly
+:mod:`agent_runtime.console.app_functions.launcher_app_function_answers`. The runtime offers exactly
 what the Launcher listed — a set the Launcher keeps behind a gate (the Studio
 functions) is absent from the list while the gate is closed, and nothing here
 knows those names, so no runtime setting can offer them.
@@ -46,8 +46,8 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any, Iterable, Mapping
 
-from .launcher_app_function_answers import refusal_result, success_result
-from .launcher_client_requests import _METHOD_NOT_FOUND, CLIENT_REQUESTS, ClientRequestFailed
+from agent_runtime.console.app_functions.launcher_app_function_answers import refusal_result, success_result
+from agent_runtime.launcher_client_requests import _METHOD_NOT_FOUND, CLIENT_REQUESTS, ClientRequestFailed
 
 __layer__ = "stores"
 
@@ -114,7 +114,7 @@ class LauncherLink:
             raise ValueError("Not an app function")
         params = {key: value for key, value in args.items() if key != "_meta"}
         params["_meta"] = {"origin": self.origin}
-        from .launcher_invocation import current_invocation
+        from agent_runtime.console.app_functions.launcher_invocation import current_invocation
         invocation = current_invocation()
         if invocation is not None:
             params["_meta"]["invocation"] = dict(invocation)

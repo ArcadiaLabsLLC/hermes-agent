@@ -16,7 +16,7 @@ from hermes_time import now
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
-from agent_runtime.launcher_invocation import launcher_invocation
+from agent_runtime.console import launcher_invocation
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.workspace_chat_fold import fold

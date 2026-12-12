@@ -26,7 +26,7 @@ from typing import Any
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import safe_id
-from .game_watch import GameRecord, load_records
+from agent_runtime.console.supervision.game_watch import GameRecord, load_records
 
 __layer__ = "lanes"
 

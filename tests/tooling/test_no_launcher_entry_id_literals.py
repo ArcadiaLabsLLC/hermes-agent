@@ -33,7 +33,7 @@ ENTRY_ID = re.compile(r"(?<![\w.])launcher\.(?!parent\.)[a-z][a-z0-9_]*(?:\.[a-z
 
 #: (path, id) -> why it may be written. Protocol only; never an intent.
 ALLOWED: dict[tuple[str, str], str] = {
-    ("agent_runtime/launcher_app_functions.py", "launcher.app_functions.list"):
+    ("agent_runtime/console/app_functions/launcher_app_functions.py", "launcher.app_functions.list"):
         "LIST_METHOD — the discovery request itself, the one id the runtime must know",
     ("scripts/vendor_launcher_catalog.py", "launcher.app_functions.list"):
         "names the discovery request whose answer the vendored fixture copies",

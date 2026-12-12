@@ -49,11 +49,11 @@ TOOL_NAME = re.compile(r"(?<![A-Za-z0-9])launcher(?:_[a-z0-9]+){2,}(?![A-Za-z0-9
 #: Fork-owned names the area rule would flag (``app`` is a catalog area, as in
 #: ``launcher.app.about``) -> why each is not a tool name.
 FORK_NAMES: dict[str, str] = {
-    "launcher_app_functions": "module agent_runtime/launcher_app_functions.py",
-    "launcher_app_function_answers": "module agent_runtime/launcher_app_function_answers.py",
+    "launcher_app_functions": "module agent_runtime/console/app_functions/launcher_app_functions.py",
+    "launcher_app_function_answers": "module agent_runtime/console/app_functions/launcher_app_function_answers.py",
     "launcher_app_function_binding": "session-state key in agent_runtime/conversations/worker_app_functions.py",
     "launcher_app_function_discovery": "test file test_launcher_app_function_discovery.py, cited by path in agent_runtime/chat_tools/tool_describe.py",
-    "launcher_app_function_link": "ContextVar name in agent_runtime/launcher_app_functions.py",
+    "launcher_app_function_link": "ContextVar name in agent_runtime/console/app_functions/launcher_app_functions.py",
     "launcher_app_functions_catalog": "fixture file tests/fixtures/launcher_app_functions_catalog.json, named by scripts/vendor_launcher_catalog.py",
 }
 
@@ -110,7 +110,7 @@ def test_the_pattern_sees_a_tool_name_and_not_a_module():
     entries = _catalog()
     names, areas = catalog_names(entries), catalog_areas(entries)
     assert tool_name_leaks('x = "launcher_generated_list"', names, areas) == {"launcher_generated_list"}
-    assert tool_name_leaks("import agent_runtime.launcher_app_functions.py", names, areas) == set()
+    assert tool_name_leaks("import agent_runtime.console.app_functions.launcher_app_functions.py", names, areas) == set()
     assert tool_name_leaks("launcher_client_requests", names, areas) == set()
     assert tool_name_leaks("launcher_qa_open_app_tab", names, areas) == set()
     # an unknown verb inside a known area is still a tool name

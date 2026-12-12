@@ -284,7 +284,7 @@ packaging:
     - agent_runtime.parent_watch
     # Launcher supervision (beats, the relaunch, the game watch): the phone has no desktop launcher
     # to watch, and its watchdog imports parent_watch at module level (FH-PHONE-GATE-SPAWN-PROBE-CRASH).
-    - agent_runtime.launcher_supervision
+    - agent_runtime.console.supervision
     # Shell family.
     - tools.terminal_tool
     - terminal_backends.backends

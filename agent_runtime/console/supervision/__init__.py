@@ -6,26 +6,8 @@ wires it to the parent watch and the beat clock, ``game_watch`` watches a handed
 (beats, the re-targeted watch, Quit vs crash vs hang), W2 (relaunch, the hang kill, the restart budget)
 G1 (the game watch, resumed after a harness restart) and P1 (``play_sessions``: the records handed
 back at least once, deleted only by the ack, capped) are built.
+
+Outside code imports ``agent_runtime.console``, never this folder.
 """
 
-from __future__ import annotations
-
-from .contract import BeatRefused, LauncherBeat, LauncherState, parse_beat
-from .policy import END_LAUNCHER_QUIT, END_PARENT_EXITED, Decision, Record, SupervisionState
-from .watchdog import LauncherWatchdog, SupervisionEffects
-
 __layer__ = "lanes"
-
-__all__ = [
-    "END_LAUNCHER_QUIT",
-    "END_PARENT_EXITED",
-    "BeatRefused",
-    "Decision",
-    "LauncherBeat",
-    "LauncherState",
-    "LauncherWatchdog",
-    "Record",
-    "SupervisionEffects",
-    "SupervisionState",
-    "parse_beat",
-]

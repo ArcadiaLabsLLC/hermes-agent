@@ -103,11 +103,7 @@ def _runtime_agent_conversation_create(
 
 
 def _open_chat_request(rid: Any, params: dict, context: RpcContext | None, *, select_session: bool = True) -> dict:
-    from agent_runtime.launcher_app_functions import (
-        bind_launcher_link,
-        launcher_link_of,
-        reset_launcher_link,
-    )
+    from agent_runtime.console import bind_launcher_link, launcher_link_of, reset_launcher_link
     from agent_runtime.persona_open_chat import perform_persona_instance_open_chat
 
     # h-chatperf: the open's chat-actor prewarm asks THIS connection for its app

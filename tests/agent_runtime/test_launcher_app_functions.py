@@ -14,7 +14,7 @@ import threading
 
 import pytest
 
-from agent_runtime import launcher_app_functions as laf
+from agent_runtime.console import launcher_app_functions as laf
 from agent_runtime import launcher_client_requests as lcr
 from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
 from hermes_cli.harness_parts.serve.handle_message import MessageHandling
@@ -120,7 +120,7 @@ def test_a_model_supplied_meta_cannot_restate_the_origin():
 
 
 def test_runtime_invocation_survives_nested_calls_and_cannot_be_forged():
-    from agent_runtime.launcher_invocation import current_invocation, launcher_invocation
+    from agent_runtime.console import current_invocation, launcher_invocation
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
     laf.refresh_app_function_tools(link)

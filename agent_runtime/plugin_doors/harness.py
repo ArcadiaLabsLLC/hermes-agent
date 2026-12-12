@@ -37,8 +37,8 @@ DOOR: dict[str, str] = {
     "DELEGATION_HANDOFF_WORK_CLAUSE": _PROMPT_GUIDANCE,
     "WINDOWS_NATIVE_TOOLING_HINT": _PROMPT_GUIDANCE,
     "rewrite_request_safety_sentence": _PROMPT_GUIDANCE,
-    "app_function_guidance_lines": "agent_runtime.launcher_app_functions",
-    "offered_to_bound_link": "agent_runtime.launcher_app_functions",
+    "app_function_guidance_lines": "agent_runtime.console",
+    "offered_to_bound_link": "agent_runtime.console",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools",
     "classify_terminal_block": "agent_runtime.chat_tools",
     "windows_timeout_result": "agent_runtime.chat_tools",
@@ -83,8 +83,8 @@ DOOR: dict[str, str] = {
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
     # registration
-    "register_suggestion_task": "agent_runtime.console.drafts.generation",
-    "register_summary_tasks": "agent_runtime.console.drafts.text_summary",
+    "register_suggestion_task": "agent_runtime.console",
+    "register_summary_tasks": "agent_runtime.console",
     "arm_summary_usage": "agent_runtime.summary_call_usage",
 }
 

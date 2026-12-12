@@ -1,6 +1,6 @@
 """The launcher-supervision transition table (plan ``launcher-mutual-supervision-2026-10-27`` §5, W1).
 
-Pure: every case drives ``agent_runtime.launcher_supervision.policy`` with explicit beats, pids and
+Pure: every case drives ``agent_runtime.console.supervision.policy`` with explicit beats, pids and
 wall-clock ticks. The serve-level cases (the real watch, the op, the end reason on disk) are in
 ``tests/agent_runtime/test_launcher_supervision_ops.py``.
 """
@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.launcher_supervision import LauncherBeat, LauncherState, parse_beat
-from agent_runtime.launcher_supervision import policy
-from agent_runtime.launcher_supervision.contract import BeatRefused
-from agent_runtime.launcher_supervision.policy import Record, SupervisionState
+from agent_runtime.console import LauncherBeat, LauncherState, parse_beat
+from agent_runtime.console import policy
+from agent_runtime.console import BeatRefused
+from agent_runtime.console import Record, SupervisionState
 
 
 def _beat(state: LauncherState = LauncherState.RUNNING, *, pid: int = 100, supervise: bool = True,

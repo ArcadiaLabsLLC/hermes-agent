@@ -167,7 +167,7 @@ def _tool_defs_cache_key(
     profile_scope = check_fn_cache_scope()
     if profile_scope == CHECK_FN_CACHE_BYPASS:
         return None
-    from agent_runtime.launcher_app_functions import app_function_tool_scope
+    from agent_runtime.console import app_function_tool_scope
     try:
         from hermes_cli.config import get_config_path
         from hermes_cli.config_backend import config_version

@@ -2,12 +2,12 @@
 
 The serve NDJSON wire carries requests in both directions. This is the lane
 the runtime uses to ask a client something — today the Launcher's app
-functions (:mod:`agent_runtime.launcher_app_functions`): each request is a
+functions (:mod:`agent_runtime.console.app_functions.launcher_app_functions`): each request is a
 JSON-RPC frame with an ``lrq-<12 hex>`` id, answered by a response frame with
 the same ``id``, which ``handle_message`` routes here through
 :func:`resolve_response`. Ids never collide with the client's own.
 
-Moved out of :mod:`agent_runtime.launcher_app_functions` (one module per
+Moved out of :mod:`agent_runtime.console.app_functions.launcher_app_functions` (one module per
 concern: this is the wire lane; that one is the Launcher's tools).
 """
 

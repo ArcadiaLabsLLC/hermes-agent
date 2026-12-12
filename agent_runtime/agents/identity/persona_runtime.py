@@ -10,7 +10,7 @@ from agent_runtime.chat_tools import chat_lane_index_skills
 from agent_runtime.skills import agent_skill_pointers
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.providers import turn_api_mode
-from agent_runtime.launcher_invocation import launcher_invocation
+from agent_runtime.console import launcher_invocation
 from agent_runtime.turn_attendance import attended_turn
 from agent_runtime.agents.identity.account_name import fill_user
 from agent_runtime.vocabulary import AgentPersona

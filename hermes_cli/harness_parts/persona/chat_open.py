@@ -711,7 +711,7 @@ def _prewarm_chat_actor_for_open(session_id) -> None:
     """
 
     try:
-        from agent_runtime.launcher_app_functions import current_launcher_link
+        from agent_runtime.console import current_launcher_link
         from agent_runtime.persona_chat_actor_prewarm import request_chat_actor_prewarm
 
         # The connection the gesture came in on, when the serve bound one: the

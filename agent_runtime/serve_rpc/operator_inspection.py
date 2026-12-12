@@ -80,7 +80,7 @@ def model_facts(rid, params: dict, context: RpcContext | None = None):
 @method("runtime.operator.conversation.model.select", tier=TIER_CONSOLE)
 def select_model(rid, params: dict, context: RpcContext | None = None):
     from agent_runtime.home_next_chat import rewarm_if_ready
-    from agent_runtime.launcher_app_functions import launcher_link_of
+    from agent_runtime.console import launcher_link_of
 
     link = launcher_link_of(context.launcher_request if context is not None else None)
 

@@ -113,7 +113,7 @@ def mutating_tools() -> frozenset[str]:
     cached: the app-function half is the LIVE registration, which a Launcher
     connection changes at any time."""
 
-    from agent_runtime.launcher_app_functions import mutating_app_function_tools
+    from agent_runtime.console import mutating_app_function_tools
 
     return read_only_blocks() | mutating_app_function_tools()
 

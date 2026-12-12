@@ -138,7 +138,7 @@ def test_an_opens_link_refresh_starts_at_the_gesture_and_the_item_waits_for_it(w
     worker, so a send arriving behind a busy worker finds the catalog held; the
     item still prepares only after the reply."""
 
-    from agent_runtime import launcher_app_functions as app
+    from agent_runtime.console import launcher_app_functions as app
 
     asked, answer = threading.Event(), threading.Event()
     order: list[str] = []

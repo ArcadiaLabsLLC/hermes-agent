@@ -21,11 +21,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-turn, chats, console, install-roots, mcp, skills, store, upstream-doors, vocabulary, work.
+- Waits on: chat-turn, chats, install-roots, mcp, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: install-and-update.
-- Uses (links): vocabulary (87), mcp (23), install-roots (12), chat-turn (9), store (9), console (8), skills (8), work (5), upstream-doors (4), chats (2), install-and-update (1, up).
+- Uses (links): vocabulary (95), mcp (23), install-roots (12), chat-turn (9), store (9), skills (8), work (5), upstream-doors (4), chats (2), install-and-update (1, up).
 - Used by (links): install-and-update (1).
 
 ### Upward edges it owns

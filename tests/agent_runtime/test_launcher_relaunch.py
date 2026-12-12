@@ -18,8 +18,8 @@ import time
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.launcher_supervision import LauncherBeat, LauncherState, LauncherWatchdog, policy, relaunch
-from agent_runtime.launcher_supervision.policy import RelaunchReason, Record, SupervisionState
+from agent_runtime.console import LauncherBeat, LauncherState, LauncherWatchdog, policy, relaunch
+from agent_runtime.console import RelaunchReason, Record, SupervisionState
 
 
 def _beat(state: LauncherState = LauncherState.RUNNING, *, pid: int = 100, supervise: bool = True, seq: int = 1,
@@ -181,7 +181,7 @@ def test_nothing_relaunches_once_the_runtime_is_ending(monkeypatch, caplog):
     relauncher = _Relauncher()
     watchdog = _watchdog(relauncher, _Effects(may=False))
     try:
-        with caplog.at_level(logging.INFO, logger="agent_runtime.launcher_supervision.watchdog"):
+        with caplog.at_level(logging.INFO, logger="agent_runtime.console.supervision.watchdog"):
             watchdog.beat(_beat(pid=os.getpid()))
             watchdog._pid_gone(os.getpid())
             deadline = time.monotonic() + 2.0
@@ -224,7 +224,7 @@ def test_an_unreadable_launcher_environment_relaunches_only_where_the_serves_is_
     relauncher = _Relauncher(environ={})  # unreadable
     watchdog = _watchdog(relauncher, _Effects(), parent_pid=os.getpid() if spawner else None, service=service)
     try:
-        with caplog.at_level(logging.INFO, logger="agent_runtime.launcher_supervision.watchdog"):
+        with caplog.at_level(logging.INFO, logger="agent_runtime.console.supervision.watchdog"):
             watchdog.beat(_beat(pid=os.getpid()))
             watchdog._pid_gone(os.getpid())
             assert relauncher.spawn_done.wait(1.0) is spawns

@@ -36,14 +36,13 @@ import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from .. import parent_watch
+from agent_runtime import parent_watch
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import write_json_atomic
-from .contract import LauncherBeat, LauncherState
-from .game_watch import GameRecord, GameWatcher
-from .policy import (TICK_SECONDS, Decision, RelaunchReason, SupervisionState, on_beat, on_connection_dropped,
-                     on_game_ended, on_game_watch, on_pid_gone, on_resume_game_watch, on_tick)
-from .relaunch import Relauncher, relaunch_argv
+from agent_runtime.console.supervision.contract import LauncherBeat, LauncherState
+from agent_runtime.console.supervision.game_watch import GameRecord, GameWatcher
+from agent_runtime.console.supervision.policy import TICK_SECONDS, Decision, RelaunchReason, SupervisionState, on_beat, on_connection_dropped, on_game_ended, on_game_watch, on_pid_gone, on_resume_game_watch, on_tick
+from agent_runtime.console.supervision.relaunch import Relauncher, relaunch_argv
 
 __layer__ = "lanes"
 
@@ -142,7 +141,7 @@ class LauncherWatchdog:
             "pid": beat.pid, "executable": beat.executable, "window_visible": beat.window_visible,
             "supervise": beat.supervise})
         if watched:
-            from .play_sessions import prune
+            from agent_runtime.console.supervision.play_sessions import prune
 
             prune(self._clock())  # decision 17: the store's cap holds as records arrive
             with self._lock:

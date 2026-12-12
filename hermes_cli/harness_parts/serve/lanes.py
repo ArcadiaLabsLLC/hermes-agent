@@ -16,16 +16,7 @@ import time
 from functools import partial
 from typing import Any
 
-from agent_runtime.launcher_app_functions import (
-    ORIGIN_LOCAL,
-    ORIGIN_PAIRED_DEVICE,
-    LauncherLink,
-    answers_launcher_requests,
-    bind_launcher_link,
-    latest_answerer,
-    refresh_app_function_tools,
-    reset_launcher_link,
-)
+from agent_runtime.console import ORIGIN_LOCAL, ORIGIN_PAIRED_DEVICE, LauncherLink, answers_launcher_requests, bind_launcher_link, latest_answerer, refresh_app_function_tools, reset_launcher_link
 
 from hermes_cli.harness_parts.serve.argv_lane import (
     ArgvRootUnsupported,

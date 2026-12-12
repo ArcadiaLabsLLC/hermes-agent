@@ -9,7 +9,7 @@ Hermes is a service that outlives any one Launcher).
 **Amended 2026-10-28 (the bundled-lifetime rule, owner ruling 2026-10-27):**
 embedded-hermes D1's "crashing leaves no bundled Hermes running" no longer
 binds the harness to ONE pid. A launcher that sends ``launcher_beat`` names
-its pid on every beat, and ``agent_runtime.launcher_supervision`` re-targets
+its pid on every beat, and ``agent_runtime.console.supervision`` re-targets
 this watch to it (disarm the old :class:`ParentWatch`, arm a new one), so a
 relaunched launcher is the owner from its first beat. The watch still only
 says "gone"; what that MEANS — Quit, crash, closed for a game — is the

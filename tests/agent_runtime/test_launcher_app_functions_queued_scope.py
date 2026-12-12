@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import launcher_app_functions as laf
+from agent_runtime.console import launcher_app_functions as laf
 from tests.agent_runtime.test_launcher_app_functions import _TOOLS, _Launcher
 
 _A_ONLY = {"name": "launcher_a_only_probe", "method": "launcher.a_only.probe",

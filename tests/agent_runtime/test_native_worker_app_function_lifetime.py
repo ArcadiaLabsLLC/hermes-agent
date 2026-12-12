@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import launcher_app_functions as app
+from agent_runtime.console import launcher_app_functions as app
 from agent_runtime.conversations import worker_app_functions as worker
 
 _REAL_EMIT = worker._Sink.emit

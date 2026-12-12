@@ -22,8 +22,8 @@ import time
 
 import pytest
 
-from agent_runtime import launcher_app_function_answers as answers
-from agent_runtime import launcher_app_functions as laf
+from agent_runtime.console import launcher_app_function_answers as answers
+from agent_runtime.console import launcher_app_functions as laf
 from agent_runtime import launcher_client_requests as lcr
 from tests.agent_runtime.test_launcher_app_functions import _TOOLS, _Launcher, _declare
 
@@ -537,7 +537,7 @@ def _call_raw(name, args, link):
 
 
 def test_the_invocation_carries_persona_instance_and_profile_when_the_lane_knows_them():
-    from agent_runtime.launcher_invocation import launcher_invocation
+    from agent_runtime.console import launcher_invocation
 
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)

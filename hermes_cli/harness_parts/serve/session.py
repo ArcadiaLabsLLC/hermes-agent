@@ -244,7 +244,7 @@ class ServeSession(
         #: ``--parent-pid``: the process that owns this runtime (a bundled Launcher). When it
         #: exits — a crash included — the runtime drains itself. ``None``: nothing is watched
         #: until a launcher beats. Each ``launcher_beat`` re-targets the watch to its pid
-        #: (``agent_runtime.launcher_supervision``, owned by ``launcher_watchdog``).
+        #: (``agent_runtime.console.supervision``, owned by ``launcher_watchdog``).
         self.parent_pid = parent_pid
         self.launcher_watchdog: Any = None
         self._owner_admission = threading.Lock()

@@ -23,7 +23,7 @@
     },
     "app_function_threshold": {
       "verdict": "100K is the generic default spill threshold, not a fixed ceiling",
-      "source": "agent_runtime/launcher_app_functions.py::_sync_registry; tools/budget_config.py::BudgetConfig.resolve_threshold and budget_for_context_window",
+      "source": "agent_runtime/console/app_functions/launcher_app_functions.py::_sync_registry; tools/budget_config.py::BudgetConfig.resolve_threshold and budget_for_context_window",
       "detail": "Registration supplies no tool-specific override and names lack the mcp_ prefix. Upstream scales the threshold for smaller contexts and owns the aggregate budget and compression."
     },
     "evidence_location": {

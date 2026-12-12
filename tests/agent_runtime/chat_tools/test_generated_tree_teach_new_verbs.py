@@ -16,7 +16,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from agent_runtime import launcher_app_functions as laf
+from agent_runtime.console import launcher_app_functions as laf
 from agent_runtime.chat_tools.generated_tree_teach import generated_tree_read_result, generated_tree_write_refusal
 from tests.agent_runtime.test_launcher_app_functions import _Launcher
 
