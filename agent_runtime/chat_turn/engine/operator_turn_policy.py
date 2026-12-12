@@ -38,6 +38,7 @@ from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import stash_prewarm
 from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.providers import refuse_an_unusable_chosen_credential
 from agent_runtime.chat_turn.engine.run_budget import RunBudgetLedger
+from agent_runtime.chat_turn.engine.thinking_echo import ReplyEcho
 from agent_runtime.vocabulary import positive_float
 from agent_runtime.chat_tools import bound_tool_block
 from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
@@ -91,6 +92,9 @@ class OperatorTurn:
         self.admitted_servers: tuple = ()
         self.reasoning_kwargs: dict[str, Any] = {}
         self.turn_state: dict[str, Any] = {}
+        #: The reply text of the turn's current model response, heard off its stream: a thinking
+        #: summary that repeats it is dropped (``thinking_echo``).
+        self.reply_echo = ReplyEcho()
         self.agent: Any = None
         self.mcp_scope: ExitStack | None = None
         #: The resident's own pinned writer while ``operator_turn_actor`` builds a resident actor: the actor

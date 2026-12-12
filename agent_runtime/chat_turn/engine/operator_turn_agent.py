@@ -45,6 +45,7 @@ def build_turn_state(turn: OperatorTurn) -> None:
     # ``tool.completed`` progress half is held here and folded into the
     # ``run.tool.finished`` event that claims it (``ToolFinishJoin``).
     tool_finish_join = ToolFinishJoin()
+    echo = turn.reply_echo
     turn.turn_state = {
         "status_callback": _profile_status_callback(request, turn.timing),
         # Kept on ONE line each, exactly as in the construction call this
@@ -53,8 +54,8 @@ def build_turn_state(turn: OperatorTurn) -> None:
         # rather than written at the sink, and it witnesses that by
         # matching the call's SOURCE TEXT — so a purely cosmetic wrap here
         # reads to that gate as "the runner stopped naming the label".
-        "tool_progress_callback": _progress_adapter(request.progress_callback, "run.progress", guard=budget_guard, join=tool_finish_join),
-        "tool_start_callback": _progress_adapter(request.progress_callback, "run.tool.started", guard=budget_guard, observe=partial(observe_tool_started, turn)),
+        "tool_progress_callback": _progress_adapter(request.progress_callback, "run.progress", guard=budget_guard, join=tool_finish_join, echo=echo),
+        "tool_start_callback": _progress_adapter(request.progress_callback, "run.tool.started", guard=budget_guard, observe=partial(observe_tool_started, turn), echo=echo),
         "tool_complete_callback": _progress_adapter(request.progress_callback, "run.tool.finished", guard=budget_guard, observe=partial(observe_tool_finished, turn), join=tool_finish_join),
         "clarify_callback": request.clarify_callback,
         # Header-only codex cache-scope hint; the default factory applies

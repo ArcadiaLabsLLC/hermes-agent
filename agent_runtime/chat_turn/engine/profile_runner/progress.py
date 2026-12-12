@@ -14,7 +14,7 @@ from agent_runtime.chat_turn.engine.profile_runner.errors import RunBudgetExceed
 from agent_runtime.chat_turn.engine.profile_runner.budget import _ToolBudgetGuard
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _safe_label, _safe_reasoning_summary, _tool_finished_payload, _tool_started_payload
 from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _is_error_result
-from agent_runtime.chat_turn.engine.thinking_echo import is_reply_echo
+from agent_runtime.chat_turn.engine.thinking_echo import ReplyEcho
 
 __layer__ = "stores"
 
@@ -83,6 +83,7 @@ def _progress_adapter(
     guard: _ToolBudgetGuard | None = None,
     observe: Callable[[tuple[Any, ...], dict[str, Any]], None] | None = None,
     join: ToolFinishJoin | None = None,
+    echo: ReplyEcho | None = None,
 ):
     """The agent-callback adapter for one event label.
 
@@ -94,12 +95,18 @@ def _progress_adapter(
     ``join`` is the run's :class:`ToolFinishJoin`, shared by the progress and
     the completion adapter: a :data:`JOINED_CALLBACK_EVENTS` callback is held
     there and never published, and ``run.tool.finished`` claims it.
+
+    ``echo`` is the turn's :class:`ReplyEcho`: a ``reasoning.available`` summary it says repeats the
+    reply is dropped here, before the sink streams and stores it, and a tool start begins the next
+    model response's words.
     """
 
     if callback is None and guard is None:
         return None
     callback = callback or (lambda _payload: None)
     guard = guard or _ToolBudgetGuard()
+    # The label is fixed per adapter, so what it does besides publishing is chosen once, here.
+    starts_response = echo.next_response if echo is not None and event_type == "run.tool.started" else None
 
     def emit(*args, **kwargs):
         try:
@@ -107,8 +114,11 @@ def _progress_adapter(
                 if join is not None:
                     join.hold(_safe_label(args[1]) if len(args) > 1 else None, kwargs)
                 return
-            if event_type not in RUN_EVENTS and args and str(args[0]) == "reasoning.available" and is_reply_echo():
-                return  # the reply relayed as thinking: no Thinking row that repeats the reply
+            if (echo is not None and event_type not in RUN_EVENTS and len(args) > 2
+                    and str(args[0]) == "reasoning.available" and echo.repeats(str(args[2] or ""))):
+                return  # a summary that is the reply again: no Thinking row that repeats the reply
+            if starts_response is not None:
+                starts_response()
             if join is not None and event_type == "run.tool.finished":
                 kwargs = {**join.claim(_safe_label(args[1]) if len(args) > 1 else None), **kwargs}
             payload = _progress_payload_from_callback(event_type, args, kwargs)

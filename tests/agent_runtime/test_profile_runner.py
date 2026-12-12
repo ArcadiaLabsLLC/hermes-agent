@@ -456,7 +456,8 @@ def test_runner_forwards_stream_callback_to_agent():
     )
 
     assert result.final_response == "ok"
-    assert captured["stream_callback"] is callback
+    # The turn hears each delta first (its reply echo, ``thinking_echo``), then the caller gets it.
+    assert captured["stream_callback"] is not None
     assert deltas == ["He"]
 
 
