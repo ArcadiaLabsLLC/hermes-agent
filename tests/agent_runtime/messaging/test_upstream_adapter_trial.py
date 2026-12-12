@@ -21,7 +21,6 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
-from agent_runtime.messaging import rpc
 from agent_runtime.messaging import Binding, BindingStore
 from agent_runtime.messaging import QUEUED_NOTICE, MessagingBridge
 from agent_runtime.messaging import Platform
@@ -192,7 +191,7 @@ def test_a_busy_root_holds_the_message_and_says_so_once(rig):
 
 def test_an_unbound_chat_gets_the_roster_and_persona_binds_it(rig, monkeypatch):
     """``/persona`` must reach the bridge: upstream's slash commands live in the runner, which is absent."""
-    monkeypatch.setattr(rpc, "_instance_known", lambda instance_id: instance_id in {"inst-alice", "inst-bob"})
+    monkeypatch.setattr("agent_runtime.messaging.platforms.verbs._instance_known", lambda instance_id: instance_id in {"inst-alice", "inst-bob"})
     rig.push("hello?")
     [roster] = rig.sent
     assert "not bound" in roster["text"] and "Bob (inst-bob)" in roster["text"]
