@@ -21,6 +21,7 @@ from agent_runtime.discussions.rpc import execute
 from agent_runtime.chat_turn import transition_mission_chat_turn, MissionChatTurnPersistOutcome
 from gateway import hosted_rooms
 from agent_runtime.install_roots import get_hermes_head_home
+from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_discussion_definitions import table_value
 
@@ -118,7 +119,7 @@ def room_timings(active_poll: float = .02, *, lease_ttl: float = TEST_LEASE_TTL)
 @pytest.fixture
 def engine(tmp_path):
     context = ExecutionContext(tmp_path)
-    service = DiscussionService(context, **room_timings())
+    service = DiscussionService(context, feed=DISCUSSION_SUBSCRIPTIONS, **room_timings())
     service.start()
     yield service, context
     context.hold.clear()
@@ -274,7 +275,6 @@ def test_clarification_resumes_same_member_session_with_fresh_turn_identity(engi
 
 
 def test_waiting_question_pushes_without_a_room_journal_change(engine):
-    from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
 
     service, context = engine
     context.clarify = True

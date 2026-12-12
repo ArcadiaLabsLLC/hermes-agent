@@ -31,6 +31,7 @@ from .executions import Executions
 from .room_state import PLACEMENT, RoomState
 from .room_commands import RoomCommands
 from .room_owner import room_client_scope
+from agent_runtime.vocabulary import WorkspaceSubscriptions
 
 __layer__ = "lanes"
 
@@ -44,11 +45,14 @@ _RETIRED_GROUP_COMMANDS = frozenset({"stop", "end", "abandon"})
 
 class DiscussionService:
     def __init__(self, context: NativeContext, *, active_poll_interval: float = 0.5,
-                 lease_ttl: float = 30.0) -> None:
+                 lease_ttl: float = 30.0, feed: WorkspaceSubscriptions | None = None) -> None:
         """``lease_ttl`` is the room driver lease's lifetime: a successor serve adopts a room
         whose previous owner left a task running only once that lease expires, so this
-        bounds restart recovery (tests shorten it rather than wait the production 30 s)."""
+        bounds restart recovery (tests shorten it rather than wait the production 30 s).
+        ``feed`` is the serve's ``runtime.discussion.changed`` subscriptions, handed down at bind;
+        with none, a change is announced to nobody."""
         self.context = context
+        self._feed = feed
         self.db_path = context.home / "state.db"
         self.definitions = DefinitionStore(self.db_path)
         self.runs = RunStore(self.definitions)
@@ -306,9 +310,8 @@ class DiscussionService:
 
     def announce(self, run_ids: Iterable[str]) -> None:
         """Invalidate a watched read when its durable counters or attempt facts change."""
-        from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS as feed
-
-        if self._closed or not feed.has_subscribers():
+        feed = self._feed
+        if self._closed or feed is None or not feed.has_subscribers():
             return
         for run_id in run_ids:
             with self._lock:
@@ -337,9 +340,7 @@ class DiscussionService:
 
     def _observe_attempt_changes(self) -> None:
         """HostedRoomRuntime's existing reconciliation tick also observes vanished workers."""
-        from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS as feed
-
-        if feed.has_subscribers():
+        if self._feed is not None and self._feed.has_subscribers():
             self.announce(run["run_id"] for run in self.runs.owned())
 
     def _announce_activity(self, run_id: str) -> None:
@@ -409,16 +410,16 @@ _owner_lock = threading.RLock()
 _owner: DiscussionService | None = None
 
 
-def bind(root: Path, home: Path, install_id: str) -> DiscussionService:
+def bind(root: Path, home: Path, install_id: str, *, feed: WorkspaceSubscriptions | None = None) -> DiscussionService:
     """Called only by the serve that owns the root: the socket-owner lock's holder, or the embedded serve
-    (an app process holds one serve and no socket lane)."""
+    (an app process holds one serve and no socket lane). ``feed`` is the serve's change subscriptions."""
     global _owner
     with _owner_lock:
         if _owner is not None:
             if (_owner.context.root, _owner.context.home) != (root.resolve(), home.resolve()):
                 raise DiscussionError("runtime_owner_conflict")
             return _owner
-        _owner = DiscussionService(NativeContext(root, home, install_id))
+        _owner = DiscussionService(NativeContext(root, home, install_id), feed=feed)
         return _owner
 
 
@@ -427,6 +428,14 @@ def get_service() -> DiscussionService:
         if _owner is None:
             raise DiscussionError("discussion_service_unavailable")
         return _owner
+
+
+def running_room_seats(install_id: str) -> frozenset[str] | None:
+    """Instances of *install_id* seated in a running room of the bound service; ``None`` when this process
+    holds no discussion service."""
+    with _owner_lock:
+        owner = _owner
+    return None if owner is None else owner.runs.seated_instances(install_id)
 
 
 def shutdown(*, root: Path) -> None:

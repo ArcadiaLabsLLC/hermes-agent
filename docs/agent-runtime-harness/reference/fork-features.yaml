@@ -819,6 +819,7 @@ features:
     home: agent_runtime/discussions/
     door: agent_runtime/discussions/__init__.py
     truth: hermes
+    extraction: RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     paths:
       - agent_runtime/discussions/
       - gateway/hosted_room_*.py

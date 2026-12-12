@@ -2139,6 +2139,7 @@ sorts:
       - agent_runtime/serve_rpc/console_suggestions.py
       - agent_runtime/serve_rpc/course.py
       - agent_runtime/serve_rpc/default_model.py
+      - agent_runtime/serve_rpc/discussion.py
       - agent_runtime/serve_rpc/dispatch.py
       - agent_runtime/serve_rpc/events_after.py
       - agent_runtime/serve_rpc/gateway_peers.py

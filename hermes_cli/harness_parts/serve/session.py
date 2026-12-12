@@ -320,7 +320,7 @@ class ServeSession(
                 pass
             try:
                 if self.discussion_owner is not None:
-                    from agent_runtime.discussions.service import shutdown as shutdown_discussions
+                    from agent_runtime.discussions import shutdown_discussions
                     shutdown_discussions(root=self.discussion_owner.context.root)
             finally:
                 if self.local_llama_bound_root is not None and runs_here("agent_runtime.providers.local_llama"):

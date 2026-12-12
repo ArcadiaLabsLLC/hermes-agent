@@ -112,7 +112,7 @@ def method(name: str, tier: str, *, takes_client_scope: bool = True):
 
 def _ensure_discussion_methods():
     if "runtime.discussion.capabilities" not in _METHODS:
-        from ..discussions.rpc import register
+        from .discussion import register
         register(method, ok, err)
 
 
