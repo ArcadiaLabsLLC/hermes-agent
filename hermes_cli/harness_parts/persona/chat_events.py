@@ -112,7 +112,7 @@ def _publish_persona_chat_metadata_event(
     client_scope: str | None = None,
 ) -> bool:
     """Notify stream consumers, and the chats list push, that the turn's automatic title moved: the one
-    list-move announcement (``persona_chat_history.chat_list.announce_chat_list_move``), carrying the chat's
+    list-move announcement (``chat_list_moves.announce_chat_list_move``), carrying the chat's
     recorded owner."""
 
     from agent_runtime.chats import announce_chat_list_move

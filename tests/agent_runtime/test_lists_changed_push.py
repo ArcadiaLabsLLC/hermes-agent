@@ -1,8 +1,8 @@
 """A connected Eternia hears which list moved by push, without the frame: workspaces, realms, agents, chats.
 
 Rows RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME,
-RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME and
-RT-PKG-ETERNIA-HEARS-WHEN-A-NEW-CHAT-IS-LISTED-WITHOUT-THE-FRAME. A real serve socket subscribes with
+RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME (a chat's moves,
+its creation included, are ``test_chat_list_moves_push.py``). A real serve socket subscribes with
 ``runtime.lists.subscribe``; the writes are the stores' own (the verbs Eternia and the CLI call land there),
 and each says ``runtime.lists.changed {kind, ...}`` naming the list and the ids that moved.
 """
@@ -102,27 +102,6 @@ def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isola
     assert moved == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_one", "ws_two"]}]
     assert state_only == []
     assert retired == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_two"]}]
-
-
-def test_a_new_chat_pushes_one_chats_notice(isolate_agent_runtime_root, tmp_path):
-    """KILLING MUTATION (seen red): ``ensure_persona_chat_session`` not calling ``chat_listed`` -> unheard."""
-
-    from agent_runtime.agents import persona_chat_session_id_for
-    from agent_runtime.chats import ensure_persona_chat_session
-    from hermes_state import SessionDB
-
-    db = SessionDB(tmp_path / "state.db")
-    session_id = persona_chat_session_id_for("personainst_dev_1")
-    with running_serve() as handle, client(handle, name="watcher") as (watcher, _):
-        _subscribe(watcher)
-        assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="dev", required=True)
-        first = _of(_heard(watcher, "c1"), "chats")
-        assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="dev", required=True)
-        again = _of(_heard(watcher, "c2"), "chats")
-
-    assert first == [{"kind": "chats", "persona_instance_id": "personainst_dev_1", "session_id": session_id,
-                      "change": "created"}]
-    assert again == []
 
 
 @pytest.mark.parametrize("params,reason", [({}, "no_push_channel"), ({"watch": "yes"}, "invalid_params"),

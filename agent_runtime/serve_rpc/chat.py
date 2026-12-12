@@ -174,7 +174,8 @@ def _runtime_agent_conversation_create(
     """Create an account-owned chat without selecting it on the Mission Control instance.
 
     The native mint, durable root, replay receipt and prewarm are the same as
-    open-chat; only the explicit pointer-selection intent differs.
+    open-chat; only the explicit pointer-selection intent differs. The answer adds
+    ``chat_row``, the new chat's ``runtime.persona.chat.list`` row.
     """
     from agent_runtime.chats import CREATE_CONVERSATION_METHOD_PARAMS
     from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS

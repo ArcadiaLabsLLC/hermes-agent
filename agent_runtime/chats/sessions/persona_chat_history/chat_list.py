@@ -11,9 +11,9 @@ the lean list row (:func:`chat_list_row`) of the same row. One chat's turns are
 ``runtime.operator.conversation.list``. One chat found by its id alone, with the agent and
 workspace it belongs to, is :func:`read_persona_chat` (``runtime.persona.chat.get``).
 
-A move of a listed chat (archived, unarchived, renamed, auto-titled) is announced once on the event log by
-:func:`announce_chat_list_move` (a delete by its own ``persona_chat.deleted``), from whichever process wrote
-it; the serve's ``serve.list_changes`` follows the log and tells the subscribed connections.
+A move of a listed chat (created, archived, unarchived, renamed, auto-titled) is announced once on the event log
+by ``chat_list_moves.announce_chat_list_move``; the serve's ``serve.list_changes`` follows the log and tells the
+subscribed connections.
 """
 
 from __future__ import annotations
@@ -30,13 +30,12 @@ from agent_runtime.chats.sessions.persona_chat_history.vocabulary import DEFAULT
 __layer__ = "lanes"
 
 __all__ = [
-    "CHAT_LIST_MOVES",
     "CHAT_LIST_FIELDS",
-    "announce_chat_list_move",
     "UNSCOPED_RECENT_CHATS",
     "chat_list_row",
     "chat_list_rows",
     "chat_list_session_db",
+    "read_chat_list_row",
     "read_persona_chat",
     "read_persona_chat_list",
     "without_inline_messages",
@@ -169,7 +168,30 @@ def read_persona_chat(
     device learns nothing of another account's chats, as the list leaves them out. ``workspace_id`` is
     the holding agent's placement, ``None`` for a retired holder or an unplaced one."""
 
-    from agent_runtime.chats.sessions.persona_chat_history.summary import persona_chat_frame_history
+    found = _one_chat(session_id, persona_instances=persona_instances, session_db=session_db,
+                      client_scope=client_scope)
+    if found is None:
+        return None
+    row, instances = found
+    holder = next((instance for instance in instances if instance.id == row.get("persona_instance_id")), None)
+    return {**chat_list_row(row), "persona_id": row.get("persona_id"),
+            "workspace_id": getattr(holder, "workspace_id", None)}
+
+
+def read_chat_list_row(session_id: str, *, client_scope: str | None = None,
+                       session_db: Any | None = None) -> dict[str, Any] | None:
+    """One chat's row exactly as ``runtime.persona.chat.list`` shows it (:func:`chat_list_row`), or ``None``
+    when no chat has that id or *client_scope* may not read it (the list's own owner rule). A chat create
+    answers with it, so Eternia places the new chat without re-reading the list (row
+    RT-PKG-A-CHAT-CREATE-AND-DELETE-ANSWER-WITH-THE-CHATS-LIST-ROW)."""
+
+    found = _one_chat(session_id, persona_instances=None, session_db=session_db, client_scope=client_scope)
+    return None if found is None else chat_list_row(found[0])
+
+
+def _one_chat(session_id: str, *, persona_instances: Iterable[PersonaInstance] | None, session_db: Any | None,
+              client_scope: str | None) -> tuple[dict[str, Any], list[PersonaInstance]] | None:
+    """The frame's row for *session_id* and the roster it was attributed against, when *client_scope* may read it."""
 
     if persona_instances is None:
         from agent_runtime.agents import offered_persona_instances
@@ -185,40 +207,4 @@ def read_persona_chat(
     # MUTATION: drop the owner_admits arm and test_a_chat_is_found_by_its_id_alone's other-account read answers its row.
     if row is None or not owner_admits(row.get("client_scope"), client_scope):
         return None
-    holder = next((instance for instance in instances if instance.id == row.get("persona_instance_id")), None)
-    return {**chat_list_row(row), "persona_id": row.get("persona_id"),
-            "workspace_id": getattr(holder, "workspace_id", None)}
-
-
-#: ``persona_chat.metadata_updated``'s ``change_kind`` -> the ``change`` word the chats list push says.
-#: ``auto_title_updated`` is the turn's automatic title (``chat_turn_commit.settle``); the rest are the
-#: saved-chat verbs (``chat_verbs.archive``, ``chat_verbs.rename``). A delete is ``persona_chat.deleted``.
-CHAT_LIST_MOVES = {"archived": "archived", "unarchived": "unarchived", "renamed": "renamed",
-                   "auto_title_updated": "titled"}
-
-
-def announce_chat_list_move(*, session_id: str, persona_instance_id: str | None, persona_id: str | None,
-                            change_kind: str, client_scope: str | None) -> bool:
-    """Append the one ``persona_chat.metadata_updated`` a listed chat's move writes, carrying the chat's
-    recorded owner (``client_scope``, ``None`` for an untagged chat) so the push reaches only its readers.
-    Fail-safe: the move already landed; a lost notice leaves the list until its next read."""
-
-    import logging
-
-    from hermes_time import now
-
-    from agent_runtime.store import EventLog
-    from agent_runtime.vocabulary import Event
-
-    payload: dict[str, Any] = {"persona_instance_id": persona_instance_id, "root_chat_session_id": session_id,
-                               "change_kind": change_kind}
-    if client_scope is not None:
-        payload["client_scope"] = client_scope
-    try:
-        EventLog().append(Event(type="persona_chat.metadata_updated", task_id=None, run_id=None,
-                                persona_id=persona_id or None, ts=now(), payload=payload, session_id=session_id))
-    except Exception:  # health: allow BLE001 -- the move landed; its notice is best effort
-        logging.getLogger(__name__).warning("chat list move %s of %s not announced", change_kind, session_id,
-                                            exc_info=True)
-        return False
-    return True
+    return row, instances

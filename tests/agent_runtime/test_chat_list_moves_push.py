@@ -1,6 +1,8 @@
-"""Eternia's chat lists hear when a chat is deleted, archived, renamed or auto-titled, the command line included.
+"""Eternia's chat lists hear when a chat is created, deleted, archived, renamed or auto-titled, the command line
+included.
 
-Row RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED. A connection subscribes
+Rows RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED and
+RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH. A connection subscribes
 with ``runtime.lists.subscribe``; the verbs run through the RPC (``runtime.persona.chat.archive`` /
 ``.unarchive`` / ``.rename`` / ``.delete``, the delete being the command line's own ``chat_delete``), and a
 delete announced by ANOTHER process reaches it too: each says one ``runtime.lists.changed {kind: chats,
@@ -34,6 +36,20 @@ EventLog().append(Event(type="persona_chat.deleted", task_id=None, run_id=None, 
                                  "persona_instance_id": "personainst_cli", "client_scope": "a" * 64}))
 """
 
+_OTHER_PROCESS_MINT = """
+import sys
+from agent_runtime.agents import persona_chat_session_id_for
+from agent_runtime.chats import ensure_persona_chat_session
+from hermes_state import SessionDB
+db = SessionDB(sys.argv[1])
+session_id = persona_chat_session_id_for("personainst_cli_1")
+assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="qa", required=True,
+                                   client_scope="a" * 64)
+assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="qa", required=True,
+                                   client_scope="a" * 64)
+print(session_id)
+"""
+
 
 class _Watcher:
     def __init__(self, key: str, client_scope: str | None) -> None:
@@ -48,17 +64,17 @@ class _Watcher:
         return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
                                         self.context)
 
-    def moves(self) -> list[tuple[str, str]]:
+    def moves(self, *, created: bool = False) -> list[tuple[str, str]]:
         return [(notice["session_id"], notice["change"]) for notice in
                 (frame["params"] for frame in self.frames if frame["method"] == LISTS_CHANGED_METHOD)
-                if notice["kind"] == "chats" and notice["change"] != "created"]
+                if notice["kind"] == "chats" and (notice["change"] == "created") is created]
 
-    def wait_for(self, count: int) -> list[tuple[str, str]]:
+    def wait_for(self, count: int, *, created: bool = False) -> list[tuple[str, str]]:
         deadline = time.monotonic() + 15
-        while len(self.moves()) < count and time.monotonic() < deadline:
+        while len(self.moves(created=created)) < count and time.monotonic() < deadline:
             time.sleep(0.05)
         time.sleep(0.6)  # one more poll: nothing extra arrives
-        return self.moves()
+        return self.moves(created=created)
 
 
 def _verb(method: str, params: dict) -> dict:
@@ -94,4 +110,30 @@ def test_a_chats_delete_archive_and_rename_each_push_one_notice(placed_agent):  
 
     assert heard == [(saved, "archived"), (saved, "unarchived"), (saved, "renamed"), (doomed, "deleted"),
                      ("persona_chat_from_cli", "deleted")]
+    assert heard_by_stranger == []
+
+
+def test_a_chat_made_from_the_command_line_is_heard_as_created(isolate_agent_runtime_root, tmp_path):
+    """Another process's mint reaches the serve's chats push once, and only its account hears it.
+
+    KILLING MUTATION (seen red): ``ensure_persona_chat_session`` not announcing ``created`` -> unheard."""
+
+    from agent_runtime.serve import list_changes
+
+    # An earlier test's follower stops at its next poll; one still running keeps that test's log offset.
+    deadline = time.monotonic() + 5
+    while list_changes._follower is not None and time.monotonic() < deadline:
+        time.sleep(0.05)
+    watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
+    try:
+        minted = subprocess.run([sys.executable, "-c", _OTHER_PROCESS_MINT, str(tmp_path / "state.db")],
+                                check=True, env=dict(os.environ), cwd=os.getcwd(), timeout=60,
+                                capture_output=True, text=True).stdout.strip().splitlines()[-1]
+        heard = watcher.wait_for(1, created=True)
+        heard_by_stranger = stranger.moves(created=True)
+    finally:
+        release_all("w")
+        release_all("s")
+
+    assert heard == [(minted, "created")]
     assert heard_by_stranger == []

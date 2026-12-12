@@ -17,7 +17,8 @@ __all__ = ["delete_persona_chat"]
 def delete_persona_chat(params: dict, *, caller: Any | None = None) -> dict:
     """Params: ``session_id`` (required); ``persona_id``, ``persona_instance_id``,
     ``client_scope``, ``requested_by``. Row: ``session_id``, ``deleted_session``,
-    ``cleared_bindings``, ``cleared_binding_count``.
+    ``cleared_bindings``, ``cleared_binding_count``. An ok row's ``session_id`` is the chat-list row
+    removed: the chat is gone from ``runtime.persona.chat.list``, so a client drops that row unread.
     Refusals: ``invalid_client_scope``, ``status: not_found``,
     ``conversation_owner_changed`` (another account's chat; archive's check),
     ``foreign_chat_session``, ``chat_busy``, ``chat_session_db_unavailable``.

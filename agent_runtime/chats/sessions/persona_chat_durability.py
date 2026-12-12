@@ -51,7 +51,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.conversation_owner import client_scope as validate_client_scope, require_session_owner
 from agent_runtime.upstream_doors import session_store
-from agent_runtime.agents import chat_listed
+from agent_runtime.chats.sessions.chat_list_moves import announce_chat_list_move
 
 logger = logging.getLogger(__name__)
 
@@ -260,8 +260,10 @@ def ensure_persona_chat_session(
             "session_create", exc, required=required
         )
     if existing is None and (instance_id := ownership.get("persona_instance_id")):
-        # MUTATION: drop this and test_a_new_chat_pushes_one_chats_notice reddens.
-        chat_listed(instance_id, session_id, ownership.get("client_scope"))
+        # On the event log, so a chat minted by the command line reaches the serve's chats push too.
+        # MUTATION: drop this and test_a_chat_made_from_the_command_line_is_heard_as_created reddens.
+        announce_chat_list_move(session_id=session_id, persona_instance_id=instance_id, persona_id=persona_id,
+                                change_kind="created", client_scope=ownership.get("client_scope"))
 
     safe_title = safe_assignment_text(title, limit=120)
     if not safe_title:

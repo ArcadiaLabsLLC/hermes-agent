@@ -26,9 +26,9 @@ chats          ``persona_instance_id``, ``session_id``,        a new chat of the
                                                                ``runtime.persona.chat.list``
 =============  ==============================================  =======================================
 
-A chat's delete, archive, unarchive, rename or automatic title can be written by ANOTHER process (the
+A chat's creation, delete, archive, unarchive, rename or automatic title can be written by ANOTHER process (the
 command line), so it is read off the event log, not a listener: the writes announce it there
-(``persona_chat.deleted``; ``persona_chat.metadata_updated``, ``persona_chat_history.chat_list.CHAT_LIST_MOVES``)
+(``persona_chat.deleted``; ``persona_chat.metadata_updated``, ``chat_list_moves.CHAT_LIST_MOVES``)
 and :func:`follow_chat_moves` tails the log from the first subscription until the last one leaves, every
 :data:`CHAT_FOLLOW_POLL_SECONDS` (row RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED).
 
@@ -52,7 +52,7 @@ from collections.abc import Mapping
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.agents import add_chat_listed_listener, add_listing_listener
+from agent_runtime.agents import add_listing_listener
 from agent_runtime.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT
 from agent_runtime.store import add_store_event_listener
 
@@ -100,10 +100,6 @@ def _store_event(event_type: str, payload: Mapping[str, Any]) -> None:
 def _agent_listing(persona_instance_id: str, workspace_ids: tuple[str, ...]) -> None:
     publish_list_change(ListKind.AGENTS, {"persona_instance_id": persona_instance_id,
                                           "workspace_ids": list(workspace_ids)})
-
-
-def _chat_listed(persona_instance_id: str, session_id: str, client_scope: str | None) -> None:
-    publish_chat_change(persona_instance_id, session_id, "created", client_scope)
 
 
 def publish_chat_change(persona_instance_id: str | None, session_id: str, change: str,
@@ -176,4 +172,3 @@ def _follow(offset: int) -> None:
 
 add_store_event_listener(_store_event)
 add_listing_listener(_agent_listing)
-add_chat_listed_listener(_chat_listed)

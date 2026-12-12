@@ -6,12 +6,11 @@ above them. ``agent_runtime/serve/instance_push.py`` registers here and decides 
 connected Eternia watches actually moved (row
 RT-FU-HERMES-SAYS-WHETHER-EACH-AGENT-IS-WORKING-AND-READY-AND-PUSHES-THE-CHANGE).
 
-Two more facts ride the same kind of list, for the push that says a list moved
+One more fact rides the same kind of list, for the push that says a list moved
 (``agent_runtime.serve.list_changes``): :func:`instance_listing_changed` — the instance store
 created, renamed, re-placed or archived an agent (row
-RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME) — and
-:func:`chat_listed` — a new chat of an agent's now exists (row
-RT-PKG-ETERNIA-HEARS-WHEN-A-NEW-CHAT-IS-LISTED-WITHOUT-THE-FRAME).
+RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME). A new chat is
+announced on the event log instead (``chats.sessions.chat_list_moves``), so another process's mint is heard.
 """
 
 from __future__ import annotations
@@ -23,10 +22,8 @@ from typing import Callable
 __layer__ = "stores"
 
 __all__ = [
-    "add_chat_listed_listener",
     "add_instance_change_listener",
     "add_listing_listener",
-    "chat_listed",
     "instance_listing_changed",
     "instance_may_have_changed",
 ]
@@ -35,7 +32,6 @@ logger = logging.getLogger(__name__)
 
 _LISTENERS: list[Callable[[str], None]] = []
 _LISTING_LISTENERS: list[Callable[[str, tuple[str, ...]], None]] = []
-_CHAT_LISTENERS: list[Callable[[str, str, "str | None"], None]] = []
 
 
 def add_instance_change_listener(listener: Callable[[str], None]) -> None:
@@ -58,11 +54,6 @@ def add_listing_listener(listener: Callable[[str, tuple[str, ...]], None]) -> No
         _LISTING_LISTENERS.append(listener)
 
 
-def add_chat_listed_listener(listener: Callable[[str, str, "str | None"], None]) -> None:
-    if listener not in _CHAT_LISTENERS:
-        _CHAT_LISTENERS.append(listener)
-
-
 def instance_listing_changed(persona_instance_id: str, workspace_ids: Iterable[str | None]) -> None:
     """An agent's list row was created, renamed, re-placed or archived: tell every listener which agent
     and which workspaces' lists it left or joined (each once, ``None`` dropped)."""
@@ -74,13 +65,3 @@ def instance_listing_changed(persona_instance_id: str, workspace_ids: Iterable[s
         except Exception:  # health: allow BLE001 -- a listener is a notification, never the write it reports
             logger.warning("persona instance listing listener failed for %s", persona_instance_id, exc_info=True)
 
-
-def chat_listed(persona_instance_id: str, session_id: str, client_scope: str | None) -> None:
-    """A new chat of the agent's exists: tell every listener the agent, the chat and its recorded owner
-    (``None``: untagged)."""
-
-    for listener in tuple(_CHAT_LISTENERS):
-        try:
-            listener(persona_instance_id, session_id, client_scope)
-        except Exception:  # health: allow BLE001 -- a listener is a notification, never the write it reports
-            logger.warning("chat listed listener failed for %s", session_id, exc_info=True)
