@@ -598,7 +598,7 @@ class OperatorTurn:
         if call_budget is not None:
             # Names this run to the metered handlers its tool threads call (S5): a
             # concurrent run of the same MCP scope charges its own binding, not this one.
-            from agent_runtime.mcp_admission.resident import run_call_budget_scope
+            from agent_runtime.mcp import run_call_budget_scope
 
             self.mcp_scope.enter_context(run_call_budget_scope(call_budget))
         self.mcp_scope.callback(

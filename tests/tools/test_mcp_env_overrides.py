@@ -15,10 +15,7 @@ import pytest
 from unittest.mock import patch
 
 from tools.mcp.config import _build_safe_env
-from agent_runtime.mcp_environment import (
-    _get_process_mcp_env_overrides,
-    _normalize_mcp_env_server_name,
-)
+from agent_runtime.mcp import _get_process_mcp_env_overrides, _normalize_mcp_env_server_name
 
 
 # ---------------------------------------------------------------------------

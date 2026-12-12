@@ -38,23 +38,7 @@ import types
 
 import pytest
 
-from agent_runtime.mcp_admission import (
-    LANE_MISSION_CHAT,
-    McpAdmissionOutcome,
-    MCP_ADMISSION_DISABLED,
-    MCP_ADMISSION_LANE_BUSY,
-    MCP_ADMISSION_TIMEOUT,
-    MCP_NOT_REGISTERED_ON_LANE,
-    MCP_READ_ONLY_SUBSET_UNKNOWN,
-    MCP_OPERATING_SKILLS,
-    MCP_SERVER_NOT_CONFIGURED,
-    READ_ONLY_EXCLUDED_TOOLS,
-    admission_requirement_failures,
-    admitted_operating_skill_ids,
-    admit_mcp_servers,
-    resolve_mcp_admission,
-    scope_toolsets_to_admission,
-)
+from agent_runtime.mcp import LANE_MISSION_CHAT, McpAdmissionOutcome, MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TIMEOUT, MCP_NOT_REGISTERED_ON_LANE, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_OPERATING_SKILLS, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, admission_requirement_failures, admitted_operating_skill_ids, admit_mcp_servers, resolve_mcp_admission, scope_toolsets_to_admission
 from agent_runtime.install_roots import ISSUE_PLATFORM_UNSUPPORTED
 from tests.agent_runtime.persona_samples import sample_persona, sample_personas
 from tests._downstream.split_package_source import patch_where_bound
@@ -1014,7 +998,7 @@ def test_an_admitted_server_that_was_denied_keeps_its_typed_denial(qa_profile):
 
     import dataclasses as _dc
 
-    from agent_runtime.mcp_admission import McpAdmissionDenial
+    from agent_runtime.mcp import McpAdmissionDenial
 
     admission = _admission(qa_profile)
     denied = _dc.replace(
@@ -1057,7 +1041,7 @@ def test_a_declared_server_that_was_never_admitted_keeps_the_r0_row(qa_profile):
 
 
 def test_with_admission_disabled_the_rows_are_exactly_the_r0_rows(qa_profile):
-    from agent_runtime.mcp_lane import mcp_lane_requirement_failures
+    from agent_runtime.mcp import mcp_lane_requirement_failures
 
     disabled = resolve_mcp_admission(_persona("qa"), cfg=_cfg())
 
@@ -1069,7 +1053,7 @@ def test_with_admission_disabled_the_rows_are_exactly_the_r0_rows(qa_profile):
 
 
 def test_no_admission_object_is_the_r0_answer():
-    from agent_runtime.mcp_lane import mcp_lane_requirement_failures
+    from agent_runtime.mcp import mcp_lane_requirement_failures
 
     assert admission_requirement_failures(
         None, declared_servers=["launcher_qa"], lane="harness", registered_servers=[]
@@ -1419,7 +1403,7 @@ def test_a_runtime_with_no_mcp_client_says_so_instead_of_blaming_the_server(
     on the strength of that sentence (root cause 2026-08-26).
     """
 
-    from agent_runtime.mcp_admission import MCP_SDK_UNAVAILABLE
+    from agent_runtime.mcp import MCP_SDK_UNAVAILABLE
     from tools.mcp import client as mcp_tool
 
     monkeypatch.setattr(mcp_tool, "_MCP_AVAILABLE", False)
@@ -1450,7 +1434,7 @@ def test_mcp_client_off_is_its_own_denial_asked_before_any_client_import(
 
     import sys
 
-    from agent_runtime.mcp_admission import MCP_CLIENT_DISABLED
+    from agent_runtime.mcp import MCP_CLIENT_DISABLED
 
     monkeypatch.setattr("tools.mcp.common.mcp_client_enabled", lambda: False)
     monkeypatch.setitem(sys.modules, "tools.mcp.client", None)
@@ -1468,7 +1452,7 @@ def test_mcp_client_on_keeps_the_sdk_denial(qa_profile, monkeypatch):
     """Positive control for the test above: the same admission with the switch on
     reaches the client and is labelled by the SDK flag, not by the switch."""
 
-    from agent_runtime.mcp_admission import MCP_SDK_UNAVAILABLE
+    from agent_runtime.mcp import MCP_SDK_UNAVAILABLE
     from tools.mcp import client as mcp_tool
 
     monkeypatch.setattr("tools.mcp.common.mcp_client_enabled", lambda: True)
@@ -1523,7 +1507,7 @@ def test_an_injected_registrar_is_never_labelled_by_the_sdk_flag(
 
 
 def test_the_sdk_probe_reads_the_flag_and_fails_pessimistically(monkeypatch):
-    from agent_runtime.mcp_admission import mcp_sdk_available
+    from agent_runtime.mcp import mcp_sdk_available
     from tools.mcp import client as mcp_tool
 
     monkeypatch.setattr(mcp_tool, "_MCP_AVAILABLE", True)
@@ -1589,7 +1573,7 @@ def test_no_admission_code_branches_on_an_elapsed_millisecond_count():
     import ast
     import pathlib
 
-    from agent_runtime import mcp_admission
+    from agent_runtime.mcp import admission as mcp_admission
 
     from tests._downstream.split_package_source import package_source
 

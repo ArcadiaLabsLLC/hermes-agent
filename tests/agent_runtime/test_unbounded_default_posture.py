@@ -530,7 +530,7 @@ def test_unbounded_never_widens_the_admitted_mcp_set():
     process is not a permission question: ``unbounded`` resolves the FULL
     registry, which can contain another persona's admitted ``mcp-*`` toolsets."""
 
-    from agent_runtime.mcp_admission import scope_toolsets_to_admission
+    from agent_runtime.mcp import scope_toolsets_to_admission
 
     resolved = ["file", "terminal", "mcp-launcher_qa", "mcp-other"]
 

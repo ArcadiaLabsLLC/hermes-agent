@@ -144,8 +144,8 @@ from agent_runtime.chat_tools.chat_lane_scope import (  # re-exported: the scope
     mission_chat_operating_skills,
 )
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.mcp_admission.resolve import resolve_mcp_admission
-from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
+from agent_runtime.mcp import resolve_mcp_admission
+from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
@@ -408,7 +408,7 @@ def registry_content_revision() -> str:
 
     from tools.registry import check_fn_epoch, registry
 
-    from agent_runtime.mcp_admission.vocabulary import _MCP_TOOLSET_PREFIX
+    from agent_runtime.mcp import _MCP_TOOLSET_PREFIX
 
     # An admission scope's ``mcp-*`` registrations are another RUN's, live only
     # while that run holds them, and the composition never reads them: the
@@ -446,7 +446,7 @@ def chat_lane_bundle_key_material(
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.mcp_lane import current_entry_point_lane
+    from agent_runtime.mcp import current_entry_point_lane
 
     root_config, active_config = _config_revisions()
     try:

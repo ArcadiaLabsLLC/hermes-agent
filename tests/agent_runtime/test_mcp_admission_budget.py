@@ -33,17 +33,7 @@ import types
 
 import pytest
 
-from agent_runtime.mcp_admission import (
-    LANE_MISSION_CHAT,
-    MCP_ADMISSION_BUDGET_EXHAUSTED,
-    MCP_NOT_REGISTERED_ON_LANE,
-    McpAdmission,
-    McpAdmissionOutcome,
-    McpCallBudget,
-    admit_mcp_servers,
-    resolve_mcp_admission,
-    teardown_mcp_admission,
-)
+from agent_runtime.mcp import LANE_MISSION_CHAT, MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_NOT_REGISTERED_ON_LANE, McpAdmission, McpAdmissionOutcome, McpCallBudget, admit_mcp_servers, resolve_mcp_admission, teardown_mcp_admission
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.store import McpAdmissionConfig
 from tests._downstream.split_package_source import patch_where_bound
@@ -623,9 +613,9 @@ def _request(**kwargs):
 def test_the_runner_records_the_run_s_call_accounting(monkeypatch):
     """The meter dies with the scope, so end-of-run is the last honest read."""
 
-    from agent_runtime import mcp_admission
+    from agent_runtime.mcp import admission as mcp_admission
     from agent_runtime import profile_runner
-    from agent_runtime.mcp_admission import McpTeardownOutcome
+    from agent_runtime.mcp import McpTeardownOutcome
     from agent_runtime.profile_runner import ProfileAgentRunner
 
     budget = McpCallBudget(9)
@@ -658,7 +648,7 @@ def test_the_runner_reports_the_bound_it_armed(monkeypatch, clean_registry):
     from agent_runtime.profile_runner import ProfileAgentRunner
 
     stub = _StubTools(clean_registry)
-    from agent_runtime import mcp_admission
+    from agent_runtime.mcp import admission as mcp_admission
 
     patch_where_bound(monkeypatch, mcp_admission, "_default_registrar", stub.register)
 
@@ -669,7 +659,7 @@ def test_the_runner_reports_the_bound_it_armed(monkeypatch, clean_registry):
 
 
 def test_the_runner_emits_one_operator_row_when_the_budget_trips(monkeypatch, clean_registry):
-    from agent_runtime import mcp_admission
+    from agent_runtime.mcp import admission as mcp_admission
     from agent_runtime.profile_runner import ProfileAgentRunner
 
     stub = _StubTools(clean_registry)

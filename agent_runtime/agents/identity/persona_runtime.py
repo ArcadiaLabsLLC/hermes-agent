@@ -8,7 +8,7 @@ from agent_runtime.chat_tools import ChatLaneBundle, resolve_chat_lane_bundle as
 from agent_runtime.providers import persona_cache_scope_id
 from agent_runtime.chat_tools import chat_lane_index_skills
 from agent_runtime.skills import agent_skill_pointers
-from agent_runtime.mcp_admission import LANE_MISSION_CHAT
+from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.providers import turn_api_mode
 from agent_runtime.launcher_invocation import launcher_invocation
 from agent_runtime.turn_attendance import attended_turn

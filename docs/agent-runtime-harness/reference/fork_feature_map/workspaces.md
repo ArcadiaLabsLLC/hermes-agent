@@ -10,7 +10,7 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 - **project-files** (Project folders): Reads a project folder directly, with a native matcher where one is built.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,670; good 39 / 7,351; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,670; good 39 / 7,351; not sorted yet 1 / 15.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.instance.slots.set`: workspace-slots
@@ -75,6 +75,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/workspace_slot_setup.py` | slots | 471 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | harness-cli, serve |  |
 | `agent_runtime/workspace_slots.py` | slots | 809 | needs rewrite | rewrite | 809 lines holding the slot document, the per-machine accounting and rekey, and the one-way legacy roots migration (scoped_roots/_legacy_fills) in one file. | chats, harness-cli, install-roots, phone, realms, serve, work |  |
 | `agent_runtime/workspace_slots_probe.py` | slots | 301 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | harness-cli, phone, realms, serve |  |
+| `agent_runtime/workspaces/manage/__init__.py` | manage | 15 | not sorted yet |  |  |  |  |
 | `agent_runtime/workspaces/manage/scope_activation.py` | manage | 525 | needs rewrite | rewrite | Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without the RPC layer. | other |  |
 | `agent_runtime/workspaces/manage/workspace_categories.py` | manage | 325 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/manage/workspace_create.py` | manage | 349 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |

@@ -19,11 +19,11 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/mcp_server_templates.py|_freeze|isinstance|value"
+   "site": "agent_runtime/mcp/server_templates.py|_freeze|isinstance|value"
   },
   {
    "arms": 3,
-   "site": "agent_runtime/mcp_server_templates.py|_normalize_for_diff|isinstance|value"
+   "site": "agent_runtime/mcp/server_templates.py|_normalize_for_diff|isinstance|value"
   },
   {
    "arms": 3,
