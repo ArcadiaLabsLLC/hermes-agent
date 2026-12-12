@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 3 / 2,757; good 132 / 27,645; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 2 / 1,616; good 133 / 28,810; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -173,7 +173,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/warmup/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/warmup/idle_turn_keeper.py` | warmup | 286 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: windows, refreshes, thread and the live/resident checks live in one _IdleKeeper owner with one registered reset |  |  |
 | `agent_runtime/chat_turn/warmup/launcher_link_prewarm.py` | warmup | 59 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` | warmup | 1141 | needs rewrite | rewrite | A 154-line prepare function (_prepare) doing persona, instance, provider, workspace and signature work in one body. The queue, worker, links and construction spans now live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn). |  |  |
+| `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` | warmup | 1165 | good | move whole | _prepare is one step per job (the persona as the turn folds it, the next reply's model, the workspace, the actor signature, the request); the queue, worker, links and construction spans live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn). |  |  |
 | `agent_runtime/chat_turn/warmup/persona_prewarm.py` | warmup | 546 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the queue and the readied-publish set live in one _PersonaPrewarms owner on the shared PrewarmWorker (the duplicate drain/worker bodies are gone); no state_patches import is left |  |  |
 | `agent_runtime/chat_turn/warmup/plugin_uses.json` | warmup | 242 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/warmup/plugin_uses.py` | warmup | 516 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

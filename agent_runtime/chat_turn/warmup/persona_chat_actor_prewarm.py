@@ -548,44 +548,41 @@ class _PrewarmRefused(Exception):
 def _prepare(root: str, instance: Any, resolvers: Any) -> tuple[Any, Any]:
     """Assemble the EXACT ``AgentRunRequest`` this chat's first turn would build.
 
-    Every value here is produced by the same authority the send path uses. The
-    imports from ``hermes_cli.harness_parts.persona_commands`` are the point,
-    not an accident: those six helpers ARE the turn's answers, and a private
-    copy of any of them is a second answer that would drift from the first
-    exactly when it mattered (the drift is silent — it costs a rebuild, not an
-    error). They are function-local because that module is large and this one is
+    Every value here is produced by the same authority the send path uses, one
+    step per job: the persona as the turn folds it, the model the next reply runs
+    on, its workspace, the actor's reuse signature, then the request. A private
+    copy of any of those answers is a second answer that would drift from the
+    first exactly when it mattered (the drift is silent — it costs a rebuild, not
+    an error). The authorities are imported function-local because this module is
     imported at serve boot.
     """
 
-    from agent_runtime.persona_chat_session import (
-        _persona_chat_native_revision,
-        _persona_chat_native_tip,
-        _session_model_config,
-        next_turn_model_selection,
-    )
-    from agent_runtime.agents import persona_by_id
-
-    from pathlib import Path
-
-    from agent_runtime.install_roots import paths
-    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
-    from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import mission_chat_runtime_signature_components, mission_chat_runtime_signature_digests, mission_chat_runtime_signature_from_components
-    from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.chat_session_scope import resolve_instance_chat_scope
-    from agent_runtime.persona_chat_durability import persona_session_db_for
-    from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
-    from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
-    from agent_runtime.agents import resolve_persona_profile
-    from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
     from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
-    from agent_runtime.providers import assert_provider_health_for_persona
+    from agent_runtime.persona_chat_durability import persona_session_db_for
+
+    cfg, persona, instance, binding = _persona_as_the_turn_folds_it(root, instance)
+    # The root's own head (its instance's), the store its first turn writes.
+    session_db = persona_session_db_for(resolve_instance_chat_scope(instance))
+    model = _next_reply_model(session_db, root, persona, cfg, instance)
+    workspace = _first_turn_workspace(resolvers, persona, instance, chat_session_id=root)  # ONE slot/workdir resolve (C2)
+    signature = _actor_signature(root, persona, instance, cfg, session_db, model, workspace, resolvers)
+    request = _prewarm_request(root, persona, instance, binding, session_db, model, workspace, signature, resolvers)
+    return request, ProfileAgentRunner(session_db=session_db)
+
+
+def _persona_as_the_turn_folds_it(root: str, instance: Any) -> tuple[Any, Any, Any, Any]:
+    """The config, the persona with its instance's model overrides folded in, the stamped instance and the
+    profile binding; refused when the chat has no root, the persona is gone or its profile is missing."""
+
+    from agent_runtime.agents import persona_by_id, resolve_persona_profile
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.vocabulary import apply_instance_model_overrides
 
     if instance is None:
         instance = _instance_for_root(root)
     if instance is None:
         raise _PrewarmRefused(OUTCOME_SKIPPED_NO_CHAT_ROOT)
-
     cfg = load_agent_runtime_config()
     persona = persona_by_id(cfg, str(getattr(instance, "persona_id", "") or ""))
     if persona is None:
@@ -597,47 +594,68 @@ def _prepare(root: str, instance: Any, resolvers: Any) -> tuple[Any, Any]:
     # persona is what reaches both the signature and the runtime. Folding it
     # anywhere but here would key the actor on a persona nobody runs.
     persona = apply_instance_model_overrides(persona, instance)
-
     binding = resolve_persona_profile(persona)
     if binding.readiness == "missing_profile":
         raise _PrewarmRefused(OUTCOME_SKIPPED_PROFILE_UNREADY)
+    return cfg, persona, instance, binding
 
-    # The root's own head (its instance's), the store its first turn writes.
-    session_db = persona_session_db_for(resolve_instance_chat_scope(instance))
-    session_model_config = _session_model_config(session_db, root)
-    # The one answer the turn folds (RT-THE-MODEL-A-CHAT-SHOWS-IS-THE-MODEL-ITS-NEXT-REPLY-RUNS-ON): a
-    # dispatched thread's inherited model is the one warmed, so its first reply pays no rebuild.
-    model_selection = next_turn_model_selection(
+
+class _NextReplyModel(NamedTuple):
+    """The model the chat's next reply runs on: the turn's one folded selection and the provider/model it names."""
+
+    session_model_config: Any
+    selection: dict
+    provider: Any
+    model: str
+
+
+def _next_reply_model(session_db: Any, root: str, persona: Any, cfg: Any, instance: Any) -> _NextReplyModel:
+    """The one answer the turn folds (RT-THE-MODEL-A-CHAT-SHOWS-IS-THE-MODEL-ITS-NEXT-REPLY-RUNS-ON): a
+    dispatched thread's inherited model is the one warmed, so its first reply pays no rebuild. Refused when a
+    turn on it would refuse before it ran: warming an actor it cannot use is work for nobody."""
+
+    from agent_runtime.persona_chat_session import _session_model_config, next_turn_model_selection
+    from agent_runtime.providers import assert_provider_health_for_persona
+
+    selection = next_turn_model_selection(
         session_db=session_db, session_id=root, persona=persona, config=cfg, instance=instance,
     )
-    runtime_provider = model_selection.get("effective_provider") or getattr(
-        persona, "provider", None
-    )
-    runtime_model = model_selection.get("effective_model") or getattr(
-        persona, "model", None
-    ) or ""
+    provider = selection.get("effective_provider") or getattr(persona, "provider", None)
+    model = selection.get("effective_model") or getattr(persona, "model", None) or ""
     try:
-        _assert_provider_health(
-            assert_provider_health_for_persona, persona, runtime_provider, runtime_model
-        )
+        _assert_provider_health(assert_provider_health_for_persona, persona, provider, model)
     except Exception:
-        # A turn on this persona would refuse before it ran; warming an actor it
-        # cannot use is work for nobody. Reported, not raised.
         raise _PrewarmRefused(OUTCOME_SKIPPED_PROFILE_UNREADY)
+    return _NextReplyModel(_session_model_config(session_db, root), selection, provider, model)
 
-    workspace = _first_turn_workspace(resolvers, persona, instance, chat_session_id=root)  # ONE slot/workdir resolve (C2)
-    # Composed, then folded exactly as the turn folds it: the composite is the
-    # reuse key, the per-component digests ride along so the first real turn's
-    # refusal (if any) names the component that moved. Seeding them HERE is
-    # what makes the prewarm-vs-turn half of that diff answerable at all — an
-    # entry with no component map can only report that the composite changed.
-    signature_components = mission_chat_runtime_signature_components(
+
+class _ActorSignature(NamedTuple):
+    composite: Any
+    components: Any
+
+
+def _actor_signature(
+    root: str, persona: Any, instance: Any, cfg: Any, session_db: Any, model: _NextReplyModel, workspace: Any,
+    resolvers: Any,
+) -> _ActorSignature:
+    """Composed, then folded exactly as the turn folds it: the composite is the
+    reuse key, the per-component digests ride along so the first real turn's
+    refusal (if any) names the component that moved. Seeding them HERE is
+    what makes the prewarm-vs-turn half of that diff answerable at all — an
+    entry with no component map can only report that the composite changed."""
+
+    from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import (
+        mission_chat_runtime_signature_components,
+        mission_chat_runtime_signature_from_components,
+    )
+
+    components = mission_chat_runtime_signature_components(
         persona=persona,
         instance=instance,
         config=cfg,
         session_id=root,
-        session_model_config=session_model_config,
-        model_selection=model_selection,
+        session_model_config=model.session_model_config,
+        model_selection=model.selection,
         # No ``--agents-file``: see the module docstring's "what it will not do".
         # A chat with no workspace selection matches exactly; a workspace-bound
         # one rebuilds on its first turn and costs what it costs today — and now
@@ -646,28 +664,36 @@ def _prepare(root: str, instance: Any, resolvers: Any) -> tuple[Any, Any]:
         surface_prompt="",
         resolvers=resolvers,
     )
-    signature = mission_chat_runtime_signature_from_components(signature_components)
-    # The tip and the revision the FIRST turn will pass to ``acquire``. Both are
-    # read here, from the same helpers that turn calls; a chat that is written
-    # between this read and that turn rebuilds, which is correct — its history
-    # moved.
-    active_session_id = _persona_chat_native_tip(session_db, root)
-    native_revision = _persona_chat_native_revision(session_db, root)
+    return _ActorSignature(mission_chat_runtime_signature_from_components(components), components)
 
-    lane_bundle = chat_lane_bundle(persona, session_id=root)
-    envelope_scope = mission_chat_envelope_scope(persona, root, lane_bundle)
 
+def _prewarm_request(
+    root: str, persona: Any, instance: Any, binding: Any, session_db: Any, model: _NextReplyModel,
+    workspace: Any, signature: _ActorSignature, resolvers: Any,
+) -> Any:
+    """The first turn's ``AgentRunRequest``, marked prewarm-only."""
+
+    from pathlib import Path
+
+    from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
+    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
+    from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import mission_chat_runtime_signature_digests
+    from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
+    from agent_runtime.install_roots import paths
+    from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
+    from agent_runtime.persona_chat_session import _persona_chat_native_revision, _persona_chat_native_tip
     from agent_runtime.skills import agent_skill_pointers
 
-    request = AgentRunRequest(
+    lane_bundle = chat_lane_bundle(persona, session_id=root)
+    return AgentRunRequest(
         prewarm_only=True,
         profile=binding.hermes_profile,
-        provider=runtime_provider,
-        model=runtime_model,
-        api_mode=model_selection.get("effective_api_mode"),
-        reasoning_effort=(model_selection.get("chat_reasoning_effort")
+        provider=model.provider,
+        model=model.model,
+        api_mode=model.selection.get("effective_api_mode"),
+        reasoning_effort=(model.selection.get("chat_reasoning_effort")
                           or getattr(instance, "reasoning_effort", None)),
-        terminal_envelope_scope=envelope_scope,
+        terminal_envelope_scope=mission_chat_envelope_scope(persona, root, lane_bundle),
         mcp_admission=lane_bundle.admission,
         enabled_toolsets=list(lane_bundle.enabled_toolsets),
         blocked_tool_names=list(lane_bundle.blocked_tool_names),
@@ -683,16 +709,16 @@ def _prepare(root: str, instance: Any, resolvers: Any) -> tuple[Any, Any]:
         # The agent's skill pointers, bound for the run (``operator_turn_policy``): its list, then its workspace's.
         skills=[str(pointer) for pointer in agent_skill_pointers(
             getattr(persona, "skills", None), getattr(instance, "workspace_id", None))],
-        session_id=active_session_id,
+        # The tip and the revision the FIRST turn will pass to ``acquire``, read from the same helpers that turn
+        # calls; a chat written between this read and that turn rebuilds, which is correct — its history moved.
+        session_id=_persona_chat_native_tip(session_db, root),
         **_prompt_surface_kwargs(persona, instance, root, lane_bundle),
         tool_execution_scope_id=root,
         root_chat_session_id=root,
         persona_chat_runtime_registry=persona_chat_runtime_registry(),
-        persona_chat_runtime_signature=signature,
-        persona_chat_runtime_signature_components=(
-            mission_chat_runtime_signature_digests(signature_components)
-        ),
-        persona_chat_native_revision=native_revision,
+        persona_chat_runtime_signature=signature.composite,
+        persona_chat_runtime_signature_components=mission_chat_runtime_signature_digests(signature.components),
+        persona_chat_native_revision=_persona_chat_native_revision(session_db, root),
         runtime_root=paths.store_root(),
         workdir=Path(workspace.workdir.path) if workspace.workdir.grounded else None,
         # Every callback stays None. A prewarm has no operator watching it, no
@@ -701,8 +727,6 @@ def _prepare(root: str, instance: Any, resolvers: Any) -> tuple[Any, Any]:
         # ``_prepare_resident_persona_chat_agent`` on the first real turn, which
         # is the seam that exists for exactly this.
     )
-    runner = ProfileAgentRunner(session_db=session_db)
-    return request, runner
 
 
 def _assert_provider_health(assert_fn: Any, persona: Any, provider: Any, model: Any) -> None:

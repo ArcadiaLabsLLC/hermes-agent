@@ -404,9 +404,9 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py
-    kind: needs rewrite
-    why: "A 154-line prepare function (_prepare) doing persona, instance, provider, workspace and signature work in one body. The queue, worker, links and construction spans now live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn)."
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "_prepare is one step per job (the persona as the turn folds it, the next reply's model, the workspace, the actor signature, the request); the queue, worker, links and construction spans live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn)."
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chat_live_log/files.py
     kind: needs rewrite
