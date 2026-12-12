@@ -4116,6 +4116,14 @@
     "harness gateway introduce": {
       "exclusive_groups": [],
       "options": {
+        "--client-scope": {
+          "action": "store",
+          "canonical": "--client-scope",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
         "--correlation": {
           "action": "store",
           "canonical": "--correlation",
