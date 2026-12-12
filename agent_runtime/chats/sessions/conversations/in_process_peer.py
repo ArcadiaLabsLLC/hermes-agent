@@ -32,16 +32,48 @@ from pathlib import Path
 from agent_runtime.chats.sessions.conversations.model import ConversationError, Refusal
 from agent_runtime.chats.sessions.conversations.native_peer import MAX_FRAME_BYTES, PeerCore, encode_frame
 from agent_runtime.chats.sessions.conversations.process_evidence import in_process_identity
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
 
 _SESSION_OPENERS = frozenset({"session.create", "session.resume"})
-_install_lock = threading.Lock()
-_installed = False
-#: The in-process workers not yet closed. The gateway's compute host (``dashboard.turn_isolation``) is one
-#: per process and serves them all, so the last one out stops it.
-_open_peers: set[int] = set()
-_open_lock = threading.Lock()
+
+
+class _InProcessGateway:
+    """This process's one gateway, as the in-process workers share it: whether the worker methods are
+    installed into its method table, and which workers are still open. Its compute host
+    (``dashboard.turn_isolation``) is one per process and serves them all, so the last worker out stops it.
+    A reset re-arms the install with the table it guards (a test restores the gateway's table)."""
+
+    def __init__(self) -> None:
+        self._install_lock = threading.Lock()
+        self._open_lock = threading.Lock()
+        self.reset()
+
+    def reset(self) -> None:
+        with self._install_lock, self._open_lock:
+            self._installed = False
+            self._open: set[int] = set()
+
+    def install_once(self, install: Callable[[], None]) -> None:
+        with self._install_lock:
+            if not self._installed:
+                install()
+                self._installed = True
+
+    def opened(self, peer: object) -> None:
+        with self._open_lock:
+            self._open.add(id(peer))
+
+    def closed(self, peer: object) -> bool:
+        """Forget ``peer``; True when it was the last open worker."""
+        with self._open_lock:
+            self._open.discard(id(peer))
+            return not self._open
+
+
+_GATEWAY = _InProcessGateway()
+register_process_state(__name__, _GATEWAY.reset, holds=("_GATEWAY",))
 
 
 def stop_compute_host() -> None:
@@ -66,16 +98,16 @@ def stop_compute_host() -> None:
 
 def _install_gateway_methods() -> None:
     """What the worker subprocess's entry point installs, once per process."""
-    global _installed
-    with _install_lock:
-        if not _installed:
-            _import_gateway_keeping_stdout()
-            from agent_runtime.chats.sessions.conversations.worker_skills import install
+    _GATEWAY.install_once(_install)
 
-            install()
-            from agent_runtime.chats.sessions.conversations.worker_app_functions import install as install_app_functions
-            install_app_functions()
-            _installed = True
+
+def _install() -> None:
+    _import_gateway_keeping_stdout()
+    from agent_runtime.chats.sessions.conversations.worker_skills import install
+
+    install()
+    from agent_runtime.chats.sessions.conversations.worker_app_functions import install as install_app_functions
+    install_app_functions()
 
 
 def _import_gateway_keeping_stdout() -> None:
@@ -188,8 +220,7 @@ class InProcessPeer(PeerCore):
         self._close_lock = threading.Lock()
         self._disposed = False
         self.process_identity = in_process_identity(self)
-        with _open_lock:
-            _open_peers.add(id(self))
+        _GATEWAY.opened(self)
 
     @property
     def alive(self) -> bool:
@@ -303,10 +334,7 @@ class InProcessPeer(PeerCore):
                 self._release_finished = True
         except Exception:
             _log().exception("in-process worker could not release its gateway attachments")
-        with _open_lock:
-            _open_peers.discard(id(self))
-            last = not _open_peers
-        if last:
+        if _GATEWAY.closed(self):
             stop_compute_host()  # after its sessions closed: they may still talk to the child
         self._ended()
 
