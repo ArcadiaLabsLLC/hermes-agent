@@ -34,7 +34,8 @@ from agent_runtime.work.boards.work_store.writer import OPERATOR, Writer, RowOp,
 
 from agent_runtime.vocabulary import NotFound
 
-from agent_runtime.work.boards.model import Reason, WorkRefused, fingerprint, text
+from agent_runtime.work.boards.model import fingerprint, text
+from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
 

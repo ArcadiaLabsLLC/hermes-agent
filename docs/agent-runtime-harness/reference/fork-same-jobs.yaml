@@ -230,8 +230,8 @@ groups:
     keeps: agent_runtime/vocabulary/sync_merge.py, agent_runtime/work/boards/work_store/reasons.py, agent_runtime/devices/media_cache.py
     goes:
       - 'agent_runtime/board_sync.py: the BoardPullAction, BoardPullDecision and classify_board_pull aliases'
-      - 'agent_runtime/work/boards/model.py: the Reason and WorkRefused re-export'
-    rec: Repoint the callers and tests and delete the aliases (no re-export shims).
+    rec: Repoint the callers and tests and delete the aliases (no re-export shims). work/boards/model.py's Reason and
+      WorkRefused re-export is gone (lane w1127m-hmdoors-work); its callers import work_store/reasons.py.
   - id: health-wording
     side: fork
     sort: read-alike

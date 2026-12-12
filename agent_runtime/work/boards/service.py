@@ -21,7 +21,8 @@ from agent_runtime.work.boards import store
 from agent_runtime.chat_turn import MAX_PASSES
 from agent_runtime.vocabulary import NotFound
 
-from agent_runtime.work.boards.model import BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, Reason, WorkRefused, WorkScope, text
+from agent_runtime.work.boards.model import BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, text
+from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "lanes"
 VERSION = 2

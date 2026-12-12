@@ -13,7 +13,6 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.work import model as work_model
 from agent_runtime.work import executor, scheduler, source
 from agent_runtime.work import PersonaTurnExecutor
 from agent_runtime.work import Reason, WorkRefused
@@ -51,8 +50,7 @@ def test_reasons_cover_writer_refusals():
     assert {r.value for r in source.REFUSALS | executor.REFUSALS | scheduler.REFUSALS} >= plan_words
 
 
-def test_old_work_reasons_kept_and_re_exported():
-    assert work_model.Reason is Reason
+def test_old_work_reasons_kept():
     assert [r.value for r in list(Reason)[:6]] == [
         "invalid_request", "work_owner_changed", "work_unavailable", "idempotency_conflict", "scope_denied",
         "work_outcome_unknown"]

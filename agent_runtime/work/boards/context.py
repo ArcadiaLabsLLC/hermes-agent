@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agent_runtime.work.boards.model import Reason, WorkRefused, text
+from agent_runtime.work.boards.model import text
+from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "lanes"
 

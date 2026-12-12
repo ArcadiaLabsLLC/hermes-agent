@@ -1,8 +1,7 @@
 """Every Work refusal, one enum (plan ``work-on-markdown-2026-10-18.md`` §6.1, §8).
 
-The first six are ``agent_runtime/work/boards/model.py::Reason`` verbatim (W2 turns that one into a
-re-export of this); the rest are the write path's step-table branches (§5) and the default
-brain's, then the dispatcher contracts' (B1 extended it with the scheduler's; each contract names
+The first six are the board wire's original refusals (``invalid_request`` .. ``work_outcome_unknown``);
+the rest are the write path's step-table branches (§5) and the default brain's, then the dispatcher contracts' (B1 extended it with the scheduler's; each contract names
 its own subset as ``REFUSALS`` in ``source.py``, ``executor.py`` and ``scheduler.py``).
 """
 

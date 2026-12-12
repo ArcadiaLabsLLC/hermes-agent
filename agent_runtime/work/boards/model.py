@@ -4,8 +4,8 @@ A Work owner is a WORKSPACE (plan ``work-on-markdown-2026-10-18.md`` §6.2): its
 brain queue notes of every repo slot it binds. The general todo (plan ``general-todo-2026-10-25.md``
 §2.2) adds a board ``kind``: ``workspace`` (that), ``personal`` (the operator's machine-local board, one
 per namespace) and ``agent`` (a VIEW — the rows assigned to one persona instance across the boards it
-can see; never an owner, never storage). ``Reason`` and ``WorkRefused`` are the work store's
-one enum, re-exported here so the wire keeps its old import path.
+can see; never an owner, never storage). A refusal is the work store's ``Reason`` / ``WorkRefused``
+(``work_store/reasons.py``).
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "models"
-__all__ = ["BOARD_KINDS", "KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPERATIONS", "READ_METHOD_PARAMS", "Reason", "WorkRefused", "WorkScope", "fingerprint", "text"]
+__all__ = ["BOARD_KINDS", "KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPERATIONS", "READ_METHOD_PARAMS", "WorkScope", "fingerprint", "text"]
 
 #: The keys the three READ methods honour, published in the rpc manifest's ``params`` block so a passive
 #: reader sees ``observe`` in the greeting before its first call (RT-WORK-OBSERVE-MANIFEST-PARAMS: an older

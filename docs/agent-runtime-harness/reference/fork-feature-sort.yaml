@@ -2436,12 +2436,6 @@ sorts:
       fork's drift check (fork-same-jobs.yaml mcp-templates).
     by: same-job sweep (w1127m-hmdedupe1); re-sorted by w1127m-hmdoors-mcp
   - paths:
-      - agent_runtime/work/boards/model.py
-    kind: needs rewrite
-    why: It keeps an old import path answering (the Reason and WorkRefused re-export), a re-export shim the
-      no-legacy rule drops (fork-same-jobs.yaml old-import-paths).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
       - agent_runtime/operator_channels/trace_messages.py
     kind: needs rewrite
     why: Sends display titles and sentences for each turn step that Eternia should word; it sends a typed step kind
