@@ -124,6 +124,28 @@ def _string_map(value: Any, name: str) -> dict[str, str]:
     return dict(value)
 
 
+def set_slot_env(workspace_id: str, slot: str, *, env: Any = None, tool_paths: Any = None, path_prepend: Any = None,
+                 dotenv: Any = None, venv: Any = None, issued_at: str, env_keep: Any = None,
+                 skipped: Any = None) -> dict[str, Any]:
+    """``slot.env.set``: replace a DECLARED slot's fill (its recipe's secret keys refused), re-report, and answer
+    the stored key names, the slot's report row, the non-secret fill shape and the kept names with no stored value
+    (the editor's view was stale; not an error)."""
+
+    from agent_runtime.workspaces.slots.workspace_slot_repo_recipe import slot_recipe
+    from agent_runtime.workspaces.slots.workspace_slots import REASON_SLOT_NOT_DECLARED, SlotRefused, live_slots, load_document, secret_keys
+    from agent_runtime.workspaces.slots.workspace_slots_probe import report
+
+    if live_slots(load_document(workspace_id)).get(slot) is None:
+        raise SlotRefused(REASON_SLOT_NOT_DECLARED, slot)
+    fill = set_slot_fill(workspace_id, slot, env=env, tool_paths=tool_paths, path_prepend=path_prepend, dotenv=dotenv,
+                         venv=venv, secret_keys=secret_keys(slot_recipe(workspace_id, slot)), issued_at=issued_at,
+                         env_keep=env_keep, skipped=skipped)
+    row = report(workspace_id)["slots"].get(slot, {})
+    return {"slot": slot, "env_keys": sorted(fill.env), "tool_paths": sorted(fill.tool_paths),
+            "path_prepend": len(fill.path_prepend), "report": row, "fill": fill_shape(workspace_id, slot),
+            "env_keep_missing": sorted(set(env_keep or ()) - set(fill.env))}
+
+
 def set_slot_fill(
     workspace_id: str | None,
     slot: str,

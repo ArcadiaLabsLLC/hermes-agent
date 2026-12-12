@@ -59,15 +59,9 @@ def _refused(rid, exc) -> dict:
 
 
 def _workspace(params: dict) -> str:
-    from agent_runtime.install_roots import paths
-    from agent_runtime.workspaces import REASON_WORKSPACE_NOT_FOUND, SlotRefused
+    from agent_runtime.workspaces import require_workspace
 
-    workspace_id = params.get("workspace_id")
-    if not isinstance(workspace_id, str) or not workspace_id.strip():
-        raise SlotRefused("invalid_declaration", "workspace_id is required")
-    if not paths.workspace_path(workspace_id).exists():
-        raise SlotRefused(REASON_WORKSPACE_NOT_FOUND, workspace_id)
-    return workspace_id
+    return require_workspace(params.get("workspace_id"))
 
 
 def _issued_at(params: dict) -> str:
@@ -104,12 +98,12 @@ def _slots_show(params):
 @_guarded
 def _slots_declare(params):
     from agent_runtime.realm_membership import RealmSyncCredential
-    from agent_runtime.workspaces import declare, machine_id, require_publish_right
+    from agent_runtime.workspaces import declare_as_publisher
 
     workspace_id = _workspace(params)
     raw = params.get("credential")
-    require_publish_right(workspace_id, None if raw is None else RealmSyncCredential.parse(raw))
-    return declare(workspace_id, params.get("slots"), issued_at=_issued_at(params), machine=machine_id())
+    return declare_as_publisher(workspace_id, params.get("slots"), issued_at=_issued_at(params),
+                                credential=None if raw is None else RealmSyncCredential.parse(raw))
 
 
 @method("runtime.workspace.slots.report", tier=TIER_CONSOLE)
@@ -140,25 +134,12 @@ def _slot_unbind(params):
 @method("runtime.workspace.slot.env.set", tier=TIER_CONSOLE)
 @_guarded
 def _slot_env_set(params):
-    from agent_runtime.workspaces import fill_shape, set_slot_fill
-    from agent_runtime.workspaces import slot_recipe
-    from agent_runtime.workspaces import REASON_SLOT_NOT_DECLARED, SlotRefused, live_slots, load_document, secret_keys
-    from agent_runtime.workspaces import report
+    from agent_runtime.workspaces import set_slot_env
 
-    workspace_id, slot = _workspace(params), str(params.get("slot") or "")
-    declared = live_slots(load_document(workspace_id)).get(slot)
-    if declared is None:
-        raise SlotRefused(REASON_SLOT_NOT_DECLARED, slot)
-    keep = params.get("env_keep")
-    fill = set_slot_fill(workspace_id, slot, env=params.get("env"), tool_paths=params.get("tool_paths"),
-                         path_prepend=params.get("path_prepend"), dotenv=params.get("dotenv"), venv=params.get("venv"),
-                         secret_keys=secret_keys(slot_recipe(workspace_id, slot)), issued_at=_issued_at(params),
-                         env_keep=keep, skipped=params.get("skipped"))
-    row = report(workspace_id)["slots"].get(slot, {})
-    return {"slot": slot, "env_keys": sorted(fill.env), "tool_paths": sorted(fill.tool_paths),
-            "path_prepend": len(fill.path_prepend), "report": row, "fill": fill_shape(workspace_id, slot),
-            # A kept name with no stored value: the editor's view was stale (not an error).
-            "env_keep_missing": sorted(set(keep or ()) - set(fill.env))}
+    return set_slot_env(_workspace(params), str(params.get("slot") or ""), env=params.get("env"),
+                        tool_paths=params.get("tool_paths"), path_prepend=params.get("path_prepend"),
+                        dotenv=params.get("dotenv"), venv=params.get("venv"), issued_at=_issued_at(params),
+                        env_keep=params.get("env_keep"), skipped=params.get("skipped"))
 
 
 # ── the setup recipe (Phase B, row H10 — build plan §3.5) ──
@@ -168,11 +149,8 @@ def _slot_env_set(params):
 @_guarded
 def _recipe_show(params):
     from agent_runtime.workspaces import show_recipe
-    from agent_runtime.workspaces import settle_runs
 
-    workspace_id = _workspace(params)
-    settle_runs(workspace_id)  # a run a watcher missed (serve restarted) ends before it is read
-    return show_recipe(workspace_id)
+    return show_recipe(_workspace(params))
 
 
 @method("runtime.workspace.slot.clone", tier=TIER_CONSOLE)

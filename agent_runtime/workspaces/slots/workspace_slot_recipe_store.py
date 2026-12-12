@@ -103,8 +103,13 @@ def _slot_checklist(workspace_id: str | None, name: str, slot: dict[str, Any], r
 
 
 def show_recipe(workspace_id: str) -> dict[str, Any]:
-    """Every live slot of the workspace, with its readiness and its repository recipe on THIS machine."""
+    """Every live slot of the workspace, with its readiness and its repository recipe on THIS machine.
 
+    A run a watcher missed (serve restarted) is settled first, so it reads ended, not running."""
+
+    from agent_runtime.workspaces.slots.workspace_slot_setup import settle_runs
+
+    settle_runs(workspace_id)
     document = load_document(workspace_id)
     machine = known_machine_id()
     mine = _my_report(document, machine)

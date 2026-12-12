@@ -409,6 +409,26 @@ def load_document_from(path: Path) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
+def require_workspace(workspace_id: Any) -> str:
+    """``workspace_id`` when it names a workspace this store holds; else :class:`SlotRefused`
+    (``invalid_declaration`` for a blank one, ``workspace_not_found``)."""
+
+    if not isinstance(workspace_id, str) or not workspace_id.strip():
+        raise SlotRefused(REASON_INVALID_DECLARATION, "workspace_id is required")
+    if not paths.workspace_path(workspace_id).exists():
+        raise SlotRefused(REASON_WORKSPACE_NOT_FOUND, workspace_id)
+    return workspace_id
+
+
+def declare_as_publisher(workspace_id: str, slots: Any, *, issued_at: str, credential: Any = None) -> dict[str, Any]:
+    """``slots.declare``: :func:`require_publish_right`, then :func:`declare` stamped with this machine's id."""
+
+    from agent_runtime.workspaces.slots.workspace_slot_machine import machine_id
+
+    require_publish_right(workspace_id, credential)
+    return declare(workspace_id, slots, issued_at=issued_at, machine=machine_id())
+
+
 def require_publish_right(workspace_id: str, credential: Any = None) -> None:
     """``slots.declare`` — whoever may PUBLISH the realm (call 8a).
 
@@ -436,10 +456,12 @@ __all__ = [
     "ResolvedSlot",
     "SlotRefused",
     "declare",
+    "declare_as_publisher",
     "declare_one_slot",
     "live_slots",
     "load_document",
     "require_publish_right",
+    "require_workspace",
     "resolve_slot",
     "write_document",
 ]

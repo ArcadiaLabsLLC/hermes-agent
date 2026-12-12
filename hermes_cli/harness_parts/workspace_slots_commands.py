@@ -59,13 +59,11 @@ def _cmd_workspace_slots_show(args) -> int:
 
 
 def _cmd_workspace_slots_declare(args) -> int:
-    from agent_runtime.workspaces import declare, machine_id, require_publish_right
+    from agent_runtime.workspaces import declare_as_publisher
 
     def action():
         slots = json.loads(Path(str(args.slots_file)).read_text(encoding="utf-8-sig"))
-        workspace_id = str(args.workspace_id)
-        require_publish_right(workspace_id)
-        return declare(workspace_id, slots, issued_at=_issued_at(args), machine=machine_id())
+        return declare_as_publisher(str(args.workspace_id), slots, issued_at=_issued_at(args))
 
     return _emit_workspace_slot_verb(args, "workspace_slots_declare", action)
 
@@ -79,23 +77,14 @@ def _cmd_workspace_slots_bind(args) -> int:
 
 
 def _cmd_workspace_slots_env_set(args) -> int:
-    from agent_runtime.workspaces import set_slot_fill
-    from agent_runtime.workspaces import slot_recipe
-    from agent_runtime.workspaces import REASON_SLOT_NOT_DECLARED, SlotRefused, live_slots, load_document, secret_keys
-    from agent_runtime.workspaces import report
+    from agent_runtime.workspaces import set_slot_env
 
     def action():
-        workspace_id, slot = str(args.workspace_id), str(args.slot)
-        declared = live_slots(load_document(workspace_id)).get(slot)
-        if declared is None:
-            raise SlotRefused(REASON_SLOT_NOT_DECLARED, slot)
         # A fill is written whole (replace): an absent --path-prepend / --env-keep means "none".
-        fill = set_slot_fill(workspace_id, slot, env=_pairs(args.env, "--env"),
-                             tool_paths=_pairs(args.tool_path, "--tool-path"), path_prepend=list_flag_or_empty(args, "path_prepend"),
-                             dotenv=args.dotenv, venv=args.venv, secret_keys=secret_keys(slot_recipe(workspace_id, slot)),
-                             issued_at=_issued_at(args), env_keep=list_flag_or_empty(args, "env_keep"))
-        return {"slot": slot, "env_keys": sorted(fill.env), "report": report(workspace_id)["slots"].get(slot, {}),
-                "env_keep_missing": sorted(set(list_flag_or_empty(args, "env_keep")) - set(fill.env))}
+        return set_slot_env(str(args.workspace_id), str(args.slot), env=_pairs(args.env, "--env"),
+                            tool_paths=_pairs(args.tool_path, "--tool-path"),
+                            path_prepend=list_flag_or_empty(args, "path_prepend"), dotenv=args.dotenv, venv=args.venv,
+                            issued_at=_issued_at(args), env_keep=list_flag_or_empty(args, "env_keep"))
 
     return _emit_workspace_slot_verb(args, "workspace_slot_env", action)
 
