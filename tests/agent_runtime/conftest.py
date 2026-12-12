@@ -243,11 +243,13 @@ def reset_core_cache_fingerprint_home():
 def no_test_reaches_a_git_host(monkeypatch):
     """The default brain's automatic promotion asks the machine's GitHub chain (``gh auth token``, the git
     credential helper, ``api.github.com``) whether it is connected (p10-work §2.5). No test does: the
-    door's memo answers "not connected" unless a test fakes ``git_host_account`` itself."""
+    chain holds no credential, so the door answers "not connected" unless a test fakes the chain itself."""
 
-    from agent_runtime.workspaces import git_host_account
+    import hermes_cli.git_credentials as credentials
+    from agent_runtime.workspaces import reset_connected_cache
 
-    monkeypatch.setattr(git_host_account, "_cache", (float("inf"), None))
+    monkeypatch.setattr(credentials, "iter_git_basic_auth", lambda url: iter(()))
+    reset_connected_cache()
 
 
 @pytest.fixture(autouse=True)

@@ -6,9 +6,10 @@
 ``GET https://api.github.com/user`` accepts. The Work writer and the batch lanes push through that
 same chain and nothing else, so a remote made with any other credential would be one the writer
 cannot reach. A refused credential yields to the next source (upstream's #115257 rule); a network
-failure means "not connected now", never an error. The answer is memoised per process for
-``CONNECTED_TTL_S`` (the ``github_api._gh_cli_token`` rule: never spawn ``gh`` per call); a network
-failure is not memoised.
+failure means "not connected now", never an error. The answer is memoised for ``CONNECTED_TTL_S``
+per profile home (the ``github_api._gh_cli_token`` rule: never spawn ``gh`` per call): the chain's
+first source is the bound profile's ``GITHUB_TOKEN``, so one serve's profiles never share an answer.
+A network failure is not memoised.
 
 ``create_private_repo`` makes ``eternia-work-<slug>`` PRIVATE with no initial commit; a name that
 exists already refuses ``remote_exists`` and is never adopted. The token never reaches a log line,
@@ -70,12 +71,20 @@ class GitHostRefused(ValueError):
         self.detail = detail
 
 
-_cache: tuple[float, GitHubAccount | None] | None = None
+#: profile home -> ``(monotonic time, answer)``: each profile's credential chain has its own answer.
+_connected: dict[str, tuple[float, GitHubAccount | None]] = {}
 
 
 def reset_connected_cache() -> None:
-    global _cache
-    _cache = None
+    _connected.clear()
+
+
+def _profile_home() -> str:
+    """The bound profile's home, the memo's key (``get_hermes_home`` reads the bound scope first)."""
+
+    from hermes_constants import get_hermes_home
+
+    return str(get_hermes_home())
 
 
 def _github_user_agent() -> str:
@@ -120,9 +129,10 @@ def github_request(method: str, path: str, authorization: str, body: dict[str, A
 def connected_github(timeout: float = _TIMEOUT_S) -> GitHubAccount | None:
     """The first credential of the machine's chain that GitHub accepts, as an account; else None."""
 
-    global _cache
-    if _cache is not None and time.monotonic() - _cache[0] < CONNECTED_TTL_S:
-        return _cache[1]
+    home = _profile_home()
+    held = _connected.get(home)
+    if held is not None and time.monotonic() - held[0] < CONNECTED_TTL_S:
+        return held[1]
     from hermes_cli.git_credentials import iter_git_basic_auth
 
     found: GitHubAccount | None = None
@@ -137,7 +147,7 @@ def connected_github(timeout: float = _TIMEOUT_S) -> GitHubAccount | None:
             found = GitHubAccount(str(body["login"]), source, auth)
             break
         logger.info("git host: %s answered %s; trying the next source", source, status)
-    _cache = (time.monotonic(), found)
+    _connected[home] = (time.monotonic(), found)
     return found
 
 

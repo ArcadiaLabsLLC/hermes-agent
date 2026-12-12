@@ -97,6 +97,22 @@ def test_network_failure_is_not_connected_and_not_an_error(monkeypatch):
     assert gh.connected_github().login == "octo"  # a network failure is not memoised
 
 
+def test_each_profile_home_keeps_its_own_answer(monkeypatch, tmp_path):
+    """One serve runs many profiles and the chain starts with the bound profile's GITHUB_TOKEN, so the
+    memo answers per profile home. Mutation: key the memo by a constant -> red (b reads a's login)."""
+
+    fake = FakeGitHub({TOKEN_A: (200, {"login": "alice"}), TOKEN_B: (200, {"login": "bob"})})
+    monkeypatch.setattr(gh, "urlopen", fake)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "a"))
+    _chain(monkeypatch, TOKEN_A)
+    assert gh.connected_github().login == "alice"
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "b"))
+    _chain(monkeypatch, TOKEN_B)
+    assert gh.connected_github().login == "bob"
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "a"))
+    assert gh.connected_github().login == "alice" and len(fake.calls) == 2  # each home memoised
+
+
 def _account() -> gh.GitHubAccount:
     return gh.GitHubAccount("octo", "source-0", ("x-access-token", TOKEN_B))
 
