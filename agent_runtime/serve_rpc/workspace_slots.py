@@ -286,7 +286,7 @@ _REFUSAL_CODES.update({
 
 def _inline_credential(params: dict):
     from agent_runtime.realm_membership import RealmSyncCredential
-    from agent_runtime.realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.workspaces import SlotRefused
 
     raw = params.get("credential")
