@@ -34,6 +34,11 @@
 #   rows             its task and subtask rows
 #   extraction       the row moving the feature into its home (optional): while it is open the map
 #                    shows the feature's extraction in progress; done is read from the tree
+#   fixed_homes      files of the feature that live outside its home for good (optional): each a
+#                    `path` (same patterns as paths) and a `reason` from one closed set: package
+#                    root, upstream discovery path, upstream data folder, native crate. The map reads
+#                    them as home for the done state; --check refuses a reason outside the set, a
+#                    path naming no file of the feature, or one naming a file sorted dead
 # A part leaves out layer, home, door and truth when they are its feature's. Two levels at
 # most: features, and the parts they are built from.
 
@@ -63,6 +68,9 @@ features:
     door: agent_runtime/vocabulary/__init__.py
     truth: none
     extraction: RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    fixed_homes:
+      # The agent_runtime package's own root module: its docstring, __layer__ and __version__.
+      - {path: agent_runtime/__init__.py, reason: package root}
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: vocabulary.words
@@ -583,6 +591,10 @@ features:
     door: agent_runtime/workspaces/__init__.py
     truth: hermes
     extraction: RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    fixed_homes:
+      # A cargo cdylib crate built by scripts/native/build_project_files_match.py; its wheels are
+      # pinned by path in install_roots/bundle_profiles/phone_wheels.lock.json and fork-gates.yml.
+      - {path: crates/project_files_match/, reason: native crate}
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT

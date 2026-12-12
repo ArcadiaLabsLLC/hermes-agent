@@ -82,7 +82,14 @@ DEAD_REASONS = ("unreached", "legacy")
 COLUMNS = (*KINDS, NOT_SORTED)
 TRUTHS = ("hermes", "upstream", "backend", "machine", "none")
 LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
-FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts", "extraction"}
+FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts", "extraction",
+                "fixed_homes"}
+#: Why a file of a feature lives outside its home for good (``fixed_homes:`` in the source): the package's
+#: root module, a path upstream discovers by name, an upstream data folder upstream code reads, a native
+#: crate built and pinned by its own path. Row
+#: ``RT-PKG-THE-FEATURE-MAP-NAMES-FILES-THAT-MUST-LIVE-OUTSIDE-THEIR-FEATURES-FOLDER``.
+FIXED_HOME_REASONS = ("package root", "upstream discovery path", "upstream data folder", "native crate")
+FIXED_HOME_KEYS = {"path", "reason"}
 #: Where open queue rows live; a row found only under the archive is closed.
 QUEUES = "Harness_Brain/20 — Active Initiatives"
 ARCHIVE = "Harness_Brain/80 — Archive"
@@ -130,6 +137,11 @@ class Feature:
     rows: list[str]
     owners: list[Owner] = field(default_factory=list)
     extraction: str = ""  # the row moving it into its home, while one is open or after it closed
+    fixed_homes: dict[str, str] = field(default_factory=dict)  # path pattern -> why it lives outside the home
+
+    def at_home(self, path: str) -> bool:
+        """The file lives in the feature's home, or at a fixed home the source names with its reason."""
+        return path.startswith(self.home) or any(specificity(p, path) for p in self.fixed_homes)
 
 
 def _owner(raw: dict, feature: str) -> Owner:
@@ -148,6 +160,18 @@ def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
         feature = Feature(raw.get("id", "?"), raw.get("name", ""), " ".join(str(raw.get("does", "")).split()),
                           raw.get("layer", ""), raw.get("home", ""), raw.get("door", ""), raw.get("truth", ""),
                           list(raw.get("rows") or []), extraction=str(raw.get("extraction") or ""))
+        for entry in raw.get("fixed_homes") or []:
+            entry = entry if isinstance(entry, dict) else {}
+            problems += [f"{feature.id}: fixed home has unknown key {k!r}" for k in entry if k not in FIXED_HOME_KEYS]
+            path, reason = str(entry.get("path") or ""), str(entry.get("reason") or "")
+            if not path:
+                problems.append(f"{feature.id}: a fixed home names no path")
+                continue
+            if reason not in FIXED_HOME_REASONS:
+                problems.append(f"{feature.id}: fixed home {path!r} says reason {reason!r}, not one of "
+                                f"{', '.join(FIXED_HOME_REASONS)}")
+                continue
+            feature.fixed_homes[path] = reason
         if feature.truth not in TRUTHS:
             problems.append(f"{feature.id}: truth {feature.truth!r} is not one of {', '.join(TRUTHS)}")
         if feature.layer not in LAYERS:
@@ -568,17 +592,31 @@ def open_rows(root: Path) -> tuple[set[str], set[str]]:
 
 def extraction_state(feature: Feature, files: list[str], live: set[str], root: Path,
                      closed: frozenset[str] = frozenset()) -> str:
-    """done: its door exists and no file of it lives outside its home; in progress: its extraction row is
-    open; held: the row closed with files still outside the home; else not started."""
+    """done: its door exists and every file of it lives in its home or at a named fixed home; in progress: its
+    extraction row is open; held: the row closed with files still outside the home; else not started."""
     # MUTATION: drop the outside-home test and test_extraction_state_reads_the_door_the_home_and_the_open_row
-    # reddens.
-    if (root / feature.door).is_file() and files and all(p.startswith(feature.home) for p in files):
+    # reddens; read every file as at home and test_a_file_with_no_fixed_home_still_holds_its_feature reddens.
+    if (root / feature.door).is_file() and files and all(feature.at_home(p) for p in files):
         return "done"
     if feature.extraction in live:
         return "in progress"
     if feature.extraction in closed:
-        return f"held: row closed, {sum(1 for p in files if not p.startswith(feature.home))} files outside its home"
+        return f"held: row closed, {sum(1 for p in files if not feature.at_home(p))} files outside its home"
     return "not started"
+
+
+def fixed_home_problems(features: list[Feature], owner: dict[str, Owner], verdict: dict[str, Verdict]) -> list[str]:
+    """A fixed home names files of its own feature, none of them sorted dead: a dead file is deleted, not
+    given a home."""
+    problems = []
+    for feature in features:
+        for pattern in feature.fixed_homes:
+            hit = [p for p, o in owner.items() if o.feature == feature.id and specificity(pattern, p)]
+            if not hit:
+                problems.append(f"{feature.id}: fixed home {pattern!r} names no file of the feature")
+            problems += [f"{feature.id}: fixed home {pattern!r} names {p}, sorted dead" for p in hit
+                         if p in verdict and verdict[p].kind == "dead"]
+    return problems
 
 
 def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[str, ast.Module],
@@ -614,6 +652,7 @@ def draw(root: Path = ROOT) -> Map:
     entries, sort_problems = load_sort((root / SORT).read_text(encoding="utf-8")) if (root / SORT).is_file() else ([], [])
     verdict, applied = apply_sort(files, entries)
     problems += sort_problems + applied
+    problems += fixed_home_problems(features, owner, verdict)
     for path, v in verdict.items():
         if v.kind == "dead" and v.dead == "unreached" and path in graph.reached:
             problems.append(f"{path}: sorted dead but the import graph reaches it")
@@ -740,6 +779,9 @@ def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
     if feature.owners[0].id != feature.id:
         head.append("")
     head.append("Kinds (files / lines): " + _counts_line(m.counts(mine)) + ".")
+    if feature.fixed_homes:
+        head += ["", "Fixed homes (outside the home for good, read as home for the done state):"]
+        head += [f"- `{p}`: {r}" for p, r in feature.fixed_homes.items()]
     served = sorted(meth for meth, o in m.calls.items() if o.feature == feature.id)
     if served:
         head += ["", "Calls it serves" + (", with the Eternia entries that make each (`eternia-callers.json`):"
