@@ -37,10 +37,7 @@
   "agent_runtime/demote_core_reuse.py|_entry": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/discussions/contract.py|METHODS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/discussions/service.py|_owner": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/running_work/dispatch/dispatch_delivery/completions.py|_background_attempts": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/running_work/dispatch/dispatch_delivery/drain.py|_drain_thread": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/running_work/dispatch/dispatch_store/supervision.py|_supervised": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/running_work/dispatch/dispatch_store/writes.py|_backlog_report_state": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/providers/local_llama/binding.py|_bindings": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/install_roots/machine_roots.py|_roots_cache": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/providers/model_admission.py|_admission": "seeded 2026-10-16 from the census; reason owed",
@@ -87,8 +84,5 @@
   "tests/_downstream/id_markers/upstream_reds.py|ROWS": "seeded 2026-10-16 from the census; reason owed",
   "tests/_downstream/registry_write_fence.py|REFUSED": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py|_thread": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/running_work/dispatch/agent_chat_dispatch/local.py|_CANCEL_REQUESTED": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/running_work/dispatch/agent_chat_dispatch/local.py|_executor": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/running_work/dispatch/agent_chat_dispatch/local.py|_executor_max_workers": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chat_tools/foreground_watch.py|_entries": "seeded 2026-10-16 from the census; reason owed"
 }

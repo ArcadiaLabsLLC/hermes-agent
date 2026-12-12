@@ -13,7 +13,7 @@ import time
 from typing import Any
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.vocabulary import bounded_text, this_process
+from agent_runtime.vocabulary import bounded_text, register_process_state, this_process
 from agent_runtime.running_work.dispatch.dispatch_store.db import _DB_LOCK, _emit, _transaction
 from agent_runtime.running_work.dispatch.dispatch_store.models import (
     _MAX_RETAINED_TERMINAL,
@@ -462,6 +462,13 @@ def _completion_events(
 _BACKLOG_REPORT_INTERVAL_SECONDS = 300.0
 
 _backlog_report_state: dict[str, float | int] = {"at": 0.0, "high": 0}
+
+
+def _reset_backlog_report() -> None:
+    _backlog_report_state.update(at=0.0, high=0)
+
+
+register_process_state(__name__, _reset_backlog_report, holds=("_backlog_report_state",))
 
 
 def _backlog_report_due(pending: int, *, now: float | None = None) -> bool:

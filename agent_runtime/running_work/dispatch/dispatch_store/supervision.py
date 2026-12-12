@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import threading
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "stores"
 
 __all__ = [
@@ -40,6 +42,14 @@ __all__ = [
 #: row the sweep SHOULD settle.
 _supervised: set[str] = set()
 _supervised_lock = threading.Lock()
+
+
+def _reset_supervised() -> None:
+    with _supervised_lock:
+        _supervised.clear()
+
+
+register_process_state(__name__, _reset_supervised, holds=("_supervised",))
 
 
 def _mark_supervised(dispatch_id: str) -> None:

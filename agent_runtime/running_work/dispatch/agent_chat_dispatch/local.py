@@ -10,7 +10,7 @@ import threading
 import time
 from typing import Any
 
-from agent_runtime.vocabulary import this_process
+from agent_runtime.vocabulary import register_process_state, this_process
 from agent_runtime.running_work.dispatch.dispatch_store.supervision import (
     _forget_supervised,
     _mark_supervised,
@@ -69,6 +69,24 @@ def _get_executor(max_workers: int):
 #: which carries it to the turn's interrupt seam), and consumed by the settle.
 _CANCEL_REQUESTED: dict[str, str] = {}
 _CANCEL_LOCK = threading.Lock()
+
+
+def _reset_supervisor_pool() -> None:
+    """A fresh import's pool and cancel marks: no pool (the old one is let go, its running work
+    left to finish) and no cancel asked."""
+
+    global _executor, _executor_max_workers
+    with _executor_lock:
+        if _executor is not None:
+            _executor.shutdown(wait=False)
+        _executor, _executor_max_workers = None, 0
+    with _CANCEL_LOCK:
+        _CANCEL_REQUESTED.clear()
+
+
+register_process_state(
+    __name__, _reset_supervisor_pool, holds=("_executor", "_executor_max_workers", "_CANCEL_REQUESTED")
+)
 
 CANCEL_STOPPING = "stopping"
 CANCEL_CANCELLED = "cancelled"

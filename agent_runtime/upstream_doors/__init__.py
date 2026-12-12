@@ -22,7 +22,8 @@ Its modules, by upstream area:
 - ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
 - ``sign_in``: the providers' OAuth sign-in flows and the auth store they write.
 - ``transcription``: local Whisper's confident-segment join.
-- ``tui_sessions``: the TUI gateway's session store handle, turn interrupt, history projection and event replay ring.
+- ``tui_sessions``: the TUI gateway's session store handle, turn interrupt, history projection, event replay ring and
+  notification park.
 - ``pet_art``: the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
 
 Fork modules upstream lines call into (the other direction: upstream reaches them only through this door):
@@ -169,10 +170,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "terminate_host_pid": "agent_runtime.upstream_doors.tool_guards",
     "tool_search_bm25_score": "agent_runtime.upstream_doors.tool_guards",
     "tool_search_corpus_stats": "agent_runtime.upstream_doors.tool_guards",
+    "tui_claim_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",
     "tui_history_to_messages": "agent_runtime.upstream_doors.tui_sessions",
     "tui_interrupt_session_turn": "agent_runtime.upstream_doors.tui_sessions",
     "tui_replay_ring": "agent_runtime.upstream_doors.tui_sessions",
     "tui_session_db": "agent_runtime.upstream_doors.tui_sessions",
+    "tui_unhold_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",
     "unpublish_module": "agent_runtime.upstream_doors.module_publish",
     "whisper_confident_text": "agent_runtime.upstream_doors.transcription",
     "xai_device_code_login": "agent_runtime.upstream_doors.sign_in",

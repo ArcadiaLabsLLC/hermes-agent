@@ -6,6 +6,8 @@ import functools
 import logging
 from typing import Any, Callable
 
+from agent_runtime.vocabulary import register_process_state
+
 from agent_runtime.running_work.dispatch.dispatch_delivery.accounting import (
     _LAST_IDLE_PROBE,
     _delivery_outcome,
@@ -40,6 +42,7 @@ logger = logging.getLogger(__name__)
 #: the event's own identity. Process-local by nature — the queue it guards is
 #: process-local too, and so is the class of event it covers.
 _background_attempts: dict[str, int] = {}
+register_process_state(__name__, _background_attempts.clear, holds=("_background_attempts",))
 
 #: Event types delivered the way a finished background ``terminal`` is: steered into a busy turn,
 #: dropped loudly when their persona instance is gone. Every fork event type joins by its row in
@@ -398,17 +401,17 @@ class BackgroundDrain:
 
         try:
             from agent.completion_notices.rendering import format_process_notification
-            from tui_gateway import notification_park
+            from agent_runtime.upstream_doors import tui_claim_parked_notifications, tui_unhold_parked_notifications
 
             sender = self.policy.sender_persona
-            claimed = notification_park.claim(lambda evt: _chat_root_of_completion(evt, sender) is not None)
+            claimed = tui_claim_parked_notifications(lambda evt: _chat_root_of_completion(evt, sender) is not None)
         except Exception:
             logger.debug("parked completion claim failed", exc_info=True)
             return []
         try:
             return [(evt, text) for evt in claimed if (text := format_process_notification(evt))]
         finally:
-            notification_park.unhold(claimed)
+            tui_unhold_parked_notifications(claimed)
 
     def deliver_one(self, evt: dict[str, Any], text: str) -> None:
         # A — a probe stashed for a PREVIOUS event must never be attributed to
