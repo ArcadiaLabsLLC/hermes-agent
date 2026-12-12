@@ -522,8 +522,6 @@ sorts:
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/messaging/rpc.py
-      - agent_runtime/chats/history/operator_history.py
-      - agent_runtime/chats/sessions/persona_open_chat.py
     kind: needs rewrite
     why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
       the RPC layer.
@@ -539,7 +537,6 @@ sorts:
     why: "Task/batch RPC methods do more than check, call one door and shape the answer"
     by: lane w1127m-hmdoors-work
   - paths:
-      - agent_runtime/chats/sessions/conversations/process_index.py
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
       - agent_runtime/install_roots/namespace_admin.py
@@ -581,7 +578,6 @@ sorts:
       already holds.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/chats/console/operator_session_models.py
       - agent_runtime/serve_rpc/characters.py
       - agent_runtime/serve_rpc/console_operations.py
       - agent_runtime/serve_rpc/gateway_actions.py
@@ -931,9 +927,9 @@ sorts:
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/sessions/conversations/in_process_peer.py
-    kind: needs rewrite
-    why: Module-level install flag and open-peer set are process globals listed in the process-globals allowlist, and the file patches the native gateway at install time.
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'The native gateway run in this process behind the peer seam; its install flag and open peers live in one _InProcessGateway owner (its contract_seam read waits on RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT).'
+    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/sessions/conversations/worker_permissions.py
     kind: good
@@ -951,9 +947,99 @@ sorts:
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/history/checkpoint_reviewed_restore.py
-    kind: needs rewrite
-    why: 'A 580-line restore file listed in import_layers_grandfathered.json: it imports across layers the layering rule forbids.'
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'The reviewed checkpoint restore; it reaches upstream''s checkpoint store only through upstream_doors.checkpoints (FH-UP-THE-CHECKPOINT-STORE-PUBLISHES-ITS-GIT-RUNNER-PATHS-AND-LEDGER).'
+    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/history/operator_history.py
+    kind: good
+    why: 'Operator chat history previews and applies; imports no transport (premise re-checked by w1127m-hmdoors-chats-2).'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/persona_open_chat.py
+    kind: good
+    why: 'Opens or mints an agent chat and answers a typed refusal kind; the serve_rpc methods pick the code.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/conversations/process_index.py
+    kind: good
+    why: 'Indexes conversation worker processes; imports no serve registry or socket (premise re-checked by w1127m-hmdoors-chats-2).'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/console/operator_session_models.py
+    kind: good
+    why: 'A console chat''s model choices, and the requested chat model override rule the CLI imports from the door.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/chat_session_scope.py
+    kind: good
+    why: 'Resolves which chat scope a process reads (the ladder) and publishes the chat head home.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/chat_scope_model.py
+    kind: good
+    why: 'The chat scope''s types and names.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/chat_head_records.py
+    kind: good
+    why: 'Reads the chat head pointer and config declarations.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/chat_session_db.py
+    kind: good
+    why: 'Opens, checks and purges a chat session database.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/chat_session_policy.py
+    kind: good
+    why: 'Says when a session persists canonically and when an ambient read is allowed.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/persona_chat_history/curation.py
+    kind: good
+    why: 'Reads a chat''s raw messages and curates them for display, with revision and cursors.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/persona_chat_history/curation_memo.py
+    kind: good
+    why: 'Memoises curated chat history.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/persona_chat_history/role_curators.py
+    kind: good
+    why: 'One curator per message role, in one table.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/persona_chat_history/curation_state.py
+    kind: good
+    why: 'The curation state and the shared row steps.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/console/__init__.py
+    kind: good
+    why: 'The console part''s package: a docstring naming its modules, no behaviour.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/history/__init__.py
+    kind: good
+    why: 'The history part''s package: a docstring naming its modules, no behaviour.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/live_log/__init__.py
+    kind: good
+    why: 'The live-log part''s package: a docstring naming its modules, no behaviour.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/sessions/__init__.py
+    kind: good
+    why: 'The sessions part''s package: a docstring naming its modules, no behaviour.'
+    by: lane w1127m-hmdoors-chats-2
+  - paths:
+      - agent_runtime/chats/workspace_shared/__init__.py
+    kind: good
+    why: 'The workspace-shared part''s package: a docstring naming its modules, no behaviour.'
+    by: lane w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/sessions/persona_chat_history/markers.py
     kind: good
