@@ -14,7 +14,7 @@ from hermes_time import now
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import Event, PersonaInstance
-from agent_runtime.chats import _conversation_contract
+from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
 from agent_runtime.chats import persona_chat_trace_summary
 from agent_runtime.chats import JOURNAL_TRACE_SOURCE
 from agent_runtime.vocabulary import WorkerSessionState

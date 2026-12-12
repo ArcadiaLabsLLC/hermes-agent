@@ -234,7 +234,7 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         from agent_runtime.upstream_doors import PendingSteer
         from agent.completion_notices.rendering import TimelineNotification
 
-        from agent_runtime.chats import _redacted
+        from agent_runtime.chats import redacted_chat_text
 
         # A steer row is sent to the model BEFORE its first flush (upstream appends it after the
         # newest tool result and flushes it at the next tool round), and the flush's wire boundary
@@ -242,7 +242,7 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         # sent raw once and rewritten after, so every later request differed from that row on and
         # paid for the tail again. Redacting at this door makes the first bytes the stored bytes
         # (RT-REDACTION-REWRITE-MAY-BREAK-PROMPT-CACHE; the redaction is idempotent).
-        message = _redacted(message)
+        message = redacted_chat_text(message)
         position = handle.input_position() if handle.input_position else {}
         text = (TimelineNotification(message, "Background process update", "process_completed")
                 if request.get("notification") is True else message)

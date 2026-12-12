@@ -6,8 +6,10 @@ from agent_runtime.vocabulary import (
 # fixtures built from it: ``operator_channel_summary`` no longer takes a
 # ``tasks`` argument, so nothing in this module can bind a task any more.
 from agent_runtime.chats import (
-    _conversation_history_message,
     operator_channel_summary,
+)
+from agent_runtime.chats.console.operator_channels.history_messages import (
+    _conversation_history_message,
 )
 from agent_runtime.chats import (
     PERSONA_PRE_TRACE_ACK_KIND,
@@ -1930,7 +1932,7 @@ def test_an_under_cap_conversation_is_not_collapsed():
     that fires unconditionally.
     """
 
-    from agent_runtime.chats import _CONVERSATION_MESSAGE_CAP
+    from agent_runtime.chats.console.operator_channels.vocabulary import _CONVERSATION_MESSAGE_CAP
 
     messages = _capped_channel(turns=10)["conversation"]["messages"]
     assert len(messages) < _CONVERSATION_MESSAGE_CAP
@@ -1939,7 +1941,7 @@ def test_an_under_cap_conversation_is_not_collapsed():
 
 
 def test_the_conversation_cap_trims_the_trimmable_side_and_accounts_for_it():
-    from agent_runtime.chats import (
+    from agent_runtime.chats.console.operator_channels.vocabulary import (
         _CONVERSATION_MESSAGE_CAP,
         _CONVERSATION_TRIMMABLE_KINDS,
     )
@@ -2000,7 +2002,7 @@ def test_the_conversation_cap_reports_its_drop_to_the_accountant():
         def __getattr__(self, _name):  # tolerate the wider accountant surface
             return lambda *a, **k: None
 
-    from agent_runtime.chats import _CONVERSATION_MESSAGE_CAP
+    from agent_runtime.chats.console.operator_channels.vocabulary import _CONVERSATION_MESSAGE_CAP
 
     accountant = _Accountant()
     channel = _capped_channel(
@@ -2027,7 +2029,7 @@ def test_a_progress_row_renders_its_trace_status_as_handoff_final_or_update():
     progress row per status class, and the kind (and its title) each renders as.
     """
 
-    from agent_runtime.chats import _conversation_trace_message
+    from agent_runtime.chats.console.operator_channels.trace_messages import _conversation_trace_message
 
     def kind_of(status: str) -> tuple[str, str]:
         message = _conversation_trace_message(

@@ -1,7 +1,7 @@
 """Restored rich-input rows keep the operator text and media, not injected turn context."""
 import pytest
 
-from agent_runtime.chats import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.vocabulary import render_runtime_context_envelope, render_skill_preload_envelope
 from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 

@@ -80,7 +80,7 @@ def reserve_persona_chat_mint(
     failure can therefore retry with the same key and recover the same root
     instead of creating a duplicate conversation.
     """
-    key = _validated_key(idempotency_key)
+    key = validated_chat_mint_key(idempotency_key)
     owner = validate_client_scope(client_scope)
     scoped_key = key if owner is None else json.dumps([owner, key], separators=(",", ":"))
     digest = hashlib.sha256(scoped_key.encode("utf-8")).hexdigest()
@@ -124,7 +124,7 @@ def reserve_persona_chat_mint(
         ) from exc
 
 
-def _validated_key(value: str) -> str:
+def validated_chat_mint_key(value: str) -> str:
     key = str(value or "").strip()
     if not key:
         raise PersonaChatMintError(

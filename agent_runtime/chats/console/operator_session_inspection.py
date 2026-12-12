@@ -16,7 +16,7 @@ from agent_runtime.chats.sessions.persona_chat_history.messages import (
 )
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _lineage_aggregate, _token_usage_fields
 from agent_runtime.chats.sessions.persona_chat_session import (
-    _persona_chat_native_history, _persona_chat_native_tip, next_turn_model_selection,
+    persona_chat_native_history, persona_chat_native_tip, next_turn_model_selection,
 )
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
 
@@ -43,8 +43,8 @@ def inspection_identity(params: dict[str, Any], owner: str | None) -> dict[str, 
 def inspect_operator_settings(params: dict[str, Any]) -> dict[str, Any]:
     with operator_session_read(params) as (instance, session):
         config = load_agent_runtime_config()
-        persona = _inspection_persona(instance, config)
-        tip = _persona_chat_native_tip(session.db, params["session_id"])
+        persona = inspection_persona(instance, config)
+        tip = persona_chat_native_tip(session.db, params["session_id"])
         usage = _lineage_aggregate(session.db, root_session_id=params["session_id"],
                                    active_session_id=tip)
         return {
@@ -57,7 +57,7 @@ def inspect_operator_settings(params: dict[str, Any]) -> dict[str, Any]:
         }
 
 
-def _inspection_persona(instance: PersonaInstance, config: AgentRuntimeConfig) -> AgentPersona:
+def inspection_persona(instance: PersonaInstance, config: AgentRuntimeConfig) -> AgentPersona:
     persona = next((row for row in ensure_persisted_personas(config)
                     if row.id == instance.persona_id), None)
     if persona is None:
@@ -70,7 +70,7 @@ def inspect_operator_permissions(params: dict[str, Any]) -> dict[str, Any]:
     from agent_runtime.chat_tools import permission_state_for_chat
 
     with operator_session_read(params) as (instance, session):
-        persona = _inspection_persona(instance, load_agent_runtime_config())
+        persona = inspection_persona(instance, load_agent_runtime_config())
         binding = resolve_persona_profile(persona)
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")
@@ -94,9 +94,9 @@ def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
         if operation == "history":
             data = _operator_skill_history(session.db, params["session_id"])
         else:
-            persona = _inspection_persona(instance, load_agent_runtime_config())
+            persona = inspection_persona(instance, load_agent_runtime_config())
             persona = apply_instance_model_overrides(persona, instance)
-            tip = _persona_chat_native_tip(session.db, params["session_id"])
+            tip = persona_chat_native_tip(session.db, params["session_id"])
             current = session.db.get_session(tip) or session.row
             data = _operator_skill_document(persona, params, cwd=current.get("cwd"))
         return {**inspection_identity(params, session.owner), **data}
@@ -144,8 +144,8 @@ def _operator_skill_history(db: Any, session_id: str) -> dict[str, Any]:
     from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
     from agent_runtime.skills import skill_load_history
 
-    tip = _persona_chat_native_tip(db, session_id)
-    history = _persona_chat_native_history(db, tip)
+    tip = persona_chat_native_tip(db, session_id)
+    history = persona_chat_native_history(db, tip)
     unsettled = any(turn["state"] in INFLIGHT_TURN_STATES | SETTLING_TURN_STATES
                     for turn in mission_chat_turn_records(session_id=session_id))
     return {"loaded": skill_load_history(history),
@@ -164,7 +164,7 @@ def inspect_operator_memory(params: dict[str, Any]) -> dict[str, Any]:
     (``include_profile_memory``); the stores are read either way so a console can
     show what a turn would see once it is switched on."""
     with operator_session_read(params) as (instance, session):
-        persona = _inspection_persona(instance, load_agent_runtime_config())
+        persona = inspection_persona(instance, load_agent_runtime_config())
         binding = resolve_persona_profile(persona)
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")

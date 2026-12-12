@@ -107,7 +107,7 @@ def _tree_entries(workdir, commit, rels):
     return entries
 
 
-def _agent_write_evidence(previous: dict, *, sha256: str | None, deleted: bool) -> dict:
+def agent_write_evidence(previous: dict, *, sha256: str | None, deleted: bool) -> dict:
     """Keep prior authorship when a successful write removes a file."""
     return {"sha256": previous.get("sha256") if deleted else sha256,
             "deleted": deleted, "ts": time.time()}
@@ -488,7 +488,7 @@ class ReviewedRestoreMixin:
         path = Path(workdir) / rel
         ledger_key = self._ledger_key(workdir)
         ledger = checkpoint_ledger(ledger_key)
-        ledger[str(path)] = _agent_write_evidence(ledger.get(str(path), {}),
+        ledger[str(path)] = agent_write_evidence(ledger.get(str(path), {}),
             sha256=checkpoint_file_sha256(path), deleted=target_blob is None)
         checkpoint_save_ledger(ledger_key, ledger)
 

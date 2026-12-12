@@ -7,13 +7,13 @@ import re
 from typing import Any
 
 from agent_runtime.vocabulary import TEXT_SECRET_KEYS
-from agent_runtime.chats.sessions.persona_chat_continuity.bounds import _redacted
+from agent_runtime.chats.sessions.persona_chat_continuity.bounds import redacted_chat_text
 
 __layer__ = "policy"
 
 
 def _readable_metadata(value: Any) -> Any:
-    return _redacted(value) if isinstance(value, str) else deepcopy(value)
+    return redacted_chat_text(value) if isinstance(value, str) else deepcopy(value)
 
 
 # This is the inventory of known upstream metadata carriers. Review additions
@@ -45,7 +45,7 @@ def redact_native_content(value: Any) -> Any:
     return deepcopy(value)
 
 
-redact_native_content.register(str, _redacted)
+redact_native_content.register(str, redacted_chat_text)
 
 
 @redact_native_content.register(list)
@@ -60,7 +60,7 @@ def _native_mapping(value: dict) -> dict:
         if isinstance(value.get("content"), list):
             result["content"] = redact_native_content(value["content"])
         if isinstance(value.get("text_summary"), str):
-            result["text_summary"] = _redacted(value["text_summary"])
+            result["text_summary"] = redacted_chat_text(value["text_summary"])
         return result
     return _redacted_json(value)
 
@@ -70,7 +70,7 @@ def _redacted_part(part: Any) -> Any:
         return _redacted_json(part)
     result = deepcopy(part)
     if isinstance(part.get("text"), str):
-        result["text"] = _redacted(part["text"])
+        result["text"] = redacted_chat_text(part["text"])
     return result
 
 
@@ -79,7 +79,7 @@ def _redacted_json(value: Any) -> Any:
     return deepcopy(value)
 
 
-_redacted_json.register(str, _redacted)
+_redacted_json.register(str, redacted_chat_text)
 
 
 @_redacted_json.register(dict)

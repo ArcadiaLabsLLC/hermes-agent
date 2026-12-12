@@ -85,9 +85,9 @@ def test_repeated_sibling_branches_allocate_native_titles_and_replay(tmp_path, m
 
 def test_rewind_archives_instead_of_deleting_and_receipt_survives_restart(tmp_path, monkeypatch):
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
-    from agent_runtime.chats import _persona_chat_native_revision
+    from agent_runtime.chats import persona_chat_native_revision
     with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        old_revision = _persona_chat_native_revision(db, target["session_id"])
+        old_revision = persona_chat_native_revision(db, target["session_id"])
     result = call("history.apply", request)
     assert "result" in result, result
     assert result["result"]["draft"] == before[10]["content"]
@@ -95,7 +95,7 @@ def test_rewind_archives_instead_of_deleting_and_receipt_survives_restart(tmp_pa
         assert len(db.get_messages(target["session_id"])) == 10
         assert len(db.get_messages(target["session_id"], include_inactive=True)) == len(before)
         assert db.get_session(target["session_id"])["rewind_count"] == 1
-        assert _persona_chat_native_revision(db, target["session_id"]) != old_revision
+        assert persona_chat_native_revision(db, target["session_id"]) != old_revision
     assert call("history.apply", request)["result"]["replayed"]
     altered = call("history.apply", {**request, "row_id": before[8]["id"]})
     assert altered["error"]["data"]["reason"] == "operation_payload_changed"
@@ -140,7 +140,7 @@ def test_native_branch_revision_pin_is_checked_inside_writer(tmp_path):
 def test_rewind_rehydrates_the_warm_actor_from_retained_native_history(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from agent_runtime.chats import PersonaChatRuntimeRegistry
-    from agent_runtime.chats import _persona_chat_native_revision
+    from agent_runtime.chats import persona_chat_native_revision
 
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
     registry = PersonaChatRuntimeRegistry()
@@ -148,7 +148,7 @@ def test_rewind_rehydrates_the_warm_actor_from_retained_native_history(tmp_path,
     with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
         def acquire():
             return registry.acquire(root_session_id=session, active_session_id=session,
-                signature="unchanged-settings", revision=_persona_chat_native_revision(db, session),
+                signature="unchanged-settings", revision=persona_chat_native_revision(db, session),
                 factory=lambda: SimpleNamespace(history=db.get_messages_as_conversation(session)))
 
         warm, _, _, _ = acquire()

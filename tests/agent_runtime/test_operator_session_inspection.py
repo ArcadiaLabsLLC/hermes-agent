@@ -12,7 +12,7 @@ from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import resolve_conversation_chat_scope
 from agent_runtime.chats import default_persona_session_db, persona_session_db_for
-from agent_runtime.chats import _persist_chat_model_override
+from agent_runtime.chats.sessions.persona_chat_session import _persist_chat_model_override
 from agent_runtime.agents import AgentStore
 from hermes_cli import profiles
 from hermes_constants import get_hermes_home

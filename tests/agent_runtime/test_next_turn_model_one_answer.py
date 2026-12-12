@@ -4,7 +4,7 @@ RT-THE-MODEL-A-CHAT-SHOWS-IS-THE-MODEL-ITS-NEXT-REPLY-RUNS-ON / RT-FU-A-LEAD-CAN
 BEFORE-DISPATCHING (seen 2026-11-21: the operator picked gpt-6.2-sol on helper Launcher Dev Agent's console
 chat; the helper's instance still carried a gpt-6-luna override; the lead read only the instance and
 dispatched without knowing; the turn ran on sol). The turn folds the dispatch-lineage tiers
-(``_resolve_turn_model_selection``); every reader now asks ``next_turn_model_selection``, which folds the
+(``resolve_turn_model_selection``); every reader now asks ``next_turn_model_selection``, which folds the
 same tiers over the stored override and writes nothing.
 """
 
@@ -14,9 +14,11 @@ import json
 from types import SimpleNamespace
 
 from agent_runtime.chats import (
-    _CHAT_MODEL_OVERRIDE_CONFIG_KEY,
-    _resolve_turn_model_selection,
+    resolve_turn_model_selection,
     next_turn_model_selection,
+)
+from agent_runtime.chats.sessions.persona_chat_session import (
+    _CHAT_MODEL_OVERRIDE_CONFIG_KEY,
 )
 
 CONFIG = SimpleNamespace(default_provider=None, default_model=None)
@@ -48,7 +50,7 @@ HELPER = SimpleNamespace(model="gpt-6-luna-900k", provider="openai-codex", reaso
 
 
 def _turn(db: Sessions, session_id: str) -> dict:
-    return _resolve_turn_model_selection(session_db=db, session_id=session_id, requested_override=None,
+    return resolve_turn_model_selection(session_db=db, session_id=session_id, requested_override=None,
                                          persona=None, config=CONFIG, instance=HELPER)
 
 

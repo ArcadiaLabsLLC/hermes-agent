@@ -1381,7 +1381,7 @@ def test_persona_chat_context_uses_native_structured_prior_turns(isolate_agent_r
     db.append_message(session_id, "assistant", "I will remember the blue button.")
 
     history = commit_run.safe_native_history(
-        chat_session._persona_chat_native_history(db, session_id)
+        chat_session.persona_chat_native_history(db, session_id)
     )
 
     # The store's own row markers (``_db_persisted``, ``message_uid``, ...) ride along for the agent.

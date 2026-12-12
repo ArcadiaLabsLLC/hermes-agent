@@ -30,7 +30,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.running_work import forge_delivery_turn
-from agent_runtime.chats import _conversation_contract
+from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
 from agent_runtime.chats import STOPPED_TURN_MARKER_TEXT
 from tests.agent_runtime.held_model_turn import (
     OWNER, HeldModel, Running, operator_call, operator_params, operator_turn,

@@ -500,7 +500,7 @@ def test_a_delivered_result_is_typed_in_the_mirror(tmp_path, monkeypatch):
 def test_a_lens_episode_row_is_typed_in_the_mirror_live_and_backfilled(tmp_path, monkeypatch):
     """RT-LENS-LIVE-LOG-MARKER: a forged Lens opening row never reads as the operator."""
 
-    from agent_runtime.chats import _backfilled_delivery_fields
+    from agent_runtime.chats.live_log.chat_live_log.lines import _backfilled_delivery_fields
 
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
     record_chat_message(

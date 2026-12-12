@@ -32,9 +32,9 @@ def project_native_message(agent, msg, content, msg_idx):
 
 def project_native_sidecar(row):
     """Sanitize the final DB sidecar, including overrides synthesized upstream."""
-    from agent_runtime.chats.sessions.persona_chat_continuity.bounds import _redacted
+    from agent_runtime.chats.sessions.persona_chat_continuity.bounds import redacted_chat_text
 
     if isinstance(row.get("api_content"), str):
-        row["api_content"] = _redacted(row["api_content"])
+        row["api_content"] = redacted_chat_text(row["api_content"])
         if row["api_content"] == row.get("content"):
             row["api_content"] = None

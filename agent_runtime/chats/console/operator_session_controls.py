@@ -5,7 +5,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
 from agent_runtime.chats.console.operator_session_inspection import (
-    inspection_identity, inspect_operator_settings, operator_session_read, _inspection_persona,
+    inspection_identity, inspect_operator_settings, operator_session_read, inspection_persona,
 )
 from agent_runtime.chats.console.operator_session_models import _require_idle
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
@@ -19,7 +19,7 @@ __layer__ = "lanes"
 def operator_control_facts(params: dict) -> dict:
     selection = inspect_operator_settings(params)["model"]
     with operator_session_read(params) as (instance, session):
-        persona = _inspection_persona(instance, load_agent_runtime_config())
+        persona = inspection_persona(instance, load_agent_runtime_config())
         binding = resolve_persona_profile(persona)
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")
@@ -64,7 +64,7 @@ def set_operator_control(params: dict) -> dict:
 def operator_approval_facts(params: dict) -> dict:
     # This fast read never takes the runner's profile/workdir lock while it waits.
     with operator_session_read(params) as (instance, session):
-        persona = _inspection_persona(instance, load_agent_runtime_config())
+        persona = inspection_persona(instance, load_agent_runtime_config())
         binding = resolve_persona_profile(persona)
         with persona_profile_context(binding, runtime_root=paths.store_root()):
             approvals = pending_session_approvals(params["session_id"])

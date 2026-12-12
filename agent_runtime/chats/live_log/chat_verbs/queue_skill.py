@@ -22,7 +22,7 @@ def _skill_tokens(skills: Iterable[Any]) -> list[str]:
     return list(dict.fromkeys(token for item in skills if (token := safe_assignment_token(item))))
 
 
-def _rejected_skills(skills: list[str]) -> dict[str, str]:
+def rejected_chat_skills(skills: list[str]) -> dict[str, str]:
     from agent_runtime.skills import resolve_skill, skill_runtime_compatibility
 
     resolutions = {skill: resolve_skill(skill) for skill in skills}
@@ -50,7 +50,7 @@ def turn_skill_names(raw: Any) -> list[str]:
 def require_loadable_turn_skills(raw: Any) -> list[str]:
     """The next-turn verb and message-bound selections share one resolver."""
     names = turn_skill_names(raw)
-    rejected = _rejected_skills(names) if names else {}
+    rejected = rejected_chat_skills(names) if names else {}
     if rejected:
         detail = ", ".join(f"{name}: {reason}" for name, reason in rejected.items())
         raise ValueError(f"Selected skills are not loadable ({detail})")
@@ -82,7 +82,7 @@ def queue_skills_next_turn(
     # MUTATION: skip this check and test_chat_owner_reach's other-account queue answers ok, red.
     if (refused := chat_owner_refusal(session, client_scope)) is not None:
         return refused
-    rejected = _rejected_skills(tokens)
+    rejected = rejected_chat_skills(tokens)
     if rejected:
         return {"ok": False, "error_kind": "skills_not_loadable",
                 "error": "one or more skills are not loadable", "rejected_skills": rejected}

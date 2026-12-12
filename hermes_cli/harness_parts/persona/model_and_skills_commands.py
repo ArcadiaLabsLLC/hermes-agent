@@ -22,7 +22,7 @@ from .chat_coordinator import (
     _coordinator_confirm_payload,
     _coordinator_scope,
 )
-from agent_runtime.chats import _safe_chat_model_override_value, log_model_selection
+from agent_runtime.chats import safe_chat_model_override_value, log_model_selection
 from agent_runtime.agents import persona_by_id
 
 __layer__ = "lanes"
@@ -95,8 +95,8 @@ def _validated_set_model_request(args) -> dict:
     """
     use_default = bool(getattr(args, "use_default", False) or getattr(args, "use_profile_default", False))
     try:
-        provider_raw = _safe_chat_model_override_value(getattr(args, "provider", None), field="provider")
-        model = _safe_chat_model_override_value(getattr(args, "model", None), field="model")
+        provider_raw = safe_chat_model_override_value(getattr(args, "provider", None), field="provider")
+        model = safe_chat_model_override_value(getattr(args, "model", None), field="model")
     except ValueError as exc:
         raise _SetModelRequestError("invalid_value", str(exc)) from exc
     # Reasoning-effort override rides the same set-model lane (per-instance).

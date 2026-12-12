@@ -16,7 +16,7 @@ from __future__ import annotations
 from agent_runtime.chats import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
 from agent_runtime.chat_turn import mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.chats import repair_orphaned_chat_turns
-from agent_runtime.chats import _persona_chat_native_history, _persona_chat_native_tip
+from agent_runtime.chats import persona_chat_native_history, persona_chat_native_tip
 
 ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 CUT_OFF = "[BACKGROUND DISPATCH COMPLETE — dispatch-abc123] WORKER-TASK: build the thing"
@@ -50,9 +50,9 @@ def _next_turn_history() -> list[dict]:
 
     db = _db()
     try:
-        tip = _persona_chat_native_tip(db, ROOT)
+        tip = persona_chat_native_tip(db, ROOT)
         db.append_message(tip, "user", QUEUED)
-        return _persona_chat_native_history(db, tip)
+        return persona_chat_native_history(db, tip)
     finally:
         db.close()
 
@@ -72,7 +72,7 @@ def test_a_queued_message_run_after_a_restart_reaches_the_model_as_its_own_turn(
     # The journal still says the cut-off turn was interrupted, and a reload still draws its marker:
     # the hidden closing row is no reply and is not drawn.
     assert mission_chat_turn_record(session_id=ROOT, client_message_id="cm-cut")["state"] == "interrupted"
-    from agent_runtime.chats import _safe_recent_messages
+    from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 
     db = _db()
     try:
@@ -94,7 +94,7 @@ def test_the_closing_row_is_upstreams_hidden_interrupt_row():
 
     db = _db()
     try:
-        last = db.get_messages(_persona_chat_native_tip(db, ROOT), limit=1, latest=True)[-1]
+        last = db.get_messages(persona_chat_native_tip(db, ROOT), limit=1, latest=True)[-1]
     finally:
         db.close()
     expected = hidden_interrupt_placeholder_row()
@@ -110,7 +110,7 @@ def test_a_transcript_that_already_ends_on_a_reply_gets_nothing_added():
 
     db = _db()
     try:
-        last = db.get_messages(_persona_chat_native_tip(db, ROOT), limit=1, latest=True)[-1]
+        last = db.get_messages(persona_chat_native_tip(db, ROOT), limit=1, latest=True)[-1]
     finally:
         db.close()
     assert (last["role"], last["content"]) == ("assistant", "the reply")

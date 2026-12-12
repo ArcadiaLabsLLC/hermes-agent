@@ -22,11 +22,13 @@ from agent_runtime.chats import (
     BOUND_ACTION_TRUNCATED,
     BOUND_PART_RUNTIME_CONTEXT,
     BOUND_PART_SKILL_PRELOAD,
-    _MAX_RUNTIME_CONTEXT_CONTENT,
-    _MAX_USER_ROW_CONTENT,
     bound_composed_user_content,
     safe_native_history,
     safe_native_message,
+)
+from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
+    _MAX_RUNTIME_CONTEXT_CONTENT,
+    _MAX_USER_ROW_CONTENT,
 )
 from agent_runtime.vocabulary import (
     RUNTIME_CONTEXT_CODEC,
@@ -267,7 +269,7 @@ def test_an_envelope_too_small_to_hold_its_tags_is_dropped_and_reported():
 
 
 def _bound_one(envelope, *, limit, part):
-    from agent_runtime.chats import _bound_envelope
+    from agent_runtime.chats.sessions.persona_chat_continuity.bounds import _bound_envelope
 
     return _bound_envelope(
         envelope, limit=limit, part=part, codec=RUNTIME_CONTEXT_CODEC

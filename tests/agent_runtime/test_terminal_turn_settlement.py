@@ -18,16 +18,18 @@ regression wearing a fix's clothes.
 from agent_runtime.chat_turn import TERMINAL_TURN_STATES, MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import (
+    operator_channel_summary,
+)
+from agent_runtime.chats.console.operator_channels.vocabulary import (
     _SETTLED_TOOL_CALL_STATUS,
     _TERMINAL_TURN_MARKER_PRESENTATION,
-    operator_channel_summary,
 )
 from agent_runtime.chats import (
     PERSONA_TURN_BUDGET_EXHAUSTED_KIND,
     PERSONA_TURN_INTERRUPTED_KIND,
 )
-from agent_runtime.chats import _safe_recent_messages
-from agent_runtime.chats import _terminal_turn_marker_rows
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
 from agent_runtime.chats import TERMINAL_TURN_MARKERS
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chats import TURN_SEQ_TERMINAL

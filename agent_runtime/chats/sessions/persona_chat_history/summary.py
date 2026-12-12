@@ -21,9 +21,9 @@ from agent_runtime.chats.sessions.persona_chat_history.history_rows import (
     _get_session_row,
     _history_row,
     _infer_persona_id,
-    _list_sessions,
+    list_chat_sessions,
     _model_config,
-    _persisted_persona_instance_id,
+    persisted_persona_instance_id,
     _persona_chat_candidate_sort_key,
     _session_rows_by_id,
 )
@@ -297,7 +297,7 @@ class HistorySummary:
             # reddens (every page of the store is read again).
             return self._frame_pool(db)
         pool_size = max(self.limit * 4, len(self.bound_by_session), 1)
-        broad_sessions = _list_sessions(
+        broad_sessions = list_chat_sessions(
             db,
             exclude_sources=["tool"],
             limit=pool_size,
@@ -308,7 +308,7 @@ class HistorySummary:
         source_sessions = []
         offset = 0
         while True:
-            page = _list_sessions(
+            page = list_chat_sessions(
                 db, source=PERSONA_CHAT_SESSION_SOURCE, limit=pool_size,
                 include_children=True, order_by_last_active=True, offset=offset,
             )
@@ -341,7 +341,7 @@ class HistorySummary:
         recent_roots: set[str] = set()
         offset = 0
         while True:
-            page = _list_sessions(
+            page = list_chat_sessions(
                 db, source=PERSONA_CHAT_SESSION_SOURCE, limit=page_size,
                 include_children=True, order_by_last_active=True, offset=offset,
             )
@@ -384,7 +384,7 @@ class HistorySummary:
     def _remaining_pool(self, db: Any, offset: int, page_size: int, seen: set[str]) -> list[Any]:
         rows: list[Any] = []
         while True:
-            page = _list_sessions(
+            page = list_chat_sessions(
                 db, source=PERSONA_CHAT_SESSION_SOURCE, limit=page_size,
                 include_children=True, order_by_last_active=True, offset=offset,
             )
@@ -392,7 +392,7 @@ class HistorySummary:
             if len(page) < page_size:
                 break
             offset += len(page)
-        rows.extend(_list_sessions(db, exclude_sources=["tool"], limit=max(page_size, len(self.bound_by_session), 1),
+        rows.extend(list_chat_sessions(db, exclude_sources=["tool"], limit=max(page_size, len(self.bound_by_session), 1),
                                    include_children=False))
         return rows
 
@@ -430,7 +430,7 @@ class HistorySummary:
             if not is_source_chat and session_id not in self.bound_by_session:
                 self.seen.add(session_id)
                 continue
-            persisted_instance_id = _persisted_persona_instance_id(raw)
+            persisted_instance_id = persisted_persona_instance_id(raw)
             inferred_persona = _infer_persona_id(raw, session_id=session_id)
             instance = self.bound_by_session.get(session_id) or self.instances_by_id.get(
                 persisted_instance_id or ""

@@ -280,7 +280,7 @@ def record_lend(child: dict, skills: list[str], mode: str, *, owner_session: str
     from agent_runtime.agents import skill_lends
     from agent_runtime.agents import child_registered
 
-    rejected = queue_skill._rejected_skills(skills) if mode == "lend" else {}
+    rejected = queue_skill.rejected_chat_skills(skills) if mode == "lend" else {}
     if rejected:
         raise LendRejected(rejected)
     target = skill_lends.child_target(str(child["subagent_id"]))

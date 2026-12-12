@@ -50,7 +50,7 @@ Method: a sandbox copy of the live root (`config.yaml`, `profiles/`, `skills/`, 
 
 | step (handler order) | cold, first turn in a process | warm, next turn immediately | warm, 17 s later |
 |---|---|---|---|
-| `load_agent_runtime_config` · `_persona_by_id` · `ensure_for_personas` · `apply_instance_model_overrides` · `_resolve_chat_model_override` · replay checks · `_persona_chat_native_tip/history` (6 rows) · `mission_chat_turn_records` (3) · `_persona_chat_native_revision` · `_session_model_config` | 19 · 39 · 67 · 0 · 1 · 7 · 0.2 · 0.8 · 3 · 0.1 | 0.3 · 3.4 · 6.7 · 0 · 1 · 0.6 · 0.1 · 0.6 · 2.9 · 0.1 | same as warm |
+| `load_agent_runtime_config` · `_persona_by_id` · `ensure_for_personas` · `apply_instance_model_overrides` · `_resolve_chat_model_override` · replay checks · `persona_chat_native_tip/history` (6 rows) · `mission_chat_turn_records` (3) · `persona_chat_native_revision` · `chat_session_model_config` | 19 · 39 · 67 · 0 · 1 · 7 · 0.2 · 0.8 · 3 · 0.1 | 0.3 · 3.4 · 6.7 · 0 · 1 · 0.6 · 0.1 · 0.6 · 2.9 · 0.1 | same as warm |
 | `_default_persona_session_db` (`session_db_open_ms`) | 165 | 4.7 | 4.7 |
 | `permission_options_for_chat` | 45 | 1.2 | 1.0 |
 | `chat_lane_bundle` (the lane's visibility) | **1,563** (the process's first registry/admission resolve) | 33–245 (a REBUILD: the key moved once between the cold pass and the next) | 1.8 (hit) |

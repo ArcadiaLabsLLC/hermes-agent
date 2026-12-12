@@ -13,7 +13,8 @@ from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
-from agent_runtime.chats import _chat_model_override_from_config, _session_model_config
+from agent_runtime.chats import chat_session_model_config
+from agent_runtime.chats.sessions.persona_chat_session import _chat_model_override_from_config
 from agent_runtime.chats import model_key
 from hermes_constants import get_hermes_home
 from tests.agent_runtime.office_seed import seed_workspace_record
@@ -68,7 +69,7 @@ def test_native_member_model_changes_only_exact_room_session(native_room):
     assert model_call(service, run, second)["current_model_id"] == peer["current_model_id"]
     assert store.get(first["instance_id"]) == before
     with closing(default_persona_session_db()) as db:
-        config = _session_model_config(db, first["session_id"])
+        config = chat_session_model_config(db, first["session_id"])
         assert config["client_scope"] == OWNER
         assert _chat_model_override_from_config(config)["model"] == "first"
     assert not service.attempts.rows(run["run_id"])
@@ -92,4 +93,4 @@ def test_native_member_model_refuses_foreign_owner_and_unsettled_turn(native_roo
     with pytest.raises(DiscussionError, match="conversation busy"):
         model_call(service, run, member, **choice)
     with closing(default_persona_session_db()) as db:
-        assert _chat_model_override_from_config(_session_model_config(db, member["session_id"])) is None
+        assert _chat_model_override_from_config(chat_session_model_config(db, member["session_id"])) is None

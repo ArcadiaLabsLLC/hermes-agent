@@ -58,7 +58,7 @@ class ResidentPersonaChatRuntime:
     #: entered or left it. ``None`` when the caller supplied none.
     toolsets: tuple[str, ...] | None = None
     #: ``(lineage stamp, tip, history)`` read at the end of the last turn, stamp
-    #: FIRST (``persona_chat_session._persona_chat_native_read``). The next turn
+    #: FIRST (``persona_chat_session.persona_chat_native_read``). The next turn
     #: takes ``history`` instead of re-reading SessionDB only when the store's
     #: stamp is still EQUAL — SessionDB stays the authority, the stamp is the
     #: guard (owner ruling 2026-10-10; lineage-stamp plan S3). ``None``: no stamp.

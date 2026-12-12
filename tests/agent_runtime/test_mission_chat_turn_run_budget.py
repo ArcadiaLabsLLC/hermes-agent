@@ -42,8 +42,8 @@ import pytest
 
 from agent_runtime.chat_turn import turn_budget
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
-from agent_runtime.chats import _safe_recent_messages
-from agent_runtime.chats import _terminal_turn_marker_rows
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, RunBudgetExceeded
 from agent_runtime.chat_turn import ACCOUNTING_KEY, safe_accounting_block, turn_run_budget_metadata
 from tests._downstream.persona_source import package_source, turn_body

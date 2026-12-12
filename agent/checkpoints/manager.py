@@ -65,7 +65,7 @@ from hermes_platform.resolver.git import resolve_usable_git
 from typing import Optional
 
 from utils import env_int
-from agent_runtime.chats import ReviewedRestoreMixin, _agent_write_evidence
+from agent_runtime.chats import ReviewedRestoreMixin, agent_write_evidence as _agent_write_evidence
 
 logger = logging.getLogger(__name__)
 

@@ -642,7 +642,7 @@ several dispatches back) — the model the sticky policy would have continued wi
 tier; and, when every tier is still empty, the dispatcher's own chat override (`requested_by_session`)
 as the last tier, so a relay never refuses `model_unset` while its sender has a model. Read every turn,
 never copied; the turn's model receipt names the tier `dispatch_predecessor` / `dispatcher`
-(`agent_runtime/chats/sessions/persona_chat_session.py::_resolve_turn_model_selection`, RT-RELAY-DISPATCH-THREAD-NO-MODEL).
+(`agent_runtime/chats/sessions/persona_chat_session.py::resolve_turn_model_selection`, RT-RELAY-DISPATCH-THREAD-NO-MODEL).
 
 The chat-session override persists under `mission_control_chat_model_override`
 (`agent_runtime/chats/sessions/persona_chat_session.py::_resolve_chat_model_override`, key spelled once as `agent_runtime/chats/sessions/persona_chat_history/vocabulary.py::_CHAT_MODEL_OVERRIDE_CONFIG_KEY`) via
@@ -1164,7 +1164,7 @@ Of an operator's own send the late turn keeps only the chat's choices (`_CHAT_CH
 minus the ended turn's own runtime notices (`leftover_steer._next_turn_text`: the wall checkpoint's nudge
 speaks to the turn it was steered into), and a hand-back holding nothing else queues no turn
 (`tests/agent_runtime/test_late_steer_without_the_ended_turns_notice.py`). The door also redacts a steer before the agent takes it
-(`_redacted`, idempotent): a steer row is the one row sent BEFORE its first flush, and the flush's wire
+(`redacted_chat_text`, idempotent): a steer row is the one row sent BEFORE its first flush, and the flush's wire
 boundary rewrites the live row, so an unredacted steer was sent in two forms and broke the cached
 prefix from that row on (`tests/agent_runtime/test_steer_redacted_at_the_door.py`). Pins: `tests/agent_runtime/test_cut_off_turn_marker_after_tool_step.py`,
 `tests/agent_runtime/test_steer_survives_a_failed_turn.py`.

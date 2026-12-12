@@ -15,7 +15,7 @@ from typing import Any
 from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.chats.sessions.persona_chat_durability import default_persona_session_db as _default_persona_session_db
 from agent_runtime.chats.sessions.persona_chat_durability import persona_session_db_for
-from agent_runtime.chats.sessions.persona_chat_session import _persona_chat_session_owner
+from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner
 from agent_runtime.chat_turn import TurnResolution
 
 __layer__ = "lanes"
@@ -36,7 +36,7 @@ def _owner_instance_id(session_id: str) -> str | None:
         session_db = persona_session_db_for(
             resolve_conversation_chat_scope(session_id=session_id), process=_default_persona_session_db
         )
-        owner_id = _persona_chat_session_owner(session_db, session_id)
+        owner_id = persona_chat_session_owner(session_db, session_id)
         return PersonaInstanceStore().get(owner_id).id if owner_id else None
     except Exception:
         return None

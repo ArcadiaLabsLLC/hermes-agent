@@ -9,7 +9,7 @@ moved-on case reds; drop the ``_RUNTIME_DELIVERED`` test -> the delivered-turn c
 
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chats import OperatorConversationRefused
-from agent_runtime.chats import _require_idle
+from agent_runtime.chats.console.operator_session_models import _require_idle
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import PersonaChatClarifyTicketStore
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture

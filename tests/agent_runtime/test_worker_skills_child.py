@@ -63,7 +63,7 @@ def world(runtime, monkeypatch, tmp_path):
     reader = SimpleNamespace(catalog=lambda can_load: [{"id": "git", "can_load": can_load}],
                              detail=lambda skill_id, can_load: {"id": skill_id, "can_load": can_load})
     monkeypatch.setattr(skill_inspection, "skill_inspection_reader", lambda: reader)
-    monkeypatch.setattr(queue_skill, "_rejected_skills", lambda skills: {s: seen.rejected[s] for s in skills
+    monkeypatch.setattr(queue_skill, "rejected_chat_skills", lambda skills: {s: seen.rejected[s] for s in skills
                                                                           if s in seen.rejected})
     monkeypatch.setattr(chat_lane_skill_index, "compact_skill_categories",
                         lambda keep, roots=None: frozenset.intersection(*(seen.compact[s] for s in keep)))

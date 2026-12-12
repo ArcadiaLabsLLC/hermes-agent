@@ -174,7 +174,7 @@ def reset_chat_curation_memo():
     monkeypatched curation step from the next test's over the same rows and journal.
     """
 
-    from agent_runtime.chats import _CURATION_MEMO
+    from agent_runtime.chats.sessions.persona_chat_history.curation_memo import _CURATION_MEMO
 
     _CURATION_MEMO.clear()
     yield

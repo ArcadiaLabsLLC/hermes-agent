@@ -247,7 +247,10 @@ def test_no_choice_set_is_never_this_refusal(home, monkeypatch):
 
 def test_a_pick_on_an_exhausted_chosen_sign_in_says_why(home, monkeypatch):
     from agent.credential_pool import load_pool
-    from agent_runtime.chats import _choice_provider, _model_unavailable_reason
+    from agent_runtime.chats.console.operator_session_models import (
+        _choice_provider,
+        _model_unavailable_reason,
+    )
 
     _choose(home, "account")
     monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)

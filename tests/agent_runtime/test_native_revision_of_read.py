@@ -2,14 +2,14 @@
 
 ``TurnCommit._build_context`` reads the root's tip and its ancestor-inclusive history once
 (timed as ``context_native_history_ms``). It used to compute ``native_revision_before``
-through ``_persona_chat_native_revision``, which resolves the tip and reads the whole
+through ``persona_chat_native_revision``, which resolves the tip and reads the whole
 lineage a second time, untimed, inside ``context_built``. On the Dev persona the first read
 is 17–29 ms per warm turn and grows with the transcript; the second cost the same again.
 
 It also hashed ``safe_native_history`` of that lineage a second time, although the fed
 history is exactly that list whenever the journal's abandoned filter drops nothing.
 
-*Killing mutations:* restore ``_persona_chat_native_revision(session_db, session_id)`` in
+*Killing mutations:* restore ``persona_chat_native_revision(session_db, session_id)`` in
 ``_build_context`` -> lineage reads 1 -> 2, red; drop the ``safe_history=`` hand-off ->
 ``safe_native_history`` passes 1 -> 2 on the unfiltered case, red.
 """
@@ -25,8 +25,8 @@ from agent_runtime.chats import (
     native_history_revision_of,
 )
 from agent_runtime.chats import (
-    _persona_chat_native_revision,
-    _persona_chat_native_revision_of_read,
+    persona_chat_native_revision,
+    persona_chat_native_revision_of_read,
 )
 from hermes_cli.harness_parts.persona.chat_turn_commit.turn_record import ChatTurnRecord
 
@@ -115,17 +115,17 @@ def test_revision_of_a_read_equals_the_fresh_read_revision(lineage_home):
 
 def test_session_helper_hashes_the_read_without_reading_again(lineage_home):
     db = _CountingSessionDB(HISTORY, lineage_home)
-    expected = _persona_chat_native_revision(_CountingSessionDB(HISTORY, lineage_home), ROOT)
+    expected = persona_chat_native_revision(_CountingSessionDB(HISTORY, lineage_home), ROOT)
     history = db.get_messages_as_conversation(TIP, include_ancestors=True)
     reads = db.lineage_reads
-    assert _persona_chat_native_revision_of_read(db, ROOT, TIP, history) == expected
+    assert persona_chat_native_revision_of_read(db, ROOT, TIP, history) == expected
     assert db.lineage_reads == reads and db.tip_resolves == 0
 
 
 def test_a_store_without_the_native_readers_takes_the_fresh_read_path():
     legacy = types.SimpleNamespace(get_messages=lambda session_id: [dict(row) for row in HISTORY])
-    assert _persona_chat_native_revision_of_read(legacy, ROOT, ROOT, list(HISTORY)) == (
-        _persona_chat_native_revision(legacy, ROOT)
+    assert persona_chat_native_revision_of_read(legacy, ROOT, ROOT, list(HISTORY)) == (
+        persona_chat_native_revision(legacy, ROOT)
     )
 
 
@@ -148,7 +148,7 @@ def test_build_context_reads_the_lineage_once_and_keeps_the_revision(
     monkeypatch.setattr(run_module, "is_abandoned_mission_chat_message", lambda pid, ids: pid in ids)
     monkeypatch.setattr(run_module, "persona_chat_runtime_registry", lambda: None)
     monkeypatch.setattr(run_module, "_resolve_relay_sender_marker", lambda *a, **k: None)
-    monkeypatch.setattr(run_module, "_session_model_config", lambda db, sid: {})
+    monkeypatch.setattr(run_module, "chat_session_model_config", lambda db, sid: {})
     monkeypatch.setattr(run_module, "resolve_mission_chat_turn_seconds", lambda value, **_kw: 240)
     expected = native_history_revision(_CountingSessionDB(HISTORY, lineage_home), ROOT)
     passes = []

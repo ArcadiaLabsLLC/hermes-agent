@@ -66,7 +66,7 @@ def profiles(monkeypatch):
 
 def test_losing_one_profile_leaves_the_other_profiles_waiting_send_intact(profiles, monkeypatch):
     send, homes, stores, model, peers = profiles
-    from agent_runtime.chats import _install_gateway_methods
+    from agent_runtime.chats.sessions.conversations.in_process_peer import _install_gateway_methods
 
     # Install through the embedded entry point before instrumenting the native turn thread.
     _install_gateway_methods()

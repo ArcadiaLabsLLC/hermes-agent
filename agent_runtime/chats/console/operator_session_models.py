@@ -15,14 +15,14 @@ from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
 from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
 from agent_runtime.chats.console.operator_session_inspection import (
-    _inspection_persona, inspect_operator_settings, operator_session_read,
+    inspection_persona, inspect_operator_settings, operator_session_read,
 )
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import waiting_clarify_ticket
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats.sessions.persona_chat_session import (
-    _chat_model_override_from_config, _persist_chat_model_override, _safe_chat_model_override_value,
-    _session_model_config, log_model_selection, reasoning_effort_label,
+    _chat_model_override_from_config, _persist_chat_model_override, safe_chat_model_override_value,
+    chat_session_model_config, log_model_selection, reasoning_effort_label,
 )
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
 from agent_runtime.chats.sessions.session_model_catalog import choices, facts, inventory_provider, model_key, provider_id
@@ -37,8 +37,8 @@ def requested_chat_model_override(args) -> dict[str, object] | None:
     a model and asking for the agent default at once is a ``ValueError``.
     """
     use_default = bool(getattr(args, "use_agent_default", False))
-    provider = _safe_chat_model_override_value(getattr(args, "provider", None), field="provider")
-    model = _safe_chat_model_override_value(getattr(args, "model", None), field="model")
+    provider = safe_chat_model_override_value(getattr(args, "provider", None), field="provider")
+    model = safe_chat_model_override_value(getattr(args, "model", None), field="model")
     if use_default and (provider or model):
         raise ValueError("use_agent_default cannot be combined with provider or model")
     if use_default:
@@ -63,7 +63,7 @@ def requested_chat_model_override(args) -> dict[str, object] | None:
 
 @contextmanager
 def _model_profile(instance):
-    persona = _inspection_persona(instance, load_agent_runtime_config())
+    persona = inspection_persona(instance, load_agent_runtime_config())
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
         raise OperatorConversationRefused("profile_unavailable")
@@ -370,7 +370,7 @@ def _with_chat_effort(db, session_id: str, effort: str | None, base: dict | None
     """The chat override with *effort* as its effort tier; *base* (default: the stored override)
     keeps its model tier. A result naming nothing clears the override."""
     if base is None:
-        base = _chat_model_override_from_config(_session_model_config(db, session_id)) or {}
+        base = _chat_model_override_from_config(chat_session_model_config(db, session_id)) or {}
     if not (base.get("provider") or base.get("model") or effort):
         return {"schema_version": 1, "clear": True}
     return {"schema_version": 1, "provider": base.get("provider"), "model": base.get("model"),
@@ -403,7 +403,7 @@ def _write_model(params: dict, selection: tuple[str, str, str] | None, *, save_d
             # Saving the agent default clears this chat's MODEL tier; its own effort stays
             # (a chat model pick keeps it in _persist_chat_model_override; only "use the agent
             # default" resets both).
-            kept = _chat_model_override_from_config(_session_model_config(db, params["session_id"])) or {}
+            kept = _chat_model_override_from_config(chat_session_model_config(db, params["session_id"])) or {}
             if kept.get("reasoning_effort"):
                 override = _with_chat_effort(db, params["session_id"], kept["reasoning_effort"], base={})
         _persist_chat_model_override(session_db=db, session_id=params["session_id"], override=override)

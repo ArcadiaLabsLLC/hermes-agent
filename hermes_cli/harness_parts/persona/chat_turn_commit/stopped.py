@@ -25,8 +25,8 @@ from agent_runtime.chat_turn import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_
 from agent_runtime.chat_turn import stop_mission_chat_turn
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_INTERRUPTED
 from agent_runtime.chats import (
-    _persona_chat_native_read,
-    _persona_chat_native_revision_of_read,
+    persona_chat_native_read,
+    persona_chat_native_revision_of_read,
 )
 from ..chat_events import _mission_chat_emit
 from ..chat_history_writes import _mirror_persona_chat_message, _redact_persona_chat_text, stored_turn_row_ids
@@ -71,8 +71,8 @@ class _StoppedPhases:
         reply_text = _redact_persona_chat_text(stopped_partial_reply(self.chat_result.raw))
         # The transcript is consistent (upstream closed the interrupted tail and persisted it),
         # so the resident actor's snapshot advances exactly as it does after a reply.
-        native_stamp, active_session_id, native_history = _persona_chat_native_read(self.session_db, session_id)
-        native_revision = _persona_chat_native_revision_of_read(
+        native_stamp, active_session_id, native_history = persona_chat_native_read(self.session_db, session_id)
+        native_revision = persona_chat_native_revision_of_read(
             self.session_db, session_id, active_session_id, native_history)
         self.reply_text = reply_text
         self.active_session_id = active_session_id

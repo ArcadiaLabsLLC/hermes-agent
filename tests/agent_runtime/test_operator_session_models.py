@@ -14,7 +14,11 @@ from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chats import PersonaChatClarifyTicketStore
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chats import (
-    _chat_model_override_from_config, _resolve_turn_model_selection, _session_model_config,
+    resolve_turn_model_selection,
+    chat_session_model_config,
+)
+from agent_runtime.chats.sessions.persona_chat_session import (
+    _chat_model_override_from_config,
 )
 from agent_runtime.chats import model_key
 from hermes_cli import models as hermes_models
@@ -66,7 +70,7 @@ def inherit(params):
 
 def stored(params):
     with closing(default_persona_session_db()) as db:
-        return _session_model_config(db, params["session_id"])
+        return chat_session_model_config(db, params["session_id"])
 
 
 def test_model_controls_reuse_session_and_instance_defaults(placed_agent, catalog):
@@ -221,13 +225,13 @@ def test_real_catalog_is_read_without_minting_a_worker(placed_agent):
 def next_turn(params):
     """The model the next turn admits on: the admit phase's own resolver, no provider."""
     from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.chats import _inspection_persona
+    from agent_runtime.chats import inspection_persona
 
     config = load_agent_runtime_config()
     instance = PersonaInstanceStore().get(params["persona_instance_id"])
     with closing(default_persona_session_db()) as db:
-        return _resolve_turn_model_selection(session_db=db, session_id=params["session_id"],
-            requested_override=None, persona=_inspection_persona(instance, config),
+        return resolve_turn_model_selection(session_db=db, session_id=params["session_id"],
+            requested_override=None, persona=inspection_persona(instance, config),
             config=config, instance=instance)
 
 
@@ -285,7 +289,7 @@ def next_request_effort(params, model="gpt-5.6-luna"):
     """The effort the next request carries on the wire: the run's reasoning_config as the
     runner resolves it (in the persona's profile), through the codex transport's resolver."""
     from agent.transports.codex import _resolve_reasoning
-    from agent_runtime.chats import _model_profile
+    from agent_runtime.chats.console.operator_session_models import _model_profile
     from agent_runtime.chat_turn import AgentRunRequest
     from agent_runtime.chat_turn import log_turn_effort, turn_reasoning_config
     from types import SimpleNamespace

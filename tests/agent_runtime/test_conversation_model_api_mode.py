@@ -31,7 +31,7 @@ def test_an_override_onto_another_provider_takes_that_providers_api_mode(
 
 
 def test_the_selection_payload_reports_the_override_providers_api_mode():
-    from agent_runtime.chats import _chat_effective_model_payload
+    from agent_runtime.chats.sessions.persona_chat_session import _chat_effective_model_payload
 
     instance = SimpleNamespace(provider="anthropic", model="claude-opus-5-5",
                                api_mode="anthropic_messages", reasoning_effort=None)

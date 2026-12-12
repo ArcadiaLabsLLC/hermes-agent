@@ -101,7 +101,7 @@ def test_the_classifier_settles_it_whatever_the_phase_flags_say():
 
 
 def test_the_transcript_marker_says_choose_a_model(monkeypatch, capsys, isolate_agent_runtime_root):
-    from agent_runtime.chats import _terminal_turn_marker_rows
+    from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
 
     _send(monkeypatch, capsys, None)
     (marker,) = _terminal_turn_marker_rows(session_id=_SESSION_ID, assistant_client_message_ids=set())

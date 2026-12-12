@@ -823,7 +823,7 @@ def test_the_created_root_carries_its_persona_ownership(qa_persona):
     """A row is not enough — the projection reads its ownership block.
 
     Without this the previous row could be satisfied by any bare insert, and
-    ``_persona_chat_session_owner`` (the ``foreign_chat_session`` guard's
+    ``persona_chat_session_owner`` (the ``foreign_chat_session`` guard's
     reader) would answer nothing for a session the agent legitimately owns.
     """
 
