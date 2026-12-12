@@ -39,7 +39,7 @@ def _instance_models(service, run, member, params, *, select):
             client_scope=room_client_scope(run))
         try:
             if not select:
-                return operator_model_facts(target)["facts"]
+                return _with_context_fill(service, operator_model_facts(target)["facts"], member)
             # Share the room's admission lock and queued/uncertain-task guard;
             # the model owner additionally fences the native session lease.
             with service._lock:
@@ -53,7 +53,17 @@ def _instance_models(service, run, member, params, *, select):
                     raise DiscussionError("member_not_found")
                 if service.runs.pending(run["run_id"]) or service.state.unresolved(run["run_id"], member["member_id"]):
                     raise DiscussionError("conversation_busy")
-                return select_operator_model({**target, "model_id": params["model_id"],
-                    "scope": "agent_default" if params.get("save_default", False) else "conversation"})["facts"]
+                return _with_context_fill(service, select_operator_model({**target, "model_id": params["model_id"],
+                    "scope": "agent_default" if params.get("save_default", False) else "conversation"})["facts"],
+                    member)
         except OperatorConversationRefused as exc:
             raise DiscussionError(exc.reason) from exc
+
+
+
+def _with_context_fill(service, facts, member):
+    """How full the member's context is, from the reader the serve hands the service at bind
+    (``chat_context_fill``: the figure Details shows for that chat). A member's turn runs the
+    mission-chat commit, which persists the row it reads. Absent until the session has one."""
+    fill = service.context_fill(member["instance_id"], member["session_id"]) if service.context_fill else None
+    return {**facts, "usage": {**(facts.get("usage") or {}), **fill}} if fill else facts

@@ -211,10 +211,11 @@ class BootPhases:
         try:
             from agent_runtime.discussions import bind_discussions
             from agent_runtime.install_roots import get_hermes_head_home
+            from agent_runtime.prompt_observability import chat_context_fill
             from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
             self.discussion_owner = bind_discussions(
                 self.store_root_path, get_hermes_head_home(), self.install_block["install_id"],
-                feed=DISCUSSION_SUBSCRIPTIONS)
+                feed=DISCUSSION_SUBSCRIPTIONS, context_fill=chat_context_fill)
         except Exception:
             _owner_logging.getLogger(__name__).warning(
                 "discussion runtime unavailable %s; ordinary chat remains enabled", where, exc_info=True)

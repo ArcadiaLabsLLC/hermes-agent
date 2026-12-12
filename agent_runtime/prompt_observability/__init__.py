@@ -37,6 +37,7 @@ from __future__ import annotations
 
 from .catalog_store import persist_prompt_observability_context, skills_catalog_by_hash
 from .context_store import (
+    chat_context_fill,
     load_chat_latest_context_row,
     load_latest_prompt_observability_contexts,
     load_persisted_context_row,
@@ -55,6 +56,7 @@ __all__ = [
     "PROMPT_OBSERVABILITY_TIMINGS_KEY",
     "_SkillObservabilityResolver",
     "attach_prompt_observability_turn_results",
+    "chat_context_fill",
     "load_chat_latest_context_row",
     "load_latest_prompt_observability_contexts",
     "load_persisted_context_row",
