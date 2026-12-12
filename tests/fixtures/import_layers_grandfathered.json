@@ -1,6 +1,5 @@
 {
  "domain_upward": {
-  "agents|prompt-observability": 1,
   "agents|snapshot": 8,
   "board|snapshot": 10,
   "chat-tools|install-and-update": 1,

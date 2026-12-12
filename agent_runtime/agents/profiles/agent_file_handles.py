@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from agent_runtime.install_roots import paths
 
@@ -119,16 +119,10 @@ def _frame_context_paths(frame: Any) -> list[str]:
     return found
 
 
-def _context_files(limit: int) -> list[tuple[str, str, str]]:
-    try:
-        from agent_runtime.prompt_observability.context_store import load_latest_prompt_observability_contexts
-
-        frames = load_latest_prompt_observability_contexts()[:_CONTEXT_FRAMES]
-    except Exception:
-        return []
+def _context_files(frames: Sequence[Any], limit: int) -> list[tuple[str, str, str]]:
     seen: set[str] = set()
     found: list[tuple[str, str, str]] = []
-    for frame in frames:
+    for frame in list(frames)[:_CONTEXT_FRAMES]:
         for reference in _frame_context_paths(frame):
             # MUTATION: add config.yaml to SERVED_CONTEXT_FILE_NAMES and test_serve_rpc_agent_files'
             # config.yaml test finds its handle in the index.
@@ -142,11 +136,13 @@ def _context_files(limit: int) -> list[tuple[str, str, str]]:
     return found
 
 
-def agent_written_files(*, limit: int) -> list[tuple[str, str, str]]:
+def agent_written_files(*, limit: int, context_frames: Sequence[Any] = ()) -> list[tuple[str, str, str]]:
     """``(kind, reference, media_type)`` for each diff and context file in scope, diffs first.
 
-    Never raises: a store that cannot be read contributes nothing, so a broken projection reads
-    as "no files", never as "any file"."""
+    ``context_frames`` are the prompt-context frames, newest first, as the caller read them
+    (``runtime.media.*`` reads them off prompt observability and passes them down, so this feature
+    imports nothing above its layer). Never raises: a store that cannot be read contributes
+    nothing, so a broken projection reads as "no files", never as "any file"."""
 
     diffs = _diff_files(limit)
-    return diffs + _context_files(max(0, limit - len(diffs)))
+    return diffs + _context_files(context_frames, max(0, limit - len(diffs)))

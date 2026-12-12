@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Sequence
 
 from agent_runtime.install_roots import paths
 
@@ -53,6 +53,7 @@ def build_media_scope(
     remote_completions: Iterable[Any] | None = None,
     max_remote_artifacts: int = MAX_REMOTE_ARTIFACTS,
     agent_files: bool = False,
+    context_frames: Sequence[Any] = (),
 ) -> MediaScope:
     """Derive, right now, the set of artifacts a chat-reading caller may fetch.
 
@@ -79,7 +80,8 @@ def build_media_scope(
     ``agent_files`` (RT-FU-A-DEVICE-DRIVING-THIS-ENGINE-OPENS-THE-DIFFS-AND-CONTEXT-FILES-ITS-AGENT-WROTE)
     folds in the diffs and context files ``agent_file_handles`` enumerates, under their own kind
     and the same cap. Opt-in: only ``runtime.media.*`` asks for it, so the peer keyhole's scope
-    (``peer.media.get``) stays the declared images it always was.
+    (``peer.media.get``) stays the declared images it always was. ``context_frames`` are the
+    prompt-context frames the caller read, passed through to ``agent_written_files``.
     """
 
     remote_source = (
@@ -122,7 +124,7 @@ def build_media_scope(
             by_reference[reference] = artifact.handle
             artifacts[artifact.handle] = artifact
     if agent_files:
-        truncated = _fold_agent_files(artifacts, max_artifacts) or truncated
+        truncated = _fold_agent_files(artifacts, max_artifacts, context_frames) or truncated
     return MediaScope(
         artifacts, scanned, declarations, truncated, remote_rows, completions_scanned
     )
@@ -196,7 +198,7 @@ def read_artifact_bytes(artifact: MediaArtifact) -> bytes | MediaRefusal:
 
 
 def resolve_media_handle(
-    raw: Any, *, for_peer: bool = False
+    raw: Any, *, for_peer: bool = False, context_frames: Sequence[Any] = ()
 ) -> MediaArtifact | RemoteMediaArtifact | MediaRefusal:
     """A caller's handle argument to an artifact of this install's scope, or a refusal.
 
@@ -212,7 +214,7 @@ def resolve_media_handle(
 
     if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):
         return MediaRefusal(REASON_HANDLE_INVALID)
-    scope = build_media_scope(remote_completions=()) if for_peer else build_media_scope(agent_files=True)
+    scope = build_media_scope(remote_completions=()) if for_peer else build_media_scope(agent_files=True, context_frames=context_frames)
     return resolve_handle(raw, scope)
 
 
@@ -235,13 +237,13 @@ def _live_log_root() -> Path | None:
         return None
 
 
-def _fold_agent_files(artifacts: dict[str, MediaArtifact], max_artifacts: int) -> bool:
+def _fold_agent_files(artifacts: dict[str, MediaArtifact], max_artifacts: int, context_frames: Sequence[Any]) -> bool:
     """Add each enumerated agent-written file under its kind; ``True`` when the cap cut the list."""
 
     from agent_runtime.agents import agent_written_files
 
     room = max(0, max_artifacts - len(artifacts))
-    rows = agent_written_files(limit=room + 1)
+    rows = agent_written_files(limit=room + 1, context_frames=context_frames)
     for kind, reference, media_type in rows[:room]:
         artifact = artifact_for(reference, kind=kind, media_type=media_type)
         if artifact is not None:

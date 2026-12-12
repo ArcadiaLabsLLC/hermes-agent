@@ -672,7 +672,7 @@ def every_kind(seeded, tmp_path, monkeypatch):
     soul.write_text("the agent's soul\n", encoding="utf-8")
     monkeypatch.setattr(
         "agent_runtime.agents.profiles.agent_file_handles.agent_written_files",
-        lambda *, limit: [
+        lambda *, limit, context_frames=(): [
             ("diff", str(diff), "text/x-diff"),
             ("context_file", str(soul), "text/markdown"),
         ][:limit],
@@ -731,7 +731,7 @@ def context_files(seeded, tmp_path, monkeypatch):
         path.parent.mkdir(exist_ok=True)
         path.write_text(f"{name} body\n", encoding="utf-8")
         rows.append((kind, str(path), media_type))
-    monkeypatch.setattr("agent_runtime.agents.profiles.agent_file_handles.agent_written_files", lambda *, limit: rows[:limit])
+    monkeypatch.setattr("agent_runtime.agents.profiles.agent_file_handles.agent_written_files", lambda *, limit, context_frames=(): rows[:limit])
     _far_completions(monkeypatch, "sha256:" + "e" * 64, 64)
     return seeded
 
