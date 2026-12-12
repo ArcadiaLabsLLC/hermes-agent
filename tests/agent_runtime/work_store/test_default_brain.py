@@ -17,7 +17,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.work_store import board, default_brain
 from agent_runtime.work_store.grammar import is_queue
 from agent_runtime.work_store.reasons import Reason, WorkRefused
-from agent_runtime.workspaces import install_id, load_document
+from agent_runtime.workspaces import bound_path, install_id, load_document, show
 from work_store_support import ISSUED, LATER, bind_here, checkout, declare_slots, slot_decl
 
 
@@ -52,7 +52,7 @@ def test_ensure_default_brain_inits_commits_and_records_a_machine_local_binding(
     assert _git(root, "rev-parse", "--abbrev-ref", "HEAD").strip() == "main"
     assert _git(root, "remote").strip() == "" and _git(root, "status", "--porcelain") == ""
     assert "brain" not in (load_document(workspace).get("slots") or {})
-    assert "brain" not in workspace_slots.show(workspace, load=load_workspace_agents_context)["here"]
+    assert "brain" not in show(workspace, load=load_workspace_agents_context)["here"]
     record = json.loads(board.binding_path(workspace).read_text(encoding="utf-8"))
     assert record == {"slot": "brain", "path": str(root), "brain_dir": "Work_Brain/20 — Active Initiatives",
                       "default_branch": "main", "created_at": ISSUED, "machine": install_id(),
@@ -121,7 +121,7 @@ def test_identity_pairs_are_hermes_own():
 def test_every_writer_refuses_an_unidentified_machine_through_this_machine(monkeypatch):
     """RT-MACHINE-ID-REFUSAL-WRAPPER: ``work.store.writer_for`` reads ``this_machine``, the one owner of the
     machine-id → ``WorkRefused(MACHINE_UNIDENTIFIED)`` wrapper. Killing mutation: re-inline the wrapper in
-    ``writer_for`` over ``workspace_slots.install_id`` (the commit identity is per namespace, RT-MACHINE-ID) — this test goes red (the patched door is bypassed)."""
+    ``writer_for`` over ``workspace_slot_machine.install_id`` (the commit identity is per namespace, RT-MACHINE-ID) — this test goes red (the patched door is bypassed)."""
 
     from agent_runtime.work import store as work_store
 
@@ -245,7 +245,7 @@ def test_promotion_creates_a_private_repo_pushes_and_declares_the_slot_in_a_no_r
     assert sorted(workspace_slots.live_slots(load_document(workspace))) == ["brain", "tools"]
     slot = workspace_slots.live_slots(load_document(workspace))["brain"]
     assert slot["repo"]["clone_url"] == record["remote_url"] and slot["context"]["brain_dir"] == default_brain.QUEUE_DIR
-    assert workspace_slots.bound_path("brain", workspace_id=workspace) == root
+    assert bound_path("brain", workspace_id=workspace) == root
     assert board.default_board(workspace) is None
     listed = [b for b in board.boards(workspace) if b.slot == "brain"]
     assert len(listed) == 1 and board.has_brain_here(listed[0]) and not listed[0].is_default
@@ -275,7 +275,7 @@ def test_promotion_in_a_server_bound_realm_stages_the_declaration(workspace, hos
     declare_slots(workspace, record["declaration"]["slot"], issued_at=LATER)
     assert default_brain.ensure_default_brain(workspace, issued_at=LATER).slot == "brain"
     assert _record(workspace)["declaration"] == {"state": "declared"}
-    assert workspace_slots.bound_path("brain", workspace_id=workspace) == paths.default_brain_dir(workspace)
+    assert bound_path("brain", workspace_id=workspace) == paths.default_brain_dir(workspace)
     assert [b.slot for b in board.boards(workspace)] == ["brain"]
 
 
@@ -339,7 +339,7 @@ def test_second_machine_adopts_the_declared_remote_instead_of_creating_a_brain(w
     _become_a_second_machine(workspace, tmp_path)
     made = default_brain.ensure_default_brain(workspace, issued_at=LATER)
     root = paths.default_brain_dir(workspace)
-    assert made.slot == "brain" and not made.is_default and workspace_slots.bound_path("brain", workspace_id=workspace) == root
+    assert made.slot == "brain" and not made.is_default and bound_path("brain", workspace_id=workspace) == root
     assert host.created == [default_brain.brain_repo_name(workspace)]  # no second repo
     assert _git(root, "config", "--get", "remote.origin.url").strip() == url
     assert "work: default brain" not in _git(root, "log", "-1", "--format=%s")
@@ -506,7 +506,7 @@ def test_two_workspaces_promoting_keep_their_own_brain(workspace, host):
     assert len(host.created) == 2
     for ws in (workspace, other):
         assert _record(ws)["declaration"] == {"state": "declared"}
-        assert workspace_slots.bound_path("brain", workspace_id=ws) == paths.default_brain_dir(ws)
+        assert bound_path("brain", workspace_id=ws) == paths.default_brain_dir(ws)
         (declared,) = [b for b in board.declared_boards(ws) if b.slot == "brain"]
         assert declared.read_root == paths.default_brain_dir(ws) and board.has_brain_here(declared)
         assert board.default_board(ws) is None

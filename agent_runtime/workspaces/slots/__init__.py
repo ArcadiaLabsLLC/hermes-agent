@@ -1,6 +1,8 @@
 """Repository slots: the repositories a workspace declares, how this machine fills them, and which agent works in which.
 
-- ``workspace_slots``: repo slots, where the workspace declares, the machine fills and the agent is assigned.
+- ``workspace_slots``: the slot document a workspace declares: its load, write, validation and stale-write refusal.
+- ``workspace_slot_fills``: this machine's fill of each slot: bind, unbind, show, the detection census and the snapshot's slot state.
+- ``workspace_slot_machine``: which machine a slot report belongs to: this PC's key, its namespace stamp and install id.
 - ``workspace_slots_probe``: the slot accounting, what this machine reports about its own fill of each slot.
 - ``workspace_slot_clone_home``: the default clone folder for a slot not set up on this machine.
 - ``workspace_slot_env``: this machine's private fill for each repo slot: tool paths, env values, PATH head, ``.env``, venv.

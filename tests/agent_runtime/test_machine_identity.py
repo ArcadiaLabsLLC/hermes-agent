@@ -10,7 +10,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import machine_identity as mi
-from agent_runtime.workspaces import workspace_slots as ws
+from agent_runtime.workspaces import install_id, known_machine_id, machine_id
 from agent_runtime.workspace_slots_sync import _held_machine
 
 
@@ -48,10 +48,10 @@ def test_a_zero_byte_record_from_a_killed_mint_is_healed(tmp_path):
 
 
 def test_the_slot_key_is_the_machine_id_not_the_store_roots_install_id():
-    me = ws.machine_id()
+    me = machine_id()
     assert me.startswith("mach_")
-    assert me != ws.install_id()
-    assert ws.known_machine_id() == me
+    assert me != install_id()
+    assert known_machine_id() == me
 
 
 def test_a_peer_report_may_carry_its_namespace_and_a_bad_one_is_refused():

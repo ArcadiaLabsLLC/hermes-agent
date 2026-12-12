@@ -258,7 +258,7 @@ def show_instance_slots(instance_id: str) -> dict[str, Any]:
 
 
 def _bound(held: VisibleSlot, workspace_id: str) -> Path | None:
-    from agent_runtime.workspaces.slots.workspace_slots import bound_path
+    from agent_runtime.workspaces.slots.workspace_slot_fills import bound_path
 
     return bound_path(held.name, workspace_id=workspace_id)
 
@@ -485,7 +485,7 @@ def _file_receipt(slot: str, file: str, loaded: Any) -> dict[str, Any]:
 
 
 def _unbound_receipt(slot: str, document: dict[str, Any]) -> dict[str, Any]:
-    from agent_runtime.workspaces.slots.workspace_slots import binding_machines
+    from agent_runtime.workspaces.slots.workspace_slot_machine import binding_machines
 
     machines = binding_machines(document, slot)
     return {"slot": slot, "label": slot, "kind": "workspace_context", "included": False, "status": "slot_unbound_here",

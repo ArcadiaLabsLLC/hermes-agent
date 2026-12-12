@@ -50,7 +50,8 @@ from typing import Any, Callable
 from agent_runtime.vocabulary import git_command
 from agent_runtime.workspaces.slots.workspace_slot_recipe import CLONE_STEP_ID, url_carries_credential
 from agent_runtime.workspaces.slots.workspace_slot_runs import LOCK, RUN_ENDED, RUN_FAILED, RUN_KIND_CLONE, RUN_KIND_COMMAND, RUN_LOST, RUN_RUNNING, RUN_STOPPED, RUN_SUCCEEDED, all_runs, latest_runs, record_run, update_run
-from agent_runtime.workspaces.slots.workspace_slots import REASON_CLONE_URL_CARRIES_CREDENTIAL, REASON_INVALID_DECLARATION, REASON_INVALID_PATH, REASON_SLOT_NOT_DECLARED, SlotRefused, bind, bound_path, resolve_slot, stamp_epoch
+from agent_runtime.workspaces.slots.workspace_slot_fills import bind, bound_path
+from agent_runtime.workspaces.slots.workspace_slots import REASON_CLONE_URL_CARRIES_CREDENTIAL, REASON_INVALID_DECLARATION, REASON_INVALID_PATH, REASON_SLOT_NOT_DECLARED, SlotRefused, resolve_slot, stamp_epoch
 
 __layer__ = "lanes"
 

@@ -875,7 +875,7 @@ in ``test/fixtures/harness_stream/``). Plan
 moved. A slot is named ``<project>/<slot>``. ``machine_roots.json`` schema 4 adds
 ``project_roots.<project>.<slot>`` (one fill per Project per machine, kept by every
 write that does not pass it) and ``machine_slot_env.json`` a ``projects`` collection;
-``workspace_slots.bound_path(slot, project_id=…)`` reads it and a workspace-keyed read
+``workspace_slot_fills.bound_path(slot, project_id=…)`` reads it and a workspace-keyed read
 resolves through ``slot_owner`` to the Project declaring the slot. ``BoundSlot`` gains
 ``project_id``. Each workspace slot document migrates once, at serve boot, into Project
 ``ws-<workspace>`` (``project_migration``; receipt ``project_migration.completed``), its

@@ -122,7 +122,8 @@ def observe_bound_slots(workspace_id: str | None, *, phase: str, turn: str | Non
         return {}
     out: dict[str, dict[str, list[str]]] = {}
     try:
-        from agent_runtime.workspaces.slots.workspace_slots import bound_path, live_slots, load_document
+        from agent_runtime.workspaces.slots.workspace_slot_fills import bound_path
+        from agent_runtime.workspaces.slots.workspace_slots import live_slots, load_document
 
         for name in sorted(live_slots(load_document(workspace_id))):
             folder = bound_path(name, workspace_id=workspace_id)

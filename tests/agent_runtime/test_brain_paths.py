@@ -169,7 +169,7 @@ def test_declaring_slots_rewrites_the_list(namespace):
 
 
 def test_binding_a_slot_rewrites_the_list(namespace, tmp_path, monkeypatch):
-    """Mutation: drop ``changed`` from ``workspace_slots._write_fill`` -> red (the bind's machine report, which
+    """Mutation: drop ``changed`` from ``workspace_slot_fills._write_fill`` -> red (the bind's machine report, which
     also writes the slot document, is stubbed so only the fill's own call can rewrite the list)."""
     from agent_runtime.workspaces import workspace_slots_probe
 

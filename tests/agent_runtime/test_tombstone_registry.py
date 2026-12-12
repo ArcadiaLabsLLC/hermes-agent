@@ -4321,7 +4321,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "slot_owner",
         "slot_key",
         "slots_of_workspace",
-        scope=("agent_runtime.workspaces.slots.workspace_slots",),
+        scope=("agent_runtime.workspaces.slots.workspace_slots", "agent_runtime.workspaces.slots.workspace_slot_fills"),
     ),
     *rows(
         "s-w1104a-wsabsorb2",

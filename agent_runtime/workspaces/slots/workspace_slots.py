@@ -23,6 +23,10 @@ workspace — the one folder every binding agrees on, else a typed ``root_ambigu
 machines. The document lives at ``paths.workspace_slots_path`` (``store/workspace_slots/
 <token>.json``), beside the workspace record and not inside it — the record syncs by
 generic overwrite, this document merges key-wise (``workspace_slots_sync``).
+
+This module is the document itself: its load and write, the declaration's validation and the
+stale-write refusal. This machine's fill is ``workspace_slot_fills``; the key its report is filed
+under is ``workspace_slot_machine``.
 """
 
 from __future__ import annotations
@@ -30,7 +34,6 @@ from __future__ import annotations
 import json
 import re
 import time
-from dataclasses import dataclass
 from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -38,7 +41,7 @@ from typing import Any, NamedTuple
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from agent_runtime.install_roots import ROOT_NAME_RE, load_machine_roots, write_machine_roots
+from agent_runtime.install_roots import ROOT_NAME_RE
 from agent_runtime.workspaces.slots.workspace_slot_recipe import text_carries_credential, url_carries_credential
 
 __layer__ = "stores"
@@ -76,15 +79,6 @@ class SlotRefused(ValueError):
         self.detail = detail
 
 
-@dataclass(frozen=True)
-class BoundSlot:
-    """A slot this machine fills: which workspace, which slot, the local checkout."""
-
-    workspace_id: str
-    slot: str
-    path: Path
-
-
 def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
@@ -119,45 +113,6 @@ def stamp_in_future(text: Any, *, now: float | None = None) -> bool:
 
     epoch = stamp_epoch(text)
     return epoch is not None and epoch > stamp_horizon(now)
-
-
-def machine_id() -> str:
-    """This machine's key in ``machines.<id>``: the PC's machine id (RT-MACHINE-ID), minted once.
-
-    Not the store root's install id — that names one namespace and a reseed re-mints it, which is
-    how a workspace's only report came to sit under a dead id (RT-SLOT-MACHINE-ID-IS-NAMESPACE-INSTALL).
-    Each report carries the namespace it came from as a field (:func:`report_namespace`).
-    """
-
-    from agent_runtime.install_roots import MachineIdentityUnavailable, ensure_machine_id
-
-    try:
-        return ensure_machine_id()
-    except MachineIdentityUnavailable as exc:
-        raise SlotRefused(REASON_MACHINE_UNIDENTIFIED, exc.state) from exc
-
-
-def install_id() -> str:
-    """The gateway install id of this store root — per NAMESPACE (ruling 3), minted on first use.
-
-    The Work writer's commit identity and branch prefix: two namespaces on one PC cut worktrees of
-    one shared clone, so their branch names must differ, which the machine id would not give.
-    """
-
-    from agent_runtime.devices import ensure_install_identity
-
-    identity = ensure_install_identity(paths.store_root())
-    if not identity.ok or not identity.install_id:
-        raise SlotRefused(REASON_MACHINE_UNIDENTIFIED, identity.state)
-    return str(identity.install_id)
-
-
-def report_namespace() -> str:
-    """The namespace a report is written from: ``HERMES_NAMESPACE``, ``base`` for the base root."""
-
-    from agent_runtime.install_roots import BASE_ID, namespace_stamp
-
-    return namespace_stamp() or BASE_ID
 
 
 # ── the document ─────────────────────────────────────────────────────────────
@@ -340,7 +295,6 @@ def declare(workspace_id: str, slots: Any, *, issued_at: str, machine: str) -> d
             "categories_unshared": unshared, "assignments_dropped": dropped_from}
 
 
-
 def _fresh_document(workspace_id: str, issued_at: str) -> dict[str, Any]:
     """The document a declare writes into, or ``stale_revision`` when ``issued_at`` is older than its last write."""
 
@@ -414,16 +368,6 @@ def declare_one_slot(workspace_id: str, entry: Any, *, issued_at: str, machine: 
     write_document(workspace_id, document)
     return {"document": document, "declared": [name], "tombstoned": [], "categories_unshared": unshared}
 
-# ── this machine's fill ──────────────────────────────────────────────────────
-
-
-def bound_path(slot: str, *, workspace_id: str | None = None) -> Path | None:
-    """This machine's fill of ``slot`` in ``workspace_id`` (``slot_folders[ws][slot]``), when bound."""
-
-    if workspace_id is None:
-        return None
-    return load_machine_roots().workspace_root(workspace_id, slot)
-
 
 class ResolvedSlot(NamedTuple):
     """A slot a reader named and its live declaration in the workspace's slot document."""
@@ -439,120 +383,6 @@ def resolve_slot(workspace_id: str | None, slot: str) -> ResolvedSlot | None:
         return None
     body = live_slots(load_document(workspace_id)).get(slot)
     return ResolvedSlot(slot, body) if body is not None else None
-
-
-def _write_fill(slot: str, path: str | None, *, workspace_id: str) -> None:
-    """THE slot fill write: ``slot_folders[ws][slot]``. It never writes a config root (plan
-    machine-roots-two-halves §2.2): ``${roots.<slot>}`` reads the slot folder itself."""
-
-    current = load_machine_roots()
-    scoped = {ws: dict(slots) for ws, slots in current.workspace_roots.items()}
-    fills = scoped.setdefault(str(workspace_id), {})
-    if path is None:
-        if fills.pop(slot, None) is None:
-            return
-        if not fills:
-            del scoped[str(workspace_id)]
-    else:
-        fills[slot] = path
-    write_machine_roots(dict(current.roots), workspace_roots=scoped, dry_run=False)
-    from agent_runtime.install_roots import changed
-
-    changed("slot.unbound" if path is None else "slot.bound")
-
-
-def _bind_target(path: str) -> Path:
-    target = Path(str(path or "")).expanduser()
-    if not target.is_absolute():
-        raise SlotRefused(REASON_INVALID_PATH, "a slot binds an ABSOLUTE local path")
-    if not target.is_dir():
-        raise SlotRefused(REASON_PATH_NOT_FOUND, f"{target} is not a directory on this machine")
-    return target
-
-
-def bind(workspace_id: str, slot: str, path: str, *, issued_at: str) -> dict[str, Any]:
-    """Bind ``slot`` on THIS machine for ``workspace_id`` through the single write site (:func:`_write_fill`).
-
-    A checkout whose remote does not match the declaration still binds (call 8c): the
-    report carries ``checkout: remote_mismatch`` as a typed warning.
-    """
-
-    if slot not in live_slots(load_document(workspace_id)):
-        raise SlotRefused(REASON_SLOT_NOT_DECLARED, f"{workspace_id} declares no slot {slot!r}")
-    target = _bind_target(path)
-    _write_fill(slot, str(target), workspace_id=workspace_id)
-    from agent_runtime.workspaces.slots.workspace_slots_probe import report
-
-    row = report(workspace_id, fresh_binds=frozenset({slot}))["slots"].get(slot, {})
-    warnings = ["remote_mismatch"] if row.get("checkout") == "remote_mismatch" else []
-    return {"slot": slot, "bound_here": True, "path": str(target), "report": row, "warnings": warnings, "issued_at": issued_at}
-
-
-def unbind(workspace_id: str, slot: str) -> dict[str, Any]:
-    """Clear this machine's folder link without deleting the checkout or the slot."""
-    if slot not in live_slots(load_document(workspace_id)):
-        raise SlotRefused(REASON_SLOT_NOT_DECLARED, f"{workspace_id} declares no slot {slot!r}")
-    _write_fill(slot, None, workspace_id=workspace_id)
-    from agent_runtime.workspaces.slots.workspace_slots_probe import report
-
-    report(workspace_id)
-    return {"slot": slot, "bound_here": False}
-
-
-def show(workspace_id: str, *, load: Any) -> dict[str, Any]:
-    """The document plus THIS machine's fill per slot — never another machine's path.
-
-    ``shared_chats`` is the sessions this machine shares into the workspace's chats folder.
-    ``here.<slot>.fill`` is the fill's non-secret shape (``workspace_slot_env.fill_shape``):
-    env key names, tool paths, PATH head, ``.env``, venv — never an env value; null when unset.
-
-    ``bound_here`` is true only when the bound folder exists. ``path`` is the bound root
-    whenever this machine binds the slot, and ``folder_missing`` says the root is bound but
-    its folder is gone — distinct from never set up here (``path`` null). ``default_context_files`` (bound
-    rows only) is what loads for an instance with no pick (``persona_slots.default_context_files``). ``default_clone_path`` is where
-    Clone lands by default (``workspace_slot_clone_home``), null when the slot is ready here or has no URL.
-    ``load`` is the turn's context-file loader (``persona_slots.ContextLoader``).
-    """
-
-    import time
-
-    from agent_runtime.builds.unknowns import UNKNOWN_SLOT_UNBOUND_HERE, UnknownsIndex
-    from agent_runtime.workspaces.slots.workspace_slot_env import fill_shape
-
-    from agent_runtime.workspaces.slots.persona_slots import default_context_files
-
-    document = load_document(workspace_id)
-    here = {}
-    for name, record in live_slots(document).items():
-        path = bound_path(name, workspace_id=workspace_id)
-        bound_here = bool(path and path.is_dir())
-        row = {"bound_here": bound_here, "path": str(path) if path else None,
-               "folder_missing": bool(path) and not bound_here, "unknowns": [],
-               "fill": fill_shape(workspace_id, name)}
-        if bound_here:
-            # What loads with no pick, by the turn loader's own rule (the sheet's switch reads it).
-            row["default_context_files"] = default_context_files(record, path, load)
-        else:
-            index = UnknownsIndex()
-            machines = binding_machines(document, name)
-            index.add(UNKNOWN_SLOT_UNBOUND_HERE,
-                      f"{name}: bound on " + (", ".join(machines) if machines else "no reporting machine"), time.time())
-            row["unknowns"] = index.wire()
-        here[name] = row
-    from agent_runtime.workspaces.slots.workspace_slot_clone_home import default_clone_paths
-
-    for name, default in default_clone_paths(workspace_id, document, here).items():
-        here[name]["default_clone_path"] = default
-    from agent_runtime.workspace_chat_export import ChatHome, shared_sessions_of
-
-    return {"document": document, "here": here, "shared_chats": shared_sessions_of(ChatHome.workspace(workspace_id))}
-
-
-def binding_machines(document: dict[str, Any], slot: str) -> list[str]:
-    """The machine ids whose last report says they bind ``slot`` (the evidence for ``slot_unbound_here``)."""
-
-    return sorted(machine for machine, entry in (document.get("machines") or {}).items()
-                  if (((entry or {}).get("slots") or {}).get(slot) or {}).get("bound"))
 
 
 # ── what detection watches ───────────────────────────────────────────────────
@@ -579,77 +409,6 @@ def load_document_from(path: Path) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
-@dataclass(frozen=True)
-class SlotCensus:
-    """What detection may watch: whether any slot is declared, and the ones bound here."""
-
-    declared: int
-    bound: tuple[BoundSlot, ...]
-
-
-def slot_census() -> SlotCensus:
-    """Every slot the active realm's workspaces declare, and the ones bound here."""
-
-    declared: set[tuple[str, str]] = set()
-    bound: list[BoundSlot] = []
-    roots = load_machine_roots()
-    for workspace_id in realm_workspace_ids():
-        for name in live_slots(load_document(workspace_id)):
-            declared.add((f"workspace:{workspace_id}", name))
-            value = roots.workspace_root(workspace_id, name)
-            if value is not None and value.is_dir():
-                bound.append(BoundSlot(workspace_id, name, value))
-    return SlotCensus(len(declared), tuple(bound))
-
-
-def authorized_roots_bound_here() -> list[BoundSlot]:
-    """Every slot bound on this machine across every workspace of the active realm (§3.6)."""
-
-    return list(slot_census().bound)
-
-
-def slot_for_path(path: Any, bound: list[BoundSlot] | tuple[BoundSlot, ...]) -> BoundSlot | None:
-    """The bound slot ``path`` sits under — the DEEPEST wins; None when under none."""
-
-    import os
-
-    try:
-        target = os.path.normcase(os.path.realpath(str(path)))
-    except (OSError, ValueError):
-        return None
-    best: BoundSlot | None = None
-    best_len = -1
-    for candidate in bound:
-        root = os.path.normcase(os.path.realpath(str(candidate.path)))
-        if (target == root or target.startswith(root.rstrip(os.sep) + os.sep)) and len(root) > best_len:
-            best, best_len = candidate, len(root)
-    return best
-
-
-__all__ = [
-    "DEFAULT_CONTEXT_FILES",
-    "BoundSlot",
-    "ResolvedSlot",
-    "SlotCensus",
-    "SlotRefused",
-    "authorized_roots_bound_here",
-    "bind",
-    "bound_path",
-    "declare",
-    "declare_one_slot",
-    "install_id",
-    "live_slots",
-    "load_document",
-    "machine_id",
-    "report_namespace",
-    "resolve_slot",
-    "show",
-    "slot_census",
-    "slot_for_path",
-    "write_document",
-]
-
-
 def require_publish_right(workspace_id: str, credential: Any = None) -> None:
     """``slots.declare`` — whoever may PUBLISH the realm (call 8a).
 
@@ -672,36 +431,15 @@ def require_publish_right(workspace_id: str, credential: Any = None) -> None:
         raise SlotRefused(REASON_REALM_PUBLISH_DENIED, exc.code) from exc
 
 
-# ── the snapshot's last-known slot state (no serve needed to render it) ─────
-
-
-def known_machine_id() -> str | None:
-    """This machine's ``machines.<id>`` key WITHOUT minting one — the snapshot path writes nothing."""
-
-    from agent_runtime.install_roots import read_machine_id
-
-    return read_machine_id()
-
-
-def snapshot_slots(workspace_id: str, *, machine: str | None) -> dict[str, Any]:
-    """Each declared slot's NAME + THIS machine's last-known state, for the snapshot's workspace row.
-
-    What the workspace's 2D view renders while no serve is up (launcher plan §4). Read-only and probe-free —
-    no git, no subprocess, no ``--version``: ``bound_here`` is the machine-root lookup plus one
-    stat; ``status`` / ``checkout`` are this machine's LAST report in the document (null when it
-    never reported, or its id is unreadable). No path and never a value: the frame crosses to
-    paired devices, and ``slots.show`` is the door that carries this machine's path.
-    """
-
-    document = load_document(workspace_id)
-    machines = document.get("machines") or {}
-    mine = (machines.get(machine) if machine else None) or {}
-    reported = mine.get("slots") or {}
-    roots = load_machine_roots(refresh=False)
-    slots = {}
-    for name in sorted(live_slots(document)):
-        last = reported.get(name) or {}
-        root = roots.workspace_root(workspace_id, name)
-        slots[name] = {"bound_here": root is not None and root.is_dir(),
-                       "status": last.get("status"), "checkout": last.get("checkout")}
-    return {"slots": slots, "reported_at": mine.get("reported_at") or None}
+__all__ = [
+    "DEFAULT_CONTEXT_FILES",
+    "ResolvedSlot",
+    "SlotRefused",
+    "declare",
+    "declare_one_slot",
+    "live_slots",
+    "load_document",
+    "require_publish_right",
+    "resolve_slot",
+    "write_document",
+]

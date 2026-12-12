@@ -36,7 +36,9 @@ from typing import Any, Callable
 from agent_runtime.builds.unknowns import UNKNOWN_SLOT_PROBE_UNKNOWN, UnknownsIndex
 from agent_runtime.workspaces.slots.workspace_slot_env import SlotFill, slot_fill
 from agent_runtime.workspaces.slots.workspace_slot_recipe import READY_UNKNOWN, READY_YES, readiness
-from agent_runtime.workspaces.slots.workspace_slots import _now_iso, bound_path, live_slots, load_document, machine_id, report_namespace, write_document
+from agent_runtime.workspaces.slots.workspace_slot_fills import bound_path
+from agent_runtime.workspaces.slots.workspace_slot_machine import machine_id, report_namespace
+from agent_runtime.workspaces.slots.workspace_slots import _now_iso, live_slots, load_document, write_document
 
 __layer__ = "stores"
 

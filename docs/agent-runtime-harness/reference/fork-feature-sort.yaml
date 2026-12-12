@@ -526,7 +526,6 @@ sorts:
       - agent_runtime/work/rpc.py
       - agent_runtime/persona_open_chat.py
       - agent_runtime/operator_history.py
-      - agent_runtime/workspaces/manage/scope_activation.py
     kind: needs rewrite
     why: Domain modules import the serve_rpc transport upward, so the domain cannot be used or tested without 
       the RPC layer.
@@ -1451,14 +1450,27 @@ sorts:
   # workspaces
   - paths:
       - agent_runtime/workspaces/slots/workspace_slots.py
-    kind: needs rewrite
-    why: "809 lines holding the slot document, the per-machine accounting and rekey, and the one-way legacy roots migration (scoped_roots/_legacy_fills) in one file."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/workspaces/slots/workspace_slot_fills.py
+      - agent_runtime/workspaces/slots/workspace_slot_machine.py
+    kind: good
+    why: "Rebuilt from the 809-line workspace_slots.py: the one-way machine-roots migration and the install-id report rekey are deleted (no legacy paths); the slot document, this machine's fill and the machine key its report is filed under are one module each."
+    by: rebuild (w1127m-hmdoors-workspaces-2)
   - paths:
       - agent_runtime/workspaces/slots/git_host_account.py
-    kind: needs rewrite
-    why: "Keeps the connected GitHub account in a module-level _cache set through a global statement, so one process shares per-account state across profiles."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt: the connected GitHub account is memoised per profile home (the chain starts with the bound profile's GITHUB_TOKEN), not in one process-wide _cache set through a global statement."
+    by: rebuild (w1127m-hmdoors-workspaces-2)
+  - paths:
+      - agent_runtime/workspaces/manage/scope_activation.py
+    kind: good
+    why: "Rebuilt: the RPC-shaped shim (perform_scope_activation and its outcome/refusal types, which imported serve_rpc's error codes upward) is deleted; the scope verbs' RPC methods check, call activate_workspace / activate_realm and shape the row."
+    by: rebuild (w1127m-hmdoors-workspaces-2)
+  - paths:
+      - agent_runtime/workspaces/manage/__init__.py
+      - agent_runtime/workspaces/slots/__init__.py
+    kind: good
+    why: "Part folder docstrings naming each module's job; no imports, no behaviour."
+    by: rebuild (w1127m-hmdoors-workspaces-2)
   - paths:
       - agent_runtime/workspaces/slots/git_remote_adopt.py
       - agent_runtime/workspaces/slots/persona_slots.py
@@ -2378,7 +2390,6 @@ sorts:
   - paths:
       - agent_runtime/work_store/tasks.py
       - agent_runtime/turn_outcome.py
-      - agent_runtime/workspaces/slots/workspace_slot_recipe_store.py
     kind: needs rewrite
     why: Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git).
     by: same-job sweep (w1127m-hmdedupe1)

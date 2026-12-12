@@ -193,7 +193,7 @@ def default_project_path(workspace_id: str, slot: str) -> Path:
 
 
 def default_clone_paths(workspace_id: str, document: dict[str, Any], here: dict[str, dict[str, Any]]) -> dict[str, str | None]:
-    """``{slot: default clone path or None}`` for every slot of ``here`` (``workspace_slots.show``'s rows).
+    """``{slot: default clone path or None}`` for every slot of ``here`` (``workspace_slot_fills.show``'s rows).
 
     None when the slot is bound and ready here, local-only, or declares no clone URL.
     """

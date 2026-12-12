@@ -189,7 +189,7 @@ def env_overlay(cwd: Any, bindings: Iterable[SlotBinding] | None = None) -> Slot
         if scope is not None:
             bindings = scope.bindings
         else:
-            from agent_runtime.workspaces.slots.workspace_slots import authorized_roots_bound_here
+            from agent_runtime.workspaces.slots.workspace_slot_fills import authorized_roots_bound_here
 
             bindings = [SlotBinding(b.workspace_id, b.slot, str(b.path))
                         for b in authorized_roots_bound_here()]

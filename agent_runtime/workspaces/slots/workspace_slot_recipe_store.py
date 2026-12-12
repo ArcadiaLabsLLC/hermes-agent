@@ -23,7 +23,9 @@ from typing import Any
 
 from agent_runtime.workspaces.slots.workspace_slot_recipe import readiness
 from agent_runtime.workspaces.slots.workspace_slot_repo_recipe import RecipeRead, read_recipe, read_script, this_platform
-from agent_runtime.workspaces.slots.workspace_slots import REASON_SLOT_NOT_DECLARED, SlotRefused, bound_path, known_machine_id, live_slots, load_document, resolve_slot, slot_revision
+from agent_runtime.workspaces.slots.workspace_slot_fills import bound_path
+from agent_runtime.workspaces.slots.workspace_slot_machine import known_machine_id
+from agent_runtime.workspaces.slots.workspace_slots import REASON_SLOT_NOT_DECLARED, SlotRefused, live_slots, load_document, resolve_slot, slot_revision
 
 __layer__ = "stores"
 
