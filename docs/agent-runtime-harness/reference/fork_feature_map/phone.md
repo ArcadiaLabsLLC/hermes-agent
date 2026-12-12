@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,7
 Extraction: done (`RT-PKG-HERMES-ON-A-PHONE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, providers, upstream-doors, vocabulary.
-- Waited on by: harness-cli, messaging.
+- Waited on by: harness-cli, serve.
 - Uses (links): vocabulary (24), providers (6), install-roots (3), upstream-doors (1).
-- Used by (links): harness-cli (7), messaging (1).
+- Used by (links): harness-cli (7), serve (1).
 
 ### Upward edges it owns
 
@@ -25,7 +25,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/phone/__init__.py` |  | 61 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | harness-cli, messaging, plugin-doors |  |
+| `agent_runtime/phone/__init__.py` |  | 61 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | harness-cli, plugin-doors, serve |  |
 | `agent_runtime/phone/file_tools.py` |  | 715 | good | move whole | Not a copy to delete but the phone's process-free file tools under upstream's names and schemas (upstream tools/file_tools.py runs every call through ShellFileOperations on a terminal backend, and the phone ships neither); its V4A arm keeps its own exact-match apply because upstream's apply_v4a_operations imports terminal_backends.local at call time (_backend_is_windows), which the phone omits. Parsing stays upstream's parse_v4a_patch. |  |  |
 | `agent_runtime/phone/native_libs.py` |  | 79 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
 | `agent_runtime/phone/provider_sdk_shim.py` |  | 97 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
