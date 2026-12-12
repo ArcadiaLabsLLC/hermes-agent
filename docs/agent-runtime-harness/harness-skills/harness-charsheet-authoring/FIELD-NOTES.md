@@ -2090,7 +2090,7 @@ first two correct the plan I was handed rather than confirming it.
   on an `AgentRunRequest`, and hands it to `ProfileAgentRunner.prewarm`. The bind happens one
   layer down, then in `_execute_agent_run` (now
   `agent_runtime/chat_turn/engine/operator_turn_policy.py::OperatorTurn.scopes`), inside the
-  `with` stack a REAL TURN uses — same `_WORKDIR_LOCK`, same `persona_profile_context`,
+  `with` stack a REAL TURN uses — same `WORKDIR_LOCK`, same `persona_profile_context`,
   same everything, deliberately, because that module's whole premise is that an actor built
   under different scopes is a different actor. So there is no prewarm-only knob; the only
   available spelling is `export_env=not request.prewarm_only` on the shared body.

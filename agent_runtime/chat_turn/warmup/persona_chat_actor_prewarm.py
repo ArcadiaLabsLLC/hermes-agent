@@ -51,7 +51,7 @@ Three rules follow, and they explain every awkward-looking import below:
    opens it. A revision mismatch is a rebuild, not a re-prepare.
 3. **The construction runs under the real scope stack.** Not a hand-rolled
    context: ``ProfileAgentRunner.prewarm`` runs ``_execute_agent_run`` with
-   ``prewarm_only=True``, so the agent is built inside ``_WORKDIR_LOCK``,
+   ``prewarm_only=True``, so the agent is built inside ``WORKDIR_LOCK``,
    ``persona_profile_context`` (the profile ``.env``), the workdir,
    tool-execution / chat-root / terminal-envelope / skill scopes, and this
    persona's MCP admission — and torn down the same way. An agent constructed
@@ -89,9 +89,9 @@ denied.** Both are the first turn's own work, performed earlier:
   the operator. It is not a new class of call, and it is not sent to a model.
 * MCP admission spawns this persona's declared servers and registers their
   tools, exactly as the first turn would have — and tears them down on the way
-  out, while the run still holds ``_WORKDIR_LOCK``.
+  out, while the run still holds ``WORKDIR_LOCK``.
 
-**It yields to real work.** ``_WORKDIR_LOCK`` serializes every run in the
+**It yields to real work.** ``WORKDIR_LOCK`` serializes every run in the
 process, so a construction holding it while an operator message arrives ADDS
 ~3 s to that turn instead of removing it. The guard is
 ``turn_activity.chat_turns_admitted()`` OR ``profile_runner.agent_runs_in_flight()``
@@ -119,7 +119,7 @@ deliberately instead of raced — the turn would have built this exact actor
 itself, and instead finds it. Constructions are serialized one at a time on a
 single daemon worker, so at most one is ever in flight. A turn arriving DURING
 a construction (h-turn-wait) is no longer bounded by the whole construction: the
-run asks ``_stand_down_outcome`` at each phase boundary inside ``_WORKDIR_LOCK``
+run asks ``_stand_down_outcome`` at each phase boundary inside ``WORKDIR_LOCK``
 and while MCP admission waits, and unwinds (``persona_chat_actor_prewarm_yielded``)
 so the turn takes the lock within one phase step.
 
@@ -357,7 +357,7 @@ OUTCOME_ALREADY_RESIDENT = "already_resident"
 OUTCOME_REGISTRY_OFF = "registry_off"
 
 #: A real agent run was in flight in this process. The prewarm stood down rather
-#: than queue behind it on ``_WORKDIR_LOCK``. See the module docstring.
+#: than queue behind it on ``WORKDIR_LOCK``. See the module docstring.
 OUTCOME_SKIPPED_TURN_ACTIVE = "skipped_turn_active"
 
 #: h-prewarm-order: a BOOT item stood down because the operator opened a chat
@@ -472,10 +472,10 @@ def prewarm_chat_actor(root_session_id: str, *, resolvers: Any, instance: Any = 
             return stand_down
         # h-turn-wait: both reads above sit BEFORE the run lock. Live 2026-10-06
         # 20:23:58 a turn on another root was accepted after them and its
-        # `agent_ready` waited 18.5 s on `_WORKDIR_LOCK` while this prewarm sat in a
+        # `agent_ready` waited 18.5 s on `WORKDIR_LOCK` while this prewarm sat in a
         # 20 s MCP admission. The run asks the same gauge at every phase boundary
         # inside the lock (and while admission waits) and unwinds when it answers.
-        from agent_runtime.chat_turn import PrewarmYielded
+        from agent_runtime.chat_turn.engine.profile_runner.errors import PrewarmYielded
 
         request.prewarm_yield = _stand_down_outcome
         try:
@@ -529,8 +529,8 @@ def _stand_down_outcome() -> str | None:
     chat the operator has opened since it started (``_ChatActorPrewarms.open_preempts_boot``).
     """
 
-    from agent_runtime.chat_turn import agent_runs_in_flight
-    from agent_runtime.chat_turn import chat_turns_accepted, chat_turns_admitted
+    from agent_runtime.chat_turn.engine.profile_runner.workdir import agent_runs_in_flight
+    from agent_runtime.chat_turn.engine.turn_activity import chat_turns_accepted, chat_turns_admitted
 
     if chat_turns_accepted() > 0 or chat_turns_admitted() > 0 or agent_runs_in_flight() > 0:
         return OUTCOME_SKIPPED_TURN_ACTIVE
@@ -570,14 +570,15 @@ def _prepare(root: str, instance: Any, resolvers: Any) -> tuple[Any, Any]:
     from agent_runtime.install_roots import paths
     from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
     from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.chat_turn import mission_chat_runtime_signature_components, mission_chat_runtime_signature_digests, mission_chat_runtime_signature_from_components
+    from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import mission_chat_runtime_signature_components, mission_chat_runtime_signature_digests, mission_chat_runtime_signature_from_components
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.chat_session_scope import resolve_instance_chat_scope
     from agent_runtime.persona_chat_durability import persona_session_db_for
     from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
     from agent_runtime.persona_chat_continuity import persona_chat_runtime_registry
     from agent_runtime.agents import resolve_persona_profile
-    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
+    from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
+    from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
     from agent_runtime.providers import assert_provider_health_for_persona
 
     if instance is None:
@@ -789,7 +790,7 @@ def _instance_for_root(root: str) -> Any:
 # h-prewarm-order: ORDER, not a second worker. An open goes ahead of every queued
 # boot item, and a boot item still before its construction stands down at either
 # yield point (``preempted_by_open``) and is requeued behind the open. A boot
-# item already constructing finishes: it holds ``_WORKDIR_LOCK``, which a second
+# item already constructing finishes: it holds ``WORKDIR_LOCK``, which a second
 # worker's construction would wait on anyway.
 
 #: h-prewarm-order: a chat the operator OPENS goes ahead of the boot pass. On
@@ -907,7 +908,7 @@ def _resume_after_turn() -> None:
         worker.resume_idle()
 
 
-from agent_runtime.chat_turn import register_turn_idle_listener
+from agent_runtime.chat_turn.engine.turn_activity import register_turn_idle_listener
 register_turn_idle_listener(_resume_after_turn)
 
 
@@ -1102,7 +1103,7 @@ def _first_turn_workspace(
     own folder (``chat_session_id``, chat-folder rung 4) included, or the prewarmed prompt
     names a cwd the turn does not run in and is discarded as ``runtime_identity_changed``."""
 
-    from agent_runtime.chat_turn import _turn_workspace, workspace_content
+    from agent_runtime.chat_turn.engine.mission_chat_workspace_context import _turn_workspace, workspace_content
 
     slot_context, _agents, receipt, workdir, category_context = _turn_workspace(
         resolvers, persona, instance, None, chat_session_id=chat_session_id)

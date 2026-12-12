@@ -19,7 +19,7 @@ __all__ = [
     "_ACTIVE_RUNS",
     "_ACTIVE_RUNS_LOCK",
     "_PROCESS_HOME",
-    "_WORKDIR_LOCK",
+    "WORKDIR_LOCK",
     "_agent_workdir",
     "_counted_agent_run",
     "_posix_process_home",
@@ -105,14 +105,14 @@ def _agent_workdir(workdir: Path | None):
 # (``operator_checkpoints.restore_operator_checkpoint``,
 # ``operator_undo._workspace_writer``): they take it non-blocking, refuse while
 # ``agent_runs_in_flight()`` is non-zero, and while they hold it no run body starts.
-_WORKDIR_LOCK = RLock()
+WORKDIR_LOCK = RLock()
 
 
 @contextmanager
 def _workspace_turnstile():
-    """Pass through ``_WORKDIR_LOCK`` once: a run never STARTS while a workspace writer holds it."""
+    """Pass through ``WORKDIR_LOCK`` once: a run never STARTS while a workspace writer holds it."""
 
-    with _WORKDIR_LOCK:
+    with WORKDIR_LOCK:
         pass
     yield
 
@@ -325,7 +325,7 @@ def _holds_anything(home_dir: Path | None) -> bool:
 #: prewarm reads it to decide whether to stand down.
 #:
 #: Why it exists: a prewarm holds its chat root's lock (``root_run_lock``; until
-#: run-serialization S5 it was the process-wide ``_WORKDIR_LOCK``), so a
+#: run-serialization S5 it was the process-wide ``WORKDIR_LOCK``), so a
 #: prewarm construction that holds it while an operator message arrives ADDS the
 #: full construction cost to that turn instead of removing it. The lock itself
 #: cannot answer "is anyone about to want this" — by the time a run blocks on it

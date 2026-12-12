@@ -42,7 +42,7 @@ def admit_mcp_servers(
     ``abandon`` (h-turn-wait; a prewarm's yield gauge) is polled while the caller
     waits: a truthy answer stops the WAIT early and the outcome reads as a timeout
     (the registrar keeps running, as it does past the budget). A prewarm waits here
-    inside ``_WORKDIR_LOCK``; a turn behind it must not wait out a 20 s spawn.
+    inside ``WORKDIR_LOCK``; a turn behind it must not wait out a 20 s spawn.
 
     Returns an outcome rather than raising: a capability probe must never be able
     to fail a turn. Every degradation is typed —

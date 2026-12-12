@@ -164,7 +164,7 @@ def persona_profile_context(
 
     The ``os.environ`` mirror (``HERMES_HOME`` / ``HOME`` / ``HERMES_AUTH_HOME``
     / ``HERMES_AGENT_RUNTIME_ROOT``, saved, mutated and restored, sound only
-    while every run held ``_WORKDIR_LOCK``) is gone: run-serialization S5
+    while every run held ``WORKDIR_LOCK``) is gone: run-serialization S5
     (``7c3bb31a12b``) left it no production caller. A spawn takes its env from
     ``run_context``'s child-env builder, which reads these ContextVars; a
     ContextVar never crosses a spawn on its own. ``HOME`` is not redirected

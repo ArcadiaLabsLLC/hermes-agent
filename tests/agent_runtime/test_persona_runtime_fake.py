@@ -298,7 +298,7 @@ def test_clarify_enabled_and_unblocked_on_chat_lane_but_blocked_on_runs():
 
 
 def test_mission_chat_surface_message_always_carries_operative_rules():
-    from agent_runtime.chat_turn import _mission_chat_identity_prompt, _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_identity_prompt, mission_chat_operative_rules
     from agent_runtime.agents import mission_chat_surface_message
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
@@ -306,8 +306,8 @@ def test_mission_chat_surface_message_always_carries_operative_rules():
     # Blank operator surface still injects the identity block THEN the operative
     # rules (so the "you are <persona>" hat and the anti-fabrication invariant
     # both hold on the default operator channel).
-    identity = _mission_chat_identity_prompt(neko)
-    rules = _mission_chat_operative_rules()
+    identity = mission_chat_identity_prompt(neko)
+    rules = mission_chat_operative_rules()
     assert mission_chat_surface_message(neko, "") == identity + "\n\n" + rules
     assert mission_chat_surface_message(neko, None) == identity + "\n\n" + rules
     # Identity comes first; rules follow.
@@ -339,9 +339,9 @@ def test_mission_chat_ack_is_the_first_hard_rule():
     # §7 acknowledge-before-acting promotion: the ack requirement is the FIRST
     # bullet of the operative rules and phrased as a hard requirement, so a
     # model that skims the rules still meets it before its first tool call.
-    from agent_runtime.chat_turn import _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_operative_rules
 
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
     assert bullets, "operative rules must be a bulleted list"
     first = bullets[0]
@@ -358,9 +358,9 @@ def test_mission_chat_operative_rules_treat_a_clear_order_as_the_go_ahead():
     # must survive here: a clear non-destructive order is itself the go-ahead,
     # and any pause that IS earned has to restate a concrete plan — so a bare
     # hold is never the shape of a compliant turn. The ack rule stays first.
-    from agent_runtime.chat_turn import _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_operative_rules
 
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
     assert "HARD RULE" in bullets[0], "the acknowledge-before-acting rule must remain first"
 
@@ -395,9 +395,9 @@ def test_mission_chat_operative_rules_own_the_confirm_back_scope():
     #   * a complete, unambiguous instruction is NOT that case even when it has
     #     side effects. Relaying a dictated one-liner behind a "go ahead?" is
     #     the friction that started this (2026-08-10 operator report).
-    from agent_runtime.chat_turn import _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_operative_rules
 
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
     assert "HARD RULE" in bullets[0], "the acknowledge-before-acting rule must remain first"
 
@@ -429,22 +429,22 @@ def test_operator_channel_permission_policy_has_exactly_one_layer():
     # permission / go-ahead behavior. A future edit that teaches the identity
     # hat (or any sibling layer) its own permission rule reintroduces the
     # 2026-08-10 two-rules-one-prompt defect, so it fails here.
-    from agent_runtime.chat_turn import _mission_chat_identity_prompt, _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_identity_prompt, mission_chat_operative_rules
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
     vocabulary = ("go-ahead", "go ahead", "permission", "confirmation", "approval")
 
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     assert [word for word in vocabulary if word in rules], (
         "the operative rules must be the layer that DOES define this policy — "
         "if this fails the pin below is vacuous"
     )
 
-    identity = _mission_chat_identity_prompt(neko)
+    identity = mission_chat_identity_prompt(neko)
     leaked = [word for word in vocabulary if word in identity.lower()]
     assert not leaked, (
         "the runtime identity layer must not define operator-channel permission "
-        f"policy; that belongs to _mission_chat_operative_rules() alone: {leaked}"
+        f"policy; that belongs to mission_chat_operative_rules() alone: {leaked}"
     )
 
 
@@ -456,7 +456,7 @@ def test_workspace_agents_may_not_redefine_operator_channel_policy():
     # repo's AGENTS.md. The only thing knowable on this side is the boundary,
     # and the preamble states it once, ahead of the body: repo instructions
     # describe the repo and never govern this channel's confirmation behavior.
-    from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, _mission_chat_operative_rules
+    from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, mission_chat_operative_rules
     from agent_runtime.agents import mission_chat_surface_message
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
@@ -483,7 +483,7 @@ def test_workspace_agents_may_not_redefine_operator_channel_policy():
     # Ordering is the whole mechanism: the channel's own rules, then the scope
     # statement, then the arbitrary body. A scope statement that landed after
     # the body it scopes would be decoration.
-    rules_at = composed.index(_mission_chat_operative_rules())
+    rules_at = composed.index(mission_chat_operative_rules())
     scope_at = composed.index(scope_sentence)
     body_at = composed.index("WAIT for Tony's go-ahead")
     assert rules_at < scope_at < body_at
@@ -502,9 +502,9 @@ def test_mission_chat_operative_rules_teach_the_chat_session_verbs():
     # and the three thread lanes of agent_chat_send (omit / session_id /
     # new_session) plus the read verbs are spelled out. Rule #1 must STILL be the
     # ack rule — the new bullet may not displace it.
-    from agent_runtime.chat_turn import _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_operative_rules
 
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
     assert "HARD RULE" in bullets[0], "the acknowledge-before-acting rule must remain first"
 
@@ -519,7 +519,7 @@ def test_mission_chat_operative_rules_teach_the_chat_session_verbs():
 
 
 def test_mission_chat_operative_rules_route_named_agents_without_creating_goals():
-    from agent_runtime.chat_turn import _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_operative_rules
 
     # The RULE, not the paragraph. c2320b73e ("keep normal persona chat
     # task-free") rewrote this bullet to match the code change that made
@@ -528,7 +528,7 @@ def test_mission_chat_operative_rules_route_named_agents_without_creating_goals(
     # about the instruction actually surviving. These are the two halves that
     # must: route named agents with `agent_chat_send`, and never let ordinary
     # chat work imply goal creation.
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     routing = next(
         (
             line
@@ -563,9 +563,9 @@ def test_mission_chat_operative_rules_delegate_charsheet_authoring():
     # verbatim, and do not drive the `characters` verbs. Plus the self-exemption:
     # without it this same channel-wide rule would tell the authoring agent to
     # delegate its own job.
-    from agent_runtime.chat_turn import _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_operative_rules
 
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
     assert "HARD RULE" in bullets[0], "the acknowledge-before-acting rule must remain first"
 
@@ -615,9 +615,9 @@ def test_mission_chat_operative_rules_preserve_media_lines_verbatim():
     # overstating its own mechanism, because that discredits it exactly where it
     # is right. It must also read as the explicit carve-out to the clean-prose
     # rule that precedes it (not as a competing instruction).
-    from agent_runtime.chat_turn import _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_operative_rules
 
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
 
     # Select the carve-out by its own opening, not by "MEDIA:" alone: the
@@ -678,8 +678,8 @@ def test_persona_soul_overlay_layers_between_identity_and_rules(tmp_path, monkey
     souled = replace(neko, soul_overlay_path=None, hermes_profile="neko")
 
     composed = pr.mission_chat_surface_message(souled, "")
-    identity = prompts._mission_chat_identity_prompt(souled)
-    rules = prompts._mission_chat_operative_rules()
+    identity = prompts.mission_chat_identity_prompt(souled)
+    rules = prompts.mission_chat_operative_rules()
     soul_marker = "You are Neko, the Mission Lead — test soul."
     ack_habit = "Before your first tool call in any turn"
     assert soul_marker in composed
@@ -696,7 +696,7 @@ def test_persona_soul_overlay_layers_between_identity_and_rules(tmp_path, monkey
     bogus = replace(neko, soul_overlay_path="does_not_exist.md", hermes_profile="neko")
     assert (
         pr.mission_chat_surface_message(bogus, "")
-        == prompts._mission_chat_identity_prompt(bogus) + "\n\n" + rules
+        == prompts.mission_chat_identity_prompt(bogus) + "\n\n" + rules
     )
 
 
@@ -731,10 +731,10 @@ def test_mission_chat_identity_prompt_names_persona_and_forbids_self_relay():
     # the model learns which persona it is. It must name the persona, name the
     # persona id (so a self-directed agent_chat_send is recognizable), and
     # forbid relaying to itself.
-    from agent_runtime.chat_turn import _mission_chat_identity_prompt
+    from agent_runtime.chat_turn import mission_chat_identity_prompt
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
-    identity = _mission_chat_identity_prompt(neko)
+    identity = mission_chat_identity_prompt(neko)
 
     assert "You are Neko Mission Lead" in identity
     assert "`neko_supervisor`" in identity

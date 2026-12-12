@@ -20,7 +20,8 @@ import pytest
 
 from agent_runtime.persona_chat_continuity import PersonaChatRuntimeRegistry
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
-from agent_runtime.chat_turn import RUNTIME_RESOLVE_CACHE_TTL_SECONDS, _runtime_resolve_cache_key
+from agent_runtime.chat_turn import RUNTIME_RESOLVE_CACHE_TTL_SECONDS
+from agent_runtime.chat_turn.engine.operator_turn_runtime import _runtime_resolve_cache_key
 from tests._downstream._seams import reset_runtime_resolve_cache
 
 

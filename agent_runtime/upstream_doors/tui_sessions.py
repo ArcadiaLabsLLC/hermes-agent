@@ -3,10 +3,9 @@ interrupt, the history-to-messages projection and the event replay ring. Nothing
 upstream name, read at call time so a stub on ``tui_gateway.server`` or ``tui_gateway.event_replay`` still reaches it.
 
 Hook-PR rows (each door goes when upstream publishes its name):
-- ``FH-UP-TUI-GATEWAY-PUBLISHES-SESSION-DB``
-- ``FH-UP-TUI-GATEWAY-PUBLISHES-INTERRUPT-SESSION-TURN``
-- ``FH-UP-TUI-GATEWAY-PUBLISHES-HISTORY-TO-MESSAGES``
-- ``FH-UP-TUI-GATEWAY-PUBLISHES-REPLAY-RING``
+- ``FH-UP-THE-TUI-GATEWAY-PUBLISHES-ITS-SESSION-STORE-INTERRUPT-AND-HISTORY-READS`` (the store handle, the turn
+  interrupt and the history-to-messages projection)
+- ``RT-PKG-A-RECONNECTING-TUI-CLIENT-CATCHES-UP-THROUGH-UPSTREAMS-PUBLIC-REPLAY-READS`` (the replay ring)
 """
 
 from __future__ import annotations

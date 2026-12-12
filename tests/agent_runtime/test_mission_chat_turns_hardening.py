@@ -438,7 +438,7 @@ def test_safe_todo_state_bounds_and_validates():
         {"id": "3", "content": long_content, "status": "in_progress"},
         "not-a-dict",
     ]
-    result = mission_chat_turns._safe_todo_state(raw)
+    result = mission_chat_turns.safe_todo_state(raw)
     assert result is not None
     assert [item["id"] for item in result] == ["1", "?", "3"]  # non-dict dropped, empty→"?"
     assert result[1]["content"] == "(no description)"
@@ -448,25 +448,25 @@ def test_safe_todo_state_bounds_and_validates():
 
 def test_safe_todo_state_caps_item_count():
     raw = [{"id": str(i), "content": f"c{i}", "status": "pending"} for i in range(mission_chat_turns.records._TODO_STATE_MAX_ITEMS + 10)]
-    result = mission_chat_turns._safe_todo_state(raw)
+    result = mission_chat_turns.safe_todo_state(raw)
     assert len(result) == mission_chat_turns.records._TODO_STATE_MAX_ITEMS
 
 
 def test_safe_todo_state_returns_none_only_when_absent_or_non_list():
     # Absence / non-list values stay None so a non-todo element never gains the
     # key. An explicit empty list is a DIFFERENT case (T9d cleared-checklist).
-    assert mission_chat_turns._safe_todo_state(None) is None
-    assert mission_chat_turns._safe_todo_state("nope") is None
+    assert mission_chat_turns.safe_todo_state(None) is None
+    assert mission_chat_turns.safe_todo_state("nope") is None
 
 
 def test_safe_todo_state_preserves_explicit_empty_for_cleared_checklist():
     # T9d: a list value — including an explicit empty one — persists as a list so
     # a reloaded turn carries the cleared-checklist signal (`[]`) exactly like the
     # live lane, instead of collapsing back to absence.
-    assert mission_chat_turns._safe_todo_state([]) == []
+    assert mission_chat_turns.safe_todo_state([]) == []
     # A list of only-non-dict junk reduces to empty (also a cleared signal),
     # never None — the value WAS a list (present), just carried nothing valid.
-    assert mission_chat_turns._safe_todo_state(["only-non-dicts"]) == []
+    assert mission_chat_turns.safe_todo_state(["only-non-dicts"]) == []
 
 
 def test_safe_elements_preserves_todo_state_only_on_todo_tools():

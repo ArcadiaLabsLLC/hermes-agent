@@ -733,8 +733,8 @@ def test_persona_section_reconciles_identity_rules_and_soul_no_overlap():
         api_mode="",
         system_prompt_path=None,
     )
-    identity = prompts._mission_chat_identity_prompt(persona)
-    rules = prompts._mission_chat_operative_rules()
+    identity = prompts.mission_chat_identity_prompt(persona)
+    rules = prompts.mission_chat_operative_rules()
     template_chars = len(identity) + len(rules)
 
     # With a soul overlay pasted, the surface message == template + soul + the

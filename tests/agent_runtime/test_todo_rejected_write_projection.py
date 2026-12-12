@@ -1,13 +1,13 @@
 """RT-TODO-REJECTED-WRITE-PROJECTION: a refused todo write projects NO checklist.
 
 ``TodoStore.write`` keeps the previous list when it refuses; the finished payload
-(live lane) and the persisted turn record (``records._safe_todo_state`` reads the
+(live lane) and the persisted turn record (``records.safe_todo_state`` reads the
 same ``todo_state``) must not show the rejected input in its place.
 """
 from __future__ import annotations
 
-from agent_runtime.chat_turn import _safe_todo_state
-from agent_runtime.chat_turn import _tool_finished_payload
+from agent_runtime.chat_turn import safe_todo_state
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload
 from tools.todo_tool import TodoStore, todo_tool
 
 
@@ -27,7 +27,7 @@ def test_a_rejected_write_leaves_the_prior_plan_and_projects_nothing():
     assert [item["content"] for item in store.read()] == ["existing"]
     payload = _finished(result, rejected)
     assert "todo_state" not in payload
-    assert _safe_todo_state(payload.get("todo_state")) is None
+    assert safe_todo_state(payload.get("todo_state")) is None
 
 
 def test_an_accepted_write_projects_the_store_list():

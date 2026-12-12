@@ -127,7 +127,7 @@ def test_the_bound_root_is_identical_whether_or_not_the_env_was_already_set(
 # ``persona_profile_context`` exists because the snapshot readiness walk enters a
 # profile binding per persona every 2-4 s, on the builder thread, in the same
 # ``harness serve`` process that hosts chat turns — and takes no
-# ``_WORKDIR_LOCK``. With the env mirror on, every ambient ``get_hermes_home()``
+# ``WORKDIR_LOCK``. With the env mirror on, every ambient ``get_hermes_home()``
 # reader on every other thread resolved the WALKED profile for the width of the
 # walk. These pin the two halves of the mode's claim: it really binds, and it
 # really writes nothing.

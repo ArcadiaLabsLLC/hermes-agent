@@ -18,7 +18,7 @@ import time
 import pytest
 
 from agent_runtime.chat_turn import live_turns
-from agent_runtime.chat_turn import _safe_elements
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements
 from hermes_cli.harness_parts.persona import chat_events
 from agent_runtime.chat_tools import foreground_watch
 

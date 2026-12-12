@@ -1,6 +1,6 @@
 """Run-serialization S5: two concurrent runs of one MCP scope each spend THEIR OWN budget.
 
-Before S5 ``_WORKDIR_LOCK`` serialized runs, so one binding per resident scope was enough.
+Before S5 ``WORKDIR_LOCK`` serialized runs, so one binding per resident scope was enough.
 Now two roots of one persona can run at once over the same ``(home, server)`` scope: a
 second run's bind must not take over the first run's calls, and the first run's release
 must not strip the second of its budget.

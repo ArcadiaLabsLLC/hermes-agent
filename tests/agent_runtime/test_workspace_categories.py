@@ -82,7 +82,8 @@ def test_an_unassigned_instance_gets_the_workspaces_guidance_and_keeps_its_agent
 
     Positive control: the same instance, assigned, carries the same block after its slot sections.
     """
-    from agent_runtime.chat_turn import _turn_workspace, workspace_content
+    from agent_runtime.chat_turn import workspace_content
+    from agent_runtime.chat_turn.engine.mission_chat_workspace_context import _turn_workspace
     from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
     workspace = _setup(tmp_path, "launcher")

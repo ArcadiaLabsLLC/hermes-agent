@@ -345,7 +345,7 @@ def test_the_refusal_record_satisfies_its_registered_contract(
 def _journal_bytes() -> dict[str, bytes]:
     """Every turn-journal file, verbatim. The read-only fence's evidence."""
 
-    from agent_runtime.chat_turn import _store_dir
+    from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _store_dir
 
     root = _store_dir()
     if not root.exists():

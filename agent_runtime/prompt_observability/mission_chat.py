@@ -122,7 +122,7 @@ def _skill_profile_context(persona: Any) -> Any:
 
     CONTEXT-LOCAL binding, deliberately — not the env-exporting
     ``persona_profile_context``. Both of this builder's production lanes want
-    that, and for the same reason: neither holds ``_WORKDIR_LOCK``, so the env
+    that, and for the same reason: neither holds ``WORKDIR_LOCK``, so the env
     mirror was an unserialized process-global mutation that every OTHER thread
     read as its own scope.
 

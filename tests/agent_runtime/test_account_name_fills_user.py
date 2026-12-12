@@ -18,7 +18,7 @@ from agent_runtime.agents import account_name
 from agent_runtime.agents import ACCOUNT_PROFILE_FILENAME, DISPLAY_NAME_KEY, account_display_name, account_profile_path, fill_user
 from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.agents import reference_record
-from agent_runtime.chat_turn import _mission_chat_soul_overlay
+from agent_runtime.chat_turn import mission_chat_soul_overlay
 from agent_runtime.agents import mission_chat_surface_message
 from hermes_cli import backup
 
@@ -111,7 +111,7 @@ def test_the_stored_soul_keeps_the_placeholder(name_file):
     _write(name_file, "Tony Alice")
     neko = reference_record(catalog.shipped_agent("neko_supervisor"))
 
-    soul = _mission_chat_soul_overlay(neko)
+    soul = mission_chat_soul_overlay(neko)
 
     assert "{user}" in soul and "Tony Alice" not in soul
 
@@ -154,4 +154,4 @@ def test_the_prompt_view_counts_the_soul_as_the_turn_pastes_it(name_file):
     neko = reference_record(catalog.shipped_agent("neko_supervisor"))
 
     # MUTATION: count the raw overlay (no fill_user) in _soul_overlay_prompt_chars -> red.
-    assert _soul_overlay_prompt_chars(neko) == len(fill_user(_mission_chat_soul_overlay(neko)))
+    assert _soul_overlay_prompt_chars(neko) == len(fill_user(mission_chat_soul_overlay(neko)))

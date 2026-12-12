@@ -83,7 +83,7 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_a_build_and_another_serve_the
     held, release = threading.Event(), threading.Event()
 
     def _restore() -> None:  # an operator checkpoint restore: holds the workspace-writer lock from its thread
-        with workdir._WORKDIR_LOCK:
+        with workdir.WORKDIR_LOCK:
             held.set()
             release.wait(10)
 

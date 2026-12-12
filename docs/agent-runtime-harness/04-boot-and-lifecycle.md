@@ -544,7 +544,7 @@ The readiness section publishes its own split. Same cold boot:
 `walk_ms=769 tool_visibility_ms=26`.
 
 The walk's per-persona profile binding is `persona_profile_context` —
-context-local, no `os.environ` writes, and therefore no `_WORKDIR_LOCK`. On this
+context-local, no `os.environ` writes, and therefore no `WORKDIR_LOCK`. On this
 lane that is not a nicety: the walk runs on the builder thread every 2–4 s in the
 process that also serves chat turns, so the env-exporting binding rebound
 `HERMES_HOME` for every other thread every few seconds. See
@@ -704,7 +704,7 @@ actor, no thread started; that is the state of every CLI one-shot.
 a pure cost:
 
 1. **The construction runs the REAL path.** `AgentRunRequest.prewarm_only` re-enters
-   `_execute_agent_run`, so the agent is built inside `_WORKDIR_LOCK`,
+   `_execute_agent_run`, so the agent is built inside `WORKDIR_LOCK`,
    `persona_profile_context`, the workdir and tool/terminal/skill scopes, and this persona's
    MCP admission — with the same teardown on the way out. It stops immediately after the
    `acquire()` bookkeeping: no `agent_ready`, no conversation.
@@ -715,7 +715,7 @@ a pure cost:
    `_persona_chat_native_tip` / `_persona_chat_native_revision`.
 3. **It yields.** `profile_runner.agent_runs_in_flight()` counts real runs from `run()`'s
    entry, not from the lock; the prewarm stands down as `skipped_turn_active` rather than
-   holding `_WORKDIR_LOCK` while an operator message waits.
+   holding `WORKDIR_LOCK` while an operator message waits.
 
 **Named residue.** `--agents-file` — the operator's workspace `AGENTS.md`, attached per turn
 from a launcher-side selection — cannot be known here, so a workspace-bound chat mismatches on
@@ -899,7 +899,7 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
     every run, since no profile has a `home/` and nothing is written — hold it together, and only
     a run wanting another value waits its turn (until 2026-11-12 one lock held every POSIX run
     for its whole body, so one agent's slow model call froze every other agent's next turn);
-    `_WORKDIR_LOCK` is now only the operator workspace writers' lock that a run passes
+    `WORKDIR_LOCK` is now only the operator workspace writers' lock that a run passes
     through at entry.
 11. **A frozen `snapshot.json` / `read_model.db` mtime says nothing about liveness** — a live
     serve answers from in-memory lanes and a 20 s payload cache (`_CACHEABLE_ARGV`,

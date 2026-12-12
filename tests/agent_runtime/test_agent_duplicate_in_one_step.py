@@ -21,7 +21,7 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.chat_turn import _mission_chat_soul_overlay
+from agent_runtime.chat_turn import mission_chat_soul_overlay
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import AgentStore
 from hermes_cli.profiles import get_profile_dir
@@ -68,7 +68,7 @@ def test_one_call_makes_a_full_named_copy_with_memory_and_no_sign_in(shipped_nek
     assert home != shipped_neko
     assert (home / "memories" / "MEMORY.md").read_text(encoding="utf-8") == "The owner likes short read-outs."
     assert not (home / "auth.json").exists()
-    assert _mission_chat_soul_overlay(copy) == catalog.shipped_agent(NEKO).soul_text().strip()
+    assert mission_chat_soul_overlay(copy) == catalog.shipped_agent(NEKO).soul_text().strip()
     ensure_install_identity(paths.store_root())
     # The directory lists placed agents (no hidden copy is minted: RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
     PersonaInstanceStore().add_instance(persona_id=copy.id, placement_id=f"{copy.id}_agent_1", workspace_id="ws_default")

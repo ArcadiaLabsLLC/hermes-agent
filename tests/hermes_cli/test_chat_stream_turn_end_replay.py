@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_turn import _safe_elements
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements
 from hermes_cli.harness_parts.persona import chat_events
 
 TURN = "agent-chat-send-be095523-7fb2-473b-a96f-2a24a64b6416"

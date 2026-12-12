@@ -1,6 +1,6 @@
 """RT-FU-A-SAVED-AGENT-PLAN-CARRIES-HERMES-OWN-COUNT: a saved plan carries Hermes' own progress count.
 
-``tool_payloads._todo_plan_progress`` counted a plan only for the running turn's row; the ``todo_list``
+``tool_payloads.todo_plan_progress`` counted a plan only for the running turn's row; the ``todo_list``
 finished frame and the saved turn element carried the list alone, so Eternia summed a reopened chat's
 plan in Dart. The producer now puts the count beside the list, the progress sink admits it through the
 saved-turn bound (``mission_chat_turns.safe_plan_progress``), the live ``tool.finished`` frame carries it
@@ -17,7 +17,8 @@ from __future__ import annotations
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn
 from agent_runtime.agents import ChatProgressSink, _safe_progress_payload
-from agent_runtime.chat_turn import _todo_plan_progress, _tool_finished_payload
+from agent_runtime.chat_turn import todo_plan_progress
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload
 from hermes_cli.harness_parts.persona import chat_events
 from tools.todo_tool import TodoStore, todo_tool
 
@@ -56,7 +57,7 @@ def _write_and_reopen(turn: str, todos: list[dict]) -> tuple[dict, dict]:
 def test_a_reopened_plan_arrives_with_hermes_count_and_follows_a_step(isolate_agent_runtime_root):
     working = _plan("in_progress", "pending")
     frame, saved = _write_and_reopen("turn-count-1", working)
-    expected = _todo_plan_progress(working)
+    expected = todo_plan_progress(working)
     assert expected == {"done": 0, "total": 3, "current": "Build the conversion", "current_index": 1}
     assert frame["plan_progress"] == expected
     assert saved["plan_progress"] == expected

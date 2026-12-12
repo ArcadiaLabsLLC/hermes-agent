@@ -405,7 +405,8 @@ def test_duplicate_in_flight_is_a_turn_lifecycle_kind_and_not_a_chat_root_one():
     silently make it terminal there.
     """
 
-    from agent_runtime.chat_turn import CHAT_ROOT_ERROR_KINDS, TURN_LIFECYCLE_ERROR_KINDS, _ERROR_KIND_FAMILIES
+    from agent_runtime.chat_turn import CHAT_ROOT_ERROR_KINDS, TURN_LIFECYCLE_ERROR_KINDS
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import _ERROR_KIND_FAMILIES
 
     kind = ChatErrorKind.CHAT_TURN_DUPLICATE_IN_FLIGHT
     assert kind in TURN_LIFECYCLE_ERROR_KINDS

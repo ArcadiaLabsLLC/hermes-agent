@@ -72,7 +72,8 @@ def test_two_short_admissions_wait_instead_of_false_history_conflict(tmp_path, m
 
 
 def test_dead_accept_owner_settles_once_and_live_owner_remains(tmp_path, monkeypatch):
-    from agent_runtime.chat_turn import reserve_chat_turn, repair_orphaned_chat_receipts, read_chat_turn_receipt, _write
+    from agent_runtime.chat_turn import reserve_chat_turn, repair_orphaned_chat_receipts, read_chat_turn_receipt
+    from agent_runtime.chat_turn.engine.chat_turn_reservations import _write
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     for key in ("dead-turn", "live-turn"):
         with reserve_chat_turn(turn_request_id=key, verb="message", session_scope="chat") as reservation:

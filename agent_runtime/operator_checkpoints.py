@@ -73,7 +73,7 @@ def preview_operator_checkpoint(params):
 
 
 def restore_operator_checkpoint(params):
-    from agent_runtime.chat_turn import _WORKDIR_LOCK, agent_runs_in_flight
+    from agent_runtime.chat_turn import WORKDIR_LOCK, agent_runs_in_flight
 
     operation = params.get("operation_id")
     selected = params.get("selected_paths")
@@ -84,7 +84,7 @@ def restore_operator_checkpoint(params):
     # A restore must not interleave with a sibling chat's tools on this serve: refuse while
     # any run is in flight, and hold the workspace lock so no run body starts meanwhile
     # (runs pass through it at entry, ``workdir._workspace_turnstile``).
-    if not _WORKDIR_LOCK.acquire(blocking=False):
+    if not WORKDIR_LOCK.acquire(blocking=False):
         raise OperatorConversationRefused("workspace_busy")
     try:
         if agent_runs_in_flight():
@@ -114,7 +114,7 @@ def restore_operator_checkpoint(params):
             return {**identity, "operation_id": operation, "workspace_path": workdir, **result,
                     "recovery_revision": restore_revision(result)}
     finally:
-        _WORKDIR_LOCK.release()
+        WORKDIR_LOCK.release()
 
 
 def _operation_key(identity, workdir, operation):

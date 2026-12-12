@@ -400,7 +400,7 @@ walk's old `persona_profile_scope` entry point folded into it): it installs the 
 (`set_hermes_home_override`, `set_hermes_auth_home_override`, the head-home
 recording) and writes **no** `os.environ`. That matters because this walk runs
 on the snapshot builder thread every 2–4 s in the same `harness serve` process
-that hosts chat turns, and takes no `profile_runner._WORKDIR_LOCK` — so under
+that hosts chat turns, and takes no `profile_runner.WORKDIR_LOCK` — so under
 the old env mirror every ambient `get_hermes_home()` reader on every other
 thread resolved the WALKED profile for the width of the walk. Measured cost of
 that (2026-08-23 turns): a bundle-free turn built context in 453 ms, while turns
@@ -1140,7 +1140,7 @@ history and its operator-conversation message. Absent on every other turn. Addit
 54 KEPT (plan, 2026-11-14, RT-RUNNING-CHAT-TURN-CARRIES-PLAN-PROGRESS) — a live ``running_work`` ``chat_turn``
 row (``source_lane: live``, read in the serve running the turn) carries ``plan: {done, total, current}`` off the
 agent's own todo store (``live_turns.LiveTurn.plan`` → ``running_work/lanes_chat.py::_plan_progress`` →
-``profile_runner/tool_payloads.py::_todo_plan_progress``): counted over the same 64-item bound ``todo_state``
+``profile_runner/tool_payloads.py::todo_plan_progress``): counted over the same 64-item bound ``todo_state``
 uses, ``done`` counts ``completed`` and ``cancelled``, ``current`` is the first ``in_progress`` step's text (240
 characters, ``…`` past it) or null. Absent when the turn has no plan or the row is durable-only. A summary, never
 the list. One additive key on a row the launcher parses as a map: rule (a) does not bump. No golden moved.
@@ -1150,8 +1150,8 @@ place in the outline's reading order (every step after its parent, children in t
 the outline's order). One more additive key: rule (a) does not bump.
 
 54 KEPT (parent, 2026-11-14, RT-TODO-STATE-KEEPS-STEP-PARENT) — a ``todo_state`` item (the ``tool.finished``
-payload, ``profile_runner/tool_payloads.py::_todo_state_items``, and its saved twin
-``mission_chat_turns/records.py::_safe_todo_state``) may carry ``parent``: the id of ANOTHER item inside the
+payload, ``profile_runner/tool_payloads.py::todo_state_items``, and its saved twin
+``mission_chat_turns/records.py::safe_todo_state``) may carry ``parent``: the id of ANOTHER item inside the
 same capped list, the todo tool's subtask link. Dropped when it names nothing kept (cut by the cap, unknown,
 itself). Live and saved stay byte-identical. Additive on a map: rule (a) does not bump.
 

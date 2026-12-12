@@ -19,7 +19,7 @@ from agent_runtime.chat_turn import operator_gateway_session
 from agent_runtime.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.persona_chat_durability import ensure_persona_chat_session
 from agent_runtime.persona_chat_history.history_rows import _infer_persona_id
-from agent_runtime.chat_turn import _system_prompt_reuse
+from agent_runtime.chat_turn.engine.profile_runner.system_prompt_sections import _system_prompt_reuse
 from agent_runtime.prompt_observability.turn_results import (
     NOT_IN_REUSED_PROMPT,
     attach_prompt_observability_turn_results,

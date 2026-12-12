@@ -3,7 +3,7 @@
 The promise is "go do this, I'll keep working, bring me the answer later". These
 tests pin what makes that promise keepable: the call returns without running the
 turn, the row is durable BEFORE the work starts, the turn runs natively on its own
-thread of the serve (never serialized behind ``profile_runner._WORKDIR_LOCK``), and
+thread of the serve (never serialized behind ``profile_runner.WORKDIR_LOCK``), and
 the send refuses outright whenever the answer would have nowhere to land.
 """
 
@@ -792,7 +792,7 @@ def test_the_send_schema_says_the_reply_arrives_later():
 def test_a_dispatch_runs_while_another_thread_holds_the_workdir_lock(store_home):
     """THE regression the old child process existed to prevent, now pinned for the native turn.
 
-    The first in-process implementation ran under ``profile_runner._WORKDIR_LOCK``, a
+    The first in-process implementation ran under ``profile_runner.WORKDIR_LOCK``, a
     PROCESS-WIDE lock held for a whole turn, so one 30-minute dispatch froze every
     other turn. Run-serialization S5 retired that whole-run hold; a native turn now
     holds only its own chat root's lock. Here another thread holds the legacy lock for
@@ -810,7 +810,7 @@ def test_a_dispatch_runs_while_another_thread_holds_the_workdir_lock(store_home)
     release = threading.Event()
 
     def _hold_the_lock():
-        with profile_runner._WORKDIR_LOCK:
+        with profile_runner.WORKDIR_LOCK:
             holding.set()
             release.wait(30)
 

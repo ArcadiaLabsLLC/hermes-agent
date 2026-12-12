@@ -595,7 +595,7 @@ def _edit_step(link, verdict):
 
     from tools.registry import registry
 
-    from agent_runtime.chat_turn import _progress_payload_from_callback
+    from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_payload_from_callback
 
     args = {"verdict": verdict}
     token = laf.bind_launcher_link(link)
@@ -645,7 +645,7 @@ def test_a_nested_rejected_status_in_another_tools_result_is_not_a_failure():
     Eternia's marks it. A ``read_file`` of a JSON fixture carrying
     ``{"data": {"status": "rejected"}}`` is not a failed step."""
 
-    from agent_runtime.chat_turn import _progress_payload_from_callback
+    from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_payload_from_callback
 
     fixture = json.dumps({"data": {"status": "rejected", "code": "invalid_proposal"}})
     row = _progress_payload_from_callback("run.tool.finished", ("call_2", "read_file", {"path": "f.json"}, fixture), {})

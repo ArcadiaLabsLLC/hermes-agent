@@ -28,7 +28,7 @@ from agent_runtime.chat_tools.chat_lane_skill_index import (
     chat_lane_index_skills,
     compact_skill_categories,
 )
-from agent_runtime.chat_turn import LEAN_OPERATIVE_RULES, _mission_chat_operative_rules
+from agent_runtime.chat_turn import LEAN_OPERATIVE_RULES, mission_chat_operative_rules
 from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.chat_turn import AgentRunResult
 from tests._downstream.split_package_source import patch_where_bound
@@ -180,7 +180,7 @@ def root_config(tmp_path, monkeypatch):
 
 def test_the_flag_is_off_by_default_and_off_is_todays_text(root_config):
     root_config.write_text("agent_runtime:\n  mission_chat: {}\n", encoding="utf-8")
-    full = _mission_chat_operative_rules()
+    full = mission_chat_operative_rules()
     assert full != LEAN_OPERATIVE_RULES
     assert "clarify_token" in full and "Never fabricate" in full and "ambiguous_target" in full
 
@@ -188,12 +188,12 @@ def test_the_flag_is_off_by_default_and_off_is_todays_text(root_config):
 @pytest.mark.parametrize("raw", ["true", "'true'", "1"])
 def test_only_a_yaml_true_turns_it_on(root_config, raw):
     root_config.write_text(f"agent_runtime:\n  mission_chat:\n    lean_operative_rules: {raw}\n", encoding="utf-8")
-    assert (_mission_chat_operative_rules() == LEAN_OPERATIVE_RULES) is (raw == "true")
+    assert (mission_chat_operative_rules() == LEAN_OPERATIVE_RULES) is (raw == "true")
 
 
 def test_the_lean_rules_keep_the_channel_rules_and_drop_the_foundations(root_config):
     root_config.write_text("agent_runtime:\n  mission_chat:\n    lean_operative_rules: true\n", encoding="utf-8")
-    lean = _mission_chat_operative_rules()
+    lean = mission_chat_operative_rules()
     assert len(lean) <= LEAN_RULES_MAX_CHARS
     for kept in ("HARD RULE", "`clarify` does NOT block", "unbounded", "DELEGATION", "MEDIA:", "chat-only"):
         assert kept in lean, kept
@@ -219,7 +219,7 @@ def test_with_no_authoring_teammate_base_authors_the_character_itself(root_confi
     place" sentence -> this test reds for that variant."""
     root_config.write_text(f"agent_runtime:\n  mission_chat:\n    lean_operative_rules: {str(lean).lower()}\n",
                            encoding="utf-8")
-    rules = _mission_chat_operative_rules()
+    rules = mission_chat_operative_rules()
     assert (rules == LEAN_OPERATIVE_RULES) is lean
     assert "If no teammate on your HUD roster carries" in rules
     assert "author it yourself: load the charsheet authoring skill (`harness-charsheet-authoring`)" in rules

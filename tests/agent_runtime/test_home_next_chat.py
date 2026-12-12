@@ -165,7 +165,7 @@ def test_an_unselected_ready_chat_is_prewarmed_for_its_owner(placed_agent, prewa
     its prewarm answered ``skipped_no_chat_root``; every first message rebuilt its agent."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chat_turn import _instance_for_root
+    from agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm import _instance_for_root
 
     instance_id = placed_agent["persona_instance_id"]
     session_id = _ensure(PERSONA, instance_id)["session_id"]

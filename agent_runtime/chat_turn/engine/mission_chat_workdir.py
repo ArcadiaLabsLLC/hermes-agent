@@ -20,7 +20,7 @@ hands it to ``AgentRunRequest.workdir`` on every mission-chat turn.
 This module is the resolution POLICY only. It reuses the existing seam rather
 than inventing a parallel one: the answer is handed to
 ``AgentRunRequest.workdir``, which ``profile_runner`` already honors (chdir +
-``TERMINAL_CWD`` under ``_WORKDIR_LOCK``), which is what puts the directory in
+``TERMINAL_CWD`` under ``WORKDIR_LOCK``), which is what puts the directory in
 front of the ``terminal`` / ``file`` tools. Nothing here changes any tool.
 
 The ladder (first source that resolves to a real directory wins)

@@ -15,7 +15,7 @@ from dataclasses import replace
 
 from agent_runtime import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
-from agent_runtime.chat_turn import _compose_volatile_tail
+from agent_runtime.chat_turn.engine.mission_chat_tail_roster import _compose_volatile_tail
 from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 from agent_runtime.operator_session_models import _require_idle
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore

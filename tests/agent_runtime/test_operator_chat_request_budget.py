@@ -67,11 +67,11 @@ def _tool_wire_tokens() -> tuple[int, dict[str, int]]:
 
 
 def _system_share_tokens() -> int:
-    from agent_runtime.chat_turn import _mission_chat_identity_prompt, _mission_chat_operative_rules
+    from agent_runtime.chat_turn import mission_chat_identity_prompt, mission_chat_operative_rules
     from tests.agent_runtime.persona_samples import sample_personas
 
     dev = next(p for p in sample_personas() if p.id == "dev")
-    return _tokens(len(_mission_chat_identity_prompt(dev)) + len(_mission_chat_operative_rules()))
+    return _tokens(len(mission_chat_identity_prompt(dev)) + len(mission_chat_operative_rules()))
 
 
 def _tail_tokens() -> int:

@@ -208,7 +208,7 @@ _CURATION_MEMO = _CurationMemo(_CURATION_MEMO_CHATS)
 def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, preview: bool) -> tuple[bytes, bool] | None:
     """``(digest, preview)`` over everything :func:`_safe_curated_messages` reads, or ``None`` (no memo)."""
 
-    from agent_runtime.chat_turn import _session_journal_bytes
+    from agent_runtime.chat_turn import session_journal_bytes
     from agent_runtime.store import redaction_observe_enabled
     from .history_evidence import history_source_sessions
     from agent_runtime.install_roots import runs_here
@@ -236,7 +236,7 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
         sources = history_source_sessions(session_db, session_id)
     for source in [session_key, *sources]:
         # MUTATION: drop this feed and test_a_turns_new_element_shows_through_the_curation_memo_mid_turn reddens.
-        feed("journal:" + str(source), _session_journal_bytes(safe_assignment_text(source, limit=240) or ""))
+        feed("journal:" + str(source), session_journal_bytes(safe_assignment_text(source, limit=240) or ""))
     return digest.digest(), bool(preview)
 
 

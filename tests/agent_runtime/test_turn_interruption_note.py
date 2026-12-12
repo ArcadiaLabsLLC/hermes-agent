@@ -75,7 +75,7 @@ def test_a_send_queued_behind_a_busy_chat_keeps_the_flag():
     from types import SimpleNamespace
 
     from agent_runtime.chat_turn import persistable_args
-    from agent_runtime.chat_turn import _turn_args
+    from agent_runtime.chat_turn.engine.chat_root_send_runner import _turn_args
 
     stored = json.loads(json.dumps(persistable_args(SimpleNamespace(message="wait", interrupted=True))))
     entry = SimpleNamespace(args=stored, root_session_id="root-1", client_message_id="cm-1")

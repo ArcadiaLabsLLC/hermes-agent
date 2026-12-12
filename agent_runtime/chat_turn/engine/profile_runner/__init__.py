@@ -49,7 +49,7 @@ from agent_runtime.chat_turn.engine.profile_runner.errors import PrewarmYielded,
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest, AgentRunResult
 from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
 from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner, _normalize_result
-from agent_runtime.chat_turn.engine.profile_runner.workdir import _WORKDIR_LOCK, _agent_workdir, _counted_agent_run, agent_runs_in_flight
+from agent_runtime.chat_turn.engine.profile_runner.workdir import WORKDIR_LOCK, _agent_workdir, _counted_agent_run, agent_runs_in_flight
 from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile, _profile_status_callback
 from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label
@@ -64,7 +64,7 @@ __layer__ = "lanes"
 __all__ = [
     "_TODO_STATE_MAX_CONTENT",
     "_TODO_STATE_MAX_ITEMS",
-    "_WORKDIR_LOCK",
+    "WORKDIR_LOCK",
     "AgentRunRequest",
     "AgentRunResult",
     "PrewarmYielded",

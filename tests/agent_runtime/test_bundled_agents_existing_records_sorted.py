@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.agents.create.bundled_agents import catalog
-from agent_runtime.chat_turn import _mission_chat_soul_overlay
+from agent_runtime.chat_turn import mission_chat_soul_overlay
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import AgentStore
@@ -105,7 +105,7 @@ def test_the_changed_neko_is_kept_as_beta_and_the_shipped_neko_takes_her_id(owne
     assert beta.display_name == "Neko Mission Lead Beta"
     assert beta.based_on == {"id": NEKO, "name": "Neko Mission Lead"}
     assert (beta.skills, beta.model) == (OWNER_SKILLS, "gpt-5.6-luna")
-    assert _mission_chat_soul_overlay(beta) == "You are Neko, the owner's own long-tuned SOUL."
+    assert mission_chat_soul_overlay(beta) == "You are Neko, the owner's own long-tuned SOUL."
     beta_home = get_profile_dir(beta.hermes_profile)
     assert (beta_home / "memories" / "MEMORY.md").read_text(encoding="utf-8") == "neko remembers the owner."
     assert not (beta_home / "auth.json").exists()
@@ -121,7 +121,7 @@ def test_the_changed_neko_is_kept_as_beta_and_the_shipped_neko_takes_her_id(owne
     shipped = store.get(NEKO)
     assert shipped.origin == "eternia"
     assert shipped.skills == catalog.shipped_agent(NEKO).definition["skills"]
-    assert _mission_chat_soul_overlay(shipped) == catalog.shipped_agent(NEKO).soul_text().strip()
+    assert mission_chat_soul_overlay(shipped) == catalog.shipped_agent(NEKO).soul_text().strip()
     assert (get_profile_dir("neko") / "auth.json").exists()  # her sign-in stays where it was
 
 
