@@ -10,7 +10,6 @@ from typing import Any, Callable
 from hermes_time import now
 
 from agent_runtime.store import EventLog
-from agent_runtime.snapshot.build import build_snapshot
 from agent_runtime.console.doctor.census import _placement_census_report
 from agent_runtime.console.doctor.model import DEFAULT_WORKTREE_MIN_AGE_SECONDS, HEALTH_DEFECT, HEALTH_UNKNOWN, DoctorSection, _DoctorProbeContext
 from agent_runtime.console.doctor.probes import _event_log_report, _model_authority_report, _persona_binding_report, _root_config_misplacement_report, _snapshot_null_id_report, _worktree_report
@@ -58,7 +57,7 @@ def run_harness_doctor(
     worktree_min_age_seconds: int = DEFAULT_WORKTREE_MIN_AGE_SECONDS,
     include_worktrees: bool = True,
     event_log: EventLog | None = None,
-    snapshot_builder: Callable[[], dict[str, Any]] | None = None,
+    snapshot_builder: Callable[[], dict[str, Any]],
 ) -> dict[str, Any]:
     """Report surviving chat-runtime health without reviving mission records.
 
@@ -97,7 +96,7 @@ def run_harness_doctor(
         worktree_min_age_seconds=max(0, int(worktree_min_age_seconds or 0)),
         include_worktrees=bool(include_worktrees),
         event_log=event_log or EventLog(),
-        snapshot_builder=snapshot_builder or build_snapshot,
+        snapshot_builder=snapshot_builder,
     )
 
     reports = {section.name: section.probe(context) for section in DOCTOR_SECTIONS}

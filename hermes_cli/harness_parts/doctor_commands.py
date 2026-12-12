@@ -14,6 +14,7 @@ from typing import Final
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.console import HEALTH_UNKNOWN, doctor_detail_sources, run_harness_doctor
 from agent_runtime.install_roots import DEFAULT_WORKTREE_MIN_AGE_SECONDS
+from agent_runtime.snapshot import build_snapshot
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.install_roots import resolution_table, resolve_runtime
 from hermes_cli.harness_support import ERROR_EXIT_CODES
@@ -89,6 +90,7 @@ def _cmd_doctor(args) -> int:
             getattr(args, "worktree_min_age_seconds", DEFAULT_WORKTREE_MIN_AGE_SECONDS)
             or DEFAULT_WORKTREE_MIN_AGE_SECONDS
         ),
+        snapshot_builder=build_snapshot,
     )
     data = {
         # Command status ("the doctor ran to completion"), NOT the runtime's
