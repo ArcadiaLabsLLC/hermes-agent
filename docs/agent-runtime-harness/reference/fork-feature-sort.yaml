@@ -225,16 +225,16 @@ sorts:
     by: full sort
   - paths:
       - agent_runtime/mcp/server_templates.py
-    kind: needs rewrite
-    why: Spelled with if-ladders on value type (isinstance chains in _freeze and _normalize_for_diff, 
-      grandfathered ladder routing).
-    by: full sort
+    kind: good
+    why: Walks a config value through one typed dispatch (functools.singledispatch) to freeze, compare and render
+      the fork's canonical MCP blocks.
+    by: full sort; rebuilt by w1127m-hmdoors-mcp
   - paths:
       - agent_runtime/mcp/admission/resident.py
-    kind: needs rewrite
-    why: Module-level mutable _RESIDENT_SCOPES registry (process global, allowlisted with its reason still 
-      owed) holds live admission scopes.
-    by: full sort
+    kind: good
+    why: The resident admission scopes live in one ResidentScopes owner, one per process because it remembers what
+      upstream's process-wide tools.registry holds, read and written only under the admission mutex.
+    by: full sort; rebuilt by w1127m-hmdoors-mcp
   - paths:
       - agent_runtime/mcp/guardrail_names.py
       - agent_runtime/mcp/admission/__init__.py
@@ -245,14 +245,18 @@ sorts:
       - agent_runtime/mcp/admission/vocabulary.py
       - agent_runtime/mcp/environment.py
       - agent_runtime/mcp/lane.py
+    kind: good
+    why: MCP admission, lane and environment code with live callers; one job each, no copy.
+    by: full sort
+  - paths:
       - agent_runtime/plugin_doors/__init__.py
       - agent_runtime/plugin_doors/fork_tools.py
       - agent_runtime/plugin_doors/harness.py
       - agent_runtime/plugin_doors/harness_dashboard.py
       - agent_runtime/plugin_doors/lens.py
     kind: good
-    why: MCP admission, lane, environment and plugin-door code with live callers; one job each, no copy.
-    by: full sort
+    why: One published door per fork plugin, the only fork names on the plugin surface; live callers, no copy.
+    by: full sort; split out of mcp by w1127m-hmdoors-mcp (coordinator 2026-12-11)
   - paths:
       - agent_runtime/harness_doctor/run.py
     kind: needs rewrite
@@ -492,9 +496,9 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/mcp/server_templates.py
-    kind: needs rewrite
-    why: Walk values with three-arm isinstance ladders instead of one typed dispatch.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: One typed dispatch walks a config value (rebuilt from the three-arm isinstance ladders).
+    by: design sweep (fixtures, then read); rebuilt by w1127m-hmdoors-mcp
   - paths:
       - agent_runtime/vocabulary/serde.py
     kind: good
@@ -2387,10 +2391,11 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1); rebuilt by w1127m-hmdoors-vocabulary-2
   - paths:
       - agent_runtime/mcp/server_templates.py
-    kind: needs rewrite
-    why: Keeps its own list of MCP server templates beside upstream's hermes_cli/mcp_catalog.py; it reads the catalog
-      and keeps only the drift check (fork-same-jobs.yaml mcp-templates).
-    by: same-job sweep (w1127m-hmdedupe1)
+    kind: good
+    why: Not upstream's job. Its one template is the fork-only launcher_qa block (Eternia's QA MCP server), which
+      upstream's catalog never held, and upstream deleted its in-tree catalog (a789234d31); the file keeps the
+      fork's drift check (fork-same-jobs.yaml mcp-templates).
+    by: same-job sweep (w1127m-hmdedupe1); re-sorted by w1127m-hmdoors-mcp
   - paths:
       - agent_runtime/work/model.py
     kind: needs rewrite

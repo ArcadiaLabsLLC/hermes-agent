@@ -160,12 +160,11 @@ groups:
     rec: Different engines, kept on purpose (owner 2026-09-28) — Eternia-owned models, one admission authority, CPU-first and a GPL-free pack; registering them as upstream providers is not planned.
   - id: mcp-templates
     side: upstream
-    sort: overlap
+    sort: read-alike
     job: Know the MCP servers Hermes offers and what each entry should look like.
-    keeps: hermes_cli/mcp_catalog.py (upstream's curated catalog)
-    goes:
-      - 'agent_runtime/mcp/server_templates.py: its own server list'
-    rec: Read the templates from upstream's catalog and keep only the fork's drift check.
+    keeps: hermes_cli/mcp_catalog.py (upstream's curated catalog of third-party servers)
+    goes: []
+    rec: Different jobs (w1127m-hmdoors-mcp, 2026-12-11) — agent_runtime/mcp/server_templates.py holds only the fork-only launcher_qa block (Eternia's QA MCP server) and its drift check, which upstream's catalog never held; upstream deleted its in-tree catalog (a789234d31).
   - id: token-estimate
     side: eternia
     sort: twice

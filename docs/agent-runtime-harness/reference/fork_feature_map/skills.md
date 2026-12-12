@@ -42,7 +42,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/skills/__init__.py` |  | 176 | good | move whole | New behind its door: a workspace's own skills and where a skill pointer resolves, one job each (the realm grant went with RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3a). | agents, chat-tools, chat-turn, chats, harness-cli, mcp, other, prompt-observability, realms, serve, snapshot, upstream, work | agent/ (1), tools/ (1) |
+| `agent_runtime/skills/__init__.py` |  | 176 | good | move whole | New behind its door: a workspace's own skills and where a skill pointer resolves, one job each (the realm grant went with RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3a). | agents, chat-tools, chat-turn, chats, harness-cli, other, plugin-doors, prompt-observability, realms, serve, snapshot, upstream, work | agent/ (1), tools/ (1) |
 | `agent_runtime/skills/activity.py` |  | 60 | good | move whole | Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found. |  |  |
 | `agent_runtime/skills/content_hash.py` |  | 148 | good | move whole | Rebuilt 2026-12-11 from the 837-line resolution.py: name resolution (one resolve core for one name or many), the per-root registry (one declared cache object), the package content hash (declared cache), provenance and surface/mode policy, the frontmatter memo, and the shared disk listing, one job each. |  |  |
 | `agent_runtime/skills/external_links.py` |  | 282 | good | move whole | Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found. |  |  |

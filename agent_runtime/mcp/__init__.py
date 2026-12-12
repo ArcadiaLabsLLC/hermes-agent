@@ -1,4 +1,4 @@
-"""Which MCP servers an agent's run may use, their templates and environment, and the fork plugins' doors into the runtime.
+"""Which MCP servers an agent's run may use, their templates and environment.
 
 The door of the fork feature ``mcp``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its modules and inner folder:
