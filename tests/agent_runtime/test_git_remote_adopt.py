@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.git_remote_adopt import Adoption, AdoptRefused, adopt_remote
+from agent_runtime.workspaces import Adoption, AdoptRefused, adopt_remote
 
 IDENTITY = ("user.name=Adopt Test", "user.email=adopt@test.local")
 

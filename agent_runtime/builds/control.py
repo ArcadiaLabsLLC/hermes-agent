@@ -79,7 +79,7 @@ def _registry() -> Any:
 
 
 def _slot_still_bound(row: dict[str, Any]) -> bool:
-    from agent_runtime.workspace_slots import authorized_roots_bound_here
+    from agent_runtime.workspaces import authorized_roots_bound_here
 
     return any(slot.workspace_id == row.get("workspace_id") and slot.slot == row.get("slot_id")
                for slot in authorized_roots_bound_here())
@@ -220,7 +220,7 @@ def restart_build(row: dict[str, Any], *, registry: Any = None) -> dict[str, Any
     started it hears the restarted run finish (``_build_owner``).
     """
 
-    from agent_runtime.workspace_slot_overlay import env_overlay
+    from agent_runtime.workspaces import env_overlay
 
     work_id = str(row.get("work_id") or "")
     refusal = _restart_refusal(row)

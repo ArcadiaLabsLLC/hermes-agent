@@ -20,7 +20,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_slots import live_slots, load_document
+from agent_runtime.workspaces import live_slots, load_document
 from tests.agent_runtime.test_workspace_move_leaves_every_realm import _own_realm
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _shared_workspace, _Team
 
@@ -54,7 +54,7 @@ def _slot_waiting(realm_id: str) -> tuple[bool, list[str]]:
 
 
 def _reprobe(workspace_id: str) -> None:
-    from agent_runtime.workspace_slots_probe import report
+    from agent_runtime.workspaces import report
 
     def runner(argv, **kwargs):
         return subprocess.CompletedProcess(argv, 0, stdout=CLONE_URL + "\n", stderr="")

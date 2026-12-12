@@ -1,4 +1,4 @@
-"""Control for hermes_cli/git_line_endings.py and its one-line seam in noninteractive_git_env.
+"""Control for agent_runtime/workspaces/slots/git_line_endings.py and its one-line seam in noninteractive_git_env.
 
 Killing mutation: delete the ``# fork seam: r-plugins`` lines in
 ``hermes_cli/_subprocess_compat.noninteractive_git_env`` -> ``test_crlf_checkout_reads_clean_*``
@@ -13,7 +13,7 @@ import time
 
 import pytest
 
-from hermes_cli import git_line_endings
+from agent_runtime.workspaces import git_line_endings
 from hermes_cli._subprocess_compat import noninteractive_git_env
 
 # The read under test runs for real here; every other test has it neutralised

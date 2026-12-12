@@ -36,8 +36,8 @@ _SQLITE_IN_USE = frozenset({sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED})
 
 def _machine_files() -> list[Path]:
     from agent_runtime.install_roots import machine_roots_registry_paths
-    from .workspace_slot_env import slot_env_path
-    from .workspace_slot_runs import runs_path
+    from agent_runtime.workspaces import slot_env_path
+    from agent_runtime.workspaces import runs_path
 
     return [*machine_roots_registry_paths(), slot_env_path(), runs_path()]
 

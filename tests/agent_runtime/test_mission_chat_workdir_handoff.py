@@ -22,7 +22,7 @@ from agent_runtime.mission_chat_workdir import (
     WORKDIR_SOURCE_PRIMARY_SLOT,
     WORKDIR_SOURCE_WORKSPACE_AGENTS,
 )
-from agent_runtime.persona_slots import SlotContext
+from agent_runtime.workspaces import SlotContext
 from agent_runtime.profile_runner import AgentRunResult
 from tests.agent_runtime.test_mission_chat_turn_context import _build, _resolvers
 from tests.agent_runtime.test_mission_chat_workdir import _persona

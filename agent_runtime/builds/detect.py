@@ -373,8 +373,8 @@ def scan(*, now: float, census: Any, owned: set[int], table: Iterable[Any] | Non
 def restart_unknowns(build: DetectedBuild, *, now: float) -> UnknownsIndex:
     """What a Restart of ``build`` cannot reproduce — narrowed by the checkout's setup recipe and the fill."""
 
-    from agent_runtime.workspace_slot_env import slot_fill
-    from agent_runtime.workspace_slot_repo_recipe import read_recipe, this_platform
+    from agent_runtime.workspaces import slot_fill
+    from agent_runtime.workspaces import read_recipe, this_platform
 
     index = UnknownsIndex()
     fill = slot_fill(build.slot.workspace_id, build.slot.slot)

@@ -380,7 +380,7 @@ def _scrubbed_env(parts, plugin_strip: frozenset, fix_path) -> dict:
     # already applies this invariant; Cron scripts use this sanitizer directly (#92998).
     if path_key is not None:
         out[path_key] = _prepend_hermes_bin_dir(fix_path(out.get(path_key, "")))
-    from agent_runtime.workspace_slot_overlay import apply_slot_env_overlay  # fork seam: repo-slot env (build plan H5c)
+    from agent_runtime.workspaces import apply_slot_env_overlay  # fork seam: repo-slot env (build plan H5c)
     out = apply_slot_env_overlay(out)
     return _finalize_child_env(out)
 
@@ -1442,7 +1442,7 @@ class LocalEnvironment(BaseEnvironment):
     def _run_bash(self, cmd_string: str, *, login: bool = False, timeout: int = 120,
                   stdin_data: str | None = None) -> subprocess.Popen:
         bash = _find_bash()
-        from agent_runtime.workspace_slot_overlay import bind_spawn_cwd, release_spawn_cwd  # fork seam: slot env per command
+        from agent_runtime.workspaces import bind_spawn_cwd, release_spawn_cwd  # fork seam: slot env per command
         _slot_cwd = bind_spawn_cwd(self.cwd)
         run_env = _make_run_env(self.env)
         release_spawn_cwd(_slot_cwd)

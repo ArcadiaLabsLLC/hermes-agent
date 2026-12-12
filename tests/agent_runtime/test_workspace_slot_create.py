@@ -22,15 +22,16 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import serve_rpc, workspace_slot_setup
+from agent_runtime import serve_rpc
+from agent_runtime.workspaces import workspace_slot_setup
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.workspaces import _admissible
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_slot_clone_home import repos_root
-from agent_runtime.workspace_slot_runs import all_runs
-from agent_runtime.workspace_slot_setup import clone_slot, settle_runs
-from agent_runtime.workspace_slots import load_document, write_document
+from agent_runtime.workspaces import repos_root
+from agent_runtime.workspaces import all_runs
+from agent_runtime.workspaces import clone_slot, settle_runs
+from agent_runtime.workspaces import load_document, write_document
 
 ISSUED = "2026-11-21T12:00:00+00:00"
 LATER = "2026-11-21T13:00:00+00:00"
@@ -70,7 +71,7 @@ def phone(monkeypatch):
     def no_git(argv, **kwargs):
         raise FileNotFoundError(argv[0])
 
-    from agent_runtime import workspace_slots_probe
+    from agent_runtime.workspaces import workspace_slots_probe
 
     monkeypatch.setattr(workspace_slots_probe, "_run", no_git)
 

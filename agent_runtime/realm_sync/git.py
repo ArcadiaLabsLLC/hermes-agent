@@ -238,7 +238,7 @@ def _follow_server_repository(realm: Realm, repo: Path, credential: RealmSyncCre
     # ``remote_remove`` drops the OLD repository's tracking refs with it: a stale ``origin/<branch>`` left
     # behind would read as the new repository's tip.
     git.remote_remove("origin")
-    from ..git_remote_adopt import AdoptRefused, adopt_remote
+    from agent_runtime.workspaces import AdoptRefused, adopt_remote
 
     config = _credential_git_config(credential)
     try:
@@ -318,7 +318,7 @@ def _adopt_local_remote(realm: Realm, repo: Path, url: str, *, credential: Realm
             RealmStore().save(realm, emit_event=False)
         else:
             realm.sync_manifest_ref = previous
-    from ..git_remote_adopt import AdoptRefused, adopt_remote
+    from agent_runtime.workspaces import AdoptRefused, adopt_remote
 
     _align_branch(repo, _LOCAL_REALM_BRANCH)
     config = _credential_git_config(credential)

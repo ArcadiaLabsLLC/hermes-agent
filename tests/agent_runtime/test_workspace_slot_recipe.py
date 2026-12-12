@@ -18,9 +18,9 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_slot_recipe import readiness
-from agent_runtime.workspace_slot_repo_recipe import read_recipe
-from agent_runtime.workspace_slots import declare, load_document, write_document
+from agent_runtime.workspaces import readiness
+from agent_runtime.workspaces import read_recipe
+from agent_runtime.workspaces import declare, load_document, write_document
 from agent_runtime.workspace_slots_sync import merge_documents
 
 CLONE_URL = "https://github.com/ArcadiaLabsLLC/EterniaLauncher.git"
@@ -354,7 +354,7 @@ def test_a_phone_reads_its_own_platform_and_never_a_linux_recipe(tmp_path, monke
     """Row RT-PHONE-A-SLOTS-SETUP-RECIPE-IS-READ-FOR-THE-PHONES-OWN-PLATFORM. Killing mutation: drop the phone
     entries from ``_SYS_PLATFORM_WORDS`` (a phone falls back to ``linux``) -> red."""
 
-    from agent_runtime import workspace_slot_repo_recipe as recipes
+    from agent_runtime.workspaces import workspace_slot_repo_recipe as recipes
 
     monkeypatch.setattr(recipes.sys, "platform", sys_platform)
     assert recipes.this_platform() == sys_platform
@@ -371,7 +371,7 @@ def test_a_phone_reads_its_own_platform_and_never_a_linux_recipe(tmp_path, monke
 
 @pytest.mark.parametrize(("sys_platform", "word"), [("win32", "windows"), ("darwin", "macos"), ("linux", "linux")])
 def test_a_computer_keeps_its_platform_word(monkeypatch, sys_platform, word):
-    from agent_runtime import workspace_slot_repo_recipe as recipes
+    from agent_runtime.workspaces import workspace_slot_repo_recipe as recipes
 
     monkeypatch.setattr(recipes.sys, "platform", sys_platform)
     assert recipes.this_platform() == word

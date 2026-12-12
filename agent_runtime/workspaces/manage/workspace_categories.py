@@ -26,17 +26,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.workspace_slots import (
-    REASON_INVALID_DECLARATION,
-    REASON_SLOT_NOT_DECLARED,
-    SlotRefused,
-    _inside_checkout,
-    live_slots,
-    load_document,
-    refuse_stale,
-    require_publish_right,
-    write_document,
-)
+from agent_runtime.workspaces.slots.workspace_slots import REASON_INVALID_DECLARATION, REASON_SLOT_NOT_DECLARED, SlotRefused, _inside_checkout, live_slots, load_document, refuse_stale, require_publish_right, write_document
 
 __layer__ = "stores"
 
@@ -197,7 +187,7 @@ def set_guidance(workspace_id: str, *, description: Any, instructions: Any, issu
 def category_folder(workspace_id: str, name: str, document: dict[str, Any] | None = None) -> Path | None:
     """This machine's folder for a workspace category: the slot's fill / ``subpath``, or None when it has none here."""
 
-    from agent_runtime.workspace_slots import scoped_roots
+    from agent_runtime.workspaces.slots.workspace_slots import scoped_roots
 
     document = load_document(workspace_id) if document is None else document
     return folder_under(category(document, name), live_slots(document),

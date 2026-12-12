@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from agent_runtime import slot_worktrees as sw
+from agent_runtime.workspaces import slot_worktrees as sw
 
 TURN = "machine:mach_1/namespace:base/persona-instance:personainst_neko/chat:c1/turn:t1"
 

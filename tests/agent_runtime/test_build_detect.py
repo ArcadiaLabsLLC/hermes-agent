@@ -11,7 +11,7 @@ import pytest
 
 from agent_runtime.builds import detect
 from agent_runtime.builds.liveness import PROGRESS
-from agent_runtime.workspace_slots import BoundSlot, SlotCensus
+from agent_runtime.workspaces import BoundSlot, SlotCensus
 from tests.agent_runtime._build_rows_fixture import SNAPSHOT, _Proc
 
 DART = "C:/flutter/bin/cache/dart-sdk/bin/dart.exe"

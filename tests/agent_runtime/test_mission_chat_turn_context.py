@@ -1517,7 +1517,7 @@ BOTH = ["CLAUDE.md", "AGENTS.md"]
 def _slot_workspace(tmp_path, files_by_slot, *, context_files=None):
     from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
     from agent_runtime.store import WorkspaceStore
-    from agent_runtime.workspace_slots import declare
+    from agent_runtime.workspaces import declare
 
     machine_roots_cache_clear()
     workspace = WorkspaceStore().create(name="Full stack").id
@@ -1602,7 +1602,7 @@ def test_an_explicit_both_declaration_still_loads_both_over_a_pointer(tmp_path):
     (None, None, (None, "agents_md_missing_or_empty")),
 ], ids=["own", "pointer", "no-agents", "blank-agents", "pointer-no-claude", "big-names-claude", "neither"])
 def test_default_context_choice_table(agents, claude, expected):
-    from agent_runtime.persona_slots import default_context_choice
+    from agent_runtime.workspaces import default_context_choice
 
     assert default_context_choice(agents, claude) == expected
 

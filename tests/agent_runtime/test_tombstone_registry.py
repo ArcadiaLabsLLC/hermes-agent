@@ -3912,7 +3912,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "drop_slot_fill",
-        scope=("agent_runtime.workspace_slot_env",),
+        scope=("agent_runtime.workspaces.slots.workspace_slot_env",),
     ),
     *rows(
         "s-1015e-fh",
@@ -4264,7 +4264,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "frozen-document door went with the migration that folds every Project back into its workspace",
         "require_unmigrated",
         "REASON_SLOT_MIGRATED",
-        scope=("agent_runtime.workspace_slots",),
+        scope=("agent_runtime.workspaces.slots.workspace_slots",),
     ),
     *rows(
         "s-w1104a-wsabsorb",
@@ -4272,7 +4272,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "RT-WS-ABSORB-MIGRATION: the old migration's fill copy and assignment re-key",
         "copy_workspace_fills",
-        scope=("agent_runtime.workspace_slot_env",),
+        scope=("agent_runtime.workspaces.slots.workspace_slot_env",),
     ),
     *rows(
         "s-w1104a-wsabsorb",
@@ -4280,7 +4280,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "RT-WS-ABSORB-MIGRATION: the old migration's assignment re-key into <project>/<slot>",
         "rekey_workspace_assignments",
-        scope=("agent_runtime.persona_slots",),
+        scope=("agent_runtime.workspaces.slots.persona_slots",),
     ),
     *rows(
         "s-w1104a-wsabsorb",
@@ -4321,7 +4321,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "slot_owner",
         "slot_key",
         "slots_of_workspace",
-        scope=("agent_runtime.workspace_slots",),
+        scope=("agent_runtime.workspaces.slots.workspace_slots",),
     ),
     *rows(
         "s-w1104a-wsabsorb2",
@@ -4331,7 +4331,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "ProjectContext",
         "load_project_context",
         "drop_project_slots",
-        scope=("agent_runtime.persona_slots",),
+        scope=("agent_runtime.workspaces.slots.persona_slots",),
     ),
     *rows(
         "s-w1104a-wsabsorb2",
@@ -4396,7 +4396,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "RT-WS-ABSORB-RETIRE-PROJECT: the workspace absorbed Projects; the Project record, its link and its doors are gone",
         "show_project_recipe",
-        scope=("agent_runtime.workspace_slot_recipe_store",),
+        scope=("agent_runtime.workspaces.slots.workspace_slot_recipe_store",),
     ),
     *rows(
         "s-w1104a-wsabsorb2",
@@ -4404,7 +4404,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "RT-WS-ABSORB-RETIRE-PROJECT: the workspace absorbed Projects; the Project record, its link and its doors are gone",
         "report_project",
-        scope=("agent_runtime.workspace_slots_probe",),
+        scope=("agent_runtime.workspaces.slots.workspace_slots_probe",),
     ),
     *rows(
         "s-w1104a-wsabsorb2",

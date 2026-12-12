@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .workspace_slot_recipe import text_carries_credential, url_carries_credential
+from agent_runtime.workspaces.slots.workspace_slot_recipe import text_carries_credential, url_carries_credential
 
 __layer__ = "stores"
 
@@ -297,7 +297,7 @@ def read_script(checkout: Path | str, recipe: RepoRecipe) -> dict[str, Any] | No
 def slot_recipe(workspace_id: str | None, slot: str, platform: str | None = None) -> RecipeRead:
     """The recipe of ``slot``'s checkout bound on THIS computer (blank ``not_cloned`` when unbound)."""
 
-    from .workspace_slots import bound_path
+    from agent_runtime.workspaces.slots.workspace_slots import bound_path
 
     return read_recipe(bound_path(slot, workspace_id=workspace_id), platform or this_platform())
 

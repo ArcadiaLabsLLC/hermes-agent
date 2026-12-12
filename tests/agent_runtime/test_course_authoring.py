@@ -417,7 +417,7 @@ def test_the_base_defaults_to_the_checked_out_default_branch(remote):
 
 
 def test_runtime_course_pull_request_answers_the_receipt_and_refuses_by_reason(monkeypatch):
-    from agent_runtime import git_host_account
+    from agent_runtime.workspaces import git_host_account
 
     github = FakeGitHub()
     monkeypatch.setattr(git_host_account, "github_request", github)

@@ -1,6 +1,6 @@
 """``hermes harness persona slots``: the argv mirror of ``runtime.persona.instance.slots.*`` (build plan §3.4).
 
-Both verbs call ``agent_runtime.persona_slots`` — the same functions the RPC methods call;
+Both verbs call ``agent_runtime.workspaces.slots.persona_slots`` — the same functions the RPC methods call;
 this module holds no rule of its own.
 """
 
@@ -16,19 +16,19 @@ __all__ = ["_cmd_persona_slots_set", "_cmd_persona_slots_show"]
 
 
 def _run_slot_verb(args, kind: str, action) -> int:
-    from agent_runtime.persona_slots import SlotAssignmentRefused
+    from agent_runtime.workspaces import SlotAssignmentRefused
 
     return run_refusing_verb(args, kind, action, refusals=(SlotAssignmentRefused,))
 
 
 def _cmd_persona_slots_show(args) -> int:
-    from agent_runtime.persona_slots import show_instance_slots
+    from agent_runtime.workspaces import show_instance_slots
 
     return _run_slot_verb(args, "persona_instance_slots", lambda: show_instance_slots(str(args.persona_instance_id)))
 
 
 def _cmd_persona_slots_set(args) -> int:
-    from agent_runtime.persona_slots import set_instance_slots
+    from agent_runtime.workspaces import set_instance_slots
 
     issued_at = str(getattr(args, "issued_at", None) or datetime.now(UTC).isoformat())
     # Collapse is the contract: ``set`` REPLACES the assignment and no ``--slot`` means "none".

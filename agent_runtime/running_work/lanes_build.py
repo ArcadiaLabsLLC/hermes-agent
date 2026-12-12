@@ -93,7 +93,7 @@ def _sub(status: str, reason: str = "", **cost: Any) -> dict[str, Any]:
 def _census() -> Any:
     """This machine's slot census: how many slots the realm declares, and the ones bound here."""
 
-    from ..workspace_slots import SlotCensus, slot_census
+    from agent_runtime.workspaces import SlotCensus, slot_census
 
     try:
         return slot_census()
@@ -144,7 +144,7 @@ class BuildLane(LanePass):
             target=facts.target, mode=facts.mode)
 
     def slot_of(self, facts: BuildFacts, path: str) -> None:
-        from ..workspace_slots import slot_for_path
+        from agent_runtime.workspaces import slot_for_path
 
         apply_slot(facts, path, slot_for_path(path, self.bound) if path else None, len(self.bound), now=self.now)
 

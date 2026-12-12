@@ -15,7 +15,7 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_slots import declare
+from agent_runtime.workspaces import declare
 
 T0 = "2026-10-04T12:00:00+00:00"
 T1 = "2026-10-04T13:00:00+00:00"

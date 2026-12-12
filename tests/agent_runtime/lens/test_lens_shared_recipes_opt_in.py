@@ -136,7 +136,7 @@ def test_no_sync_remote_or_template_module_reaches_lens_but_through_the_recipe_s
         for node in ast.walk(ast.parse(text)):
             for module in _lens_module(name, node):
                 reaching.setdefault(name, set()).add(module)
-    assert {"agent_runtime/office_sync.py", "agent_runtime/git_remote_adopt.py",
+    assert {"agent_runtime/office_sync.py", "agent_runtime/workspaces/slots/git_remote_adopt.py",
             "agent_runtime/workspaces/manage/workspace_template.py"} <= checked  # the scan is not empty by accident
     assert set(reaching) == SHELF_CARRIERS, reaching
     assert all(modules == {RECIPE_SHELF} for modules in reaching.values()), reaching

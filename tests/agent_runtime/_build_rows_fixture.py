@@ -176,8 +176,8 @@ def process_table(root: Path) -> list[_Proc]:
 
 
 def _seed_slots(root: Path) -> None:
-    from agent_runtime.workspace_slot_env import set_slot_fill
-    from agent_runtime.workspace_slots import write_document
+    from agent_runtime.workspaces import set_slot_fill
+    from agent_runtime.workspaces import write_document
 
     write_document("ws_team", {"schema_version": 1, "workspace_id": "ws_team", "issued_at": "2026-10-04T12:00:00+00:00",
                                "machines": {}, "slots": {
@@ -236,7 +236,7 @@ def _seeded(root: Path) -> Iterator[None]:
     from agent_runtime.builds import detect
     from agent_runtime.builds.liveness import PROGRESS
     from agent_runtime.running_work import lanes_build, lanes_process
-    from agent_runtime.workspace_slots import BoundSlot, SlotCensus
+    from agent_runtime.workspaces import BoundSlot, SlotCensus
 
     home = root / "home"
     for name in ("launcher", "backend", "elsewhere"):
@@ -319,7 +319,7 @@ def _detected_variants(root: Path) -> dict[str, Any]:
     """The detected sub-health in each state the gate and the scan can end in."""
 
     from agent_runtime.builds import detect
-    from agent_runtime.workspace_slots import BoundSlot, SlotCensus
+    from agent_runtime.workspaces import BoundSlot, SlotCensus
 
     bound = SlotCensus(1, (BoundSlot("ws_team", "launcher", root / "launcher"),))
     ticks = iter(range(0, 10_000, 1))

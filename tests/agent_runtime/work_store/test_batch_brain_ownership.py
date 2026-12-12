@@ -13,7 +13,7 @@ from agent_runtime.work_store.default_brain import ensure_default_brain
 from agent_runtime.work_store.grammar import Op, RowRef
 from agent_runtime.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work_store.writer import RowOp, Writer
-from agent_runtime.workspace_slots import machine_id
+from agent_runtime.workspaces import machine_id
 from tests.agent_runtime.persona_instance_mint import mint_free_floating
 from batch_support import WS, FakeManifests, dispatcher, qrow
 from contract_fakes import FakeExecutor, FakeSource

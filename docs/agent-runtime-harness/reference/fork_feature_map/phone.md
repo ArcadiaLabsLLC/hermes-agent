@@ -12,9 +12,9 @@ Kinds (files / lines): dead 0 / 0; copy 1 / 715; needs rewrite 1 / 450; good 5 /
 
 Extraction: not started; wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, providers, upstream-doors, vocabulary, workspaces.
+- Waits on: install-roots, providers, upstream-doors, vocabulary.
 - Waited on by: harness-cli, messaging, serve.
-- Uses (links): vocabulary (22), providers (6), install-roots (2), upstream-doors (1), workspaces (1).
+- Uses (links): vocabulary (23), providers (6), install-roots (2), upstream-doors (1).
 - Used by (links): harness-cli (7), messaging (1), serve (1).
 
 ### Upward edges it owns

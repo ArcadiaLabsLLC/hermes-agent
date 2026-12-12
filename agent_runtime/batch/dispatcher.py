@@ -664,7 +664,7 @@ def _workspace_roster(workspace_id: str) -> list[Member]:
 
 
 def _slot_roles(workspace_id: str) -> dict[str, str]:
-    from ..persona_slots import visible_slots
+    from agent_runtime.workspaces import visible_slots
 
     roles: dict[str, str] = {}
     for seen in visible_slots(workspace_id).values():  # the boards key by bare slot name; the first owner wins
@@ -676,7 +676,7 @@ def _slot_gates(workspace_id: str) -> dict[str, tuple[str, ...] | None]:
     """Each board's landing gate (``gate.slot_gate``): declared, by toolchain kind, the default brain's no-op, or None."""
 
     from ..work_store.board import boards
-    from ..workspace_slots import resolve_slot
+    from agent_runtime.workspaces import resolve_slot
 
     def declared(board) -> dict | None:
         resolved = resolve_slot(workspace_id, board.slot)

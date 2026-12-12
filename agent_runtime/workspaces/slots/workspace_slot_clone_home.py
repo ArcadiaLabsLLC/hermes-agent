@@ -109,7 +109,7 @@ def realm_folder(realm_id: str | None, display_name: str) -> str:
 
 def _realm_of(workspace_id: str) -> tuple[str | None, str]:
     from agent_runtime.vocabulary import NotFound
-    from .store import RealmStore, WorkspaceStore
+    from agent_runtime.store import RealmStore, WorkspaceStore
 
     realm_id = WorkspaceStore().get(workspace_id).realm_id
     if not realm_id:
@@ -121,7 +121,7 @@ def _realm_of(workspace_id: str) -> tuple[str | None, str]:
 
 
 def _realm_workspaces(realm_id: str | None, workspace_id: str) -> list[str]:
-    from .store import WorkspaceStore
+    from agent_runtime.store import WorkspaceStore
 
     ids = [ws.id for ws in WorkspaceStore().list_all(include_archived=False) if (ws.realm_id or None) == realm_id]
     return sorted(set(ids) | {workspace_id})
@@ -139,8 +139,8 @@ class _Bindings:
     """This machine's slot bindings, each with the normalized clone URL its workspace declares for it."""
 
     def __init__(self) -> None:
-        from .workspace_slots import live_slots, load_document, scoped_roots
-        from .workspace_slots_probe import _normalize_remote
+        from agent_runtime.workspaces.slots.workspace_slots import live_slots, load_document, scoped_roots
+        from agent_runtime.workspaces.slots.workspace_slots_probe import _normalize_remote
 
         self.rows: list[tuple[str, Path, str]] = []  # (workspace id, bound path, normalized url)
         for workspace_id, fills in scoped_roots().workspace_roots.items():
@@ -166,7 +166,7 @@ class _Bindings:
 def _free_on_disk(candidate: Path, slot: dict[str, Any]) -> bool:
     """Absent, an empty directory, or already a checkout of this repository."""
 
-    from .workspace_slots_probe import origin_matches
+    from agent_runtime.workspaces.slots.workspace_slots_probe import origin_matches
 
     if not candidate.exists():
         return True
@@ -197,8 +197,8 @@ def default_clone_paths(workspace_id: str, document: dict[str, Any], here: dict[
     None when the slot is bound and ready here, local-only, or declares no clone URL.
     """
 
-    from .workspace_slots import live_slots
-    from .workspace_slots_probe import _normalize_remote
+    from agent_runtime.workspaces.slots.workspace_slots import live_slots
+    from agent_runtime.workspaces.slots.workspace_slots_probe import _normalize_remote
 
     declared = live_slots(document)
     wanted = {name: declared.get(name) or {} for name, row in here.items() if not row.get("bound_here")}

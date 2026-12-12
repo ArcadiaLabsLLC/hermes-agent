@@ -32,11 +32,11 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_slots import set_instance_slots
+from agent_runtime.workspaces import set_instance_slots
 from agent_runtime.serve_rpc.protocol import RpcContext
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_slots import bind, declare
+from agent_runtime.workspaces import bind, declare
 
 T0 = "2026-11-21T10:00:00+00:00"
 T1 = "2026-11-21T11:00:00+00:00"

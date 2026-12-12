@@ -537,7 +537,7 @@ class _RunPhases:
         # steered from the progress callback, which may run elsewhere.
         # RT-WORKTREE-RECORDED-ON-SLOT: observe the workspace's bound repo slots now and at the
         # turn's end, so a worktree this turn cuts is recorded against its slot (off this thread).
-        from agent_runtime.slot_worktrees import start_turn_observation
+        from agent_runtime.workspaces import start_turn_observation
 
         self.worktree_watch = start_turn_observation(
             getattr(self.instance, "workspace_id", None), persona_instance_id=self.instance.id,

@@ -64,33 +64,8 @@ from typing import Any
 from agent_runtime.install_roots import paths
 from .builds.unknowns import UnknownsIndex
 from agent_runtime.install_roots import ROOT_NAME_RE
-from .workspace_slots import (
-    REASON_INVALID_DECLARATION,
-    REASON_INVALID_SLOT_NAME,
-    SlotRefused,
-    _inside_checkout,
-    known_machine_id,
-    load_document_from,
-    normalize_declaration,
-    slot_revision,
-    stamp_epoch,
-    stamp_horizon,
-    stamp_in_future,
-    write_document,
-)
-from .workspace_slots_probe import (
-    CHECKOUT_MATCHES,
-    CHECKOUT_NOT_A_REPO,
-    CHECKOUT_REMOTE_MISMATCH,
-    PROBE_MISSING,
-    PROBE_SET,
-    PROBE_UNKNOWN,
-    STATUS_NEEDS_SETUP,
-    STATUS_NOT_CLONED,
-    STATUS_PATH_MISSING,
-    STATUS_READY,
-    STATUS_UNKNOWN,
-)
+from agent_runtime.workspaces import REASON_INVALID_DECLARATION, REASON_INVALID_SLOT_NAME, SlotRefused, _inside_checkout, known_machine_id, load_document_from, normalize_declaration, slot_revision, stamp_epoch, stamp_horizon, stamp_in_future, write_document
+from agent_runtime.workspaces import CHECKOUT_MATCHES, CHECKOUT_NOT_A_REPO, CHECKOUT_REMOTE_MISMATCH, PROBE_MISSING, PROBE_SET, PROBE_UNKNOWN, STATUS_NEEDS_SETUP, STATUS_NOT_CLONED, STATUS_PATH_MISSING, STATUS_READY, STATUS_UNKNOWN
 
 __layer__ = "stores"
 
@@ -521,7 +496,7 @@ def apply_workspace_slots_pull(realm_id: str, subtree: Path, *, now: float | Non
 def _drop_newly_removed(workspace_id: str, before: dict[str, Any], after: dict[str, Any]) -> None:
     """A peer's tombstone that won the merge leaves every local assignment too (§3.3)."""
 
-    from .persona_slots import drop_removed_slots
+    from agent_runtime.workspaces import drop_removed_slots
 
     was_live = {name for name, slot in (before.get("slots") or {}).items() if not (slot or {}).get("removed_at")}
     now_removed = {name for name, slot in (after.get("slots") or {}).items() if (slot or {}).get("removed_at")}

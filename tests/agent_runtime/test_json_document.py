@@ -11,7 +11,8 @@ import json
 
 import pytest
 
-from agent_runtime import workspace_slot_env, workspace_slot_runs
+from agent_runtime.workspaces import workspace_slot_env
+from agent_runtime.workspaces import workspace_slot_runs
 from agent_runtime.store import read_versioned_document
 
 EMPTY = {"schema_version": 3, "items": {}}

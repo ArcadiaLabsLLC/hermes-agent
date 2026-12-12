@@ -16,7 +16,7 @@ from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.workspace_chat_export import ChatHome, share
 from agent_runtime.workspace_chat_fold import shared_store_reader
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_slots import bind, declare, load_document
+from agent_runtime.workspaces import bind, declare, load_document
 from agent_runtime.workspace_slots_sync import apply_workspace_slots_pull, merge_documents
 
 OLD = "2026-11-04T10:00:00+00:00"
@@ -214,7 +214,7 @@ def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(sh
 
 def test_a_workspace_whose_chats_are_not_shared_refuses_the_share_and_the_fold(chat):
     ws = _workspace()
-    from agent_runtime.workspace_slots import SlotRefused
+    from agent_runtime.workspaces import SlotRefused
 
     with pytest.raises(SlotRefused) as refused:
         share(ChatHome.workspace(ws), "chat_1", True, session_db=chat)

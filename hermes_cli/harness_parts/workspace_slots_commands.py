@@ -43,21 +43,21 @@ def _emit_workspace_slot_verb(args, kind: str, action) -> int:
     """Run one slot verb; its success envelope states which runtime root answered, because a
     slot document read from a wrong root is an empty document, not a refusal (D3.17)."""
     from agent_runtime.install_roots import attach_root_observability
-    from agent_runtime.workspace_slot_env import SlotEnvRefused
-    from agent_runtime.workspace_slots import SlotRefused
+    from agent_runtime.workspaces import SlotEnvRefused
+    from agent_runtime.workspaces import SlotRefused
 
     return run_refusing_verb(args, kind, action, refusals=(SlotRefused, SlotEnvRefused), plain=(ValueError,),
                              stamp=lambda envelope: attach_root_observability(envelope))
 
 
 def _cmd_workspace_slots_show(args) -> int:
-    from agent_runtime.workspace_slots import show
+    from agent_runtime.workspaces import show
 
     return _emit_workspace_slot_verb(args, "workspace_slots", lambda: show(str(args.workspace_id)))
 
 
 def _cmd_workspace_slots_declare(args) -> int:
-    from agent_runtime.workspace_slots import declare, machine_id, require_publish_right
+    from agent_runtime.workspaces import declare, machine_id, require_publish_right
 
     def action():
         slots = json.loads(Path(str(args.slots_file)).read_text(encoding="utf-8-sig"))
@@ -69,7 +69,7 @@ def _cmd_workspace_slots_declare(args) -> int:
 
 
 def _cmd_workspace_slots_bind(args) -> int:
-    from agent_runtime.workspace_slots import bind
+    from agent_runtime.workspaces import bind
 
     return _emit_workspace_slot_verb(args, "workspace_slot_bind",
                 lambda: bind(str(args.workspace_id), str(args.slot), str(args.path),
@@ -77,11 +77,10 @@ def _cmd_workspace_slots_bind(args) -> int:
 
 
 def _cmd_workspace_slots_env_set(args) -> int:
-    from agent_runtime.workspace_slot_env import set_slot_fill
-    from agent_runtime.workspace_slot_repo_recipe import slot_recipe
-    from agent_runtime.workspace_slots import (REASON_SLOT_NOT_DECLARED, SlotRefused, live_slots, load_document,
-                                               secret_keys)
-    from agent_runtime.workspace_slots_probe import report
+    from agent_runtime.workspaces import set_slot_fill
+    from agent_runtime.workspaces import slot_recipe
+    from agent_runtime.workspaces import REASON_SLOT_NOT_DECLARED, SlotRefused, live_slots, load_document, secret_keys
+    from agent_runtime.workspaces import report
 
     def action():
         workspace_id, slot = str(args.workspace_id), str(args.slot)
@@ -100,7 +99,7 @@ def _cmd_workspace_slots_env_set(args) -> int:
 
 
 def _cmd_workspace_slots_report(args) -> int:
-    from agent_runtime.workspace_slots_probe import report
+    from agent_runtime.workspaces import report
 
     return _emit_workspace_slot_verb(args, "workspace_slots_report",
                                      lambda: report(str(args.workspace_id)))
@@ -110,7 +109,7 @@ def _cmd_workspace_slots_clone(args) -> int:
     """The same spawn ``runtime.workspace.slot.clone`` makes; the CLI then WAITS for the run to
     settle (bind on success, the typed ending otherwise), because no serve outlives it to do so."""
 
-    from agent_runtime.workspace_slot_setup import clone_slot, spawning_registry, watch_run
+    from agent_runtime.workspaces import clone_slot, spawning_registry, watch_run
 
     def action():
         registry = spawning_registry()

@@ -48,33 +48,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import git_command
-from .workspace_slot_recipe import CLONE_STEP_ID, url_carries_credential
-from .workspace_slot_runs import (
-    LOCK,
-    RUN_ENDED,
-    RUN_FAILED,
-    RUN_KIND_CLONE,
-    RUN_KIND_COMMAND,
-    RUN_LOST,
-    RUN_RUNNING,
-    RUN_STOPPED,
-    RUN_SUCCEEDED,
-    all_runs,
-    latest_runs,
-    record_run,
-    update_run,
-)
-from .workspace_slots import (
-    REASON_CLONE_URL_CARRIES_CREDENTIAL,
-    REASON_INVALID_DECLARATION,
-    REASON_INVALID_PATH,
-    REASON_SLOT_NOT_DECLARED,
-    SlotRefused,
-    bind,
-    bound_path,
-    resolve_slot,
-    stamp_epoch,
-)
+from agent_runtime.workspaces.slots.workspace_slot_recipe import CLONE_STEP_ID, url_carries_credential
+from agent_runtime.workspaces.slots.workspace_slot_runs import LOCK, RUN_ENDED, RUN_FAILED, RUN_KIND_CLONE, RUN_KIND_COMMAND, RUN_LOST, RUN_RUNNING, RUN_STOPPED, RUN_SUCCEEDED, all_runs, latest_runs, record_run, update_run
+from agent_runtime.workspaces.slots.workspace_slots import REASON_CLONE_URL_CARRIES_CREDENTIAL, REASON_INVALID_DECLARATION, REASON_INVALID_PATH, REASON_SLOT_NOT_DECLARED, SlotRefused, bind, bound_path, resolve_slot, stamp_epoch
 
 __layer__ = "lanes"
 
@@ -202,8 +178,8 @@ _IN_PROCESS_RUNS: set[str] = set()
 def _clones_in_process() -> bool:
     """True where this device starts no process: its realm-sync git is the pure-Python one."""
 
-    from .realm_sync.git import SyncGitBackend, sync_git_backend
-    from .realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync.git import SyncGitBackend, sync_git_backend
+    from agent_runtime.realm_sync.models import RealmSyncError
 
     try:
         return sync_git_backend() is SyncGitBackend.DULWICH
@@ -212,8 +188,8 @@ def _clones_in_process() -> bool:
 
 
 def _port(folder: Path):
-    from .realm_sync.git import sync_git
-    from .realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync.git import sync_git
+    from agent_runtime.realm_sync.models import RealmSyncError
 
     try:
         return sync_git(folder)
@@ -224,7 +200,7 @@ def _port(folder: Path):
 def _finish_in_process_clone(run_id: str, url: str, dest: Path) -> dict[str, Any] | None:
     """Clone ``url`` into ``dest`` through the port, then end the run: bound here on success."""
 
-    from .realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync.models import RealmSyncError
 
     try:
         try:
@@ -322,7 +298,7 @@ def create_slot(workspace_id: str | None, slot: str, *, issued_at: str) -> dict[
     The folder is the Harness's choice (``default_project_path``), never the caller's. Refused for a slot
     with a clone URL (``slot_has_repository``: Set up clones it) and for one already bound here."""
 
-    from .workspace_slot_clone_home import default_project_path
+    from agent_runtime.workspaces.slots.workspace_slot_clone_home import default_project_path
 
     resolved = _declared(workspace_id, slot)
     slot, declared = resolved.slot, resolved.declaration
@@ -351,9 +327,9 @@ def run_step(workspace_id: str | None, slot: str, step_id: str, *, sha256: str, 
     """
 
     from agent_runtime.vocabulary import script_shell
-    from .workspace_slot_overlay import SlotBinding, overlay_for
-    from .workspace_slot_recipe_store import SCRIPT_ITEM_ID, bound_recipe
-    from .workspace_slot_repo_recipe import read_script
+    from agent_runtime.workspaces.slots.workspace_slot_overlay import SlotBinding, overlay_for
+    from agent_runtime.workspaces.slots.workspace_slot_recipe_store import SCRIPT_ITEM_ID, bound_recipe
+    from agent_runtime.workspaces.slots.workspace_slot_repo_recipe import read_script
 
     slot = _declared(workspace_id, slot).slot
     if step_id == CLONE_STEP_ID:
@@ -384,7 +360,7 @@ def run_step(workspace_id: str | None, slot: str, step_id: str, *, sha256: str, 
 
 
 def _rereport(run: dict[str, Any]) -> None:
-    from .workspace_slots_probe import report
+    from agent_runtime.workspaces.slots.workspace_slots_probe import report
 
     try:
         report(run["workspace_id"])

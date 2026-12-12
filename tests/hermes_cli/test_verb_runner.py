@@ -7,9 +7,9 @@ import json
 
 import pytest
 
-from agent_runtime.persona_slots import SlotAssignmentRefused
-from agent_runtime.workspace_slot_env import SlotEnvRefused
-from agent_runtime.workspace_slots import SlotRefused
+from agent_runtime.workspaces import SlotAssignmentRefused
+from agent_runtime.workspaces import SlotEnvRefused
+from agent_runtime.workspaces import SlotRefused
 from hermes_cli.harness_parts.persona import slots_commands
 from hermes_cli.harness_parts import workspace_slots_commands
 from hermes_cli.harness_parts.verb_runner import run_refusing_verb

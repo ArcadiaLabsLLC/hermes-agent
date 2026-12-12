@@ -32,7 +32,7 @@ SECRET_WORDS = (
 #: ``path|function`` -> why it is allowed to stand. A row is a debt with a
 #: queue row behind it, or a false positive with its reason.
 ALLOWED = {
-    "agent_runtime/workspace_slot_setup.py|classify_clone_failure": (
+    "agent_runtime/workspaces/slots/workspace_slot_setup.py|classify_clone_failure": (
         "classifies git's own refusal text (\"could not read password\") into an end "
         "reason; nothing is hidden or shown by it"
     ),

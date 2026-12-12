@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from ..workspace_slots import bound_path
+from agent_runtime.workspaces import bound_path
 from .grammar import ARCHIVE_DIR, Row, Status, is_queue, is_queue_archive, parse_note
 from .queue_notes import note_paths
 from .tasks import parked_task
@@ -130,7 +130,7 @@ def declared_boards(workspace_id: str, *, read_roots: Mapping[str, Path] | None 
     (an unbound one is never read)."""
 
     from agent_runtime.workspaces import default_board_slot
-    from ..workspace_slots import live_slots, load_document
+    from agent_runtime.workspaces import live_slots, load_document
 
     document = load_document(workspace_id)
     default = default_board_slot(document)

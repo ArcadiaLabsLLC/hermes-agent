@@ -1300,7 +1300,7 @@ machine's chain answers — an offer Eternia shows as "Make this brain remote". 
 (`runtime.work.create_brain` with `promote: true`), when the machine's own GitHub chain (`GITHUB_TOKEN`/`GH_TOKEN`, `gh auth token`, the git credential helper) answers
 `GET /user`, `default_brain.promote_default_brain` creates a PRIVATE `eternia-work-<workspace slug>` repo (a name
 that exists is refused `remote_exists`, never adopted), pushes the brain with upstream through
-`agent_runtime/git_remote_adopt.py::adopt_remote`, and records `remote_url`. **Remote**: where this machine may
+`agent_runtime/workspaces/slots/git_remote_adopt.py::adopt_remote`, and records `remote_url`. **Remote**: where this machine may
 publish (no realm, a server-less realm) slot `brain` is declared with `workspace_slots.declare_one_slot` (nothing
 else is touched) and bound here, and the declared slot lists the board. **Remote, pending declare**: in a
 server-bound realm the entry is staged in the binding and the Launcher's next credentialed `slots.declare` carries

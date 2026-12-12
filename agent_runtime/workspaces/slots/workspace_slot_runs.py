@@ -24,7 +24,7 @@ from hermes_constants import get_default_hermes_root
 from utils import atomic_json_write
 
 from agent_runtime.store import read_versioned_document
-from .workspace_slots import stamp_epoch
+from agent_runtime.workspaces.slots.workspace_slots import stamp_epoch
 
 __layer__ = "stores"
 

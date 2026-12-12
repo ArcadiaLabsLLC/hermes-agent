@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime.persona_slots import DEFAULT_AGENTS_HAS_OWN_CONTENT, _default_file_receipts
+from agent_runtime.workspaces import DEFAULT_AGENTS_HAS_OWN_CONTENT, _default_file_receipts
 from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.prompt_observability.mission_chat import mission_chat_prompt_observability
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as turn_run

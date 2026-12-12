@@ -17,7 +17,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.install_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspace_slots import load_document
+from agent_runtime.workspaces import load_document
 
 CLONE_URL = "https://github.com/ArcadiaLabsLLC/EterniaLauncher.git"
 ISSUED = "2026-10-04T12:00:00+00:00"
@@ -96,7 +96,7 @@ def test_declare_one_slot_keeps_the_other_slots(workspace):
     against ``declare``'s REPLACE. Killing mutation: ``declare_one_slot`` delegating to ``declare([entry])``
     tombstones ``backend`` and this goes red."""
 
-    from agent_runtime.workspace_slots import declare_one_slot
+    from agent_runtime.workspaces import declare_one_slot
 
     _declare(workspace, [_slot("launcher"), _slot("backend")])
     reply = declare_one_slot(workspace, _slot("brain"), issued_at=LATER, machine="m-1")
@@ -209,7 +209,7 @@ def test_a_secret_key_value_is_refused_in_the_fill(workspace, checkout):
 
 
 def test_a_hanging_version_probe_is_unknown_with_evidence(workspace, checkout):
-    from agent_runtime.workspace_slots_probe import report
+    from agent_runtime.workspaces import report
 
     _declare(workspace, [_slot()])
     write_machine_roots({"launcher": str(checkout)}, dry_run=False)
@@ -219,11 +219,11 @@ def test_a_hanging_version_probe_is_unknown_with_evidence(workspace, checkout):
             raise subprocess.TimeoutExpired(argv, 10)
         return subprocess.CompletedProcess(argv, 0, stdout=CLONE_URL + "\n", stderr="")
 
-    from agent_runtime.workspace_slot_env import set_slot_fill
+    from agent_runtime.workspaces import set_slot_fill
 
-    from agent_runtime.workspace_slot_env import slot_fill
-    from agent_runtime.workspace_slot_repo_recipe import read_recipe
-    from agent_runtime.workspace_slots_probe import recipe_items
+    from agent_runtime.workspaces import slot_fill
+    from agent_runtime.workspaces import read_recipe
+    from agent_runtime.workspaces import recipe_items
 
     set_slot_fill(workspace, "launcher", tool_paths={"python_probe": sys.executable})
     # The checkout alone decides the status; a tool is never probed for the report.
@@ -238,7 +238,7 @@ def test_an_unbound_slot_names_the_machines_that_bind_it(workspace):
     document = load_document(workspace)
     document["machines"] = {"mach_far": {"reported_at": ISSUED, "slots": {"launcher": {"bound": True}}},
                             "mach_none": {"reported_at": ISSUED, "slots": {"launcher": {"bound": False}}}}
-    from agent_runtime.workspace_slots import write_document
+    from agent_runtime.workspaces import write_document
 
     write_document(workspace, document)
     here = call("runtime.workspace.slots.show", {"workspace_id": workspace})["result"]["here"]["launcher"]
@@ -310,7 +310,7 @@ def test_declare_is_gated_on_the_realm_publish_right(workspace, monkeypatch):
 
 def test_the_machine_fill_file_is_hard_excluded_from_realm_sync():
     from agent_runtime.realm_sync.families import _is_hard_excluded_path
-    from agent_runtime.workspace_slot_env import MACHINE_SLOT_ENV_FILENAME
+    from agent_runtime.workspaces import MACHINE_SLOT_ENV_FILENAME
 
     assert _is_hard_excluded_path(MACHINE_SLOT_ENV_FILENAME)
     assert not _is_hard_excluded_path("store/workspace_slots/ws.json")
@@ -349,7 +349,7 @@ def test_show_answers_null_for_a_slot_this_machine_never_filled(workspace):
 
 
 def test_env_keep_changes_one_key_without_clearing_the_rest(workspace):
-    from agent_runtime.workspace_slot_env import slot_fill
+    from agent_runtime.workspaces import slot_fill
 
     _declare(workspace, [_slot()])
     call("runtime.workspace.slot.env.set", {"workspace_id": workspace, "slot": "launcher", "issued_at": ISSUED,
@@ -409,7 +409,7 @@ def test_a_tombstoned_slot_leaves_the_snapshot_row(workspace):
 def test_a_local_slot_round_trips_normalize_declaration(workspace):
     """A ``repo.local`` slot (the Work default brain, work-on-markdown §4) needs no clone URL and keeps ``local``."""
 
-    from agent_runtime.workspace_slots import SlotRefused, normalize_declaration
+    from agent_runtime.workspaces import SlotRefused, normalize_declaration
 
     entry = {"name": "brain", "repo": {"clone_url": None, "default_branch": "main", "local": True},
              "context": {"role": "brain", "brain_dir": "Work_Brain/20 — Active Initiatives"}}
@@ -436,7 +436,7 @@ def test_context_gate_round_trips_and_refuses_a_credential(workspace):
     Killing mutation, red recorded in its commit body: ``_context`` drops the ``gate`` key → this test red.
     """
 
-    from agent_runtime.workspace_slots import SlotRefused, normalize_declaration
+    from agent_runtime.workspaces import SlotRefused, normalize_declaration
 
     entry = {"name": "launcher", "repo": {"clone_url": CLONE_URL, "default_branch": "main"},
              "toolchain": {"kind": "flutter"},
@@ -466,7 +466,7 @@ def _bare_dir(tmp_path, name):
 def test_two_workspaces_binding_one_slot_name_keep_their_own_paths(workspace, tmp_path):
     """Killing mutation: ``bind`` writing ``roots[slot]`` as before — ws1 reads ws2's directory."""
 
-    from agent_runtime.workspace_slots import bind, bound_path, slot_census
+    from agent_runtime.workspaces import bind, bound_path, slot_census
 
     other = WorkspaceStore().create(name="Slots two").id
     one, two = _bare_dir(tmp_path, "one"), _bare_dir(tmp_path, "two")
@@ -484,7 +484,7 @@ def test_a_bind_never_writes_a_config_root_and_two_folders_are_ambiguous_unscope
     """Killing mutation: restoring ``roots.setdefault(slot, path)`` in ``_write_fill`` — first bind wins."""
 
     from agent_runtime.install_roots import ISSUE_ROOT_AMBIGUOUS, expand_config_paths, path_token_issues
-    from agent_runtime.workspace_slots import bind
+    from agent_runtime.workspaces import bind
 
     other = WorkspaceStore().create(name="Slots two").id
     first, second = _bare_dir(tmp_path, "first"), _bare_dir(tmp_path, "second")
@@ -522,7 +522,7 @@ def _legacy_registry(roots):
 def test_a_legacy_root_migrates_once_to_the_workspace_declaring_it(workspace, checkout, caplog):
     import logging
 
-    from agent_runtime.workspace_slots import slot_census
+    from agent_runtime.workspaces import slot_census
 
     caplog.set_level(logging.INFO, logger="agent_runtime.work_store.receipts")
     _declare(workspace, [_slot("brain")])
@@ -543,7 +543,7 @@ def test_an_ambiguous_legacy_root_binds_only_the_workspace_whose_origin_matches(
 
     import logging
 
-    from agent_runtime.workspace_slots import bound_path, realm_workspace_ids
+    from agent_runtime.workspaces import bound_path, realm_workspace_ids
 
     caplog.set_level(logging.INFO, logger="agent_runtime.work_store.receipts")
     other = WorkspaceStore().create(name="Slots two").id
@@ -576,7 +576,7 @@ def test_a_schema_2_registry_upgrades_once_dropping_only_single_binding_mirrors(
 
     import logging
 
-    from agent_runtime.workspace_slots import scoped_roots
+    from agent_runtime.workspaces import scoped_roots
 
     caplog.set_level(logging.INFO, logger="agent_runtime.work_store.receipts")
     one, two, tool = _bare_dir(tmp_path, "one"), _bare_dir(tmp_path, "two"), _bare_dir(tmp_path, "tool")

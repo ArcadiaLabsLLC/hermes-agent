@@ -21,18 +21,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from .workspace_slot_recipe import readiness
-from .workspace_slot_repo_recipe import RecipeRead, read_recipe, read_script, this_platform
-from .workspace_slots import (
-    REASON_SLOT_NOT_DECLARED,
-    SlotRefused,
-    bound_path,
-    known_machine_id,
-    live_slots,
-    load_document,
-    resolve_slot,
-    slot_revision,
-)
+from agent_runtime.workspaces.slots.workspace_slot_recipe import readiness
+from agent_runtime.workspaces.slots.workspace_slot_repo_recipe import RecipeRead, read_recipe, read_script, this_platform
+from agent_runtime.workspaces.slots.workspace_slots import REASON_SLOT_NOT_DECLARED, SlotRefused, bound_path, known_machine_id, live_slots, load_document, resolve_slot, slot_revision
 
 __layer__ = "stores"
 
@@ -77,8 +68,8 @@ def _my_rows(document: dict[str, Any]) -> dict[str, Any]:
 def recipe_block(workspace_id: str | None, name: str, slot: dict[str, Any], runs: dict[str, Any]) -> dict[str, Any]:
     """``name``'s repository recipe on this computer: blank with its ``why``, or its items, script and ``left``."""
 
-    from .workspace_slot_env import slot_fill
-    from .workspace_slots_probe import recipe_items
+    from agent_runtime.workspaces.slots.workspace_slot_env import slot_fill
+    from agent_runtime.workspaces.slots.workspace_slots_probe import recipe_items
 
     path = bound_path(name, workspace_id=workspace_id)
     read = read_recipe(path, this_platform())
@@ -100,7 +91,7 @@ def recipe_block(workspace_id: str | None, name: str, slot: dict[str, Any], runs
 def _slot_checklist(workspace_id: str | None, name: str, slot: dict[str, Any], rows: dict[str, Any]) -> dict[str, Any]:
     """One slot's readiness and recipe block; ``runs`` is the newest Clone / script run on THIS machine."""
 
-    from .workspace_slot_runs import latest_runs
+    from agent_runtime.workspaces.slots.workspace_slot_runs import latest_runs
 
     runs = latest_runs(workspace_id, name)
     legacy = slot.get("recipe") if isinstance(slot.get("recipe"), dict) else {}
