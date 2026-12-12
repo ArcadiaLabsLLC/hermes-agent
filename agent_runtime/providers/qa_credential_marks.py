@@ -9,10 +9,14 @@ so the fact stays the pool's and nothing new is stored.
 
 * Only in a Launcher QA namespace (``install_roots.qa_namespace``): anywhere else it refuses
   (``qa_namespace_required``) before reading a pool, so it never ships as a user lever.
-* It marks the credential readiness reads (the selected one, else the first listed), for a day, under the
-  reason :data:`QA_MARK_REASON`; ``clear`` lifts only credentials carrying that reason, never a real cooldown.
+* It marks every credential of the provider readiness can read, for a day, under the reason
+  :data:`QA_MARK_REASON`: marking only the one in use let the pool rotate to a healthy sibling (two keys
+  seeded from the environment, ``ANTHROPIC_TOKEN`` and ``ANTHROPIC_API_KEY``), so the mark answered ok while
+  readiness stayed ``signed_in_unverified`` (RT-FU-A-QA-MARK-MOVES-AN-ENV-SEEDED-KEYS-READINESS). ``clear``
+  lifts only credentials carrying that reason, never a real cooldown.
 * It prints the provider, the mark and the readiness ``build_provider_visibility`` now answers; never a
-  key, a label or a token preview.
+  key, a label or a token preview. A mark whose readiness did not move refuses (``mark_did_not_take``)
+  and names the readiness it read.
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ from typing import Any
 
 __layer__ = "stores"
 
-__all__ = ["QA_MARK_REASON", "QaMark", "QaMarkRefused", "auth_mark_command", "mark_qa_credential"]
+__all__ = ["QA_MARK_REASON", "QaMark", "QaMarkNotTaken", "QaMarkRefused", "auth_mark_command", "mark_qa_credential"]
 
 #: The reason a QA mark carries on the pooled credential: ``clear`` lifts only what bears it.
 QA_MARK_REASON = "qa_marked"
@@ -44,10 +48,22 @@ class QaMark(StrEnum):
 _STATUS = {QaMark.SPENT: 429, QaMark.REFUSED: 401}
 
 
+#: The readiness each mark must reach; a clear must leave both.
+_REACHED = {QaMark.SPENT: "quota_exhausted", QaMark.REFUSED: "auth_failed"}
+
+
 class QaMarkRefused(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
+
+
+class QaMarkNotTaken(QaMarkRefused):
+    """The mark was written and readiness did not move: ``readiness`` is what it read."""
+
+    def __init__(self, readiness: str) -> None:
+        super().__init__("mark_did_not_take")
+        self.readiness = readiness
 
 
 def mark_qa_credential(provider: str, mark: QaMark) -> str:
@@ -71,12 +87,16 @@ def mark_qa_credential(provider: str, mark: QaMark) -> str:
             if entry.last_error_reason == QA_MARK_REASON:
                 pool.reset_status(entry.id)
     else:
-        selected = pool.peek()
-        target = selected if selected is not None and any(e.id == selected.id for e in entries) else entries[0]
-        pool.mark_exhausted_and_rotate(
-            status_code=_STATUS[mark], credential_id=target.id,
-            error_context={"reason": QA_MARK_REASON, "reset_at": time.time() + _MARK_SECONDS})
-    return _readiness(provider)
+        # MUTATION: mark only entries[0] and test_a_mark_moves_a_provider_with_two_env_seeded_keys reddens.
+        for entry in entries:
+            pool.mark_exhausted_and_rotate(
+                status_code=_STATUS[mark], credential_id=entry.id,
+                error_context={"reason": QA_MARK_REASON, "reset_at": time.time() + _MARK_SECONDS})
+    readiness = _readiness(provider)
+    # MUTATION: drop this check and test_a_mark_that_does_not_move_readiness_refuses reddens.
+    if readiness != _REACHED.get(mark, readiness) or (mark is QaMark.CLEAR and readiness in _REACHED.values()):
+        raise QaMarkNotTaken(readiness)
+    return readiness
 
 
 def _readiness(provider: str) -> str:
@@ -92,6 +112,10 @@ def auth_mark_command(args: Any) -> int:
     provider, mark = str(getattr(args, "provider", "") or ""), QaMark(args.mark)
     try:
         readiness = mark_qa_credential(provider, mark)
+    except QaMarkNotTaken as not_taken:
+        print(json.dumps({"ok": False, "code": not_taken.code, "provider": provider, "mark": mark.value,
+                          "readiness": not_taken.readiness}))
+        return 1
     except QaMarkRefused as refused:
         print(json.dumps({"ok": False, "code": refused.code}))
         return 1
