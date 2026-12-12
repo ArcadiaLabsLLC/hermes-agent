@@ -206,7 +206,7 @@ def test_the_serve_runs_it_when_its_last_turn_ends_and_on_its_tick(tmp_path):
         _wait_done(realm.id)
     finally:
         stop.set()
-        turn_activity._IDLE_LISTENERS.discard(triggers._on_turn_idle)
+        turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
 
     other = RealmStore().create(name="Other", server_id="srv_other", realm_id="realm_other")
     WorkspaceStore().create(name="Theirs", realm_id=other.id)
@@ -217,7 +217,7 @@ def test_the_serve_runs_it_when_its_last_turn_ends_and_on_its_tick(tmp_path):
         _wait_done(other.id)
     finally:
         stop.set()
-        turn_activity._IDLE_LISTENERS.discard(triggers._on_turn_idle)
+        turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
 
 
 def _wait_done(realm_id: str) -> None:

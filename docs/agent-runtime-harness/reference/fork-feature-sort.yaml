@@ -406,8 +406,7 @@ sorts:
   - paths:
       - agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py
     kind: needs rewrite
-    why: A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine
-      module-level mutables, plus a 154-line prepare function.
+    why: "A 154-line prepare function (_prepare) doing persona, instance, provider, workspace and signature work in one body. The queue, worker, links and construction spans now live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn)."
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/chat_live_log/files.py
@@ -417,10 +416,9 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/chat_turn/engine/turn_activity.py
-    kind: needs rewrite
-    why: Admitted, hot, presence and entry counters are separate module-level mutables with no single state 
-      owner, shared across profiles.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "process state declared by w1127m-hmdoors-chat-turn: the admitted, hot, presence, accepted, entry, watch and idle-listener state lives in one _TurnActivity owner with one registered reset; one serve process serves one profile"
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/store/events.py
     kind: good
@@ -433,7 +431,6 @@ sorts:
     by: lane w1127m-hmdoors-store
   - paths:
       - agent_runtime/snapshot_build_ledger.py
-      - agent_runtime/chat_turn/engine/mission_chat_door.py
     kind: needs rewrite
     why: Each keeps several process-wide mutable globals that the census lists with the reason still owed, so 
       profiles in one process share state.
@@ -1053,19 +1050,29 @@ sorts:
   # chat-turn
   - paths:
       - agent_runtime/chat_turn/warmup/persona_prewarm.py
-    kind: needs rewrite
-    why: "Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "process state declared by w1127m-hmdoors-chat-turn: the queue and the readied-publish set live in one _PersonaPrewarms owner on the shared PrewarmWorker (the duplicate drain/worker bodies are gone); no state_patches import is left"
+    by: lane w1127m-hmdoors-chat-turn
+  - paths:
+      - agent_runtime/chat_turn/warmup/prewarm_worker.py
+    kind: good
+    why: "The one prewarm worker shape (w1127m-hmdoors-chat-turn): a keyed priority queue and one daemon thread that never dies, used by both prewarms; standard library only"
+    by: lane w1127m-hmdoors-chat-turn
+  - paths:
+      - agent_runtime/chat_turn/engine/mission_chat_door.py
+    kind: good
+    why: "process state declared by w1127m-hmdoors-chat-turn: the bound turn, open-chat and verb handlers live in one _DoorSlots owner with one registered reset"
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chat_turn/engine/live_turns.py
-    kind: needs rewrite
-    why: "Module-level _turns registry is a process global holding per-chat turn state (allowlisted, reason owed)."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "process state declared by w1127m-hmdoors-chat-turn: the per-chat turns, stop handles and pending stops live in one _LiveTurnRegistry owner with one registered reset"
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chat_turn/warmup/idle_turn_keeper.py
-    kind: needs rewrite
-    why: "Module-level _LIVE is a process global holding per-chat keeper state (allowlisted, reason owed)."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "process state declared by w1127m-hmdoors-chat-turn: windows, refreshes, thread and the live/resident checks live in one _IdleKeeper owner with one registered reset"
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/turn_section_reuse.py
     kind: needs rewrite
@@ -1073,13 +1080,13 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chat_turn/engine/operator_turn_runtime.py
-    kind: needs rewrite
-    why: "Module-level _RUNTIME_RESOLVE_CACHE is a process global keyed by per-profile runtime state (allowlisted, reason owed)."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "process state declared by w1127m-hmdoors-chat-turn: the runtime-resolve memo is one _RuntimeResolveMemo owner keyed by the profile's runtime key, with one registered reset"
+    by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chat_turn/engine/mission_chat_phases.py
     kind: needs rewrite
-    why: "839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed)."
+    why: "857 lines holding phase spans, trace markers, request-sent listeners and the timing fold: several jobs in one file (its globals are now one declared _PhaseHooks owner, w1127m-hmdoors-chat-turn)."
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chat_turn/engine/mission_chat_turn_context.py

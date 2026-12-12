@@ -56,7 +56,7 @@ def _wire_system(request: dict, mode: str) -> str:
 
 @pytest.fixture(autouse=True)
 def _reset_miss_warning(monkeypatch):
-    monkeypatch.setattr(prompt_guidance, "_miss_warned", False)
+    monkeypatch.setattr(prompt_guidance._MISS_WARNING, "warned", False)
 
 
 class TestSafetySentenceOnTheWire:

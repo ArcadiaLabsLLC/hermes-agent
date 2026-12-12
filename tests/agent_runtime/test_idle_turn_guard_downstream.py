@@ -154,7 +154,7 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
                     "api_key": "test-key", "model": guard.MODEL}
 
         monkeypatch.setattr(execute, "resolve_runtime_provider", resolve)
-        execute._RUNTIME_RESOLVE_CACHE.clear()
+        execute._RUNTIME_RESOLVE_MEMO.clear()
         guard._seed_persona()
         _seed_chat()
         _seed_skills(SKILLS)
@@ -211,7 +211,7 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
             idle_turn_keeper.stop()
             executor_mod.unbind()
             initialize_persona_chat_runtime_registry(enabled=False)
-            execute._RUNTIME_RESOLVE_CACHE.clear()
+            execute._RUNTIME_RESOLVE_MEMO.clear()
             root_logger.removeHandler(log)
             root_logger.setLevel(previous_level)
 

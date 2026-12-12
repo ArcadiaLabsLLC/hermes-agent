@@ -824,7 +824,7 @@ def test_a_local_spec_never_takes_the_remote_leg(monkeypatch):
 
     # The local leg's native turn: a door that fails, so the row settles without a provider.
     monkeypatch.setattr(
-        mission_chat_door, "_turn", lambda args: (_ for _ in ()).throw(RuntimeError("ran locally")),
+        mission_chat_door._DOOR, "turn", lambda args: (_ for _ in ()).throw(RuntimeError("ran locally")),
     )
 
     from agent_runtime import dispatch_store as store

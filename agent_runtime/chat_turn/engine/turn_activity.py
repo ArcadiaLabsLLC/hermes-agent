@@ -53,30 +53,62 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "policy"
 
 _logger = logging.getLogger(__name__)
 
-_LOCK = threading.Lock()
-_ADMITTED = 0
+
+class _TurnActivity:
+    """This process's turn-activity counters and the watches over them, under one lock.
+
+    Process scope because the readers ask "is this PROCESS inside a turn" from threads that hold no
+    turn. The idle listeners are process-lifetime consumers registered at import, so a reset keeps them.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.idle_listeners: set[Callable[[], None]] = set()
+        self.reset()
+
+    def reset(self) -> None:
+        """Zero every counter and drop every hold, entry and watch, as a fresh import left them."""
+
+        with self.lock:
+            #: Turns inside their handler right now.
+            self.admitted = 0
+            #: Open latency-critical windows (:class:`HotWindow`).
+            self.hot = 0
+            #: Turn START/END publishes that landed on the event log.
+            self.presence_publishes = 0
+            #: Live accepted holds. Weak, so a request that never reached a worker (a cancelled
+            #: future, a test's fake pool) stops counting once it is collected.
+            self.accepted: weakref.WeakSet[AcceptedTurn] = weakref.WeakSet()
+            #: entry token -> the admitted turn's id (a string or a zero-argument callable).
+            self.entries: dict[int, str | Callable[[], object] | None] = {}
+            #: The open :func:`turn_overlap_watch` spans.
+            self.watches: list[TurnOverlapWatch] = []
+
+
+_ACTIVITY = _TurnActivity()
+register_process_state(__name__, _ACTIVITY.reset, holds=("_ACTIVITY",))
 #: Is THIS context inside an admitted turn? A build that stands aside for live
 #: turns (``snapshot_turn_yield``) must never wait on the turn that is running it.
 _IN_TURN: ContextVar[bool] = ContextVar("hermes_in_admitted_turn", default=False)
 
 
-_IDLE_LISTENERS: set[Callable[[], None]] = set()
-
-
 def register_turn_idle_listener(listener: Callable[[], None]) -> None:
     """Register a process-lifetime consumer of the accepted/admitted idle boundary."""
-    with _LOCK:
-        _IDLE_LISTENERS.add(listener)
+    with _ACTIVITY.lock:
+        _ACTIVITY.idle_listeners.add(listener)
 
 
 def notify_turn_idle() -> None:
     """Deliver outside the counter lock; listeners must recheck before doing work."""
-    with _LOCK:
-        listeners = tuple(_IDLE_LISTENERS) if not _ADMITTED and not _ACCEPTED else ()
+    with _ACTIVITY.lock:
+        idle = not _ACTIVITY.admitted and not _ACTIVITY.accepted
+        listeners = tuple(_ACTIVITY.idle_listeners) if idle else ()
     for listener in listeners:
         try:
             listener()
@@ -102,7 +134,6 @@ def inside_admitted_turn() -> bool:
 # the turn from the board it is running on. A HOT window is the span a build
 # must not share; :func:`hot_turn_windows` counts the open ones.
 
-_HOT = 0
 _HOT_WINDOW: ContextVar[HotWindow | None] = ContextVar("hermes_turn_hot_window", default=None)
 
 
@@ -120,30 +151,28 @@ class HotWindow:
         self._open = False
 
     def open(self) -> None:
-        global _HOT
-        with _LOCK:
+        with _ACTIVITY.lock:
             if not self._open:
                 self._open = True
-                _HOT += 1
+                _ACTIVITY.hot += 1
 
     def close(self) -> None:
-        global _HOT
-        with _LOCK:
+        with _ACTIVITY.lock:
             if self._open:
                 self._open = False
-                _HOT -= 1
+                _ACTIVITY.hot -= 1
 
     @property
     def is_open(self) -> bool:
-        with _LOCK:
+        with _ACTIVITY.lock:
             return self._open
 
 
 def hot_turn_windows() -> int:
     """How many turns are inside a latency-critical window RIGHT NOW."""
 
-    with _LOCK:
-        return _HOT
+    with _ACTIVITY.lock:
+        return _ACTIVITY.hot
 
 
 def current_hot_window() -> HotWindow | None:
@@ -160,22 +189,18 @@ def current_hot_window() -> HotWindow | None:
 # between a second console and the row, so the hold ends there. A counter, not a
 # flag: a reader compares the value it saw when its wait began.
 
-_PRESENCE_PUBLISHES = 0
-
-
 def note_turn_presence_published() -> None:
     """Record that a turn's START or END landed on the event log."""
 
-    global _PRESENCE_PUBLISHES
-    with _LOCK:
-        _PRESENCE_PUBLISHES += 1
+    with _ACTIVITY.lock:
+        _ACTIVITY.presence_publishes += 1
 
 
 def turn_presence_publishes() -> int:
     """How many turn START/END publishes have landed in this process."""
 
-    with _LOCK:
-        return _PRESENCE_PUBLISHES
+    with _ACTIVITY.lock:
+        return _ACTIVITY.presence_publishes
 
 
 def chat_turns_admitted() -> int:
@@ -189,8 +214,8 @@ def chat_turns_admitted() -> int:
     zero on the record.
     """
 
-    with _LOCK:
-        return _ADMITTED
+    with _ACTIVITY.lock:
+        return _ACTIVITY.admitted
 
 
 # ── accepted, not yet anchored (h-prewarm-order, 2026-10-06) ──────────────────
@@ -204,9 +229,6 @@ def chat_turns_admitted() -> int:
 # ends without reaching a handler), and it carries the stamps the
 # accept-to-anchor receipt reads.
 
-#: Live holds. Weak, so a request that never reached a worker (a cancelled
-#: future, a test's fake pool) stops counting once it is collected.
-_ACCEPTED: weakref.WeakSet[AcceptedTurn] = weakref.WeakSet()
 _CURRENT_ACCEPT: ContextVar[AcceptedTurn | None] = ContextVar("hermes_accepted_turn", default=None)
 
 #: One INFO line per anchored turn that came through the serve's pool: where the
@@ -231,18 +253,18 @@ class AcceptedTurn:
         self.submitted = time.monotonic()
         self.started: float | None = None
         self.link_bound: float | None = None
-        with _LOCK:
+        with _ACTIVITY.lock:
             self._held = True
-            _ACCEPTED.add(self)
+            _ACTIVITY.accepted.add(self)
 
     def release(self) -> None:
-        with _LOCK:
+        with _ACTIVITY.lock:
             self._release_locked()
         notify_turn_idle()
 
     def _release_locked(self) -> None:
         self._held = False
-        _ACCEPTED.discard(self)
+        _ACTIVITY.accepted.discard(self)
 
     def receipt_args(self, anchored: float) -> tuple:
         started = self.started if self.started is not None else self.submitted
@@ -270,8 +292,8 @@ def _turn_name(turn_id) -> str:
 def chat_turns_accepted() -> int:
     """How many chat turns are accepted and not yet anchored (or ended) RIGHT NOW."""
 
-    with _LOCK:
-        return len(_ACCEPTED)
+    with _ACTIVITY.lock:
+        return len(_ACTIVITY.accepted)
 
 
 @contextmanager
@@ -298,8 +320,6 @@ def accepted_turn_scope(accepted: AcceptedTurn | None) -> Iterator[None]:
 # ``client_message_id`` a few statements after the anchor, and the receipt is
 # rendered after the build, when the minted id exists.
 
-_ENTRIES: dict[int, str | Callable[[], object] | None] = {}
-_WATCHES: list[TurnOverlapWatch] = []
 _ENTRY_TOKENS = itertools.count(1)
 #: The most ids one receipt names; the rest are counted, never dropped silently.
 TURN_IDS_SHOWN = 8
@@ -329,7 +349,7 @@ class TurnOverlapWatch:
     def turn_ids(self) -> list[str]:
         """Distinct ids in admission order; an anonymous turn reads ``?``."""
 
-        with _LOCK:
+        with _ACTIVITY.lock:
             sources = [self._entries[token] for token in sorted(self._entries)]
         ids: list[str] = []
         for source in sources:
@@ -354,15 +374,15 @@ def turn_overlap_watch() -> Iterator[TurnOverlapWatch]:
     """Collect the admitted turns that overlap the ``with`` body. Never raises."""
 
     watch = TurnOverlapWatch()
-    with _LOCK:
-        watch._entries.update(_ENTRIES)
-        _WATCHES.append(watch)
+    with _ACTIVITY.lock:
+        watch._entries.update(_ACTIVITY.entries)
+        _ACTIVITY.watches.append(watch)
     try:
         yield watch
     finally:
-        with _LOCK:
+        with _ACTIVITY.lock:
             try:
-                _WATCHES.remove(watch)
+                _ACTIVITY.watches.remove(watch)
             except ValueError:  # pragma: no cover - only this function removes
                 pass
 
@@ -385,14 +405,13 @@ def admitted_turn(turn_id=None):
     snapshot demote lane for the life of the process.
     """
 
-    global _ADMITTED
     token = next(_ENTRY_TOKENS)
     accepted = _CURRENT_ACCEPT.get()
     anchored = time.monotonic()
-    with _LOCK:
-        _ADMITTED += 1
-        _ENTRIES[token] = turn_id
-        for watch in _WATCHES:
+    with _ACTIVITY.lock:
+        _ACTIVITY.admitted += 1
+        _ACTIVITY.entries[token] = turn_id
+        for watch in _ACTIVITY.watches:
             watch._entries[token] = turn_id
         # The hand-over: admitted is counted before accepted is released, under
         # one lock, so a reader never sees the turn in neither count.
@@ -411,9 +430,9 @@ def admitted_turn(turn_id=None):
         _HOT_WINDOW.reset(window_token)
         window.close()
         _IN_TURN.reset(in_turn)
-        with _LOCK:
-            _ADMITTED -= 1
-            _ENTRIES.pop(token, None)
+        with _ACTIVITY.lock:
+            _ACTIVITY.admitted -= 1
+            _ACTIVITY.entries.pop(token, None)
         notify_turn_idle()
 
 

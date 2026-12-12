@@ -687,8 +687,7 @@ def reset_runtime_resolve_cache() -> None:
 
     from agent_runtime.chat_turn import operator_turn_runtime as _execute
 
-    with _execute._RUNTIME_RESOLVE_CACHE_LOCK:
-        _execute._RUNTIME_RESOLVE_CACHE.clear()
+    _execute._RUNTIME_RESOLVE_MEMO.clear()
 
 
 # -- core_cache: the process-state reset (TEST SEAM, lane h10b-refac 2026-09-29) --

@@ -44,7 +44,7 @@ def test_the_caller_never_imports_the_cli_namespace(path):
 
 
 def test_native_turn_unbound_is_the_typed_refusal(monkeypatch):
-    monkeypatch.setattr(mission_chat_door, "_turn", None)
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", None)
     with pytest.raises(MissionChatDoorUnbound):
         native_context._invoke_native(SimpleNamespace(payload_sink=lambda _row: None))
 
@@ -55,14 +55,14 @@ def test_native_turn_bound_hands_the_last_payload_to_the_worker(monkeypatch):
         args.payload_sink({"ok": True})
         return 0
 
-    monkeypatch.setattr(mission_chat_door, "_turn", handler)
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", handler)
     seen: list[dict] = []
     assert native_context._invoke_native(SimpleNamespace(payload_sink=seen.append)) == 0
     assert seen == [{"ok": True}]
 
 
 def test_open_chat_unbound_is_a_typed_refusal_on_the_wire(monkeypatch):
-    monkeypatch.setattr(mission_chat_door, "_open_chat", None)
+    monkeypatch.setattr(mission_chat_door._DOOR, "open_chat", None)
     outcome = perform_persona_instance_open_chat({"persona_id": "dev"})
     assert outcome.refusal is not None
     assert outcome.refusal.data["reason"] == "mission_chat_door_unbound"
@@ -76,7 +76,7 @@ def test_open_chat_bound_answers_with_the_handler_row(monkeypatch):
         args.payload_sink({"ok": True, "session_id": "persona_chat_x"})
         return 0
 
-    monkeypatch.setattr(mission_chat_door, "_open_chat", handler)
+    monkeypatch.setattr(mission_chat_door._DOOR, "open_chat", handler)
     outcome = perform_persona_instance_open_chat({"persona_id": "dev"})
     assert outcome.refusal is None
     assert outcome.result["session_id"] == "persona_chat_x"

@@ -90,7 +90,7 @@ class StubTurn:
 def bind_stub_turn(monkeypatch, stub: StubTurn) -> StubTurn:
     """Bind ``stub`` as the door's turn handler for one test."""
 
-    monkeypatch.setattr(mission_chat_door, "_turn", stub)
+    monkeypatch.setattr(mission_chat_door._DOOR, "turn", stub)
     return stub
 
 

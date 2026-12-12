@@ -150,7 +150,7 @@ def test_warm_turns_over_live_sized_skill_roots_walk_nothing_before_request_sent
         monkeypatch.setattr(execute, "resolve_runtime_provider", lambda **_kw: {
             "provider": "openai-codex", "api_mode": "codex_responses", "base_url": provider.base_url,
             "api_key": "test-key", "model": guard.MODEL})
-        execute._RUNTIME_RESOLVE_CACHE.clear()
+        execute._RUNTIME_RESOLVE_MEMO.clear()
         _seed_skill_roots()
         _seed_persona()
         _seed_chat()
@@ -183,7 +183,7 @@ def test_warm_turns_over_live_sized_skill_roots_walk_nothing_before_request_sent
         finally:
             serve.close()
             initialize_persona_chat_runtime_registry(enabled=False)
-            execute._RUNTIME_RESOLVE_CACHE.clear()
+            execute._RUNTIME_RESOLVE_MEMO.clear()
             root_logger.removeHandler(log)
             root_logger.setLevel(previous_level)
     print("; ".join(sent))

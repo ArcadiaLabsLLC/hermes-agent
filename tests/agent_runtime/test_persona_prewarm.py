@@ -79,23 +79,16 @@ def _create(persona_id: str, placement_id: str, rid: str = "c1") -> dict:
 def _drained(timeout: float = 20.0) -> None:
     """Block until the worker has finished every queued warm.
 
-    Polls the module's OWN in-flight set rather than any queue internal: the
-    worker discards an id from ``_pending`` after the warm returns and before it
-    marks the queue task done, so an empty set is the honest "nothing is warming
-    right now". Raises rather than looping into pytest-timeout, so a wedged
-    worker names itself instead of arriving as a bare 30 s cap.
+    Raises rather than looping into pytest-timeout, so a wedged worker names
+    itself instead of arriving as a bare 30 s cap.
     """
 
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        with persona_prewarm._lock:
-            if not persona_prewarm._pending:
-                return
-        time.sleep(0.01)
-    raise AssertionError(
-        "the prewarm worker never drained: still warming "
-        f"{sorted(persona_prewarm._pending)}"
-    )
+    worker = persona_prewarm._PREWARMS.worker
+    if not worker.join(timeout):
+        raise AssertionError(
+            "the prewarm worker never drained: still warming "
+            f"{sorted(worker.pending())}"
+        )
 
 
 @pytest.fixture
@@ -339,8 +332,7 @@ def test_a_missing_persona_id_is_refused_and_nothing_is_queued():
     assert reply["error"]["code"] == -32602
     assert reply["error"]["data"]["reason"] == "persona_id_required"
     assert _probe_rounds() == before
-    with persona_prewarm._lock:
-        assert not persona_prewarm._pending
+    assert not persona_prewarm._PREWARMS.worker.pending()
 
 
 def test_an_unknown_persona_is_refused_with_the_CREATE_s_own_reason():
@@ -614,7 +606,7 @@ def test_the_warm_fills_the_exact_toolset_key_the_create_reads(
 
 # -- a live chat turn goes first (w1122e-homeslow-rt) -------------------------
 #
-# Covers ``persona_prewarm._drain`` / ``_wait_out_live_turns`` / ``_live_turn`` and the
+# Covers ``persona_prewarm._warm_one`` / ``_wait_out_live_turns`` / ``_live_turn`` and the
 # idle-listener registration. Owner's box 2026-11-22: a warm pass started a second after
 # a send ran beside the turn and its ``write_ahead -> agent_ready`` took 8,071 ms.
 
@@ -627,14 +619,11 @@ def _record_warms(patch, started: list):
 
 
 def _queue_warm(persona_id: str) -> None:
-    with persona_prewarm._lock:
-        persona_prewarm._pending.add(persona_id)
-        persona_prewarm._ensure_worker()
-        persona_prewarm._queue.put((persona_id, object()))
+    persona_prewarm._PREWARMS.worker.request(persona_id, payload=object())
 
 
 def test_a_warm_queued_during_an_admitted_turn_waits_for_the_turn_to_end(caplog):
-    """MUTATION: ``waited_ms = 0`` in place of ``_wait_out_live_turns()`` in ``_drain`` -> red
+    """MUTATION: ``waited_ms = 0`` in place of ``_wait_out_live_turns()`` in ``_warm_one`` -> red
     (the warm runs while the turn is admitted). Recorded red 2026-11-22."""
 
     import logging

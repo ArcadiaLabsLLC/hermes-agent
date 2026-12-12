@@ -38,6 +38,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Iterator
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "stores"
 
 __all__ = [
@@ -128,10 +130,6 @@ class _Turn:
     asked_by_marker: str = ""
 
 
-_lock = threading.Lock()
-_turns: dict[str, _Turn] = {}
-
-
 @dataclass(eq=False)
 class _StopHandle:
     """One reply's stop handle, from the turn handler's first line to its last: upstream's ``InterruptScope``.
@@ -163,12 +161,38 @@ class _ScopeLink:
         self._scope.cancel(message or "Stopped", tool_reason=tool_reason)
 
 
-_handles: list[_StopHandle] = []
-#: Stops told to a reply still waiting in its conversation's send queue: ``turn id -> (conversation,
-#: monotonic)``. Taken by the reply's handle when it starts; a stale one (the reply never started) expires.
-_pending_stops: dict[str, tuple[str, float]] = {}
 _PENDING_STOP_SECONDS = 6 * 3600.0
 _STOP_REASON = "Stopped by the user"
+
+
+class _LiveTurnRegistry:
+    """The live turns, stop handles and pending stops of this process, under one lock.
+
+    Process scope because only the process executing a turn can say what it is doing; every entry is
+    keyed by turn id, so two conversations' turns never share one.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        #: turn id -> the live turn registered around its conversation.
+        self.turns: dict[str, _Turn] = {}
+        #: Every running reply's stop handle, in registration order.
+        self.handles: list[_StopHandle] = []
+        #: Stops told to a reply still waiting in its conversation's send queue: ``turn id -> (conversation,
+        #: monotonic)``. Taken by the reply's handle when it starts; a stale one (the reply never started) expires.
+        self.pending_stops: dict[str, tuple[str, float]] = {}
+
+    def reset(self) -> None:
+        """Forget every turn, handle and pending stop, as a fresh import left them."""
+
+        with self.lock:
+            self.turns.clear()
+            self.handles.clear()
+            self.pending_stops.clear()
+
+
+_LIVE = _LiveTurnRegistry()
+register_process_state(__name__, _LIVE.reset, holds=("_LIVE",))
 
 
 @contextmanager
@@ -187,9 +211,9 @@ def turn_stop_handle(args: Any) -> Iterator[None]:
 
     scope = InterruptScope()
     handle = _StopHandle(scope=scope, args=args)
-    with _lock:
-        _handles.append(handle)
-        pending = _pending_stops.pop(handle.turn_id(), None)
+    with _LIVE.lock:
+        _LIVE.handles.append(handle)
+        pending = _LIVE.pending_stops.pop(handle.turn_id(), None)
     if pending is not None and pending[0] in ("", handle.session_id()) \
             and time.monotonic() - pending[1] < _PENDING_STOP_SECONDS:
         scope.cancel(_STOP_REASON, tool_reason=None)
@@ -197,9 +221,9 @@ def turn_stop_handle(args: Any) -> Iterator[None]:
         with track_in_interrupt_scope(_ScopeLink(scope)), bind_interrupt_scope(scope):
             yield
     finally:
-        with _lock:
-            if handle in _handles:
-                _handles.remove(handle)
+        with _LIVE.lock:
+            if handle in _LIVE.handles:
+                _LIVE.handles.remove(handle)
 
 
 @contextmanager
@@ -224,14 +248,14 @@ def live_turn(
         workdir=str(getattr(request, "workdir", "") or ""),
         asked_by_marker=str(getattr(request, "persona_chat_user_finish_reason", "") or ""),
     )
-    with _lock:
-        _turns[key] = turn
+    with _LIVE.lock:
+        _LIVE.turns[key] = turn
     try:
         yield
     finally:
-        with _lock:
-            if _turns.get(key) is turn:
-                del _turns[key]
+        with _LIVE.lock:
+            if _LIVE.turns.get(key) is turn:
+                del _LIVE.turns[key]
 
 
 def tool_started(
@@ -256,16 +280,16 @@ def tool_started(
         timeout_seconds=timeout_seconds if isinstance(timeout_seconds, int) else None,
         tid=threading.get_ident(),
     )
-    with _lock:
-        turn = _turns.get(key)
+    with _LIVE.lock:
+        turn = _LIVE.turns.get(key)
         if turn is not None:
             turn.calls[call] = record
 
 
 def tool_finished(turn_id: str | None, call_id: Any) -> None:
     key, call = str(turn_id or "").strip(), str(call_id or "").strip()
-    with _lock:
-        turn = _turns.get(key)
+    with _LIVE.lock:
+        turn = _LIVE.turns.get(key)
         if turn is not None:
             turn.calls.pop(call, None)
 
@@ -275,8 +299,8 @@ def call_on_thread(tid: int) -> tuple[str, str, str] | None:
 
     The long-call bracket's arming test: only a serve turn's own tool thread answers."""
 
-    with _lock:
-        for turn in _turns.values():
+    with _LIVE.lock:
+        for turn in _LIVE.turns.values():
             for call in turn.calls.values():
                 if call.tid == tid:
                     return turn.turn_id, call.call_id, call.tool_name
@@ -286,8 +310,8 @@ def call_on_thread(tid: int) -> tuple[str, str, str] | None:
 def set_call_worker(turn_id: str | None, call_id: Any, tid: int) -> None:
     """The long-call bracket moved this call onto worker thread *tid*. Unknown call: no-op."""
 
-    with _lock:
-        turn = _turns.get(str(turn_id or "").strip())
+    with _LIVE.lock:
+        turn = _LIVE.turns.get(str(turn_id or "").strip())
         call = turn.calls.get(str(call_id or "").strip()) if turn is not None else None
         if call is not None:
             call.exec_tid = tid
@@ -296,8 +320,8 @@ def set_call_worker(turn_id: str | None, call_id: Any, tid: int) -> None:
 def persona_instance_of(agent: Any) -> str | None:
     """The persona instance of the live turn running ``agent``, else None."""
 
-    with _lock:
-        return next((turn.persona_instance_id for turn in _turns.values()
+    with _LIVE.lock:
+        return next((turn.persona_instance_id for turn in _LIVE.turns.values()
                      if turn.agent is agent and turn.persona_instance_id), None)
 
 
@@ -367,8 +391,8 @@ def live_turn_view(turn_id: str | None) -> LiveTurn | None:
     """The live view of ``turn_id``, or None when this process is not executing it."""
 
     key = str(turn_id or "").strip()
-    with _lock:
-        turn = _turns.get(key)
+    with _LIVE.lock:
+        turn = _LIVE.turns.get(key)
         if turn is None:
             return None
         calls = sorted(turn.calls.values(), key=lambda item: item.started_mono)
@@ -415,8 +439,8 @@ def interrupt_tool_call(turn_id: str | None, call_id: Any, *, reason: str) -> bo
 
     from tools import context as _interrupt
 
-    with _lock:
-        turn = _turns.get(str(turn_id or "").strip())
+    with _LIVE.lock:
+        turn = _LIVE.turns.get(str(turn_id or "").strip())
         call = turn.calls.get(str(call_id or "").strip()) if turn is not None else None
         if call is None:
             return False
@@ -436,10 +460,10 @@ def stop_live_turn(turn_id: str, *, session_id: str, reason: str, any_session: b
     key, session = str(turn_id or "").strip(), str(session_id or "")
     if not key:
         return False
-    with _lock:
-        turn = _turns.get(key)
+    with _LIVE.lock:
+        turn = _LIVE.turns.get(key)
         turn_session = turn.session_id if turn is not None else None
-        handles = [handle for handle in _handles if handle.turn_id() == key
+        handles = [handle for handle in _LIVE.handles if handle.turn_id() == key
                    and (any_session or session in (handle.session_id(), turn_session))]
     for handle in handles:
         handle.scope.cancel(_STOP_REASON, tool_reason=None)
@@ -454,8 +478,8 @@ def stoppable_here(turn_id: str | None) -> bool:
     key = str(turn_id or "").strip()
     if not key:
         return False
-    with _lock:
-        return key in _turns or any(handle.turn_id() == key for handle in _handles)
+    with _LIVE.lock:
+        return key in _LIVE.turns or any(handle.turn_id() == key for handle in _LIVE.handles)
 
 
 def stop_when_started(turn_id: str, *, session_id: str) -> bool:
@@ -466,12 +490,12 @@ def stop_when_started(turn_id: str, *, session_id: str) -> bool:
     if not key:
         return False
     now = time.monotonic()
-    with _lock:
-        if any(handle.turn_id() == key for handle in _handles):
+    with _LIVE.lock:
+        if any(handle.turn_id() == key for handle in _LIVE.handles):
             return False
-        for stale in [k for k, (_s, at) in _pending_stops.items() if now - at >= _PENDING_STOP_SECONDS]:
-            del _pending_stops[stale]
-        _pending_stops[key] = (str(session_id or ""), now)
+        for stale in [k for k, (_s, at) in _LIVE.pending_stops.items() if now - at >= _PENDING_STOP_SECONDS]:
+            del _LIVE.pending_stops[stale]
+        _LIVE.pending_stops[key] = (str(session_id or ""), now)
     return True
 
 
@@ -484,8 +508,8 @@ def interrupt_turn(turn_id: str | None, *, reason: str, session_id: str | None =
     """
 
     key = str(turn_id or "").strip()
-    with _lock:
-        turn = _turns.get(key)
+    with _LIVE.lock:
+        turn = _LIVE.turns.get(key)
         if turn is not None and session_id is not None and turn.session_id != str(session_id):
             turn = None
     interrupt = getattr(turn.agent, "interrupt", None) if turn is not None else None
