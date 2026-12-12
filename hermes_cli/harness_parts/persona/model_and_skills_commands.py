@@ -23,7 +23,7 @@ from .chat_coordinator import (
     _coordinator_scope,
 )
 from agent_runtime.persona_chat_session import _safe_chat_model_override_value, log_model_selection
-from .chat_target import _persona_by_id
+from agent_runtime.agents import persona_by_id
 
 __layer__ = "lanes"
 __all__ = [
@@ -211,7 +211,7 @@ def _cmd_persona_instance_set_model(args) -> int:
         emit_operation_result(args, data, data["error"])
         return 2
     try:
-        persona = _persona_by_id(cfg, updated.persona_id)
+        persona = persona_by_id(cfg, updated.persona_id)
     except Exception:
         persona = None
     default_provider = getattr(persona, "provider", None) or getattr(cfg, "default_provider", None)
@@ -308,7 +308,7 @@ def _cmd_persona_set_model(args) -> int:
     cfg = load_agent_runtime_config()
     raw_id = str(getattr(args, "persona_id", "") or "").strip()
     try:
-        persona = _persona_by_id(cfg, raw_id)
+        persona = persona_by_id(cfg, raw_id)
     except ValueError:
         persona = None
     if persona is None:
@@ -486,7 +486,7 @@ def _cmd_persona_set_skills(args) -> int:
     cfg = load_agent_runtime_config()
     raw_id = str(getattr(args, "persona_id", "") or "").strip()
     try:
-        persona = _persona_by_id(cfg, raw_id)
+        persona = persona_by_id(cfg, raw_id)
     except ValueError:
         persona = None
     if persona is None:

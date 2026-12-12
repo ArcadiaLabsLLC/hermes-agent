@@ -29,7 +29,7 @@ from .chat_coordinator import (
     _maybe_stamp_spawned_by,
 )
 from .chat_request import _emit_persona_verb_payload, _retired_persona_instance_payload
-from .chat_target import _persona_by_id
+from agent_runtime.agents import persona_by_id
 
 __layer__ = "lanes"
 __all__ = [
@@ -207,7 +207,7 @@ def _cmd_persona_instance_create(args) -> int:
     independent = bool(getattr(args, "independent_agent", False))
     cfg = load_agent_runtime_config()
     persona_id = _normalize_cli_persona_or_template_id(args.persona_id)
-    persona = _persona_by_id(cfg, persona_id)
+    persona = persona_by_id(cfg, persona_id)
     coordinator_id = _coordinator_actor_id(args)
     coordinator_scope, refused = _coordinator_spawn_scope(
         "persona.instance.create", coordinator_id, spawns=bool(display_name or add_instance))
@@ -217,7 +217,7 @@ def _cmd_persona_instance_create(args) -> int:
     # UC-H4. Until now this handler minted a roster row and a chat root for any
     # id that TOKENISED — `--persona qa_agent` against a roster of
     # base/backend_dev/dev/neko_supervisor/qa produced durable artifacts bound
-    # to nothing, and `_persona_by_id` returning None went unchecked three
+    # to nothing, and `persona_by_id` returning None went unchecked three
     # lines above. Fail-open becomes fail-closed for that class only; the
     # `profile:` carve-out (D-U1) and every roster-sourced caller are
     # untouched, and the refusal is the SAME spelling the unified lane uses.

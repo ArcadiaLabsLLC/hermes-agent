@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 21 / 12,359; good 84 / 16,290; not sorted yet 4 / 748.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 20 / 12,062; good 85 / 16,601; not sorted yet 5 / 765.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -33,22 +33,20 @@ Extraction: in progress (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DO
 
 - Waits on: board, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work, workspaces.
-- Uses (links): vocabulary (171), chats (72), install-roots (37), providers (29), store (21), work (15), observability (10), skills (9), upstream-doors (8), mcp (6), serve (3, up), snapshot (3, up), board (2), office (2), prompt-observability (2, up), harness-cli (1, up).
-- Used by (links): harness-cli (222), chats (105), work (86), serve (45), agents (37), chat-tools (9), snapshot (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
+- Uses (links): vocabulary (172), chats (72), install-roots (37), providers (29), store (21), upstream-doors (15), work (15), observability (10), skills (9), mcp (6), board (2), office (2), prompt-observability (2, up), snapshot (1, up).
+- Used by (links): harness-cli (222), chats (105), work (86), serve (47), agents (37), snapshot (10), chat-tools (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 3): `agent_runtime/chat_turn/engine/chat_turn.py` 873
-- to **snapshot** (L3, 3): `agent_runtime/chat_turn/engine/turn_section_read.py` 116, 119; `agent_runtime/turn_section_reuse.py` 55
 - to **prompt-observability** (L3, 2): `agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py` 68; `agent_runtime/chat_turn/engine/operator_turn_runtime.py` 55
-- to **harness-cli** (L5, 1): `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` 542
+- to **snapshot** (L3, 1): `agent_runtime/turn_section_reuse.py` 55
 
 ## Files
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` | engine | 623 | not sorted yet |  |  | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, other, prompt-observability, providers, realms, serve, snapshot, upstream, work, workspaces | agent/ (4), terminal_backends/ (1), tui_gateway/ (11) |
+| `agent_runtime/chat_turn/__init__.py` | engine | 626 | not sorted yet |  |  | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, other, prompt-observability, providers, realms, serve, snapshot, upstream, work, workspaces | agent/ (4), terminal_backends/ (1), tui_gateway/ (11) |
 | `agent_runtime/chat_turn/engine/__init__.py` | engine | 87 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
@@ -57,7 +55,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/chat_observation_policy.py` | engine | 19 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_root_send_queue.py` | engine | 303 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_root_send_runner.py` | engine | 434 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/chat_turn.py` | engine | 985 | needs rewrite | rewrite | A domain module that imports the serve_rpc transport and state_patches upward and routes the chat verb through an if-ladder instead of a table. |  |  |
+| `agent_runtime/chat_turn/engine/chat_turn.py` | engine | 989 | needs rewrite | rewrite | A domain module that imports the serve_rpc transport and state_patches upward and routes the chat verb through an if-ladder instead of a table. |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_presence.py` | engine | 268 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_redo.py` | engine | 48 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_reservations.py` | engine | 523 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
@@ -70,7 +68,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/gateway/contracts_recovery.py` | engine | 107 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/chat_turn/engine/gateway/execution_result.py` | engine | 15 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/chat_turn/engine/gateway/inflight_recovery.py` | engine | 41 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
-| `agent_runtime/chat_turn/engine/gateway/recovery_history.py` | engine | 112 | needs rewrite | rewrite | Both import upstream tui_gateway private names (event_replay buffers and locks, server._session_db and _interrupt_session_turn) upward, listed in the import-layers baseline, so the gateway domain cannot run or be tested without upstream's server internals. |  |  |
+| `agent_runtime/chat_turn/engine/gateway/recovery_history.py` | engine | 116 | needs rewrite | rewrite | Both import upstream tui_gateway private names (event_replay buffers and locks, server._session_db and _interrupt_session_turn) upward, listed in the import-layers baseline, so the gateway domain cannot run or be tested without upstream's server internals. |  |  |
 | `agent_runtime/chat_turn/engine/gateway/recovery_history_delivery.py` | engine | 96 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/chat_turn/engine/gateway/session_attachments.py` | engine | 32 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/chat_turn/engine/gateway/session_execution.py` | engine | 230 | needs rewrite | rewrite | Both import upstream tui_gateway private names (event_replay buffers and locks, server._session_db and _interrupt_session_turn) upward, listed in the import-layers baseline, so the gateway domain cannot run or be tested without upstream's server internals. |  |  |
@@ -135,15 +133,16 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/turn_interruption_note.py` | engine | 41 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/turn_lock_wait.py` | engine | 48 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/turn_secrets.py` | engine | 94 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/turn_section_read.py` | engine | 186 | needs rewrite | rewrite | Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot already holds. |  |  |
+| `agent_runtime/chat_turn/engine/turn_section_read.py` | engine | 193 | needs rewrite | rewrite | Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot already holds. |  |  |
 | `agent_runtime/chat_turn/engine/turn_stop.py` | engine | 129 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/turn_token_budget.py` | engine | 189 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/voice_call_rules.py` | engine | 96 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/volatile_tail.py` | engine | 334 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/record/__init__.py` | record | 14 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/record/patch_diff_artifacts.py` | record | 199 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/summary_call_usage.py` | record | 194 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/record/tool_turn_history.py` | record | 161 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/record/turn_outcome.py` | record | 312 | needs rewrite | rewrite | Each runs git through a raw subprocess call beside git_cmd.run_git (fork-same-jobs.yaml raw-git). | plugin-doors |  |
+| `agent_runtime/chat_turn/record/turn_outcome.py` | record | 311 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/record/turn_usage.py` | record | 121 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_visibility.py` | record | 462 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/usage_ledger.py` | record | 69 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |

@@ -31,9 +31,9 @@ def control(session: dict):
 
 
 def _store(session, record):
-    from tui_gateway import server
+    from agent_runtime.upstream_doors import tui_session_db
 
-    with server._session_db(session) as db:
+    with tui_session_db(session) as db:
         if db is None:
             raise RuntimeError("Execution storage is unavailable")
         def merge(raw):
@@ -53,9 +53,9 @@ def admit(session: dict, execution_id: str | None) -> None:
     if not execution_id:
         session.pop("native_execution", None)
         return
-    from tui_gateway import server
+    from agent_runtime.upstream_doors import tui_session_db
 
-    with server._session_db(session) as db:
+    with tui_session_db(session) as db:
         if db is None:
             raise RuntimeError("Execution storage is unavailable")
         key = "native_execution:" + execution_id
@@ -119,9 +119,9 @@ def snapshot(session: dict, execution_id: str | None) -> dict | None:
         return dict(live)
     if not execution_id:
         return None
-    from tui_gateway import server
+    from agent_runtime.upstream_doors import tui_session_db
 
-    with server._session_db(session) as db:
+    with tui_session_db(session) as db:
         if db is None:
             raise RuntimeError("Execution storage is unavailable")
         raw = db.state_meta.get("native_execution:" + execution_id)
@@ -147,13 +147,13 @@ def request_stop(session: dict, expected: str) -> bool:
 
 
 def interrupt(sid: str, session: dict, expected: str) -> bool:
-    from tui_gateway import server
+    from agent_runtime.upstream_doors import tui_interrupt_session_turn
 
     with control(session):
         with session["history_lock"]:
             if not request_stop(session, expected):
                 return False
-        server._interrupt_session_turn(sid, session, expected_execution_id=expected)
+        tui_interrupt_session_turn(sid, session, expected_execution_id=expected)
         return True
 
 

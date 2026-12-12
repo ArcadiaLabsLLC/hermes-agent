@@ -1405,7 +1405,9 @@ def test_profile_persona_resolution_does_not_borrow_role_skills(monkeypatch, iso
         "skills": ["harness-mission-lead", "systematic-debugging"],
     }
 
-    persona = chat_target._persona_by_id(cfg, "profile_alice")
+    from agent_runtime.agents import persona_by_id
+
+    persona = persona_by_id(cfg, "profile_alice")
 
     assert persona is not None
     assert persona.id == "profile_alice"
@@ -1426,9 +1428,11 @@ def test_profile_persona_resolution_prefers_exact_id_over_profile_owner(
     exact.hermes_profile = "different"
     owner = _persona("profile_owner")
     owner.hermes_profile = "shared"
-    monkeypatch.setattr(chat_target, "ensure_persisted_personas", lambda _cfg: [owner, exact])
+    monkeypatch.setattr("agent_runtime.agents.create.agent_create.roster.ensure_persisted_personas", lambda _cfg: [owner, exact])
 
-    assert chat_target._persona_by_id(_assignment_config(), "profile_shared") is exact
+    from agent_runtime.agents import persona_by_id
+
+    assert persona_by_id(_assignment_config(), "profile_shared") is exact
     matched, reason, _ = profile_persona_resolution("shared", [owner, exact])
     assert matched is exact
     assert reason == PROFILE_CHAT_TOOLSET_MATCHED_EXACT
@@ -1443,9 +1447,11 @@ def test_ambiguous_profile_owners_do_not_supply_arbitrary_defaults(
     first.hermes_profile = "shared"
     second = _persona("second")
     second.hermes_profile = "shared"
-    monkeypatch.setattr(chat_target, "ensure_persisted_personas", lambda _cfg: [first, second])
+    monkeypatch.setattr("agent_runtime.agents.create.agent_create.roster.ensure_persisted_personas", lambda _cfg: [first, second])
 
-    resolved = chat_target._persona_by_id(_assignment_config(), "profile_shared")
+    from agent_runtime.agents import persona_by_id
+
+    resolved = persona_by_id(_assignment_config(), "profile_shared")
     assert resolved is not None
     assert resolved.id == "profile_shared"
     matched, reason, candidates = profile_persona_resolution("shared", [first, second])

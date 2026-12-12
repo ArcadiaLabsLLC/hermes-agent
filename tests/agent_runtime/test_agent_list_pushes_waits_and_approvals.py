@@ -69,6 +69,8 @@ def test_the_overlay_row_carries_the_token_and_an_answer_clears_it(isolate_agent
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.chat_turn import read_turn_sections
+    from agent_runtime.snapshot.details import persona_session_db_scope
+    from agent_runtime.snapshot_turn_yield import snapshot_yield_point
 
     db = default_persona_session_db()
     root = f"persona_chat_{INSTANCE}_000000000001"
@@ -78,11 +80,11 @@ def test_the_overlay_row_carries_the_token_and_an_answer_clears_it(isolate_agent
     store = PersonaChatClarifyTicketStore()
     token = store.mint(chat_session_id=root, persona_instance_id=INSTANCE, question="Ship it?")
 
-    sections, _timings = read_turn_sections(root, named=(INSTANCE,))
+    sections, _timings = read_turn_sections(root, session_db_scope=persona_session_db_scope, yield_point=snapshot_yield_point, named=(INSTANCE,))
     assert sections["persona_chat_history"]["clarify_token"] == token
 
     store.settle(token, client_message_id="answer-1")
-    sections, _timings = read_turn_sections(root, named=(INSTANCE,))
+    sections, _timings = read_turn_sections(root, session_db_scope=persona_session_db_scope, yield_point=snapshot_yield_point, named=(INSTANCE,))
     assert sections["persona_chat_history"]["clarify_token"] is None
 
 

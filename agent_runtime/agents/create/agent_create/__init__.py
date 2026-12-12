@@ -128,7 +128,7 @@ from agent_runtime.vocabulary import (
     placement_id_not_discriminable_message,
 )
 from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid, AgentCreateOutcome, AgentCreateRefusal, AgentCreateSkillsRefused, DEFAULT_AGENT_FOLDER, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, MAX_IDEMPOTENCY_KEY_LENGTH, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PHASE_INSTANCE, PHASE_PLACEMENT, PHASE_SKILLS, PHASES, PersonaRosterUnavailable, _RESERVATION_ROLLED_BACK, _SKILLS_RETRY_SENTENCE, refused, _skills_refusal, persona_roster_unavailable_message
-from agent_runtime.agents.create.agent_create.roster import PERSONA_CHOICE_LIST_LIMIT, _persona_is_unknown, _placeable_persona_choice_text, accepted_persona_spellings, persona_not_found_message, persona_roster, require_known_persona, resolve_persona
+from agent_runtime.agents.create.agent_create.roster import PERSONA_CHOICE_LIST_LIMIT, _persona_is_unknown, _placeable_persona_choice_text, accepted_persona_spellings, display_name_for_profile, persona_by_id, persona_not_found_message, persona_roster, require_known_persona, resolve_persona
 from agent_runtime.agents.create.agent_create.display_name import honest_default_display_name
 from agent_runtime.agents.create.agent_create.placement_id import mint_placement_id
 from agent_runtime.agents.create.agent_create.request import AgentCreateRequest, MAX_SKILLS, _position, _skills, normalize_agent_create

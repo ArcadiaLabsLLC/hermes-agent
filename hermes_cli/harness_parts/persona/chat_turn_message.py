@@ -55,9 +55,7 @@ from .chat_request import (
     _retired_persona_instance_payload,
 )
 from agent_runtime.persona_chat_session import _persona_chat_session_owner
-from .chat_target import (
-    _display_name_for_profile,
-)
+from agent_runtime.agents import display_name_for_profile
 from .chat_send_queue import _mission_chat_queue_gate, _wake_queued_send_runner
 from .chat_turn_commit import _mission_chat_commit_turn
 from .chat_turn_target import (
@@ -529,7 +527,7 @@ def _cmd_mission_chat_message(args) -> int:
     # ``args._*`` phase smuggling together.
     display_name = (
         safe_assignment_text(getattr(persona, "display_name", None), limit=120)
-        or _display_name_for_profile(normalized_persona)
+        or display_name_for_profile(normalized_persona)
     )
     plan = MissionChatTurnPlan(
         args=args,

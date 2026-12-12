@@ -21,7 +21,7 @@ from agent_runtime.chat_tools import (
     set_chat_permission,
 )
 from hermes_cli.harness_support import emit_harness_error
-from .chat_target import _persona_by_id
+from agent_runtime.agents import persona_by_id
 
 __layer__ = "lanes"
 __all__ = [
@@ -121,7 +121,7 @@ def _cmd_persona_tool_diff(args) -> int:
     if is_profile_subject(str(args.persona_id or "")):
         return _cmd_profile_permission_preview(args)
     cfg = load_agent_runtime_config()
-    persona = _persona_by_id(cfg, str(args.persona_id or ""))
+    persona = persona_by_id(cfg, str(args.persona_id or ""))
     if persona is None:
         data = {"ok": False, "error": f"persona not found: {args.persona_id}"}
         emit_operation_result(args, data, data["error"])
@@ -247,7 +247,7 @@ def _cmd_persona_permission_set(args) -> int:
         subject = str(args.persona_id)
     else:
         cfg = load_agent_runtime_config()
-        persona = _persona_by_id(cfg, str(args.persona_id or ""))
+        persona = persona_by_id(cfg, str(args.persona_id or ""))
         if persona is None:
             data = {"ok": False, "error": f"persona not found: {args.persona_id}"}
             emit_operation_result(args, data, data["error"])

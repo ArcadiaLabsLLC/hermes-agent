@@ -40,7 +40,7 @@ def honest_default_display_name(persona_id: str, persona: Any | None = None) -> 
     bare title-cased persona id and reads to an operator as a different agent.
 
     ``persona`` is optional so the CLI can pass the persona object it already
-    resolved through its own richer ``_persona_by_id`` (preserving that lane's
+    resolved through its own richer ``persona_by_id`` (preserving that lane's
     behaviour byte-for-byte) while the RPC lane, which has no such object, is
     answered by the importable lookup. The lookup is a SUBSET of the CLI
     resolver, never a superset, so the two can only ever agree.

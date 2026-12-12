@@ -143,11 +143,11 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.agents import mission_chat_surface_message
-    from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
+    from agent_runtime.agents import persona_by_id
     from tests.agent_runtime.test_persona_chat_actor_prewarm import _live_chat_root
 
     root, instance, _db = _live_chat_root()
-    persona = apply_instance_model_overrides(_persona_by_id(load_agent_runtime_config(), "dev"), instance)
+    persona = apply_instance_model_overrides(persona_by_id(load_agent_runtime_config(), "dev"), instance)
     for lean in (False, True):
         monkeypatch.setattr("agent_runtime.store.config.mission_chat_lean_operative_rules", lambda lean=lean: lean)
         request, _runner = prewarm_module._prepare(root, None)

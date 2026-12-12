@@ -47,7 +47,7 @@ Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md
 
 - Waits on: chat-turn, install-roots, office, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chats, console, devices, discussions, harness-cli, messaging, peer-calls, realms, serve, snapshot, workspaces.
-- Uses (links): vocabulary (175), chat-turn (86), install-roots (40), store (24), chats (15), snapshot (10, up), upstream-doors (10), serve (9, up), realms (4), harness-cli (3, up), providers (2), office (1), skills (1).
+- Uses (links): vocabulary (176), chat-turn (86), install-roots (40), store (24), chats (15), snapshot (10, up), upstream-doors (10), serve (9, up), realms (4), harness-cli (2, up), providers (2), office (1), skills (1).
 - Used by (links): harness-cli (46), serve (38), chats (29), install-roots (22, up), chat-turn (15), messaging (13), workspaces (9), snapshot (8), realms (7), chat-tools (5), devices (5), agents (3), console (1), discussions (1), peer-calls (1).
 
 ### Upward edges it owns
@@ -55,7 +55,7 @@ Extraction: not started; wave 7 of the [extraction order](../fork-feature-map.md
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
 - to **snapshot** (L3, 10): `agent_runtime/builds/unknowns.py` 26; `agent_runtime/running_work/build_rows.py` 46; `agent_runtime/running_work/lanes_build.py` 65; `agent_runtime/running_work/lanes_chat.py` 17; `agent_runtime/running_work/lanes_cron_ledger.py` 28; `agent_runtime/running_work/lanes_messaging.py` 15; `agent_runtime/running_work/lanes_process.py` 15; `agent_runtime/running_work/lanes_schedule.py` 17; `agent_runtime/running_work/rows.py` 10; `agent_runtime/running_work/surface.py` 10
 - to **serve** (L4, 9): `agent_runtime/batch/rpc.py` 24; `agent_runtime/dispatch_delivery/forge.py` 449; `agent_runtime/running_work/approval_presence.py` 76; `agent_runtime/work/rpc.py` 11
-- to **harness-cli** (L5, 3): `tools/agent_chat/addressing.py` 81; `tools/agent_chat/threads.py` 52, 168
+- to **harness-cli** (L5, 2): `tools/agent_chat/threads.py` 52, 168
 
 ## Files
 

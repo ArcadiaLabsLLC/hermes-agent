@@ -135,13 +135,13 @@ def test_history_pages_reconstruct_large_rows_and_exclude_future_output(owner):
     rows = read_history(session, position)
     assert [row["text"] for row in rows] == ["question", text]
     session["history_version"] += 1
-    assert session_recovery.history_page(server, session, {"position": position})["reset"]
+    assert session_recovery.history_page(session, {"position": position})["reset"]
 
 
 def read_history(session, position):
     index, offset, rows = 0, 0, {}
     while True:
-        page = session_recovery.history_page(server, session, {
+        page = session_recovery.history_page(session, {
             "position": position, "message_index": index, "offset": offset})
         RecoveryHistoryPage.model_validate(page)
         assert len(json.dumps(page)) < 1024 * 1024

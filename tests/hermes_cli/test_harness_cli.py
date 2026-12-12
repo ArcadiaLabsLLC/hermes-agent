@@ -14,7 +14,8 @@ from hermes_cli.harness import build_parser
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AgentRun, Incident
 from types import SimpleNamespace
-from hermes_cli.harness_parts.persona import chat_target, chat_turn_message, inspect_commands
+from hermes_cli.harness_parts.persona import chat_turn_message, inspect_commands
+from agent_runtime.agents.create.agent_create import roster as agent_roster
 
 Task = SimpleNamespace
 from agent_runtime.vocabulary import RunState, TaskState
@@ -343,7 +344,7 @@ def test_harness_init_human_branch_states_when_no_personas_are_provisioned(monke
     monkeypatch.setattr(agent_commands, "ensure_persisted_personas", lambda cfg: [])
     monkeypatch.setattr(init_commands, "ensure_persisted_personas", lambda cfg: [])
     monkeypatch.setattr(workspace_commands, "ensure_persisted_personas", lambda cfg: [])
-    monkeypatch.setattr(chat_target, "ensure_persisted_personas", lambda cfg: [])
+    monkeypatch.setattr(agent_roster, "ensure_persisted_personas", lambda cfg: [])
     monkeypatch.setattr(inspect_commands, "ensure_persisted_personas", lambda cfg: [])
     monkeypatch.setattr(
         init_commands,

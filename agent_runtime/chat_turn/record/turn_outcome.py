@@ -33,7 +33,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 
-from agent_runtime.vocabulary import git_command
+from agent_runtime.vocabulary import run_git
 
 __layer__ = "policy"
 
@@ -199,8 +199,7 @@ def _head_after_commit(command: str, cwd: str | None) -> str | None:
     if not repo or not os.path.isdir(repo):
         return None
     try:
-        done = subprocess.run([git_command(), "-C", repo, "rev-parse", "HEAD"], capture_output=True, text=True,
-                              timeout=HEAD_PROBE_TIMEOUT_S, check=False)
+        done = run_git(["rev-parse", "HEAD"], repo=repo, timeout=HEAD_PROBE_TIMEOUT_S)
     except (OSError, subprocess.SubprocessError):
         return None
     sha = (done.stdout or "").strip()

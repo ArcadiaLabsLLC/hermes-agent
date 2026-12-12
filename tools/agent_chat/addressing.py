@@ -78,7 +78,7 @@ def resolve_send_target(persona_id: str, *, requested_by_session=None) -> tuple[
             return handle, None
         return persona_id, _no_teammate(persona_id, _addressable(requested_by_session)[2], why)
     from agent_runtime.vocabulary import safe_assignment_token
-    from hermes_cli.harness_parts.persona.chat_target import _persona_by_id
+    from agent_runtime.agents import persona_by_id as _persona_by_id
 
     cfg, personas, roster = _addressable(requested_by_session)
     if _persona_by_id(cfg, persona_id) is not None:

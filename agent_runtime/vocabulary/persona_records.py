@@ -430,7 +430,7 @@ class PersonaAssignment:
 
 
 # Synthetic operator-channel personas built from a raw Hermes profile carry the
-# "profile" role sentinel (see ``hermes_cli.harness._persona_by_id``). They are not
+# "profile" role sentinel (see ``agent_runtime.agents.persona_by_id``). They are not
 # a typed mission slot, so it is not a real ``AgentRole`` — passing it straight into
 # ``AgentRole(...)`` raises ``'profile' is not a valid AgentRole`` and kills the whole
 # operator chat turn. Unknown roles remain data and ``validate_toolsets`` applies

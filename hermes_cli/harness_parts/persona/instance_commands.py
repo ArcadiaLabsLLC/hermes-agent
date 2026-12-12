@@ -21,7 +21,7 @@ from .chat_coordinator import (
     _coordinator_confirm_payload,
     _coordinator_scope,
 )
-from .chat_target import _persona_by_id
+from agent_runtime.agents import persona_by_id
 from .lifecycle_commands import _agent_retire_outcome
 
 __layer__ = "lanes"
@@ -225,7 +225,7 @@ def _cmd_persona_instance_steer(args) -> int:
         print(emit_json(data) if args.json else data["error"])
         return 2
     try:
-        persona = _persona_by_id(cfg, updated.persona_id)
+        persona = persona_by_id(cfg, updated.persona_id)
     except Exception:
         persona = None
     after = list(updated.steered_by)
@@ -324,7 +324,7 @@ def _cmd_persona_instance_update_profile(args) -> int:
         emit_operation_result(args, data)
         return 2
     try:
-        persona = _persona_by_id(cfg, updated.persona_id)
+        persona = persona_by_id(cfg, updated.persona_id)
     except Exception:
         persona = None
     data = {

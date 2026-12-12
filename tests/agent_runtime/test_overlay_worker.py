@@ -32,6 +32,8 @@ from agent_runtime.snapshot_worker.peer import WorkerLoss, WorkerLost
 from agent_runtime.stream import batch_turn_roots, persona_chat_turn_frames
 from agent_runtime.stream.frames import _append_state_reconciled
 from agent_runtime.chat_turn import read_turn_sections
+from agent_runtime.snapshot.details import persona_session_db_scope
+from agent_runtime.snapshot_turn_yield import snapshot_yield_point
 from tests.agent_runtime.test_stream_turn_section import (  # (``home`` is a fixture)
     INSTANCE,
     PERSONA,
@@ -99,7 +101,7 @@ def test_the_workers_sections_are_the_in_process_sections(isolate_agent_runtime_
     _seed_chat()
     registry = initialize_persona_chat_runtime_registry()
     registry.transition(ROOT, "hot")
-    in_process, _timings = read_turn_sections(ROOT, named=(INSTANCE,), evict=1)
+    in_process, _timings = read_turn_sections(ROOT, session_db_scope=persona_session_db_scope, yield_point=snapshot_yield_point, named=(INSTANCE,), evict=1)
     binding = executor_mod.WorkerBinding(_home())
     try:
         execution = binding.turn_section(ROOT, named=(INSTANCE,), evict=1)
@@ -368,8 +370,9 @@ def test_the_second_lanes_start_section_is_the_first_lanes_read(isolate_agent_ru
     hot.set()
     monkeypatch.setattr(turn_activity, "hot_turn_windows", lambda: 1 if hot.is_set() else 0)
     reads = []
-    real = frames_module.read_turn_sections
-    monkeypatch.setattr(frames_module, "read_turn_sections", lambda *a, **k: reads.append(a) or real(*a, **k))
+    from agent_runtime.snapshot_worker import executor as turn_section_executor
+    real = turn_section_executor.read_turn_section_in_process
+    monkeypatch.setattr(turn_section_executor, "read_turn_section_in_process", lambda *a, **k: reads.append(a) or real(*a, **k))
     turn_section_reuse.clear()
     out = {}
     first = threading.Thread(target=lambda: out.setdefault(

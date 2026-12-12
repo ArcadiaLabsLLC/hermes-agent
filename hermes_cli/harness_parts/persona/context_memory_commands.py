@@ -17,7 +17,7 @@ from agent_runtime.vocabulary import emit_operation_result
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.agents import AgentStore
-from .chat_target import _persona_by_id
+from agent_runtime.agents import persona_by_id
 from .model_and_skills_commands import _template_write_store_target
 
 __layer__ = "lanes"
@@ -79,7 +79,7 @@ def _cmd_persona_set_context(args) -> int:
         emit_operation_result(args, data, data["error"])
         return 2
     try:
-        persona = _persona_by_id(load_agent_runtime_config(), raw_id)
+        persona = persona_by_id(load_agent_runtime_config(), raw_id)
     except ValueError:
         persona = None
     if persona is None:

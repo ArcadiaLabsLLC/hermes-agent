@@ -32,7 +32,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CHAT_TURN_METHODS, ChatTurnSpawnRefused, normalize_chat_message, normalize_chat_steer, perform_chat_turn
+from agent_runtime.chat_turn import REFUSED_CONFLICT, REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CHAT_TURN_METHODS, ChatTurnSpawnRefused, normalize_chat_message, normalize_chat_steer, perform_chat_turn
 from agent_runtime.chat_turn import STATE_ACCEPTED, STATE_SETTLED, reserve_chat_turn, turn_request_digest
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.test_serve_socket_lane import (
@@ -257,7 +257,7 @@ def test_a_malformed_send_is_refused_with_a_machine_readable_reason(params, reas
         params, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None
     )
     assert outcome.result is None
-    assert outcome.refusal.code == serve_rpc.ERR_INVALID_PARAMS
+    assert outcome.refusal.kind == REFUSED_INVALID
     assert outcome.refusal.data["reason"] == reason
 
 
@@ -295,7 +295,7 @@ def test_a_turn_request_id_reused_against_another_root_is_refused():
         {**base, "session_id": "root-b"}, verb=CHAT_MESSAGE_METHOD, spawn=_spawn
     )
     assert second.result is None
-    assert second.refusal.code == serve_rpc.ERR_CONFLICT
+    assert second.refusal.kind == REFUSED_CONFLICT
     assert second.refusal.data["reason"] == "turn_request_conflict"
     assert len(spawned) == 1
 
