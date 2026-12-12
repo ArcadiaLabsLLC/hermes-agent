@@ -3,7 +3,6 @@
   "agents|snapshot": 8,
   "board|snapshot": 10,
   "chat-tools|install-and-update": 1,
-  "chat-turn|prompt-observability": 2,
   "chat-turn|snapshot": 1,
   "chats|harness-cli": 1,
   "chats|serve": 12,
