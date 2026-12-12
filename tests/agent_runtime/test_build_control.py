@@ -224,11 +224,11 @@ def _call(method, params):
 
 
 def test_the_detected_restart_method_takes_no_confirm_and_both_doors_share_the_replay_guard(monkeypatch):
-    from agent_runtime import running_work
+    from agent_runtime.running_work.running import surface
     from hermes_cli.harness_parts import work_commands
 
     row = _row("detected", "5-5", restart={"argv": [DART], "cwd": "C:/x"}, status="completed", outcome="succeeded")
-    monkeypatch.setattr(running_work, "find_work_row", lambda work_id: row if work_id == row["work_id"] else None)
+    monkeypatch.setattr(surface, "find_work_row", lambda work_id: row if work_id == row["work_id"] else None)
     monkeypatch.setattr(control, "restart_build", lambda r: {"status": "restarted", "work_id": r["work_id"]})
     fresh = _call("runtime.work.restart", {"work_id": row["work_id"], "issued_at": "2026-10-04T13:00:00+00:00"})
     assert fresh["result"]["status"] == "restarted"  # no confirm parameter exists or is needed

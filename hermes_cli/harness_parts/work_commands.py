@@ -140,12 +140,12 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
     """Decide one cancel request. The only effects are the confirmation
     chokepoint's own refusal print and, on the last path, the kill itself."""
 
-    from agent_runtime.running_work import cancel_work, find_work_row
-    from agent_runtime.running_work import _cancel_is_superseded
+    from agent_runtime.running_work import TARGET_NOT_FOUND, cancel_work, target_work_row
 
     work_id = str(getattr(args, "work_id", "") or "")
-    row = find_work_row(work_id)
-    if row is None:
+    issued_at = str(getattr(args, "issued_at", None) or "").strip()
+    row, refused = target_work_row(work_id, issued_at)
+    if refused == TARGET_NOT_FOUND:
         return WorkCancelOutcome(
             WorkCancelVerdict.NOT_FOUND,
             ERROR_EXIT_CODES["not_found"],
@@ -156,9 +156,8 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
             ),
         )
 
-    issued_at = str(getattr(args, "issued_at", None) or "").strip()
     started_at = str(row.get("started_at") or "")
-    if _cancel_is_superseded(issued_at, started_at):
+    if refused:
         return WorkCancelOutcome(
             WorkCancelVerdict.SUPERSEDED,
             ERROR_EXIT_CODES["stale_revision"],
@@ -243,29 +242,26 @@ def _cmd_work_cancel(args) -> int:
 def _cmd_work_restart(args) -> int:
     """``harness work restart`` — the argv mirror of ``runtime.work.restart`` (build plan §7).
 
-    The same decision as the method: find the row, the shared ``issued_at`` replay guard,
-    then ``builds.control.restart_build``. No confirmation: a detected build restarts through
+    The same decision as the method, one call: ``running_work.restart_running`` (the row, the shared
+    ``issued_at`` replay guard, a build only, then ``builds.control.restart_build``). No confirmation: a detected build restarts through
     the same path as every row (owner call 2) — the row already shows what it will run.
     """
 
     from agent_runtime.install_roots import attach_root_observability
-    from agent_runtime.running_work import restart_build
-    from agent_runtime.running_work import find_work_row
-    from agent_runtime.running_work import _cancel_is_superseded
+    from agent_runtime.running_work import TARGET_SUPERSEDED, restart_running
 
     work_id = str(getattr(args, "work_id", "") or "")
-    row = find_work_row(work_id)
-    if row is None or row.get("kind") != "build":
-        envelope = _error_envelope("not_found", "no running build with that id", safe_details={"work_id": work_id})
-        _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
-        return ERROR_EXIT_CODES["not_found"]
     issued_at = str(getattr(args, "issued_at", None) or "").strip()
-    if _cancel_is_superseded(issued_at, str(row.get("started_at") or "")):
+    result = restart_running(work_id, issued_at=issued_at)
+    if result.get("status") == "refused" and result.get("code") == TARGET_SUPERSEDED:
         envelope = _error_envelope("stale_revision", "restart was issued before this build started; superseded",
                                    safe_details={"work_id": work_id, "issued_at": issued_at})
         _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
         return ERROR_EXIT_CODES["stale_revision"]
-    result = restart_build(row)
+    if result.get("status") == "refused":
+        envelope = _error_envelope("not_found", "no running build with that id", safe_details={"work_id": work_id})
+        _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
+        return ERROR_EXIT_CODES["not_found"]
     if result.get("status") != "restarted":
         envelope = _error_envelope("invalid_payload", f"restart refused: {result.get('detail') or result.get('code')}",
                                    safe_details={"work_id": work_id, "code": result.get("code"), "detail": result.get("detail")})
