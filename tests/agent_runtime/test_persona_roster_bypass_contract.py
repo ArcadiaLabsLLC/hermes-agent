@@ -83,9 +83,9 @@ STRICT_RESOLVERS = {
 #: themselves rows here.
 PERSONA_ARGUMENT_CONTRACT = {
     ("agent_runtime/agents/create/agent_create/request.py", "normalize_agent_create", "param:persona"),
-    ("agent_runtime/agents/create/agent_create/request.py", "_known_persona_id", "param:persona"),
+    ("agent_runtime/agents/create/agent_create/roster.py", "_known_persona_id", "param:persona"),
     ("agent_runtime/agents/create/agent_create/gates.py", "parse_request", "param:persona"),
-    ("agent_runtime/agents/create/agent_create/request.py", "require_known_persona", "param:persona"),
+    ("agent_runtime/agents/create/agent_create/roster.py", "require_known_persona", "param:persona"),
     ("agent_runtime/serve_rpc/agent.py", "_runtime_agent_create", "absent"),
     (
         "hermes_cli/harness_parts/persona/lifecycle_commands.py",
@@ -119,7 +119,7 @@ def test_any_non_none_persona_short_circuits_the_roster_check(monkeypatch):
 
     from agent_runtime.vocabulary import AgentPersona
 
-    monkeypatch.setattr(agent_create.request, "persona_roster", list)
+    monkeypatch.setattr(agent_create.roster, "persona_roster", list)
 
     synthesized = AgentPersona(
         id="not_in_any_roster",
@@ -158,7 +158,7 @@ def test_the_bypass_is_the_documented_first_statement_not_an_accident():
     path that had already been answered.
     """
 
-    source = Path(agent_create.request.__file__).read_text(encoding="utf-8")
+    source = Path(agent_create.roster.__file__).read_text(encoding="utf-8")
     func = next(
         node
         for node in ast.walk(ast.parse(source))

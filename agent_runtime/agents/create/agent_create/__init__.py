@@ -75,9 +75,15 @@ module    layer   owns
 ========  ======  ============================================================
 outcome   models  ERR_* / PHASE_* / persona reasons, the reservation-fault
                   stamps, the exceptions, ``AgentCreateOutcome`` and ``refused``
-request   stores  ``AgentCreateRequest``, ``normalize_agent_create``, the roster
-                  (read through ``config``, a stores package) and its
-                  spellings, ``honest_default_display_name``
+roster    stores  the persona roster (read through ``config``, a stores
+                  package), its accepted spellings, the not-found refusal
+                  and the roster check (``require_known_persona``)
+display   stores  ``honest_default_display_name`` and the seat numbering
+_name             (``numbered_instance_name``) across placed instances
+placement stores  ``mint_placement_id`` and the sent-id fence
+_id
+request   stores  ``AgentCreateRequest`` and ``normalize_agent_create``, the
+                  validation walk as named steps over the three above
 phases    stores  placement payload / slot / policy, ``run_skills_phase``
                   (``SkillsPhase``'s three gates and one write), ``_reply``,
                   ``compensate_failed_placement``
@@ -98,8 +104,8 @@ perform   lanes   ``perform_agent_create`` / ``perform_agent_place`` ->
 
 Entry points and the modules an agent opens: ``perform_agent_create`` (both
 lanes) — perform, gates, mint, finish, resume, request, phases (a table module, ``placement_faults``, is
-read like ``outcome`` and not counted); ``normalize_agent_create`` /
-``require_known_persona`` / the roster spellings — request;
+read like ``outcome`` and not counted); ``normalize_agent_create`` — request, roster,
+display_name, placement_id; ``require_known_persona`` / the roster spellings — roster;
 ``run_skills_phase`` (the resume lane) — phases, request;
 ``placement_slot_for`` (``serve_rpc/agent.py``) — phases.
 
@@ -122,7 +128,10 @@ from agent_runtime.vocabulary import (
     placement_id_not_discriminable_message,
 )
 from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid, AgentCreateOutcome, AgentCreateRefusal, AgentCreateSkillsRefused, DEFAULT_AGENT_FOLDER, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, MAX_IDEMPOTENCY_KEY_LENGTH, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PHASE_INSTANCE, PHASE_PLACEMENT, PHASE_SKILLS, PHASES, PersonaRosterUnavailable, _RESERVATION_ROLLED_BACK, _SKILLS_RETRY_SENTENCE, refused, _skills_refusal, persona_roster_unavailable_message
-from agent_runtime.agents.create.agent_create.request import AgentCreateRequest, MAX_SKILLS, PERSONA_CHOICE_LIST_LIMIT, _persona_is_unknown, _placeable_persona_choice_text, _position, _skills, accepted_persona_spellings, honest_default_display_name, mint_placement_id, normalize_agent_create, persona_not_found_message, persona_roster, require_known_persona, resolve_persona
+from agent_runtime.agents.create.agent_create.roster import PERSONA_CHOICE_LIST_LIMIT, _persona_is_unknown, _placeable_persona_choice_text, accepted_persona_spellings, persona_not_found_message, persona_roster, require_known_persona, resolve_persona
+from agent_runtime.agents.create.agent_create.display_name import honest_default_display_name
+from agent_runtime.agents.create.agent_create.placement_id import mint_placement_id
+from agent_runtime.agents.create.agent_create.request import AgentCreateRequest, MAX_SKILLS, _position, _skills, normalize_agent_create
 from agent_runtime.agents.create.agent_create.phases import _inherited_skills_ack, _live_actor, _observed_skills, _reply, _stamp_fresh_skills, compensate_failed_placement, placement_actor_payload, placement_position_policy, placement_slot_for, SkillsPhase, run_skills_phase
 from agent_runtime.agents.create.agent_create.placement_faults import PLACEMENT_FAULTS, refuse_placement
 from agent_runtime.agents.create.agent_create.mint import MINT_FAULTS, mint_new_agent

@@ -456,7 +456,7 @@ class PersonaInstanceStore:
         name = safe_assignment_text(display_name, limit=120)
         if not name:
             return display_name
-        from agent_runtime.agents.create.agent_create.request import numbered_instance_name
+        from agent_runtime.agents.create.agent_create.display_name import numbered_instance_name
 
         try:
             others = [

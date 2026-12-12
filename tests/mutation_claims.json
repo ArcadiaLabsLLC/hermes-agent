@@ -639,7 +639,7 @@
     },
     {
       "id": "r1-mint-loses-the-agent-marker",
-      "path": "agent_runtime/agents/create/agent_create/request.py",
+      "path": "agent_runtime/agents/create/agent_create/placement_id.py",
       "symbol": "mint_placement_id",
       "operator": "drop-discriminator-marker",
       "find": "    return f\"{token}_agent_{suffix[:8]}\"",
@@ -654,11 +654,11 @@
     },
     {
       "id": "r1-create-stops-fencing-the-supplied-placement",
-      "path": "agent_runtime/agents/create/agent_create/request.py",
-      "symbol": "_placement_id",
+      "path": "agent_runtime/agents/create/agent_create/placement_id.py",
+      "symbol": "_sent_placement_id",
       "operator": "remove-guard",
-      "find": "        if not looks_like_deliberate_placement(placement_id):\n            raise AgentCreateInvalid(\n                PLACEMENT_ID_NOT_DISCRIMINABLE_REASON,\n                placement_id_not_discriminable_message(placement_id),\n            )",
-      "replace": "        pass",
+      "find": "    if not looks_like_deliberate_placement(placement_id):\n        raise AgentCreateInvalid(\n            PLACEMENT_ID_NOT_DISCRIMINABLE_REASON,\n            placement_id_not_discriminable_message(placement_id),\n        )",
+      "replace": "    pass",
       "test": [
         "{python}",
         "-m",
@@ -3675,7 +3675,7 @@
     },
     {
       "id": "cli-persona-refusal-drops-the-choices",
-      "path": "agent_runtime/agents/create/agent_create/request.py",
+      "path": "agent_runtime/agents/create/agent_create/roster.py",
       "symbol": "persona_not_found_message",
       "operator": "refuse-without-naming-the-choices",
       "find": "    choices = _placeable_persona_choice_text()\n    return f\"{base}. Placeable now: {choices}\" if choices else base",
@@ -3690,7 +3690,7 @@
     },
     {
       "id": "cli-persona-spelling-offered-for-a-shared-profile",
-      "path": "agent_runtime/agents/create/agent_create/request.py",
+      "path": "agent_runtime/agents/create/agent_create/roster.py",
       "symbol": "accepted_persona_spellings",
       "operator": "offer-the-profile-spelling-without-checking-ownership",
       "find": "    if owners == [persona_id] and profile_spelling not in spellings:",

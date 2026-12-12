@@ -402,7 +402,7 @@ def test_an_empty_roster_that_LOADED_still_refuses_as_persona_not_found(
 
     from agent_runtime.agents import agent_create
 
-    monkeypatch.setattr(agent_create.request, "persona_roster", list)
+    monkeypatch.setattr(agent_create.roster, "persona_roster", list)
 
     with pytest.raises(agent_create.AgentCreateInvalid) as caught:
         agent_create.normalize_agent_create(

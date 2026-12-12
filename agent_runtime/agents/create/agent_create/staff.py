@@ -185,7 +185,7 @@ def reuse_or_place(
 def _resolve_agent(agent: str) -> Any:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
     from agent_runtime.vocabulary import safe_assignment_text
-    from agent_runtime.agents.create.agent_create.request import persona_roster
+    from agent_runtime.agents.create.agent_create.roster import persona_roster
 
     wanted = safe_assignment_text(agent, limit=160)
     if not wanted:
@@ -276,7 +276,7 @@ def _budget_refusal(review: Any, asker: str, *, wanted: int, have: int) -> dict[
 def _asker_autonomy(asker: str) -> Any:
     from agent_runtime.vocabulary import AutonomyLevel
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-    from agent_runtime.agents.create.agent_create.request import resolve_persona
+    from agent_runtime.agents.create.agent_create.roster import resolve_persona
 
     try:
         persona = resolve_persona(PersonaInstanceStore().get(asker).persona_id)
@@ -299,7 +299,7 @@ def coordinator_scope(asker: str) -> Any:
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.chat_tools import coordinator_scope_for_persona as scope_for_persona
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-    from agent_runtime.agents.create.agent_create.request import resolve_persona
+    from agent_runtime.agents.create.agent_create.roster import resolve_persona
 
     try:
         asking = PersonaInstanceStore().get(asker)

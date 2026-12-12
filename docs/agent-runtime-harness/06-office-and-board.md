@@ -42,7 +42,7 @@ phase: "instance", rolled_back: true}`, checked under the same lock
 for an agent. `runtime.agent.place` keeps the seat label when it is sent no name:
 the agent's name, then "Neko Mission Lead · 2", "· 3" — the first number none of
 that agent's placed instances wears, counted across every workspace (owner
-2026-11-19, `agent_create.request.numbered_instance_name`).
+2026-11-19, `agent_create.display_name.numbered_instance_name`).
 
 **Handlers are named, never `file:line`, and the reason is this table's own
 history.** The retire row carried a `serve_rpc.py` line number (2055) from the day S5 landed it,
