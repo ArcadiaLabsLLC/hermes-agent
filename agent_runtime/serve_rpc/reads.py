@@ -600,14 +600,10 @@ def _runtime_persona_chat_trace(rid: Any, params: dict, context: RpcContext | No
         return _bad_param(rid, "client_scope")
 
     def read() -> dict | None:
-        from agent_runtime.chats import chat_owner_refusal
-        from agent_runtime.chats import read_persona_chat_trace
+        from agent_runtime.chats import read_owned_persona_chat_trace
 
-        # MUTATION: answer ``{"entries": []}`` here and test_a_chats_trace_is_the_frames_trace_row reddens.
-        trace = read_persona_chat_trace(instance_id)
-        session_id = (trace or {}).get("session_id")
-        # MUTATION: skip this check and test_a_device_cannot_read_another_accounts_chat_trace reddens.
-        if session_id and (refused := chat_owner_refusal(session_id, asker)) is not None:
+        trace, refused = read_owned_persona_chat_trace(instance_id, asker)
+        if refused is not None:
             reason = str(refused["error_kind"])
             raise _Refused(err(rid, ERR_CONFLICT if reason == "conversation_owner_changed" else ERR_HANDLER_FAILED,
                                refused["error"], {"reason": reason}))

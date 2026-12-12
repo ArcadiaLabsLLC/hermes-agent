@@ -146,7 +146,7 @@ def test_a_device_lists_none_of_another_accounts_chats(tmp_path, monkeypatch):
 
 
 def test_a_device_cannot_read_another_accounts_chat_trace(tmp_path, monkeypatch):
-    """Kill-mutation: skip the ``chat_owner_refusal`` check in ``reads._runtime_persona_chat_trace`` ->
+    """Kill-mutation: skip the ``chat_owner_refusal`` check in ``messages.read_owned_persona_chat_trace`` ->
     account B reads A's agent's trace, red."""
     chats = _three_chats(tmp_path, monkeypatch)
     params = {"persona_instance_id": chats["a"]["persona_instance_id"]}

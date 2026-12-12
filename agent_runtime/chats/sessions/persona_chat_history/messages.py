@@ -38,6 +38,7 @@ __all__ = [
     "existing_chat_session",
     "existing_persona_chat_messages",
     "persona_chat_session_messages",
+    "read_owned_persona_chat_trace",
 ]
 
 
@@ -343,3 +344,21 @@ def _with_chat_scope(envelope: dict[str, Any], scope: Any) -> dict[str, Any]:
     if scope is not None:
         envelope["chat_scope"] = scope.payload()
     return envelope
+
+
+def read_owned_persona_chat_trace(persona_instance_id: str, client_scope: str | None,
+                                  ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """``(trace, refusal)``: ``trace.read_persona_chat_trace`` held to the one owner rule. ``refusal`` is
+    :func:`chat_owner_refusal`'s envelope when ``client_scope`` may not read the trace's chat (``trace`` is
+    then ``None``); otherwise ``trace`` is the read's answer and ``refusal`` is ``None``."""
+
+    from agent_runtime.chats.sessions.persona_chat_history.trace import read_persona_chat_trace
+
+    # MUTATION: answer ``{"entries": []}`` here and test_a_chats_trace_is_the_frames_trace_row reddens.
+    trace = read_persona_chat_trace(persona_instance_id)
+    session_id = (trace or {}).get("session_id")
+    # MUTATION: skip this check and test_a_device_cannot_read_another_accounts_chat_trace reddens.
+    if session_id and (refused := chat_owner_refusal(session_id, client_scope)) is not None:
+        return None, refused
+    return trace, None
+

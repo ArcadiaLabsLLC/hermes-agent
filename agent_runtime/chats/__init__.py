@@ -344,6 +344,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_operator_channel": "agent_runtime.chats.console.operator_channels.listing",
     "read_operator_channel_list": "agent_runtime.chats.console.operator_channels.listing",
     "read_operator_conversation": "agent_runtime.chats.console.operator_conversation",
+    "read_owned_persona_chat_trace": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "read_persona_chat": "agent_runtime.chats.sessions.persona_chat_history.chat_list",
     "read_persona_chat_list": "agent_runtime.chats.sessions.persona_chat_history.chat_list",
     "read_persona_chat_trace": "agent_runtime.chats.sessions.persona_chat_history.trace",
