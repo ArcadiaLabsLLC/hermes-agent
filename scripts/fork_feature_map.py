@@ -52,6 +52,7 @@ if str(ROOT) not in sys.path:
 from agent_runtime.vocabulary import yaml_io
 from scripts import god_file_domain_layers as domain
 from scripts.fork_feature_callers import CALLERS, ETERNIA_EXPORT, Callers, load_callers, stale_callers
+from scripts.fork_feature_homes import extraction_state, fixed_home_problems, load_fixed_homes, specificity
 from scripts.fork_feature_deps import Deps, cut_cycles, render_dependencies, render_feature_deps, render_order, strong_components, waves_of
 from scripts.god_file_domain_layers import Home, run_imports
 from scripts.god_file_scope import module_name, resolve_from
@@ -84,12 +85,6 @@ TRUTHS = ("hermes", "upstream", "backend", "machine", "none")
 LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
 FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts", "extraction",
                 "fixed_homes"}
-#: Why a file of a feature lives outside its home for good (``fixed_homes:`` in the source): the package's
-#: root module, a path upstream discovers by name, an upstream data folder upstream code reads, a native
-#: crate built and pinned by its own path. Row
-#: ``RT-PKG-THE-FEATURE-MAP-NAMES-FILES-THAT-MUST-LIVE-OUTSIDE-THEIR-FEATURES-FOLDER``.
-FIXED_HOME_REASONS = ("package root", "upstream discovery path", "upstream data folder", "native crate")
-FIXED_HOME_KEYS = {"path", "reason"}
 #: Where open queue rows live; a row found only under the archive is closed.
 QUEUES = "Harness_Brain/20 — Active Initiatives"
 ARCHIVE = "Harness_Brain/80 — Archive"
@@ -139,10 +134,6 @@ class Feature:
     extraction: str = ""  # the row moving it into its home, while one is open or after it closed
     fixed_homes: dict[str, str] = field(default_factory=dict)  # path pattern -> why it lives outside the home
 
-    def at_home(self, path: str) -> bool:
-        """The file lives in the feature's home, or at a fixed home the source names with its reason."""
-        return path.startswith(self.home) or any(specificity(p, path) for p in self.fixed_homes)
-
 
 def _owner(raw: dict, feature: str) -> Owner:
     return Owner(raw["id"], raw.get("name", ""), " ".join(str(raw.get("does", "")).split()), feature,
@@ -160,18 +151,8 @@ def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
         feature = Feature(raw.get("id", "?"), raw.get("name", ""), " ".join(str(raw.get("does", "")).split()),
                           raw.get("layer", ""), raw.get("home", ""), raw.get("door", ""), raw.get("truth", ""),
                           list(raw.get("rows") or []), extraction=str(raw.get("extraction") or ""))
-        for entry in raw.get("fixed_homes") or []:
-            entry = entry if isinstance(entry, dict) else {}
-            problems += [f"{feature.id}: fixed home has unknown key {k!r}" for k in entry if k not in FIXED_HOME_KEYS]
-            path, reason = str(entry.get("path") or ""), str(entry.get("reason") or "")
-            if not path:
-                problems.append(f"{feature.id}: a fixed home names no path")
-                continue
-            if reason not in FIXED_HOME_REASONS:
-                problems.append(f"{feature.id}: fixed home {path!r} says reason {reason!r}, not one of "
-                                f"{', '.join(FIXED_HOME_REASONS)}")
-                continue
-            feature.fixed_homes[path] = reason
+        feature.fixed_homes, fixed_problems = load_fixed_homes(feature.id, list(raw.get("fixed_homes") or []))
+        problems += fixed_problems
         if feature.truth not in TRUTHS:
             problems.append(f"{feature.id}: truth {feature.truth!r} is not one of {', '.join(TRUTHS)}")
         if feature.layer not in LAYERS:
@@ -256,31 +237,6 @@ def _shape(raw: dict, allowed: set[str], required: Iterable[str]) -> list[str]:
 
 
 # ---------------------------------------------------------------- matching paths
-
-
-#: A glob's tokens, and what each becomes in a regex: ``**`` any depth, ``*`` and ``?`` within one
-#: segment, ``{a,b}`` either word; any other character stands for itself.
-_GLOB_TOKEN = re.compile(r"\*\*|\*|\?|\{[^}]*\}|.", re.DOTALL)
-_GLOB_REGEX = {
-    "**": lambda t: ".*",
-    "*": lambda t: "[^/]*",
-    "?": lambda t: "[^/]",
-    "{": lambda t: "(?:" + "|".join(re.escape(a) for a in t[1:-1].split(",")) + ")",
-}
-
-
-def _glob_regex(pattern: str) -> re.Pattern:
-    parts = [_GLOB_REGEX.get(t[:1] if len(t) > 2 else t, re.escape)(t) for t in _GLOB_TOKEN.findall(pattern)]
-    return re.compile("".join(parts) + r"\Z")
-
-
-def specificity(pattern: str, path: str) -> tuple[int, int] | None:
-    """How closely ``pattern`` names ``path``: exact (3) > glob (2) > folder (1, its length); None if not."""
-    if pattern.endswith("/"):
-        return (1, len(pattern)) if path.startswith(pattern) else None
-    if any(c in pattern for c in "*?{"):
-        return (2, 0) if _glob_regex(pattern).match(path) else None
-    return (3, 0) if path == pattern else None
 
 
 def assign(paths: Iterable[str], owners: list[Owner]) -> tuple[dict[str, Owner], list[str], dict[str, int]]:
@@ -588,35 +544,6 @@ def open_rows(root: Path) -> tuple[set[str], set[str]]:
 
     live = ids(QUEUES)
     return live, ids(ARCHIVE) - live
-
-
-def extraction_state(feature: Feature, files: list[str], live: set[str], root: Path,
-                     closed: frozenset[str] = frozenset()) -> str:
-    """done: its door exists and every file of it lives in its home or at a named fixed home; in progress: its
-    extraction row is open; held: the row closed with files still outside the home; else not started."""
-    # MUTATION: drop the outside-home test and test_extraction_state_reads_the_door_the_home_and_the_open_row
-    # reddens; read every file as at home and test_a_file_with_no_fixed_home_still_holds_its_feature reddens.
-    if (root / feature.door).is_file() and files and all(feature.at_home(p) for p in files):
-        return "done"
-    if feature.extraction in live:
-        return "in progress"
-    if feature.extraction in closed:
-        return f"held: row closed, {sum(1 for p in files if not feature.at_home(p))} files outside its home"
-    return "not started"
-
-
-def fixed_home_problems(features: list[Feature], owner: dict[str, Owner], verdict: dict[str, Verdict]) -> list[str]:
-    """A fixed home names files of its own feature, none of them sorted dead: a dead file is deleted, not
-    given a home."""
-    problems = []
-    for feature in features:
-        for pattern in feature.fixed_homes:
-            hit = [p for p, o in owner.items() if o.feature == feature.id and specificity(pattern, p)]
-            if not hit:
-                problems.append(f"{feature.id}: fixed home {pattern!r} names no file of the feature")
-            problems += [f"{feature.id}: fixed home {pattern!r} names {p}, sorted dead" for p in hit
-                         if p in verdict and verdict[p].kind == "dead"]
-    return problems
 
 
 def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[str, ast.Module],
