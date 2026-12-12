@@ -1,4 +1,5 @@
-"""The forge and the message it forges: provenance, the delivered block, idle gating, forge_delivery_turn."""
+"""The forge and the message it forges: provenance, the delivered block, idle gating, forge_delivery_turn, and the
+dispatch-delivery push feed its ``announce_delivery`` publishes into (the serve subscribes connections to it)."""
 
 from __future__ import annotations
 
@@ -23,8 +24,16 @@ from agent_runtime.running_work.dispatch.dispatch_delivery.vocabulary import (
     DELIVERY_REPLY_HEADER,
     delivery_requested_by,
 )
+from agent_runtime.vocabulary import WorkspaceSubscriptions
 
 __layer__ = "lanes"
+
+DISPATCH_DELIVERIES_CHANGED_METHOD = "runtime.operator.channel.deliveries.changed"
+DISPATCH_DELIVERY_WATCH_KEY = "operator_channels"
+#: ``runtime.operator.channel.deliveries.changed`` (row
+#: RT-PKG-ETERNIA-HEARS-WHEN-AN-OPERATOR-CHANNELS-DELIVERIES-CHANGE-WITHOUT-THE-FRAME): every agent's channel is
+#: watched at once, under :data:`DISPATCH_DELIVERY_WATCH_KEY`; :func:`announce_delivery` is its one publisher.
+DISPATCH_DELIVERY_SUBSCRIPTIONS = WorkspaceSubscriptions(DISPATCH_DELIVERIES_CHANGED_METHOD)
 
 
 def format_elapsed(seconds: float) -> str:
@@ -445,8 +454,6 @@ def announce_delivery(session_id: str, persona_instance_id: str, dispatch_id: st
     Here because every delivery row is written by a turn a delivery runs (the chat send queue's
     dispatch lane, the background drain and the gateway's answered-clarify lane, the last two through
     this forge); the dispatch store's own writes change no chat row, so they send nothing."""
-
-    from agent_runtime.serve_workspace_subscriptions import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
 
     if not DISPATCH_DELIVERY_SUBSCRIPTIONS.has_subscribers():
         return 0

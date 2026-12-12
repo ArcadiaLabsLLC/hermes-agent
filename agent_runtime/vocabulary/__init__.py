@@ -59,6 +59,8 @@ Process helpers
 - ``windows_system_path``: Append-only Windows system-tooling PATH policy for local child environments.
 - ``parent_watch``: Watch the process that owns this runtime; say when it is gone.
 - ``client_requests``: Server→client requests on the serve wire, settled by id on the asking sink.
+- ``workspace_feeds``: Per-workspace push feeds: connections subscribe to a workspace, a change is written to
+  those watching it; the feature that writes a change owns its feed, the serve subscribes connections to it.
 
 The surface is served lazily (PEP 562): nearly every fork module imports this door, most for one or two names,
 and an eager load would pull every module here (yaml, git, redaction) into each of them; a name is imported on
@@ -372,6 +374,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Workspace": "agent_runtime.vocabulary.place_records",
     "WorkspaceDeleteBlocked": "agent_runtime.vocabulary.errors",
     "WorkspaceLift": "agent_runtime.vocabulary.place_records",
+    "WorkspaceSubscriptions": "agent_runtime.vocabulary.workspace_feeds",
     "WorkspaceUnresolved": "agent_runtime.vocabulary.errors",
     "write_json_atomic": "agent_runtime.vocabulary.serde",
     "write_text_atomic": "agent_runtime.vocabulary.serde",

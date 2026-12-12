@@ -626,10 +626,7 @@ def _runtime_operator_channel_deliveries_subscribe(rid: Any, params: dict, conte
     delivery turn is forged into a chat (``dispatch_delivery.forge``); re-read ``runtime.operator.channel.get``.
     ``watch: false`` stops it; a caller with no push channel is refused (``no_push_channel``)."""
 
-    from agent_runtime.serve_workspace_subscriptions import (
-        DISPATCH_DELIVERY_SUBSCRIPTIONS,
-        DISPATCH_DELIVERY_WATCH_KEY,
-    )
+    from agent_runtime.running_work import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
 
     method_name = "runtime.operator.channel.deliveries.subscribe"
     refused = _params_refused(rid, method_name, params)

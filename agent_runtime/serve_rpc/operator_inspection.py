@@ -112,7 +112,7 @@ def approvals(rid, params: dict, context: RpcContext | None = None):
 @method("runtime.operator.conversation.approvals.subscribe", tier=TIER_CONSOLE)
 def watch_approvals(rid, params: dict, context: RpcContext | None = None):
     """Watch changes to the exact conversation this caller can inspect."""
-    from agent_runtime.serve_workspace_subscriptions import CHAT_APPROVAL_SUBSCRIPTIONS
+    from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
 
     def watch(request):
         session_id, watching = request.get("session_id"), request.get("watch", True)

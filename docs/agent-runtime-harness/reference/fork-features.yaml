@@ -129,6 +129,9 @@ features:
           - agent_runtime/vocabulary/process_notifications.py
           - agent_runtime/vocabulary/parent_watch.py
           - agent_runtime/vocabulary/client_requests.py
+          # workspace_feeds.py moved down from the serve's serve_workspace_subscriptions (lane w1127m-hmdoors-work,
+          # S5c): a stdlib-only per-workspace feed, so the feature that writes a change owns its feed.
+          - agent_runtime/vocabulary/workspace_feeds.py
           - agent_runtime/vocabulary/process_env_defaults.py
           - agent_runtime/vocabulary/windows_system_path.py
           # turn_binding.py moved down from chat-turn's persona_turn_binding (skills slice 4b): the turn's

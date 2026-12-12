@@ -19,7 +19,9 @@ and inside a turn's batch they name no root, so the turn's overlay (which carrie
 section) still carries the batch. :func:`pending_approvals` is the section's
 ``pending_approvals``: each pending request of each root, as ``conversation.approvals``
 answers it (``session_controls.pending_session_approvals``, redacted), with its ``session_id``.
-``conversation.approvals`` stays as the one-shot read.
+``conversation.approvals`` stays as the one-shot read. Each raise and settle also writes
+``runtime.operator.conversation.approvals.changed`` into :data:`CHAT_APPROVAL_SUBSCRIPTIONS`, the feed this module
+owns and the serve subscribes connections to, keyed by chat root.
 
 Process-local, like :mod:`agent_runtime.chat_turn.engine.live_turns`: only the serve that runs a chat's turns
 holds its queue, so a section read in any other process lists none. Every append is fail-safe:
@@ -34,10 +36,14 @@ import logging
 import threading
 from typing import Any, Callable, Iterator
 
+from agent_runtime.vocabulary import WorkspaceSubscriptions
+
 __layer__ = "lanes"
 
 __all__ = [
     "APPROVAL_PRESENCE_EVENT_TYPES",
+    "CHAT_APPROVALS_CHANGED_METHOD",
+    "CHAT_APPROVAL_SUBSCRIPTIONS",
     "EVENT_APPROVAL_RAISED",
     "EVENT_APPROVAL_SETTLED",
     "approval_raised",
@@ -51,6 +57,10 @@ logger = logging.getLogger(__name__)
 EVENT_APPROVAL_RAISED = "running_work.approval_raised"
 EVENT_APPROVAL_SETTLED = "running_work.approval_settled"
 APPROVAL_PRESENCE_EVENT_TYPES = frozenset({EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED})
+
+CHAT_APPROVALS_CHANGED_METHOD = "runtime.operator.conversation.approvals.changed"
+#: Keyed by chat root: :func:`_publish_change` is its one publisher.
+CHAT_APPROVAL_SUBSCRIPTIONS = WorkspaceSubscriptions(CHAT_APPROVALS_CHANGED_METHOD)
 
 _ID_LIMIT = 240
 
@@ -73,8 +83,6 @@ def observe_turn_approvals(observer: ApprovalObserver) -> Iterator[None]:
 
 
 def _publish_change(root: str, request_id: str, pending: bool, observer: ApprovalObserver | None) -> None:
-    from agent_runtime.serve_workspace_subscriptions import CHAT_APPROVAL_SUBSCRIPTIONS
-
     if observer is not None:
         try:
             observer(root, request_id, pending)

@@ -117,7 +117,7 @@ def _manual_approvals():
 
 def test_a_turns_approval_reaches_the_running_work_section(isolate_agent_runtime_root):
     from agent_runtime.running_work import build_running_work
-    from agent_runtime.serve_workspace_subscriptions import CHAT_APPROVAL_SUBSCRIPTIONS
+    from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
     from agent_runtime.session_controls import session_approval_scope
     from approval.gate import check_all_command_guards, resolve_gateway_approval, unregister_gateway_notify
 

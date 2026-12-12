@@ -5,9 +5,9 @@ The door of the fork feature ``running-work``: upstream code, the serve's RPC me
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
 
 - ``running/``: what is running now: running work of every kind (the lanes, the rows, the projection, scoped and
-  settled reads, approval and process presence), its builds (``running/builds/``), and cancelling or restarting it.
+  settled reads, approval and process presence, with the chat-approval push feed), its builds (``running/builds/``), and cancelling or restarting it.
 - ``dispatch/``: work agents hand each other: the agent-chat tool's handlers and its dispatch execution, the
-  dispatch store, the delivery drain that brings a reply back to the sender, and the routing, target, relay and
+  dispatch store, the delivery drain that brings a reply back to the sender (with its push feed), and the routing, target, relay and
   session policies a dispatch follows.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
@@ -64,6 +64,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "cancel_watch": "agent_runtime.running_work.dispatch.agent_chat_dispatch.cancel_watch",
     "cancel_work": "agent_runtime.running_work.running.surface",
     "CAPABILITY_MISSING_REASON": "agent_runtime.running_work.dispatch.agent_chat_remote",
+    "CHAT_APPROVAL_SUBSCRIPTIONS": "agent_runtime.running_work.running.approval_presence",
+    "CHAT_APPROVALS_CHANGED_METHOD": "agent_runtime.running_work.running.approval_presence",
     "coerce_optional_flag": "agent_runtime.running_work.dispatch.dispatch_session_policy",
     "completions": "agent_runtime.running_work.dispatch.dispatch_delivery.completions",
     "control": "agent_runtime.running_work.running.builds.control",
@@ -84,7 +86,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "detect": "agent_runtime.running_work.running.builds.detect",
     "DetectScan": "agent_runtime.running_work.running.builds.detect",
     "dispatch_db_path": "agent_runtime.running_work.dispatch.dispatch_store.db",
+    "DISPATCH_DELIVERIES_CHANGED_METHOD": "agent_runtime.running_work.dispatch.dispatch_delivery.forge",
     "dispatch_delivery": "agent_runtime.running_work.dispatch.dispatch_delivery",
+    "DISPATCH_DELIVERY_SUBSCRIPTIONS": "agent_runtime.running_work.dispatch.dispatch_delivery.forge",
+    "DISPATCH_DELIVERY_WATCH_KEY": "agent_runtime.running_work.dispatch.dispatch_delivery.forge",
     "dispatch_store": "agent_runtime.running_work.dispatch.dispatch_store",
     "dispatch_target_name": "agent_runtime.running_work.dispatch.dispatch_delivery.forge",
     "dispatch_turn_request_id": "agent_runtime.running_work.dispatch.dispatch_store.models",

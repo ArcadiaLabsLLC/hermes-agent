@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from agent_runtime.devices import PEER_DIRECTORY_CHANGED_METHOD, add_peer_event_listener
-from agent_runtime.serve_workspace_subscriptions import WorkspaceSubscriptions
+from agent_runtime.vocabulary import WorkspaceSubscriptions
 
 __layer__ = "lanes"
 

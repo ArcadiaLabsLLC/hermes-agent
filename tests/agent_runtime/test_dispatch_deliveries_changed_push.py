@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.running_work import forge
-from agent_runtime.serve_workspace_subscriptions import DISPATCH_DELIVERIES_CHANGED_METHOD
+from agent_runtime.running_work import DISPATCH_DELIVERIES_CHANGED_METHOD
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
 from tests.agent_runtime.test_serve_socket_lane import client, running_serve
 

@@ -1,0 +1,95 @@
+"""Per-workspace push feeds: a connection subscribes to a workspace, a change is written to the connections watching it.
+
+One :class:`WorkspaceSubscriptions` is one notification method's feed: a connection registers its frame sink and the
+workspaces it watches, a store change fans one JSON-RPC notification out to every sink watching that workspace, a
+failed sink is dropped, and the serve's connection teardown releases the connection. The feed is stdlib only, so the
+feature that writes a change owns its feed and publishes into it, and the serve (above) subscribes connections to it
+(``agent_runtime.serve_workspace_subscriptions``).
+"""
+
+from __future__ import annotations
+
+import threading
+from typing import Any, Callable, Mapping
+
+__layer__ = "models"
+
+__all__ = ["Accepts", "WorkspaceSubscriptions"]
+
+#: A subscription's own test of one change's facts (e.g. a run's account scope); ``None`` takes all.
+Accepts = Callable[[Mapping[str, Any]], bool]
+
+
+class WorkspaceSubscriptions:
+    """Which connections watch which workspaces, for one notification method."""
+
+    def __init__(self, method: str) -> None:
+        self.method = method
+        self._lock = threading.Lock()
+        #: connection key -> (its frame sink, workspace id -> that subscription's filter)
+        self._subs: dict[str, tuple[Callable[[dict], None], dict[str, Accepts | None]]] = {}
+
+    def register(self, key: Any, emit: Callable[[dict], None] | None, workspace_id: str,
+                 accepts: Accepts | None = None) -> bool:
+        """Watch one more workspace on this connection. ``False`` when it has no push channel."""
+
+        if emit is None or key is None:
+            return False
+        with self._lock:
+            _sink, watched = self._subs.get(str(key), (emit, {}))
+            watched[workspace_id] = accepts
+            self._subs[str(key)] = (emit, watched)
+        return True
+
+    def unwatch(self, key: Any, workspace_id: str) -> None:
+        if key is None:
+            return
+        with self._lock:
+            entry = self._subs.get(str(key))
+            if entry is None:
+                return
+            watched = entry[1]
+            watched.pop(workspace_id, None)
+            if not watched:
+                self._subs.pop(str(key), None)
+
+    def release(self, key: Any) -> None:
+        if key is None:
+            return
+        with self._lock:
+            self._subs.pop(str(key), None)
+
+    def has_subscribers(self) -> bool:
+        with self._lock:
+            return bool(self._subs)
+
+    def watching(self, workspace_id: str) -> bool:
+        """Whether any connection watches ``workspace_id``: a publisher with none to tell reads nothing."""
+
+        with self._lock:
+            return any(workspace_id in watched for _sink, watched in self._subs.values())
+
+    def publish(self, workspace_id: str, params: dict[str, Any], facts: Mapping[str, Any] | None = None) -> int:
+        """Write one notification to every connection watching ``workspace_id`` whose filter takes ``facts``.
+
+        A sink that raises is dropped and the failure swallowed: the store write this reports on has
+        already happened, and a dead socket must not undo it."""
+
+        with self._lock:
+            targets = [(key, emit, watched[workspace_id]) for key, (emit, watched) in self._subs.items()
+                       if workspace_id in watched]
+        frame = {"jsonrpc": "2.0", "method": self.method, "params": params}
+        delivered, dead = 0, []
+        for key, emit, accepts in targets:
+            if accepts is not None and not accepts(facts or {}):
+                continue
+            try:
+                emit(frame)
+                delivered += 1
+            except Exception:  # health: allow BLE001 -- a sink is any transport's writer; a failed one is dropped
+                dead.append(key)
+        if dead:
+            with self._lock:
+                for key in dead:
+                    self._subs.pop(key, None)
+        return delivered
