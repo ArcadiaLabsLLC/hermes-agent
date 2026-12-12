@@ -11,6 +11,7 @@ tags: [queue, program/mission-control, runtime]
 
 
 ## Filed on arrival — 2026-12-12 (lane w1127m-hmdoors-work-2: a red on main the touched-test run met; waits for a review batch)
+- **`RT-PKG-A-CHAT-CREATE-AND-DELETE-ANSWER-WITH-THE-CHATS-LIST-ROW` — Creating or deleting a chat answers with the chat's list row, so Eternia shows the change without keeping its own placement copy** · group: hermes-runtime-packages · from: `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` · reported by Eternia lane w1127m-mcfacts17 (Eternia 72415a45ea), not seen live: Mission Control's overlay store keeps pending placements and a roster because chat create and delete answer without the row the chats list would show; Eternia slice 4 of the Mission Control lean-frame task waits on it · do: each answers with the chat's list row (or its removal) from chat_list's one builder, owner rule applied · architecture: fork feature `chats`, built through the chats door after its sessions move · done when: a create and a delete each return the list row Eternia renders, through a door test · size: S · waits: `RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR` · BLOCKED 2026-12-12: another lane — `RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`
 
 
 ## Filed on arrival — 2026-12-11 (lane w1127m-skillptr1: the owner's skill-pointer ruling, the Hermes half; waits for a review batch)
