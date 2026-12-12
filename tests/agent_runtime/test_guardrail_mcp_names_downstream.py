@@ -38,7 +38,7 @@ def test_plugin_register_makes_the_registry_spelled_read_tools_idempotent(restor
 
 
 def test_a_replayed_registry_spelled_read_is_blocked_as_no_progress(restore_idempotent_names):
-    from agent_runtime.guardrail_mcp_names import add_registry_spelled_filesystem_reads
+    from agent_runtime.mcp import add_registry_spelled_filesystem_reads
 
     add_registry_spelled_filesystem_reads()
     config = tool_guardrails.ToolCallGuardrailConfig(hard_stop_enabled=True)

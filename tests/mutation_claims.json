@@ -3330,7 +3330,7 @@
     },
     {
       "id": "mcpsdk-an-absent-client-is-its-own-denial",
-      "path": "agent_runtime/mcp_admission/registration.py",
+      "path": "agent_runtime/mcp/admission/registration.py",
       "symbol": "Admission.outcome",
       "operator": "never-blame-the-runtime",
       "find": "        sdk_missing = bool(missed) and self.register is None and not mcp_sdk_available()",
@@ -3345,7 +3345,7 @@
     },
     {
       "id": "mcpsdk-the-probe-reads-the-flag",
-      "path": "agent_runtime/mcp_admission/transport.py",
+      "path": "agent_runtime/mcp/admission/transport.py",
       "symbol": "mcp_sdk_available",
       "operator": "assume-the-sdk-is-there",
       "find": "        return mcp_sdk_available_flag()",

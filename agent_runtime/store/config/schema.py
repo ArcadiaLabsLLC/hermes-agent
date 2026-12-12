@@ -65,7 +65,7 @@ MISSION_CHAT_MAX_MAX_SECONDS = 86_400.0
 MISSION_CHAT_MIN_COMPACTION_TOKENS = 16_000
 MISSION_CHAT_MAX_COMPACTION_TOKENS = 2_000_000
 
-#: Hard ceiling for ``agent_runtime.mcp_admission.max_tool_calls_per_run``.
+#: Hard ceiling for ``agent_runtime.mcp.admission.max_tool_calls_per_run``.
 #: A per-run MCP call budget only bounds a looping agent while it is actually
 #: reachable, so "effectively unlimited" must not be spellable in config — a
 #: mistyped ``1000000`` clamps here instead of silently retiring the bound. The
@@ -138,7 +138,7 @@ class AgentRuntimeConfig(RuntimeConfig):
 #: and the one root-only row.
 ROOT_ONLY_CONFIG_KEYS: tuple[tuple[tuple[str, ...], str], ...] = (
     (("read_model", "delta_patches"), "agent_runtime.store.delta_patches_enabled"),
-    (("mcp_admission",), "agent_runtime.mcp_admission.admission_config"),
+    (("mcp_admission",), "agent_runtime.mcp.admission.admission_config"),
     (("personas", "*", "chat_lane_restore_toolsets"), "agent_runtime.store.config.chat_lane_restore_toolsets"),
     (("personas", "*", "chat_lane_defer_tools"), "agent_runtime.store.config.chat_lane_defer_tools"),
     (("personas", "*", "workdir"), "agent_runtime.store.config.mission_chat_workdir"),

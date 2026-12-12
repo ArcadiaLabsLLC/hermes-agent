@@ -2027,7 +2027,7 @@ entry points that host a model turn against the operator's full MCP surface —
 bare `hermes` / `chat` / `acp` / `rl`, plus `cron run|tick`, `gateway run`,
 `mcp serve`. **`hermes harness …` is deliberately excluded and must stay
 excluded**: the harness lane is a fast, deterministic control plane and cannot
-pay an MCP connect budget on every command (`agent_runtime/mcp_lane.py:1-20`).
+pay an MCP connect budget on every command (`agent_runtime/mcp/lane.py:1-20`).
 Admission is therefore per-RUN and per-PERSONA via
 `register_mcp_servers({name: cfg})` over an explicitly resolved subset, and two
 transport facts follow. Registration is **single-flight**, because
@@ -2036,12 +2036,12 @@ process is multi-persona (`ThreadPoolExecutor(4)`) — interleaved admissions ar
 refused as `mcp_admission_lane_busy` rather than raced. And **the registry scope
 lives with the transport session and the admission content, while the call budget
 belongs to the run** (D1.01, owner ruling 2026-10-10, superseding R2's per-run
-teardown): `agent_runtime/mcp_admission/resident.py` keeps an admitted server's
+teardown): `agent_runtime/mcp/admission/resident.py` keeps an admitted server's
 tools registered between runs while its session, its listed tools and its admitted
 config are unchanged; `release_mcp_admission` unbinds the run's budget at every
 admitted run's end and `drop_resident_scopes` is the explicit removal. Isolation
 between personas is `resolve.py::scope_toolsets_to_admission`
-(`agent_runtime/mcp_admission/resolve.py::resolve_mcp_admission`). Admission POLICY belongs to the
+(`agent_runtime/mcp/admission/resolve.py::resolve_mcp_admission`). Admission POLICY belongs to the
 chat-lane doc. Relay hops are gated by `agent_runtime/relay_policy.py` — one
 authority, so in-process tool relay, CLI and serve transport get the same depth
 / cycle / budget answer from explicit envelope data rather than inference.

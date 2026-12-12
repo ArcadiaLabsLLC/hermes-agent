@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.mcp_admission.vocabulary import MCP_OPERATING_SKILL_STALE
+from agent_runtime.mcp import MCP_OPERATING_SKILL_STALE
 from agent_runtime.install_roots import get_shared_skills_dir
-from agent_runtime.mcp_admission.outcomes import render_stale_manual_clause
+from agent_runtime.mcp import render_stale_manual_clause
 from agent_runtime.skills import skill_version, stale_skill
 
 SKILL = "launcher-mcp-operations"
@@ -81,8 +81,8 @@ def test_the_clause_names_the_code_both_versions_and_the_source(tmp_path):
 
 def test_the_admission_line_tells_the_agent_its_admitted_manual_is_stale(tmp_path, monkeypatch):
     from agent_runtime.chat_tools import chat_lane_scope
-    from agent_runtime.mcp_admission import McpAdmission
-    from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
+    from agent_runtime.mcp import McpAdmission
+    from agent_runtime.mcp import LANE_MISSION_CHAT
     from tests.agent_runtime.persona_samples import sample_personas
 
     admission = McpAdmission(lane=LANE_MISSION_CHAT, role="qa", permission_mode="profile_default", enabled=True,
@@ -110,8 +110,8 @@ def test_the_level_editing_manual_is_held_to_the_same_freshness_check(tmp_path, 
     launcher source is named on the admission line like the first manual."""
 
     from agent_runtime.chat_tools import chat_lane_scope
-    from agent_runtime.mcp_admission import McpAdmission
-    from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
+    from agent_runtime.mcp import McpAdmission
+    from agent_runtime.mcp import LANE_MISSION_CHAT
     from tests.agent_runtime.persona_samples import sample_personas
 
     level = "eternia-level-editing"

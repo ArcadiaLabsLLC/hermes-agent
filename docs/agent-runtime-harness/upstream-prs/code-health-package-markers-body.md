@@ -14,7 +14,7 @@ ruff does not treat as a logger and BLE001 fires. The base therefore carries few
 working tree for byte-identical code, and every old hit in a touched file reads as new.
 
 Measured: `origin/main` `d264e13d104` plus one docstring word in
-`agent_runtime/mcp_admission/registration.py::release_mcp_admission` -> 9 blocking BLE001.
+`agent_runtime/mcp/admission/registration.py::release_mcp_admission` -> 9 blocking BLE001.
 Same bytes, ruff 0.15.10, same flags: 10 hits in the checkout, 1 in a copy outside it.
 With this patch: 0 blocking.
 

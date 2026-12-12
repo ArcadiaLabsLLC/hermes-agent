@@ -8,14 +8,14 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from agent_runtime.vocabulary import positive_float, positive_int
 
-from .outcomes import McpAdmission, McpAdmissionDenial
-from .vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN, _MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial
+from agent_runtime.mcp.admission.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN, _MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "stores"
 
 
 def admission_config(cfg: Any | None = None):
-    """The ``agent_runtime.mcp_admission`` block from the ROOT runtime config.
+    """The ``agent_runtime.mcp.admission`` block from the ROOT runtime config.
 
     Harness-wide operator policy, so it loads through
     ``config.load_root_runtime_config`` — a sticky-active profile's own
@@ -37,7 +37,7 @@ def admission_config(cfg: Any | None = None):
 
 
 def admission_enabled(cfg: Any | None = None) -> bool:
-    """The single kill switch: ``agent_runtime.mcp_admission.enabled``."""
+    """The single kill switch: ``agent_runtime.mcp.admission.enabled``."""
 
     return bool(getattr(admission_config(cfg), "enabled", False))
 
@@ -133,7 +133,7 @@ class Resolution:
                     f"MCP admission is disabled, so '{name}' is not registered for this run."
                 ),
                 fix_hint=(
-                    "Set agent_runtime.mcp_admission.enabled: true in the ROOT "
+                    "Set agent_runtime.mcp.admission.enabled: true in the ROOT "
                     "config.yaml to admit servers declared by this persona profile."
                 ),
             )
@@ -312,7 +312,7 @@ def _apply_permission_mode(
                     "so nothing is admitted rather than admitting a surface it cannot subtract."
                 ),
                 fix_hint=(
-                    f"Add '{server}' to agent_runtime.mcp_admission.READ_ONLY_INCLUDED_TOOLS "
+                    f"Add '{server}' to agent_runtime.mcp.admission.READ_ONLY_INCLUDED_TOOLS "
                     "with a written security note, or run this persona in profile_default."
                 ),
             ),
@@ -533,7 +533,7 @@ def admission_requirement_failures(
     flag-off path must not change what R0 reports.
     """
 
-    from ..mcp_lane import mcp_lane_requirement_failures, registered_mcp_server_names
+    from agent_runtime.mcp.lane import mcp_lane_requirement_failures, registered_mcp_server_names
 
     declared = [str(name).strip() for name in declared_servers or [] if str(name or "").strip()]
     if admission is None or not admission.enabled:

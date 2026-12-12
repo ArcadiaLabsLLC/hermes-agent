@@ -16,13 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.mcp_admission import (
-    LANE_MISSION_CHAT,
-    McpAdmission,
-    admit_mcp_servers,
-    release_mcp_admission,
-    teardown_mcp_admission,
-)
+from agent_runtime.mcp import LANE_MISSION_CHAT, McpAdmission, admit_mcp_servers, release_mcp_admission, teardown_mcp_admission
 from tests._downstream.split_package_source import patch_where_bound
 
 _SERVER = "memo_probe"
@@ -65,7 +59,7 @@ def warm_probe(monkeypatch):
 
 def _admitting_turn():
     import model_tools
-    from agent_runtime.mcp_admission import _default_registrar
+    from agent_runtime.mcp import _default_registrar
 
     outcome = admit_mcp_servers(_admission(), register=_default_registrar)
     assert outcome.admitted == (_SERVER,)
@@ -111,8 +105,8 @@ class _Agent:
 
 
 def test_the_runner_records_a_reused_admission_and_the_record_keeps_it(monkeypatch, warm_probe):
-    from agent_runtime import mcp_admission
-    from agent_runtime.mcp_admission import _default_registrar
+    from agent_runtime.mcp import admission as mcp_admission
+    from agent_runtime.mcp import _default_registrar
     from agent_runtime.mission_chat_turns.records import safe_turn_profile_timing
     from agent_runtime.profile_runner import AgentRunRequest, ProfileAgentRunner
 

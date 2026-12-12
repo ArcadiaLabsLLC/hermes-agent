@@ -3156,7 +3156,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CLASS_ATTR,
         "dead-code audit pass 2 HB-3 — a write-only outcome field and a "
         "test-only predicate with a production twin",
-        "mcp_admission.McpAdmissionOutcome.registered_tool_names",
+        "mcp.admission.McpAdmissionOutcome.registered_tool_names",
         "agents.create.agent_create.AgentCreateOutcome.ok",
         scope=_AR,
     ),
@@ -4083,7 +4083,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "lane through HERMES_ENTRY_POINT_LANE (lane h5-deadcode)",
         "set_entry_point_lane",
         "_lane_override",
-        scope=("agent_runtime.mcp_lane",),
+        scope=("agent_runtime.mcp.lane",),
     ),
     *rows(
         "s-h5-deadcode",

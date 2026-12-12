@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 
 def test_last_good_refs_follow_the_served_profile_and_repaired_config(tmp_path, monkeypatch):
-    from agent_runtime.mcp_environment import last_good_credential_sources
+    from agent_runtime.mcp import last_good_credential_sources
     from hermes_cli.config import load_config_readonly
 
     profiles = tmp_path / "profiles"
@@ -37,7 +37,7 @@ def test_last_good_refs_follow_the_served_profile_and_repaired_config(tmp_path, 
 
 
 def test_successful_save_remembers_the_reference_written_to_disk(tmp_path, monkeypatch):
-    from agent_runtime.mcp_environment import last_good_credential_sources
+    from agent_runtime.mcp import last_good_credential_sources
     from hermes_cli.config import load_config_readonly, save_config
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))

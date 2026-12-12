@@ -22,15 +22,10 @@ from agent_runtime.chat_tools.chat_lane_toolsets import (
     scope_chat_lane_toolsets,
 )
 from agent_runtime.store import chat_lane_restore_toolsets
-from agent_runtime.mcp_admission.outcomes import render_mcp_admission_line, render_stale_manual_clause
-from agent_runtime.mcp_admission.resolve import (
-    admission_enabled,
-    admitted_operating_skill_ids,
-    resolve_mcp_admission,
-    scope_toolsets_to_admission,
-)
-from agent_runtime.mcp_admission.vocabulary import LANE_MISSION_CHAT
-from agent_runtime.mcp_lane import mission_chat_mcp_lane_line
+from agent_runtime.mcp import render_mcp_admission_line, render_stale_manual_clause
+from agent_runtime.mcp import admission_enabled, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
+from agent_runtime.mcp import LANE_MISSION_CHAT
+from agent_runtime.mcp import mission_chat_mcp_lane_line
 from agent_runtime.mission_chat_workdir import mission_chat_workdir_for_persona
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import effective_toolsets

@@ -2,7 +2,7 @@
 
 G5, the flag-off blind spot. ``mcp_lane`` made the harness lane's MCP drop TYPED
 for the OPERATOR (``requirement_failures``), and the admission design's §D3 gave
-the AGENT its own line — but only when ``agent_runtime.mcp_admission.enabled``
+the AGENT its own line — but only when ``agent_runtime.mcp.admission.enabled``
 is true. The flag is false in every deployment today, so a persona whose
 declared server is dark on this lane got a tool list with no
 ``mcp__<server>__*`` entries and no explanation, while the operator's preview
@@ -26,17 +26,8 @@ import dataclasses
 
 import pytest
 
-from agent_runtime.mcp_admission import render_mcp_admission_line
-from agent_runtime.mcp_lane import (
-    ENTRY_POINT_LANE_ENV,
-    HARNESS_LANE,
-    MCP_CONTEXT_LINE_PREFIX,
-    MCP_CONTEXT_LINE_TAIL,
-    MCP_NOT_REGISTERED_ON_LANE,
-    mcp_lane_requirement_failures,
-    mission_chat_mcp_lane_line,
-    render_mcp_lane_line,
-)
+from agent_runtime.mcp import render_mcp_admission_line
+from agent_runtime.mcp import ENTRY_POINT_LANE_ENV, HARNESS_LANE, MCP_CONTEXT_LINE_PREFIX, MCP_CONTEXT_LINE_TAIL, MCP_NOT_REGISTERED_ON_LANE, mcp_lane_requirement_failures, mission_chat_mcp_lane_line, render_mcp_lane_line
 from tests.agent_runtime.persona_samples import sample_personas
 from tests._downstream.split_package_source import patch_where_bound
 
@@ -135,12 +126,7 @@ def test_the_flag_off_and_flag_on_lines_are_ONE_voice():
     ``<server> (<code>)`` detail is shared verbatim with the admission
     renderer — if either side is reworded, this fails."""
 
-    from agent_runtime.mcp_admission import (
-        LANE_MISSION_CHAT,
-        MCP_ADMISSION_TIMEOUT,
-        McpAdmission,
-        McpAdmissionDenial,
-    )
+    from agent_runtime.mcp import LANE_MISSION_CHAT, MCP_ADMISSION_TIMEOUT, McpAdmission, McpAdmissionDenial
 
     admission_line = render_mcp_admission_line(
         McpAdmission(
@@ -207,7 +193,7 @@ def test_a_server_actually_registered_in_process_says_nothing(monkeypatch):
     """Registry ground truth beats the lane label — an admitted server that DID
     register must not be reported as dropped."""
 
-    from agent_runtime import mcp_lane
+    from agent_runtime.mcp import lane as mcp_lane
 
     monkeypatch.setattr(
         mcp_lane, "registered_mcp_server_names", lambda: frozenset({"launcher_qa"})
@@ -225,7 +211,7 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
     OPERATOR's rows, where it is already paid for.
     """
 
-    from agent_runtime import mcp_admission
+    from agent_runtime.mcp import admission as mcp_admission
     from agent_runtime.store import parse_cache
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.chat_tools import chat_lane_scope
@@ -250,14 +236,14 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
 
 
 def test_the_line_never_fails_a_turn(monkeypatch, caplog):
-    from agent_runtime import mcp_lane
+    from agent_runtime.mcp import lane as mcp_lane
 
     def _boom(*_a, **_k):
         raise RuntimeError("the registry is wedged")
 
     monkeypatch.setattr(mcp_lane, "mcp_lane_requirement_failures", _boom)
 
-    with caplog.at_level("WARNING", logger="agent_runtime.mcp_lane"):
+    with caplog.at_level("WARNING", logger="agent_runtime.mcp.lane"):
         assert mission_chat_mcp_lane_line(_qa_declaring("launcher_qa")) == ""
     assert "mcp_lane_line_render_failed" in caplog.text
     assert "RuntimeError" in caplog.text
@@ -277,7 +263,7 @@ def test_a_broken_declaration_import_is_heard_not_read_as_no_declaration(
 
     from agent_runtime.agents import profile_readiness
 
-    with caplog.at_level("WARNING", logger="agent_runtime.mcp_lane"):
+    with caplog.at_level("WARNING", logger="agent_runtime.mcp.lane"):
         assert MCP_NOT_REGISTERED_ON_LANE in mission_chat_mcp_lane_line(
             _qa_declaring("launcher_qa")
         )
@@ -285,7 +271,7 @@ def test_a_broken_declaration_import_is_heard_not_read_as_no_declaration(
 
     monkeypatch.delattr(profile_readiness, "effective_required_mcp_servers")
     caplog.clear()
-    with caplog.at_level("WARNING", logger="agent_runtime.mcp_lane"):
+    with caplog.at_level("WARNING", logger="agent_runtime.mcp.lane"):
         assert mission_chat_mcp_lane_line(_qa_declaring("launcher_qa")) == ""
     assert "mcp_lane_line_declaration_unreadable" in caplog.text
     assert "ImportError" in caplog.text
@@ -298,7 +284,7 @@ def test_the_role_policy_is_imported_never_re_implemented():
 
     import inspect
 
-    from agent_runtime import mcp_lane
+    from agent_runtime.mcp import lane as mcp_lane
 
     source = inspect.getsource(mcp_lane.mission_chat_mcp_lane_line)
     assert "effective_required_mcp_servers" in source

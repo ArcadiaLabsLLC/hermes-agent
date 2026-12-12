@@ -78,7 +78,7 @@ def test_the_seam_server_has_no_canonical_template():
     instead, where the reason is readable.
     """
 
-    from agent_runtime.mcp_server_templates import canonical_mcp_server_template
+    from agent_runtime.mcp import canonical_mcp_server_template
 
     assert canonical_mcp_server_template(SEAM_SERVER) is None
 
@@ -246,7 +246,7 @@ def test_persona_repo_scope_without_tokens_is_untouched(tmp_path, monkeypatch):
 
 
 def test_runtime_mcp_loader_drops_an_unresolvable_server(tmp_path, monkeypatch):
-    from agent_runtime import mcp_environment
+    from agent_runtime.mcp import environment as mcp_environment
 
     home = tmp_path / "home"
     home.mkdir()
@@ -264,7 +264,7 @@ def test_runtime_mcp_loader_drops_an_unresolvable_server(tmp_path, monkeypatch):
 
 
 def test_runtime_mcp_loader_is_a_no_op_for_tokenless_configs(tmp_path, monkeypatch):
-    from agent_runtime import mcp_environment
+    from agent_runtime.mcp import environment as mcp_environment
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     machine_roots_cache_clear()

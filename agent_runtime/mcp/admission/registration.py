@@ -11,14 +11,14 @@ import threading
 import time
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from .vocabulary import MCP_NOT_REGISTERED_ON_LANE
+from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
 from agent_runtime.vocabulary import positive_float
 
-from .outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget, McpTeardownOutcome
-from . import resident
-from .resident import SLOT_ATTR, BudgetSlot, ResidentScope
-from .transport import _default_registrar, classify_admission_transport, mcp_sdk_available
-from .vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, _MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget, McpTeardownOutcome
+from agent_runtime.mcp.admission import resident
+from agent_runtime.mcp.admission.resident import SLOT_ATTR, BudgetSlot, ResidentScope
+from agent_runtime.mcp.admission.transport import _default_registrar, classify_admission_transport, mcp_sdk_available
+from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, _MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "lanes"
 
@@ -307,7 +307,7 @@ class Admission:
                     "to take instead — report that plainly and finish without it rather "
                     "than improvising a second lane. If the "
                     "server is slow to start, start it before the turn rather than raising "
-                    "agent_runtime.mcp_admission.connect_timeout_seconds into the turn budget."
+                    "agent_runtime.mcp.admission.connect_timeout_seconds into the turn budget."
                 ),
             )
             for name in self.admission.server_names
@@ -328,7 +328,7 @@ class Admission:
         )
 
     def outcome(self, duration_ms: int) -> McpAdmissionOutcome:
-        from ..mcp_lane import registered_mcp_server_names
+        from agent_runtime.mcp.lane import registered_mcp_server_names
 
         registered = registered_mcp_server_names()
         names = self.admission.server_names
@@ -669,7 +669,7 @@ def _in_flight_denial(names: Sequence[str]) -> McpAdmissionDenial:
             "a late registration may bind its budget after the release."
         ),
         fix_hint=(
-            "Bounded by agent_runtime.mcp_admission.connect_timeout_seconds. The "
+            "Bounded by agent_runtime.mcp.admission.connect_timeout_seconds. The "
             "next run's toolset scope still refuses any MCP toolset it was not "
             "admitted, so this is residue, not exposure."
         ),
@@ -742,7 +742,7 @@ def teardown_mcp_admission(
                     "re-added tools."
                 ),
                 fix_hint=(
-                    "Bounded by agent_runtime.mcp_admission.connect_timeout_seconds. The "
+                    "Bounded by agent_runtime.mcp.admission.connect_timeout_seconds. The "
                     "next run's toolset scope still refuses any MCP toolset it was not "
                     "admitted, so this is residue, not exposure."
                 ),

@@ -989,7 +989,7 @@ discriminator**: the honest one is a non-empty admitted SET
 `render_mcp_admission_line` (`:1713`) puts one compact line on the volatile tail, kept a SEPARATE
 voice from the capability block — its denials resolve at a different lifecycle point and it has its
 own kill switch, and folding them would give one fact two voices. `MCP_OPERATING_SKILLS`
-(`agent_runtime/mcp_admission/vocabulary.py`) also names the surface's operating manuals —
+(`agent_runtime/mcp/admission/vocabulary.py`) also names the surface's operating manuals —
 `launcher_qa`: `launcher-mcp-operations` and `eternia-level-editing` (RT-LEVEL-SKILL-PRELOAD) — which a
 run admitted the server AND granted the skill gets in its skill index (read on demand since L1.13), each
 named on the admission line when it is behind its shipped source (RT-SKILL-FRESHNESS-CHECK); admitting

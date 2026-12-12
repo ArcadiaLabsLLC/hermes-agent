@@ -52,7 +52,7 @@ import time
 
 import pytest
 
-from agent_runtime import mcp_admission as admission_module
+from agent_runtime.mcp import admission as admission_module
 
 from tests.agent_runtime.test_mcp_admission_r2 import (  # fixtures
     _FakeMcpTool,
@@ -153,7 +153,7 @@ def test_a_parked_server_is_woken_and_its_tools_are_registered(
     """
 
     from tools.mcp import client as mcp_tool
-    from agent_runtime.mcp_admission import _default_registrar
+    from agent_runtime.mcp import _default_registrar
 
     parked = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
     monkeypatch.setitem(mcp_tool._servers, "launcher_qa", parked)
@@ -176,7 +176,7 @@ def test_the_wake_waits_for_a_reconnect_that_lands_late(monkeypatch, clean_regis
     """
 
     from tools.mcp import client as mcp_tool
-    from agent_runtime.mcp_admission import _default_registrar
+    from agent_runtime.mcp import _default_registrar
 
     parked = _ParkedServer(
         "launcher_qa", _LAUNCHER_QA_FULL_SURFACE, revive_after=0.3
@@ -207,8 +207,8 @@ def test_a_server_that_will_not_wake_is_bounded_and_registers_nothing(
     """
 
     from tools.mcp import client as mcp_tool
-    from agent_runtime.mcp_admission import _default_registrar
-    from agent_runtime.mcp_admission import transport
+    from agent_runtime.mcp import _default_registrar
+    from agent_runtime.mcp import transport
 
     parked = _ParkedServer(
         "launcher_qa", _LAUNCHER_QA_FULL_SURFACE, revives=False
@@ -244,7 +244,7 @@ def test_a_live_server_is_not_nudged(monkeypatch, clean_registry):
     """
 
     from tools.mcp import client as mcp_tool
-    from agent_runtime.mcp_admission import _default_registrar
+    from agent_runtime.mcp import _default_registrar
 
     warm = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
     warm.session = object()

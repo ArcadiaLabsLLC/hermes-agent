@@ -1008,12 +1008,14 @@ features:
     home: agent_runtime/mcp/
     door: agent_runtime/mcp/__init__.py
     truth: upstream
+    extraction: RT-PKG-YOUR-MCP-SERVERS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     paths:
-      - agent_runtime/mcp_admission/
-      - agent_runtime/mcp_environment.py
-      - agent_runtime/mcp_lane.py
-      - agent_runtime/mcp_server_templates.py
-      - agent_runtime/guardrail_mcp_names.py
+      - agent_runtime/mcp/__init__.py
+      - agent_runtime/mcp/admission/
+      - agent_runtime/mcp/environment.py
+      - agent_runtime/mcp/lane.py
+      - agent_runtime/mcp/server_templates.py
+      - agent_runtime/mcp/guardrail_names.py
       - agent_runtime/plugin_doors/
       - optional-mcps/
     rows: []

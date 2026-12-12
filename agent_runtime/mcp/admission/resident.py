@@ -8,7 +8,7 @@ very session the transport had kept warm — 10-11 ms of ``mcp_admission_ms`` an
 (``tools.schemas._tool_defs_cache_key``) on every reused actor's turn (D1.02, 202-215 ms per miss).
 
 Isolation between personas was never the teardown: it is
-:func:`agent_runtime.mcp_admission.resolve.scope_toolsets_to_admission`, which strips every
+:func:`agent_runtime.mcp.admission.resolve.scope_toolsets_to_admission`, which strips every
 ``mcp-*`` toolset a run was not admitted before ``get_tool_definitions`` runs. A resident scope
 is therefore the state upstream's own ``chat`` / ``gateway`` lanes already run in.
 
@@ -32,7 +32,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Iterator, Mapping
 
-from .vocabulary import _MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.admission.vocabulary import _MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "stores"
 
@@ -165,7 +165,7 @@ def registered_tool_names(server: str) -> frozenset[str]:
 def _live_identity(server: str) -> tuple[Any, tuple[str, ...]]:
     """``(session, listed tool names)`` of the server's live transport, ``(None, ())`` if none."""
 
-    from .transport import _current_mcp_servers
+    from agent_runtime.mcp.admission.transport import _current_mcp_servers
 
     try:
         task = _current_mcp_servers().get(server)

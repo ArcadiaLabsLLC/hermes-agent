@@ -35,14 +35,7 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import ISSUE_MCP_TEMPLATE_DRIFT, machine_roots_cache_clear
-from agent_runtime.mcp_server_templates import (
-    CANONICAL_LAUNCHER_QA_MCP_SERVER,
-    canonical_mcp_server_template,
-    canonical_mcp_server_yaml,
-    mcp_server_issues,
-    mcp_server_template_diffs,
-    mcp_server_template_issues,
-)
+from agent_runtime.mcp import CANONICAL_LAUNCHER_QA_MCP_SERVER, canonical_mcp_server_template, canonical_mcp_server_yaml, mcp_server_issues, mcp_server_template_diffs, mcp_server_template_issues
 from agent_runtime.agents import READINESS_MCP_ATTENTION, profile_readiness_for_persona
 from hermes_constants import get_default_hermes_root
 
@@ -153,7 +146,7 @@ def _assert_launcher_qa_blocks_match(blocks: dict[str, Any]) -> None:
     assert not drifted, (
         f"'{SERVER}' template drift across {len(drifted)} of {len(blocks)} profiles "
         f"({', '.join(sorted(blocks))}). The canonical block is "
-        f"agent_runtime.mcp_server_templates.CANONICAL_LAUNCHER_QA_MCP_SERVER; apply the "
+        f"agent_runtime.mcp.server_templates.CANONICAL_LAUNCHER_QA_MCP_SERVER; apply the "
         f"patch below by hand (this lane is report-only and never writes a config). "
         f"Do NOT re-add an expected-drift ledger:" + "".join(drifted)
     )
