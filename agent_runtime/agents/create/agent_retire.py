@@ -334,8 +334,6 @@ def _already_retired_ack(
     }
 
 
-
-
 def perform_agent_retire(
     params: dict[str, Any], *, caller: Any | None = None
 ) -> AgentRetireOutcome:
@@ -411,73 +409,24 @@ def perform_agent_retire(
             denied.refusal_data(),
         )
 
-    raw_id = (params or {}).get("persona_instance_id")
-    instance_id = _canonical_instance_id(raw_id)
-    if not instance_id:
+    request = _read_request(params or {}, caller=caller)
+    if request is None:
         return _refused(
             ERR_INVALID_PARAMS,
             "persona_instance_id is required",
             {"reason": REASON_INSTANCE_ID_REQUIRED},
         )
 
-    reason = (params or {}).get("reason") or "placement removed"
-    # WHO asked, never null (RT-RETIRED-AGENT-RECORD-SAYS-WHO-REMOVED-IT, review w1118a.53 D9): the
-    # named ``requested_by``, else the caller the transport proved — Eternia over the install's socket
-    # is the operator — else ``unknown``. One helper for every removal verb.
-    # MUTATION: pass the bare param and test_eternias_retire_records_the_operator_on_the_receipt_and_both_events reddens.
-    requested_by = request_actor((params or {}).get("requested_by"), caller=caller)
-    correlation_id = _correlation_id((params or {}).get("correlation_id"))
-
     store = PersonaInstanceStore()
     try:
         result = store.retire(
-            instance_id,
-            reason=reason,
-            requested_by=requested_by,
-            correlation_id=correlation_id,
+            request.instance_id,
+            reason=request.reason,
+            requested_by=request.requested_by,
+            correlation_id=request.correlation_id,
         )
     except PersonaInstanceRetireError as exc:
-        if exc.code == "not_found":
-            # Asked AFTER the attempt, never before it, so the answer covers the
-            # race as well as the replay: an id retired by another process
-            # between a pre-flight probe and this call would have been refused
-            # by a check-then-act version of this arm.
-            tombstone = store.retired_instance_archive_path(instance_id)
-            if tombstone is not None:
-                return AgentRetireOutcome(
-                    result=_with_correlation(
-                        _already_retired_ack(
-                            instance_id,
-                            tombstone,
-                            reason=reason,
-                            requested_by=requested_by,
-                            # The replay's sweep emits office writes of its own
-                            # (D2), so the gesture token has to reach it or the
-                            # self-heal lands in the unjoinable correlation
-                            # space this verb's own S8b fix removed.
-                            correlation_id=correlation_id,
-                        ),
-                        correlation_id,
-                    )
-                )
-            return _refused(
-                ERR_NOT_FOUND,
-                exc.message,
-                {
-                    "reason": exc.code,
-                    "persona_instance_id": exc.persona_instance_id,
-                    **exc.detail,
-                },
-            )
-        return _refused(
-            ERR_CONFLICT if exc.code in CONFLICT_REASONS else ERR_HANDLER_FAILED,
-            exc.message,
-            {
-                "reason": exc.code,
-                "persona_instance_id": exc.persona_instance_id,
-                **exc.detail,
-            },
-        )
+        return _replay_or_refuse(store, exc, request)
 
     # S2c: the roster moved, so every paired install's cached copy is stale.
     # Off-thread and swallowed inside ``announce_roster_changed``.
@@ -485,5 +434,78 @@ def perform_agent_retire(
 
     announce_roster_changed()
     return AgentRetireOutcome(
-        result=_with_correlation({**result, "already_retired": False}, correlation_id)
+        result=_with_correlation({**result, "already_retired": False}, request.correlation_id)
+    )
+
+
+@dataclass(frozen=True)
+class _RetireRequest:
+    """The retire params, normalised once: the target and the three fields every arm echoes."""
+
+    instance_id: str
+    reason: str
+    requested_by: str | None
+    correlation_id: str | None
+
+
+def _read_request(params: dict[str, Any], *, caller: Any | None) -> _RetireRequest | None:
+    """The normalised request, or ``None`` when it names no target."""
+
+    instance_id = _canonical_instance_id(params.get("persona_instance_id"))
+    if not instance_id:
+        return None
+    return _RetireRequest(
+        instance_id=instance_id,
+        reason=params.get("reason") or "placement removed",
+        # WHO asked, never null (RT-RETIRED-AGENT-RECORD-SAYS-WHO-REMOVED-IT, review w1118a.53 D9): the
+        # named ``requested_by``, else the caller the transport proved — Eternia over the install's socket
+        # is the operator — else ``unknown``. One helper for every removal verb.
+        # MUTATION: pass the bare param and test_eternias_retire_records_the_operator_on_the_receipt_and_both_events reddens.
+        requested_by=request_actor(params.get("requested_by"), caller=caller),
+        correlation_id=_correlation_id(params.get("correlation_id")),
+    )
+
+
+def _replay_or_refuse(store: Any, exc: Any, request: _RetireRequest) -> AgentRetireOutcome:
+    """Answer a store refusal: the replay ack when the id is already in the retire archive, else the refusal.
+
+    The store's code is carried verbatim as ``data.reason``: ``not_found`` answers
+    ``ERR_NOT_FOUND``, a code in ``CONFLICT_REASONS`` ``ERR_CONFLICT``, any other
+    ``ERR_HANDLER_FAILED``.
+    """
+
+    if exc.code == "not_found":
+        # Asked AFTER the attempt, never before it, so the answer covers the
+        # race as well as the replay: an id retired by another process
+        # between a pre-flight probe and this call would have been refused
+        # by a check-then-act version of this arm.
+        tombstone = store.retired_instance_archive_path(request.instance_id)
+        if tombstone is not None:
+            return AgentRetireOutcome(
+                result=_with_correlation(
+                    _already_retired_ack(
+                        request.instance_id,
+                        tombstone,
+                        reason=request.reason,
+                        requested_by=request.requested_by,
+                        # The replay's sweep emits office writes of its own
+                        # (D2), so the gesture token has to reach it or the
+                        # self-heal lands in the unjoinable correlation
+                        # space this verb's own S8b fix removed.
+                        correlation_id=request.correlation_id,
+                    ),
+                    request.correlation_id,
+                )
+            )
+        code = ERR_NOT_FOUND
+    else:
+        code = ERR_CONFLICT if exc.code in CONFLICT_REASONS else ERR_HANDLER_FAILED
+    return _refused(
+        code,
+        exc.message,
+        {
+            "reason": exc.code,
+            "persona_instance_id": exc.persona_instance_id,
+            **exc.detail,
+        },
     )

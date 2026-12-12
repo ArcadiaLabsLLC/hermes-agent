@@ -42,7 +42,7 @@ def _retire_over_rpc(instance_id: str, caller: RpcCaller) -> dict:
 
 
 def test_eternias_retire_records_the_operator_on_the_receipt_and_both_events(qa_persona, seeded_workspace):
-    # Mutation: pass the bare ``requested_by`` param in ``perform_agent_retire`` again -> the
+    # Mutation: pass the bare ``requested_by`` param in ``agent_retire._read_request`` again -> the
     # receipt reads null (Eternia sends none) and the first assert reds.
     placed = _place()
 

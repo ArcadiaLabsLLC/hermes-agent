@@ -409,10 +409,10 @@
     {
       "id": "s5-second-retire-refuses-instead-of-replaying",
       "path": "agent_runtime/agents/create/agent_retire.py",
-      "symbol": "perform_agent_retire",
+      "symbol": "_replay_or_refuse",
       "operator": "delete-the-tombstone-probe",
-      "find": "            tombstone = store.retired_instance_archive_path(instance_id)",
-      "replace": "            tombstone = None",
+      "find": "        tombstone = store.retired_instance_archive_path(request.instance_id)",
+      "replace": "        tombstone = None",
       "test": [
         "{python}",
         "-m",
