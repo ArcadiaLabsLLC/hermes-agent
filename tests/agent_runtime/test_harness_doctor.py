@@ -4,8 +4,8 @@ import inspect
 
 import pytest
 
-from agent_runtime import harness_doctor
-from agent_runtime.harness_doctor import run_harness_doctor
+from agent_runtime.console import doctor as harness_doctor
+from agent_runtime.console import run_harness_doctor
 from agent_runtime.vocabulary import AgentPersona
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -231,7 +231,7 @@ def test_harness_doctor_reports_an_unexamined_section_instead_of_an_all_clear(
     def _boom():
         raise OSError(13, "share violation")
 
-    monkeypatch.setattr("agent_runtime.harness_doctor.probes.event_log_health", _boom)
+    monkeypatch.setattr("agent_runtime.console.doctor.probes.event_log_health", _boom)
 
     report = run_harness_doctor(include_worktrees=False, snapshot_builder=dict)
 
@@ -324,7 +324,7 @@ def test_harness_doctor_thresholds_and_findings_carry_no_mission_rows(isolate_ag
 
 
 def _synthetic_section(**overrides):
-    from agent_runtime.harness_doctor import DoctorSection
+    from agent_runtime.console import DoctorSection
 
     fields = {
         "name": "synthetic_probe",
@@ -358,13 +358,13 @@ def test_one_table_row_is_the_whole_cost_of_a_new_doctor_section(
     roster it names, so re-typing any roster by hand reds this test.
     """
 
-    from agent_runtime import harness_doctor
+    from agent_runtime.console import doctor as harness_doctor
 
     # The runner reads THE table from its own module (harness_doctor.run).
     monkeypatch.setattr(
         harness_doctor.run,
         "DOCTOR_SECTIONS",
-        (*harness_doctor.DOCTOR_SECTIONS, _synthetic_section()),
+        (*harness_doctor.run.DOCTOR_SECTIONS, _synthetic_section()),
     )
 
     report = run_harness_doctor(include_worktrees=False, snapshot_builder=dict)
@@ -375,7 +375,7 @@ def test_one_table_row_is_the_whole_cost_of_a_new_doctor_section(
     assert report["findings"]["synthetic_probe"]["error"] == "synthetic probe error"
     # 4: the CLI's detail roster, derived from the same row.
     assert (
-        harness_doctor.doctor_detail_sources(report)["synthetic_probe"]["error"]
+        harness_doctor.run.doctor_detail_sources(report)["synthetic_probe"]["error"]
         == "synthetic probe error"
     )
     # And the derived verdict spends it like any other section.
@@ -398,7 +398,7 @@ def test_an_unexamined_section_counts_none_from_the_same_table_row(
     ``0`` — "looked, found none" — for a class nothing looked at.
     """
 
-    from agent_runtime import harness_doctor
+    from agent_runtime.console import doctor as harness_doctor
 
     unknown = _synthetic_section(
         probe=lambda _context: {"health": "unknown", "error": "probe raised", "widgets": None}
@@ -407,7 +407,7 @@ def test_an_unexamined_section_counts_none_from_the_same_table_row(
     monkeypatch.setattr(
         harness_doctor.run,
         "DOCTOR_SECTIONS",
-        (*harness_doctor.DOCTOR_SECTIONS, unknown),
+        (*harness_doctor.run.DOCTOR_SECTIONS, unknown),
     )
 
     report = run_harness_doctor(include_worktrees=False, snapshot_builder=dict)
@@ -600,7 +600,7 @@ def test_the_doctor_names_the_repairs_that_clear_an_unplaced_row(isolate_agent_r
     """
 
     from agent_runtime.agents import REFUSED, seat_unseated
-    from agent_runtime.harness_doctor.census import CENSUS_REMEDIATION
+    from agent_runtime.console import CENSUS_REMEDIATION
     from agent_runtime.agents import PersonaInstanceStore
 
     assert "`harness persona seat-unseated`" in CENSUS_REMEDIATION
@@ -684,7 +684,7 @@ def test_the_orphan_remediation_names_the_verb_that_works_for_a_pulled_orphan(
     assert "persona instance retire" in remediation
     assert "retiring or re-creating its agent" in remediation
     assert "never held" in remediation
-    for reason in harness_doctor.ORPHAN_ACTOR_REASONS:
+    for reason in harness_doctor.census.ORPHAN_ACTOR_REASONS:
         assert reason in remediation, f"{reason} has no repair named"
     # The pulled orphan's arm still says retire is not its verb.
     assert "has nothing to retire" in remediation
@@ -919,7 +919,7 @@ def test_a_workspace_of_generic_desks_produces_no_census_finding_at_all(
         orphan["persona_instance_id"]
     ]
     assert census["orphan_actors"][0]["reason"] == (
-        harness_doctor.ORPHAN_ACTOR_INSTANCE_UNKNOWN
+        harness_doctor.census.ORPHAN_ACTOR_INSTANCE_UNKNOWN
     )
     assert census["health"] == "defect"
 
@@ -1261,7 +1261,7 @@ def test_the_duplicate_reason_classifier_is_total_over_its_bindings(
     ``cross_instance`` and loses the one distinction an operator acts on.
     """
 
-    from agent_runtime.harness_doctor import _duplicate_placement_reason
+    from agent_runtime.console import _duplicate_placement_reason
 
     assert _duplicate_placement_reason(bindings) == expected
 
@@ -1390,30 +1390,30 @@ def test_the_doctor_report_declares_its_schema_version(isolate_agent_runtime_roo
     [
         # No tombstone: this install never held the instance. The realm-pulled
         # placement — `agent retire` refuses it terminally.
-        (frozenset(), None, harness_doctor.ORPHAN_ACTOR_INSTANCE_UNKNOWN),
+        (frozenset(), None, harness_doctor.census.ORPHAN_ACTOR_INSTANCE_UNKNOWN),
         # Tombstoned, and no receipt to say more. Every retire from before H-H5
         # lands here, and so does one whose receipt would not read.
         (frozenset({"personainst_qa_x"}), None,
-         harness_doctor.ORPHAN_ACTOR_INSTANCE_RETIRED),
+         harness_doctor.census.ORPHAN_ACTOR_INSTANCE_RETIRED),
         # Tombstoned with a clean receipt: the retire archived everything it
         # found, so this actor was written AFTER it.
         (frozenset({"personainst_qa_x"}), {"office_archive_failures": []},
-         harness_doctor.ORPHAN_ACTOR_INSTANCE_RETIRED),
+         harness_doctor.census.ORPHAN_ACTOR_INSTANCE_RETIRED),
         # Tombstoned, and its own retire recorded that it could not archive THIS
         # actor. The close-the-loop row.
         (frozenset({"personainst_qa_x"}),
          {"office_archive_failures": [{"actor_key": "qa_x_actor"}]},
-         harness_doctor.ORPHAN_ACTOR_RETIRE_INCOMPLETE),
+         harness_doctor.census.ORPHAN_ACTOR_RETIRE_INCOMPLETE),
         # A receipt whose failure names a DIFFERENT actor says nothing about
         # this one — the narrow reason has to be earned per key, not per retire.
         (frozenset({"personainst_qa_x"}),
          {"office_archive_failures": [{"actor_key": "someone_else"}]},
-         harness_doctor.ORPHAN_ACTOR_INSTANCE_RETIRED),
+         harness_doctor.census.ORPHAN_ACTOR_INSTANCE_RETIRED),
         # A projection-level failure carries ``actor_key: None`` by design (it
         # is not one actor's fault). It must not be read as naming this one.
         (frozenset({"personainst_qa_x"}),
          {"office_archive_failures": [{"actor_key": None}]},
-         harness_doctor.ORPHAN_ACTOR_INSTANCE_RETIRED),
+         harness_doctor.census.ORPHAN_ACTOR_INSTANCE_RETIRED),
     ],
 )
 def test_the_orphan_partition_is_a_pure_function_of_two_facts(
@@ -1430,7 +1430,7 @@ def test_the_orphan_partition_is_a_pure_function_of_two_facts(
     spelling.
     """
 
-    assert harness_doctor._orphan_actor_reason(
+    assert harness_doctor.census._orphan_actor_reason(
         actor_key="qa_x_actor",
         instance_id="personainst_qa_x",
         retired=retired,
@@ -1495,10 +1495,10 @@ def test_the_census_names_a_retire_that_left_its_desk_standing(
     reasons = {row["actor_key"]: row["reason"] for row in census["orphan_actors"]}
     # ORPHAN_ACTOR_REASONS is the vocabulary's one enumeration: every reason a
     # row can carry is a member (sheet harness_doctor.md §6.3).
-    assert set(reasons.values()) <= set(harness_doctor.ORPHAN_ACTOR_REASONS)
+    assert set(reasons.values()) <= set(harness_doctor.census.ORPHAN_ACTOR_REASONS)
     assert reasons == {
-        wedged["actor_key"]: harness_doctor.ORPHAN_ACTOR_RETIRE_INCOMPLETE,
-        never_here["actor_key"]: harness_doctor.ORPHAN_ACTOR_INSTANCE_UNKNOWN,
+        wedged["actor_key"]: harness_doctor.census.ORPHAN_ACTOR_RETIRE_INCOMPLETE,
+        never_here["actor_key"]: harness_doctor.census.ORPHAN_ACTOR_INSTANCE_UNKNOWN,
     }
     # Still one bucket and still a defect: the reason is a discrimination, not a
     # new count and not a health change.
@@ -1547,7 +1547,7 @@ def test_the_binding_sweep_drops_archived_actors_and_keeps_the_order(
     of any of the four questions — it is the state the retire leaves behind — so
     it is dropped HERE rather than re-tested in each sweep."""
 
-    from agent_runtime.harness_doctor import _census_live_actor_bindings
+    from agent_runtime.console import _census_live_actor_bindings
 
     bindings = _census_live_actor_bindings(
         _scan(
@@ -1571,10 +1571,7 @@ def test_the_join_sweep_reads_a_receipt_only_for_an_orphan(isolate_agent_runtime
     census that read a receipt per actor would pay the healthy path for the
     broken one's diagnosis."""
 
-    from agent_runtime.harness_doctor import (
-        ORPHAN_ACTOR_INSTANCE_UNKNOWN,
-        _census_join_workspace,
-    )
+    from agent_runtime.console import ORPHAN_ACTOR_INSTANCE_UNKNOWN, _census_join_workspace
 
     asked: list[str] = []
 
@@ -1617,7 +1614,7 @@ def test_the_duplicate_sweep_counts_holders_and_not_mentions(
     claiming one placement, which is the mirror of the write fence's
     "distinct ids per persona"."""
 
-    from agent_runtime.harness_doctor import _census_duplicate_placements
+    from agent_runtime.console import _census_duplicate_placements
 
     twice_in_one = _actor(
         "a-1", persona_id="qa", instance_id="i-1",

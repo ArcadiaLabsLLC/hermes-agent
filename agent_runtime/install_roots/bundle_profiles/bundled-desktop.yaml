@@ -207,9 +207,9 @@ packaging:
     - hermes_cli.worktree_cmd
     - hermes_cli.relay_plugin_migrate
     # Dev and QA tooling (matrix: "—").
-    # (agent_runtime.harness_doctor stays: the harness parser registers
+    # (agent_runtime.console.doctor stays: the harness parser registers
     # `harness doctor` at import.)
-    - agent_runtime.doctor_extensions
+    - agent_runtime.console.doctor.doctor_extensions
     # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled
     # edition before the guarded import (hermes_cli.namespace_cmd).
     - agent_runtime.install_roots.namespace_seed

@@ -3442,7 +3442,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "ITEM_ID_SHAPE_AGENT",
         "ITEM_ID_SHAPE_DESK",
         "ITEM_ID_SHAPE_UNKNOWN",
-        scope=("agent_runtime.harness_doctor",),
+        scope=("agent_runtime.console.doctor",),
     ),
     *rows(
         # ``s76`` and not ``ax2``: the sNN spelling is the table's, and the plan

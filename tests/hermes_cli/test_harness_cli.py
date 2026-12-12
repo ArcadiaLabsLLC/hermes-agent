@@ -418,10 +418,10 @@ def test_the_doctor_detail_line_derives_from_the_section_table(tmp_path, monkeyp
     ``doctor_detail_sources``.
     """
 
-    from agent_runtime import harness_doctor
+    from agent_runtime.console import doctor as harness_doctor
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "agent-runtime"))
-    synthetic = harness_doctor.DoctorSection(
+    synthetic = harness_doctor.model.DoctorSection(
         name="synthetic_probe",
         probe=lambda _context: {"health": "defect"},
         publish=(("findings.synthetic_probe", None),),
@@ -430,7 +430,7 @@ def test_the_doctor_detail_line_derives_from_the_section_table(tmp_path, monkeyp
     monkeypatch.setattr(  # the table's home module is what doctor_detail_sources reads
         harness_doctor.run,
         "DOCTOR_SECTIONS",
-        (*harness_doctor.DOCTOR_SECTIONS, synthetic),
+        (*harness_doctor.run.DOCTOR_SECTIONS, synthetic),
     )
     monkeypatch.setattr(
         doctor_commands,

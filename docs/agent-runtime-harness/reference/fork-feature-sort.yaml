@@ -258,7 +258,7 @@ sorts:
     why: One published door per fork plugin, the only fork names on the plugin surface; live callers, no copy.
     by: full sort; split out of mcp by w1127m-hmdoors-mcp (coordinator 2026-12-11)
   - paths:
-      - agent_runtime/harness_doctor/run.py
+      - agent_runtime/console/doctor/run.py
     kind: needs rewrite
     why: 'Layer violation: harness doctor runner imports agent_runtime.snapshot.build, upward (grandfathered).'
     by: full sort
@@ -281,6 +281,11 @@ sorts:
       the same registration holder written twice, with no chokepoint.'
     by: full sort
   - paths:
+      - agent_runtime/console/doctor/__init__.py
+      - agent_runtime/console/doctor/census.py
+      - agent_runtime/console/doctor/doctor_extensions.py
+      - agent_runtime/console/doctor/model.py
+      - agent_runtime/console/doctor/probes.py
       - agent_runtime/console/drafts/__init__.py
       - agent_runtime/console/drafts/next_message.py
       - agent_runtime/console/drafts/notifications.py
@@ -291,11 +296,6 @@ sorts:
       - agent_runtime/console/hud/capability_account.py
       - agent_runtime/console/hud/fields.py
       - agent_runtime/console/hud/hud.py
-      - agent_runtime/doctor_extensions.py
-      - agent_runtime/harness_doctor/__init__.py
-      - agent_runtime/harness_doctor/census.py
-      - agent_runtime/harness_doctor/model.py
-      - agent_runtime/harness_doctor/probes.py
       - agent_runtime/launcher_app_function_answers.py
       - agent_runtime/launcher_app_functions.py
       - agent_runtime/launcher_invocation.py
@@ -563,13 +563,13 @@ sorts:
       are interwoven rather than one directed layer.
     by: design sweep (fixtures, then read)
   - paths:
+      - agent_runtime/console/doctor/run.py
       - agent_runtime/resident_core/read.py
       - agent_runtime/resident_core/sections.py
-      - agent_runtime/status.py
-      - agent_runtime/turn_section_read.py
-      - agent_runtime/harness_doctor/run.py
       - agent_runtime/snapshot_worker/child.py
       - agent_runtime/snapshot_worker/executor.py
+      - agent_runtime/status.py
+      - agent_runtime/turn_section_read.py
     kind: needs rewrite
     why: Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot 
       already holds.

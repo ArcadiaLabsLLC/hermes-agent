@@ -85,7 +85,7 @@ def test_building_the_tree_imports_no_handler_and_parsing_imports_only_the_chose
         "built = set(sys.modules)\n"
         "args = root.parse_args(['harness', 'persona', 'list', '--json'])\n"
         "watch = ('hermes_cli.harness_parts.persona.inspect_commands',"
-        " 'hermes_cli.harness_parts.runtime_commands', 'agent_runtime.harness_doctor')\n"
+        " 'hermes_cli.harness_parts.runtime_commands', 'agent_runtime.console.doctor')\n"
         "print(sorted(m for m in watch if m in built), sorted(m for m in watch if m in sys.modules),"
         " args.func.__module__)\n"
     )

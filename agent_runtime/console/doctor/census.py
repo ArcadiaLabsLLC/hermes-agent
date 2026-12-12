@@ -1,6 +1,6 @@
 """The roster/office placement census: the orphan and duplicate classifiers, the per-workspace sweeps, the report.
 
-Map: ``agent_runtime/harness_doctor/__init__.py``.
+Map: ``agent_runtime/console/doctor/__init__.py``.
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from .model import HEALTH_DEFECT, HEALTH_NOTICE, HEALTH_OK, HEALTH_UNKNOWN, _DoctorProbeContext, _error_text
+from agent_runtime.console.doctor.model import HEALTH_DEFECT, HEALTH_NOTICE, HEALTH_OK, HEALTH_UNKNOWN, _DoctorProbeContext, _error_text
 
 __layer__ = "lanes"
 

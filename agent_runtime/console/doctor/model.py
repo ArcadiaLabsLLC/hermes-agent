@@ -1,6 +1,6 @@
 """The doctor's section model: the health vocabulary, the probe context, ``DoctorSection``.
 
-Map: ``agent_runtime/harness_doctor/__init__.py``.
+Map: ``agent_runtime/console/doctor/__init__.py``.
 """
 
 from __future__ import annotations

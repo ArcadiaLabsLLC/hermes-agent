@@ -85,45 +85,8 @@ payload literal's comment, 2026-09-25):
     class that cannot be cleared is a finding class that stops being read.
     ``orphan_actors``, ``unplaced_rows`` and ``duplicate_placements`` are
     untouched — they are kind-agnostic and ask about ACTORS, not desks.
+
+Outside code imports ``agent_runtime.console``, never this folder.
 """
-
-from __future__ import annotations
-
-from agent_runtime.harness_doctor.model import (  # the vocabulary
-    DEFAULT_WORKTREE_MIN_AGE_SECONDS,
-    HEALTH_DEFECT,
-    HEALTH_NOTICE,
-    HEALTH_OK,
-    HEALTH_UNKNOWN,
-    DoctorSection,
-)
-from agent_runtime.harness_doctor.probes import (  # bare seams tests call
-    _event_log_report,
-    _model_authority_report,
-    _persona_binding_report,
-    _root_config_misplacement_report,
-    _snapshot_null_id_report,
-    _worktree_report,
-)
-from agent_runtime.harness_doctor.census import (  # the census tokens + its test-pinned sweeps
-    DUPLICATE_PLACEMENT_CROSS_INSTANCE,
-    DUPLICATE_PLACEMENT_SAME_INSTANCE,
-    DUPLICATE_PLACEMENT_UNBOUND_HOLDER,
-    ORPHAN_ACTOR_INSTANCE_RETIRED,
-    ORPHAN_ACTOR_INSTANCE_UNKNOWN,
-    ORPHAN_ACTOR_REASONS,
-    ORPHAN_ACTOR_RETIRE_INCOMPLETE,
-    _census_duplicate_placements,
-    _census_join_workspace,
-    _census_live_actor_bindings,
-    _duplicate_placement_reason,
-    _orphan_actor_reason,
-    _placement_census_report,
-)
-from agent_runtime.harness_doctor.run import (
-    DOCTOR_SECTIONS,
-    doctor_detail_sources,
-    run_harness_doctor,
-)
 
 __layer__ = "lanes"

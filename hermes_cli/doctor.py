@@ -111,7 +111,7 @@ def _check_api_connectivity(should_fix: bool, f: Finding) -> None:
 
 
 # Ordered (section title, check). None title = check prints its own header (or none); order is user-visible.
-from agent_runtime.doctor_extensions import check_gateway_launcher, _check_gateway_launcher_interpreter
+from agent_runtime.console import check_gateway_launcher, _check_gateway_launcher_interpreter
 
 DOCTOR_CHECKS = (
     (None, check_gateway_launcher),

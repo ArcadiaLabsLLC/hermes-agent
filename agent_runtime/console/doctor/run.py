@@ -1,6 +1,6 @@
 """The doctor's runner: ``run_harness_doctor`` spends ``DOCTOR_SECTIONS``, THE table, and publishes the payload.
 
-Map: ``agent_runtime/harness_doctor/__init__.py``.
+Map: ``agent_runtime/console/doctor/__init__.py``.
 """
 
 from __future__ import annotations
@@ -10,23 +10,10 @@ from typing import Any, Callable
 from hermes_time import now
 
 from agent_runtime.store import EventLog
-from ..snapshot.build import build_snapshot
-from .census import _placement_census_report
-from .model import (
-    DEFAULT_WORKTREE_MIN_AGE_SECONDS,
-    HEALTH_DEFECT,
-    HEALTH_UNKNOWN,
-    DoctorSection,
-    _DoctorProbeContext,
-)
-from .probes import (
-    _event_log_report,
-    _model_authority_report,
-    _persona_binding_report,
-    _root_config_misplacement_report,
-    _snapshot_null_id_report,
-    _worktree_report,
-)
+from agent_runtime.snapshot.build import build_snapshot
+from agent_runtime.console.doctor.census import _placement_census_report
+from agent_runtime.console.doctor.model import DEFAULT_WORKTREE_MIN_AGE_SECONDS, HEALTH_DEFECT, HEALTH_UNKNOWN, DoctorSection, _DoctorProbeContext
+from agent_runtime.console.doctor.probes import _event_log_report, _model_authority_report, _persona_binding_report, _root_config_misplacement_report, _snapshot_null_id_report, _worktree_report
 
 __layer__ = "lanes"
 

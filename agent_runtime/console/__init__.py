@@ -6,6 +6,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``hud/``: the Mission Control runtime strip (the situational HUD, capability and ambient blocks).
 - ``drafts/``: Agent Console draft suggestions (the optional next-message draft, its settings, store and notices) and
   one-shot text summaries through the user's own model.
+- ``doctor/``: the harness doctor (the diagnostics census, its probes and runner) and the downstream checks upstream's
+  ``hermes doctor`` runs.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -20,26 +22,44 @@ __layer__ = "stores"
 _LAZY_EXPORTS: dict[str, str] = {
     "_age_phrase": "agent_runtime.console.hud.hud",
     "_board_digest_for_workspace": "agent_runtime.console.hud.ambient",
+    "_census_duplicate_placements": "agent_runtime.console.doctor.census",
+    "_census_join_workspace": "agent_runtime.console.doctor.census",
+    "_census_live_actor_bindings": "agent_runtime.console.doctor.census",
+    "_check_gateway_launcher_interpreter": "agent_runtime.console.doctor.doctor_extensions",
+    "_duplicate_placement_reason": "agent_runtime.console.doctor.census",
+    "_persona_binding_report": "agent_runtime.console.doctor.probes",
+    "_root_config_misplacement_report": "agent_runtime.console.doctor.probes",
     "ambient": "agent_runtime.console.hud.ambient",
     "capability_account": "agent_runtime.console.hud.capability_account",
     "capability_block_for_persona": "agent_runtime.console.hud.capability_account",
     "CAPABILITY_HUD_KEY": "agent_runtime.console.hud.fields",
+    "CENSUS_REMEDIATION": "agent_runtime.console.doctor.census",
     "CHAT_PREFIX": "agent_runtime.console.drafts.service",
+    "check_gateway_launcher": "agent_runtime.console.doctor.doctor_extensions",
     "clean_suggestion": "agent_runtime.console.drafts.next_message",
     "ConsoleSuggestions": "agent_runtime.console.drafts.service",
+    "doctor": "agent_runtime.console.doctor",
+    "doctor_detail_sources": "agent_runtime.console.doctor.run",
+    "DoctorSection": "agent_runtime.console.doctor.model",
     "generate_suggestion": "agent_runtime.console.drafts.generation",
     "generation": "agent_runtime.console.drafts.generation",
+    "HEALTH_DEFECT": "agent_runtime.console.doctor.model",
+    "HEALTH_NOTICE": "agent_runtime.console.doctor.model",
+    "HEALTH_OK": "agent_runtime.console.doctor.model",
+    "HEALTH_UNKNOWN": "agent_runtime.console.doctor.model",
     "HUD_FIELDS": "agent_runtime.console.hud.fields",
     "IDENTITY_KEYS": "agent_runtime.console.drafts.service",
     "installs_block": "agent_runtime.console.hud.ambient",
     "is_volatile_hud_key": "agent_runtime.console.hud.fields",
     "lane_workspace_for_instance": "agent_runtime.console.hud.ambient",
     "next_message": "agent_runtime.console.drafts.next_message",
+    "ORPHAN_ACTOR_INSTANCE_UNKNOWN": "agent_runtime.console.doctor.census",
     "register_suggestion_task": "agent_runtime.console.drafts.generation",
     "render_capability_block": "agent_runtime.console.hud.capability",
     "render_situational_hud_block": "agent_runtime.console.hud.hud",
     "resolve_capability_block": "agent_runtime.console.hud.capability",
     "resolve_situational_hud": "agent_runtime.console.hud.hud",
+    "run_harness_doctor": "agent_runtime.console.doctor.run",
     "service": "agent_runtime.console.drafts.service",
     "SETTINGS_PREFIX": "agent_runtime.console.drafts.service",
     "single_process_probe": "agent_runtime.console.drafts.store",

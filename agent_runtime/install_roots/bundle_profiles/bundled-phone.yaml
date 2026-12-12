@@ -698,7 +698,7 @@ packaging:
     - agent.vault_backends
     - plugins.web.ddgs
     # Dev and QA tooling.
-    - agent_runtime.doctor_extensions
+    - agent_runtime.console.doctor.doctor_extensions
     # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled
     # edition before the guarded import (hermes_cli.namespace_cmd).
     - agent_runtime.install_roots.namespace_seed

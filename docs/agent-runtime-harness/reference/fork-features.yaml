@@ -1089,9 +1089,14 @@ features:
           through the user's own model.
         paths:
           - agent_runtime/console/drafts/
+      - id: console.doctor
+        name: The harness doctor
+        does: >-
+          The diagnostics census of this install, its probes and runner, and the downstream
+          checks `hermes doctor` shows.
+        paths:
+          - agent_runtime/console/doctor/
     paths:
-      - agent_runtime/harness_doctor/
-      - agent_runtime/doctor_extensions.py
       - agent_runtime/launcher_app_function*.py
       - agent_runtime/launcher_invocation.py
       - agent_runtime/launcher_supervision/

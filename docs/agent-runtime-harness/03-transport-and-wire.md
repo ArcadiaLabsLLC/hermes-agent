@@ -2224,7 +2224,7 @@ counters of the session lineage, not quota and not per turn.
   `patch_coverage` sizes against. The figure quoted for it — 486 bytes where the
   full core was 822,671, ~99.96% — is a 2026-07/08 measurement repeated in the
   code comments (`agent_runtime/patch_coverage.py`, `agent_runtime/store/config/schema.py`,
-  `agent_runtime/harness_doctor/probes.py`); it was not re-taken and is that
+  `agent_runtime/console/doctor/probes.py`); it was not re-taken and is that
   vintage's number, not a benchmark of today's core.
 
 ## Supersedes
