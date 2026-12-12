@@ -23,9 +23,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-turn, chats, install-roots, mcp, skills, store, upstream-doors, vocabulary, work.
+- Waits on: chat-turn, chats, install-roots, mcp, running-work, skills, store, upstream-doors, vocabulary.
 - Waited on by: install-and-update.
-- Uses (links): vocabulary (95), mcp (23), install-roots (12), chat-turn (9), store (9), skills (8), work (5), upstream-doors (4), chats (2), install-and-update (1, up).
+- Uses (links): vocabulary (95), mcp (23), install-roots (12), chat-turn (9), store (9), skills (8), running-work (5), upstream-doors (4), chats (2), install-and-update (1, up).
 - Used by (links): install-and-update (1).
 
 ### Upward edges it owns
@@ -57,7 +57,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_tools/fork_completion_events.py` | file-tools | 80 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/generated_tree_teach.py` | scope | 184 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/harness_toolset.py` | scope | 45 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
-| `agent_runtime/chat_tools/long_tool_calls.py` | file-tools | 583 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other, upstream, work | tools/ (1) |
+| `agent_runtime/chat_tools/long_tool_calls.py` | file-tools | 583 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other, running-work, upstream | tools/ (1) |
 | `agent_runtime/chat_tools/loop_tool_lifecycles.py` | scope | 250 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/mcp_job_wake.py` | file-tools | 448 | good | move whole | Rebuilt: every job's wake route, its background-work row and the writer identity live in one owned JobWakeStore, declared with its reset. | other, upstream | tools/ (3) |
 | `agent_runtime/chat_tools/mcp_progress_relay.py` | file-tools | 470 | good | move whole | Rebuilt: every open MCP dispatch's record, its progress token and each server's adopted idle bound live in one owned McpProgressStore, declared with its reset. | chat-turn, other, upstream | tools/ (2) |

@@ -40,9 +40,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
-- Waited on by: agents, chat-turn, chats, harness-cli, phone, serve, snapshot, speech, work.
+- Waited on by: agents, chat-turn, chats, harness-cli, phone, running-work, serve, snapshot, speech.
 - Uses (links): upstream-doors (26), vocabulary (23), install-and-update (13, up), store (10), install-roots (9), chat-turn (5), observability (2).
-- Used by (links): chat-turn (29), serve (26), harness-cli (22), agents (14), chats (14), phone (6), speech (4), snapshot (3), work (2).
+- Used by (links): chat-turn (29), serve (26), harness-cli (22), agents (14), chats (14), phone (6), speech (4), snapshot (3), running-work (2).
 
 ### Upward edges it owns
 
@@ -53,7 +53,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/providers/__init__.py` | accounts | 217 | good | move whole | The SDK-free clients are not a copy to delete but the only provider clients a build without the openai and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml); partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only names the feature's surface. | agents, chat-turn, chats, harness-cli, other, phone, plugin-doors, serve, snapshot, speech, upstream, work | agent/ (13), hermes_cli/ (12), tui_gateway/ (2) |
+| `agent_runtime/providers/__init__.py` | accounts | 217 | good | move whole | The SDK-free clients are not a copy to delete but the only provider clients a build without the openai and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml); partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only names the feature's surface. | agents, chat-turn, chats, harness-cli, other, phone, plugin-doors, running-work, serve, snapshot, speech, upstream | agent/ (13), hermes_cli/ (12), tui_gateway/ (2) |
 | `agent_runtime/providers/account.py` | accounts | 414 | good | move whole | Re-read 2026-12-11 (w1127m-hmdoors-providers-3): neither imports hermes_cli.harness_parts any more (the provider list is providers/visibility.py, the retry window an _upstream_doors read). |  |  |
 | `agent_runtime/providers/account_metadata.py` | accounts | 45 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/account_render.py` | accounts | 18 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |

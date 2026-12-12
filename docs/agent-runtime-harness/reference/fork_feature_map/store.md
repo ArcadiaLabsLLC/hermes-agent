@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 246; good 32 / 
 Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 3 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, vocabulary.
-- Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, observability, office, peer-calls, prompt-observability, providers, realms, serve, skills, snapshot, work, workspaces.
+- Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, observability, office, peer-calls, prompt-observability, providers, realms, running-work, serve, skills, snapshot, work, workspaces.
 - Uses (links): vocabulary (69), install-roots (16).
-- Used by (links): agents (61), realms (60), snapshot (56), harness-cli (49), workspaces (30), work (24), devices (23), chat-turn (21), chats (21), serve (21), office (14), console (13), board (10), providers (10), chat-tools (9), lens (9), skills (9), peer-calls (6), install-and-update (5), messaging (4), discussions (3), mcp (3), install-roots (2), prompt-observability (2), observability (1).
+- Used by (links): agents (61), realms (60), snapshot (56), harness-cli (49), workspaces (30), devices (23), chat-turn (21), chats (21), serve (21), running-work (15), office (14), console (13), board (10), providers (10), chat-tools (9), lens (9), skills (9), work (9), peer-calls (6), install-and-update (5), messaging (4), discussions (3), mcp (3), install-roots (2), prompt-observability (2), observability (1).
 
 ### Upward edges it owns
 
@@ -25,7 +25,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/store/__init__.py` |  | 295 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). | agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, other, peer-calls, prompt-observability, providers, realms, serve, skills, snapshot, upstream, work, workspaces | agent/ (3), gateway/ (1), hermes_cli/ (7), tools/ (1) |
+| `agent_runtime/store/__init__.py` |  | 295 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). | agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, other, peer-calls, prompt-observability, providers, realms, running-work, serve, skills, snapshot, upstream, work, workspaces | agent/ (3), gateway/ (1), hermes_cli/ (7), tools/ (1) |
 | `agent_runtime/store/base.py` |  | 246 | needs rewrite | rewrite | Stores import state_patches (up to eleven references), so storage writes and patch-stream emission are interwoven rather than one directed layer. |  |  |
 | `agent_runtime/store/config/__init__.py` |  | 100 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). |  |  |
 | `agent_runtime/store/config/knobs.py` |  | 382 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). |  |  |

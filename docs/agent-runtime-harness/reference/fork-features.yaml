@@ -751,21 +751,22 @@ features:
     paths:
       - agent_runtime/office/
 
-  - id: work
-    name: Work and dispatch
+  - id: running-work
+    name: Dispatch and running work
     does: >-
-      Work agents hand each other and run in the background: dispatched tasks and their
-      delivery, what is running now, builds, batches, todo boards and agent requests.
+      Work agents hand each other and what runs in the background: dispatched tasks and their
+      delivery, what is running now, builds, and cancelling or restarting it.
     layer: L2
-    home: agent_runtime/work/
-    door: agent_runtime/work/__init__.py
+    home: agent_runtime/running_work/
+    door: agent_runtime/running_work/__init__.py
     truth: hermes
+    extraction: RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
-      - RT-PKG-ETERNIA-READS-AN-ACCOUNTS-SETTLED-DISPATCHES-WITH-ONE-CALL-NOT-THE-FRAME
+      - RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES
       - RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-MODEL-ROUTE
     parts:
-      - id: work.dispatch
+      - id: running-work.dispatch
         name: Agent-to-agent dispatch
         does: >-
           Sends a task to another agent, routes it, and lands its answer in the sender's chat once
@@ -785,17 +786,38 @@ features:
           - tools/agent_chat_dispatch/
           - tools/agent_chat_remote.py
           - tools/agent_chat_tool.py
-      - id: work.running
+      - id: running-work.running
         name: What is running now
         does: Running work of every kind, its builds, and cancelling or restarting it.
         calls:
-          - runtime.work.*
+          - runtime.work.running.*
+          - runtime.work.background.*
+          - runtime.work.cancel
+          - runtime.work.restart
+          - runtime.work.dispatches.*
         paths:
           - agent_runtime/running_work/
           - agent_runtime/builds/
+
+  - id: work
+    name: Todo boards and course authoring
+    does: >-
+      Work on the workspace todo boards: tasks, their claims and outcomes, schedules, the batch
+      dispatcher that runs ready rows, and an agent authoring a git course.
+    layer: L2
+    home: agent_runtime/work/
+    door: agent_runtime/work/__init__.py
+    truth: hermes
+    extraction: RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    rows:
+      - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
+      - RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES
+    parts:
       - id: work.boards
         name: Todo boards and batches
         does: Work on the workspace todo boards, and the batch dispatcher that runs ready rows.
+        calls:
+          - runtime.work.*
         paths:
           - agent_runtime/work/
           - agent_runtime/work_store/

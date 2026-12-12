@@ -12,10 +12,10 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 15 / 10,232; good 1
 
 Extraction: not started; wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: board, chat-turn, chats, discussions, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, upstream-doors, vocabulary, work.
+- Waits on: board, chat-turn, chats, discussions, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, speech, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (454), chat-turn (224), install-roots (116), chats (115), serve (87), plugin-doors (64), store (49), work (46), install-and-update (34), realms (32), observability (29), snapshot (28), providers (22), skills (20), board (12), prompt-observability (12), upstream-doors (8), phone (7), peer-calls (5), lens (4), office (4), discussions (3), messaging (3), speech (2), mcp (1).
-- Used by (links): serve (14, up), work (2, up), chats (1, up).
+- Uses (links): vocabulary (454), chat-turn (224), install-roots (116), chats (115), serve (87), plugin-doors (64), store (49), running-work (35), install-and-update (34), realms (32), observability (29), snapshot (28), providers (22), skills (20), board (12), prompt-observability (12), work (11), upstream-doors (8), phone (7), peer-calls (5), lens (4), office (4), discussions (3), messaging (3), speech (2), mcp (1).
+- Used by (links): serve (14, up), running-work (2, up), chats (1, up).
 
 ### Upward edges it owns
 
@@ -82,7 +82,7 @@ None.
 | `hermes_cli/harness_parts/persona/chat_request.py` |  | 442 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. | chats |  |
 | `hermes_cli/harness_parts/persona/chat_send_queue.py` |  | 153 | needs rewrite | rewrite | Each filters the serve registry inline to ask whether another serve is live on this store, with a different answer on a read fault; one serve_registry helper serves all (fork-same-jobs.yaml live-serve-check). |  |  |
 | `hermes_cli/harness_parts/persona/chat_serve_route.py` |  | 226 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
-| `hermes_cli/harness_parts/persona/chat_target.py` |  | 207 | needs rewrite | rewrite | Keeps a module-level set of already-auto-titled sessions (_AUTO_TITLE_ATTEMPTED, allowlisted with reason owed) as process-global per-session state. | work |  |
+| `hermes_cli/harness_parts/persona/chat_target.py` |  | 207 | needs rewrite | rewrite | Keeps a module-level set of already-auto-titled sessions (_AUTO_TITLE_ATTEMPTED, allowlisted with reason owed) as process-global per-session state. | running-work |  |
 | `hermes_cli/harness_parts/persona/chat_tickets_commands.py` |  | 322 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `hermes_cli/harness_parts/persona/chat_turn_commit/__init__.py` |  | 230 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `hermes_cli/harness_parts/persona/chat_turn_commit/admit.py` |  | 739 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |

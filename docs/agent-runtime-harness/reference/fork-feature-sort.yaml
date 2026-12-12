@@ -1717,6 +1717,7 @@ sorts:
       - agent_runtime/running_work/row_context.py
       - agent_runtime/running_work/rows.py
       - agent_runtime/running_work/scoped.py
+      - agent_runtime/running_work/settled_dispatches.py
       - agent_runtime/running_work/surface.py
       - agent_runtime/running_work/vocabulary.py
       - agent_runtime/target_policy.py

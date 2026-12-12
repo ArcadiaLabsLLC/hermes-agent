@@ -24,14 +24,15 @@
   "providers|install-and-update": 13,
   "realms|serve": 3,
   "realms|snapshot": 2,
+  "running-work|harness-cli": 2,
+  "running-work|serve": 3,
+  "running-work|snapshot": 10,
   "serve|harness-cli": 14,
   "serve|install-and-update": 1,
   "serve|snapshot": 46,
   "snapshot|install-and-update": 2,
   "snapshot|serve": 4,
-  "work|harness-cli": 2,
-  "work|serve": 9,
-  "work|snapshot": 10
+  "work|serve": 6
  },
  "harness_imports": [],
  "layers": [

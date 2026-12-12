@@ -10,7 +10,7 @@ Lets your other devices pair with this install, see and call it, run agents on e
 - **peers** (Paired installs): What a paired install may see here and telling it what changed.
 - **media** (Media across devices): Chat media as handles, fetched and cached from a paired install.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 377; good 42 / 9,179; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 377; good 42 / 9,220; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.announce`: no Eternia caller
@@ -36,9 +36,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: chat-turn, chats, install-and-update, install-roots, messaging, serve, store, vocabulary, work.
+- Waits on: chat-turn, chats, install-and-update, install-roots, messaging, running-work, serve, store, vocabulary.
 - Waited on by: nothing.
-- Uses (links): vocabulary (41), store (23), install-roots (12), chats (8), chat-turn (6), work (5), serve (3, up), install-and-update (2, up), messaging (2).
+- Uses (links): vocabulary (41), store (23), install-roots (12), chats (8), chat-turn (6), running-work (5), serve (3, up), install-and-update (2, up), messaging (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -75,15 +75,15 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/devices/hello_address.py` | pairing | 137 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | other |  |
 | `agent_runtime/devices/media_cache.py` | media | 135 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/media_handles/__init__.py` | media | 133 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. |  |  |
-| `agent_runtime/devices/media_handles/artifacts.py` | media | 161 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
+| `agent_runtime/devices/media_handles/artifacts.py` | media | 164 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
 | `agent_runtime/devices/media_handles/declarations.py` | media | 88 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
 | `agent_runtime/devices/media_handles/digests.py` | media | 64 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. |  |  |
-| `agent_runtime/devices/media_handles/grammar.py` | media | 130 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
+| `agent_runtime/devices/media_handles/grammar.py` | media | 134 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
 | `agent_runtime/devices/media_handles/log_scan.py` | media | 48 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. |  |  |
 | `agent_runtime/devices/media_handles/mint.py` | media | 111 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
 | `agent_runtime/devices/media_handles/remote.py` | media | 124 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. |  |  |
 | `agent_runtime/devices/media_handles/save.py` | media | 81 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
-| `agent_runtime/devices/media_handles/scope.py` | media | 251 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
+| `agent_runtime/devices/media_handles/scope.py` | media | 285 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | other |  |
 | `agent_runtime/devices/media_proxy.py` | media | 283 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). | other |  |
 | `agent_runtime/devices/peer_chat_cancel.py` | peers | 92 | good | move whole | The peer stores split by job: records reads peers.json, events holds the event log append, the listeners and the revision memo on one declared PEER_EVENTS object, trust_store keeps the writes and the proof; no cache <-> trust_store cycle. peer_chat_cancel reads the peer requested-by prefix from gateway_peers.models, not serve_rpc. | other |  |
 | `agent_runtime/devices/peer_directory.py` | peers | 450 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). | other |  |
