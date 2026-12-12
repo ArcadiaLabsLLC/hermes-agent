@@ -387,7 +387,6 @@ sorts:
     by: full sort
   - paths:
       - agent_runtime/gateway_channel.py
-      - agent_runtime/gateway_extensions.py
       - agent_runtime/gateway_queue_status.py
       - agent_runtime/messaging/__init__.py
       - agent_runtime/messaging/approvals.py
@@ -406,6 +405,13 @@ sorts:
     why: Messaging bridge, bindings, credentials, operators, approvals, transport and gateway 
       channel/queue/home-receipt code with live callers; one job each.
     by: full sort
+  - paths:
+      - agent_runtime/gateway_extensions.py
+    kind: good
+    why: The serve's wiring on upstream's tui_gateway server (prepares its connector aliases and installs the
+      fork's gateway methods); re-sorted from messaging to serve by the coordinator 2026-12-12 (runbook "RPC
+      methods are the wiring"; part of option A on RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT).
+    by: full sort; re-sorted by w1127m-hmdoors-messaging (coordinator 2026-12-12)
   - paths:
       - agent_runtime/chat_turn/engine/chat_turn.py
     kind: good
