@@ -425,6 +425,13 @@ class _OperatorCurator:
         metadata = ctx.raw.get("display_metadata") or {}
         if ctx.raw.get("display_kind") == "steer" or metadata.get("steering"):
             row["steered"] = ctx.raw.get("display_kind") == "steer"
+            # A steer drained into the running turn is stored as its own row, under the id it was sent with:
+            # it names that message as a late steer's turn names its steers (``steer_of``), so a reader links
+            # every delivered steer by the one field (RT-FU-EVERY-STEER-HERMES-DELIVERS-NAMES-THE-MESSAGE-IT-STEERED).
+            # MUTATION: drop this and test_every_steer_names_its_message's mid-turn case reddens.
+            if row["steered"] and (own := safe_steer_of([ctx.client_message_id])) and not (
+                    _STEERED_INPUT_ID.fullmatch(own[0])):
+                row[STEER_OF_FIELD] = own
             if metadata.get("turn_id"):
                 row["turn_id"] = safe_assignment_token(metadata["turn_id"])
             elif ctx.client_message_id and (steered_into := _STEERED_INPUT_ID.fullmatch(ctx.client_message_id)):

@@ -6,6 +6,8 @@ Separate because every chat message persists through ``_persist_persona_chat_row
 
 from __future__ import annotations
 
+import json
+import logging
 import os
 from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 from agent_runtime.vocabulary import positive_int
@@ -24,8 +26,11 @@ __all__ = [
     "_persona_chat_fault_injection",
     "_redact_persona_chat_text",
     "_resolve_relay_sender_marker",
+    "stored_step_row_id",
     "stored_turn_row_ids",
 ]
+
+logger = logging.getLogger(__name__)
 
 
 def _persona_chat_fault_injection(boundary: str) -> None:
@@ -123,6 +128,42 @@ def stored_turn_row_ids(messages, client_message_id: str | None) -> dict[str, st
     rows = _turn_rows_in(messages, client_message_id)
     named = (("person_row_id", rows.get("operator")), ("reply_row_id", rows.get("assistant")))
     return {key: row_id for key, row in named if isinstance(row, dict) and (row_id := stored_row_id(row))}
+
+
+#: How many of the session's newest rows the step lookup reads: the tool-call row is flushed just
+#: before its tools start, so it is the newest assistant row then; parallel results follow it.
+_STEP_ROW_WINDOW = 16
+
+
+def stored_step_row_id(session_db, session_id: str | None, tool_call_id: str | None) -> str | None:
+    """The id the history read gives the stored assistant row that asked for ``tool_call_id``
+    (``curation.stored_row_id``), else ``None``.
+
+    The core flushes a tool-call row before its tools run, so when a tool starts, the words the turn
+    said before it are already that row (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID):
+    the live segment ending there names it, as ``turn.end`` names the reply's row."""
+
+    from agent_runtime.persona_chat_history.curation import stored_row_id
+
+    if session_db is None or not session_id or not tool_call_id:
+        return None
+    try:
+        rows = session_db.get_messages(session_id, limit=_STEP_ROW_WINDOW, latest=True)
+    except Exception:
+        logger.debug("step row lookup failed for %s", session_id, exc_info=True)
+        return None
+    for row in reversed(rows or ()):
+        if str(row.get("role") or "") != "assistant":
+            continue
+        calls = row.get("tool_calls")
+        if isinstance(calls, str):
+            try:
+                calls = json.loads(calls)
+            except ValueError:
+                continue
+        if any(isinstance(call, dict) and call.get("id") == tool_call_id for call in calls or ()):
+            return stored_row_id(row)
+    return None
 
 
 def _is_failed_turn_boundary(message: dict) -> bool:
