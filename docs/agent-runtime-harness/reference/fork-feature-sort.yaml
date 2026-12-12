@@ -1676,6 +1676,7 @@ sorts:
       - agent_runtime/running_work/dispatch/dispatch_store/models.py
       - agent_runtime/running_work/dispatch/dispatch_store/supervision.py
       - agent_runtime/running_work/dispatch/dispatch_store/writes.py
+      - agent_runtime/running_work/dispatch/peer_dialler.py
       - agent_runtime/running_work/dispatch/relay_policy.py
       - agent_runtime/running_work/dispatch/target_policy.py
       - agent_runtime/running_work/running/__init__.py

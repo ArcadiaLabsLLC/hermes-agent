@@ -15,7 +15,7 @@ Extraction: held: row closed, 1 files outside its home (`RT-PKG-THE-RUNTIMES-STO
 - Waits on: install-roots, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, observability, office, peer-calls, prompt-observability, providers, realms, running-work, serve, skills, snapshot, work, workspaces.
 - Uses (links): vocabulary (69), install-roots (16).
-- Used by (links): agents (61), realms (60), snapshot (56), harness-cli (49), workspaces (30), devices (23), chat-turn (21), chats (21), serve (21), running-work (15), office (14), console (13), board (10), providers (10), skills (10), chat-tools (9), lens (9), work (9), peer-calls (6), install-and-update (5), messaging (4), discussions (3), mcp (3), install-roots (2), prompt-observability (2), observability (1).
+- Used by (links): agents (61), realms (60), snapshot (56), harness-cli (49), workspaces (30), devices (23), chats (22), chat-turn (21), serve (21), running-work (15), office (14), console (13), board (10), providers (10), skills (10), chat-tools (9), lens (9), work (9), peer-calls (6), install-and-update (5), messaging (4), discussions (3), mcp (3), install-roots (2), prompt-observability (2), observability (1).
 
 ### Upward edges it owns
 
@@ -37,7 +37,7 @@ None.
 | `agent_runtime/store/conflicts.py` |  | 103 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). |  |  |
 | `agent_runtime/store/counts.py` |  | 53 | good | move whole | split out of migrations.py by w1127m-hmdoors-store |  |  |
 | `agent_runtime/store/event_cursor.py` |  | 196 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
-| `agent_runtime/store/event_rotation.py` |  | 393 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli, serve, snapshot |  |
+| `agent_runtime/store/event_rotation.py` |  | 393 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | harness-cli, other, serve, snapshot |  |
 | `agent_runtime/store/events.py` |  | 825 | good | move whole | process state declared (or keyed per store root) by w1127m-hmdoors-store: the event views and the rotation cap are keyed by the store root's paths, and the contract warning is a once-per-shape log throttle |  |  |
 | `agent_runtime/store/file_io.py` |  | 287 | good | move whole | rebuilt as a reason table by w1127m-hmdoors-store |  |  |
 | `agent_runtime/store/file_io_windows.py` |  | 152 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py). |  |  |

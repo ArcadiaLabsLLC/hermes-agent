@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 1 / 498; copy 0 / 0; needs rewrite 3 / 2,230; good 44 / 7,625; not sorted yet 0 / 0.
+Kinds (files / lines): dead 1 / 498; copy 0 / 0; needs rewrite 3 / 2,230; good 44 / 7,626; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -35,7 +35,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/install_roots/__init__.py` | roots | 273 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, mcp, messaging, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, store, upstream, work, workspaces | agent/ (6), gateway/ (1), hermes_cli/ (3), terminal_backends/ (1), tui_gateway/ (5) |
+| `agent_runtime/install_roots/__init__.py` | roots | 274 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, mcp, messaging, other, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, store, upstream, work, workspaces | agent/ (6), gateway/ (1), hermes_cli/ (3), terminal_backends/ (1), tui_gateway/ (5) |
 | `agent_runtime/install_roots/boot_code_identity.py` | edition | 92 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/brain_paths.py` | roots | 199 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/brain_remote.py` | roots | 498 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
