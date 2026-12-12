@@ -148,7 +148,7 @@ def cancel_turn_dispatches(session_id: str, turn_id: str, *,
     is kept) or a typed refusal when this process does not supervise it.
     """
 
-    from agent_runtime.dispatch_store import running_dispatches_owned_by_turn
+    from agent_runtime.running_work import running_dispatches_owned_by_turn
     from agent_runtime.running_work import cancel_work
     from agent_runtime.running_work import KIND_DISPATCH
 

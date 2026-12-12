@@ -14,7 +14,7 @@ from agent_runtime.workspaces import effective_workspace_id
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.chat_turn import execution_status, operator_execution_reservation
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-from tools.agent_chat.lane import session_belongs_to_chat_lane
+from agent_runtime.running_work import session_belongs_to_chat_lane
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
 

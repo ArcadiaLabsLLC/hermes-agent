@@ -447,7 +447,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # provisionally, and no unemittable-contract debt was created.
     "worktree.orphans_reaped": EventContract("worktree.orphans_reaped", "Orphan worktrees reaped", ("reaped_count", "kept_count"), ("captured",)),
     # Detached agent-to-agent dispatch (``agent_chat_send(wait=false)``). Every
-    # ``agent_runtime.dispatch_store`` mutation rides one of these — the same
+    # ``agent_runtime.running_work.dispatch.dispatch_store`` mutation rides one of these — the same
     # standing store rule realms/boards/offices follow: the stream and
     # read-model pipeline are watermark-gated on the EventLog, so an event-less
     # dispatch write is invisible to the Activity projection and the serve cache

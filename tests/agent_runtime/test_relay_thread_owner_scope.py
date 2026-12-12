@@ -47,7 +47,7 @@ def db(isolate_agent_runtime_root, tmp_path):
 
 
 def test_a_relay_thread_opens_for_the_dispatching_chats_owner(db):
-    # The relay's args carry no client_scope (tools/agent_chat/send.py relay_args, detached argv).
+    # The relay's args carry no client_scope (agent_runtime/running_work/dispatch/agent_chat/send.py relay_args, detached argv).
     row = _relay_mint(db, args=Namespace(), requested_by_session=SENDER_ROOT)
     assert require_session_owner(row, OPERATOR) == OPERATOR
 

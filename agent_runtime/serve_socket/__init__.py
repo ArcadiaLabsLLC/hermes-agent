@@ -6,7 +6,7 @@ Entry points (what calls in):
   (``harness_parts.serve.subscriptions``); ``owner_lock.SocketOwnerLock`` decides
   which serve may.
 * ``client.ServeSocketClient`` / ``target.resolve_socket_target`` — every client
-  (``serve connect``, ``media_proxy``, ``tools.agent_chat_dispatch``, peers).
+  (``serve connect``, ``media_proxy``, ``agent_runtime.running_work.dispatch.agent_chat_dispatch``, peers).
 * ``hello`` — the proof and the typed outcome the gateway authenticator
   (``serve_gateway_credentials``) returns.
 

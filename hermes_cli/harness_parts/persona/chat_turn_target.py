@@ -4,7 +4,7 @@ ONE target resolver for a turn, asked by two callers:
 
 - the turn's front door (``chat_turn_message._cmd_mission_chat_message``), which runs the three steps
   below in its own order, with its session handling between them;
-- ``agent_chat_send``'s admission (``tools/agent_chat/addressing.py``), through the door's
+- ``agent_chat_send``'s admission (``agent_runtime/running_work/dispatch/agent_chat/addressing.py``), through the door's
   :data:`agent_runtime.chat_turn.engine.mission_chat_door.TURN_TARGET_VERB` and :func:`admit_turn_target`, which runs
   the same three steps synchronously in the sender's turn, so a send the turn would refuse is refused
   there, with ``ok: false``, and is never queued.
@@ -155,7 +155,7 @@ def caller_instance_pin(args, normalized_persona: str) -> str | None:
 
 def resolve_turn_persona(args, cfg) -> tuple[TurnPersona | None, dict[str, Any] | None]:
     """Step 1: ``(TurnPersona, None)``, or ``(None, the handler's refusal payload)``."""
-    from agent_runtime import relay_policy
+    from agent_runtime.running_work import relay_policy
     from agent_runtime.chat_turn import ChatErrorKind
 
     try:
@@ -269,7 +269,7 @@ def resolve_turn_instance(
         return canonical_chat_instance_id(normalized_persona, None), None
     if requested_by_session or tuple(relay_chain_in or ()):
         # MUTATION: answer the hidden copy here and test_an_agents_send_to_an_unplaced_persona_is_refused reddens.
-        from agent_runtime.target_policy import NO_INSTANCE_IN_SCOPE
+        from agent_runtime.running_work import NO_INSTANCE_IN_SCOPE
 
         return None, _rejected(
             NO_INSTANCE_IN_SCOPE,
@@ -283,7 +283,7 @@ def resolve_turn_instance(
     # MUTATION: answer the hidden copy here and test_an_operator_bare_send_places_in_the_default_workspace reddens.
     instance_id, refusal = reuse_or_place(normalized_persona, place=place)
     if refusal is not None:
-        from agent_runtime.target_policy import NO_INSTANCE_IN_SCOPE
+        from agent_runtime.running_work import NO_INSTANCE_IN_SCOPE
 
         return None, _rejected(
             NO_INSTANCE_IN_SCOPE, safe_assignment_text(refusal.get("message"), limit=400),
@@ -297,7 +297,7 @@ def bind_turn(
     *, relay_chain_in, turn_relay_chain, persona_instance_id, normalized_persona: str,
 ) -> tuple[tuple[str, ...], dict[str, Any] | None]:
     """Step 3: the turn's chain re-keyed onto its final instance, or the ``relay_cycle`` refusal."""
-    from agent_runtime import relay_policy
+    from agent_runtime.running_work import relay_policy
 
     # The turn's instance is final here: its chain entry becomes that instance, and
     # a bare target that resolved onto an instance already on the chain is a cycle.

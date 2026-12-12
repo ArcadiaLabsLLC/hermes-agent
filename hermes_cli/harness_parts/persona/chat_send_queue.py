@@ -3,7 +3,7 @@
 Owner ruling 2026-10-10: busy is not a reason to refuse. A send that finds its root
 held by another turn (or other sends already waiting on it) is persisted in
 ``agent_runtime.chat_turn.engine.chat_root_send_queue`` and answered "queued"; the serve's
-queued-send runner (``agent_runtime.dispatch_delivery.queued_sends``) runs it after
+queued-send runner (``agent_runtime.running_work.dispatch.dispatch_delivery.queued_sends``) runs it after
 the current turn, in arrival order. Contract:
 ``docs/agent-runtime-harness/archive/busy-root-queue-2026-10-10.md``.
 

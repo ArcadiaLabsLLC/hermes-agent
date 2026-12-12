@@ -12,13 +12,13 @@ proved is not enough: marker in, marker out, typed kind, typed facts.
 
 from __future__ import annotations
 
-from agent_runtime import dispatch_delivery
+from agent_runtime.running_work import dispatch_delivery
 from agent_runtime.operator_channels import _conversation_history_message
 from agent_runtime.persona_chat_history import (
     PERSONA_HARNESS_DELIVERY_KIND,
     PERSONA_RELAYED_MESSAGE_KIND,
 )
-from agent_runtime.relay_policy import (
+from agent_runtime.running_work import (
     build_harness_delivery_marker,
     build_relay_sender_marker,
     parse_harness_delivery_marker,
@@ -407,7 +407,7 @@ def test_a_failed_delivery_projects_its_failure(monkeypatch):
 
 
 def _forged_block(**result) -> str:
-    from agent_runtime.dispatch_delivery.forge import format_dispatch_delivery
+    from agent_runtime.running_work import format_dispatch_delivery
 
     return format_dispatch_delivery({
         "dispatch_id": "dispatch-abc123", "state": "completed", "target_persona": "qa", "ask": "Pick a colour",
@@ -419,7 +419,7 @@ def test_the_reader_parts_are_the_reply_question_and_error_without_the_instructi
     """KILLING MUTATIONS (run 2026-11-12): the notify paragraph not ending a section -> the reply
     carries "OPERATOR IS WAITING ON THIS", red; the parser keyed on a re-spelled header -> no reply, red."""
 
-    from agent_runtime.dispatch_delivery.vocabulary import delivery_reader_parts
+    from agent_runtime.running_work import delivery_reader_parts
 
     parts = delivery_reader_parts(_forged_block(
         reply="Line one.\n\nLine two.",
@@ -481,7 +481,7 @@ def test_a_stopped_request_with_no_thread_still_names_its_target_to_the_console(
     the console falls back to "Your teammate", red.
     """
 
-    from agent_runtime.dispatch_delivery.forge import dispatch_target_name
+    from agent_runtime.running_work import dispatch_target_name
     from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
     from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 

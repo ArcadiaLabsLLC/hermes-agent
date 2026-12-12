@@ -285,12 +285,12 @@ _ERROR_KIND_FAMILIES = {
 #: keeps the wire universe documented in one place without minting a second
 #: authority for values another module owns.
 DELEGATED_ERROR_KIND_SOURCES = {
-    "agent_runtime.relay_policy": (
+    "agent_runtime.running_work.dispatch.relay_policy": (
         "relay_depth_limit",
         "relay_cycle",
         "relay_budget_exhausted",
     ),
-    "agent_runtime.target_policy": ("ambiguous_target", "no_instance_in_scope"),
+    "agent_runtime.running_work.dispatch.target_policy": ("ambiguous_target", "no_instance_in_scope"),
     "agent_runtime.persona_chat_mint": ("PersonaChatMintError.code",),
     # ``--add-instance`` / ``--independent-agent`` forward an agent create/place refusal's own
     # ``data.reason`` (``agent_create.outcome.AgentCreateRefusal.reason``), the RPC lane's vocabulary.
@@ -301,7 +301,7 @@ DELEGATED_ERROR_KIND_SOURCES = {
     # a second lane's vocabulary in this table — the exact duplication this
     # module exists to prevent. ``dispatch_store.REARM_ERROR_KINDS`` is the
     # authority; the verb reads it.
-    "agent_runtime.dispatch_store": (
+    "agent_runtime.running_work.dispatch.dispatch_store": (
         "dispatch_not_found",
         "dispatch_already_delivered",
         "dispatch_not_dropped",

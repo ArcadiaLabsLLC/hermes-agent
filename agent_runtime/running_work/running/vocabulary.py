@@ -23,7 +23,7 @@ KIND_DELEGATION = "delegation"
 KIND_CHAT_TURN = "chat_turn"
 KIND_CRON_JOB = "cron_job"
 #: Detached agent-to-agent dispatches (``agent_chat_send(wait=false)``), backed
-#: by :mod:`agent_runtime.dispatch_store`. Declared in this tuple one wave
+#: by :mod:`agent_runtime.running_work.dispatch.dispatch_store`. Declared in this tuple one wave
 #: BEFORE its producer existed, so the wire vocabulary was complete from the
 #: first landing and no consumer had to re-derive it when the lane arrived.
 KIND_DISPATCH = "dispatch"
@@ -80,7 +80,7 @@ RUNNING_WORK_KINDS = (
 )
 
 #: The lanes that report a ``sources`` entry on every build. ``dispatch`` joined
-#: at WP-H2, when it acquired a producer (:mod:`agent_runtime.dispatch_store`);
+#: at WP-H2, when it acquired a producer (:mod:`agent_runtime.running_work.dispatch.dispatch_store`);
 #: until then declaring a source for a lane nothing could write would have been
 #: the dead-by-emptiness the parity rules forbid.
 RUNNING_WORK_SOURCES = (

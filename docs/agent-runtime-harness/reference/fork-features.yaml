@@ -774,17 +774,7 @@ features:
         calls:
           - peer.agent_chat.*
         paths:
-          - agent_runtime/dispatch_store/
-          - agent_runtime/dispatch_delivery/
-          - agent_runtime/dispatch_session_policy.py
-          - agent_runtime/relay_policy.py
-          - agent_runtime/target_policy.py
-          - agent_runtime/agent_request_route.py
-          - agent_runtime/delivery_capability.py
-          - agent_runtime/delivery_directive.py
-          - tools/agent_chat/
-          - tools/agent_chat_dispatch/
-          - tools/agent_chat_remote.py
+          - agent_runtime/running_work/dispatch/
           - tools/agent_chat_tool.py
       - id: running-work.running
         name: What is running now

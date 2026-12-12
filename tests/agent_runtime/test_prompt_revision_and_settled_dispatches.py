@@ -72,7 +72,7 @@ def test_a_prompt_revision_of_no_agent_is_refused(isolate_agent_runtime_root, pa
 
 
 def _settled(dispatch_id: str, sender_session: str, *, state: str = "completed", notify: bool = False) -> None:
-    from agent_runtime.dispatch_store import writes
+    from agent_runtime.running_work import writes
 
     writes.record_dispatch(dispatch_id=dispatch_id, sender_session_id=sender_session, sender_persona_id="dev",
                            target_persona="qa", notify_operator=notify)

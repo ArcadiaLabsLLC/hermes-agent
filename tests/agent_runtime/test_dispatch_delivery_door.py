@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import dispatch_delivery
+from agent_runtime.running_work import dispatch_delivery
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.chat_turn import MissionChatDoorUnbound
 

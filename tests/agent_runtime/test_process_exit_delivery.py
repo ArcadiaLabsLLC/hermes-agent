@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from agent_runtime import dispatch_delivery
+from agent_runtime.running_work import dispatch_delivery
 from terminal_backends.process_registry import ProcessRegistry, ProcessSession
 
 ROOT = "persona_chat_personainst_chara_a2_7b31d0e4_a238c5f9c4c2"

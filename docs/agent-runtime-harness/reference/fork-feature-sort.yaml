@@ -1639,22 +1639,22 @@ sorts:
     why: "923 lines holding the write path plus worktree management, and a module-level _COMMITTED_AT dict keyed per repository in the process."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/dispatch_delivery/completions.py
+      - agent_runtime/running_work/dispatch/dispatch_delivery/completions.py
     kind: needs rewrite
     why: "Module-level _background_attempts dict (on the process-globals census, reason owed) and a lazy upward import of tui_gateway.notification_park from a lanes-layer file."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/dispatch_store/supervision.py
+      - agent_runtime/running_work/dispatch/dispatch_store/supervision.py
     kind: needs rewrite
     why: "Module-level _supervised set of dispatch ids held in the process (on the process-globals census, reason owed) instead of in the store."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/dispatch_store/writes.py
+      - agent_runtime/running_work/dispatch/dispatch_store/writes.py
     kind: needs rewrite
     why: "Module-level _backlog_report_state dict mutated in place (on the process-globals census, reason owed)."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - tools/agent_chat_dispatch/local.py
+      - agent_runtime/running_work/dispatch/agent_chat_dispatch/local.py
     kind: needs rewrite
     why: "Process globals _CANCEL_REQUESTED, _executor and _executor_max_workers (on the process-globals census, reason owed) keep cancel and pool state outside the dispatch row."
     by: design sweep (w1127m-hmsort1)
@@ -1664,7 +1664,6 @@ sorts:
     why: "633 lines mixing skeleton, naming, promotion and remote-state jobs, with a module-level _free_names cache keyed by workspace and account."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agent_request_route.py
       - agent_runtime/batch/__init__.py
       - agent_runtime/batch/board_source.py
       - agent_runtime/batch/dispatcher.py
@@ -1678,20 +1677,38 @@ sorts:
       - agent_runtime/batch/usage.py
       - agent_runtime/course_authoring.py
       - agent_runtime/course_tool.py
-      - agent_runtime/delivery_capability.py
-      - agent_runtime/delivery_directive.py
-      - agent_runtime/dispatch_delivery/__init__.py
-      - agent_runtime/dispatch_delivery/accounting.py
-      - agent_runtime/dispatch_delivery/drain.py
-      - agent_runtime/dispatch_delivery/forge.py
-      - agent_runtime/dispatch_delivery/vocabulary.py
-      - agent_runtime/dispatch_session_policy.py
-      - agent_runtime/dispatch_store/__init__.py
-      - agent_runtime/dispatch_store/db.py
-      - agent_runtime/dispatch_store/delivery.py
-      - agent_runtime/dispatch_store/models.py
-      - agent_runtime/relay_policy.py
       - agent_runtime/running_work/__init__.py
+      - agent_runtime/running_work/dispatch/agent_chat/__init__.py
+      - agent_runtime/running_work/dispatch/agent_chat/addressing.py
+      - agent_runtime/running_work/dispatch/agent_chat/detached.py
+      - agent_runtime/running_work/dispatch/agent_chat/instances.py
+      - agent_runtime/running_work/dispatch/agent_chat/lane.py
+      - agent_runtime/running_work/dispatch/agent_chat/query.py
+      - agent_runtime/running_work/dispatch/agent_chat/remote.py
+      - agent_runtime/running_work/dispatch/agent_chat/schemas.py
+      - agent_runtime/running_work/dispatch/agent_chat/send.py
+      - agent_runtime/running_work/dispatch/agent_chat/threads.py
+      - agent_runtime/running_work/dispatch/agent_chat_dispatch/__init__.py
+      - agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py
+      - agent_runtime/running_work/dispatch/agent_chat_dispatch/native.py
+      - agent_runtime/running_work/dispatch/agent_chat_dispatch/outcome.py
+      - agent_runtime/running_work/dispatch/agent_chat_dispatch/remote.py
+      - agent_runtime/running_work/dispatch/agent_chat_remote.py
+      - agent_runtime/running_work/dispatch/agent_request_route.py
+      - agent_runtime/running_work/dispatch/delivery_capability.py
+      - agent_runtime/running_work/dispatch/delivery_directive.py
+      - agent_runtime/running_work/dispatch/dispatch_delivery/__init__.py
+      - agent_runtime/running_work/dispatch/dispatch_delivery/accounting.py
+      - agent_runtime/running_work/dispatch/dispatch_delivery/drain.py
+      - agent_runtime/running_work/dispatch/dispatch_delivery/forge.py
+      - agent_runtime/running_work/dispatch/dispatch_delivery/vocabulary.py
+      - agent_runtime/running_work/dispatch/dispatch_session_policy.py
+      - agent_runtime/running_work/dispatch/dispatch_store/__init__.py
+      - agent_runtime/running_work/dispatch/dispatch_store/db.py
+      - agent_runtime/running_work/dispatch/dispatch_store/delivery.py
+      - agent_runtime/running_work/dispatch/dispatch_store/models.py
+      - agent_runtime/running_work/dispatch/relay_policy.py
+      - agent_runtime/running_work/dispatch/target_policy.py
       - agent_runtime/running_work/running/__init__.py
       - agent_runtime/running_work/running/approval_presence.py
       - agent_runtime/running_work/running/build_rows.py
@@ -1722,7 +1739,6 @@ sorts:
       - agent_runtime/running_work/running/settled_dispatches.py
       - agent_runtime/running_work/running/surface.py
       - agent_runtime/running_work/running/vocabulary.py
-      - agent_runtime/target_policy.py
       - agent_runtime/work/__init__.py
       - agent_runtime/work/context.py
       - agent_runtime/work/model.py
@@ -1751,26 +1767,10 @@ sorts:
       - agent_runtime/work_store/until_done.py
       - agent_runtime/work_store/waits.py
       - agent_runtime/work_store/wake.py
-      - tools/agent_chat/__init__.py
-      - tools/agent_chat/addressing.py
-      - tools/agent_chat/detached.py
-      - tools/agent_chat/instances.py
-      - tools/agent_chat/lane.py
-      - tools/agent_chat/query.py
-      - tools/agent_chat/remote.py
-      - tools/agent_chat/schemas.py
-      - tools/agent_chat/send.py
-      - tools/agent_chat/threads.py
-      - tools/agent_chat_dispatch/__init__.py
-      - tools/agent_chat_dispatch/cancel_watch.py
-      - tools/agent_chat_dispatch/native.py
-      - tools/agent_chat_dispatch/outcome.py
-      - tools/agent_chat_dispatch/remote.py
-      - tools/agent_chat_remote.py
       - tools/agent_chat_tool.py
       - tools/course_tool.py
     kind: good
-    why: "Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and tools/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; tools/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman)."
+    why: "Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/running_work/dispatch/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman)."
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/work_store/schedule_clock.py
@@ -2397,8 +2397,8 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/discussions/native.py
-      - agent_runtime/dispatch_store/db.py
-      - agent_runtime/dispatch_store/delivery.py
+      - agent_runtime/running_work/dispatch/dispatch_store/db.py
+      - agent_runtime/running_work/dispatch/dispatch_store/delivery.py
       - agent_runtime/running_work/running/ownership.py
     kind: needs rewrite
     why: Each spells its own pid-alive and start-time check; one process_identity beside process_start.py and

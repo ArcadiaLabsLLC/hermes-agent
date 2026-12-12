@@ -41,7 +41,7 @@ __all__ = [
 
 
 def _cmd_worktree_reap(args) -> int:
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
 
     data = reap_orphan_worktrees(
         min_age_seconds=int(getattr(args, "min_age_seconds", 3600) or 3600),

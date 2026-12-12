@@ -22,7 +22,7 @@ def test_worktree_reap_dry_run_reaches_backend(monkeypatch, capsys):
         return {"reaped": [], "kept": [], "dry_run": dry_run}
 
     monkeypatch.setattr(
-        "agent_runtime.delivery_directive.reap_orphan_worktrees",
+        "agent_runtime.running_work.dispatch.delivery_directive.reap_orphan_worktrees",
         fake_reap_orphan_worktrees,
     )
     args = _parser().parse_args(
@@ -58,7 +58,7 @@ def test_worktree_reap_defaults_to_destructive_backend_mode(monkeypatch, capsys)
         return {"reaped": [], "kept": [], "dry_run": dry_run}
 
     monkeypatch.setattr(
-        "agent_runtime.delivery_directive.reap_orphan_worktrees",
+        "agent_runtime.running_work.dispatch.delivery_directive.reap_orphan_worktrees",
         fake_reap_orphan_worktrees,
     )
     args = _parser().parse_args(["harness", "worktree", "reap", "--json"])
@@ -74,7 +74,7 @@ def test_worktree_reap_defaults_to_destructive_backend_mode(monkeypatch, capsys)
 
 def test_worktree_reap_dry_run_human_output_is_explicit_preview(monkeypatch, capsys):
     monkeypatch.setattr(
-        "agent_runtime.delivery_directive.reap_orphan_worktrees",
+        "agent_runtime.running_work.dispatch.delivery_directive.reap_orphan_worktrees",
         lambda **_: {
             "reaped": [{"worktree": "launcher_candidate", "dry_run": True}],
             "kept": [{"worktree": "owned", "reason": "owned_by_open_task_run"}],
@@ -98,7 +98,7 @@ def test_worktree_reap_legacy_temp_is_explicit_opt_in(monkeypatch, capsys):
         return {"reaped": [], "kept": [], "dry_run": True}
 
     monkeypatch.setattr(
-        "agent_runtime.delivery_directive.reap_orphan_worktrees",
+        "agent_runtime.running_work.dispatch.delivery_directive.reap_orphan_worktrees",
         fake_reap_orphan_worktrees,
     )
     args = _parser().parse_args(

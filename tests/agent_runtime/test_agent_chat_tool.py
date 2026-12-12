@@ -26,7 +26,7 @@ def _instances_in_reach():
     for persona_id in ("dev", "neko_supervisor"):
         mint_placed_instance(persona_id)
 
-from agent_runtime.relay_policy import RELAY_CHAIN, RELAY_DEADLINE
+from agent_runtime.running_work import RELAY_CHAIN, RELAY_DEADLINE
 from tools.agent_chat_tool import (
     AGENT_CHAT_OPEN_SCHEMA,
     AGENT_CHAT_SEND_SCHEMA,
@@ -861,7 +861,7 @@ def _answered(monkeypatch, payload):
         calls.append((install_id, method, dict(params)))
         return payload
 
-    monkeypatch.setattr("tools.agent_chat_remote.call_peer_method", _call)
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", _call)
     return calls
 
 
@@ -894,7 +894,7 @@ def test_wait_is_not_a_parameter_and_a_paired_agent_is_sent_at_once(tmp_path, mo
 
     _paired(tmp_path, monkeypatch)
     sent = []
-    monkeypatch.setattr("tools.agent_chat_dispatch.dispatch_detached_turn",
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_dispatch.dispatch_detached_turn",
                         lambda *, dispatch_id, spec, max_concurrent: sent.append(spec))
 
     answer = json.loads(registry.dispatch(

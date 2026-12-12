@@ -827,7 +827,7 @@ class BootPhases:
         # Identity-verified (a recycled PID is not the old owner) and fail-open.
         dispatches_restored = 0
         try:
-            from agent_runtime.dispatch_store import restore_undelivered_dispatches
+            from agent_runtime.running_work import restore_undelivered_dispatches
 
             dispatches_restored = int(
                 (restore_undelivered_dispatches() or {}).get("restored") or 0

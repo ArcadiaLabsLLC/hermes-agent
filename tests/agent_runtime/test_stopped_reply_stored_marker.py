@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.dispatch_delivery.forge import forge_delivery_turn
+from agent_runtime.running_work import forge_delivery_turn
 from agent_runtime.operator_channels.conversation import _conversation_contract
 from agent_runtime.persona_chat_history.vocabulary import STOPPED_TURN_MARKER_TEXT
 from tests.agent_runtime.held_model_turn import (

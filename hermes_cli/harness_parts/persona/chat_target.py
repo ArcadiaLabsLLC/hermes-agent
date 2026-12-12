@@ -108,7 +108,7 @@ def _mission_chat_target_decision(
     ``workspace_scope.addressable_roster`` authority; the count-based policy is
     unchanged.
     """
-    from agent_runtime import target_policy
+    from agent_runtime.running_work import target_policy
     from agent_runtime.workspaces import workspace_scope
     from agent_runtime.agents import sender_scope_workspace_id
 

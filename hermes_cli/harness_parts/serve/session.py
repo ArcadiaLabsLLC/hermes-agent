@@ -816,7 +816,7 @@ class ServeSession(
 
     def _start_delivery_drain(self) -> None:
         try:
-            from agent_runtime.dispatch_delivery import start_delivery_drain
+            from agent_runtime.running_work import start_delivery_drain
 
             # Durable delegation completions are restored by upstream's
             # ProcessRegistry constructor, at the singleton's first import.

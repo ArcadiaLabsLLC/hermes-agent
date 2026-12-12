@@ -22,7 +22,7 @@ PEER_C = RpcCaller(
 )
 DISPATCH_ID = "dispatch-abc123"
 #: The wire literal an install of ANY build sends as the execute's request id
-#: (``tools/agent_chat/detached.py``). Spelled out, not derived, so a change to
+#: (``agent_runtime/running_work/dispatch/agent_chat/detached.py``). Spelled out, not derived, so a change to
 #: the derivation on this side reds here instead of silently missing older senders.
 WIRE_TURN_REQUEST_ID = "agent-dispatch-dispatch-abc123"
 

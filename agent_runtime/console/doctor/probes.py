@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.delivery_directive import reap_orphan_worktrees
+from agent_runtime.running_work import reap_orphan_worktrees
 from agent_runtime.store import event_log_health
 from agent_runtime.console.doctor.model import HEALTH_DEFECT, HEALTH_NOTICE, HEALTH_OK, HEALTH_UNKNOWN, _DoctorProbeContext, _error_text
 

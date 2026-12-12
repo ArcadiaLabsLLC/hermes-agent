@@ -25,7 +25,7 @@ import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
-from agent_runtime.dispatch_delivery.forge import forge_delivery_turn
+from agent_runtime.running_work import forge_delivery_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.work_store.persona_turn import _turn_args

@@ -1,6 +1,6 @@
 """A stand-in for the mission-chat door, for the native dispatch lane's tests.
 
-A dispatched turn runs natively (``tools/agent_chat_dispatch/native.py``): the supervisor runs
+A dispatched turn runs natively (``agent_runtime/running_work/dispatch/agent_chat_dispatch/native.py``): the supervisor runs
 ``agent_runtime.chat_turn.engine.mission_chat_door.run_mission_chat_turn`` on a thread of the serve. :class:`StubTurn`
 is bound as the door's handler (:func:`bind_stub_turn`): it records the arguments it was called with,
 hands a payload to ``args.payload_sink`` as the real handler does, and, when ``block`` is set, registers
@@ -103,11 +103,11 @@ def a_lane_that_takes_the_answer_back(monkeypatch, sender_root: str, sender: tup
     given as soon as the send returns. A generator: ``yield from`` it in a fixture.
     """
 
-    from agent_runtime import dispatch_delivery
-    from agent_runtime.delivery_capability import declare_async_delivery_channel
+    from agent_runtime.running_work import dispatch_delivery
+    from agent_runtime.running_work import declare_async_delivery_channel
     from gateway.session_context import _SESSION_ASYNC_DELIVERY
     from tests._downstream.split_package_source import patch_where_bound
-    from tools import agent_chat_dispatch
+    from agent_runtime.running_work import agent_chat_dispatch
 
     token = _SESSION_ASYNC_DELIVERY.set(_SESSION_ASYNC_DELIVERY.get())
     declare_async_delivery_channel()

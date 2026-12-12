@@ -302,7 +302,7 @@ def test_the_tool_steers_session_lookups_off_transcript_history():
     ``session_search`` calls and offered an instance id cut from a chat root. The
     schema the model reads must name both as not-a-receipt (M8)."""
 
-    from tools.agent_chat.query import HARNESS_QUERY_SCHEMA
+    from agent_runtime.running_work import HARNESS_QUERY_SCHEMA
 
     text = HARNESS_QUERY_SCHEMA["description"]
     assert "`session_search` (transcript history, not live state)" in text

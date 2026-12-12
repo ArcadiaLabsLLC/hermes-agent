@@ -508,7 +508,7 @@ _PEER_CALL_SOURCE = """
 import json, sys
 from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_peers import list_peers
-from tools.agent_chat_remote import call_peer_method
+from agent_runtime.running_work.dispatch.agent_chat_remote import call_peer_method
 
 root = paths.store_root()
 target = [p.peer_install_id for p in list_peers(root)][0]
@@ -864,7 +864,7 @@ import json
 from agent_runtime.install_roots import paths
 from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
-from agent_runtime.agent_request_route import route
+from agent_runtime.running_work.dispatch.agent_request_route import route
 from agent_runtime.devices.gateway_peers import list_peers
 machine = [p.machine_id for p in list_peers(paths.store_root())][0]
 outcome = route(f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev")

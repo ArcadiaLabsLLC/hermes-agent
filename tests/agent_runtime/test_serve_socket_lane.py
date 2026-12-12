@@ -3444,7 +3444,7 @@ def test_drain_progress_reaches_the_SOCKET_client_and_not_only_stdio(monkeypatch
 
 def test_set_timeout_rearms_the_read_budget_on_a_live_connection():
     """Positive control for ``ServeSocketClient.set_timeout`` (god-file sheet
-    serve_socket.md §5): live in ``media_proxy`` and ``tools.agent_chat_dispatch``,
+    serve_socket.md §5): live in ``media_proxy`` and ``agent_runtime.running_work.dispatch.agent_chat_dispatch``,
     reached by no test before. A peer that accepts and never speaks must time the
     READ out on the re-armed budget, not on the dial's.
     """

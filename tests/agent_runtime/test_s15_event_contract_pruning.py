@@ -195,7 +195,7 @@ REMOVED_EVENT_TYPES = frozenset(
 # a contract silently appearing or disappearing.
 # Then +4 at WP-H2 (2026-08-03): dispatch.recorded / .completed / .delivered /
 # .dropped, registered in the SAME commit as their emitter
-# (``agent_runtime.dispatch_store``) — the S55 rule running in the additive
+# (``agent_runtime.running_work.dispatch.dispatch_store``) — the S55 rule running in the additive
 # direction. This is the first ADDITION this counter has recorded, and it
 # behaved exactly as designed: it went red on a legitimate new lane and had to
 # be moved deliberately, rather than letting a contract slip in unnoticed.

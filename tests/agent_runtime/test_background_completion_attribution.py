@@ -33,8 +33,8 @@ from unittest.mock import patch
 
 import pytest
 
-from agent_runtime import dispatch_delivery
-from agent_runtime.dispatch_delivery import DrainPolicy
+from agent_runtime.running_work import dispatch_delivery
+from agent_runtime.running_work import DrainPolicy
 from agent_runtime.persona_chat_continuity import chat_root_session_key_scope
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"

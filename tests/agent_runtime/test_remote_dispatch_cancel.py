@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from agent_runtime.dispatch_store import (
+from agent_runtime.running_work import (
     REMOTE_UNREACHABLE_REASON,
     STATE_CANCELLED,
     STATE_ERROR,
@@ -22,7 +22,7 @@ from agent_runtime.dispatch_store import (
     request_dispatch_cancel,
 )
 from agent_runtime.running_work import cancel_work
-from tools import agent_chat_dispatch
+from agent_runtime.running_work import agent_chat_dispatch
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 DISPATCH_ID = "dispatch-remote1"

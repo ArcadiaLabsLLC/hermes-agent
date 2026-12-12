@@ -18,7 +18,7 @@ from .operator_envelopes import strip_operator_envelopes
 from .text import _curate_chat_message_text
 from .vocabulary import logical_persona_chat_client_message_id, MessageRole
 from agent.redact import redact_for_egress
-from agent_runtime.relay_policy import parse_relay_sender_marker, parse_harness_delivery_marker, parse_lens_episode_marker
+from agent_runtime.running_work import parse_relay_sender_marker, parse_harness_delivery_marker, parse_lens_episode_marker
 from agent_runtime.upstream_doors import session_store
 
 __layer__ = "lanes"

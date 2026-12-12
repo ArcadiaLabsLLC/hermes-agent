@@ -308,18 +308,18 @@ transcript durability guard. A sender's execution profile cannot replace the run
 configured persona roster or defaults. The selected target still declares its
 execution profile through `GPTPersonaRuntime.mission_chat_reply`; the sender's
 context is restored on success, refusal or exception. The two roster reads in
-`tools/agent_chat/threads.py` load that same head's config. This does not merge
+`agent_runtime/running_work/dispatch/agent_chat/threads.py` load that same head's config. This does not merge
 profile catalogs or change workspace, exact-instance, session or relay guards.
 
 **Every agent request is sent at once, and its turn is a native turn of the target's serve** (owner
 rulings 2026-11-21, row `RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES`, and 2026-12-04:
 "it should just send it right away no wait needed, remove the wait feature for now"). `agent_chat_send`
 has no `wait`: every send records its dispatch row and hands the turn to the dispatch supervisor
-(`tools/agent_chat_dispatch`), and the sender's tool call returns the handle at once. A target here
+(`agent_runtime/running_work/dispatch/agent_chat_dispatch`), and the sender's tool call returns the handle at once. A target here
 runs through the mission-chat door on a thread of the serve (`native.run_turn`), as the delivery
 forge does; a target on a paired machine runs on that serve's own chat-turn lane
 (`remote._run_remote_dispatch` → `peer.agent_chat.execute`). The answer arrives later as its own
-message in the sender's thread (`agent_runtime/dispatch_delivery`); the sender's chat never hosts the
+message in the sender's thread (`agent_runtime/running_work/dispatch/dispatch_delivery`); the sender's chat never hosts the
 target's turn. It never spawns a second Hermes. So a local agent request's turn shares the serve's
 memory, its approvals land in the serve's own per-session queue on the target's chat root (no
 relay), its model resolves as any chat's, a background job it starts stays in the serve's process
@@ -354,7 +354,7 @@ replied when the Stop lands → the reply is kept.
 does not supervise a dispatch never kills by pid. On the same machine it writes the row's
 durable `cancel_requested` (`dispatch_store.request_dispatch_cancel`): a row whose turn never
 started is settled `cancelled` at once; a running one answers `cancel_requested`, and the
-supervising serve's cancel watch (`tools/agent_chat_dispatch/cancel_watch.py`, one thread per
+supervising serve's cancel watch (`agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py`, one thread per
 process while anything is supervised, a 2 s poll) turns the mark into its own cancel. The
 supervisor also reads the mark before the turn starts and at each poll after, so a cancel racing
 the start is never dropped. A dispatch whose turn runs on a PAIRED install is
@@ -635,7 +635,7 @@ Four tiers, highest wins, resolved once in `_chat_effective_model_payload`
 chat-session override  >  instance override  >  persona default  >  config default
 ```
 
-A DISPATCHED thread (minted fresh per task, `agent_runtime/dispatch_session_policy.py`) with no override
+A DISPATCHED thread (minted fresh per task, `agent_runtime/running_work/dispatch/dispatch_session_policy.py`) with no override
 of its own takes the override of the thread it supersedes, walking `_dispatched_from` predecessors
 (every mint repoints the default thread, so the console thread the operator chose a model on can sit
 several dispatches back) — the model the sticky policy would have continued with — at the chat-session

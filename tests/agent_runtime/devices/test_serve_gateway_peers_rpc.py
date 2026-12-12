@@ -375,7 +375,7 @@ def test_roster_fetches_through_as_a_peer_and_caches_what_came_back(store, monke
             }
         }
 
-    monkeypatch.setattr("tools.agent_chat_remote.call_peer_method", _call_peer)
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", _call_peer)
 
     reply = _call("runtime.gateway.peers.roster", {"install": "mac"})
 
@@ -393,7 +393,7 @@ def test_the_roster_fetch_notifies_subscribers_with_the_cached_roster(
     would briefly render two answers."""
 
     monkeypatch.setattr(
-        "tools.agent_chat_remote.call_peer_method",
+        "agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method",
         lambda *a, **k: {
             "result": {"workspace_id": "ws-1", "rows": [{"handle": "personainst_dev"}]}
         },
@@ -417,7 +417,7 @@ def test_a_far_refusal_travels_rather_than_answering_with_an_empty_roster(
     available — ``agent_chat_open``'s reason, applied here."""
 
     monkeypatch.setattr(
-        "tools.agent_chat_remote.call_peer_method",
+        "agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method",
         lambda *a, **k: {
             "refusal": {"reason": "capability_missing", "message": "no such method"}
         },

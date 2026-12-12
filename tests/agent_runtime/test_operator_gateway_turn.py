@@ -310,8 +310,8 @@ def test_a_completion_for_a_chat_with_an_open_engine_session_is_left_to_the_engi
     from copy import copy
     from queue import Queue
 
-    from agent_runtime.dispatch_delivery import DrainPolicy
-    from agent_runtime.dispatch_delivery.completions import BackgroundDrain
+    from agent_runtime.running_work import DrainPolicy
+    from agent_runtime.running_work import BackgroundDrain
     from terminal_backends.process_registry import process_registry
 
     # Other sessions in this suite have live notification pollers on the global queue.
@@ -332,8 +332,8 @@ def test_a_completion_for_a_chat_with_an_open_engine_session_is_left_to_the_engi
 def test_a_completion_parked_for_a_closed_chat_wakes_it_through_this_lane(store_home, resolvable_sender):
     # Red when ``BackgroundDrain.run`` stops claiming parked completions (``self._parked()``): the
     # engine's poller parks a completion whose chat has no open session, and nothing else opens it.
-    from agent_runtime import dispatch_delivery
-    from agent_runtime.dispatch_delivery import DrainPolicy
+    from agent_runtime.running_work import dispatch_delivery
+    from agent_runtime.running_work import DrainPolicy
     from tui_gateway import notification_park
 
     _empty_queue()
@@ -547,7 +547,7 @@ def _operator_door(monkeypatch, sid, root, result_of_turn):
     operator_gateway_door._install_door(agent, sid, peer)
     agent._operator_gateway_actor = operator_gateway_session._SessionActor(sid, agent.session_id, peer, root)
     monkeypatch.setattr(operator_gateway_door, "_is_goal_continuation", lambda actor, a, text: False)
-    from agent_runtime.dispatch_delivery import forge
+    from agent_runtime.running_work import forge
 
     delivered = []
 

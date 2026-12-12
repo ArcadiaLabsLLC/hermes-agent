@@ -252,7 +252,7 @@ def test_a_paired_installs_picture_in_another_accounts_chat_is_withheld(tmp_path
     session = "persona_chat_personainst_builder_123456abcdef"  # A's chat, as ``fixture`` names it
     far_bytes = b"\x89PNG\r\n\x1a\n" + b"far" * 30
     far = "sha256:" + hashlib.sha256(far_bytes).hexdigest()
-    monkeypatch.setattr("agent_runtime.dispatch_store.db.remote_media_completions", lambda **_k: [
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.dispatch_store.db.remote_media_completions", lambda **_k: [
         {"dispatch_id": "d1", "peer_install_id": "install-b", "sender_session_id": session,
          "media": [{"reference": "/far/away/on-b.png", "handle": far, "media_type": "image/png",
                     "size_bytes": len(far_bytes)}]}])

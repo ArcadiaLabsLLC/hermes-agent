@@ -50,11 +50,12 @@ def test_the_dispatch_reply_bound_is_one_number_in_two_files():
     waiting for a reply, RT-FU-THE-TRACE-FIELDS-FOR-A-REPLY-INSIDE-THE-SEND-RESULT-ARE-DELETED.)
     """
 
-    from agent_runtime import dispatch_delivery, dispatch_store
+    from agent_runtime.running_work import dispatch_delivery
+    from agent_runtime.running_work import dispatch_store
 
     assert dispatch_delivery.REPLY_LIMIT == dispatch_store.REPLY_LIMIT, (
-        "REPLY_LIMIT has drifted: agent_runtime/dispatch_delivery.py and "
-        "agent_runtime/dispatch_store.py must bound the reply at the same "
+        "REPLY_LIMIT has drifted: agent_runtime/running_work/dispatch/dispatch_delivery.py and "
+        "agent_runtime/running_work/dispatch/dispatch_store.py must bound the reply at the same "
         "number. dispatch_store.py's own comment declares the mirror; this is "
         "the gate that comment cannot be."
     )

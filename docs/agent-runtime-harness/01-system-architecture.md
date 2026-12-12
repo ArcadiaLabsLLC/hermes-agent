@@ -25,7 +25,7 @@ loop. The entry point is `_cmd_mission_chat_message` — defined at
 Turn ingress has one path. Asynchronous agent-to-agent delivery
 (`agent_chat_send`) does not inject a message: a serve-hosted drain
 forges a real turn through **the same handler an operator message goes through**
-(`agent_runtime/dispatch_delivery/forge.py::forge_delivery_turn`), which is what
+(`agent_runtime/running_work/dispatch/dispatch_delivery/forge.py::forge_delivery_turn`), which is what
 keeps transcript, live log, turn journal and projection consistent for free.
 Two narrower append seams do exist and are deliberate, turn-less writes — the
 bounded child-summary mirror (`agent_runtime/continuity.py:52-62`, posted by

@@ -554,7 +554,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         '_emit',
         'capture_bundle_patch',
         'bundle_patch_path',
-        scope=('agent_runtime.delivery_directive',),
+        scope=('agent_runtime.running_work.dispatch.delivery_directive',),
     ),
     *rows(
         "s24",

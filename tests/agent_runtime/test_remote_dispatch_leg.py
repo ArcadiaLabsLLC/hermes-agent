@@ -33,8 +33,9 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from tests.agent_runtime._delivery_queue import delivered as queue_deliveries
 from tests._downstream.split_package_source import patch_where_bound
-from agent_runtime import dispatch_delivery, dispatch_store
-from agent_runtime.dispatch_store import (
+from agent_runtime.running_work import dispatch_delivery
+from agent_runtime.running_work import dispatch_store
+from agent_runtime.running_work import (
     MAX_DELIVERY_ATTEMPTS,
     REMOTE_UNREACHABLE_REASON,
     STATE_COMPLETED,
@@ -45,7 +46,7 @@ from agent_runtime.dispatch_store import (
     record_dispatch,
 )
 from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
-from tools import agent_chat_dispatch
+from agent_runtime.running_work import agent_chat_dispatch
 from tools.agent_chat_tool import agent_chat_send
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
@@ -85,7 +86,7 @@ def runtime_root(tmp_path, monkeypatch):
 
 @pytest.fixture
 def deliverable_lane(monkeypatch):
-    from agent_runtime.delivery_capability import declare_async_delivery_channel
+    from agent_runtime.running_work import declare_async_delivery_channel
     from gateway.session_context import _SESSION_ASYNC_DELIVERY
 
     token = _SESSION_ASYNC_DELIVERY.set(_SESSION_ASYNC_DELIVERY.get())
@@ -827,7 +828,7 @@ def test_a_local_spec_never_takes_the_remote_leg(monkeypatch):
         mission_chat_door._DOOR, "turn", lambda args: (_ for _ in ()).throw(RuntimeError("ran locally")),
     )
 
-    from agent_runtime import dispatch_store as store
+    from agent_runtime.running_work import dispatch_store as store
 
     record_dispatch(
         dispatch_id="dispatch-local1",

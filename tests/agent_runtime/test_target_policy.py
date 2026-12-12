@@ -1,6 +1,6 @@
 """Pure decision-table tests for the ambiguous-target policy.
 
-``agent_runtime.target_policy`` is the single authority for the
+``agent_runtime.running_work.dispatch.target_policy`` is the single authority for the
 ``ambiguous_target`` refusal (a bare persona id that names a persona running
 more than one live instance). It is pure/stdlib — no store, no I/O — so the
 whole decision table is exercised here without any runtime plumbing. The
@@ -11,8 +11,8 @@ scope) is proven end-to-end in
 
 from __future__ import annotations
 
-from agent_runtime import target_policy
-from agent_runtime.target_policy import TargetCandidate, evaluate_target
+from agent_runtime.running_work import target_policy
+from agent_runtime.running_work import TargetCandidate, evaluate_target
 
 
 def _two_qa():

@@ -238,7 +238,7 @@ def _announce_once(
 ) -> str | None:
     """One attempt. ``None`` on success, else a short reason for the receipt."""
 
-    from tools.agent_chat_remote import call_peer_method
+    from agent_runtime.running_work import call_peer_method
 
     try:
         outcome = call_peer_method(

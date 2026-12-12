@@ -174,7 +174,7 @@ def test_the_starting_caller_keeps_the_route(registry):
 
 
 def test_serve_lane_steers_and_orphans_the_wake_like_a_terminal_completion():
-    from agent_runtime.dispatch_delivery import completions
+    from agent_runtime.running_work import completions
     assert "mcp_job_finished" in completions._PROCESS_LIKE_EVENTS
     evt = {"type": "mcp_job_finished", "session_key": "persona_chat_gone"}
     assert completions._orphaned_persona_root(evt, lambda _root: None) == "persona_chat_gone"

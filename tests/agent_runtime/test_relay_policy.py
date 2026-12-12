@@ -1,10 +1,10 @@
 """Relay policy — the single authority for agent-relay depth/cycle/budget
-(agent_runtime/relay_policy.py). Pure decision-table tests."""
+(agent_runtime/running_work/dispatch/relay_policy.py). Pure decision-table tests."""
 
 import pytest
 
-from agent_runtime import relay_policy
-from agent_runtime.relay_policy import (
+from agent_runtime.running_work import relay_policy
+from agent_runtime.running_work import (
     DEFAULT_MAX_RELAY_DEPTH,
     MIN_RELAY_BUDGET_SECONDS,
     RELAY_SENDER_FINISH_REASON_PREFIX,

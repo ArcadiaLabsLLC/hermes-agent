@@ -603,10 +603,10 @@ def _cancel_dispatch(work_id: str, kind: str, stable: str, row: dict[str, Any], 
     only the store, which any process reads.
     """
 
-    lane = _module("tools.agent_chat_dispatch")
+    lane = _module("agent_runtime.running_work.dispatch.agent_chat_dispatch")
     if lane is None:
         try:
-            import tools.agent_chat_dispatch as lane
+            import agent_runtime.running_work.dispatch.agent_chat_dispatch as lane
         except Exception:
             lane = None
     if lane is None:

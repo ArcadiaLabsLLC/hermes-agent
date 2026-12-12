@@ -71,10 +71,10 @@ _EXECUTE_SOURCE = r"""
 import json, sys
 from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
-from agent_runtime.agent_request_route import route
+from agent_runtime.running_work.dispatch.agent_request_route import route
 from agent_runtime.devices import dial_peer
 from agent_runtime.devices.gateway_targets import peer_store_root
-from tools.agent_chat_dispatch import SERVE_STDOUT_EVENT, parse_reply_payload
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import SERVE_STDOUT_EVENT, parse_reply_payload
 
 machine, turn_request_id, method = sys.argv[1], sys.argv[2], sys.argv[3]
 root = peer_store_root()
@@ -152,13 +152,13 @@ print(json.dumps({
 #: instead of two minutes — the CAP is the thing under test, not the wall clock.
 _UNREACHABLE_SOURCE = r"""
 import json, sys
-from agent_runtime import dispatch_store
+from agent_runtime.running_work import dispatch_store
 from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
-from agent_runtime.agent_request_route import route
-from tools import agent_chat_dispatch
+from agent_runtime.running_work.dispatch.agent_request_route import route
+from agent_runtime.running_work import agent_chat_dispatch
 
-# The remote leg reads its own module's constants (tools/agent_chat_dispatch/remote.py).
+# The remote leg reads its own module's constants (agent_runtime/running_work/dispatch/agent_chat_dispatch/remote.py).
 agent_chat_dispatch.remote.PEER_RETRY_BACKOFF_SECONDS = 0.0
 agent_chat_dispatch.remote.PEER_DIAL_TIMEOUT_SECONDS = 2.0
 
@@ -196,15 +196,15 @@ print(json.dumps({"row": row, "cap": dispatch_store.MAX_DELIVERY_ATTEMPTS}))
 #: delivery pass hands the sender's chat B's answer as its own message.
 _SEND_SOURCE = r"""
 import json, sys, time
-import agent_runtime.dispatch_delivery as dispatch_delivery
-from agent_runtime import dispatch_store
+import agent_runtime.running_work.dispatch.dispatch_delivery as dispatch_delivery
+from agent_runtime.running_work import dispatch_store
 from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
-from agent_runtime.delivery_capability import declare_async_delivery_channel
+from agent_runtime.running_work.dispatch.delivery_capability import declare_async_delivery_channel
 from agent_runtime.chat_turn import chat_root_send_queue, chat_root_send_runner
 from agent_runtime.chat_turn.engine.chat_root_send_queue import DISPATCH_ORIGIN_KEY
 from agent_runtime.chat_turn.engine.chat_root_send_runner import QueuedSendRunner, RunnerPolicy
-from agent_runtime.dispatch_delivery import DispatchDeliveryLane, DrainPolicy, parse_delivery_requested_by
+from agent_runtime.running_work.dispatch.dispatch_delivery import DispatchDeliveryLane, DrainPolicy, parse_delivery_requested_by
 from tools.agent_chat_tool import agent_chat_send
 
 SENDER_ROOT = "persona_chat_personainst_sender_aaaaaaaaaaaa"

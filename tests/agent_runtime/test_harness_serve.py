@@ -649,7 +649,7 @@ def test_the_delivery_drain_runs_for_the_life_of_the_serve_process(monkeypatch):
     process on its way down).
     """
 
-    from agent_runtime import dispatch_delivery
+    from agent_runtime.running_work import dispatch_delivery
 
     started = {}
 
@@ -658,7 +658,7 @@ def test_the_delivery_drain_runs_for_the_life_of_the_serve_process(monkeypatch):
         started["ready_seen"] = True
         return threading.Thread(target=lambda: None)
 
-    monkeypatch.setattr(dispatch_delivery, "start_delivery_drain", fake_start)
+    monkeypatch.setattr(dispatch_delivery.drain, "start_delivery_drain", fake_start)
 
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
 
@@ -671,12 +671,12 @@ def test_the_delivery_drain_runs_for_the_life_of_the_serve_process(monkeypatch):
 def test_a_drain_that_cannot_start_does_not_take_the_runtime_down(monkeypatch):
     """Completions stay durable; the next boot picks them up."""
 
-    from agent_runtime import dispatch_delivery
+    from agent_runtime.running_work import dispatch_delivery
 
     def boom(**kwargs):
         raise RuntimeError("no drain today")
 
-    monkeypatch.setattr(dispatch_delivery, "start_delivery_drain", boom)
+    monkeypatch.setattr(dispatch_delivery.drain, "start_delivery_drain", boom)
 
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
 
@@ -690,10 +690,10 @@ def test_boot_reports_the_dispatches_it_settled(monkeypatch):
     Otherwise the sender waits forever on an answer nothing is left to produce.
     """
 
-    from agent_runtime import dispatch_store
+    from agent_runtime.running_work import dispatch_store
 
     monkeypatch.setattr(
-        dispatch_store, "restore_undelivered_dispatches", lambda: {"restored": 2}
+        dispatch_store.delivery, "restore_undelivered_dispatches", lambda: {"restored": 2}
     )
 
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
@@ -905,14 +905,14 @@ def test_a_slow_boot_phase_shows_up_in_its_own_stamp(monkeypatch):
     """The stamps measure the phase they name — pinned by making one phase
     genuinely slow and reading it back off the frame."""
 
-    from agent_runtime import dispatch_store
+    from agent_runtime.running_work import dispatch_store
 
     def slow_restore():
         time.sleep(0.25)
         return {"restored": 0}
 
     monkeypatch.setattr(
-        dispatch_store, "restore_undelivered_dispatches", slow_restore
+        dispatch_store.delivery, "restore_undelivered_dispatches", slow_restore
     )
 
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0)

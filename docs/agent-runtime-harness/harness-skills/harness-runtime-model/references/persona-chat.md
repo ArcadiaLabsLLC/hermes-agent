@@ -186,7 +186,7 @@ and it is the only one.
   TARGET's `persona_chat_history` attributed `requested_by: agent:<source session>`.
 - Each relay opens a NEW target session unless the returned `session_id` is passed back
   in. Relays CHAIN (Alice → Neko → Dev). Policy authority is
-  `agent_runtime/relay_policy.py`, evaluated by the mission-chat handler at the
+  `agent_runtime/running_work/dispatch/relay_policy.py`, evaluated by the mission-chat handler at the
   canonical persona chokepoint (instance-id targets cannot dodge it): depth caps at
   `HERMES_AGENT_CHAT_MAX_DEPTH` hops (default 3, clamped 1..8); relaying to a persona
   already on the chain is typed `relay_cycle`; all hops share ONE wall deadline

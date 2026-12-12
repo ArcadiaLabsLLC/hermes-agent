@@ -96,7 +96,7 @@ by-reference scheme rather than inline bytes.
 ## R5 — No filesystem checkpoints, no `--worktree` isolation on the lane
 
 **Evidence.** Worktree machinery exists in the harness but is a janitor and a CLI verb,
-not a per-turn isolation mode: `agent_runtime/delivery_directive.py:1-14`
+not a per-turn isolation mode: `agent_runtime/running_work/dispatch/delivery_directive.py:1-14`
 (`reap_orphan_worktrees`, driven by `hermes harness worktree reap` and
 `harness_doctor`). Nothing in the chat turn path opens one. Filed as G18.
 

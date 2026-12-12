@@ -86,7 +86,7 @@ def test_an_agents_send_to_an_unplaced_persona_is_refused():
 
 def test_an_agents_send_is_refused_in_the_sending_turn(monkeypatch):
     """Through ``agent_chat_send``: admission asks the turn's resolver, so the refusal comes back now."""
-    from agent_runtime import relay_policy
+    from agent_runtime.running_work import relay_policy
     from hermes_cli.harness_parts.persona import chat_turn_message
     from tools.agent_chat_tool import agent_chat_send
 
@@ -147,7 +147,7 @@ def test_an_open_naming_a_missing_hidden_copy_places_the_agent():
 
 def test_reading_the_addressable_roster_writes_no_row():
     """Kill-mutation: mint the scope's rows in ``addressing._addressable`` again → red."""
-    from tools.agent_chat.addressing import _addressable
+    from agent_runtime.running_work import _addressable
 
     before = _stored_ids()
     _addressable(None)

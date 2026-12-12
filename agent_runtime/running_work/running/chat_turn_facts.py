@@ -28,7 +28,7 @@ def _dispatch_parent(record: dict[str, Any]) -> dict[str, Any]:
     """
 
     try:
-        from agent_runtime.dispatch_store.models import dispatch_id_of_turn_request
+        from agent_runtime.running_work.dispatch.dispatch_store.models import dispatch_id_of_turn_request
 
         dispatch_id = dispatch_id_of_turn_request(record.get("client_message_id") or record.get("turn_id"))
     except Exception:

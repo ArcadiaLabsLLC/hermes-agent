@@ -18,8 +18,8 @@ from hermes_cli.harness_parts.persona import chat_turn_message
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from tests._downstream.split_package_source import patch_where_bound
-from agent_runtime import dispatch_delivery
-from agent_runtime.dispatch_store import (
+from agent_runtime.running_work import dispatch_delivery
+from agent_runtime.running_work import (
     DELIVERY_PENDING,
     STATE_ERROR,
     STATE_RUNNING,
@@ -28,11 +28,11 @@ from agent_runtime.dispatch_store import (
     record_dispatch,
     running_dispatches,
 )
-from agent_runtime.relay_policy import RELAY_CHAIN, RELAY_DEADLINE
+from agent_runtime.running_work import RELAY_CHAIN, RELAY_DEADLINE
 from tests.agent_runtime._delivery_queue import delivered as queue_deliveries
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
-from tools import agent_chat_dispatch
-from tools.agent_chat_dispatch import native
+from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.running_work import native
 from tools.agent_chat_tool import (
     AGENT_CHAT_DISPATCHES_SCHEMA,
     AGENT_CHAT_SEND_SCHEMA,
@@ -67,7 +67,7 @@ def deliverable_lane(monkeypatch):
     forge a turn back into.
     """
 
-    from agent_runtime.delivery_capability import declare_async_delivery_channel
+    from agent_runtime.running_work import declare_async_delivery_channel
     from gateway.session_context import _SESSION_ASYNC_DELIVERY
 
     # The REAL contextvar, not a stub of the getter: the lane now requires a
@@ -183,7 +183,7 @@ def test_a_send_returns_its_handle_while_the_targets_turn_is_still_running(
     import threading
     import time
 
-    from tools.agent_chat_dispatch import cancel_watch
+    from agent_runtime.running_work import cancel_watch
 
     monkeypatch.setattr(cancel_watch, "CANCEL_POLL_SECONDS", 0.02)
     stub = bind_stub_turn(monkeypatch, StubTurn(
@@ -271,7 +271,7 @@ def test_a_sender_root_the_drain_cannot_resolve_is_refused_before_running(
     could not deliver never runs.
     """
 
-    from agent_runtime.delivery_capability import declare_async_delivery_channel
+    from agent_runtime.running_work import declare_async_delivery_channel
 
     declare_async_delivery_channel()
     patch_where_bound(monkeypatch, dispatch_delivery, "_sender_persona", lambda root: None)
@@ -288,7 +288,7 @@ def test_a_store_failure_refuses_rather_than_running_blind(
     store_home, deliverable_lane, queued, monkeypatch
 ):
     monkeypatch.setattr(
-        "agent_runtime.dispatch_store.record_dispatch",
+        "agent_runtime.running_work.dispatch.dispatch_store.record_dispatch",
         lambda **kw: (_ for _ in ()).throw(RuntimeError("disk full")),
     )
 
@@ -469,7 +469,7 @@ def test_the_turn_resolves_on_the_head_home_not_the_senders_profile_home(tmp_pat
     """
     from agent_runtime.install_roots import get_hermes_head_home
     from hermes_constants import get_hermes_home
-    from tools.agent_chat.detached import _dispatch_homes
+    from agent_runtime.running_work import _dispatch_homes
 
     head = tmp_path / "head"
     sender_profile = tmp_path / "profiles" / "amelia"
@@ -735,7 +735,7 @@ def test_dispatches_without_a_session_lists_nothing_not_everything(
 def test_dispatches_never_carries_the_whole_reply(store_home, deliverable_lane, queued):
     """A status check must not cost the same context as the delivery itself."""
 
-    from agent_runtime.dispatch_store import STATE_COMPLETED, record_completion
+    from agent_runtime.running_work import STATE_COMPLETED, record_completion
 
     dispatch_id = _send()["dispatch_id"]
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="y" * 5000)
@@ -747,7 +747,7 @@ def test_dispatches_never_carries_the_whole_reply(store_home, deliverable_lane, 
 
 
 def test_state_filter_splits_running_from_done(store_home, deliverable_lane, queued):
-    from agent_runtime.dispatch_store import STATE_COMPLETED, record_completion
+    from agent_runtime.running_work import STATE_COMPLETED, record_completion
 
     done = _send()["dispatch_id"]
     running = _send()["dispatch_id"]
@@ -899,7 +899,7 @@ def test_a_supervised_dispatch_is_not_an_orphan(store_home, monkeypatch):
     swallowed by the delivery-turn replay dedup: told nothing, never corrected.
     """
 
-    from agent_runtime.dispatch_store import restore_undelivered_dispatches
+    from agent_runtime.running_work import restore_undelivered_dispatches
 
     dispatch_id = _armed_dispatch()
     monkeypatch.setattr("gateway.status._pid_exists", lambda pid: False)
@@ -924,7 +924,7 @@ def test_the_supervisors_observed_outcome_beats_the_sweeps_guess(store_home, mon
     answer actually goes out.
     """
 
-    from agent_runtime.dispatch_store import restore_undelivered_dispatches
+    from agent_runtime.running_work import restore_undelivered_dispatches
 
     dispatch_id = _armed_dispatch()
     monkeypatch.setattr("gateway.status._pid_exists", lambda pid: False)
@@ -1005,7 +1005,7 @@ def test_a_turn_that_handed_back_no_payload_records_no_verdict(store_home, monke
 import threading
 import time
 
-from agent_runtime.relay_policy import RELAY_PARENT_TURN
+from agent_runtime.running_work import RELAY_PARENT_TURN
 
 
 def test_a_send_is_owned_by_the_turn_that_sent_it(store_home, deliverable_lane, queued):
@@ -1081,7 +1081,7 @@ def test_a_cancel_that_lands_before_the_turn_registered_still_stops_it(store_hom
     stamp and the turn's ``live_turns`` registration is lost and the worker runs on.
     """
 
-    from agent_runtime import dispatch_store
+    from agent_runtime.running_work import dispatch_store
 
     dispatch_id = _armed_dispatch()
     # The turn registers a while after it starts: the first interrupt finds nothing to stop.
@@ -1130,7 +1130,7 @@ def test_cancel_that_lands_after_the_turn_replied_keeps_the_reply(store_home, mo
 
 
 def test_cancel_of_a_finished_dispatch_reports_already_finished_and_keeps_its_result(store_home):
-    from agent_runtime.dispatch_store import STATE_COMPLETED, record_completion
+    from agent_runtime.running_work import STATE_COMPLETED, record_completion
 
     dispatch_id = _armed_dispatch()
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="kept")

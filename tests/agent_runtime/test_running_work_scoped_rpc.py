@@ -163,7 +163,7 @@ def agent_request(home, monkeypatch):
     ``parent_work_id`` is the projection's own link; the request row and the tool call are lane rows.
     chat-b's own turn is unrelated work."""
 
-    from agent_runtime.dispatch_store.models import dispatch_turn_request_id
+    from agent_runtime.running_work import dispatch_turn_request_id
 
     target = dispatch_turn_request_id("req-1")
     _turn("inst-a", "chat-a", "turn-a-running")

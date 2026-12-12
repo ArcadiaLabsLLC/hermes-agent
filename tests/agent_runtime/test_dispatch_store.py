@@ -14,8 +14,8 @@ import sqlite3
 
 import pytest
 
-from agent_runtime import dispatch_store
-from agent_runtime.dispatch_store import (
+from agent_runtime.running_work import dispatch_store
+from agent_runtime.running_work import (
     MAX_DELIVERY_ATTEMPTS,
     DELIVERY_DELIVERED,
     DELIVERY_DROPPED,
@@ -185,12 +185,12 @@ def test_restore_never_answers_for_a_dispatch_this_process_supervises(store_home
     dispatch_id = _dispatch()
     monkeypatch.setattr("gateway.status._pid_exists", lambda pid: False)
     monkeypatch.setattr(
-        "agent_runtime.dispatch_store.supervision.supervised_dispatch_ids", lambda: {dispatch_id}
+        "agent_runtime.running_work.dispatch.dispatch_store.supervision.supervised_dispatch_ids", lambda: {dispatch_id}
     )
     assert restore_undelivered_dispatches() == {"restored": 0, "checked": 1}
     assert get_dispatch(dispatch_id)["state"] == STATE_RUNNING
 
-    monkeypatch.setattr("agent_runtime.dispatch_store.supervision.supervised_dispatch_ids", lambda: set())
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.dispatch_store.supervision.supervised_dispatch_ids", lambda: set())
     assert restore_undelivered_dispatches()["restored"] == 1
     assert get_dispatch(dispatch_id)["state"] == STATE_UNKNOWN
 
@@ -242,7 +242,8 @@ def test_the_stored_texts_are_cut_to_their_bounds_verbatim(store_home):
     its bound is cut to EXACTLY the bound and otherwise kept verbatim — no
     strip, no collapse — and ``None`` is stored as ``""``."""
 
-    from agent_runtime.dispatch_store import ASK_LIMIT, REPLY_LIMIT
+    from agent_runtime.running_work import ASK_LIMIT
+    from agent_runtime.running_work.dispatch.dispatch_store import REPLY_LIMIT
 
     ask = "  keep  the   spacing  " + "a" * ASK_LIMIT
     dispatch_id = _dispatch(ask=ask, title=None)
@@ -387,7 +388,7 @@ def test_the_owner_moves_to_the_process_actually_doing_the_work(store_home):
     supervisor itself dies.
     """
 
-    from agent_runtime.dispatch_store import set_dispatch_owner
+    from agent_runtime.running_work import set_dispatch_owner
 
     dispatch_id = _dispatch()
     assert set_dispatch_owner(dispatch_id, owner_pid=98765, owner_started_at=4242) is True
@@ -400,7 +401,7 @@ def test_the_owner_moves_to_the_process_actually_doing_the_work(store_home):
 def test_a_settled_row_is_never_re_owned(store_home):
     """Bookkeeping must not resurrect a dispatch that already finished."""
 
-    from agent_runtime.dispatch_store import set_dispatch_owner
+    from agent_runtime.running_work import set_dispatch_owner
 
     dispatch_id = _dispatch()
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")

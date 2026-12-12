@@ -33,7 +33,7 @@ import pytest
 from agent.conversation_loop import _helper_ended_by_its_delegation
 from agent.interrupt_control import HELPER_DELEGATION_ENDED_REASON
 from agent_runtime import serve_rpc
-from agent_runtime.dispatch_delivery import start_delivery_drain
+from agent_runtime.running_work import start_delivery_drain
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,

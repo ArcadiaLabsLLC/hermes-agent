@@ -213,7 +213,7 @@ def spent_envelope(monkeypatch, capsys, isolate_agent_runtime_root):
 def _recording_provider(seen: dict):
     """A provider that records the wall it was handed and the chain deadline seeded around it."""
 
-    from agent_runtime import relay_policy
+    from agent_runtime.running_work import relay_policy
     from agent_runtime.chat_turn import RunBudgetExceeded
 
     class _Provider:

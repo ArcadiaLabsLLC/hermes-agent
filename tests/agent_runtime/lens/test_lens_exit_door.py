@@ -155,7 +155,7 @@ def _marker_for(requested_by):
 
 def test_the_persisted_user_row_types_as_a_lens_episode():
     from agent_runtime.lens.provenance import lens_requested_by, parse_lens_requested_by
-    from agent_runtime.relay_policy import parse_harness_delivery_marker, parse_lens_episode_marker,         parse_relay_sender_marker
+    from agent_runtime.running_work import parse_harness_delivery_marker, parse_lens_episode_marker,         parse_relay_sender_marker
 
     requested_by = lens_requested_by(EPISODE_A, "status")
     assert parse_lens_requested_by(requested_by).monitor_id == "status"
@@ -175,7 +175,7 @@ def test_the_history_row_reads_as_lens_not_as_the_operator():
     from agent_runtime.operator_channels import _conversation_history_message
     from agent_runtime.persona_chat_history import PERSONA_LENS_EPISODE_KIND
     from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
-    from agent_runtime.relay_policy import build_lens_episode_marker
+    from agent_runtime.running_work import build_lens_episode_marker
     from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 
     db = FakeSessionDB([{"id": "m1", "role": "user", "content": "Lens: status · cpu_hot · #1",

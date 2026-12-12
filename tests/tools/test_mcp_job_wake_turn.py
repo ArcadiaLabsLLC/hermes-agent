@@ -26,8 +26,8 @@ from mcp import ClientSession, types
 from mcp.shared.memory import create_client_server_memory_streams
 from mcp.shared.message import SessionMessage
 
-from agent_runtime import dispatch_delivery
-from agent_runtime.dispatch_delivery.completions import BackgroundDrain
+from agent_runtime.running_work import dispatch_delivery
+from agent_runtime.running_work import BackgroundDrain
 from tests.agent_runtime.chat_tools.test_mcp_job_wake import (  # `registry` is the shared fixture
     JOB, READY_TEXT, SESSION, _Result, _call_qa_tool, _finished, _notify, _rebuilding_envelope, registry)
 from agent_runtime.chat_tools import mcp_job_wake

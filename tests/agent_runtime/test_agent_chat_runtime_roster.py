@@ -102,7 +102,7 @@ def relay_runtime(tmp_path, monkeypatch):
 def _send(target, **kwargs):
     """The send, and, once dispatched, what the target's turn did (its dispatch row's outcome)."""
 
-    from agent_runtime.dispatch_store import STATE_COMPLETED, get_dispatch
+    from agent_runtime.running_work import STATE_COMPLETED, get_dispatch
 
     handle = json.loads(
         registry.get_entry("agent_chat_send").handler(
@@ -172,7 +172,7 @@ def test_a_real_agent_request_uses_head_roster_and_keeps_sibling_threads_distinc
 
 def test_head_scope_keeps_target_and_relay_refusals(relay_runtime, monkeypatch):
     head, homes, store, siblings, executed = relay_runtime
-    from agent_runtime.relay_policy import RELAY_CHAIN
+    from agent_runtime.running_work import RELAY_CHAIN
 
     original_sessions = {
         target.id: target.default_chat_session_id for target in siblings

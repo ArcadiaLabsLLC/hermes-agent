@@ -13,7 +13,7 @@ canonical id derivation while exercising the persisted session contract.
 
 The live contract on top of that chokepoint is V3 (task-scoped dispatch,
 2026-07-27): an omitted session no longer means "continue", it means "open this
-task's own thread" (``agent_runtime.dispatch_session_policy``, default
+task's own thread" (``agent_runtime.running_work.dispatch.dispatch_session_policy``, default
 ``new_per_dispatch``). Continuation is explicit — pass back the returned
 ``session_id``; ``new_session: false`` continues the target's CURRENT default
 thread, which every fresh mint repoints, so it is not a durable pair thread.
@@ -587,7 +587,7 @@ def test_resolve_sender_none_for_operator_and_non_relay_requests(isolate_agent_r
 def test_resolve_sender_tier1_chat_session_owner_full_identity(isolate_agent_runtime_root):
     # The caller session is the SENDER's minted chat session; its exact-mint
     # owner + store row give the full sender identity (persona + instance).
-    from agent_runtime.relay_policy import build_relay_sender_marker
+    from agent_runtime.running_work import build_relay_sender_marker
 
     store = PersonaInstanceStore()
     sender_session = _session_for_test(store, persona_id="neko")
@@ -607,7 +607,7 @@ def test_resolve_sender_tier2_bound_session_scan(isolate_agent_runtime_root):
     # tier-3 chain fallback. S56 removed the active_worker_session_id candidate
     # from this scan with the worker store that was its only writer; the
     # bound-session candidate is what survives.
-    from agent_runtime.relay_policy import build_relay_sender_marker
+    from agent_runtime.running_work import build_relay_sender_marker
 
     store = PersonaInstanceStore()
     inst = store.open_chat(
@@ -624,7 +624,7 @@ def test_resolve_sender_tier2_bound_session_scan(isolate_agent_runtime_root):
 def test_resolve_sender_tier3_persona_chain_fallback(isolate_agent_runtime_root):
     # The token resolves to no instance, but the relay chain names the immediate
     # caller persona → persona-only marker (no instance).
-    from agent_runtime.relay_policy import build_relay_sender_marker
+    from agent_runtime.running_work import build_relay_sender_marker
 
     store = PersonaInstanceStore()
     marker = chat_history_writes._resolve_relay_sender_marker(
@@ -754,7 +754,7 @@ def test_unresolvable_sender_projects_as_agent_without_a_name(isolate_agent_runt
 
     from agent_runtime.operator_channels import operator_channel_summary
     from agent_runtime.persona_chat_history import PERSONA_RELAYED_MESSAGE_KIND
-    from agent_runtime.relay_policy import build_relay_sender_marker
+    from agent_runtime.running_work import build_relay_sender_marker
 
     store = PersonaInstanceStore()
     target_session = _session_for_test(store, persona_id="qa")

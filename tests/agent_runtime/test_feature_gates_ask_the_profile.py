@@ -214,7 +214,7 @@ def test_a_phone_has_no_local_engine(monkeypatch, phone):
 
 
 def test_a_phone_lists_no_local_runtime_row_and_drains_no_background_process(monkeypatch, phone):
-    from agent_runtime.dispatch_delivery import completions
+    from agent_runtime.running_work import completions
     from hermes_cli import inventory
 
     assert inventory._local_runtime_row(SimpleNamespace(current_provider="llamacpp")) is None

@@ -422,7 +422,8 @@ def test_the_dispatch_lane_refunds_a_duplicate_in_flight_attempt(monkeypatch, is
     live turn is not a delivery failure: it must be refunded like ``chat_busy``,
     or eight unlucky races walk a deliverable completion to ``dropped``."""
 
-    from agent_runtime import dispatch_delivery, dispatch_store
+    from agent_runtime.running_work import dispatch_delivery
+    from agent_runtime.running_work import dispatch_store
     from tests.agent_runtime._delivery_queue import Turns, run_deliveries
 
     kind = str(ChatErrorKind.CHAT_TURN_DUPLICATE_IN_FLIGHT)
@@ -450,17 +451,18 @@ def test_a_delegated_kind_may_not_also_be_owned_here():
     delegation list must stay truthful about who produces what.
     """
 
-    from agent_runtime import relay_policy, target_policy
+    from agent_runtime.running_work import relay_policy
+    from agent_runtime.running_work import target_policy
 
     owned = {str(kind) for kind in ChatErrorKind}
     for values in DELEGATED_ERROR_KIND_SOURCES.values():
         assert not (set(values) & owned)
 
     relay_source = Path(relay_policy.__file__).read_text(encoding="utf-8")
-    for value in DELEGATED_ERROR_KIND_SOURCES["agent_runtime.relay_policy"]:
+    for value in DELEGATED_ERROR_KIND_SOURCES["agent_runtime.running_work.dispatch.relay_policy"]:
         assert f'"{value}"' in relay_source
     assert target_policy.AMBIGUOUS_TARGET in DELEGATED_ERROR_KIND_SOURCES[
-        "agent_runtime.target_policy"
+        "agent_runtime.running_work.dispatch.target_policy"
     ]
 
 

@@ -78,7 +78,7 @@ def _dials(monkeypatch, rows):
         calls.append((install_id, method))
         return {"result": {"workspace_id": "ws-1", "rows": rows}}
 
-    monkeypatch.setattr("tools.agent_chat_remote.call_peer_method", _call)
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", _call)
     return calls
 
 

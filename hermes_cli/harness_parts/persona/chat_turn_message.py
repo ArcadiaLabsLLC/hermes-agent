@@ -18,7 +18,7 @@ from agent_runtime.chat_session_writer import (
     with_chat_session_writer_owner,
 )
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.dispatch_session_policy import (
+from agent_runtime.running_work import (
     derive_dispatch_title,
     resolve_dispatch_session_decision,
     session_established_payload,
@@ -406,7 +406,7 @@ def _cmd_mission_chat_message(args) -> int:
         # its resolved owner the same way; this is the omitted-session mirror.
         # (``persona_instance_id`` was resolved above, before the SessionDB open.)
         # Fresh-vs-continue is decided by ONE authority
-        # (agent_runtime.dispatch_session_policy), not by an inline
+        # (agent_runtime.running_work.dispatch.dispatch_session_policy), not by an inline
         # `not args.new_session` boolean: the flag is tri-state now (True /
         # False / unset) and "unset" must be answerable by deployment policy.
         # Default policy is new_per_dispatch — a dispatched task gets its own

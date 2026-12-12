@@ -77,7 +77,7 @@ class _Recorder:
 @pytest.fixture
 def recorder(monkeypatch):
     rec = _Recorder()
-    monkeypatch.setattr("tools.agent_chat_remote.call_peer_method", rec)
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", rec)
     return rec
 
 
@@ -135,7 +135,7 @@ def test_a_failure_is_retried_once_and_then_recorded_rather_than_raised(
 
     _pair(tmp_path, PEER_A)
     rec = _Recorder(fail_times=1)
-    monkeypatch.setattr("tools.agent_chat_remote.call_peer_method", rec)
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", rec)
 
     receipts = announce_to_peers(tmp_path, {"display_name": "x"})
 
@@ -143,7 +143,7 @@ def test_a_failure_is_retried_once_and_then_recorded_rather_than_raised(
     assert receipts[0].ok is True
 
     rec = _Recorder(fail_times=99)
-    monkeypatch.setattr("tools.agent_chat_remote.call_peer_method", rec)
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", rec)
     receipts = announce_to_peers(tmp_path, {"display_name": "x"})
 
     assert len(rec.calls) == ANNOUNCE_ATTEMPTS
@@ -165,7 +165,7 @@ def test_a_revokes_own_announce_does_not_mark_the_peer_unreachable(
 
     _pair(tmp_path, PEER_A)
     monkeypatch.setattr(
-        "tools.agent_chat_remote.call_peer_method", _Recorder(fail_times=99)
+        "agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", _Recorder(fail_times=99)
     )
 
     announce_to_peers(tmp_path, {"revoked_you": True}, only=[PEER_A])
@@ -185,7 +185,7 @@ def test_a_slow_peer_never_delays_the_caller(tmp_path, monkeypatch):
 
     _pair(tmp_path, PEER_A)
     monkeypatch.setattr(
-        "tools.agent_chat_remote.call_peer_method", _Recorder(slow=True)
+        "agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", _Recorder(slow=True)
     )
 
     started = time.monotonic()
@@ -261,7 +261,7 @@ def test_revoke_announces_revoked_you_before_the_local_trust_write(
         seen.append(bool(record and record.revoked))
         return {"result": {"accepted": True}}
 
-    monkeypatch.setattr("tools.agent_chat_remote.call_peer_method", _observe)
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", _observe)
 
     code = _dispatch(["harness", "gateway", "peers", "revoke", PEER_A, "--json"])
     out = capsys.readouterr().out
@@ -285,7 +285,7 @@ def test_a_failed_announce_never_blocks_the_revoke_and_the_ack_says_so(
     root = paths.store_root()
     _pair(root, PEER_A)
     monkeypatch.setattr(
-        "tools.agent_chat_remote.call_peer_method", _Recorder(fail_times=99)
+        "agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", _Recorder(fail_times=99)
     )
 
     code = _dispatch(["harness", "gateway", "peers", "revoke", PEER_A, "--json"])
@@ -305,7 +305,7 @@ def test_no_announce_skips_the_call_entirely(capsys, monkeypatch):
     root = paths.store_root()
     _pair(root, PEER_A)
     rec = _Recorder()
-    monkeypatch.setattr("tools.agent_chat_remote.call_peer_method", rec)
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", rec)
 
     code = _dispatch(
         ["harness", "gateway", "peers", "revoke", PEER_A, "--no-announce", "--json"]
@@ -326,7 +326,7 @@ def test_a_dry_run_announces_nothing(capsys, monkeypatch):
     root = paths.store_root()
     _pair(root, PEER_A)
     rec = _Recorder()
-    monkeypatch.setattr("tools.agent_chat_remote.call_peer_method", rec)
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", rec)
 
     code = _dispatch(
         ["harness", "gateway", "peers", "revoke", PEER_A, "--dry-run", "--json"]

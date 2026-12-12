@@ -4,7 +4,7 @@ Separate because it is the frame's one transcript-free read of what a chat's row
 agent-list frame carries each chat's session row only (owner ruling 2026-11-23, "Yes, titles
 only"), and Eternia's dispatch banners were the one frame-wide reader of the transcript tail
 (``conversation.messages[].delivery``). A forged delivery turn stores its facts in the row's
-``finish_reason`` marker (:func:`agent_runtime.relay_policy.parse_harness_delivery_marker`), so
+``finish_reason`` marker (:func:`agent_runtime.running_work.dispatch.relay_policy.parse_harness_delivery_marker`), so
 the banners' list is one indexed read of that column over the chat's lineage: no message
 bodies, no curation (RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT).
 """
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..relay_policy import HARNESS_DELIVERY_FINISH_REASON_PREFIX, parse_harness_delivery_marker
+from agent_runtime.running_work import HARNESS_DELIVERY_FINISH_REASON_PREFIX, parse_harness_delivery_marker
 from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "stores"

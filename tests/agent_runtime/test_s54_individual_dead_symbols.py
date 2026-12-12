@@ -236,7 +236,7 @@ def test_the_delivery_directive_janitor_still_builds_real_worktrees(
 
     source = Path(__file__).resolve().parent.joinpath("test_delivery_directive.py").read_text(encoding="utf-8")
     assert "isolated_repo_context_for_run" in source
-    from agent_runtime import delivery_directive
+    from agent_runtime.running_work import delivery_directive
 
     assert callable(delivery_directive.reap_orphan_worktrees)
 

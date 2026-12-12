@@ -44,7 +44,7 @@ from hermes_time import now
 
 import agent_runtime.chat_turn.engine.chat_root_send_queue as queue
 from agent_runtime.chat_turn.engine.chat_turn_settles import TurnOutcome, outcome_from_payload, record_settle
-from agent_runtime.dispatch_delivery import DispatchDeliveryLane
+from agent_runtime.running_work import DispatchDeliveryLane
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_records
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES

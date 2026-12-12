@@ -91,9 +91,9 @@ groups:
     keeps: agent_runtime/vocabulary/process_start.py with serve_registry.pid_alive (one process_identity answer)
     goes:
       - 'agent_runtime/running_work/running/ownership.py: _pid_identity'
-      - 'agent_runtime/dispatch_store/delivery.py: _identity_state'
+      - 'agent_runtime/running_work/dispatch/dispatch_store/delivery.py: _identity_state'
       - 'agent_runtime/discussions/native.py: its start-time fallback'
-      - 'agent_runtime/dispatch_store/db.py: _owner_identity'
+      - 'agent_runtime/running_work/dispatch/dispatch_store/db.py: _owner_identity'
     rec: One process_identity(pid, expected_start) answering alive, gone, recycled or unproven; keep int and float start times apart.
   - id: atomic-json-write
     side: fork
@@ -133,7 +133,7 @@ groups:
     job: Hold a message for a busy chat and deliver it when the chat is idle.
     keeps: agent_runtime/chat_turn/engine/chat_root_send_queue.py (with chat_root_send_runner.py)
     goes:
-      - 'agent_runtime/dispatch_delivery/: its own durable store and idle poll'
+      - 'agent_runtime/running_work/dispatch/dispatch_delivery/: its own durable store and idle poll'
     rec: A dispatch answer for a busy sender is queued on the chat-root send queue; a design move for the owner, not a fold.
   - id: scheduler-on-cron
     side: upstream

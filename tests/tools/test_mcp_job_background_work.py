@@ -16,8 +16,8 @@ import time
 
 import pytest
 
-from agent_runtime.dispatch_delivery import completions
-from agent_runtime.dispatch_delivery.forge import DrainPolicy
+from agent_runtime.running_work import completions
+from agent_runtime.running_work import DrainPolicy
 from agent_runtime.running_work import build_running_work
 from tests.agent_runtime.chat_tools.test_mcp_job_wake import (  # `registry` is the shared fixture
     JOB,

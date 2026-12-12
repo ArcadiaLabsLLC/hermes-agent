@@ -4,7 +4,7 @@ Row ``RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE`` (review w1118a.53 D8). Seen 202
 staffing a wave scripted ``hermes harness persona instance create --add-instance`` in its terminal,
 chose placement ids by hand, named the seats "Launcher Dev Agent 2" / "3" itself and left no record of
 who asked. :func:`staff_agent_instances` is the runtime's answer to "give me N instances of this agent
-in this workspace": the agent tool (``tools/agent_chat/instances.py``) is a thin door over it.
+in this workspace": the agent tool (``agent_runtime/running_work/dispatch/agent_chat/instances.py``) is a thin door over it.
 
 * **Reuse idle, else new** (owner 2026-11-19, row ``MC-CHAT-LIST-GROUPS-CHATS-UNDER-THEIR-AGENT-INSTANCE``
   — the rule Eternia's ``reusableAgentInstance`` applies to a new chat): an instance of the agent

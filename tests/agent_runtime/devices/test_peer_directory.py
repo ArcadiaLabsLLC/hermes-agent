@@ -151,7 +151,7 @@ def test_thread_read_refuses_an_unknown_target_with_unsupported_persona(monkeypa
     from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(
-        "tools.agent_chat.threads.resolve_chat_lane_target",
+        "agent_runtime.running_work.dispatch.agent_chat.threads.resolve_chat_lane_target",
         lambda persona_id, **kwargs: (
             None,
             json.dumps(
@@ -183,7 +183,7 @@ def test_thread_read_applies_the_same_lane_guard_as_agent_chat_open(monkeypatch)
     from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(
-        "tools.agent_chat.threads.resolve_chat_lane_target",
+        "agent_runtime.running_work.dispatch.agent_chat.threads.resolve_chat_lane_target",
         lambda persona_id, **kwargs: (
             SimpleNamespace(
                 persona="dev",
@@ -214,7 +214,7 @@ def test_thread_read_clamps_limit_to_forty(monkeypatch):
 
     seen: list[int] = []
     monkeypatch.setattr(
-        "tools.agent_chat.threads.resolve_chat_lane_target",
+        "agent_runtime.running_work.dispatch.agent_chat.threads.resolve_chat_lane_target",
         lambda persona_id, **kwargs: (
             SimpleNamespace(
                 persona="dev",
@@ -254,7 +254,7 @@ def test_thread_read_surfaces_a_scope_refusal_and_never_sets_the_env(monkeypatch
     from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(
-        "tools.agent_chat.threads.resolve_chat_lane_target",
+        "agent_runtime.running_work.dispatch.agent_chat.threads.resolve_chat_lane_target",
         lambda persona_id, **kwargs: (
             SimpleNamespace(
                 persona="dev",
@@ -290,7 +290,7 @@ def test_a_teammate_with_no_thread_answers_honestly_and_mints_nothing(monkeypatc
     from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(
-        "tools.agent_chat.threads.resolve_chat_lane_target",
+        "agent_runtime.running_work.dispatch.agent_chat.threads.resolve_chat_lane_target",
         lambda persona_id, **kwargs: (
             SimpleNamespace(
                 persona="dev",

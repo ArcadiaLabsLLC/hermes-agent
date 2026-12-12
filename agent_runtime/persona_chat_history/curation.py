@@ -22,8 +22,8 @@ from agent_runtime.chat_turn import mission_chat_turn_records, session_turn_elem
 from agent_runtime.chat_turn import STEER_OF_FIELD, safe_steer_of
 from agent_runtime.chat_turn import TERMINAL_TURN_STATES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from ..relay_policy import parse_harness_delivery_marker, parse_lens_episode_marker, parse_relay_sender_marker
-from ..dispatch_delivery.vocabulary import delivery_reader_parts
+from agent_runtime.running_work import parse_harness_delivery_marker, parse_lens_episode_marker, parse_relay_sender_marker
+from agent_runtime.running_work import delivery_reader_parts
 from .operator_envelopes import strip_operator_envelopes
 from ..transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
 from agent_runtime.chat_turn import persisted_row_is_reply, printable_reply_text

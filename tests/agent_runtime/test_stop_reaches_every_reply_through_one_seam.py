@@ -148,7 +148,7 @@ def _relay(chat):
 
 
 def _helper_result(chat):
-    from agent_runtime.dispatch_delivery.forge import forge_delivery_turn
+    from agent_runtime.running_work import forge_delivery_turn
 
     cmid = "bg-completion-async_delegation_5d1e"
     return cmid, Running(lambda: forge_delivery_turn(

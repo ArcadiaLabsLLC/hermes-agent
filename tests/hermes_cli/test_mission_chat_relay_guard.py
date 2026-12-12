@@ -1,7 +1,7 @@
 """Relay-chain guard at the mission-chat chokepoint.
 
 The relay chain is explicit envelope provenance (``--relay-chain`` /
-``--relay-deadline-epoch``); the handler evaluates ``agent_runtime.relay_policy``
+``--relay-deadline-epoch``); the handler evaluates ``agent_runtime.running_work.dispatch.relay_policy``
 AFTER persona-id canonicalization, so instance-shaped target ids cannot dodge
 the cycle guard and every transport (in-process tool, CLI, serve) gets the
 same typed refusal.
@@ -116,7 +116,7 @@ def test_root_turn_seeds_speaker_so_self_send_is_refused(tmp_path, monkeypatch):
     #
     # The existing tests inject an explicit --relay-chain envelope; this proves
     # the seed->tool-worker inheritance path that has no envelope on the wire.
-    from agent_runtime import relay_policy
+    from agent_runtime.running_work import relay_policy
     from tools import agent_chat_tool
 
     # (1) Root turn decision seeds the speaker into the chain.

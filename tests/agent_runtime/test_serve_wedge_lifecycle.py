@@ -317,11 +317,11 @@ def test_a_drain_whose_monitor_never_runs_is_ended_by_the_deadline_watchdog(monk
 
 @pytest.fixture
 def delivery_starts(monkeypatch):
-    from agent_runtime import dispatch_delivery
+    from agent_runtime.running_work import dispatch_delivery
 
     calls: list[int] = []
     monkeypatch.setattr(
-        dispatch_delivery, "start_delivery_drain", lambda **kwargs: calls.append(1)
+        dispatch_delivery.drain, "start_delivery_drain", lambda **kwargs: calls.append(1)
     )
     return calls
 

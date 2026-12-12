@@ -8,7 +8,7 @@ cannot change.
 
 The ``@install/target`` grammar this module used to parse is gone (plan
 ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D4): an agent request names its target by the
-address its lookup row carries, routed by :mod:`agent_runtime.agent_request_route`.
+address its lookup row carries, routed by :mod:`agent_runtime.running_work.dispatch.agent_request_route`.
 """
 
 from __future__ import annotations

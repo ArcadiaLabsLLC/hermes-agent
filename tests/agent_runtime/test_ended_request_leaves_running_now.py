@@ -34,9 +34,9 @@ import time
 
 import pytest
 
-from agent_runtime import dispatch_store
-from agent_runtime.dispatch_delivery import drain
-from agent_runtime.dispatch_store import (
+from agent_runtime.running_work import dispatch_store
+from agent_runtime.running_work import drain
+from agent_runtime.running_work import (
     CANCEL_ANSWER_WINDOW_SECONDS,
     get_dispatch,
     mint_dispatch_id,
@@ -46,8 +46,8 @@ from agent_runtime.dispatch_store import (
 )
 from agent_runtime.running_work import DispatchLane
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
-from tools import agent_chat_dispatch
-from tools.agent_chat_dispatch import cancel_watch
+from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.running_work import cancel_watch
 
 pytestmark = pytest.mark.timeout(120)
 
@@ -220,7 +220,7 @@ def test_a_stop_in_a_process_that_never_dispatched_still_clears_an_ended_request
     dispatch_id = _running(dead.pid, 12345)
     real_module = surface._module
     monkeypatch.setattr(
-        surface, "_module", lambda name: None if name == "tools.agent_chat_dispatch" else real_module(name)
+        surface, "_module", lambda name: None if name == "agent_runtime.running_work.dispatch.agent_chat_dispatch" else real_module(name)
     )
 
     result = surface.cancel_work(f"dispatch:{dispatch_id}")

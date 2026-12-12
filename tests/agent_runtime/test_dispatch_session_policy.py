@@ -22,7 +22,7 @@ from agent_runtime.store import (
     STICKY,
     normalize_dispatch_session_policy,
 )
-from agent_runtime.dispatch_session_policy import (
+from agent_runtime.running_work import (
     REASON_CLARIFY_TOKEN,
     REASON_EXPLICIT_NEW_SESSION,
     REASON_EXPLICIT_SESSION_ID,

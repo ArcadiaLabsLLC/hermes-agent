@@ -13,10 +13,10 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime import dispatch_store
+from agent_runtime.running_work import dispatch_store
 from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.chat_turn import RunnerPolicy
-from agent_runtime.dispatch_delivery import DispatchDeliveryLane, DrainPolicy, terminal_forge_rejections
+from agent_runtime.running_work import DispatchDeliveryLane, DrainPolicy, terminal_forge_rejections
 from hermes_cli.harness_parts.persona.chat_tickets_commands import _cmd_mission_chat_dispatch_redeliver
 from tests._downstream._seams import run_queued_sends_once
 
@@ -148,7 +148,7 @@ def test_the_drain_thread_still_delivers_background_completions_and_keeps_async_
 
     import threading
 
-    from agent_runtime.dispatch_delivery import delivery_drain_is_live, drain, start_delivery_drain
+    from agent_runtime.running_work import delivery_drain_is_live, drain, start_delivery_drain
 
     passed = threading.Event()
     monkeypatch.setattr(drain, "drain_background_completions", lambda policy=None: passed.set())

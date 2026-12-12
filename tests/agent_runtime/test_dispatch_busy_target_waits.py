@@ -26,7 +26,7 @@ import json
 
 import pytest
 
-from agent_runtime.dispatch_store import (
+from agent_runtime.running_work import (
     STATE_CANCELLED,
     STATE_ERROR,
     STATE_RUNNING,
@@ -35,8 +35,8 @@ from agent_runtime.dispatch_store import (
     record_dispatch,
 )
 from agent_runtime.chat_turn import mission_chat_door
-from tools import agent_chat_dispatch
-from tools.agent_chat_dispatch import local
+from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.running_work import local
 from tools.agent_chat_tool import agent_chat_dispatches
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"

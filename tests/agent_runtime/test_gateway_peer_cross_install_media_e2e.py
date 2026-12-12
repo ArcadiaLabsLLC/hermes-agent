@@ -104,7 +104,7 @@ print(json.dumps({{"root": str(root), "shot": str(shot), "artifacts": rows}}))
 #: minted — so A's media scope gains a REMOTE row for a file it cannot read.
 _RECORD_ON_A = """
 import json, sys
-from agent_runtime import dispatch_store
+from agent_runtime.running_work import dispatch_store
 from agent_runtime.devices.media_handles.scope import build_media_scope
 
 peer_install_id, reference, handle, size = sys.argv[1:5]

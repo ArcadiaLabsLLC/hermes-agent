@@ -50,7 +50,7 @@ def _stamp_turn_visibility(data: dict, reply_text, *, chat_result=None) -> dict:
 
 #: The payload key carrying the ``reference → handle`` map minted for a
 #: peer-executed turn's reply. Named here, read by
-#: ``tools/agent_chat_dispatch._run_remote_dispatch``, and by nothing else.
+#: ``agent_runtime/running_work/dispatch/agent_chat_dispatch._run_remote_dispatch``, and by nothing else.
 REPLY_MEDIA_KEY = "media"
 
 

@@ -140,7 +140,7 @@ def _build_status_in_runtime_scope(run_store: RunStore | None = None, incident_s
     # status consumers read `runtime_health` / `agents` by name and ignore
     # every other key.
     try:
-        from .dispatch_delivery import delivery_drain_status
+        from agent_runtime.running_work import delivery_drain_status
 
         data["delivery_drain"] = delivery_drain_status()
     except Exception:

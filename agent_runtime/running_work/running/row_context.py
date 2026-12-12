@@ -60,7 +60,7 @@ class RowContext:
     def asked_by_marker(self, marker: Any) -> dict[str, Any]:
         """``asked_by`` from the turn's native user-row marker (``relay_policy``): none is the operator."""
 
-        from agent_runtime.relay_policy import parse_harness_delivery_marker, parse_relay_sender_marker
+        from agent_runtime.running_work.dispatch.relay_policy import parse_harness_delivery_marker, parse_relay_sender_marker
 
         sender = parse_relay_sender_marker(marker)
         if sender is not None:

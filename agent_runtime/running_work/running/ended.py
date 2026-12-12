@@ -26,7 +26,7 @@ from agent_runtime.running_work.running.builds.vocabulary import (
     OUTCOME_STOPPED,
     OUTCOME_SUCCEEDED,
 )
-from agent_runtime.dispatch_store.models import STATE_CANCELLED, STATE_COMPLETED, STATE_ERROR, STATE_UNKNOWN
+from agent_runtime.running_work.dispatch.dispatch_store.models import STATE_CANCELLED, STATE_COMPLETED, STATE_ERROR, STATE_UNKNOWN
 from agent_runtime.chat_turn import SETTLING_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_ABANDONED, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_COMPLETED, TURN_STATE_FAILED, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
 from agent_runtime.running_work.running.rows import _iso
 from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_TERMINAL, STATUS_COMPLETED, STATUS_ERROR

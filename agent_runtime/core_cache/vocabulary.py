@@ -12,7 +12,7 @@ import logging
 from types import MappingProxyType
 from typing import Mapping
 
-from agent_runtime.dispatch_delivery.vocabulary import DRAIN_STATE_FILENAME
+from agent_runtime.running_work import DRAIN_STATE_FILENAME
 from agent_runtime.install_roots import (
     CHAT_TURN_RESERVATIONS_DIRNAME,
     CHAT_TURN_SETTLES_DIRNAME,

@@ -58,7 +58,7 @@ class AgentRunRequest:
     user_image_paths: tuple[str, ...] = ()
     # Typed presentation marker stamped on the NATIVE user row this turn
     # persists (the row's ``finish_reason`` column; see
-    # ``hermes_state._rows_to_conversation`` and ``agent_runtime.relay_policy``).
+    # ``hermes_state._rows_to_conversation`` and ``agent_runtime.running_work.dispatch.relay_policy``).
     # Its only producer today is relay sender attribution: an
     # ``agent_chat_send`` hop resolves WHO is speaking at the CLI chokepoint,
     # and the target's transcript must show the SENDING agent rather than the

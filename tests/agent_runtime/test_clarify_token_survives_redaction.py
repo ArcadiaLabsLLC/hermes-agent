@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime.dispatch_delivery.forge import _clarify_lines
+from agent_runtime.running_work import _clarify_lines
 from agent_runtime.persona_chat_continuity import safe_native_message
 from agent_runtime.persona_chat_continuity.bounds import bound_composed_user_content
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
@@ -68,7 +68,7 @@ def test_a_secret_under_a_token_key_is_still_masked(secret):
 
 def _history_of(content: str):
     from agent_runtime.persona_chat_history.history_rows import _safe_recent_messages
-    from agent_runtime.relay_policy import build_harness_delivery_marker
+    from agent_runtime.running_work import build_harness_delivery_marker
     from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 
     db = FakeSessionDB([{

@@ -1,4 +1,4 @@
-"""The explicit async-delivery declaration (agent_runtime.delivery_capability).
+"""The explicit async-delivery declaration (agent_runtime.running_work.dispatch.delivery_capability).
 
 Upstream's ``async_delivery_supported`` answers True for an unbound session; the
 agent-chat dispatch lane must read that silence as a refusal. Each case runs in a
@@ -15,7 +15,7 @@ def _fresh(fn):
 
 
 def test_silence_is_not_a_declaration():
-    from agent_runtime.delivery_capability import async_delivery_declared
+    from agent_runtime.running_work import async_delivery_declared
     from gateway.session_context import async_delivery_supported
     from tools.agent_chat_tool import _async_delivery_available
 
@@ -25,7 +25,7 @@ def test_silence_is_not_a_declaration():
 
 
 def test_a_positive_declaration_grants_delivery():
-    from agent_runtime.delivery_capability import async_delivery_declared, declare_async_delivery_channel
+    from agent_runtime.running_work import async_delivery_declared, declare_async_delivery_channel
     from tools.agent_chat_tool import _async_delivery_available
 
     def declared():
@@ -36,7 +36,7 @@ def test_a_positive_declaration_grants_delivery():
 
 
 def test_a_stateless_declaration_is_declared_but_refuses():
-    from agent_runtime.delivery_capability import async_delivery_declared
+    from agent_runtime.running_work import async_delivery_declared
     from gateway.session_context import declare_stateless_channel
     from tools.agent_chat_tool import _async_delivery_available
 

@@ -254,7 +254,7 @@ def _spec(max_seconds: float) -> dict:
 def test_a_manual_leads_helper_waits_past_its_budget_then_runs(lead, monkeypatch):
     """Killing mutation: drop ``+ _person_wait(args)`` in ``native.run_turn`` -> the supervisor calls
     the wait ``budget_exceeded`` and interrupts it (red: denied, exit_reason set)."""
-    from tools.agent_chat_dispatch import native
+    from agent_runtime.running_work import native
 
     SessionControlStore().update(lead.root, "approval_mode", "manual")
     monkeypatch.setattr(native, "KILL_GRACE_SECONDS", 0.05)
@@ -280,7 +280,7 @@ def test_a_manual_leads_helper_waits_past_its_budget_then_runs(lead, monkeypatch
 def test_stop_ends_a_waiting_helper(lead, monkeypatch):
     """A Stop in Running now still ends a helper parked on a card with no expiry, fail-closed. Killing
     mutation: drop the ``is_interrupted()`` arm of upstream ``_poll_event`` -> the wait never ends (red)."""
-    from tools.agent_chat_dispatch import native
+    from agent_runtime.running_work import native
 
     SessionControlStore().update(lead.root, "approval_mode", "manual")
     monkeypatch.setattr(native, "SUPERVISE_POLL_SECONDS", 0.02)

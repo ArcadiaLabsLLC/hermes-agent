@@ -14,8 +14,8 @@ import time
 
 import pytest
 
-from agent_runtime import dispatch_store
-from agent_runtime.dispatch_store import (
+from agent_runtime.running_work import dispatch_store
+from agent_runtime.running_work import (
     get_dispatch,
     mint_dispatch_id,
     record_dispatch,
@@ -23,8 +23,8 @@ from agent_runtime.dispatch_store import (
     set_dispatch_owner,
 )
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
-from tools import agent_chat_dispatch
-from tools.agent_chat_dispatch import cancel_watch, native
+from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.running_work import cancel_watch, native
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 

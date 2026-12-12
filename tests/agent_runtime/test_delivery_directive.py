@@ -79,7 +79,7 @@ def test_janitor_uses_the_suite_isolated_worktree_bases(
     import tempfile
 
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
 
     observed: list[Path] = []
 
@@ -105,7 +105,7 @@ def test_reap_orphan_worktrees_capture_age_and_task_free_cleanup(source_repo, tm
     import time
 
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
 
     # Pin the worktree base: long pytest tmp store roots trip the fallback to
     # the SHARED system temp base, which would make this test iterate (and
@@ -153,7 +153,7 @@ def test_reap_orphan_worktrees_appends_its_registered_event(
     import time
 
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
     from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
 
     assert "worktree.orphans_reaped" in ALLOWED_EVENT_TYPES
@@ -184,7 +184,7 @@ def test_reap_orphan_worktrees_dry_run_is_a_write_free_typed_preview(
     import time
 
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
     from agent_runtime.store import EventLog
 
     wt_base = tmp_path / "wtbase"
@@ -249,7 +249,7 @@ def test_reap_orphan_worktrees_legacy_temp_is_opt_in_protected_and_write_free(
     import time
 
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
     from agent_runtime.store import EventLog
 
     current_base = tmp_path / "current-wt"
@@ -313,7 +313,7 @@ def test_reap_orphan_worktrees_dedupes_same_current_and_legacy_base(
     import time
 
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
 
     shared_base = tmp_path / "hermes-agent-wt"
     monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: shared_base)
@@ -342,7 +342,7 @@ def test_reap_orphan_worktrees_opted_in_legacy_destructive_keeps_capture_contrac
     import time
 
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
 
     current_base = tmp_path / "current-wt"
     legacy_base = tmp_path / "hermes-agent-wt"
@@ -372,7 +372,7 @@ def test_reap_orphan_worktrees_opted_in_legacy_destructive_keeps_capture_contrac
 def test_reap_inventory_unsafe_candidate_is_kept_before_any_git_or_delete(
     isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
-    from agent_runtime import delivery_directive as directive
+    from agent_runtime.running_work import delivery_directive as directive
     from agent_runtime.chat_turn import repo_context as repo_context_mod
 
     base = tmp_path / "hermes-agent-wt"
@@ -421,7 +421,7 @@ def test_reap_inventory_reparse_base_is_kept_without_traversal(
     isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
 
     current_base = tmp_path / "current-wt"
     legacy_base = tmp_path / "hermes-agent-wt"
@@ -456,7 +456,7 @@ def test_reap_inventory_candidate_alias_does_not_suppress_canonical_sibling(
     isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
 
     current_base = tmp_path / "current-wt"
     legacy_base = tmp_path / "hermes-agent-wt"
@@ -496,7 +496,7 @@ def test_reap_inventory_in_base_alias_keeps_real_worktree_and_nested_target(
     import os
 
     from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.delivery_directive import reap_orphan_worktrees
+    from agent_runtime.running_work import reap_orphan_worktrees
 
     current_base = tmp_path / "current-wt"
     legacy_base = tmp_path / "hermes-agent-wt"
@@ -554,7 +554,7 @@ def test_reap_patch_capture_names_are_exclusive_across_sources_and_collisions(
 ):
     from datetime import datetime, timezone
 
-    from agent_runtime import delivery_directive as directive
+    from agent_runtime.running_work import delivery_directive as directive
 
     capture_dir = tmp_path / "captures"
     current_base = tmp_path / "current"
@@ -604,7 +604,7 @@ def test_reap_capture_create_failure_keeps_candidate(
     import os
     import time
 
-    from agent_runtime import delivery_directive as directive
+    from agent_runtime.running_work import delivery_directive as directive
     from agent_runtime.chat_turn import repo_context as repo_context_mod
 
     wt_base = tmp_path / "wtbase"

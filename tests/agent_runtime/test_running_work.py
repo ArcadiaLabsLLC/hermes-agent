@@ -2073,7 +2073,7 @@ def dispatch_home(tmp_path, monkeypatch):
 
 
 def _record_dispatch(**overrides):
-    from agent_runtime.dispatch_store import mint_dispatch_id, record_dispatch
+    from agent_runtime.running_work import mint_dispatch_id, record_dispatch
 
     payload = {
         "dispatch_id": mint_dispatch_id(),
@@ -2121,7 +2121,7 @@ def test_an_in_flight_dispatch_surfaces_as_a_row(dispatch_home):
 
 
 def test_a_settled_dispatch_stops_being_running_work(dispatch_home):
-    from agent_runtime.dispatch_store import STATE_COMPLETED, record_completion
+    from agent_runtime.running_work import STATE_COMPLETED, record_completion
 
     dispatch_id = _record_dispatch()
     record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")
@@ -2142,7 +2142,7 @@ def test_an_ABANDONED_delivery_stays_visible_with_its_reason(dispatch_home):
     was fine.
     """
 
-    from agent_runtime.dispatch_store import (
+    from agent_runtime.running_work import (
         STATE_COMPLETED,
         drop_delivery,
         record_completion,
@@ -2212,7 +2212,7 @@ def test_a_dispatch_row_is_labelled_with_the_agents_NAME_not_its_handle(
 
 
 def test_an_undelivered_reply_names_the_agent_it_came_from(dispatch_home):
-    from agent_runtime.dispatch_store import (
+    from agent_runtime.running_work import (
         STATE_COMPLETED,
         drop_delivery,
         record_completion,
@@ -2255,7 +2255,7 @@ def test_a_DELIVERED_dispatch_does_not_linger_on_the_hud(dispatch_home):
     """Only the abandoned ones stay as incidents. A delivered answer is ended work: listed done for the
     retention window (RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE), never as undelivered."""
 
-    from agent_runtime.dispatch_store import (
+    from agent_runtime.running_work import (
         STATE_COMPLETED,
         mark_delivered,
         record_completion,
@@ -2309,8 +2309,8 @@ def test_stopping_a_dispatch_whose_process_ended_settles_it_at_once(dispatch_hom
     ``_request_cancel_elsewhere`` — the answer is ``cancel_requested`` and the
     row stays ``running``.
     """
-    import tools.agent_chat_dispatch
-    from agent_runtime.dispatch_store import get_dispatch, set_dispatch_owner
+    import agent_runtime.running_work.dispatch.agent_chat_dispatch
+    from agent_runtime.running_work import get_dispatch, set_dispatch_owner
 
     dispatch_id = _record_dispatch()
     assert set_dispatch_owner(dispatch_id, owner_pid=424242, owner_started_at=None)
@@ -2328,8 +2328,8 @@ def test_stopping_a_dispatch_whose_process_ended_settles_it_at_once(dispatch_hom
 
 def test_stopping_a_live_dispatch_nobody_here_supervises_still_only_requests(dispatch_home, monkeypatch):
     """The settle needs PROOF the process is gone: a live owner keeps the durable request."""
-    import tools.agent_chat_dispatch
-    from agent_runtime.dispatch_store import get_dispatch, set_dispatch_owner
+    import agent_runtime.running_work.dispatch.agent_chat_dispatch
+    from agent_runtime.running_work import get_dispatch, set_dispatch_owner
 
     dispatch_id = _record_dispatch()
     assert set_dispatch_owner(dispatch_id, owner_pid=os.getpid(), owner_started_at=None)
@@ -2345,7 +2345,7 @@ def test_the_dispatch_lane_reports_unavailable_when_the_store_cannot_be_read(
     dispatch_home, monkeypatch
 ):
     monkeypatch.setattr(
-        "agent_runtime.dispatch_store.running_dispatches",
+        "agent_runtime.running_work.dispatch.dispatch_store.running_dispatches",
         lambda **kw: (_ for _ in ()).throw(RuntimeError("locked")),
     )
 
@@ -2359,8 +2359,8 @@ def test_cancelling_a_dispatch_nobody_here_supervises_goes_through_the_row(dispa
     """Recorded is not supervised: no process here holds its child, so the cancel
     is a durable request (D1.07, owner ruling a) — never a kill from here. A row
     that never started is settled by it; a started one answers ``cancel_requested``."""
-    import tools.agent_chat_dispatch  # the lane must be resident for the seam to answer
-    from agent_runtime.dispatch_store import get_dispatch, set_dispatch_owner
+    import agent_runtime.running_work.dispatch.agent_chat_dispatch  # the lane must be resident for the seam to answer
+    from agent_runtime.running_work import get_dispatch, set_dispatch_owner
 
     queued = _record_dispatch()
     result = cancel_work(f"dispatch:{queued}")
@@ -2376,8 +2376,8 @@ def test_cancelling_a_dispatch_nobody_here_supervises_goes_through_the_row(dispa
 
 
 def test_cancelling_a_queued_dispatch_this_process_supervises_settles_it(dispatch_home):
-    import tools.agent_chat_dispatch as lane
-    from agent_runtime.dispatch_store import get_dispatch
+    from agent_runtime.running_work import agent_chat_dispatch as lane
+    from agent_runtime.running_work import get_dispatch
 
     dispatch_id = _record_dispatch()
     lane._mark_supervised(dispatch_id)
@@ -2520,7 +2520,7 @@ def test_the_projection_and_the_delivery_lane_share_one_owner_resolver(monkeypat
     merely agree today would pass a comparison test forever.
     """
 
-    from agent_runtime import dispatch_delivery
+    from agent_runtime.running_work import dispatch_delivery
     from agent_runtime import agents as agents_door
 
     monkeypatch.setattr(
@@ -2710,7 +2710,7 @@ def test_a_settled_turn_stays_listed_with_its_outcome_then_leaves(home, isolate_
 def test_an_ended_request_stays_listed_with_how_it_ended_then_leaves(dispatch_home, monkeypatch):
     """KILLING MUTATION (run 2026-11-20): ``DispatchLane.collect`` without ``ended_rows`` -> no row, red."""
 
-    from agent_runtime.dispatch_store import STATE_CANCELLED, STATE_ERROR, record_completion
+    from agent_runtime.running_work import STATE_CANCELLED, STATE_ERROR, record_completion
 
     stopped = _record_dispatch()
     record_completion(stopped, state=STATE_CANCELLED, reply="")
@@ -2785,7 +2785,7 @@ def test_the_turn_an_agent_runs_for_a_request_names_that_request(home, isolate_a
     KILLING MUTATION (run 2026-11-20): ``_dispatch_parent`` returning ``{}`` -> no ``parent_work_id``, red.
     """
 
-    from agent_runtime.dispatch_store.models import dispatch_turn_request_id
+    from agent_runtime.running_work import dispatch_turn_request_id
     from agent_runtime.chat_turn import persist_mission_chat_turn
 
     request_turn = dispatch_turn_request_id("dispatch-2b1a0ea3f539")

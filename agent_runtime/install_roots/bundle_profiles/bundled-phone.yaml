@@ -576,7 +576,7 @@ packaging:
     # The messaging gateway's shutdown forensics (service mode is "—" on phones). Kept: gateway.run
     # (the turn path imports it: tui_gateway.agent_callbacks, the pending-sentinel door) and the
     # run_inbound / run_shutdown / slash_commands it imports at module level; gateway.status (the
-    # turn's delivery store asks it, agent_runtime/dispatch_store/delivery.py).
+    # turn's delivery store asks it, agent_runtime/running_work/dispatch/dispatch_store/delivery.py).
     - gateway.shutdown_forensics
     # The cron Inbox on the canonical gateway and the gateway's cron firing (upstream v0.23.6): cron is off
     # above. session_inbox imports cron.inbox and cron_fire the API server's fire-startup (aiohttp) at module

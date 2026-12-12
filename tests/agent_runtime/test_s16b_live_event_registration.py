@@ -19,7 +19,7 @@ whose emitters are confirmed LIVE:
   (``hermes_cli/harness_parts/persona_commands.py``), the operator
   chat-delete CLI verb.
 * ``worktree.orphans_reaped`` — ``reap_orphan_worktrees``
-  (``agent_runtime/delivery_directive.py``), the LIVE janitor with two
+  (``agent_runtime/running_work/dispatch/delivery_directive.py``), the LIVE janitor with two
   production callers (``harness_doctor`` and the ``worktree reap`` CLI verb);
   see docs/agent-runtime-harness/archive/2026-08-22-pre-consolidation/delivery-directive.md for the liveness ruling
   that separates it from that module's residue half.

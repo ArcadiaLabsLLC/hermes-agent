@@ -775,7 +775,7 @@ class DispatchLane(LanePass):
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
-            from agent_runtime import dispatch_store
+            from agent_runtime.running_work.dispatch import dispatch_store
 
             rows = dispatch_store.running_dispatches(limit=_MAX_ROWS_PER_SOURCE * 2)
         except Exception as exc:

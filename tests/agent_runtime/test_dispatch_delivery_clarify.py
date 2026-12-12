@@ -17,10 +17,10 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.dispatch_delivery import format_dispatch_delivery
-from agent_runtime.dispatch_store import get_dispatch, mint_dispatch_id, record_dispatch
-from tools.agent_chat_dispatch.local import _record_local_outcome
-from tools.agent_chat_dispatch.native import TurnRun
+from agent_runtime.running_work import format_dispatch_delivery
+from agent_runtime.running_work import get_dispatch, mint_dispatch_id, record_dispatch
+from agent_runtime.running_work import _record_local_outcome
+from agent_runtime.running_work import TurnRun
 
 TOKEN = "clarify_tok_0123456789abcdef"
 

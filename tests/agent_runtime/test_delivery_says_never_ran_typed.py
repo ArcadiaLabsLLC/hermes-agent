@@ -30,19 +30,19 @@ import json
 
 import pytest
 
-from agent_runtime.dispatch_delivery.vocabulary import (
+from agent_runtime.running_work import (
     DELIVERY_STATE_NOT_DELIVERED,
     delivery_outcome_state,
 )
-from agent_runtime.dispatch_store import STATE_ERROR, get_dispatch, mint_dispatch_id, record_dispatch
+from agent_runtime.running_work import STATE_ERROR, get_dispatch, mint_dispatch_id, record_dispatch
 from agent_runtime.operator_channels import _conversation_history_message
 from agent_runtime.persona_chat_history import PERSONA_HARNESS_DELIVERY_KIND
-from agent_runtime.relay_policy import parse_harness_delivery_marker
+from agent_runtime.running_work import parse_harness_delivery_marker
 from hermes_cli.harness_parts.persona import chat_history_writes
 from tests.agent_runtime._delivery_queue import Turns, run_deliveries
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
-from tools import agent_chat_dispatch
-from tools.agent_chat_dispatch import local
+from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.running_work import local
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 TARGET_ROOT = "persona_chat_personainst_dev_agent_8b319ebf_564c80cf8806"

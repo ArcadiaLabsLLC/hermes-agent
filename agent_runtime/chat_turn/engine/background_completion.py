@@ -6,7 +6,7 @@ only supplies the default. A spawn that says anything about notification itself 
 ``notify`` (bool or pattern list), the legacy ``notify_on_complete`` or
 ``watch_patterns`` — keeps what it said, so ``notify=false`` is the per-spawn opt-out.
 Delivery (drop when the chat root has no live owner; steer into a busy turn) is the
-serve drain's job, in :mod:`agent_runtime.dispatch_delivery`.
+serve drain's job, in :mod:`agent_runtime.running_work.dispatch.dispatch_delivery`.
 """
 
 from __future__ import annotations

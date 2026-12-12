@@ -107,7 +107,7 @@ def test_ambiguous_target_counts_hex_placements_as_live_instances():
     # target_policy is count-based / shape-agnostic; a bare-persona send with a
     # canonical primary + a hex placement live is ambiguous exactly as with
     # `_agent_2`.
-    from agent_runtime.target_policy import TargetCandidate, evaluate_target
+    from agent_runtime.running_work import TargetCandidate, evaluate_target
 
     decision = evaluate_target(
         persona_id="qa",

@@ -126,7 +126,7 @@ _PY_DIRS = (
 _NAMED = re.compile(r"\b(test_[A-Za-z0-9_]+\.py)::([A-Za-z_][A-Za-z0-9_]*)")
 
 #: ANY ``module.py::symbol``, test or not. Needed to anchor the continuation
-#: form correctly: a doc listing ``tools/agent_chat_dispatch.py::shutdown_x``
+#: form correctly: a doc listing ``agent_runtime/running_work/dispatch/agent_chat_dispatch.py::shutdown_x``
 #: and then ``::is_supervised_here`` is naming two PRODUCTION exports, and a
 #: reader that blindly attaches the second to the last *test* file it saw
 #: manufactures a claim nobody made.

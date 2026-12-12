@@ -23,9 +23,10 @@ import time
 
 import pytest
 
-from agent_runtime import dispatch_delivery, persona_chat_continuity
-from agent_runtime.dispatch_delivery import DrainPolicy
-from agent_runtime.dispatch_store import DELIVERY_DELIVERED, get_dispatch
+from agent_runtime import persona_chat_continuity
+from agent_runtime.running_work import dispatch_delivery
+from agent_runtime.running_work import DrainPolicy
+from agent_runtime.running_work import DELIVERY_DELIVERED, get_dispatch
 from agent_runtime.vocabulary import (
 
 # Reused AS-IS from the drain's own suite: these are the fixtures whose
@@ -829,7 +830,7 @@ def test_a_silent_delivery_is_logged_at_warning(
 
     _completed()
 
-    with caplog.at_level(logging.WARNING, logger="agent_runtime.dispatch_delivery"):
+    with caplog.at_level(logging.WARNING, logger="agent_runtime.running_work.dispatch.dispatch_delivery"):
         _deliver(monkeypatch, resolvable_sender, {"ok": True, "reply": ""})
 
     warnings = [

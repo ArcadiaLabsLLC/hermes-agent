@@ -80,7 +80,7 @@ def first_party_plan(manifest, index: dict[str, Path] | None = None) -> tuple[se
     """
     # ``parents``: every kept module's enclosing packages are shipped, and importing the module
     # RUNS their ``__init__`` — so the walk must follow those imports too. Without it
-    # ``tools/agent_chat/__init__`` (``from . import detached, schemas, send``) shipped while the
+    # ``agent_runtime/running_work/dispatch/agent_chat/__init__`` (``from . import detached, schemas, send``) shipped while the
     # siblings it imports did not, and ``agent_runtime.serve_rpc`` failed to import in the bundle.
     result, index = profile_walk(manifest, index, parents=True)
     loaded = forced_modules(result, index)

@@ -87,7 +87,7 @@ from .core_cache import (
     RECEIPT_FINGERPRINT_HOME_LAZY_CAPTURE,
     _WAL_SIBLING,
 )
-from .dispatch_delivery import DRAIN_STATE_FILENAME
+from agent_runtime.running_work import DRAIN_STATE_FILENAME
 from .serve_socket import SOCKET_LOCK_FILENAME, SOCKET_OWNER_FILENAME
 
 __layer__ = "wiring"

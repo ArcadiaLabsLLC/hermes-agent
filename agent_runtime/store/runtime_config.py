@@ -226,7 +226,7 @@ class MissionChatConfig:
     provider on every turn. ``sticky`` restores the previous behavior
     deployment-wide. The same precedence rule applies — an explicit
     ``session_id`` or ``new_session`` on the send always wins. The decision
-    itself lives in :mod:`agent_runtime.dispatch_session_policy`.
+    itself lives in :mod:`agent_runtime.running_work.dispatch.dispatch_session_policy`.
 
     Root ``config.yaml`` shape::
 

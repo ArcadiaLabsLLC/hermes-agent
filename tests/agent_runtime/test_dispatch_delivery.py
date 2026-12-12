@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import dispatch_delivery, dispatch_store
-from agent_runtime.dispatch_delivery import DrainPolicy
-from agent_runtime.dispatch_delivery import (
+from agent_runtime.running_work import dispatch_delivery
+from agent_runtime.running_work import dispatch_store
+from agent_runtime.running_work import DrainPolicy
+from agent_runtime.running_work import (
     DELIVERY_REQUESTED_BY,
     format_dispatch_delivery,
 )
-from agent_runtime.dispatch_store import (
+from agent_runtime.running_work import (
     delivery_client_message_id,
     DELIVERY_DELIVERED,
     DELIVERY_DROPPED,
@@ -154,7 +155,7 @@ def test_the_forged_turn_carries_the_target_thread(store_home, resolvable_sender
 
 
 def test_the_forge_stamps_the_target_thread_on_the_turns_provenance(monkeypatch):
-    from agent_runtime.dispatch_delivery import forge as forge_module
+    from agent_runtime.running_work import forge as forge_module
 
     seen = {}
 
@@ -453,7 +454,7 @@ def test_the_sweep_settles_orphans_without_waiting_for_a_reboot(store_home, monk
     outcome is unknown" within a minute of it becoming true.
     """
 
-    from agent_runtime.dispatch_store import STATE_UNKNOWN, mint_dispatch_id, record_dispatch
+    from agent_runtime.running_work import STATE_UNKNOWN, mint_dispatch_id, record_dispatch
 
     dispatch_id = mint_dispatch_id()
     record_dispatch(
@@ -473,7 +474,7 @@ def test_the_sweep_settles_orphans_without_waiting_for_a_reboot(store_home, monk
 
 def test_the_sweep_never_takes_the_drain_down(store_home, monkeypatch):
     monkeypatch.setattr(
-        "agent_runtime.dispatch_store.restore_undelivered_dispatches",
+        "agent_runtime.running_work.dispatch.dispatch_store.restore_undelivered_dispatches",
         lambda: (_ for _ in ()).throw(RuntimeError("store gone")),
     )
 

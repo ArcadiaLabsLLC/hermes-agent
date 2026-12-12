@@ -5,7 +5,7 @@ runs more than one live instance and the caller pinned none, the omitted-session
 default resolver silently threads the message onto the canonical primary and
 drops it for every sibling (live 2026-07-19: bare ``qa`` with two live ``qa``
 instances landed only in ``personainst_qa``). The handler evaluates
-``agent_runtime.target_policy`` at the SAME canonical persona chokepoint the
+``agent_runtime.running_work.dispatch.target_policy`` at the SAME canonical persona chokepoint the
 relay guard uses, so every transport (in-process tool, CLI, serve) gets the same
 typed ``ambiguous_target`` refusal — while an already-disambiguated call (an
 explicit ``personainst_*`` target, a ``persona_instance_id``, or a caller-chosen

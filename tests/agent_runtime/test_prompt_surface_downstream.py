@@ -203,7 +203,7 @@ def test_the_lean_rules_keep_the_channel_rules_and_drop_the_foundations(root_con
 
 
 def test_the_threading_bullets_live_in_agent_chat_sends_describe_doc():
-    from tools.agent_chat.schemas import AGENT_CHAT_SEND_SCHEMA
+    from agent_runtime.running_work import AGENT_CHAT_SEND_SCHEMA
 
     doc = AGENT_CHAT_SEND_SCHEMA["description"]  # tool_describe serves the schema's full text
     for moved in ("clarify_token", "clarify_request", "ambiguous_target", "@personainst_*", "agent_chat_threads"):

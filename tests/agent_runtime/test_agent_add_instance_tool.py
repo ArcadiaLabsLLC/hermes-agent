@@ -43,7 +43,7 @@ def lead(qa_persona, dev_persona):
 
 
 def _add(lead_result, **args) -> dict:
-    from tools.agent_chat.instances import agent_add_instance
+    from agent_runtime.running_work import agent_add_instance
 
     return json.loads(agent_add_instance(requested_by_session=lead_result["default_chat_session_id"], **args))
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from tools.agent_chat_remote import (
+from agent_runtime.running_work import (
     CAPABILITY_MISSING_REASON,
     PEER_READ_DIAL_TIMEOUT_SECONDS,
     PEER_READ_REPLY_TIMEOUT_SECONDS,
@@ -61,7 +61,7 @@ def test_the_timeouts_are_the_in_turn_budget_and_not_the_dispatch_lanes():
     assert PEER_READ_REPLY_TIMEOUT_SECONDS == 10.0
 
     from agent_runtime.devices import dial_peer
-    from tools.agent_chat_dispatch import PEER_DIAL_TIMEOUT_SECONDS
+    from agent_runtime.running_work import PEER_DIAL_TIMEOUT_SECONDS
 
     assert PEER_READ_DIAL_TIMEOUT_SECONDS < PEER_DIAL_TIMEOUT_SECONDS
 

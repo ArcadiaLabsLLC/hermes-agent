@@ -189,7 +189,7 @@ def _relay_sender_fields(relay_marker: Any) -> dict[str, str]:
     if not relay_marker:
         return {}
     try:
-        from ..relay_policy import (
+        from agent_runtime.running_work import (
             parse_harness_delivery_marker,
             parse_lens_episode_marker,
             parse_relay_sender_marker,

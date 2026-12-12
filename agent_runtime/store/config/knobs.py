@@ -196,7 +196,7 @@ def mission_chat_dispatch_session_policy(cfg: AgentRuntimeConfig | None = None) 
 
     The precedence rule (explicit ``session_id`` / ``new_session`` always wins
     over this) is decided in one place:
-    :func:`agent_runtime.dispatch_session_policy.resolve_dispatch_session_decision`."""
+    :func:`agent_runtime.running_work.dispatch.dispatch_session_policy.resolve_dispatch_session_decision`."""
 
     return _root_knob(cfg, "dispatch_session_policy", _dispatch_policy_knob)
 

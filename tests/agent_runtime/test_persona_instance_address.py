@@ -33,7 +33,7 @@ def _result(method: str, params: dict | None = None, *, caller: RpcCaller | None
 def _rows_by_read(seeded) -> dict[str, list[tuple[str, dict]]]:  # noqa: F811
     """``read -> [(instance id, row)]`` for every read that names an instance."""
 
-    from tools.agent_chat.threads import agent_chat_threads
+    from agent_runtime.running_work import agent_chat_threads
 
     listed = _result("runtime.persona.instance.list")["persona_instances"]
     detail = _result("runtime.persona.instance.detail", {"instance_id": seeded["busy"]})["persona_instance"]

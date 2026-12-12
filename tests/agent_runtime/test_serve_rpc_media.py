@@ -379,7 +379,7 @@ def _far_completions(monkeypatch, handle: str, size: int) -> None:
     """
 
     monkeypatch.setattr(
-        "agent_runtime.dispatch_store.db.remote_media_completions",
+        "agent_runtime.running_work.dispatch.dispatch_store.db.remote_media_completions",
         lambda **_k: [
             {
                 "dispatch_id": "d1",

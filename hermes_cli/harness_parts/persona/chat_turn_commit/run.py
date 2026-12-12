@@ -14,7 +14,7 @@ from typing import Any
 
 from agent_runtime.chat_turn import with_file_lines
 from agent_runtime.chat_turn import with_media_lines
-from agent_runtime import relay_policy
+from agent_runtime.running_work import relay_policy
 from agent_runtime.install_roots import paths
 from agent_runtime.auxiliary_chat import is_auxiliary_chat
 from agent_runtime.vocabulary import emit_json

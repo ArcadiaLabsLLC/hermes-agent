@@ -188,7 +188,7 @@ class _ProcessHomeGate:
       for every other holder to leave, nobody enters while it runs, and its exit puts the outer
       value back. Two threads asking for that at once would wait on each other for ever; the
       second is refused instead (no production path nests a run in-process: an inline send from
-      inside a run goes to a child process, ``tools/agent_chat/send.py``).
+      inside a run goes to a child process, ``agent_runtime/running_work/dispatch/agent_chat/send.py``).
 
     The upstream door that retires the write itself is run-serialization decision 3 (row
     ``RT-POSIX-TURNS-SERIALIZE-BEHIND``): runs whose profiles carry DIFFERENT ``home/``

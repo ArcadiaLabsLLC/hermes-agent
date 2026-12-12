@@ -94,7 +94,7 @@ PERSONA_PRE_TRACE_ACK_KIND = "pre_trace_ack"
 # Typed kind for an incoming role="user" row that a relay tagged with the
 # sending agent's identity (finish_reason=relay_from:<persona>:<instance>). The
 # conversation projection keys on this to attribute the message to the sending
-# AGENT instead of the operator. See agent_runtime/relay_policy.py.
+# AGENT instead of the operator. See agent_runtime/running_work/dispatch/relay_policy.py.
 PERSONA_RELAYED_MESSAGE_KIND = "relayed_message"
 
 

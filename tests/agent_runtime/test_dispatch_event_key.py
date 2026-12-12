@@ -8,7 +8,7 @@ second turn was deduplicated away (``mcp_job_finished`` hit it; lane h-wakecap 2
 
 from __future__ import annotations
 
-from agent_runtime.dispatch_delivery import _event_key
+from agent_runtime.running_work import _event_key
 
 
 def test_ids_sharing_a_forty_char_prefix_are_two_keys():

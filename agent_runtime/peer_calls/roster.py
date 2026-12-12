@@ -43,7 +43,7 @@ def fetch_peer_roster(install: str) -> dict[str, Any]:
         peer_store_root,
         resolve_install_ref,
     )
-    from tools.agent_chat_remote import call_peer_method
+    from agent_runtime.running_work import call_peer_method
 
     root = peer_store_root()
     resolved = resolve_install_ref(root, install)
