@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.lanes_schedule import _epoch
 from agent_runtime.running_work.running.ownership import _owner_of

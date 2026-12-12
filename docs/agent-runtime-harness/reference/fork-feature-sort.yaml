@@ -2023,7 +2023,7 @@ sorts:
     why: "Live one-call reads (persona session scope, prompt-observability detail, runtime default summary) live under the snapshot frame package, a misleading home that makes domain modules import the snapshot upward."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/projection_accountant.py
+      - agent_runtime/vocabulary/projection_accountant.py
     kind: needs rewrite
     why: "Defines its own _safe_text, repeated in events.py and persona_templates/rows.py (duplicate-bodies baseline), and parity.py imports that private name."
     by: design sweep (w1127m-hmsort1)

@@ -20,7 +20,7 @@ from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_chat_durability import ensure_persona_chat_session
 from agent_runtime.persona_chat_history.summary import persona_chat_history_summary
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 
 BASE_ROOT = "persona_chat_personainst_dev_agent_1_00000000000a"
 ALICE_ROOTS = ("persona_chat_personainst_qa_agent_1_00000000000b", "persona_chat_personainst_ops_agent_1_00000000000c")

@@ -22,7 +22,7 @@ import pytest
 
 import agent_runtime.running_work as running_work_door
 from agent_runtime.running_work import projection as running_work
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
     KIND_CRON_JOB,
@@ -2577,7 +2577,7 @@ def test_a_terminal_build_is_reclassified_in_place_and_counted_once(home):
     and the replacement is accounted ``reclassified_build`` (by design) with the books
     reconciling — considered minus dropped equals included."""
 
-    from agent_runtime.projection_accountant import ProjectionAccountant
+    from agent_runtime.vocabulary import ProjectionAccountant
 
     started = _self_start_time()
     _write_checkpoint(home, [

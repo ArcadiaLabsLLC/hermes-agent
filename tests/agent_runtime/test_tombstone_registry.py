@@ -3060,8 +3060,8 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "`ProjectionAccountant.summary()` already carries as `reasons` + "
         "`by_design`. Only tests ever asked it, and they now do the "
         "subtraction a real reader has to do (the class moved from `parity` to "
-        "`projection_accountant`; the row follows it)",
-        "projection_accountant.ProjectionAccountant.dropped_by_design",
+        "`projection_accountant`, then down into `vocabulary`; the row follows it)",
+        "vocabulary.projection_accountant.ProjectionAccountant.dropped_by_design",
         scope=_AR,
     ),
     # `realm_sync._board_artifacts` / `._office_artifacts` were the pre-ML-8

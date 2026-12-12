@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.running_work import unknowns as u
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 
 
 def test_the_kinds_include_every_slot_kind_and_the_starter_kind():

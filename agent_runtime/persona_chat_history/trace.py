@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any, Iterable
 
 from agent_runtime.vocabulary import PersonaInstance
-from ..projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .vocabulary import canonical_chat_persona_id
 from .trace_journal import page_chat_trace_by_turn

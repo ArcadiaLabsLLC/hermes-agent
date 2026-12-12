@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Any
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.ownership import _owner_of
 from agent_runtime.running_work.running.rows import LanePass, _source, bounded_operator_text, elapsed_seconds, work_row

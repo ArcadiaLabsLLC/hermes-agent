@@ -241,7 +241,7 @@ def _lane_rows(monkeypatch, tmp_path, census, table, now, accountant=None):
 
 def test_a_flutter_run_hosting_its_built_app_is_not_a_build_and_offers_no_stop(tmp_path, monkeypatch):
     # The owner's own `flutter run -d windows`: the wrapper's CPU never moves, its app runs below it.
-    from agent_runtime.projection_accountant import ProjectionAccountant
+    from agent_runtime.vocabulary import ProjectionAccountant
 
     census = _census(tmp_path, "launcher")
     root = tmp_path / "launcher"
@@ -360,7 +360,7 @@ def _chrome(pid=45):
 
 
 def test_a_chrome_run_is_an_app_session_once_its_browser_is_up_and_building_until_then(tmp_path, monkeypatch):
-    from agent_runtime.projection_accountant import ProjectionAccountant
+    from agent_runtime.vocabulary import ProjectionAccountant
 
     census = _census(tmp_path, "launcher")
     root = tmp_path / "launcher"

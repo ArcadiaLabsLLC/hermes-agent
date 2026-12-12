@@ -19,7 +19,7 @@ from agent_runtime.chat_session_scope import (
     open_chat_session_db,
 )
 from agent_runtime.persona_chat_history import persona_chat_history_summary
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 
 
 @pytest.fixture

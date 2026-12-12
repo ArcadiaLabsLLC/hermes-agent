@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import Any
 
 from agent_runtime.vocabulary import parse_iso_utc
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.builds.vocabulary import OUTCOME_LOST
 from agent_runtime.running_work.running.chat_turn_facts import (

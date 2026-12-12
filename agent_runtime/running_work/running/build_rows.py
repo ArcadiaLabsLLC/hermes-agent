@@ -43,7 +43,7 @@ from agent_runtime.running_work.running.builds.vocabulary import (
     STARTED_BY_TOOL,
     TOOLCHAIN_UNKNOWN,
 )
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.running_work.running.rows import bounded_operator_text, work_row
 from agent_runtime.running_work.running.vocabulary import (
     KIND_BUILD,

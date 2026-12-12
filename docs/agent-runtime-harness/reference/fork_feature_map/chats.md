@@ -95,14 +95,13 @@ Extraction: not started; wave 8 of the [extraction order](../fork-feature-map.md
 
 - Waits on: chat-turn, install-roots, observability, providers, running-work, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: agents, chat-tools, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, workspaces.
-- Uses (links): vocabulary (264), chat-turn (107), upstream-doors (58), install-roots (38), store (21), running-work (17), providers (14), serve (12, up), work (12), skills (8), snapshot (2, up), harness-cli (1, up), observability (1).
+- Uses (links): vocabulary (266), chat-turn (107), upstream-doors (58), install-roots (38), store (21), running-work (17), providers (14), serve (12, up), work (12), skills (8), harness-cli (1, up), observability (1).
 - Used by (links): harness-cli (115), serve (102), chat-turn (72), agents (42), snapshot (23), discussions (13), running-work (9), devices (8), work (6), messaging (5), workspaces (4), lens (3), chat-tools (2), console (2), install-roots (2, up), prompt-observability (2), realms (1).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
 - to **serve** (L4, 12): `agent_runtime/conversations/in_process_peer.py` 125; `agent_runtime/conversations/worker_app_functions.py` 36; `agent_runtime/conversations/worker_permissions.py` 75; `agent_runtime/conversations/worker_skills.py` 126; `agent_runtime/conversations/worker_subagents.py` 112; `agent_runtime/persona_open_chat.py` 135, 291, 305, 329
-- to **snapshot** (L3, 2): `agent_runtime/persona_chat_history/summary.py` 16; `agent_runtime/persona_chat_history/trace.py` 11
 - to **harness-cli** (L5, 1): `agent_runtime/operator_session_models.py` 353
 
 ## Files

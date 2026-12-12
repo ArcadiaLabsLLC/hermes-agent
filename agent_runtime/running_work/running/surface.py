@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timezone, UTC
 from typing import Any
 
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.lanes_build import _collect_builds
 from agent_runtime.running_work.running.lanes_chat import _collect_chat_turns, _collect_delegations, _collect_dispatches

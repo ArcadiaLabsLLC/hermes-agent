@@ -126,7 +126,7 @@ def test_persona_chat_history_parity_separates_the_bound_limit_from_lost_session
     The classification now travels WITH the envelope.
     """
 
-    from agent_runtime.projection_accountant import ProjectionAccountant
+    from agent_runtime.vocabulary import ProjectionAccountant
 
     store = PersonaInstanceStore()
     newer = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_new")
@@ -186,7 +186,7 @@ def test_persona_chat_history_emits_cache_policy_for_known_provider(isolate_agen
 
 
 def test_persona_chat_history_accounting_ignores_unrelated_session_sources(isolate_agent_runtime_root):
-    from agent_runtime.projection_accountant import ProjectionAccountant
+    from agent_runtime.vocabulary import ProjectionAccountant
 
     store = PersonaInstanceStore()
     instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound_1")
@@ -258,7 +258,7 @@ def test_persona_chat_history_keeps_a_retired_holders_chat_and_drops_a_lost_bind
     # RT-AN-AGENTS-SAVED-CHATS-STAY-IN-CHAT-HISTORY-AFTER-THE-COPY-THAT-HELD-THEM-IS-RETIRED (owner
     # RULED 2026-11-21: "chat history is still a thing"): the retired holder's chat now LISTS, under
     # its agent and flagged ``holder_retired``; the lost binding is still the one anomaly.
-    from agent_runtime.projection_accountant import ProjectionAccountant
+    from agent_runtime.vocabulary import ProjectionAccountant
 
     store = PersonaInstanceStore()
     live, retiring, sessions = _retired_and_lost_sessions(store)
@@ -283,7 +283,7 @@ def test_a_retired_holder_whose_archive_cannot_be_read_is_still_dropped_by_desig
     """HC-H2's split survives for the one case the history cannot list: the holder is retired but its
     archive row will not read. Still ``instance_retired``, by design, never ``no_instance_match``."""
     from agent_runtime.agents.identity.persona_assignments import retired_ids as retire_module
-    from agent_runtime.projection_accountant import ProjectionAccountant
+    from agent_runtime.vocabulary import ProjectionAccountant
 
     store = PersonaInstanceStore()
     live, retiring, sessions = _retired_and_lost_sessions(store)

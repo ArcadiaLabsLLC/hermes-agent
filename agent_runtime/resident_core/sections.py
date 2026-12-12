@@ -108,7 +108,7 @@ def rebuild_sections(core: dict[str, Any], sections: frozenset[str], *, watermar
     build does, from this process's live lanes.
     """
 
-    from ..projection_accountant import ProjectionAccountant
+    from agent_runtime.vocabulary import ProjectionAccountant
     from agent_runtime.providers import provider_probe_build_scope
     from agent_runtime.install_roots import runtime_resolution_scope
     from ..running_work import build_running_work

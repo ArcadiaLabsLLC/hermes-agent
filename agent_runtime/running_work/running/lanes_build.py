@@ -62,7 +62,7 @@ from agent_runtime.running_work.running.builds.vocabulary import (
     STARTED_BY_OPERATOR,
     SUB_REASON_REGISTRY_UNREADABLE,
 )
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.running_work.running.build_rows import BuildFacts, apply_slot, build_row, label_for, note_starter, slot_env_source, spelled
 from agent_runtime.running_work.running.lanes_process import _read_checkpoint
 from agent_runtime.running_work.running.ownership import _head_home, _owner_of, _pid_identity

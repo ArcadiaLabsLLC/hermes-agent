@@ -9,8 +9,8 @@ turn drops into data:
   offset + last event ts) so a snapshot is self-dating and a reader can tell how
   far behind it is.
 
-The drop side-channel, :class:`~agent_runtime.projection_accountant.ProjectionAccountant`
-(and the by-design vs anomalous ruling), lives in ``projection_accountant`` (models):
+The drop side-channel, :class:`~agent_runtime.vocabulary.projection_accountant.ProjectionAccountant`
+(and the by-design vs anomalous ruling), lives in ``vocabulary.projection_accountant`` (models):
 it is a pure counter, and the policy projections that record into it must not reach
 this module's event-log stat.
 
@@ -24,7 +24,7 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.store import event_rotation
-from .projection_accountant import _safe_text
+from agent_runtime.vocabulary import _safe_text
 
 __layer__ = "stores"
 

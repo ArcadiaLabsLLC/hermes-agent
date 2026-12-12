@@ -28,13 +28,12 @@ Extraction: in progress (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-O
 
 - Waits on: chat-turn, install-roots, providers, store, upstream-doors, vocabulary.
 - Waited on by: chat-tools, chats, console, devices, discussions, harness-cli, peer-calls, realms, serve, snapshot, workspaces.
-- Uses (links): vocabulary (101), chat-turn (60), install-roots (17), store (15), snapshot (10, up), upstream-doors (10), chats (9), serve (3, up), harness-cli (2, up), providers (2).
+- Uses (links): vocabulary (111), chat-turn (60), install-roots (17), store (15), upstream-doors (10), chats (9), serve (3, up), harness-cli (2, up), providers (2).
 - Used by (links): harness-cli (35), serve (20), chats (17), chat-turn (8), snapshot (8), chat-tools (5), devices (5), workspaces (4), realms (2), console (1), discussions (1), peer-calls (1).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **snapshot** (L3, 10): `agent_runtime/running_work/running/build_rows.py` 46; `agent_runtime/running_work/running/builds/unknowns.py` 26; `agent_runtime/running_work/running/lanes_build.py` 65; `agent_runtime/running_work/running/lanes_chat.py` 17; `agent_runtime/running_work/running/lanes_cron_ledger.py` 28; `agent_runtime/running_work/running/lanes_messaging.py` 15; `agent_runtime/running_work/running/lanes_process.py` 15; `agent_runtime/running_work/running/lanes_schedule.py` 17; `agent_runtime/running_work/running/rows.py` 10; `agent_runtime/running_work/running/surface.py` 10
 - to **serve** (L4, 3): `agent_runtime/running_work/dispatch/dispatch_delivery/forge.py` 449; `agent_runtime/running_work/running/approval_presence.py` 76
 - to **harness-cli** (L5, 2): `agent_runtime/running_work/dispatch/agent_chat/threads.py` 52, 168
 

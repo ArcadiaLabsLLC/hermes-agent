@@ -30,7 +30,7 @@ from agent_runtime.persona_chat_history import (
 from agent_runtime.agents import identity_aliases_for_rows
 from agent_runtime.agents import is_runtime_persona
 from agent_runtime.parity import events_position
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.prompt_observability import _SkillObservabilityResolver
 from agent_runtime.snapshot_turn_yield import snapshot_yield_point
 from agent_runtime.running_work import build_running_work

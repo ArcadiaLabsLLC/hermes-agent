@@ -177,7 +177,7 @@ def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtim
 
     from agent_runtime.persona_chat_durability import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.persona_chat_history import persona_chat_history_summary
-    from agent_runtime.projection_accountant import ProjectionAccountant
+    from agent_runtime.vocabulary import ProjectionAccountant
 
     db = default_persona_session_db()
     roots = [f"persona_chat_{INSTANCE}_{index:012d}" for index in range(60)]

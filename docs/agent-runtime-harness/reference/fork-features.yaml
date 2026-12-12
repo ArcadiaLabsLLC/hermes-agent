@@ -96,6 +96,10 @@ features:
           - agent_runtime/vocabulary/row_envelopes.py
           # The skill pointer word (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES, owner 2026-12-11).
           - agent_runtime/vocabulary/skill_pointer.py
+          # projection_accountant.py moved down from snapshot (lane w1127m-hmdoors-work, S5a): a stdlib-only
+          # counter of what a projection dropped and why, recorded into by running work, chat history and
+          # the snapshot alike.
+          - agent_runtime/vocabulary/projection_accountant.py
       - id: vocabulary.events
         name: The event log's words
         does: >-
@@ -1009,7 +1013,6 @@ features:
       - agent_runtime/state_patches/
       - agent_runtime/patch_coverage.py
       - agent_runtime/parity.py
-      - agent_runtime/projection_accountant.py
       - agent_runtime/checkpoint.py
       - agent_runtime/resident_core/
       - agent_runtime/docs/mission_control_chat_parity_stages.md

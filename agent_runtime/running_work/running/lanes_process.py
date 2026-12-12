@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.upstream_doors import cron_pools_present
-from agent_runtime.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.ended import MAX_ENDED_ROWS_PER_LANE, ended_since, mark_ended, terminal_outcome
 from agent_runtime.running_work.running.lanes_cron_ledger import collect_cron_ledger

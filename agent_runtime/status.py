@@ -9,7 +9,7 @@ from .dirty_state import build_dirty_state
 from agent_runtime.store import CachedEventLog, EventLog
 from agent_runtime.observability import build_observability
 from .operator_channels import operator_channel_summary
-from .projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.agents import PersonaInstanceStore, active_persona_instance_agent_summaries, persona_instance_summary
 from .persona_chat_history import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, persona_chat_history_summary, persona_chat_trace_summary
 from agent_runtime.agents import is_runtime_persona
