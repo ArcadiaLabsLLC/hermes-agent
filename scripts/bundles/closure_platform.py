@@ -42,63 +42,65 @@ def _startswith_truth(test: ast.Call, env: dict) -> bool | None:
     return None if value is None else value.startswith(test.args[0].value)
 
 
-#: Branch-test node type -> the rule that reads it as a platform test.
-_TRUTH_BY_NODE = {ast.Compare: _compare_truth, ast.Call: _startswith_truth}
-
-
-def _platform_truth(test: ast.expr, env: dict) -> bool | None:
-    """Whether a branch test on the platform holds for the target; None when it is not one.
-
-    ``os.name == "nt"``, ``sys.platform != "win32"``, ``platform.system() == "Windows"``,
-    ``sys.platform.startswith("win")``."""
-    rule = _TRUTH_BY_NODE.get(type(test))
-    return None if rule is None else rule(test, env)
-
-
-_NAMED_BINDINGS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler, ast.MatchAs, ast.MatchStar)
-
-
 def _uses_profile_probe(tree: ast.AST) -> bool:
     """Trust only an unambiguous import of the profile's own ``runs_here``."""
     found = False
     for node in ast.walk(tree):
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            for alias in node.names:
-                if (alias.asname or alias.name.split(".")[0]) != "runs_here":
-                    continue
-                if (not isinstance(node, ast.ImportFrom) or node.level
-                        or node.module != "agent_runtime.install_roots" or alias.name != "runs_here"):
-                    return False
-                found = True
-        elif isinstance(node, ast.Name) and node.id == "runs_here" and not isinstance(node.ctx, ast.Load):
-            return False
-        elif isinstance(node, _NAMED_BINDINGS) and node.name == "runs_here":
-            return False
-        elif isinstance(node, ast.arg) and node.arg == "runs_here":
-            return False
-        elif isinstance(node, ast.MatchMapping) and node.rest == "runs_here":
-            return False
+        match node:
+            case ast.Import(names=names) | ast.ImportFrom(names=names):
+                for alias in names:
+                    if (alias.asname or alias.name.split(".")[0]) != "runs_here":
+                        continue
+                    if not (isinstance(node, ast.ImportFrom) and not node.level
+                            and node.module == "agent_runtime.install_roots" and alias.name == "runs_here"):
+                        return False
+                    found = True
+            case (ast.Name(id="runs_here", ctx=ast.Store() | ast.Del())
+                  | ast.FunctionDef(name="runs_here") | ast.AsyncFunctionDef(name="runs_here")
+                  | ast.ClassDef(name="runs_here") | ast.ExceptHandler(name="runs_here")
+                  | ast.MatchAs(name="runs_here") | ast.MatchStar(name="runs_here")
+                  | ast.MatchMapping(rest="runs_here") | ast.arg(arg="runs_here")):
+                return False
     return found
 
 
+def _not_truth(test: ast.UnaryOp, env: dict, switched_off: tuple[str, ...]) -> bool | None:
+    if not isinstance(test.op, ast.Not):
+        return None
+    inner = _branch_truth(test.operand, env, switched_off)
+    return None if inner is None else not inner
+
+
+def _bool_truth(test: ast.BoolOp, env: dict, switched_off: tuple[str, ...]) -> bool | None:
+    decisive = isinstance(test.op, ast.Or)
+    values = [_branch_truth(value, env, switched_off) for value in test.values]
+    if decisive in values:
+        return decisive
+    return None if None in values else not decisive
+
+
+def _call_truth(test: ast.Call, env: dict, switched_off: tuple[str, ...]) -> bool | None:
+    match test:
+        case ast.Call(func=ast.Name(id="runs_here"), args=[ast.Constant(value=str(module))], keywords=[]):
+            if any(module == off or module.startswith(off + ".") for off in switched_off):
+                return False
+            # A module that the profile permits might still be absent.
+            return None
+        case _:
+            return _startswith_truth(test, env)
+
+
+_BRANCH_TRUTH = {
+    ast.UnaryOp: _not_truth,
+    ast.BoolOp: _bool_truth,
+    ast.Call: _call_truth,
+    ast.Compare: lambda test, env, _off: _compare_truth(test, env),
+}
+
+
 def _branch_truth(test: ast.expr, env: dict, switched_off: tuple[str, ...]) -> bool | None:
-    if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
-        inner = _branch_truth(test.operand, env, switched_off)
-        return None if inner is None else not inner
-    if isinstance(test, ast.BoolOp):
-        decisive = isinstance(test.op, ast.Or)
-        values = [_branch_truth(value, env, switched_off) for value in test.values]
-        if decisive in values:
-            return decisive
-        return None if None in values else not decisive
-    if (switched_off and isinstance(test, ast.Call) and isinstance(test.func, ast.Name)
-            and test.func.id == "runs_here" and len(test.args) == 1 and not test.keywords
-            and isinstance(test.args[0], ast.Constant) and isinstance(test.args[0].value, str)):
-        module = test.args[0].value
-        if any(module == off or module.startswith(off + ".") for off in switched_off):
-            return False
-        # A module that the profile permits might still be absent.
-    return _platform_truth(test, env)
+    rule = _BRANCH_TRUTH.get(type(test))
+    return None if rule is None else rule(test, env, switched_off)
 
 
 def _terminates(body: list[ast.stmt]) -> bool:
