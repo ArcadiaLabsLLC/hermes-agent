@@ -134,6 +134,20 @@ class _Engine:
         assert isinstance(credential, DeviceCredential)
         self.credentials[other.name] = credential
 
+    def pair_unbound_on(self, other: _Engine) -> None:
+        """A pairing bound to no account, as one made before pairings bound one (none is minted any more)."""
+
+        from agent_runtime.devices.serve_gateway_auth import read_pairing, store_lock, write_pairing
+
+        code = mint_pairing_code(other.root, name=self.name, client_scope="d" * 64)
+        with store_lock(other.root):
+            state = read_pairing(other.root)
+            del state["pending"][code.request_id]["client_scope"]
+            write_pairing(other.root, state)
+        credential = redeem_pairing_code(other.root, code.code, **hello_fields())
+        assert isinstance(credential, DeviceCredential)
+        self.credentials[other.name] = credential
+
     def way_to(self, other: _Engine) -> CallWay:
         credential = self.credentials[other.name]
         return CallWay(host="127.0.0.1", port=other.port, cert_fingerprint=other.fingerprint,
@@ -304,6 +318,41 @@ def test_a_killed_call_fails_its_requests_and_both_sides_redial(pair, redialer):
     back = _one_shared_call(low, high)
     assert back.call_id != killed.call_id
     assert back.dialer_install == must_redial.install
+
+
+# ── a refused dial: the owner's Eternia reads why ─────────────────────────────
+# Hermes row ``RT-PKG-A-DEVICE-REFUSED-BY-ITS-PAIRED-DEVICE-SAYS-PAIR-AGAIN-NOT-UNREACHABLE``.
+
+
+def _attach(engine: _Engine, far_install: str) -> dict:
+    eternia = ServeSocketClient("127.0.0.1", engine.loopback_port, timeout_seconds=WAIT)
+    eternia.connect()
+    try:
+        return eternia.hello(token=ROOT_TOKEN, client="eternia-computer", call_attach=far_install)
+    finally:
+        eternia.close()
+
+
+def test_an_attach_to_a_device_that_refused_an_unbound_pairing_reads_that_refusal(tmp_path, monkeypatch):
+    """Mutation: answer None from ``PairCalls._far_refusal`` -> the attach reads ``reverse_lane_absent``, red."""
+
+    monkeypatch.setattr(dialer_module, "_BACKOFF_FIRST", 0.05)
+    monkeypatch.setattr(dialer_module, "_BACKOFF_MAX", 0.2)
+    near, far, gone = (_Engine(tmp_path / f"{name}-root", name) for name in ("near", "far", "gone"))
+    try:
+        near.pair_unbound_on(far)
+        near.pair_on(gone)
+        near.calls.dial(near.way_to(far))
+        gone.gateway.close()
+        near.calls.dial(near.way_to(gone))
+        _until(lambda: all(d["last_failure"] for d in near.calls.status()["dialing"]), what="both dials refused")
+        refused = _attach(near, far.install)
+        unreachable = _attach(near, gone.install)
+    finally:
+        for engine in (near, far, gone):
+            engine.close()
+    assert (refused["event"], refused["reason"]) == ("hello_rejected", "device_account_unbound"), refused
+    assert (unreachable["event"], unreachable["reason"]) == ("hello_rejected", "reverse_lane_absent"), unreachable
 
 
 # ── Allow access: a change closes your devices' lanes on a call, never the call ──
