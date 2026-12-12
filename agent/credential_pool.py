@@ -882,6 +882,10 @@ def persist_pool_entries(
     """
     if uses_single_use_refresh_grants(provider) and not _profile_owns_pool_provider(provider):
         global_path = _borrowed_single_use_pool_root()
+        # fork: no root rows to shadow and no refresh grant to fork: the rows (a pasted key) are this profile's own (RT-FU-A-QA-MARK-SPENT-OR-REFUSED-ON-AN-OWN-STORE-COPY-DOES-NOT-MOVE-READINESS)
+        if global_path is not None and not read_credential_pool(provider) and not any(
+                isinstance(row, dict) and row.get("refresh_token") for row in payloads):
+            global_path = None
         if global_path is not None:
             try:
                 return _update_root_pool_rows(

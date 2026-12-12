@@ -96,3 +96,24 @@ def test_outside_a_qa_namespace_the_mark_is_refused(tmp_path, monkeypatch, capsy
 
     assert (code, answer) == (1, {"ok": False, "code": "qa_namespace_required"})
     assert _readiness() == before
+
+
+def test_a_mark_moves_an_anthropic_key_pasted_into_a_profile_whose_root_holds_no_rows(tmp_path, monkeypatch, capsys):
+    """A QA copy's own store is a profile under a root that lends no rows (``<namespace>/profiles/base``):
+    Anthropic's pool there persisted only by write-through to that empty root, so every load re-seeded
+    the pasted key fresh and a mark never held. KILLING MUTATION (seen red): drop the ``read_credential_pool``
+    guard in ``agent.credential_pool.persist_pool_entries`` -> spent answers mark_did_not_take."""
+    root = tmp_path / "namespace"
+    home = root / "profiles" / "base"
+    home.mkdir(parents=True)
+    (root / "config.yaml").write_text("{}\n", encoding="utf-8")
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setattr("sys.stdin", io.StringIO("sk-ant-api03-qa-fixture-0123abcd-" + "q" * 72 + "AA\n"))
+    assert _run(capsys, "set-key", "anthropic", "--stdin")[0] == 0
+    monkeypatch.setenv("HERMES_NAMESPACE", "stagec-marks")
+
+    seen = [_run(capsys, "mark", "anthropic", mark)[:2] for mark in ("spent", "refused", "clear")]
+
+    assert [(code, answer.get("code"), answer.get("readiness")) for code, answer in seen] == [
+        (0, None, "quota_exhausted"), (0, None, "auth_failed"), (0, None, "signed_in_unverified")]
+    assert not (root / "auth.json").exists()
