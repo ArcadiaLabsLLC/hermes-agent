@@ -85,3 +85,53 @@ def test_a_turn_that_stored_no_reply_names_only_the_person_row(monkeypatch, caps
                 if row["role"] == "operator"]
     assert frames["turn.end"]["person_row_id"] == person["id"]
     assert "reply_row_id" not in frames["turn.end"]
+
+
+STEP_TURN = "rowid_step_turn"
+
+
+def _stepping_provider(db):
+    """A turn that says something, calls a tool, then answers: the rows the core's flush writes, in its order
+    (the tool-call row is durable before its tool starts; the reply row before the turn ends)."""
+
+    class _Provider:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def mission_chat_reply(self, *args, **kwargs):
+            say, trace = kwargs["stream_callback"], kwargs["trace_callback"]
+            db.append_message(_SESSION_ID, "user", "look first", platform_message_id=STEP_TURN)
+            say("let me look")
+            db.append_message(_SESSION_ID, "assistant", "let me look", platform_message_id=f"{STEP_TURN}:assistant:1",
+                              tool_calls=[{"id": "call_1", "type": "function",
+                                           "function": {"name": "terminal", "arguments": "{}"}}])
+            trace({"type": "run.tool.started", "tool_name": "terminal", "tool_call_id": "call_1",
+                   "summary": "Started tool terminal"})
+            db.append_message(_SESSION_ID, "tool", "ok", tool_call_id="call_1", tool_name="terminal")
+            trace({"type": "run.tool.finished", "tool_name": "terminal", "tool_call_id": "call_1", "status": "passed"})
+            say("found it")
+            db.append_message(_SESSION_ID, "assistant", "found it", platform_message_id=f"{STEP_TURN}:assistant:2")
+            return SimpleNamespace(final_response="found it", input_tokens=1, output_tokens=2,
+                                   total_tokens=3, latency_ms=4, profile_timing={}, raw={})
+
+    return _Provider
+
+
+def test_a_said_thing_before_a_tool_names_its_stored_row(monkeypatch, capsys, isolate_agent_runtime_root):
+    """Each live segment's ``segment.end`` names the stored row a reload draws for those words: the tool-call
+    row for words said before a tool, the reply row for the answer. Killing mutations: drop the
+    ``said_row_id`` stamp in ``run._stream_progress`` (first segment red), or drop ``row_id`` from
+    ``finish``'s ``end_segment`` (reply segment red)."""
+
+    db = _TranscriptDB()
+    db.create_session(_SESSION_ID, "agent_runtime_persona_chat")
+    _seed(monkeypatch, _stepping_provider(db))
+    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    assert chat_turn_message._cmd_mission_chat_message(_args(STEP_TURN, stream=True)) == 0
+    frames = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")]
+    rows = persona_chat_session_messages(session_id=_SESSION_ID, session_db=db)["messages"]
+    stored = {row["text"]: row["id"] for row in rows if row["role"] == "agent"}
+    assert set(stored) == {"let me look", "found it"}
+
+    ends = [frame for frame in frames if frame.get("type") == "segment.end"]
+    assert [frame.get("row_id") for frame in ends] == [stored["let me look"], stored["found it"]]

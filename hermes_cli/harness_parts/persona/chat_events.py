@@ -458,7 +458,8 @@ class _ChatProtocolV2Emitter:
         handler = _PROGRESS_EVENTS.get(event_type)
         if handler is None:
             return
-        self.end_segment(state="settled")
+        # A tool start: the segment before it is stored as the tool-call row the run named.
+        self.end_segment(state="settled", row_id=payload.get("said_row_id"))
         handler(self, payload)
         self._notify_update()
 
@@ -547,13 +548,21 @@ class _ChatProtocolV2Emitter:
             frame["provider_refusal"] = wait["provider_refusal"]
         self._emit_chat_frame(frame)
 
-    def end_segment(self, *, state: str = "settled") -> None:
+    def end_segment(self, *, state: str = "settled", row_id: object = None) -> None:
+        """Close the open segment. ``row_id`` is the id the history read gives the stored row
+        these words became (``curation.stored_row_id``), when it is stored by now: the tool-call
+        row a tool start names, or the reply row at ``finish``
+        (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID). Absent when not stored."""
+
         segment = self._current_segment
         if segment is None:
             return
         segment["state"] = state
         segment["duration_ms"] = elapsed_ms(segment.get("started_at"))
         segment["settled_at"] = now_iso_micro()
+        stored_id = safe_assignment_text(row_id, limit=120) if isinstance(row_id, str) else None
+        if stored_id:
+            segment["row_id"] = stored_id
         self._emit_chat_frame(
             {
                 "type": "segment.end",
@@ -563,6 +572,7 @@ class _ChatProtocolV2Emitter:
                 "id": segment["id"],
                 "state": state,
                 "duration_ms": segment["duration_ms"],
+                **({"row_id": stored_id} if stored_id else {}),
             }
         )
         self._current_segment = None
@@ -597,7 +607,9 @@ class _ChatProtocolV2Emitter:
         if self._heartbeat is not None:
             self._heartbeat.stop()
         try:
-            self.end_segment(state="settled" if state == "completed" else state)
+            # MUTATION: drop row_id here and test_a_said_thing_before_a_tool_names_its_stored_row reds on the reply.
+            self.end_segment(state="settled" if state == "completed" else state,
+                             row_id=(row_ids or {}).get("reply_row_id"))
             if self._spoken is not None:
                 with self._spoken_lock:
                     if state == "completed":

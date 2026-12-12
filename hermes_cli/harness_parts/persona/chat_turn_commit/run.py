@@ -59,6 +59,7 @@ from ..chat_history_writes import (
     _persona_chat_fault_injection,
     _redact_persona_chat_text,
     _resolve_relay_sender_marker,
+    stored_step_row_id,
 )
 from agent_runtime.persona_chat_session import (
     _persona_chat_native_history,
@@ -406,6 +407,13 @@ class _RunPhases:
             # the emission instant to within the callback's own cost.
             _mark_turn_phase_from_trace_payload(self.turn_phases, payload)
             _steer_hot_window(getattr(self, "hot_window", None), payload)
+            if payload.get("type") == "run.tool.started" and payload.get("tool_call_id"):
+                # The words said before this tool are already stored as its tool-call row: the
+                # segment that ends here names that row (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID).
+                # MUTATION: drop this stamp and test_a_said_thing_before_a_tool_names_its_stored_row reds.
+                payload = {**payload, "said_row_id": stored_step_row_id(
+                    self.session_db, getattr(self, "active_session_id", None) or self.session_id,
+                    str(payload["tool_call_id"]))}
         self.stream_emitter.progress(payload)
 
     def _agent_ready_for_steer(self, agent):
