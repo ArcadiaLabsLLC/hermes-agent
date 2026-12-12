@@ -11,8 +11,8 @@ scope is DERIVED from chat logs and admits no registration
 ``media_handles.grammar.handle_for_bytes`` of exactly those bytes, so the launcher files them in
 its content-addressed media cache under the same contract as the media lane.
 
-``thumbnail_png`` stays the one producer and keeps the URL rule: the installed sheet
-first, else ``url`` only when it is petdex-hosted. Result::
+The answer is ``agents.pet_thumbnail``'s; upstream's ``thumbnail_png`` stays the one producer and
+keeps the URL rule: the installed sheet first, else ``url`` only when it is petdex-hosted. Result::
 
     {ok: true, slug, handle: "sha256:<hex>", media_type: "image/png", data_base64}
     {ok: false, slug, reason: "not_installed" | "unavailable"}
@@ -24,7 +24,6 @@ The tier is ``read``: a view of the install's pet library, no write beyond the c
 
 from __future__ import annotations
 
-import base64
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
@@ -37,18 +36,11 @@ from agent_runtime.serve_rpc.registry import method
 __layer__ = "lanes"
 
 __all__ = [
-    "PET_THUMB_MEDIA_TYPE",
-    "REASON_NOT_INSTALLED",
-    "REASON_UNAVAILABLE",
     "_runtime_pets_gallery",
     "_runtime_pets_install",
     "_runtime_pets_sprite",
     "_runtime_pets_thumb",
 ]
-
-PET_THUMB_MEDIA_TYPE = "image/png"
-REASON_NOT_INSTALLED = "not_installed"
-REASON_UNAVAILABLE = "unavailable"
 
 
 def _param_refused(key: str, sentence: str) -> ParamRefused:
@@ -61,8 +53,7 @@ def _param_refused(key: str, sentence: str) -> ParamRefused:
 def _runtime_pets_thumb(rid: Any, params: dict, context=None) -> dict:
     """Params: ``slug`` (required); ``url`` (optional, a petdex-hosted spritesheet URL)."""
 
-    from agent.pet import store
-    from agent_runtime.devices import handle_for_bytes
+    from agent_runtime.agents import pet_thumbnail
 
     params = params if isinstance(params, dict) else {}
     try:
@@ -70,19 +61,7 @@ def _runtime_pets_thumb(rid: Any, params: dict, context=None) -> dict:
         url = read_text(params, "url", refuse=_param_refused) or ""
     except ParamRefused as refused:
         return refused.frame(rid)
-
-    data = store.thumbnail_png(slug, source_url=url)
-    if not data:
-        installed = store.load_pet(slug) is not None
-        return ok(rid, {"ok": False, "slug": slug,
-                        "reason": REASON_UNAVAILABLE if installed else REASON_NOT_INSTALLED})
-    return ok(rid, {
-        "ok": True,
-        "slug": slug,
-        "handle": handle_for_bytes(data),
-        "media_type": PET_THUMB_MEDIA_TYPE,
-        "data_base64": base64.b64encode(data).decode("ascii"),
-    })
+    return ok(rid, pet_thumbnail(slug, source_url=url))
 
 
 @method("runtime.pets.gallery", tier=TIER_READ)

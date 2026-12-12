@@ -4,6 +4,7 @@
 - ``agent_portrait.py``: exact-agent portrait assets over the existing profile artwork owner.
 - ``character_assignment.py``: character assignment values on existing persona and instance records.
 - ``character_assignment_service.py``: the runtime-owned character commands over the existing agent stores.
+- ``pet_thumbnail.py``: a pet's idle-frame portrait, bytes inline, for a remote reader.
 
 Outside code imports ``agent_runtime.agents``, never this folder.
 """
