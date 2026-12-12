@@ -45,7 +45,7 @@ class BoardSource:
 
     def _view(self, workspace_id: str, *, slot: str | None = None) -> Any:
         if self._sync is None:
-            from agent_runtime.work.boards.store import synced
+            from agent_runtime.work.boards.sync import synced
 
             self._sync = synced
         return self._sync(workspace_id, slot=slot)

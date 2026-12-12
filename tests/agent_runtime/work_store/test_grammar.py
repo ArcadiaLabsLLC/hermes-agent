@@ -269,13 +269,13 @@ def test_group_names_the_feature_and_is_not_a_status() -> None:
     """RT-QUEUE-ROW-GROUP-GRAMMAR (launcher plan QUEUE_ROW_GROUPS_2026-11-01 §S2). KILLING MUTATION: allow
     uppercase in ``GROUP`` (``[A-Za-z0-9]``) -> ``group: Companion`` parses clean here and in the lint, red."""
 
-    from agent_runtime.work import store
+    from agent_runtime.work import listing, store, wire
 
     line = "- **`RT-G` — row** · group: companion-templates · plan `docs/x/planned/p.md` · READY 2026-11-02"
     row = grammar.parse_row(line, slot="s", note="n", line_no=1)
     assert row.group == "companion-templates" and row.status is Status.READY and row.defects == ()
     assert row.pointers == ("docs/x/planned/p.md",), "a group is never a pointer"
-    assert store.project(row, None, program=None)["group"] == "companion-templates"
+    assert wire.project(row, None, program=None)["group"] == "companion-templates"
     for bad in ("group:", "group: Companion", "group: `a`", "group: a · group: b"):
         parsed = grammar.parse_row(f"- **`RT-G` — x** · {bad} · READY 2026-11-02", slot="s", note="n", line_no=1)
         assert parsed.defects and all("group" in d for d in parsed.defects), (bad, parsed.defects)
@@ -292,11 +292,11 @@ def test_group_names_the_feature_and_is_not_a_status() -> None:
     assert refused.value.reason is Reason.INVALID
     # runtime.work.list ``group?``: exact match keeps only the feature's rows; a bad slug is refused.
     rows = [grammar.parse_row(text, slot="s", note="n", line_no=i) for i, text in enumerate((line, bare, moved))]
-    keep = store._row_filter({"group": "git-course"}, None)
+    keep = listing._row_filter({"group": "git-course"}, None)
     assert [r.ref.id for r in rows if keep(r)] == ["RT-H"]
-    assert all(store._row_filter({}, None)(r) for r in rows)
+    assert all(listing._row_filter({}, None)(r) for r in rows)
     with pytest.raises(WorkRefused):
-        store._row_filter({"group": "Companion"}, None)
+        listing._row_filter({"group": "Companion"}, None)
     # runtime.work.start ``group?``: the minted row carries it first after its lead.
     started = store._start_row("WORK-ABCDEF", "t", None, None, "2026-11-02", group="eternia-lens")
     assert started == "- **`WORK-ABCDEF` — t** · group: eternia-lens · READY 2026-11-02"

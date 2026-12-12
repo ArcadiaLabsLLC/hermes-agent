@@ -123,14 +123,14 @@ def test_every_writer_refuses_an_unidentified_machine_through_this_machine(monke
     machine-id → ``WorkRefused(MACHINE_UNIDENTIFIED)`` wrapper. Killing mutation: re-inline the wrapper in
     ``writer_for`` over ``workspace_slot_machine.install_id`` (the commit identity is per namespace, RT-MACHINE-ID) — this test goes red (the patched door is bypassed)."""
 
-    from agent_runtime.work import store as work_store
+    from agent_runtime.work import sync as work_sync
 
     def unidentified():
         raise workspace_slots.SlotRefused(workspace_slots.REASON_MACHINE_UNIDENTIFIED, "")
 
     monkeypatch.setattr(default_brain, "install_id", unidentified)
     with pytest.raises(WorkRefused) as refused:
-        work_store.writer_for(None)  # refused before the board is read
+        work_sync.writer_for(None)  # refused before the board is read
     assert refused.value.reason is Reason.MACHINE_UNIDENTIFIED
 
 
@@ -410,7 +410,7 @@ def test_second_machine_with_a_local_brain_folds_its_rows_into_the_adopted_brain
     in folds the local rows into the adopted ``brain`` once, in ONE commit, IDs kept; one ``brain`` board is
     listed after. Killing mutation: ``_adopt_declared_brain`` returning the declared board without
     ``_fold_local_brain`` — two ``brain`` boards, ``WORK-TWOAAA`` never reaches the remote."""
-    from agent_runtime.work import store as work_store
+    from agent_runtime.work import sync as work_sync
 
     _promoted(workspace)
     name = default_brain.brain_repo_name(workspace)
@@ -434,7 +434,7 @@ def test_second_machine_with_a_local_brain_folds_its_rows_into_the_adopted_brain
     assert [b.is_default for b in board.boards(workspace)] == [False]
     record = _record(workspace)
     assert record["folded_into"] == record["remote_url"] and record["declaration"] == {"state": "declared"}
-    work_store.synced(workspace)
+    work_sync.synced(workspace)
     again = default_brain.ensure_default_brain(workspace, issued_at=LATER)
     assert again.checkout == made.checkout and len(board.boards(workspace)) == 1
     assert len(_git(host.bare(name), "rev-list", "main").split()) == before + 1  # folded once
@@ -462,13 +462,13 @@ def test_a_fold_that_clashes_keeps_both_boards_and_backs_off(workspace, host, tm
 
 
 def test_the_writer_pushes_to_the_promoted_brain(workspace, host):
-    from agent_runtime.work import store as work_store
+    from agent_runtime.work import sync as work_sync
     from agent_runtime.work import Op, RowRef
     from agent_runtime.work import OPERATOR, RowOp
 
     made = _promoted(workspace)
     raw = "- **`WORK-PUSHAA` — pushed** · READY 2026-10-19"
-    receipt = work_store.writer_for(made).apply(RowOp(RowRef("brain", QUEUE_NOTE_PATH, "WORK-PUSHAA"), Op.APPEND,
+    receipt = work_sync.writer_for(made).apply(RowOp(RowRef("brain", QUEUE_NOTE_PATH, "WORK-PUSHAA"), Op.APPEND,
                                                       OPERATOR, "req-push-1", {"rows": [raw], "files": {}}))
     assert receipt.pushed
     assert "WORK-PUSHAA" in _git(host.bare(default_brain.brain_repo_name(workspace)), "show", f"main:{QUEUE_NOTE_PATH}")
@@ -546,7 +546,7 @@ def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
     Mutation: skip the ``remote remove`` in ``detach_left_remote`` -> the brain still names the team's
     repository as ``origin``, red; drop ``_detach_brains`` from ``make_realm_local`` -> the same, red (both
     recorded in the commit)."""
-    from agent_runtime.work import store as work_store
+    from agent_runtime.work import sync as work_sync
     from agent_runtime.work import Op, RowRef
     from agent_runtime.work import OPERATOR, RowOp
 
@@ -562,7 +562,7 @@ def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
     [listed] = [b for b in board.boards(workspace) if b.slot == "brain"]
     assert listed.is_default and listed.local and listed.clone_url is None
     raw = "- **`WORK-LOCALA` — written in the local copy** · READY 2026-11-12"
-    receipt = work_store.writer_for(listed).apply(RowOp(RowRef("brain", QUEUE_NOTE_PATH, "WORK-LOCALA"), Op.APPEND,
+    receipt = work_sync.writer_for(listed).apply(RowOp(RowRef("brain", QUEUE_NOTE_PATH, "WORK-LOCALA"), Op.APPEND,
                                                         OPERATOR, "req-left-1", {"rows": [raw], "files": {}}))
     assert receipt.pushed is False
     assert "WORK-LOCALA" in _git(root, "show", f"main:{QUEUE_NOTE_PATH}")

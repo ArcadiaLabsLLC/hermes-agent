@@ -14,10 +14,15 @@
 sorts:
   - paths:
       - agent_runtime/running_work/dispatch/__init__.py
-      - agent_runtime/work/boards/__init__.py
-      - agent_runtime/work/course/__init__.py
       - agent_runtime/running_work/dispatch/delivery_feed.py
       - agent_runtime/vocabulary/workspace_feeds.py
+      - agent_runtime/work/boards/__init__.py
+      - agent_runtime/work/boards/assignee.py
+      - agent_runtime/work/boards/listing.py
+      - agent_runtime/work/boards/store.py
+      - agent_runtime/work/boards/sync.py
+      - agent_runtime/work/boards/wire.py
+      - agent_runtime/work/course/__init__.py
     kind: good
     why: "One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it."
     by: w1127m-hmdoors-work (S5c)
@@ -1636,11 +1641,6 @@ sorts:
     why: Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door.
     by: sort sweep (w1127m-hmsort1)
   # work
-  - paths:
-      - agent_runtime/work/boards/store.py
-    kind: needs rewrite
-    why: "869 lines and 50 functions mixing board sync, assignee resolution, wire projection and listing in one file."
-    by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/work/boards/work_store/grammar.py
     kind: needs rewrite

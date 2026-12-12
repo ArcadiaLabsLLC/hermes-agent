@@ -19,7 +19,9 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.vocabulary import git_cmd
+from agent_runtime.work import listing as work_listing
 from agent_runtime.work import store as work_store
+from agent_runtime.work import sync as work_sync
 from agent_runtime.workspaces import bind, declare
 
 T0 = "2026-11-10T10:00:00+00:00"
@@ -94,7 +96,7 @@ def _times(listed: dict, slot: str) -> dict[str, int | None]:
 def test_bound_boards_sync_at_once_and_list_in_board_order(tmp_path, workspace, monkeypatch):
     """Mutation: run the batches one after another in ``synced`` (no pool) -> at most one sync at a time, red."""
     scope = _bound(workspace, alpha=_repo(tmp_path, "alpha"), beta=_repo(tmp_path, "beta"))
-    work_store.list_work(scope, {})
+    work_listing.list_work(scope, {})
     live, peak, lock = [0], [0], threading.Lock()
     real = work_store.Writer.sync
 
@@ -110,7 +112,7 @@ def test_bound_boards_sync_at_once_and_list_in_board_order(tmp_path, workspace, 
                 live[0] -= 1
 
     monkeypatch.setattr(work_store.Writer, "sync", sync)
-    listed = work_store.list_work(scope, {})
+    listed = work_listing.list_work(scope, {})
     assert peak[0] >= 2
     assert [board["slot"] for board in listed["boards"]] == ["alpha", "beta"]
     assert all(board["refused"] is None and board["readable"] for board in listed["boards"])
@@ -120,7 +122,7 @@ def test_boards_of_one_repository_sync_one_after_another(tmp_path, workspace, mo
     """Two boards keyed by one checkout share its fetch: never synced at once.
     Mutation: group by ``board.key`` instead of ``checkout_key`` -> both sync together, red."""
     scope = _bound(workspace, alpha=_repo(tmp_path, "alpha"), beta=_repo(tmp_path, "beta"))
-    work_store.list_work(scope, {})
+    work_listing.list_work(scope, {})
     monkeypatch.setattr(work_store.Writer, "checkout_key", property(lambda self: "one-repository"))
     live, peak, lock = [0], [0], threading.Lock()
     real = work_store.Writer.sync
@@ -137,7 +139,7 @@ def test_boards_of_one_repository_sync_one_after_another(tmp_path, workspace, mo
                 live[0] -= 1
 
     monkeypatch.setattr(work_store.Writer, "sync", sync)
-    listed = work_store.list_work(scope, {})
+    listed = work_listing.list_work(scope, {})
     assert peak[0] == 1 and [b["readable"] for b in listed["boards"]] == [True, True]
 
 
@@ -146,11 +148,11 @@ def test_a_board_this_thread_holds_syncs_here_not_in_a_waiting_thread(tmp_path, 
     from agent_runtime.store import locks
 
     scope = _bound(workspace, alpha=_repo(tmp_path, "alpha"), beta=_repo(tmp_path, "beta"))
-    work_store.list_work(scope, {})
+    work_listing.list_work(scope, {})
     monkeypatch.setattr(locks, "_lock_timeout_seconds", lambda value: 0.5)
-    held = work_store.synced(workspace).writers["alpha"]
+    held = work_sync.synced(workspace).writers["alpha"]
     with held.admitted():
-        listed = work_store.list_work(scope, {})
+        listed = work_listing.list_work(scope, {})
     assert [(b["slot"], b["refused"]) for b in listed["boards"]] == [("alpha", None), ("beta", None)]
 
 
@@ -159,9 +161,9 @@ def test_a_list_at_an_unmoved_tip_asks_git_no_log_and_no_prune(tmp_path, workspa
     run ``worktree prune`` before the in-place check -> a prune per board, red;
     ``Writer._tracks`` always False -> a fetch per board, red (RT-WORK-SYNC-FETCH-UNMOVED-TIP)."""
     scope = _bound(workspace, alpha=_repo(tmp_path, "alpha"), beta=_repo(tmp_path, "beta"))
-    first = work_store.list_work(scope, {})
+    first = work_listing.list_work(scope, {})
     calls = _git_calls(monkeypatch)
-    again = work_store.list_work(scope, {})
+    again = work_listing.list_work(scope, {})
     assert again["boards"] == first["boards"]
     assert [args for args in calls if args[0] in ("log", "diff-tree", "rev-list")] == []
     assert [args for args in calls if args[:2] == ["worktree", "prune"]] == []
@@ -175,10 +177,10 @@ def test_an_unreachable_origin_lists_stale_without_a_second_wait(tmp_path, works
     Mutation: on a failed ``ls-remote`` run the fetch anyway -> a fetch call (a second network wait), red."""
     alpha = _repo(tmp_path, "alpha")
     scope = _bound(workspace, alpha=alpha)
-    work_store.list_work(scope, {})
+    work_listing.list_work(scope, {})
     git("remote", "set-url", "origin", str(tmp_path / "nowhere.git"), cwd=alpha.clone)
     calls = _git_calls(monkeypatch)
-    listed = work_store.list_work(scope, {"stale_ok": True})
+    listed = work_listing.list_work(scope, {"stale_ok": True})
     assert listed["stale"] is True and [b["readable"] for b in listed["boards"]] == [True]
     assert [args[0] for args in calls if args[0] in ("ls-remote", "fetch")] == ["ls-remote"]
 
@@ -190,9 +192,9 @@ def test_a_branch_gone_from_origin_still_refuses_branch_missing(tmp_path, worksp
 
     alpha = _repo(tmp_path, "alpha")
     _bound(workspace, alpha=alpha)
-    work_store.synced(workspace)
+    work_sync.synced(workspace)
     git("update-ref", "-d", "refs/heads/main", cwd=alpha.origin)
-    assert [refusal.reason for refusal in work_store.synced(workspace).refused.values()] == [Reason.BRANCH_MISSING]
+    assert [refusal.reason for refusal in work_sync.synced(workspace).refused.values()] == [Reason.BRANCH_MISSING]
 
 
 def _push_from(tmp_path: Path, repo: SimpleNamespace, name: str) -> Path:
@@ -207,7 +209,7 @@ def test_a_moved_tip_lists_the_same_times_a_cold_read_gives(tmp_path, workspace,
     Mutation: keep the old time for a touched note in ``_advanced`` -> ``a.md`` lists the seed's time, red."""
     alpha = _repo(tmp_path, "alpha")
     scope = _bound(workspace, alpha=alpha)
-    seed = _times(work_store.list_work(scope, {}), "alpha")
+    seed = _times(work_listing.list_work(scope, {}), "alpha")
     assert seed == {"<board>": 1_700_000_000, "a.md": 1_700_000_000, "b.md": 1_700_000_000}
 
     mate = _push_from(tmp_path, alpha, "mate")
@@ -219,7 +221,7 @@ def test_a_moved_tip_lists_the_same_times_a_cold_read_gives(tmp_path, workspace,
     _commit(mate, "readme", 1_700_000_900)
     git("push", "-q", "origin", "main", cwd=mate)
     calls = _git_calls(monkeypatch)
-    moved = _times(work_store.list_work(scope, {}), "alpha")
+    moved = _times(work_listing.list_work(scope, {}), "alpha")
     assert moved == {"<board>": 1_700_000_500, "a.md": 1_700_000_500, "b.md": 1_700_000_000}
     assert [args for args in calls if args[0] == "log" and "-n" in args and args[args.index("-n") + 1] == "1"] == []
 
@@ -236,8 +238,8 @@ def test_a_moved_tip_lists_the_same_times_a_cold_read_gives(tmp_path, workspace,
                    env={**os.environ, "GIT_AUTHOR_DATE": "1700001200 +0000",
                         "GIT_COMMITTER_DATE": "1700001200 +0000"})
     git("push", "-q", "origin", "main", cwd=mate)
-    merged = _times(work_store.list_work(scope, {}), "alpha")
-    worktree = work_store.synced(workspace).writers["alpha"].worktree
+    merged = _times(work_listing.list_work(scope, {}), "alpha")
+    worktree = work_sync.synced(workspace).writers["alpha"].worktree
     cold = {name: int(git("log", "-n", "1", "--format=%ct", "origin/main", "--", path, cwd=worktree).strip())
             for name, path in (("<board>", BRAIN), ("a.md", f"{BRAIN}/a.md"), ("b.md", f"{BRAIN}/b.md"))}
     assert merged == cold and merged["b.md"] == 1_700_001_000
@@ -250,7 +252,7 @@ def test_a_long_run_of_new_commits_reads_one_cold_history(tmp_path, workspace, m
 
     alpha = _repo(tmp_path, "alpha")
     scope = _bound(workspace, alpha=alpha)
-    work_store.list_work(scope, {})
+    work_listing.list_work(scope, {})
     monkeypatch.setattr(writer_module, "ADVANCE_LIMIT", 1)
     mate = _push_from(tmp_path, alpha, "mate")
     for n, stamp in ((1, 1_700_000_100), (2, 1_700_000_200)):
@@ -260,7 +262,7 @@ def test_a_long_run_of_new_commits_reads_one_cold_history(tmp_path, workspace, m
         _commit(mate, f"a{n}", stamp)
     git("push", "-q", "origin", "main", cwd=mate)
     calls = _git_calls(monkeypatch)
-    moved = _times(work_store.list_work(scope, {}), "alpha")
+    moved = _times(work_listing.list_work(scope, {}), "alpha")
     assert moved == {"<board>": 1_700_000_200, "a.md": 1_700_000_200, "b.md": 1_700_000_000}
     assert sum(args[0] == "diff-tree" for args in calls) == 1
     assert not [args for args in calls if args[:3] == ["log", "-n", "1"]]
@@ -279,7 +281,7 @@ def test_batch_git_failure_keeps_each_path_log_answer(tmp_path, workspace, monke
         return real(args, **kwargs)
 
     monkeypatch.setattr(git_cmd, "run_git", fail_diffs)
-    assert _times(work_store.list_work(scope, {}), "alpha") == {
+    assert _times(work_listing.list_work(scope, {}), "alpha") == {
         "<board>": 1_700_000_000, "a.md": 1_700_000_000, "b.md": 1_700_000_000}
     assert sum(args[0] == "diff-tree" for args in commands) == 1
     assert sum(args[:3] == ["log", "-n", "1"] for args in commands) == 3
@@ -288,14 +290,14 @@ def test_batch_git_failure_keeps_each_path_log_answer(tmp_path, workspace, monke
 def test_rewritten_tip_discards_cached_times_and_rows(tmp_path, workspace, monkeypatch):
     alpha = _repo(tmp_path, "alpha")
     scope = _bound(workspace, alpha=alpha)
-    before = work_store.list_work(scope, {})
+    before = work_listing.list_work(scope, {})
     git("checkout", "-q", "--orphan", "replacement", cwd=alpha.clone)
     (alpha.clone / BRAIN / "a.md").write_text(HEAD + _row("ALPHA-NEW"), encoding="utf-8", newline="\n")
     git("add", "-A", cwd=alpha.clone)
     _commit(alpha.clone, "replace the history", 1_700_002_000)
     git("push", "--force", "origin", "replacement:main", cwd=alpha.clone)
     calls = _git_calls(monkeypatch)
-    after = work_store.list_work(scope, {})
+    after = work_listing.list_work(scope, {})
     assert _times(after, "alpha") == dict.fromkeys(_times(before, "alpha"), 1_700_002_000)
     assert [row["id"] for q in after["boards"][0]["queues"] for row in q["rows"]] == ["ALPHA-NEW", "ALPHA-B1"]
     assert sum(args[0] == "diff-tree" for args in calls) == 1
