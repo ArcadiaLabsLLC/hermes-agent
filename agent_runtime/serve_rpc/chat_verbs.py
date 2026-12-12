@@ -239,7 +239,8 @@ def _runtime_chat_queue_skill(rid: Any, params: dict, context: RpcContext | None
         session_id=params.get("session_id"),
         skills=[*([one] if one else []), *(skills or [])],
         persona_instance_id=params.get("persona_instance_id"),
-        client_scope=asker,
+        # Passed only when named, so the argv twin and this verb reach the one implementation alike.
+        **({"client_scope": asker} if asker is not None else {}),
     )
     return row_reply(rid, row, "queue_skill")
 
