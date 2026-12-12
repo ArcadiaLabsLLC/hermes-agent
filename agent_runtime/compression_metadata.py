@@ -3,6 +3,13 @@
 __layer__ = "policy"
 
 
+#: The root's keys a compression child carries. ``client_scope`` is the chat's account, stamped at
+#: mint: a child without it would read as untagged, open to every account
+#: (``conversation_owner.require_session_owner``; row
+#: ``RT-PKG-A-COMPRESSED-CHATS-CONTINUATION-CARRIES-ITS-ACCOUNT``).
+CHILD_INHERITED_KEYS = ("client_scope", "mission_chat_root_id", "persona_instance_id", "source")
+
+
 def child_model_config(agent):
     config = agent._session_init_model_config
     root_id = getattr(agent, "_persona_chat_root_session_id", None)
@@ -17,6 +24,7 @@ def child_model_config(agent):
         metadata = {}
     return {
         **(config or {}),
-        **{key: metadata[key] for key in ("mission_chat_root_id", "persona_instance_id", "source")
-           if metadata.get(key) is not None},
+        # MUTATION: drop "client_scope" from CHILD_INHERITED_KEYS and test_chat_owner_reach's compressed
+        # child reads as untagged, red.
+        **{key: metadata[key] for key in CHILD_INHERITED_KEYS if metadata.get(key) is not None},
     }
