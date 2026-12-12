@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime.vocabulary import run_git
 from agent_runtime.work import grammar, tasks
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "work_queue"
@@ -191,7 +192,7 @@ def test_origin_blobs_reads_every_note_in_one_batch_as_one_cat_file_each_would(t
     _git(repo, "commit", "-q", "-m", "one")
     _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
     asked = ["q dir/no such.md", "q dir/a b.md", "q dir", "q dir/empty.md", "q dir/c.md"]
-    one_each = {p: tasks._git(repo, "cat-file", "blob", f"origin/main:{p}") for p in asked}
+    one_each = {p: run_git(["cat-file", "blob", f"origin/main:{p}"], repo=repo) for p in asked}
     expected = {p: shown.stdout for p, shown in one_each.items() if shown.returncode == 0 and p != "q dir"}
     assert tasks._origin_blobs(repo, asked) == expected
     assert expected == {"q dir/a b.md": "one\ntwo\n", "q dir/empty.md": "", "q dir/c.md": "é three\n"}

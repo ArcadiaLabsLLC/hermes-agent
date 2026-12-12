@@ -13,12 +13,11 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
 import unicodedata
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
-from agent_runtime.vocabulary import git_command
+from agent_runtime.vocabulary import run_git
 from agent_runtime.work.boards.work_store.grammar import (ARCHIVE_DIR, OWNER_DECISION, STARTABLE, Row, Status, asks_owner, blocked_reason, is_queue,
                       is_queue_archive, parse_note)
 from agent_runtime.work.boards.work_store.queue_notes import is_note_name, note_paths
@@ -211,11 +210,6 @@ def workspace_roots(repo: Path, environ: Mapping[str, str] | None = None) -> lis
     return list(dict.fromkeys(roots))
 
 
-def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([git_command(), "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", stdin=subprocess.DEVNULL, check=False)
-
-
 def sibling_checkout(repo: Path, name: str, environ: Mapping[str, str] | None = None) -> Path | None:
     """The sibling repository ``name`` (one of :data:`SIBLING_REPOS`) checked out where :func:`workspace_roots`
     looks, or None when no such checkout is found."""
@@ -232,13 +226,13 @@ def sibling_has_commit(checkout: Path, sha: str, *, fetch: bool = False) -> bool
     and it is not)."""
 
     def landed() -> bool:
-        return _git(checkout, "merge-base", "--is-ancestor", sha, "origin/main").returncode == 0
+        return run_git(["merge-base", "--is-ancestor", sha, "origin/main"], repo=checkout).returncode == 0
 
     if landed():
         return True
     if not fetch:
         return False
-    _git(checkout, "fetch", "-q", "origin", "main")
+    run_git(["fetch", "-q", "origin", "main"], repo=checkout)
     return landed()
 
 
@@ -248,12 +242,13 @@ def _origin_texts(repo: Path, queue_dir: str) -> dict[str, str] | None:
     A sibling is usually its primary checkout, fetched but never pulled, so its working tree can lag rows filed
     minutes ago (the launcher's BRAIN-GRAMMAR-STALE-SIBLING-PRIMARY)."""
 
-    head, origin = (_git(repo, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}") for ref in ("HEAD", "origin/main"))
+    head, origin = (run_git(["rev-parse", "--verify", "-q", f"{ref}^{{commit}}"], repo=repo)
+                    for ref in ("HEAD", "origin/main"))
     if head.returncode or origin.returncode or head.stdout == origin.stdout:
         return None
-    if _git(repo, "merge-base", "--is-ancestor", "origin/main", "HEAD").returncode == 0:
+    if run_git(["merge-base", "--is-ancestor", "origin/main", "HEAD"], repo=repo).returncode == 0:
         return None  # HEAD is ahead: the working tree is the newer
-    listing = _git(repo, "ls-tree", "-rz", "origin/main", "--", f"{queue_dir}/")
+    listing = run_git(["ls-tree", "-rz", "origin/main", "--", f"{queue_dir}/"], repo=repo)
     if listing.returncode:
         return None
     prefix = f"{queue_dir}/"
@@ -273,12 +268,12 @@ def _origin_blobs(repo: Path, paths: list[str]) -> dict[str, str]:
     """``origin/main:<path>`` of each of ``paths`` that is a blob there, read with ONE ``git cat-file --batch``.
 
     One ``cat-file blob`` per note was 128 git starts per call on the launcher brain, ~1 s of the prepush gates
-    step at load ~60 (FH-PREPUSH-GATES-OVER-BUDGET). Decoded as :func:`_git` decodes (UTF-8, replace)."""
+    step at load ~60 (FH-PREPUSH-GATES-OVER-BUDGET). Decoded as run_git's text capture decodes (UTF-8, replace)."""
 
     if not paths:
         return {}
-    proc = subprocess.run([git_command(), "-C", str(repo), "cat-file", "--batch"], capture_output=True,
-                          input="".join(f"origin/main:{path}\n" for path in paths).encode("utf-8"), check=False)
+    proc = run_git(["cat-file", "--batch"], repo=repo, text=False,
+                   input="".join(f"origin/main:{path}\n" for path in paths).encode("utf-8"))
     if proc.returncode:
         return {}
     out, at, texts = proc.stdout, 0, {}
@@ -290,7 +285,7 @@ def _origin_blobs(repo: Path, paths: list[str]) -> dict[str, str]:
             continue  # `<name> missing` / `<name> ambiguous`: no body follows
         size = int(header.group(2))
         if header.group(1) == b"blob":
-            # text mode's universal newlines, as ``_git`` reads
+            # text mode's universal newlines, as run_git's text capture reads
             texts[path] = out[at:at + size].decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
         at += size + 1
     return texts

@@ -125,10 +125,11 @@ groups:
     sort: overlap
     job: Run one git command.
     keeps: agent_runtime/vocabulary/git_cmd.py (run_git)
-    goes:
-      - 'agent_runtime/work/boards/work_store/tasks.py: _git and its raw cat-file call'
-    rec: The raw calls go through run_git; run_git itself is built on upstream's utils/git.py (group git-on-upstream).
-      workspace_slot_recipe_store's went through run_git (lane w1127m-hmdoors-workspaces-2); turn_outcome's head probe too (lane w1127m-hmdoors-chat-turn).
+    rec: >-
+      Done as ruled: every raw call goes through run_git, itself built on upstream's utils/git.py (group
+      git-on-upstream). workspace_slot_recipe_store's went through run_git (lane w1127m-hmdoors-workspaces-2),
+      turn_outcome's head probe too (lane w1127m-hmdoors-chat-turn), and work_store/tasks.py's _git and its
+      cat-file --batch (byte capture with stdin input) last (lane w1127m-hmdoors-work).
   - id: queue-until-idle
     side: fork
     sort: overlap
