@@ -49,20 +49,19 @@ def set_recipe(workspace_id: str | None, slot: str, *_args: Any, **_kwargs: Any)
 def checkout_commit(path: Path) -> str | None:
     """The commit ``path``'s working tree is on, or None (not a repository, git absent)."""
 
-    from agent_runtime.vocabulary import git_command
+    from agent_runtime.vocabulary import run_git
 
     try:
-        done = subprocess.run([git_command(), "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True,
-                              timeout=10, stdin=subprocess.DEVNULL, check=False)
+        done = run_git(["rev-parse", "HEAD"], repo=path, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return None
     return done.stdout.strip() or None if done.returncode == 0 else None
 
 
-def _my_rows(document: dict[str, Any]) -> dict[str, Any]:
-    machine = known_machine_id()
-    mine = ((document.get("machines") or {}).get(machine) or {}) if machine else {}
-    return mine.get("slots") or {}
+def _my_report(document: dict[str, Any], machine: str | None) -> dict[str, Any]:
+    """This machine's last report in the slot document, empty when it has none (or no id)."""
+
+    return ((document.get("machines") or {}).get(machine) or {}) if machine else {}
 
 
 def recipe_block(workspace_id: str | None, name: str, slot: dict[str, Any], runs: dict[str, Any]) -> dict[str, Any]:
@@ -106,8 +105,8 @@ def show_recipe(workspace_id: str) -> dict[str, Any]:
 
     document = load_document(workspace_id)
     machine = known_machine_id()
-    mine = ((document.get("machines") or {}).get(machine) or {}) if machine else {}
-    rows = _my_rows(document)
+    mine = _my_report(document, machine)
+    rows = mine.get("slots") or {}
     slots = {name: _slot_checklist(workspace_id, name, slot, rows) for name, slot in sorted(live_slots(document).items())}
     return {"workspace_id": workspace_id, "machine": machine, "reported_at": mine.get("reported_at") or None,
             "platform": this_platform(), "slots": slots}
