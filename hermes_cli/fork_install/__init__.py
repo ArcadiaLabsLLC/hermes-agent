@@ -162,10 +162,12 @@ def __getattr__(name: str):
     if module is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     target = module if "." in module else f"{__name__}.{module}"
-    # Bootstrap's optional relaunch runs before dependency activation. An embedded phone has
-    # no relaunch module, so report absence to bootstrap's recovery path before importing.
-    if name == "relaunch_if_needed" and target not in sys.modules and importlib.util.find_spec(target) is None:
-        raise ModuleNotFoundError(f"No module named {target!r}", name=target)
+    # Bootstrap runs before dependency activation. Mobile boots only recover, even when
+    # the desktop relaunch module is in the bundle's forced dependency set.
+    if name == "relaunch_if_needed":
+        mobile = sys.platform in {"android", "ios"}
+        if mobile or (target not in sys.modules and importlib.util.find_spec(target) is None):
+            raise ModuleNotFoundError(f"No module named {target!r}", name=target)
     return getattr(importlib.import_module(target), _RENAMED.get(name, name))
 
 
