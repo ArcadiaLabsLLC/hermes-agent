@@ -85,7 +85,7 @@ def test_a_same_install_caller_acts_as_the_account_it_names(chat_db):
 
 
 def test_a_device_whose_pairing_bound_no_account_is_told_so_at_hello(gateway_on):
-    """Kill-mutation: drop the ``client_scope is None`` arm in ``serve_gateway_credentials._verify_device_proof``
+    """Kill-mutation: drop the ``client_scope is None`` arm in ``serve_gateway_credentials.admitted_device``
     -> hello_ok, red."""
     from agent_runtime.devices.hello_address import hello_fields
     from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
