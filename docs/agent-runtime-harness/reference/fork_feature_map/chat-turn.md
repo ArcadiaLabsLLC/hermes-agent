@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 20 / 12,062; good 85 / 16,601; not sorted yet 5 / 765.
+Kinds (files / lines): dead 1 / 198; copy 0 / 0; needs rewrite 20 / 12,073; good 85 / 16,611; not sorted yet 5 / 764.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -33,20 +33,19 @@ Extraction: in progress (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DO
 
 - Waits on: board, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, serve, snapshot, work, workspaces.
-- Uses (links): vocabulary (172), chats (72), install-roots (37), providers (29), store (21), upstream-doors (15), work (15), observability (10), skills (9), mcp (6), board (2), office (2), prompt-observability (2, up), snapshot (1, up).
-- Used by (links): harness-cli (222), chats (105), work (86), serve (47), agents (37), snapshot (10), chat-tools (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
+- Uses (links): vocabulary (172), chats (72), install-roots (37), providers (29), store (21), upstream-doors (15), work (15), observability (10), skills (9), mcp (6), board (2), office (2), snapshot (1, up).
+- Used by (links): harness-cli (224), chats (105), work (86), serve (47), agents (37), snapshot (10), chat-tools (9), prompt-observability (7), realms (7), devices (6), lens (6), messaging (6), providers (5), discussions (2), workspaces (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **prompt-observability** (L3, 2): `agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py` 68; `agent_runtime/chat_turn/engine/operator_turn_runtime.py` 55
 - to **snapshot** (L3, 1): `agent_runtime/turn_section_reuse.py` 55
 
 ## Files
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` | engine | 626 | not sorted yet |  |  | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, other, prompt-observability, providers, realms, serve, snapshot, upstream, work, workspaces | agent/ (4), terminal_backends/ (1), tui_gateway/ (11) |
+| `agent_runtime/chat_turn/__init__.py` | engine | 625 | not sorted yet |  |  | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, other, prompt-observability, providers, realms, serve, snapshot, upstream, work, workspaces | agent/ (4), terminal_backends/ (1), tui_gateway/ (11) |
 | `agent_runtime/chat_turn/engine/__init__.py` | engine | 87 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
@@ -84,8 +83,8 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/mission_chat_phases.py` | engine | 839 | needs rewrite | rewrite | 839 lines holding phase spans, trace markers and request-sent listeners, with module-level _REQUEST_SENT_LISTENERS and _TRACE_MARKER_STEPS globals (allowlisted, reason owed). |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_prompts.py` | engine | 347 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_steer.py` | engine | 524 | needs rewrite | rewrite | _read_json body duplicated with serve_registry.py (grandfathered duplicate body) in a 530-line file. |  |  |
-| `agent_runtime/chat_turn/engine/mission_chat_turn_context.py` | engine | 950 | needs rewrite | rewrite | 946 lines holding budget, skills, AGENTS.md, runtime signature, capability account, HUD and volatile tail assembly: several jobs in one file. |  |  |
-| `agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py` | engine | 220 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/engine/mission_chat_turn_context.py` | engine | 949 | needs rewrite | rewrite | 946 lines holding budget, skills, AGENTS.md, runtime signature, capability account, HUD and volatile tail assembly: several jobs in one file. |  |  |
+| `agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py` | engine | 226 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_turns/__init__.py` | engine | 98 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_turns/journal.py` | engine | 391 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_turns/reads.py` | engine | 290 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
@@ -99,8 +98,8 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/operator_gateway_turn.py` | engine | 817 | needs rewrite | rewrite | 817 lines and 37 top-level defs mixing turn construction, policy seams and run handling: several jobs in one file. |  |  |
 | `agent_runtime/chat_turn/engine/operator_images.py` | engine | 212 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/operator_message.py` | engine | 38 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/operator_turn_policy.py` | engine | 1036 | needs rewrite | rewrite | Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties together as god files. |  |  |
-| `agent_runtime/chat_turn/engine/operator_turn_runtime.py` | engine | 384 | needs rewrite | rewrite | Module-level _RUNTIME_RESOLVE_CACHE is a process global keyed by per-profile runtime state (allowlisted, reason owed). |  |  |
+| `agent_runtime/chat_turn/engine/operator_turn_policy.py` | engine | 1037 | needs rewrite | rewrite | Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties together as god files. |  |  |
+| `agent_runtime/chat_turn/engine/operator_turn_runtime.py` | engine | 378 | needs rewrite | rewrite | Module-level _RUNTIME_RESOLVE_CACHE is a process global keyed by per-profile runtime state (allowlisted, reason owed). |  |  |
 | `agent_runtime/chat_turn/engine/persona_turn_binding.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/engine/preparation_reads.py` | engine | 84 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/__init__.py` | engine | 92 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
@@ -109,7 +108,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/profile_runner/errors.py` | engine | 54 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/mcp_lane.py` | engine | 121 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py` | engine | 714 | needs rewrite | rewrite | 714 lines holding compaction receipt, model-input record, section receipts, cache routing, skills accounting and prompt redaction: several jobs in one file. |  |  |
-| `agent_runtime/chat_turn/engine/profile_runner/models.py` | engine | 194 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/engine/profile_runner/models.py` | engine | 198 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/operator_redaction.py` | engine | 470 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/progress.py` | engine | 278 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/runner.py` | engine | 402 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
@@ -150,7 +149,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/warmup/first_turn_warmup.py` | warmup | 325 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/warmup/idle_turn_keeper.py` | warmup | 263 | needs rewrite | rewrite | Module-level _LIVE is a process global holding per-chat keeper state (allowlisted, reason owed). |  |  |
 | `agent_runtime/chat_turn/warmup/launcher_link_prewarm.py` | warmup | 59 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` | warmup | 1125 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. |  |  |
+| `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` | warmup | 1142 | needs rewrite | rewrite | A 760-line module holding the prewarm queue, pending map, worker thread, spans and link state as nine module-level mutables, plus a 154-line prepare function. |  |  |
 | `agent_runtime/chat_turn/warmup/persona_prewarm.py` | warmup | 552 | needs rewrite | rewrite | Process globals _pending and _worker (allowlisted, reason owed), _drain/_ensure_worker bodies duplicated with persona_chat_actor_prewarm.py, and a grandfathered upward import of state_patches. |  |  |
 | `agent_runtime/chat_turn/warmup/plugin_uses.json` | warmup | 242 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/warmup/plugin_uses.py` | warmup | 516 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
