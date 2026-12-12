@@ -98,7 +98,7 @@ def service(tmp_path, monkeypatch):
     monkeypatch.setattr(lifecycle, "authorize_call", lambda *a, **kw: SimpleNamespace(ok=True))
     source = {"source_turn_id": "turn", "source_revision": "revision", "source_time": time.time(),
         "messages": [{"role": "user", "content": "Question"}, {"role": "assistant", "content": "Answer"}]}
-    svc = lifecycle.ConsoleSuggestions(tmp_path, probe=single_process_probe(), context_reader=lambda *a: deepcopy(source),
+    svc = lifecycle.ConsoleSuggestions(tmp_path, probe=single_process_probe(), install_id=lambda: "install",  context_reader=lambda *a: deepcopy(source),
         generator=lambda messages: {"text": "[foo] を説明して", "usage": {}})
     yield svc, source
     svc.close()

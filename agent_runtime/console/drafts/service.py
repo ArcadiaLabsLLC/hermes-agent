@@ -62,8 +62,10 @@ class Subscription:
 
 
 class ConsoleSuggestions:
-    def __init__(self, home: Path, *, probe, context_reader=suggestion_context, generator=generate_suggestion, clock=time.time, observe=None):
+    def __init__(self, home: Path, *, probe, install_id, context_reader=suggestion_context, generator=generate_suggestion, clock=time.time, observe=None):
         self.home = Path(home)
+        #: Reads this installation's id (the serve hands it in); a call naming another install is refused.
+        self.install_id = install_id
         self.settings = SuggestionSettings(self.home)
         self.context_reader = context_reader
         self.generator = generator
@@ -83,6 +85,16 @@ class ConsoleSuggestions:
         self.notifications = SuggestionNotifications(self._deliver)
         self.observe = observe
         self.cancel_observation = None
+
+    def call(self, operation, caller, params):
+        """One ``settings.*`` or ``chat.*`` call of *caller* (its connection context): checked against
+        this installation and answered in the suggestion home's scope."""
+        with suggestion_home(self.home):
+            if not operation.endswith("unsubscribe") and params.get("install_id") != self.install_id():
+                raise SuggestionRefused("installation_changed")
+            result = _OPERATIONS[operation](self, caller, params)
+        return {**{key: value for key, value in result.items() if key != "attempt_key"},
+                **({"install_id": params["install_id"]} if "install_id" in params else {})}
 
     @staticmethod
     def key(subject):
@@ -435,3 +447,27 @@ class ConsoleSuggestions:
             self.condition.notify_all()
         if self.pool is not None:
             self.pool.shutdown(wait=False, cancel_futures=True)
+
+
+def _subject(params):
+    if any(not isinstance(params.get(key), str) or not params[key].strip()
+           for key in ("install_id", "persona_id", "persona_instance_id", "session_id", "client_scope")):
+        raise SuggestionRefused("conversation_identity_required")
+    return {key: params.get(key) for key in IDENTITY_KEYS}
+
+
+#: ``settings.*`` and ``chat.*`` calls, by the name the serve registers each under its prefix.
+OPERATIONS = ("settings.get", "settings.set", "settings.subscribe", "settings.unsubscribe",
+              "chat.read", "chat.subscribe", "chat.unsubscribe", "chat.dismiss", "chat.request")
+
+_OPERATIONS = {
+    "settings.get": lambda service, caller, params: service.settings_read(),
+    "settings.set": lambda service, caller, params: service.settings_write(params),
+    "settings.subscribe": lambda service, caller, params: service.subscribe(caller),
+    "settings.unsubscribe": lambda service, caller, params: service.unsubscribe(caller, params.get("subscription_id")),
+    "chat.read": lambda service, caller, params: service.read(_subject(params)),
+    "chat.subscribe": lambda service, caller, params: service.subscribe(caller, _subject(params)),
+    "chat.unsubscribe": lambda service, caller, params: service.unsubscribe(caller, params.get("subscription_id")),
+    "chat.dismiss": lambda service, caller, params: service.dismiss(_subject(params), params),
+    "chat.request": lambda service, caller, params: service.request(caller, _subject(params), params),
+}

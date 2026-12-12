@@ -15,6 +15,7 @@ from agent_runtime.persona_chat_history.suggestion_context import suggestion_con
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_state import SessionDB
+from hermes_cli.harness_parts.serve.session import suggestion_install_id
 
 
 @pytest.fixture
@@ -69,7 +70,7 @@ def test_pending_manual_control_and_expired_turn_are_ineligible(native):
 
 def test_rpc_manifest_off_gate_identity_and_settings_cas(native):
     home, target = native
-    service = ConsoleSuggestions(home, probe=single_process_probe())
+    service = ConsoleSuggestions(home, probe=single_process_probe(), install_id=suggestion_install_id)
     context = serve_rpc.RpcContext(emit=lambda frame: None, console_suggestions=lambda: service)
     def call(method, params):
         return serve_rpc.handle_request(dict(jsonrpc="2.0", id="test", method=method, params=params), context)

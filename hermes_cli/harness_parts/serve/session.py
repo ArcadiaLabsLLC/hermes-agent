@@ -88,6 +88,14 @@ def suggestion_process_probe():
     return default_process_probe()
 
 
+def suggestion_install_id() -> str:
+    """This installation's id, read in the caller's home scope: console drafts refuse a call naming another."""
+    from agent_runtime.devices import read_install_identity
+    from agent_runtime.install_roots import paths
+
+    return read_install_identity(paths.store_root()).install_id
+
+
 class ServeSession(
     BootPhases, MessageHandling, SubscriptionLanes, ArgvLanes, DrainLane, SettlePush, LivenessPump,
     LauncherSupervision,
@@ -519,6 +527,7 @@ class ServeSession(
         with self.inflight_lock:
             if self._suggestions is None:
                 self._suggestions = ConsoleSuggestions(self.serve_suggestion_home, probe=suggestion_process_probe(),
+                                                       install_id=suggestion_install_id,
                                                        observe=self._observe_suggestion_changes)
             return self._suggestions
 
