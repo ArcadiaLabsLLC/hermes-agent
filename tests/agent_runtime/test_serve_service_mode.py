@@ -556,10 +556,10 @@ def test_a_boot_prunes_revoked_device_rows_past_their_retention(tmp_path):
     )
 
     root = paths.store_root()
-    ancient = redeem_pairing_code(root, mint_pairing_code(root, now=0.0).code, now=1.0, **hello_fields())
+    ancient = redeem_pairing_code(root, mint_pairing_code(root, now=0.0, client_scope="d" * 64).code, now=1.0, **hello_fields())
     revoke_device(root, ancient.device_id, now=2.0)
     now = _time.time()
-    live = redeem_pairing_code(root, mint_pairing_code(root, now=now).code, now=now, **hello_fields())
+    live = redeem_pairing_code(root, mint_pairing_code(root, now=now, client_scope="d" * 64).code, now=now, **hello_fields())
     assert {record.device_id for record in list_devices(root)} == {
         ancient.device_id,
         live.device_id,

@@ -92,8 +92,16 @@ def test_a_device_whose_pairing_bound_no_account_is_told_so_at_hello(gateway_on)
     from agent_runtime.install_roots import paths
     from tests.agent_runtime.test_serve_gateway_lane import device_client, running_serve
 
+    from agent_runtime.devices.serve_gateway_auth.store import read_devices, write_devices
+
     root = paths.store_root()
-    unbound = redeem_pairing_code(root, mint_pairing_code(root, name="old phone").code, **hello_fields())
+    # No code mints an unbound device any more (``pairing._account_scope_refusal``); a row left from
+    # before that rule is written by hand, and hello still refuses it.
+    unbound = redeem_pairing_code(root, mint_pairing_code(root, name="old phone", client_scope=OTHER_SCOPE).code,
+                                  **hello_fields())
+    rows = read_devices(root)
+    rows[unbound.device_id].pop("client_scope")
+    write_devices(root, rows)
     bound = redeem_pairing_code(root, mint_pairing_code(root, name="phone", client_scope=OWNER_SCOPE).code,
                                 **hello_fields())
     with running_serve() as handle:
@@ -105,7 +113,7 @@ def test_a_device_whose_pairing_bound_no_account_is_told_so_at_hello(gateway_on)
 
 def test_a_channel_credential_is_minted_only_for_an_account(isolate_agent_runtime_root):
     """Owner 2026-12-12: "for ours we should also require it to go through the accounts namespace or
-    originate from it". Kill-mutation: drop ``_channel_scope_refusal`` from ``mint_pairing_code`` -> red."""
+    originate from it". Kill-mutation: drop ``_account_scope_refusal`` from ``mint_pairing_code`` -> red."""
     from agent_runtime.devices.serve_gateway_auth import mint_pairing_code
     from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL

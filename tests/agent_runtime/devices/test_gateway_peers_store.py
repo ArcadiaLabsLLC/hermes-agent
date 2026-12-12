@@ -213,7 +213,7 @@ def test_the_field_name_differs_from_the_device_rows_so_a_copied_row_is_inert(
     that works. Three independent guards: the key name, the id field, and the
     proof prefix."""
 
-    code = mint_pairing_code(tmp_path)
+    code = mint_pairing_code(tmp_path, client_scope="d" * 64)
     device = redeem_pairing_code(tmp_path, code.code, **hello_fields())
     assert isinstance(device, DeviceCredential)
     device_row = json.loads(
@@ -284,7 +284,7 @@ def test_a_repair_replaces_the_row_rather_than_adding_a_second_edge(tmp_path):
 
 
 def test_a_device_code_does_not_redeem_as_a_peer(tmp_path):
-    code = mint_pairing_code(tmp_path)
+    code = mint_pairing_code(tmp_path, client_scope="d" * 64)
 
     outcome = redeem_peer_code(tmp_path, code.code, peer_install_id=PEER_B, machine_id=install_address()["machine_id"])
 
@@ -314,9 +314,9 @@ def test_the_two_kinds_share_one_pending_map_and_one_cap(tmp_path):
 
     # Two device codes and one peer code — three outstanding, which is the cap,
     # reached ACROSS the two ceremonies rather than three-per-ceremony.
-    assert isinstance(mint_pairing_code(tmp_path).code, str)
+    assert isinstance(mint_pairing_code(tmp_path, client_scope="d" * 64).code, str)
     assert isinstance(mint_peer_code(tmp_path), PeerPairingCode)
-    assert isinstance(mint_pairing_code(tmp_path).code, str)
+    assert isinstance(mint_pairing_code(tmp_path, client_scope="d" * 64).code, str)
 
     fourth = mint_peer_code(tmp_path)
     assert isinstance(fourth, StoreRefusal)
@@ -324,7 +324,7 @@ def test_the_two_kinds_share_one_pending_map_and_one_cap(tmp_path):
     assert str(MAX_PENDING_CODES) in fourth.detail
     # …and the DEVICE ceremony is capped by the same three, which is the half a
     # per-ceremony cap would have got wrong in the more permissive direction.
-    assert isinstance(mint_pairing_code(tmp_path), StoreRefusal)
+    assert isinstance(mint_pairing_code(tmp_path, client_scope="d" * 64), StoreRefusal)
 
     state = json.loads((tmp_path / "gateway" / "pairing.json").read_bytes().decode())
     kinds = sorted(entry["kind"] for entry in state["pending"].values())
@@ -341,7 +341,7 @@ def test_failed_peer_redeems_lock_out_the_device_ceremony_too(tmp_path):
             StoreRefusal,
         )
 
-    device = mint_pairing_code(tmp_path)
+    device = mint_pairing_code(tmp_path, client_scope="d" * 64)
     assert isinstance(device, StoreRefusal)
     assert device.reason == "locked_out"
     peer = mint_peer_code(tmp_path)

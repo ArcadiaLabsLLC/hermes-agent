@@ -12,7 +12,13 @@ from __future__ import annotations
 
 from agent_runtime.devices import call_lane_proof, lookup_device, read_devices
 from agent_runtime.devices.hello_address import hello_fields
-from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
+from agent_runtime.devices.serve_gateway_auth import (
+    mint_pairing_code,
+    read_pairing,
+    redeem_pairing_code,
+    store_lock,
+    write_pairing,
+)
 from agent_runtime.install_roots import paths
 from agent_runtime.peer_calls.pair_call.calls import LaneBinding, call_lane_authenticator
 from agent_runtime.peer_calls.pair_call.envelope import Endpoint
@@ -28,6 +34,17 @@ from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401
 SCOPE = "d" * 64
 
 
+def _unbound_code(root, name: str):
+    """A pending code naming no account. None is minted any more (``pairing._account_scope_refusal``);
+    one left from before that rule is written by hand, and the hello still refuses it."""
+    code = mint_pairing_code(root, name=name, client_scope=SCOPE)
+    with store_lock(root):
+        state = read_pairing(root)
+        del state["pending"][code.request_id]["client_scope"]
+        write_pairing(root, state)
+    return code
+
+
 def _pair_hello(handle, code: str) -> dict:
     connection = ServeSocketClient("127.0.0.1", handle.gateway_port, timeout_seconds=WAIT, tls=True,
                                    cert_fingerprint=handle.fingerprint)
@@ -41,7 +58,7 @@ def _pair_hello(handle, code: str) -> dict:
 def test_a_code_that_bound_no_account_is_refused_at_its_redeeming_hello_and_its_row_revoked(gateway_on):
     """Kill-mutation: drop the ``client_scope is None`` refusal in ``admitted_device`` -> hello_ok, red."""
     root = paths.store_root()
-    unbound = mint_pairing_code(root, name="old phone")
+    unbound = _unbound_code(root, "old phone")
     bound = mint_pairing_code(root, name="phone", client_scope=SCOPE)
     with running_serve() as handle:
         refused = _pair_hello(handle, unbound.code)
@@ -68,7 +85,7 @@ def test_a_device_that_bound_no_account_is_refused_on_a_pair_calls_lane():
         return authenticate({"op": "hello", "device_id": credential.device_id, "proof": proof, **address},
                             "nonce-1", binding)
 
-    unbound = redeem_pairing_code(root, mint_pairing_code(root, name="old phone").code, **address)
+    unbound = redeem_pairing_code(root, _unbound_code(root, "old phone").code, **address)
     bound = redeem_pairing_code(root, mint_pairing_code(root, name="phone", client_scope=SCOPE).code, **address)
     refused, admitted = lane_hello(unbound), lane_hello(bound)
     assert (refused.ok, refused.reject_reason) == (False, "device_account_unbound")
