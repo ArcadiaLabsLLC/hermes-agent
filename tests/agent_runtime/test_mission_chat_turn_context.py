@@ -26,7 +26,7 @@ from dataclasses import dataclass
 import pytest
 
 from agent_runtime.workspaces import LaneWorkspace
-from agent_runtime.chat_turn import DEFAULT_RESOLVERS, TAIL_BUDGET_BYTES, TAIL_CAPABILITY, TAIL_CLARIFY_DISMISSED, TAIL_MCP_ADMISSION, TAIL_TURN_BUDGET, MissionChatTurnResolvers, build_mission_chat_turn_context
+from agent_runtime.chat_turn import TAIL_BUDGET_BYTES, TAIL_CAPABILITY, TAIL_CLARIFY_DISMISSED, TAIL_MCP_ADMISSION, TAIL_TURN_BUDGET, MissionChatTurnResolvers, build_mission_chat_turn_context
 from agent_runtime.console import CAPABILITY_HUD_KEY, HUD_FIELDS, render_capability_block, render_situational_hud_block
 from agent_runtime.vocabulary import RUNTIME_CONTEXT_DELIVERY_SNAPSHOT, extract_runtime_context_envelope
 from agent_runtime.chat_turn import render_turn_budget_line
@@ -691,6 +691,7 @@ def test_the_default_resolvers_bind_the_canonical_authorities():
     import inspect
 
     from agent_runtime.chat_turn import mission_chat_turn_resolvers
+    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
     from agent_runtime import console as runtime_hud
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.prompt_observability import load_workspace_agents_context
@@ -708,8 +709,13 @@ def test_the_default_resolvers_bind_the_canonical_authorities():
         "tool_contract": ("_enabled_toolsets_for_chat", True),
     }
     bundle_calls = _called_names(inspect.getsource(chat_lane_bundle))
+    composed = chat_turn_resolvers()
     for field, (authority, via_bundle) in sources.items():
-        bound = getattr(DEFAULT_RESOLVERS, field)
+        bound = getattr(composed, field)
+        if field == "load_workspace_agents":
+            # handed in by the composer: there is no module default to compare with
+            assert bound is load_workspace_agents_context
+            continue
         # Assert the BINDING first, which the old source-only check never did: a
         # wrapper or replacement left on the field is caught here, instead of
         # ``getsource`` quietly following it and reporting on the wrapper's body.
@@ -1523,10 +1529,10 @@ def _slot_instance(workspace, slots, primary=None):
 
 
 def _slot_build(instance, **overrides):
-    from agent_runtime.chat_turn import _default_load_slot_context
+    from agent_runtime.prompt_observability import load_workspace_agents_context
 
-    resolvers = _resolvers()
-    assert resolvers.load_slot_context is _default_load_slot_context  # the REAL loader, never a fake
+    resolvers = _resolvers(load_workspace_agents=load_workspace_agents_context)
+    assert resolvers.load_slot_context is None  # unset = the REAL loader through workspaces, never a fake
     return _build(instance=instance, resolvers=resolvers, **overrides)
 
 

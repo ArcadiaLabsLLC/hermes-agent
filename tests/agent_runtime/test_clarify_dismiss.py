@@ -16,7 +16,7 @@ from dataclasses import replace
 from agent_runtime import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chat_turn import _compose_volatile_tail
-from agent_runtime.chat_turn import DEFAULT_RESOLVERS
+from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 from agent_runtime.operator_session_models import _require_idle
 from agent_runtime.persona_chat_continuity.clarify_tickets import PersonaChatClarifyTicketStore
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
@@ -40,7 +40,7 @@ def _dismiss(session_id, token, *, caller=LOCAL_CONSOLE):
 
 
 def _next_turn_tail(session_id) -> str:
-    resolvers = replace(DEFAULT_RESOLVERS, admission_line=lambda *_args, **_kwargs: "")
+    resolvers = replace(chat_turn_resolvers(), admission_line=lambda *_args, **_kwargs: "")
     return _compose_volatile_tail(persona=None, session_id=session_id, wall_budget=None, capability={},
                                   resolvers=resolvers).content
 

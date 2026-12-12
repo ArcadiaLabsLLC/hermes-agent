@@ -30,6 +30,7 @@ from dataclasses import dataclass
 import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
+from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime.store import config as runtime_config
@@ -358,12 +359,13 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
 
     root, instance, session_db = _live_chat_root()
 
-    request, _runner = prewarm_module._prepare(root, None)
+    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
 
     cfg = load_agent_runtime_config()
     persona = apply_instance_model_overrides(persona_by_id(cfg, "dev"), instance)
     session_model_config = _session_model_config(session_db, root)
     context = build_mission_chat_turn_context(
+        resolvers=chat_turn_resolvers(),
         persona=persona,
         instance=instance,
         config=cfg,
@@ -440,13 +442,14 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
     from agent_runtime.agents import persona_by_id
 
     root, instance, session_db = _live_chat_root()
-    request, _runner = prewarm_module._prepare(root, None)
+    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
     revision = _persona_chat_native_revision(session_db, root)
 
     def _turn_signature(cfg):
         persona = apply_instance_model_overrides(persona_by_id(cfg, "dev"), instance)
         session_model_config = _session_model_config(session_db, root)
         return build_mission_chat_turn_context(
+            resolvers=chat_turn_resolvers(),
             persona=persona,
             instance=instance,
             config=cfg,
@@ -550,7 +553,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
     from agent_runtime.persona_chat_continuity import _signature_component_diff
 
     root, instance, session_db = _live_chat_root(persona_id="dev")
-    request, _runner = prewarm_module._prepare(root, None)
+    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
 
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
@@ -566,6 +569,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
     session_model_config = _session_model_config(session_db, root)
     turn = mission_chat_runtime_signature_digests(
         mission_chat_runtime_signature_components(
+            resolvers=chat_turn_resolvers(),
             persona=persona,
             instance=instance,
             config=cfg,
@@ -607,7 +611,7 @@ def test_the_assembled_request_keys_acquire_on_the_root_the_tip_and_the_revision
 
     root, _instance, session_db = _live_chat_root()
 
-    request, _runner = prewarm_module._prepare(root, None)
+    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
 
     assert request.prewarm_only is True
     assert request.root_chat_session_id == root
@@ -644,7 +648,7 @@ def test_the_assembly_folds_the_instance_model_override_into_the_persona(
     instance.skill_overrides = ["harness-continuity"]
     PersonaInstanceStore().update(instance)
 
-    request, _runner = prewarm_module._prepare(root, None)
+    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
 
     assert request.api_mode == "chat_completions"
     assert (request.provider, request.model) == ("openai-codex", "gpt-5.6-luna")
@@ -667,7 +671,7 @@ def test_a_chat_override_onto_another_provider_warms_on_that_providers_api_mode(
         "schema_version": 1, "provider": "openai-codex", "model": "gpt-6-sol", "source": "operator",
         "scope": "mission_control_chat_session"})
 
-    request, _runner = prewarm_module._prepare(root, None)
+    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
 
     assert (request.provider, request.model) == ("openai-codex", "gpt-6-sol")
     assert request.api_mode == "codex_responses"
@@ -684,13 +688,13 @@ def test_the_signature_tracks_an_instance_model_override(
     from agent_runtime.agents import PersonaInstanceStore
 
     root, instance, _session_db = _live_chat_root()
-    before, _ = prewarm_module._prepare(root, None)
+    before, _ = prewarm_module._prepare(root, None, chat_turn_resolvers())
 
     instance.api_mode = "chat_completions"
     instance.model = "gpt-5.6-luna"
     instance.provider = "openai-codex"
     PersonaInstanceStore().update(instance)
-    after, _ = prewarm_module._prepare(root, None)
+    after, _ = prewarm_module._prepare(root, None, chat_turn_resolvers())
 
     assert (
         before.persona_chat_runtime_signature != after.persona_chat_runtime_signature
@@ -819,7 +823,7 @@ def test_a_prewarm_stands_down_while_a_real_turn_is_in_flight(stub_runtime, monk
     monkeypatch.setattr(
         prewarm_module,
         "_prepare",
-        lambda root, instance: pytest.fail(
+        lambda root, instance, resolvers=None: pytest.fail(
             "the prewarm assembled a request while a turn was running"
         ),
     )
@@ -830,7 +834,7 @@ def test_a_prewarm_stands_down_while_a_real_turn_is_in_flight(stub_runtime, monk
 
     class _Reentrant(_Agent):
         def run_conversation(self, *args, **kwargs):
-            outcomes.append(prewarm_chat_actor("chat_root_other"))
+            outcomes.append(prewarm_chat_actor("chat_root_other", resolvers=chat_turn_resolvers()))
             return super().run_conversation(*args, **kwargs)
 
     ProfileAgentRunner(agent_factory=_Reentrant).run(
@@ -876,7 +880,7 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
     monkeypatch.setattr(
         prewarm_module,
         "_prepare",
-        lambda root, instance: pytest.fail(
+        lambda root, instance, resolvers=None: pytest.fail(
             "the prewarm assembled a request while a turn was admitted"
         ),
     )
@@ -888,11 +892,11 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
         # Same root as the admitted turn — §0.2's actual case.
         with turn_activity.admitted_turn():
             assert (
-                prewarm_chat_actor("chat_root_admitted") == OUTCOME_SKIPPED_TURN_ACTIVE
+                prewarm_chat_actor("chat_root_admitted", resolvers=chat_turn_resolvers()) == OUTCOME_SKIPPED_TURN_ACTIVE
             )
             # Another root, same process: the count is process-wide because the
             # GIL is process-wide. Standing down here is the ruling, not a gap.
-            assert prewarm_chat_actor("chat_root_other") == OUTCOME_SKIPPED_TURN_ACTIVE
+            assert prewarm_chat_actor("chat_root_other", resolvers=chat_turn_resolvers()) == OUTCOME_SKIPPED_TURN_ACTIVE
 
         assert prewarm.overlapping_constructions(start=0.0, end=10**9) is None, (
             "a stand-down before ``_prepare`` must not open a construction span"
@@ -904,7 +908,7 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
     # the admitted counter is back to zero so it cannot be what refused.
     assert turn_activity.chat_turns_admitted() == 0
     patch_where_bound(monkeypatch, profile_runner, "agent_runs_in_flight", lambda: 1)
-    assert prewarm_chat_actor("chat_root_admitted") == OUTCOME_SKIPPED_TURN_ACTIVE
+    assert prewarm_chat_actor("chat_root_admitted", resolvers=chat_turn_resolvers()) == OUTCOME_SKIPPED_TURN_ACTIVE
 
 
 def test_admission_during_prepare_skips_before_construction(stub_runtime, monkeypatch):
@@ -938,7 +942,7 @@ def test_admission_during_prepare_skips_before_construction(stub_runtime, monkey
                 "an actor was constructed for a turn that admitted during _prepare"
             )
 
-    def _prepare_then_a_turn_arrives(root, instance):
+    def _prepare_then_a_turn_arrives(root, instance, resolvers=None):
         # The race, made deterministic: admission opens partway through the
         # preparation, exactly as an operator's message does.
         window = turn_activity.admitted_turn()
@@ -951,7 +955,7 @@ def test_admission_during_prepare_skips_before_construction(stub_runtime, monkey
     prewarm.reset_construction_spans_for_tests()
     try:
         assert agent_runs_in_flight() == 0, "the control: no RUN is in flight"
-        outcome = prewarm_chat_actor("chat_root_racing")
+        outcome = prewarm_chat_actor("chat_root_racing", resolvers=chat_turn_resolvers())
         assert outcome == OUTCOME_SKIPPED_TURN_ACTIVE
 
         spans = prewarm.overlapping_constructions(start=0.0, end=10**9)
@@ -983,7 +987,7 @@ def test_every_hook_is_a_no_op_when_the_registry_is_off(monkeypatch):
     before = prewarm_module._worker
 
     assert request_chat_actor_prewarm("chat_root_1") == OUTCOME_REGISTRY_OFF
-    assert prewarm_chat_actor("chat_root_1") == OUTCOME_REGISTRY_OFF
+    assert prewarm_chat_actor("chat_root_1", resolvers=chat_turn_resolvers()) == OUTCOME_REGISTRY_OFF
     assert prewarm_chat_actors_on_boot() == {
         "candidates": 0,
         "queued": 0,
@@ -1001,7 +1005,7 @@ def test_a_queued_root_is_not_queued_twice(monkeypatch):
     patch_where_bound(
         monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: registry
     )
-    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda: None)
+    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda resolvers=None: True)
 
     assert request_chat_actor_prewarm("chat_root_1") == "started"
     assert request_chat_actor_prewarm("chat_root_1") == "already_running"
@@ -1139,9 +1143,9 @@ def test_the_worker_logs_one_outcome_line_per_item(monkeypatch, caplog):
     against the operator's first message."""
 
     monkeypatch.setattr(
-        prewarm_module, "prewarm_chat_actor", lambda root: OUTCOME_WARMED
+        prewarm_module, "prewarm_chat_actor", lambda root, **_kw: OUTCOME_WARMED
     )
-    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda: None)
+    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda resolvers=None: True)
     registry = PersonaChatRuntimeRegistry()
     patch_where_bound(
         monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: registry
@@ -1149,7 +1153,7 @@ def test_the_worker_logs_one_outcome_line_per_item(monkeypatch, caplog):
 
     request_chat_actor_prewarm("chat_root_1")
     with caplog.at_level("INFO", logger=prewarm_module.__name__):
-        worker = threading.Thread(target=prewarm_module._drain, daemon=True)
+        worker = threading.Thread(target=prewarm_module._drain, args=(chat_turn_resolvers(),), daemon=True)
         worker.start()
         prewarm_module._queue.join()
 
@@ -1603,17 +1607,14 @@ def test_one_prepare_resolves_the_turn_workspace_once(
 
     import dataclasses
 
-    from agent_runtime.chat_turn import mission_chat_turn_context as turn_context
-
     loads: list[object] = []
-    real = turn_context.DEFAULT_RESOLVERS.load_slot_context
-    monkeypatch.setattr(turn_context, "DEFAULT_RESOLVERS", dataclasses.replace(
-        turn_context.DEFAULT_RESOLVERS,
-        load_slot_context=lambda instance: loads.append(instance) or real(instance),
-    ))
+    base = chat_turn_resolvers()
+    resolvers = dataclasses.replace(
+        base, load_slot_context=lambda instance: loads.append(instance) or base.slot_context(instance)
+    )
     root, _instance, _session_db = _live_chat_root()
 
-    prewarm_module._prepare(root, None)
+    prewarm_module._prepare(root, None, resolvers)
 
     assert len(loads) == 1, f"the slot context was loaded {len(loads)} times in one prepare"
 

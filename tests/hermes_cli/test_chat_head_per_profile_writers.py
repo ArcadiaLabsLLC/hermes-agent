@@ -177,10 +177,11 @@ def _components(instance) -> dict:
 
     import dataclasses
 
-    from agent_runtime.chat_turn import DEFAULT_RESOLVERS, mission_chat_runtime_signature_components
+    from agent_runtime.chat_turn import mission_chat_runtime_signature_components
+    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
     resolvers = dataclasses.replace(
-        DEFAULT_RESOLVERS, tool_contract=lambda *a, **k: {},
+        chat_turn_resolvers(), tool_contract=lambda *a, **k: {},
         permission_state=lambda *a, **k: {}, store_root=lambda: "root",
     )
     persona = SimpleNamespace(id="qa", hermes_profile=None, api_mode=None)

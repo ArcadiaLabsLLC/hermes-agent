@@ -15,6 +15,7 @@ helpers, so they agree; the end-to-end check rides the real prewarm assembly.
 """
 
 from __future__ import annotations
+from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
 from types import SimpleNamespace
 
@@ -150,13 +151,13 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     persona = apply_instance_model_overrides(persona_by_id(load_agent_runtime_config(), "dev"), instance)
     for lean in (False, True):
         monkeypatch.setattr("agent_runtime.store.config.mission_chat_lean_operative_rules", lambda lean=lean: lean)
-        request, _runner = prewarm_module._prepare(root, None)
+        request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
         assert request.cache_scope_id == persona_cache_scope_id(instance.id, root)
         assert request.cache_scope_id.startswith("persona_chat:")
         operating = chat_lane_bundle(persona, session_id=root).operating_skills
         assert request.chat_lane_index_skills == chat_lane_index_skills(persona, operating)
         assert request.system_message == mission_chat_surface_message(
-            persona, "", workspace_agents_content=prewarm_module._workspace_agents_content(persona, instance)
+            persona, "", workspace_agents_content=prewarm_module._first_turn_workspace(chat_turn_resolvers(), persona, instance).content
         )
         assert (LEAN_OPERATIVE_RULES in request.system_message) is lean
 

@@ -26,6 +26,7 @@ gesture, so row 1's order alone no longer proves the wait); delete the ``self._p
 """
 
 from __future__ import annotations
+from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
 import threading
 from types import SimpleNamespace
@@ -62,13 +63,13 @@ def test_the_worker_refreshes_the_opening_link_before_it_prepares(monkeypatch):
     order: list[str] = []
     link = app.LauncherLink(sink=object(), origin=app.ORIGIN_LOCAL)
     monkeypatch.setattr(app, "refresh_app_function_tools", lambda got: order.append(("refresh", got)))
-    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root: order.append(("prewarm", root)) or "warmed")
-    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda: None)
+    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root, **_kw: order.append(("prewarm", root)) or "warmed")
+    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda resolvers=None: True)
     registry = PersonaChatRuntimeRegistry()
     patch_where_bound(monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: registry)
 
     assert prewarm_module.request_chat_actor_prewarm("chat_root_1", launcher_link=link) == "started"
-    worker = threading.Thread(target=prewarm_module._drain, daemon=True)
+    worker = threading.Thread(target=prewarm_module._drain, args=(chat_turn_resolvers(),), daemon=True)
     worker.start()
     prewarm_module._queue.join()
 
@@ -80,13 +81,13 @@ def test_a_prewarm_with_no_link_refreshes_nothing(monkeypatch):
 
     order: list[str] = []
     monkeypatch.setattr(app, "refresh_app_function_tools", lambda got: order.append("refresh"))
-    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root: order.append("prewarm") or "warmed")
-    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda: None)
+    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root, **_kw: order.append("prewarm") or "warmed")
+    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda resolvers=None: True)
     registry = PersonaChatRuntimeRegistry()
     patch_where_bound(monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: registry)
 
     prewarm_module.request_chat_actor_prewarm("chat_root_2")
-    worker = threading.Thread(target=prewarm_module._drain, daemon=True)
+    worker = threading.Thread(target=prewarm_module._drain, args=(chat_turn_resolvers(),), daemon=True)
     worker.start()
     prewarm_module._queue.join()
     assert order == ["prewarm"]

@@ -60,10 +60,10 @@ def _rung(tmp_path, monkeypatch, rung):
         return {}, repo, WORKDIR_SOURCE_PERSONA_CONFIG
     if rung == "agents_file":
         (repo / "AGENTS.md").write_text("# rules", encoding="utf-8")
-        from agent_runtime.chat_turn import _default_load_workspace_agents
+        from agent_runtime.prompt_observability import load_workspace_agents_context
 
         return ({"agents_file": str(repo / "AGENTS.md"),
-                 "resolvers": _resolvers(load_workspace_agents=_default_load_workspace_agents)},
+                 "resolvers": _resolvers(load_workspace_agents=load_workspace_agents_context)},
                 repo, WORKDIR_SOURCE_WORKSPACE_AGENTS)
     slot = SlotContext(primary_slot="launcher", primary_source="explicit", primary_path=str(repo),
                        bound=(("launcher", str(repo)),), workspace_id="ws")

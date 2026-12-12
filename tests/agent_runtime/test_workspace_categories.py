@@ -82,7 +82,8 @@ def test_an_unassigned_instance_gets_the_workspaces_guidance_and_keeps_its_agent
 
     Positive control: the same instance, assigned, carries the same block after its slot sections.
     """
-    from agent_runtime.chat_turn import DEFAULT_RESOLVERS, _turn_workspace, workspace_content
+    from agent_runtime.chat_turn import _turn_workspace, workspace_content
+    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
     workspace = _setup(tmp_path, "launcher")
     set_category(workspace, "guidance", slot=None, subpath=None, shared=True, issued_at=T0)
@@ -91,11 +92,11 @@ def test_an_unassigned_instance_gets_the_workspaces_guidance_and_keeps_its_agent
     agents.write_text("the alias file", encoding="utf-8")
     set_instance_slots("personainst_a", [], issued_at="2026-10-29T12:00:00+00:00")
     instance = PersonaInstanceStore().get("personainst_a")
-    slot_context, alias, receipt, _workdir, categories = _turn_workspace(DEFAULT_RESOLVERS, None, instance, str(agents))
+    slot_context, alias, receipt, _workdir, categories = _turn_workspace(chat_turn_resolvers(), None, instance, str(agents))
     assert slot_context is None and alias.content.strip() == "the alias file"  # the alias is not superseded
     content = workspace_content(slot_context, alias, categories)
     assert "the alias file" in content and "## Eternia — guidance\n\nA launcher.\n\nPrefer tokens." in content
     assert [r["label"] for r in receipt["categories"]] == ["Eternia/guidance"]
     set_instance_slots("personainst_a", ["launcher"], issued_at="2026-10-29T13:00:00+00:00")
-    assigned = _turn_workspace(DEFAULT_RESOLVERS, None, PersonaInstanceStore().get("personainst_a"), None)
+    assigned = _turn_workspace(chat_turn_resolvers(), None, PersonaInstanceStore().get("personainst_a"), None)
     assert assigned[0] is not None and "## Eternia — guidance" in workspace_content(assigned[0], None, assigned[4])

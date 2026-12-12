@@ -22,6 +22,7 @@ mechanism, so it is no longer a kill for the yield alone.
 """
 
 from __future__ import annotations
+from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
 import threading
 import time
@@ -72,13 +73,13 @@ def slow_prewarm(stub_runtime, monkeypatch):
         lane="mission_chat", role="dev", permission_mode="full", enabled=True,
         server_names=("dart",), server_configs={"dart": {"command": "dart.exe"}},
     )
-    monkeypatch.setattr(prewarm_module, "_prepare", lambda root, instance: (
+    monkeypatch.setattr(prewarm_module, "_prepare", lambda root, instance, resolvers=None: (
         _request(prewarm_only=True, registry=registry, root_chat_session_id=root, session_id=root,
                  mcp_admission=admission),
         runner,
     ))
     outcome: dict[str, str] = {}
-    thread = threading.Thread(target=lambda: outcome.update(root_b=prewarm_chat_actor("root_b")), daemon=True)
+    thread = threading.Thread(target=lambda: outcome.update(root_b=prewarm_chat_actor("root_b", resolvers=chat_turn_resolvers())), daemon=True)
     yield registry, runner, in_admission, thread, outcome
     release.set()
     thread.join(10)

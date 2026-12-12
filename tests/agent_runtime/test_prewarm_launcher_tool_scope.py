@@ -6,6 +6,7 @@ Launcher tool, and the next turn reused that incomplete actor.
 """
 
 from __future__ import annotations
+from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
 import json
 import queue
@@ -76,13 +77,13 @@ def worker(monkeypatch):
     monkeypatch.setattr(prewarm, "_links", {})
     monkeypatch.setattr(prewarm, "_running_root", None)
     monkeypatch.setattr(prewarm, "_running_priority", None)
-    monkeypatch.setattr(prewarm, "_ensure_worker", lambda: None)
+    monkeypatch.setattr(prewarm, "_ensure_worker", lambda resolvers=None: True)
     finished = threading.Event()
     threads = []
 
     def run():
         try:
-            prewarm._drain()
+            prewarm._drain(chat_turn_resolvers())
         except _WorkerStopped:
             pass
 
@@ -124,7 +125,7 @@ def test_first_turn_reuses_an_actor_with_callable_launcher_tools(worker, monkeyp
 
     runner = ProfileAgentRunner(agent_factory=ToolAwareAgent)
 
-    def construct(root):
+    def construct(root, **_kw):
         try:
             signature = json.dumps(contract.tool_contract(), sort_keys=True)
             prewarm_signatures.append(signature)
@@ -168,7 +169,7 @@ def test_a_linked_item_does_not_leak_its_connection_into_boot_work(worker, monke
     link = app.LauncherLink(launcher, app.ORIGIN_LOCAL)
     observed = []
 
-    def construct(root):
+    def construct(root, **_kw):
         observed.append((root, app.current_launcher_link(),
                          registry.get_definitions({_CREATE["name"]}, quiet=True)))
         if root == "linked":
@@ -194,7 +195,7 @@ def test_reopening_a_running_chat_does_not_retain_its_link_for_later_boot(worker
     link = app.LauncherLink(launcher, app.ORIGIN_LOCAL)
     observed = []
 
-    def construct(root):
+    def construct(root, **_kw):
         observed.append((root, app.current_launcher_link(),
                          registry.get_definitions({_CREATE["name"]}, quiet=True)))
         if len(observed) == 1:
@@ -228,7 +229,7 @@ def test_a_preempted_boot_item_keeps_a_late_open_link_for_its_retry(worker, monk
     observed = []
     tools = []
 
-    def construct(root):
+    def construct(root, **_kw):
         observed.append(app.current_launcher_link())
         tools.append(registry.get_definitions({_CREATE["name"]}, quiet=True))
         if len(observed) == 1:

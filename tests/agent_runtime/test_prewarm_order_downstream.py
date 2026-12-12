@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
+from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime import persona_chat_continuity
@@ -40,10 +41,10 @@ def worker(monkeypatch):
     monkeypatch.setattr(prewarm_module, "_deferred_until_idle", {})
     monkeypatch.setattr(prewarm_module, "_running_root", None)
     monkeypatch.setattr(prewarm_module, "_running_priority", None)
-    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda: None)
+    monkeypatch.setattr(prewarm_module, "_ensure_worker", lambda resolvers=None: True)
 
     def drain():
-        thread = threading.Thread(target=prewarm_module._drain, daemon=True)
+        thread = threading.Thread(target=prewarm_module._drain, args=(chat_turn_resolvers(),), daemon=True)
         thread.start()
         prewarm_module._queue.join()
 
@@ -52,7 +53,7 @@ def worker(monkeypatch):
 
 def test_an_opened_chat_runs_ahead_of_queued_boot_items(worker, monkeypatch):
     ran: list[str] = []
-    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root: ran.append(root) or OUTCOME_WARMED)
+    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root, **_kw: ran.append(root) or OUTCOME_WARMED)
 
     assert request_chat_actor_prewarm("boot_a", priority=PRIORITY_BOOT) == "started"
     assert request_chat_actor_prewarm("boot_b", priority=PRIORITY_BOOT) == "started"
@@ -65,7 +66,7 @@ def test_an_opened_chat_runs_ahead_of_queued_boot_items(worker, monkeypatch):
 
 def test_opening_a_chat_the_boot_pass_queued_promotes_it_and_it_runs_once(worker, monkeypatch):
     ran: list[str] = []
-    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root: ran.append(root) or OUTCOME_WARMED)
+    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root, **_kw: ran.append(root) or OUTCOME_WARMED)
 
     request_chat_actor_prewarm("boot_a", priority=PRIORITY_BOOT)
     request_chat_actor_prewarm("boot_b", priority=PRIORITY_BOOT)
@@ -82,7 +83,7 @@ def test_a_boot_item_yields_to_an_open_and_is_requeued_behind_it(worker, monkeyp
 
     ran: list[tuple[str, str]] = []
 
-    def prewarm(root):
+    def prewarm(root, **_kw):
         if root == "boot_a" and not ran:
             request_chat_actor_prewarm("opened")  # the operator opens a chat now
         outcome = prewarm_module._stand_down_outcome() or OUTCOME_WARMED
@@ -111,7 +112,7 @@ def test_only_an_open_preempts_and_only_a_boot_item(worker, monkeypatch, first, 
     ran: list[tuple[str, str]] = []
     kwargs = {} if second_priority is None else {"priority": second_priority}
 
-    def prewarm(root):
+    def prewarm(root, **_kw):
         if root == first:
             request_chat_actor_prewarm(second, **kwargs)
         outcome = prewarm_module._stand_down_outcome() or OUTCOME_WARMED
@@ -142,7 +143,7 @@ def test_an_opens_link_refresh_starts_at_the_gesture_and_the_item_waits_for_it(w
         order.append("refreshed")
 
     monkeypatch.setattr(app, "refresh_app_function_tools", refresh)
-    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root: order.append(root) or OUTCOME_WARMED)
+    monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", lambda root, **_kw: order.append(root) or OUTCOME_WARMED)
 
     request_chat_actor_prewarm("opened", launcher_link=app.LauncherLink(sink=object(), origin=app.ORIGIN_LOCAL))
     assert asked.wait(5), "no ask left at the gesture (no worker has run yet)"
@@ -158,7 +159,7 @@ def test_an_opens_link_refresh_starts_at_the_gesture_and_the_item_waits_for_it(w
 def _reached_prepare(monkeypatch) -> list[str]:
     reached: list[str] = []
 
-    def _prepare(root, instance):
+    def _prepare(root, instance, resolvers=None):
         reached.append(root)
         raise prewarm_module._PrewarmRefused(OUTCOME_SKIPPED_NO_CHAT_ROOT)
 
@@ -172,24 +173,24 @@ def test_an_accepted_turn_stops_a_prewarm_before_it_prepares(worker, monkeypatch
     hold = turn_activity.AcceptedTurn("chat-1")
     try:
         assert turn_activity.chat_turns_admitted() == 0
-        assert prewarm_chat_actor("root_1") == OUTCOME_SKIPPED_TURN_ACTIVE
+        assert prewarm_chat_actor("root_1", resolvers=chat_turn_resolvers()) == OUTCOME_SKIPPED_TURN_ACTIVE
         assert reached == []
     finally:
         hold.release()
-    assert prewarm_chat_actor("root_1") == OUTCOME_SKIPPED_NO_CHAT_ROOT
+    assert prewarm_chat_actor("root_1", resolvers=chat_turn_resolvers()) == OUTCOME_SKIPPED_NO_CHAT_ROOT
     assert reached == ["root_1"]
 
 
 def test_a_turn_accepted_while_the_prewarm_prepares_stops_its_construction(worker, monkeypatch):
     holds: list[turn_activity.AcceptedTurn] = []
 
-    def _prepare(root, instance):
+    def _prepare(root, instance, resolvers=None):
         holds.append(turn_activity.AcceptedTurn("chat-1"))  # the send lands now
         return object(), SimpleNamespace(prewarm=lambda request: pytest.fail("constructed"))
 
     monkeypatch.setattr(prewarm_module, "_prepare", _prepare)
     try:
-        assert prewarm_chat_actor("root_1") == OUTCOME_SKIPPED_TURN_ACTIVE
+        assert prewarm_chat_actor("root_1", resolvers=chat_turn_resolvers()) == OUTCOME_SKIPPED_TURN_ACTIVE
     finally:
         for hold in holds:
             hold.release()
@@ -273,7 +274,7 @@ def test_a_chat_turn_through_the_pool_receipts_accept_to_anchor(monkeypatch, cap
 
 def test_active_turn_yield_requeues_once_at_idle_boundary(worker, monkeypatch):
     ran = []
-    def warm(root):
+    def warm(root, **_kw):
         ran.append(root)
         return OUTCOME_SKIPPED_TURN_ACTIVE if turn_activity.chat_turns_admitted() else OUTCOME_WARMED
     monkeypatch.setattr(prewarm_module, "prewarm_chat_actor", warm)

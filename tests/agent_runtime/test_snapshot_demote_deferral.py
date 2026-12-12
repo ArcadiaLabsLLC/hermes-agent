@@ -21,6 +21,7 @@ edge without the suite sleeping for a second.
 """
 
 from __future__ import annotations
+from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
 import pytest
 
@@ -708,7 +709,7 @@ def test_a_prewarm_that_stood_DOWN_recorded_no_construction(monkeypatch):
     patch_where_bound(monkeypatch, profile_runner, "agent_runs_in_flight", lambda: 1)
     prewarm.reset_construction_spans_for_tests()
     try:
-        outcome = prewarm.prewarm_chat_actor("chat-root-that-yields")
+        outcome = prewarm.prewarm_chat_actor("chat-root-that-yields", resolvers=chat_turn_resolvers())
         assert outcome == prewarm.OUTCOME_SKIPPED_TURN_ACTIVE
         assert prewarm.overlapping_constructions(start=0.0, end=10**9) is None
     finally:

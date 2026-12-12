@@ -5,6 +5,7 @@ never on the turn's writer, which closes when the turn ends; the physical writer
 layer's holder generation (``persistence.sqlite._registry``).
 """
 from types import SimpleNamespace
+from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 from unittest.mock import Mock
 
 import pytest
@@ -180,7 +181,7 @@ def test_prewarm_request_owner_releases_or_transfers_to_resident(canonical_scope
     actors = residents.initialize_persona_chat_runtime_registry(enabled=mode != "registry-off")
     opened = []
     monkeypatch.setattr(prewarm, "_stand_down_outcome", lambda: None)
-    def prepare(root, instance):
+    def prepare(root, instance, resolvers=None):
         db = default_persona_session_db(); opened.append(db)
         if mode == "refused": raise prewarm._PrewarmRefused(prewarm.OUTCOME_SKIPPED_PROFILE_UNREADY)
         def run(request):
@@ -192,7 +193,7 @@ def test_prewarm_request_owner_releases_or_transfers_to_resident(canonical_scope
         return SimpleNamespace(), SimpleNamespace(prewarm=run)
     monkeypatch.setattr(prewarm, "_prepare", prepare)
     try:
-        outcome = prewarm.prewarm_chat_actor("root")
+        outcome = prewarm.prewarm_chat_actor("root", resolvers=chat_turn_resolvers())
         if mode == "registry-off": assert not opened
         elif mode in {"warmed", "yield-after-pin"}:
             assert outcome == (prewarm.OUTCOME_WARMED if mode == "warmed" else "yield")
@@ -281,12 +282,12 @@ def test_actual_prewarm_runner_and_first_run_keep_constructor_writer(canonical_s
         agents.append(agent); return agent
     monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider", lambda provider, model: dict(provider=provider, model=model, api_mode="chat_completions"))
     monkeypatch.setattr(prewarm, "_stand_down_outcome", lambda: None)
-    def prepare(root, instance):
+    def prepare(root, instance, resolvers=None):
         db = default_persona_session_db()
         return _request(prewarm_only=True, registry=actors, provider="custom"), ProfileAgentRunner(agent_factory=factory, session_db=db)
     monkeypatch.setattr(prewarm, "_prepare", prepare)
     try:
-        assert prewarm.prewarm_chat_actor("chat_root_1") == prewarm.OUTCOME_WARMED
+        assert prewarm.prewarm_chat_actor("chat_root_1", resolvers=chat_turn_resolvers()) == prewarm.OUTCOME_WARMED
         assert len(agents) == 1 and agents[0].conversations == 0
         original = agents[0].db
         assert_open(original)

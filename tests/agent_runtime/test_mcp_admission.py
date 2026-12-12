@@ -714,10 +714,11 @@ def test_an_admitted_manual_loads_on_demand_not_in_the_preload(qa_profile, monke
 
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.chat_turn import mission_chat_turn_context as turn_context
+    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
     _enable_root_admission(monkeypatch)
     resolvers = dataclasses.replace(
-        turn_context.DEFAULT_RESOLVERS, consume_queued_skills=lambda **_kwargs: []
+        chat_turn_resolvers(), consume_queued_skills=lambda **_kwargs: []
     )
 
     preload = turn_context._resolve_skill_preload(
