@@ -8,14 +8,14 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1567 | 353,219 |
-| ... owned by a feature | 1549 | 350,233 |
-| ... unowned | 18 | 2,986 |
+| Mapped fork files | 1572 | 353,467 |
+| ... owned by a feature | 1554 | 350,479 |
+| ... unowned | 18 | 2,988 |
 | dead | 132 | 23,347 |
 | copy | 2 | 879 |
-| needs rewrite | 143 | 71,315 |
-| good | 1265 | 254,385 |
-| not sorted yet | 7 | 307 |
+| needs rewrite | 141 | 69,433 |
+| good | 1272 | 256,510 |
+| not sorted yet | 7 | 310 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 453, 366 claimed by a feature.
 
@@ -28,7 +28,7 @@ Counts are files / lines.
 | <a id="vocabulary"></a>[Shared words and plumbing](fork_feature_map/vocabulary.md) `vocabulary` | L0 | The words and small helpers every other part uses: typed addresses and ids, errors, serialization, the event log's words, clocks, locks and running git or a child process. | `agent_runtime/vocabulary/`, door `agent_runtime/vocabulary/__init__.py` (exists) | none | 35 / 5,708 | 0 / 0 | 0 / 0 | 1 / 452 | 34 / 5,256 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="install-roots"></a>[Where this install lives](fork_feature_map/install-roots.md) `install-roots` | L1 | Knows where this Hermes install keeps its files on this machine: the runtime root, each profile's home, the machine id, namespaces and the path tokens configs carry. | `agent_runtime/install_roots/`, door `agent_runtime/install_roots/__init__.py` (exists) | machine | 48 / 10,345 | 1 / 498 | 0 / 0 | 3 / 2,230 | 44 / 7,617 | 0 / 0 | part | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="store"></a>[The runtime's stores](fork_feature_map/store.md) `store` | L1 | Reads and writes the runtime's own files on disk: workspaces, realms, runs and the event log, with conflict sidecars, typed outcomes and a read-only open for a store it cannot write. | `agent_runtime/store/`, door `agent_runtime/store/__init__.py` (exists) | hermes | 33 / 7,477 | 0 / 0 | 0 / 0 | 1 / 246 | 32 / 7,231 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="agents"></a>[Agents](fork_feature_map/agents.md) `agents` | L2 | Creates, copies, places and retires your agents, and keeps who each agent is: its template, its instances, its profile, its look and the agents it starts. | `agent_runtime/agents/`, door `agent_runtime/agents/__init__.py` (exists) | hermes | 134 / 30,323 | 1 / 559 | 0 / 0 | 13 / 7,868 | 117 / 21,852 | 3 / 44 | part | 56 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME` |
+| <a id="agents"></a>[Agents](fork_feature_map/agents.md) `agents` | L2 | Creates, copies, places and retires your agents, and keeps who each agent is: its template, its instances, its profile, its look and the agents it starts. | `agent_runtime/agents/`, door `agent_runtime/agents/__init__.py` (exists) | hermes | 139 / 30,569 | 1 / 559 | 0 / 0 | 11 / 5,986 | 124 / 23,977 | 3 / 47 | part | 56 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME` |
 | <a id="chats"></a>[Saved chats](fork_feature_map/chats.md) `chats` | L2 | Keeps every agent's chats: which session a chat is, its history and search, undo, redo and checkpoints, moving a chat, and the chats shared into a workspace. | `agent_runtime/chats/`, door `agent_runtime/chats/__init__.py` (to make) | upstream | 108 / 24,436 | 0 / 0 | 0 / 0 | 18 / 7,098 | 90 / 17,338 | 0 / 0 | no | 73 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="chat-turn"></a>[Running a chat turn](fork_feature_map/chat-turn.md) `chat-turn` | L2 | Runs one reply from an agent: builds what the turn must know, sends it to the model on the serve's gateway engine, lets you steer or stop it, and records what it left behind. | `agent_runtime/chat_turn/`, door `agent_runtime/chat_turn/__init__.py` (to make) | hermes | 106 / 28,914 | 1 / 198 | 0 / 0 | 21 / 12,393 | 84 / 16,323 | 0 / 0 | part | 13 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="chat-tools"></a>[What an agent's turn may use](fork_feature_map/chat-tools.md) `chat-tools` | L2 | Decides which tools and toolsets an agent's turn sees and may call, which commands its terminal may run, and what needs your approval. | `agent_runtime/chat_tools/`, door `agent_runtime/chat_tools/__init__.py` (exists) | upstream | 56 / 12,770 | 0 / 0 | 0 / 0 | 1 / 858 | 55 / 11,912 | 0 / 0 | no | 4 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -59,7 +59,7 @@ Counts are files / lines.
 
 ## Feature dependencies
 
-A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 292 feature edges carry 6,283 links; 41 edges (282 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
+A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 292 feature edges carry 6,288 links; 41 edges (282 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
 
 The drawing puts each layer's features in one box, lowest at the bottom. Black arrows are what a feature waits on once the cycles are cut (an arrow another path implies is left out); red arrows are the upward edges of 5 links or more, labelled with their links (every upward edge is in the table below and on its feature's page).
 
@@ -188,9 +188,9 @@ flowchart BT
 | agents | L2 | realms | L2 | 9 |  |
 | agents | L2 | skills | L2 | 19 |  |
 | agents | L2 | snapshot | L3 | 8 | **up** |
-| agents | L2 | store | L1 | 60 |  |
+| agents | L2 | store | L1 | 61 |  |
 | agents | L2 | upstream-doors | L0 | 16 |  |
-| agents | L2 | vocabulary | L0 | 234 |  |
+| agents | L2 | vocabulary | L0 | 238 |  |
 | agents | L2 | work | L2 | 3 |  |
 | agents | L2 | workspaces | L2 | 3 |  |
 | board | L2 | install-roots | L1 | 6 |  |
@@ -501,7 +501,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 12 | [prompt-observability](fork_feature_map/prompt-observability.md) | L3 | done | chat-turn, chats, console, install-roots, realms, skills, store, upstream-doors, vocabulary, workspaces | harness-cli, serve, snapshot | 16 / 5,132 | 0 | 5 | 11 | 0 (0) | 1 |
 | 13 | [serve](fork_feature_map/serve.md) | L4 | not started | board, chat-turn, chats, console, discussions, install-roots, lens, messaging, office, phone, prompt-observability, providers, realms, skills, speech, store, upstream-doors, vocabulary, work, workspaces | devices, harness-cli, peer-calls | 105 / 27,226 | 4 | 14 | 24 | 3 (62) | 1 |
 | 13 | [snapshot](fork_feature_map/snapshot.md) | L3 | not started | board, chat-turn, chats, install-roots, lens, observability, office, prompt-observability, providers, realms, skills, store, upstream-doors, vocabulary, work, workspaces | agents, harness-cli | 54 / 14,880 | 0 | 11 | 18 | 2 (6) | 1 |
-| 14 | [agents](fork_feature_map/agents.md) | L2 | done | board, chat-turn, chats, console, discussions, install-roots, mcp, observability, office, providers, realms, skills, snapshot, store, upstream-doors, vocabulary, work, workspaces | nothing | 134 / 30,323 | 5 | 0 | 18 | 1 (8) |  |
+| 14 | [agents](fork_feature_map/agents.md) | L2 | done | board, chat-turn, chats, console, discussions, install-roots, mcp, observability, office, providers, realms, skills, snapshot, store, upstream-doors, vocabulary, work, workspaces | nothing | 139 / 30,569 | 5 | 0 | 18 | 1 (8) |  |
 | 14 | [devices](fork_feature_map/devices.md) | L2 | done | chat-turn, chats, install-and-update, install-roots, messaging, serve, store, vocabulary, work, workspaces | nothing | 43 / 9,542 | 3 | 0 | 10 | 2 (5) |  |
 | 14 | [peer-calls](fork_feature_map/peer-calls.md) | L4 | done | install-roots, messaging, serve, store, vocabulary, work | harness-cli | 16 / 3,324 | 0 | 2 | 6 | 0 (0) | 1 |
 | 15 | [harness-cli](fork_feature_map/harness-cli.md) | L5 | not started | board, chat-turn, chats, console, discussions, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, prompt-observability, providers, realms, serve, skills, snapshot, speech, store, upstream-doors, vocabulary, work, workspaces | nothing | 137 / 38,288 | 0 | 4 | 26 | 0 (0) | 1 |
@@ -533,7 +533,7 @@ Upstream's own code, one row per area, from the hand-written [`upstream-areas.ya
 | <a id="up-acp-adapter"></a>Editor protocol `acp-adapter` | Lets code editors drive Hermes over the Agent Communication Protocol. | `acp_adapter/__init__.py` |  |  |  |  |
 | <a id="up-pm"></a>Hermes's own packages `pm` | Installs and repairs Hermes's own environment: pinned dependencies, the lock file, tool binaries and the Python environment. | `pm/__init__.py`, `pm/AGENTS.md` | install-and-update (7) | install-and-update (12), providers (3), phone (2), chat-tools (1), vocabulary (1) | 11 (+216 / -8) |  |
 | <a id="up-utils"></a>Shared helpers `utils` | Small helpers several packages share and that know nothing about Hermes: atomic file writes, URLs, environment values, one git command and path safety. | `utils/__init__.py`, `utils/AGENTS.md` |  | realms (16), agents (11), chat-turn (8), providers (8), chat-tools (5), chats (5), install-roots (5), workspaces (5), store (4), board (3), install-and-update (2), lens (2), office (2), prompt-observability (2), work (2), (unowned) (1), devices (1), harness-cli (1), phone (1), skills (1), snapshot (1), vocabulary (1) |  |  |
-| <a id="up-core-modules"></a>Top-level modules `core-modules` | The top-level modules everything starts from: Hermes's home and constants, boot and its watchdog, logging, scope, time, YAML, process identity and the module-rename layer. | `AGENTS.md` | install-and-update (5) | agents (31), harness-cli (18), chat-turn (13), chats (11), providers (11), snapshot (11), realms (8), store (8), install-roots (7), install-and-update (6), board (5), skills (5), console (4), office (4), work (3), workspaces (3), (unowned) (2), chat-tools (2), mcp (2), observability (2), serve (2), vocabulary (2), devices (1), discussions (1), messaging (1), prompt-observability (1) | 3 (+30 / -27) |  |
+| <a id="up-core-modules"></a>Top-level modules `core-modules` | The top-level modules everything starts from: Hermes's home and constants, boot and its watchdog, logging, scope, time, YAML, process identity and the module-rename layer. | `AGENTS.md` | install-and-update (5) | agents (33), harness-cli (18), chat-turn (13), chats (11), providers (11), snapshot (11), realms (8), store (8), install-roots (7), install-and-update (6), board (5), skills (5), console (4), office (4), work (3), workspaces (3), (unowned) (2), chat-tools (2), mcp (2), observability (2), serve (2), vocabulary (2), devices (1), discussions (1), messaging (1), prompt-observability (1) | 3 (+30 / -27) |  |
 | <a id="up-locales"></a>Translations `locales` | The words every surface shows, in each language. | `AGENTS.md` |  |  |  |  |
 | <a id="up-tests"></a>Upstream's tests `tests` | Upstream's tests and evaluations. | `tests/AGENTS.md` |  |  | 17 (+657 / -98) |  |
 | <a id="up-docs"></a>Documentation site `docs` | The documentation website and the contributors list. | `website/README.md` |  |  |  |  |
@@ -648,7 +648,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 ## Unowned files
 
 - `agent_runtime/agents/__init__.py` (460 lines)
-- `agent_runtime/agents/identity/__init__.py` (25 lines)
+- `agent_runtime/agents/identity/__init__.py` (27 lines)
 - `agent_runtime/agents/identity/agent_store.py` (94 lines)
 - `agent_runtime/agents/identity/persona_patch.py` (290 lines)
 - `agent_runtime/agents/identity/roster.py` (37 lines)
