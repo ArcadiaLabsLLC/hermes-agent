@@ -3,6 +3,7 @@
     {
       "announcement": null,
       "artifact": null,
+      "build_state": "building",
       "cancellable": false,
       "command": "dart run tool/stagec_parity_build.dart",
       "controls": {
@@ -77,6 +78,7 @@
     {
       "announcement": null,
       "artifact": null,
+      "build_state": "building",
       "cancellable": true,
       "command": "flutter build windows --release",
       "controls": {
@@ -152,6 +154,7 @@
     {
       "announcement": null,
       "artifact": null,
+      "build_state": "stalled",
       "cancellable": true,
       "command": "cd \"<root>/scratch\" && flutter build apk --debug",
       "controls": {
@@ -243,6 +246,7 @@
     {
       "announcement": null,
       "artifact": null,
+      "build_state": "unconfirmed",
       "cancellable": false,
       "command": "fvm flutter run -d windows --profile",
       "controls": {
@@ -323,6 +327,7 @@
         "writer_pid": 6001
       },
       "artifact": null,
+      "build_state": "failed",
       "cancellable": false,
       "command": "dart run tool/stagec_qa_mcp_server/bin/prebuild.dart",
       "controls": {
@@ -407,6 +412,7 @@
         "writer_pid": 6001
       },
       "artifact": null,
+      "build_state": "building",
       "cancellable": true,
       "command": "dart run tool/stagec_qa_mcp_server/bin/prebuild.dart",
       "controls": {
@@ -497,6 +503,7 @@
         "kind": "other",
         "path": "<root>/launcher/build/notes.txt"
       },
+      "build_state": "lost",
       "cancellable": false,
       "command": "dart run tool/stagec_qa_mcp_server/bin/prebuild.dart",
       "controls": {
@@ -575,6 +582,7 @@
         "writer_pid": 6001
       },
       "artifact": null,
+      "build_state": "queued",
       "cancellable": true,
       "command": "dart run tool/stagec_qa_mcp_server/bin/prebuild.dart",
       "controls": {
@@ -656,6 +664,7 @@
         "kind": "bundle",
         "path": "<root>/launcher/build/app.apk"
       },
+      "build_state": "failed_stalled",
       "cancellable": false,
       "command": "dart run tool/stagec_qa_mcp_server/bin/prebuild.dart",
       "controls": {
@@ -734,6 +743,7 @@
         "writer_pid": 6001
       },
       "artifact": null,
+      "build_state": "stalled",
       "cancellable": true,
       "command": "dart run tool/stagec_qa_mcp_server/bin/prebuild.dart",
       "controls": {
@@ -858,6 +868,7 @@
         "writer_pid": 6001
       },
       "artifact": null,
+      "build_state": "slowing",
       "cancellable": false,
       "command": "dart run tool/stagec_qa_mcp_server/bin/prebuild.dart",
       "controls": {
@@ -939,6 +950,7 @@
         "kind": "directory",
         "path": "<root>/launcher/build/linux/bundle"
       },
+      "build_state": "stopped",
       "cancellable": false,
       "command": "",
       "controls": {
@@ -1013,6 +1025,7 @@
         "kind": "executable",
         "path": "<root>/launcher/build/app.exe"
       },
+      "build_state": "ready",
       "cancellable": false,
       "command": "dart run tool/stagec_qa_mcp_server/bin/prebuild.dart",
       "controls": {
@@ -1091,6 +1104,7 @@
         "writer_pid": 6008
       },
       "artifact": null,
+      "build_state": "unconfirmed",
       "cancellable": false,
       "command": "",
       "controls": {
@@ -1169,6 +1183,7 @@
     {
       "announcement": null,
       "artifact": null,
+      "build_state": "building",
       "cancellable": true,
       "command": "C:/flutter/bin/cache/dart-sdk/bin/dart.exe C:/flutter/bin/cache/flutter_tools.snapshot build windows --release",
       "controls": {
@@ -1256,6 +1271,7 @@
     {
       "announcement": null,
       "artifact": null,
+      "build_state": "stalled",
       "cancellable": true,
       "command": "C:/flutter/bin/cache/dart-sdk/bin/dart.exe C:/flutter/bin/cache/flutter_tools.snapshot build apk --debug",
       "controls": {

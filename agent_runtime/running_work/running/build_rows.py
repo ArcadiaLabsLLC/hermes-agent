@@ -19,7 +19,18 @@ from agent_runtime.running_work.running.builds.vocabulary import (
     ARTIFACT_KINDS,
     BUILD_LIVENESS,
     BUILD_MODES,
+    BUILD_OUTCOMES,
     BUILD_SOURCES,
+    BUILD_STATE_BUILDING,
+    BUILD_STATE_FAILED,
+    BUILD_STATE_FAILED_STALLED,
+    BUILD_STATE_LOST,
+    BUILD_STATE_QUEUED,
+    BUILD_STATE_READY,
+    BUILD_STATE_SLOWING,
+    BUILD_STATE_STALLED,
+    BUILD_STATE_STOPPED,
+    BUILD_STATE_UNCONFIRMED,
     BUILD_TOOLCHAINS,
     COMMAND_LIMIT,
     CONTROL_ALLOWED,
@@ -34,9 +45,14 @@ from agent_runtime.running_work.running.builds.vocabulary import (
     LIVENESS_DEAD,
     LIVENESS_STALLED,
     LIVENESS_UNKNOWN,
+    OUTCOME_FAILED,
+    OUTCOME_LOST,
+    OUTCOME_STALLED,
+    OUTCOME_STOPPED,
     OUTCOME_SUCCEEDED,
     PROGRESS_SIGNAL_NONE,
     PROGRESS_SIGNALS,
+    STAGE_QUEUED,
     STAGE_UNKNOWN,
     STAGE_DETAIL_LIMIT,
     STARTED_BY_KINDS,
@@ -122,6 +138,36 @@ def wire_status(liveness: str, outcome: str | None, *, stalling: bool) -> str:
     if liveness in _STATUS_BY_LIVENESS:
         return _STATUS_BY_LIVENESS[liveness]
     return STATUS_STALLING if stalling else STATUS_RUNNING
+
+
+_STATE_BY_OUTCOME = {
+    OUTCOME_SUCCEEDED: BUILD_STATE_READY,
+    OUTCOME_FAILED: BUILD_STATE_FAILED,
+    OUTCOME_STALLED: BUILD_STATE_FAILED_STALLED,
+    OUTCOME_STOPPED: BUILD_STATE_STOPPED,
+    OUTCOME_LOST: BUILD_STATE_LOST,
+}
+
+
+def build_state(liveness: str, outcome: str | None, stage: str, *, stalling: bool) -> str:
+    """The build's one state, the word the card shows as is.
+
+    Ended first (the outcome is the last word), then unproven identity, then queued (a
+    queued build is never "stalled"), then the liveness ladder. A dead build with no
+    outcome is ``lost``: it ended and nothing recorded how.
+    """
+
+    if outcome is not None:
+        return _STATE_BY_OUTCOME[spelled(outcome, BUILD_OUTCOMES, "outcome")]
+    if liveness == LIVENESS_UNKNOWN:
+        return BUILD_STATE_UNCONFIRMED
+    if liveness == LIVENESS_DEAD:
+        return BUILD_STATE_LOST
+    if stage == STAGE_QUEUED:
+        return BUILD_STATE_QUEUED
+    if liveness == LIVENESS_STALLED:
+        return BUILD_STATE_STALLED
+    return BUILD_STATE_SLOWING if stalling else BUILD_STATE_BUILDING
 
 
 def apply_slot(facts: BuildFacts, path: str, slot: Any, bound_count: int, *, now: float) -> None:
@@ -218,6 +264,7 @@ def build_extra(facts: BuildFacts, accountant: ProjectionAccountant | None) -> d
         "eta_ms": eta_ms,
         "history_samples": facts.history_samples,
         "outcome": facts.outcome,
+        "build_state": build_state(facts.liveness, facts.outcome, facts.stage, stalling=facts.stalling),
         "exit_code": facts.exit_code,
         "artifact": _artifact(facts.artifact),
         "finished_at": facts.finished_at,

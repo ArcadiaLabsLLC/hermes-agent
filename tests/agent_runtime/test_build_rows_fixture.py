@@ -49,6 +49,7 @@ def test_every_vocabulary_word_appears_in_the_golden():
         "source": (lambda r: [r["source"]], set(v.BUILD_SOURCES) - ACTION_TIME_ONLY["source"]),
         "liveness": (lambda r: [r["liveness"]], set(v.BUILD_LIVENESS)),
         "outcome": (lambda r: [r["outcome"]], set(v.BUILD_OUTCOMES)),
+        "build_state": (lambda r: [r["build_state"]], set(v.BUILD_STATES)),
         "stage": (lambda r: [r["stage"]], set(v.BUILD_STAGES)),
         "toolchain": (lambda r: [r["toolchain"]], set(v.BUILD_TOOLCHAINS)),
         "mode": (lambda r: [r["mode"]], set(v.BUILD_MODES)),
@@ -168,3 +169,23 @@ def test_a_sub_reason_outside_its_vocabulary_refuses_the_sub():
         DetectScan(status="unavailable", reason=v.SUB_REASON_REGISTRY_UNREADABLE).sub()
     with pytest.raises(ValueError):
         _sub("unavailable", v.SUB_REASON_SCAN_BUDGET)
+
+
+def test_each_build_row_carries_the_one_state_the_card_shows(tmp_path):
+    """RT-PKG-A-BUILD-ROW-CARRIES-ONE-STATE-WORD-THE-CARD-SHOWS-AS-IS: the running-work read names
+    each build's state, so the card never rebuilds it from outcome, status and stage. Killed by
+    collapsing an ended-stalled build into failed (``_STATE_BY_OUTCOME[OUTCOME_STALLED] = failed``)."""
+
+    states = {row["work_id"]: row["build_state"] for row in fx.produce(tmp_path)["rows"]}
+    assert {work_id: states[work_id] for work_id in states if work_id.startswith("build:announced:")} == {
+        "build:announced:qb-succeeded": v.BUILD_STATE_READY,
+        "build:announced:qb-failed": v.BUILD_STATE_FAILED,
+        "build:announced:qb-stall-ended": v.BUILD_STATE_FAILED_STALLED,
+        "build:announced:qb-stopped": v.BUILD_STATE_STOPPED,
+        "build:announced:qb-lost": v.BUILD_STATE_LOST,
+        "build:announced:qb-unproven": v.BUILD_STATE_UNCONFIRMED,
+        "build:announced:qb-queued": v.BUILD_STATE_QUEUED,
+        "build:announced:qb-stalled": v.BUILD_STATE_STALLED,
+        "build:announced:qb-stalling": v.BUILD_STATE_SLOWING,
+        "build:announced:qb-live": v.BUILD_STATE_BUILDING,
+    }
