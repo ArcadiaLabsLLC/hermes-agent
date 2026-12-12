@@ -26,6 +26,7 @@ import pytest
 from tests._downstream.split_package_source import patch_where_bound
 
 from agent_runtime.chat_turn import live_turns
+from agent_runtime.running_work.running import chat_turn_facts
 from agent_runtime.agents import persona_assignments
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
@@ -34,7 +35,9 @@ from agent_runtime.running_work import (
     STATUS_STALLING,
     build_running_work,
     cancel_work,
-    lanes_chat,
+    lanes_chat_turn,
+    lanes_delegation,
+    lanes_dispatch,
     lanes_process,
     ownership,
     peek_work,
@@ -54,14 +57,14 @@ def journal(tmp_path, monkeypatch, isolate_agent_runtime_root):
 
     head = tmp_path / "home"
     head.mkdir()
-    for module in (lanes_chat, lanes_process, ownership):
+    for module in (lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership):
         if hasattr(module, "_head_home"):
             monkeypatch.setattr(module, "_head_home", lambda: (head, "test_home"))
     patch_where_bound(
         monkeypatch, persona_assignments, "persona_instance_display_name",
         lambda handle: "Launcher Dev Agent" if handle == INSTANCE else "",
     )
-    monkeypatch.setattr(lanes_chat, "_chat_titles", lambda ids: {SESSION: "Launcher Dev Agent chat"})
+    monkeypatch.setattr(lanes_chat_turn, "_chat_titles", lambda ids: {SESSION: "Launcher Dev Agent chat"})
     persist_mission_chat_turn(
         session_id=SESSION,
         client_message_id=TURN,
@@ -243,7 +246,7 @@ def test_titles_are_read_only_from_the_chat_sessiondb(tmp_path):
     conn.commit()
     conn.close()
 
-    assert lanes_chat._titles_in(db, ["a", "b", "c"]) == {"a": "Build chat"}
+    assert chat_turn_facts._titles_in(db, ["a", "b", "c"]) == {"a": "Build chat"}
     # Never creates the store it reads.
-    assert lanes_chat._titles_in(tmp_path / "absent.db", ["a"]) == {}
+    assert chat_turn_facts._titles_in(tmp_path / "absent.db", ["a"]) == {}
     assert not (tmp_path / "absent.db").exists()

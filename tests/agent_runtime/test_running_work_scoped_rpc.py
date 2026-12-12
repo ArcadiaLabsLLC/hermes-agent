@@ -12,7 +12,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.chat_tools import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
-from agent_runtime.running_work import lanes_chat, lanes_process, ownership, surface
+from agent_runtime.running_work import lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership, surface
 from agent_runtime.running_work import RowContext
 from agent_runtime.running_work import _source, work_row
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
@@ -46,10 +46,10 @@ def _end(session: str, turn: str) -> None:
 def home(tmp_path, monkeypatch, isolate_agent_runtime_root):
     head = tmp_path / "home"
     head.mkdir()
-    for module in (lanes_chat, lanes_process, ownership):
+    for module in (lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership):
         if hasattr(module, "_head_home"):
             monkeypatch.setattr(module, "_head_home", lambda: (head, "test_home"))
-    monkeypatch.setattr(lanes_chat, "_chat_titles", lambda ids: {})
+    monkeypatch.setattr(lanes_chat_turn, "_chat_titles", lambda ids: {})
     monkeypatch.setattr(RowContext, "_read_workspace", lambda self, handle: (WORKSPACES.get(handle), None))
 
 

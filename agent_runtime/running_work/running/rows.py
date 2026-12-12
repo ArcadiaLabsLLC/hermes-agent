@@ -10,7 +10,7 @@ from typing import Any
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 
-from agent_runtime.running_work.running.vocabulary import SOURCE_OK, SOURCE_UNAVAILABLE, TAIL_PREVIEW_LIMIT, _FALLBACK_STALE_IDLE_SECONDS, _FALLBACK_STALE_IN_TOOL_SECONDS, _MAX_ROWS_PER_SOURCE
+from agent_runtime.running_work.running.vocabulary import LANE_DURABLE, SOURCE_OK, SOURCE_UNAVAILABLE, TAIL_PREVIEW_LIMIT, _FALLBACK_STALE_IDLE_SECONDS, _FALLBACK_STALE_IN_TOOL_SECONDS, _MAX_ROWS_PER_SOURCE
 
 __layer__ = "policy"
 
@@ -282,6 +282,15 @@ def _source(
     if live_enrichment_error:
         entry["live_enrichment_error"] = bounded_operator_text(live_enrichment_error, limit=80)
     return entry
+
+
+def _store_unreadable(exc: BaseException) -> dict[str, Any]:
+    return _source(
+        SOURCE_UNAVAILABLE,
+        lane=LANE_DURABLE,
+        reason="store_unreadable",
+        detail=type(exc).__name__,
+    )
 
 
 def _cap(

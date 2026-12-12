@@ -1637,11 +1637,6 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # work
   - paths:
-      - agent_runtime/running_work/running/lanes_chat.py
-    kind: needs rewrite
-    why: "984 lines holding three lanes (delegation, chat turn, dispatch) that each own a separate job."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/work/boards/store.py
     kind: needs rewrite
     why: "869 lines and 50 functions mixing board sync, assignee resolution, wire projection and listing in one file."
@@ -1715,7 +1710,10 @@ sorts:
       - agent_runtime/running_work/running/chat_turn_facts.py
       - agent_runtime/running_work/running/ended.py
       - agent_runtime/running_work/running/lanes_build.py
+      - agent_runtime/running_work/running/lanes_chat_turn.py
       - agent_runtime/running_work/running/lanes_cron_ledger.py
+      - agent_runtime/running_work/running/lanes_delegation.py
+      - agent_runtime/running_work/running/lanes_dispatch.py
       - agent_runtime/running_work/running/lanes_messaging.py
       - agent_runtime/running_work/running/lanes_process.py
       - agent_runtime/running_work/running/lanes_schedule.py

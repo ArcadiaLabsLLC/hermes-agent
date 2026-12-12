@@ -5,7 +5,7 @@
 - ``chat_turn_facts.py``: what a chat-turn row reads beside the journal, one fail-safe helper each.
 - ``ended.py``: agent work that ended a moment ago (the retention window, the outcome words, the kept-row marker).
 - ``lanes_build.py``: the ``build`` lane (agent-started, announced and detected builds as one row kind).
-- ``lanes_chat.py``: the three lanes keyed on a chat session's durable store (delegations, chat turns, dispatches).
+- ``lanes_delegation.py`` / ``lanes_chat_turn.py`` / ``lanes_dispatch.py``: the three lanes keyed on a chat session's durable store (delegations, chat turns, dispatches), one module each.
 - ``lanes_cron_ledger.py``: the cron lane's durable answer, for a process that is not the scheduler.
 - ``lanes_messaging.py``: the ``messaging_turn`` lane, a platform message from queueing until its turn settles.
 - ``lanes_process.py``: the lanes whose liveness is a process this runtime owns.

@@ -3,7 +3,7 @@
 **Owner domain:** agent chat (`tools/agent_chat/`, `tools/agent_chat_dispatch/`), the gateway peer tier
 (`agent_runtime/devices/gateway_targets.py`, `agent_runtime/devices/gateway_peers/`, `agent_runtime/devices/peer_directory.py`), the typed
 address (`agent_runtime/vocabulary/address.py`), the roster reads (`agent_runtime/persona_assignments/roster.py`,
-`summary.py`), running work (`agent_runtime/running_work/lanes_chat.py`). Parent plan for the address:
+`summary.py`), running work (`agent_runtime/running_work/running/lanes_dispatch.py`). Parent plan for the address:
 [naming-and-address-map-2026-10-25.md](naming-and-address-map-2026-10-25.md) § The address.
 **Row:** `RT-FU-AN-AGENT-REQUEST-RUNS-ON-ITS-TARGETS-OWN-SERVE-FOUND-BY-THE-FULL-ADDRESS-ITS-INSTANCE-CARRIES`
 (group `runtime-followups`), planned here into the slice rows of §5. **Status:** PLANNED (plan lane

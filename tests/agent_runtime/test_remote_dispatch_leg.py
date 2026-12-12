@@ -341,10 +341,10 @@ def test_running_work_names_where_each_agent_request_runs(
 
     from agent_runtime import serve_rpc
     from agent_runtime.install_roots import persona_instance_address
-    from agent_runtime.running_work import lanes_chat, surface
+    from agent_runtime.running_work import lanes_dispatch, surface
     from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
-    monkeypatch.setattr(surface, "_COLLECTORS", (("dispatch", lanes_chat._collect_dispatches, True),))
+    monkeypatch.setattr(surface, "_COLLECTORS", (("dispatch", lanes_dispatch._collect_dispatches, True),))
     _pair(runtime_root, install_id="install-b", name="workstation")
     handle = mint_placed_instance("dev").id
     sent = {name: _send(target=target)["dispatch_id"]

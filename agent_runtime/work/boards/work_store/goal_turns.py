@@ -301,7 +301,7 @@ def _checked(bound: chat_goal.GoalBinding, goal: Any, reply: str, *, own: bool) 
     The judge is a model call made from the runner's settle, before the pass's queue entry is removed, so the
     chat stays held for it — seconds with a real model, ~3 minutes on the QA fixture (three attempts, each held
     by the brief's own ``[[qa:hold …]]``). ``checking_since`` puts the run on ``running_work`` for that time
-    (``running_work/lanes_chat.py``), so a message sent meanwhile waits behind something the app can show
+    (``running_work/lanes_chat_turn.py``), so a message sent meanwhile waits behind something the app can show
     (RT-CHAT-HELD-BETWEEN-UNTIL-DONE-PASSES-LISTS-NOTHING-RUNNING). Every bind that follows starts from
     ``bound`` and so clears it; a judge that raises restores ``bound`` itself.
     """

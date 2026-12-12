@@ -13,7 +13,7 @@ import pytest
 
 from agent_runtime.chat_turn import live_turns
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _TODO_STATE_MAX_CONTENT
-from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat, lanes_process, ownership
+from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership
 from tools.todo_tool import TodoStore
 
 TURN = "turn-plan-1"
@@ -27,10 +27,10 @@ def journal(tmp_path, monkeypatch, isolate_agent_runtime_root):
 
     head = tmp_path / "home"
     head.mkdir()
-    for module in (lanes_chat, lanes_process, ownership):
+    for module in (lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership):
         if hasattr(module, "_head_home"):
             monkeypatch.setattr(module, "_head_home", lambda: (head, "test_home"))
-    monkeypatch.setattr(lanes_chat, "_chat_titles", lambda ids: {})
+    monkeypatch.setattr(lanes_chat_turn, "_chat_titles", lambda ids: {})
     persist_mission_chat_turn(
         session_id=SESSION,
         client_message_id=TURN,

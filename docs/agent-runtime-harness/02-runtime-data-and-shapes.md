@@ -1122,14 +1122,14 @@ Additive keys on maps the launcher parses as maps: rule (a) does not bump.
 
 54 KEPT (steerable, 2026-11-12, RT-CHAT-TURN-ROW-SAYS-WHETHER-IT-TAKES-A-STEER) — every ``running_work``
 ``chat_turn`` row gained ``steerable`` (bool): a steer sent now lands in that turn
-(``running_work/lanes_chat.py::_takes_steer`` over ``mission_chat_steer.turn_takes_steer``, the steer door's
+(``running_work/running/lanes_chat_turn.py::_takes_steer`` over ``mission_chat_steer.turn_takes_steer``, the steer door's
 own read; ``03-transport-and-wire.md`` has the per-kind table in prose). One additive key on a row the
 launcher parses as a map: rule (a) does not bump. No golden moved (no generated frame holds a ``chat_turn``
 row).
 
 54 KEPT (phase, 2026-11-12, RT-CHAT-HELD-BETWEEN-UNTIL-DONE-PASSES-LISTS-NOTHING-RUNNING) — a ``running_work``
 ``chat_turn`` row may carry ``phase: "checking"``: not a turn but an until-done run checking the pass that ended
-(``running_work/lanes_chat.py::checking_row``; ``03-transport-and-wire.md``). A turn's row carries no ``phase``.
+(``running_work/running/lanes_chat_turn.py::checking_row``; ``03-transport-and-wire.md``). A turn's row carries no ``phase``.
 One additive key on a row the launcher parses as a map: rule (a) does not bump. No golden moved.
 
 54 KEPT (steer_of, 2026-11-12, RT-STEER-NEXT-TURN-NAMES-THE-STEER-IT-DELIVERS) — the turn record of a late
@@ -1139,7 +1139,7 @@ history and its operator-conversation message. Absent on every other turn. Addit
 
 54 KEPT (plan, 2026-11-14, RT-RUNNING-CHAT-TURN-CARRIES-PLAN-PROGRESS) — a live ``running_work`` ``chat_turn``
 row (``source_lane: live``, read in the serve running the turn) carries ``plan: {done, total, current}`` off the
-agent's own todo store (``live_turns.LiveTurn.plan`` → ``running_work/lanes_chat.py::_plan_progress`` →
+agent's own todo store (``live_turns.LiveTurn.plan`` → ``running_work/running/lanes_chat_turn.py::_plan_progress`` →
 ``profile_runner/tool_payloads.py::todo_plan_progress``): counted over the same 64-item bound ``todo_state``
 uses, ``done`` counts ``completed`` and ``cancelled``, ``current`` is the first ``in_progress`` step's text (240
 characters, ``…`` past it) or null. Absent when the turn has no plan or the row is durable-only. A summary, never

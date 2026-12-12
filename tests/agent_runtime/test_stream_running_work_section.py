@@ -43,7 +43,9 @@ def home(tmp_path, monkeypatch):
         running_work.rows,
         running_work.ownership,
         running_work.lanes_process,
-        running_work.lanes_chat,
+        running_work.lanes_chat_turn,
+        running_work.lanes_delegation,
+        running_work.lanes_dispatch,
         running_work.surface,
     ):
         if "_head_home" in vars(module):

@@ -2,8 +2,8 @@
 serves, its plan summary, whether it takes a steer, an until-done run's checking pass and pass, a
 promotable call, the turn's quiet time and the conversation titles.
 
-Moved out of ``lanes_chat`` (W0-G1 size ceiling); ``lanes_chat`` imports each by name, so a stub on
-``lanes_chat.<name>`` still reaches the chat-turn lane.
+Moved out of the chat-turn lane (W0-G1 size ceiling); ``lanes_chat_turn`` imports each by name, so a stub on
+``lanes_chat_turn.<name>`` still reaches the chat-turn lane.
 """
 
 from __future__ import annotations

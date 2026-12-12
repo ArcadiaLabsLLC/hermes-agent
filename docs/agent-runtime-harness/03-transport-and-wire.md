@@ -2410,7 +2410,7 @@ exactly when an operator's send does — while it streams.
 An until-done run checking a pass that ended (its goal judge's model call, made before the pass's queue entry
 is removed, so the chat stays held) is listed as a running `chat_turn` row of the run: the ended pass's id,
 `phase: "checking"`, `title` "Checking whether the task is done", `work_request` and `goal`, `steerable` false,
-`cancellable` true — its Stop ends the whole run, as a pass's does (`running_work/lanes_chat.py::checking_row`
+`cancellable` true — its Stop ends the whole run, as a pass's does (`running_work/running/lanes_chat_turn.py::checking_row`
 over `chat_goal.GoalBinding.checking_since`; RT-CHAT-HELD-BETWEEN-UNTIL-DONE-PASSES-LISTS-NOTHING-RUNNING,
 2026-11-12). A turn's row carries no `phase`; a client that does not read it shows the run's pass as running.
 The row and `runtime.chat.steer` read ONE record

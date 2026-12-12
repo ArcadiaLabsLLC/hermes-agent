@@ -100,7 +100,7 @@ RUNNING_WORK_SOURCES = (
 STATUS_RUNNING = "running"
 
 #: A ``chat_turn`` row's ``phase`` when it is not a turn but an until-done run checking the pass that ended
-#: (``lanes_chat.ChatTurnLane.checking_row``); a turn's row carries no ``phase``. Additive: a client that does
+#: (``lanes_chat_turn.ChatTurnLane.checking_row``); a turn's row carries no ``phase``. Additive: a client that does
 #: not read it shows the row as the run's running pass, which is what holds the chat.
 PHASE_CHECKING = "checking"
 #: That row's ``title``.
@@ -163,7 +163,7 @@ _PROCESS_RESULTS_DIR = ("logs", "process-results")
 #: Boundary words read off the stores and seams this projection consumes, each
 #: with one reader: the live process registry's ``status`` for a child that has
 #: exited (``lanes_process``), the ``async_delegations.state`` a settling
-#: delegation carries (``lanes_chat``), and the kill seam's answer when it held
+#: delegation carries (``lanes_delegation``), and the kill seam's answer when it held
 #: no such session (``surface.cancel_work``).
 REGISTRY_EXITED = "exited"
 DELEGATION_STATE_FINALIZING = "finalizing"

@@ -58,7 +58,9 @@ def _patch_bound(monkeypatch, name, value):
             running_work_door.ownership,
             running_work_door.lanes_process,
             running_work_door.lanes_cron_ledger,
-            running_work_door.lanes_chat,
+            running_work_door.lanes_chat_turn,
+            running_work_door.lanes_delegation,
+            running_work_door.lanes_dispatch,
             running_work_door.lanes_build,
             running_work_door.surface,
         )
@@ -577,7 +579,7 @@ def test_a_lane_that_explodes_cannot_break_the_frame(home, monkeypatch):
     def _boom(**_kwargs):
         raise RuntimeError("lane exploded")
 
-    monkeypatch.setattr(running_work.lanes_chat, "_collect_chat_turns", _boom)
+    monkeypatch.setattr(running_work.lanes_chat_turn, "_collect_chat_turns", _boom)
     monkeypatch.setattr(
         running_work.surface,
         "_COLLECTORS",

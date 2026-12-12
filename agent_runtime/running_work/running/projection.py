@@ -188,8 +188,10 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
                                 BackgroundToolCallLane (promoted long tool calls), cron
       ended.py          policy  ended agent work kept for a while: the retention window, the
                                 outcome tables, mark_ended / is_ended
-      lanes_chat.py     lanes   keyed on a chat session's durable store: DelegationLane
-                                (DELEGATION_STATUS_BY_RECORD), chat turns, DispatchLane
+      lanes_delegation.py lanes background delegations, keyed on a chat session's durable
+                                store: DelegationLane (DELEGATION_STATUS_BY_RECORD)
+      lanes_chat_turn.py lanes  the in-flight mission-chat turn lane: ChatTurnLane
+      lanes_dispatch.py lanes   the detached-dispatch lane: DispatchLane
       chat_turn_facts.py lanes  what a chat-turn row reads beside the journal (titles, steer,
                                 plan, run pass, the request a turn serves)
       build_rows.py     policy  the ``build`` row: BuildFacts -> work_row + every build key (§1 of
@@ -206,7 +208,7 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
                                 (``runtime.work.dispatches.settled``)
 
     entry point                                  opens
-    build_running_work (snapshot, work list)     surface -> lanes_process -> lanes_chat
+    build_running_work (snapshot, work list)     surface -> lanes_process -> lanes_delegation
     any one collector, followed on its own       its lane module -> rows -> ownership
     cancel_work (harness work cancel)            surface -> lanes_process -> ownership
     peek_work                                    surface -> rows
@@ -214,7 +216,7 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
       stream, serve boot)
 
 The chat-turn lane reads ``mission_chat_turns.reads`` / ``.states``, never
-that package's map (``wiring``): that is what keeps ``lanes_chat``, ``surface``
+that package's map (``wiring``): that is what keeps ``lanes_chat_turn``, ``surface``
 and this map at ``lanes``.
 
 A monkeypatch lands where a name is BOUND: ``_head_home`` / ``_module`` are
@@ -225,18 +227,20 @@ attribute reaches none of them — patch the binding module.
 from __future__ import annotations
 
 from agent_runtime.running_work.running import (
-    build_rows, lanes_build, lanes_chat, lanes_messaging, lanes_process, lanes_schedule, ownership, rows, surface,
+    build_rows, lanes_build, lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_messaging, lanes_process, lanes_schedule, ownership, rows, surface,
     vocabulary,
 )
-from agent_runtime.running_work.running.lanes_chat import (
+from agent_runtime.running_work.running.lanes_chat_turn import (
+    ChatTurnLane,
+    _collect_chat_turns,
+)
+from agent_runtime.running_work.running.lanes_delegation import (
     DELEGATION_RECORD_RUNNING,
     DELEGATION_STATUS_BY_RECORD,
-    ChatTurnLane,
     DelegationLane,
-    DispatchLane,
-    _collect_chat_turns,
     _delegation_status,
 )
+from agent_runtime.running_work.running.lanes_dispatch import DispatchLane
 from agent_runtime.running_work.running.lanes_process import (
     TerminalLane,
     _cron_owned_here,

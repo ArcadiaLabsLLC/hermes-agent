@@ -29,7 +29,7 @@ from agent_runtime.running_work import readable_log_path
 from agent_runtime.running_work import SOURCE_ANNOUNCED
 from agent_runtime.running_work import mint_dispatch_id, record_dispatch, set_dispatch_owner
 from agent_runtime.running_work import build_relay_sender_marker
-from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat
+from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat_turn, lanes_delegation, lanes_dispatch
 from agent_runtime.running_work import BuildFacts, build_extra
 from agent_runtime.running_work import DispatchLane
 from agent_runtime.running_work import RowContext
@@ -91,7 +91,8 @@ def test_an_agent_request_says_which_agent_asked_and_the_targets_workspace(tmp_p
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
-    monkeypatch.setattr(lanes_chat, "_owner_of", lambda session, memo=None: ("lead", "personainst_lead"))
+    for module in (lanes_chat_turn, lanes_delegation, lanes_dispatch):
+        monkeypatch.setattr(module, "_owner_of", lambda session, memo=None: ("lead", "personainst_lead"))
     dispatch_id = mint_dispatch_id()
     record_dispatch(
         dispatch_id=dispatch_id, sender_session_id=SENDER_ROOT, sender_persona_id="lead",
