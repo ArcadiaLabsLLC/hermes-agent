@@ -110,10 +110,23 @@ def _caller(context: RpcContext | None):
     return context.caller if context is not None else None
 
 
+def _asker_scope(params: dict) -> tuple[str | None, dict | None]:
+    """The request's checked ``client_scope`` (the dispatcher already held a paired device to its
+    account), or the ``invalid_client_scope`` row."""
+    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+
+    try:
+        return request_client_scope(params), None
+    except ConversationOwnerError as exc:
+        return None, {"ok": False, "error_kind": exc.reason, "error": "client_scope is not an account scope"}
+
+
 @method("runtime.persona.chat.history", tier=TIER_CONSOLE)
 def _runtime_persona_chat_history(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness persona chat history``. Params: ``session_id`` (required),
-    ``limit`` (int, clamped 1..40), ``before`` (the previous page's cursor)."""
+    ``limit`` (int, clamped 1..40), ``before`` (the previous page's cursor), ``client_scope`` (a
+    scoped caller reads its account's chat or an untagged one; another account's is refused
+    ``conversation_owner_changed``)."""
     from agent_runtime.chat_verbs.history import persona_chat_history_page
 
     params = _params(params)
@@ -125,14 +138,19 @@ def _runtime_persona_chat_history(rid: Any, params: dict, context: RpcContext | 
         or (before is not None and not isinstance(before, str))
     ):
         return _invalid(rid, "history", "session_id (string) is required; limit is an integer, before a string")
-    return row_reply(rid, persona_chat_history_page(session_id.strip(), limit=limit, before=before), "history")
+    asker, refused = _asker_scope(params)
+    if refused is not None:
+        return row_reply(rid, refused, "history")
+    return row_reply(rid, persona_chat_history_page(session_id.strip(), limit=limit, before=before,
+                                                    client_scope=asker), "history")
 
 
 @method("runtime.persona.chat.history.search", tier=TIER_CONSOLE)
 def _runtime_persona_chat_history_search(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Search one conversation's history; hits open through ``runtime.persona.chat.history``.
     Params: ``session_id`` and ``query`` (required), ``limit`` (int, clamped 1..20),
-    ``before`` (the previous page's ``next_before``). Same tier as the history read."""
+    ``before`` (the previous page's ``next_before``), ``client_scope``. Same tier and owner rule as
+    the history read."""
     from agent_runtime.chat_verbs.history import persona_chat_history_search
 
     params = _params(params)
@@ -146,7 +164,11 @@ def _runtime_persona_chat_history_search(rid: Any, params: dict, context: RpcCon
         or (before is not None and not isinstance(before, str))
     ):
         return _invalid(rid, "search", "session_id and query (strings) are required; limit is an integer, before a string")
-    return row_reply(rid, persona_chat_history_search(session_id.strip(), query, limit=limit, before=before), "search")
+    asker, refused = _asker_scope(params)
+    if refused is not None:
+        return row_reply(rid, refused, "search")
+    return row_reply(rid, persona_chat_history_search(session_id.strip(), query, limit=limit, before=before,
+                                                      client_scope=asker), "search")
 
 
 @method("runtime.persona.instance.create", tier=TIER_CONSOLE)
@@ -264,17 +286,22 @@ def _runtime_persona_chat_content(rid: Any, params: dict, context: RpcContext | 
 def _runtime_chat_turn_audit(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness mission-chat audit`` — see :mod:`agent_runtime.chat_verbs.turn_audit`. Console tier:
     it hands back commands and paths. Params: ``persona_instance_id`` / ``session_id`` / ``turn_id``
-    (one required), ``limit`` (int, clamped 1..200)."""
+    (one required), ``limit`` (int, clamped 1..200), ``client_scope`` (a scoped caller sees only
+    the turns of chats its account may read)."""
     from agent_runtime.chat_verbs.turn_audit import turn_audit
 
     params = _params(params)
     limit = params.get("limit")
     if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int)):
         return _invalid(rid, "turn_audit", "limit is an integer")
+    asker, refused = _asker_scope(params)
+    if refused is not None:
+        return row_reply(rid, refused, "turn_audit")
     row = turn_audit(
         persona_instance_id=params.get("persona_instance_id"),
         session_id=params.get("session_id"),
         turn_id=params.get("turn_id"),
         limit=limit,
+        client_scope=asker,
     )
     return row_reply(rid, row, "turn_audit")

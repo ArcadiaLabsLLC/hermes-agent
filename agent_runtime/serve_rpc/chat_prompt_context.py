@@ -10,7 +10,8 @@ row ``runtime.prompt_context.show`` answers by ``context_id`` — the chat's new
 resolved through the prompt-observability store's latest-pointer index
 (``prompt_observability.load_chat_latest_context_row``) — or ``{"found": false,
 "persona_instance_id": …, "session_id": …}`` when the chat has none (a chat of another
-agent included: the index's lane is the pair). Tier ``console``, as ``.show``. Read-only,
+agent included: the index's lane is the pair). A scoped ``client_scope`` reading another
+account's chat is refused ``conversation_owner_changed`` (4090). Tier ``console``, as ``.show``. Read-only,
 on the read lane. Imports nothing under ``agent_runtime.snapshot`` (W0-G6).
 """
 
@@ -22,6 +23,7 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.vocabulary import read_text
 from agent_runtime.serve_rpc.protocol import (
+    ERR_CONFLICT,
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     RpcContext,
@@ -56,6 +58,11 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
     def answer() -> dict:
         from agent_runtime.prompt_observability import load_chat_latest_context_row
 
+        # MUTATION: drop this check and test_chat_history_owner's other-account context read answers.
+        refused = _owner_refusal(rid, params, session_id)
+        if refused is not None:
+            return refused
+
         try:
             row = load_chat_latest_context_row(persona_instance_id, session_id)
         except Exception as exc:  # class name only, never the message (a store path rides it)
@@ -69,3 +76,20 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
         return ok(rid, row)
 
     return defer_read(rid, CHAT_PROMPT_CONTEXT_METHOD, context, answer)
+
+
+def _owner_refusal(rid: Any, params: dict, session_id: str) -> dict | None:
+    """Another account's chat is refused (``persona_chat_history.messages.chat_owner_refusal``)."""
+    from agent_runtime.conversation_owner import ConversationOwnerError, request_client_scope
+    from agent_runtime.persona_chat_history.messages import chat_owner_refusal
+
+    try:
+        asker = request_client_scope(params)
+    except ConversationOwnerError as exc:
+        return err(rid, ERR_INVALID_PARAMS, "Invalid conversation owner.", {"reason": exc.reason})
+    row = chat_owner_refusal(session_id, asker)
+    if row is None:
+        return None
+    reason = str(row["error_kind"])
+    return err(rid, ERR_CONFLICT if reason == "conversation_owner_changed" else ERR_HANDLER_FAILED,
+               row["error"], {"reason": reason})
