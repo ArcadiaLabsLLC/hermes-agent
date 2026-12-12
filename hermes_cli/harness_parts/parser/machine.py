@@ -156,7 +156,7 @@ def _add_gateway_pairing_verbs(gateway_subs) -> None:
         "--client-scope",
         dest="client_scope",
         default=None,
-        help="The account the redeemed credential is held to (64 hex), a person's device or a channel (required for a channel): a device paired with none is refused at hello",
+        help="The account the redeemed credential is held to (64 hex), required for a person's device and a channel alike: a code minted without one is refused client_scope_required",
     )
     _add_stage42_global_args(gateway_pair)
     gateway_pair.set_defaults(func=gateway_commands.cmd_gateway_pair)
@@ -187,7 +187,7 @@ def _add_gateway_pairing_verbs(gateway_subs) -> None:
     gateway_introduce.add_argument(
         "--client-scope",
         dest="client_scope",
-        help="The minting launcher's account digest (64 hex): the redeemed device is held to that account on every call",
+        help="The minting launcher's account digest (64 hex), required: the redeemed device is held to that account on every call, and an introduction without one is refused client_scope_required",
     )
     gateway_introduce.add_argument(
         "--correlation",

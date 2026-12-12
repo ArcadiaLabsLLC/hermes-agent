@@ -25,7 +25,7 @@ from typing import Any
 from .. import chat_session_scope
 from agent_runtime.vocabulary import safe_assignment_text
 from .curation import _decode_history_cursor, _encode_history_cursor, _history_revision, _safe_curated_messages
-from .messages import _cursor_refusal, _resolve_scope, _with_chat_scope
+from .messages import _cursor_refusal, _resolve_scope, _with_chat_scope, chat_owner_refusal
 from .trace_rows import _bounded_message_tail
 
 __layer__ = "lanes"
@@ -60,10 +60,12 @@ def _invalid_search(session_id: str, error: str) -> dict[str, Any]:
 
 def persona_chat_session_search(
     *, session_id: str, query: str, limit: Any = None, before: str | None = None, session_db: Any | None = None,
+    client_scope: str | None = None,
 ) -> dict[str, Any]:
     """One page of hits: ``ok``, ``hits``, ``count``, ``has_more``, ``next_before``,
     ``history_revision``, ``redaction_status``, ``chat_scope``; the history read's typed
-    refusals when the transcript could not be read (never an empty result)."""
+    refusals when the transcript could not be read (never an empty result); another account's chat
+    is refused for a scoped ``client_scope`` (:func:`.messages.chat_owner_refusal`)."""
     if len(query) > SEARCH_QUERY_MAX_CHARS:
         return _invalid_search(session_id, f"query is longer than {SEARCH_QUERY_MAX_CHARS} characters")
     terms = sorted({term.casefold() for term in query.split()})
@@ -76,6 +78,8 @@ def persona_chat_session_search(
         if refusal is not None:
             return refusal
         db = chat_session_scope.open_chat_session_db(scope, access=chat_session_scope.SessionDbAccess.READ)
+    if db is not None and (refusal := chat_owner_refusal(session_id, client_scope, session_db=db)) is not None:
+        return _with_chat_scope(refusal, scope)
     messages, status, unread = _safe_curated_messages(db, session_id=session_id, preview=False)
     if unread is not None:
         return _with_chat_scope({"ok": False, "error_kind": unread["error_kind"], "error": unread["detail"],

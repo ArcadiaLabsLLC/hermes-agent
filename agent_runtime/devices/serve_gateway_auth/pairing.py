@@ -66,7 +66,7 @@ def mint_pairing_code(
 
     bound = clean_bound_instances(list(bound_instances or ()))
     refusal = (_channel_mint_refusal(kind, bound) or _client_scope_refusal(kind, client_scope)
-               or _channel_scope_refusal(kind, client_scope))
+               or _account_scope_refusal(client_scope))
     if refusal is not None:
         return refusal
     stamp = now if now is not None else time.time()
@@ -217,12 +217,16 @@ def _channel_mint_refusal(kind: str, bound: tuple[str, ...]) -> StoreRefusal | N
     return None
 
 
-def _channel_scope_refusal(kind: str, value: str | None) -> StoreRefusal | None:
-    """A channel code binds an account (owner 2026-12-12: "for ours we should also require it to go
-    through the accounts namespace or originate from it")."""
+def _account_scope_refusal(value: str | None) -> StoreRefusal | None:
+    """Every code binds an account, a channel's or a person's device alike: a device paired with none
+    is refused at every hello (``conversation_owner.checked_client_scope``), so minting one would hand
+    out a code that pairs nothing. Owner 2026-12-12, channels: "for ours we should also require it to
+    go through the accounts namespace or originate from it"; person devices: "yes" (account pairing is
+    the only user path; codes stay QA-only)."""
 
-    if kind == DEVICE_KIND_CHANNEL and value is None:
-        return StoreRefusal("client_scope_required", "a channel credential must be bound to an account's client scope")
+    # MUTATION: answer None here and test_device_account_scope's plain device mint is accepted.
+    if value is None:
+        return StoreRefusal("client_scope_required", "a pairing code must be bound to an account's client scope")
     return None
 
 
@@ -293,8 +297,8 @@ def _pending_extra(
     ``for_device_id`` is a LABEL carried to the row (R-S2-4) and ``correlation`` the grant id the redeem-time
     event names, never a row field or a secret. ``for_machine_id`` is the machine the requester's account
     record names: the redeeming hello must name it, and the row is bound to it. A channel adds ``device_kind``
-    (never ``kind``: the entry's ``kind`` is the ceremony's) and its binding. ``client_scope``, when given, is
-    the account the redeemed row is held to, for a channel or a person's device.
+    (never ``kind``: the entry's ``kind`` is the ceremony's) and its binding. ``client_scope`` (every code
+    names one, :func:`_account_scope_refusal`) is the account the redeemed row is held to.
     """
 
     machine = clean_machine_id(for_machine_id)
@@ -306,7 +310,7 @@ def _pending_extra(
         **({"for_machine_id": machine} if machine else {}),
         "correlation": clean_name(correlation) or None,
         **({"device_kind": kind, "bound_instances": list(bound)} if kind == DEVICE_KIND_CHANNEL else {}),
-        **({"client_scope": client_scope} if client_scope else {}),
+        "client_scope": client_scope,
     }
 
 

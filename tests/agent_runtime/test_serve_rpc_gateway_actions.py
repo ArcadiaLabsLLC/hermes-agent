@@ -103,7 +103,7 @@ def test_gateway_id_with_no_identity_is_the_verbs_not_found(root):
 
 
 def test_introduce_mints_both_halves_through_the_verb(root):
-    reply = _rpc("runtime.gateway.introduce", for_install="inst_bbbbbbbbbbbb", for_device="dev_1",
+    reply = _rpc("runtime.gateway.introduce", for_install="inst_bbbbbbbbbbbb", for_device="dev_1", client_scope="d" * 64,
                  correlation="grant_1")
     result = reply["result"]
     assert result["kind"] == "gateway_introduction"
@@ -156,7 +156,7 @@ def test_revoking_an_install_nobody_paired_is_not_found(root, monkeypatch):
 def test_devices_list_answers_the_verbs_own_envelope(root, capsys):
     from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
 
-    redeem_pairing_code(root, mint_pairing_code(root, name="phone").code, device_name="phone", **hello_fields())
+    redeem_pairing_code(root, mint_pairing_code(root, name="phone", client_scope="d" * 64).code, device_name="phone", **hello_fields())
     result = _rpc("runtime.gateway.devices.list")["result"]
     assert result["kind"] == "list" and result["item_kind"] == "gateway_device" and result["count"] == 1
     assert "token" not in json.dumps(result) and "verifier" not in json.dumps(result)

@@ -31,6 +31,7 @@ __layer__ = "lanes"
 __all__ = [
     "ChatSessionReadRefused",
     "ExistingChatSession",
+    "chat_owner_refusal",
     "existing_chat_session",
     "existing_persona_chat_messages",
     "persona_chat_session_messages",
@@ -74,6 +75,52 @@ def existing_chat_session(*, session_id: str, client_scope: str | None = None) -
         yield ExistingChatSession(db, scope, row, owner)
 
 
+def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db: Any | None = None,
+                       ) -> dict[str, Any] | None:
+    """The refusal envelope when ``client_scope`` may not read chat ``session_id``, else ``None``.
+
+    The door the history page, search, prompt context, turn audit and workspace share take before
+    they hand back a chat's text (content and the operator reads take the same rule through
+    :func:`existing_chat_session`): the one owner rule (``conversation_owner.require_session_owner``). An unscoped caller (this install's
+    own credential naming no account) keeps its authority and costs nothing; a scoped one reads
+    its account's chat and an untagged one and is refused another account's
+    (``conversation_owner_changed``). A chat with no saved row has nothing to read and is left to
+    the read's own answer. A scoped read whose chat cannot be found or opened is refused
+    (``chat_scope_unresolved``), never let through unchecked (row
+    ``RT-PKG-READING-A-CHATS-MESSAGES-CHECKS-WHICH-ACCOUNT-OWNS-IT``)."""
+
+    if client_scope is None:
+        return None
+    refused = {"ok": False, "session_id": session_id, "error": "This conversation belongs to another account."}
+    db, owned = session_db, None
+    try:
+        if db is None:
+            scope, refusal = _resolve_scope(session_id, _bounded_message_tail(1))
+            if refusal is not None:
+                return {**refused, "error_kind": ChatReadStatus.SCOPE_UNRESOLVED,
+                        "error": "This conversation's owner could not be checked."}
+            if not scope.db_path.is_file():
+                return None
+            db = owned = chat_session_scope.open_chat_session_db(
+                scope, access=chat_session_scope.SessionDbAccess.READ)
+            if db is None:
+                return {**refused, "error_kind": ChatReadStatus.SCOPE_UNRESOLVED,
+                        "error": "This conversation's owner could not be checked."}
+        row = db.get_session(session_id)
+        if row is not None:
+            # MUTATION: return None here and test_chat_history_owner's other-account read answers 200.
+            require_session_owner(row, client_scope)
+    except ConversationOwnerError as exc:
+        return {**refused, "error_kind": exc.reason}
+    except Exception:
+        return {**refused, "error_kind": ChatReadStatus.SCOPE_UNRESOLVED,
+                "error": "This conversation's owner could not be checked."}
+    finally:
+        if owned is not None:
+            owned.close()
+    return None
+
+
 def existing_persona_chat_messages(*, session_id: str, before: str | None = None,
                                   check_only: bool = False, client_scope: str | None = None) -> dict[str, Any]:
     """Attach to an existing transcript without creating a database or session."""
@@ -95,8 +142,12 @@ def persona_chat_session_messages(
     limit: int = DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     before: str | None = None,
     session_db: Any | None = None,
+    client_scope: str | None = None,
 ) -> dict[str, Any]:
     """Paged on-demand read of one persona chat session's complete transcript.
+
+    ``client_scope``: the account asking; another account's chat is refused before anything is
+    read (:func:`chat_owner_refusal`).
 
     Backs ``harness persona chat history`` — the fetch that replaces the message
     tail S2 evicts from the steady-state frame. Each page is bounded, but the
@@ -117,6 +168,8 @@ def persona_chat_session_messages(
             return refusal
         db = chat_session_scope.open_chat_session_db(
             scope, access=chat_session_scope.SessionDbAccess.READ)
+    if db is not None and (refusal := chat_owner_refusal(session_id, client_scope, session_db=db)) is not None:
+        return _with_chat_scope(refusal, scope)
     messages, status, unread = _safe_curated_messages(db, session_id=session_id)
     if unread is not None:
         # A read that did not happen is NOT an empty conversation. This used to

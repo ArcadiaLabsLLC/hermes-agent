@@ -240,6 +240,18 @@ class Introduce:
                         message="--client-scope must be the launcher's account digest: 64 lowercase hex characters.",
                     )
                 ) from None
+        if self.for_device_id and self.client_scope is None:
+            # Before either mint, so the peer half never burns a pending code for an introduction the
+            # device half would refuse (``mint_pairing_code``: every code binds an account).
+            raise PhaseStop(
+                emit_harness_error(
+                    RuntimeError("client_scope_required"),
+                    reason="client_scope_required",
+                    args=self.args,
+                    code="invalid_payload",
+                    message="--for-device needs --client-scope: a device code is bound to the account it pairs for.",
+                )
+            )
         if self.for_install_id or self.for_device_id:
             return
         # At least one, never both required: a PHONE has no install id (the
