@@ -1127,7 +1127,7 @@ def test_an_agent_request_never_runs_the_target_turn_in_the_senders_call():
     import ast
     from pathlib import Path
 
-    source = Path(__file__).resolve().parents[2] / "tools" / "agent_chat" / "send.py"
+    source = Path(__file__).resolve().parents[2] / "agent_runtime" / "running_work" / "dispatch" / "agent_chat" / "send.py"
     reaches = [
         node.lineno
         for node in ast.walk(ast.parse(source.read_text(encoding="utf-8")))
@@ -1157,7 +1157,7 @@ def test_the_tool_package_never_imports_the_cli_turn_handler():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2]
-    files = [root / "tools" / "agent_chat_tool.py", *sorted((root / "tools" / "agent_chat").glob("*.py"))]
+    files = [root / "tools" / "agent_chat_tool.py", *sorted((root / "agent_runtime" / "running_work" / "dispatch" / "agent_chat").glob("*.py"))]
     offenders = []
     for path in files:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

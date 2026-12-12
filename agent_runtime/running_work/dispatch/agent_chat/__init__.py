@@ -6,8 +6,9 @@ discovery never imports these modules on their own).
 
 Package map (lane B1, sheet ``god-file-layout-sheets/agent_chat_tool.md`` §1).
 Layers point down (models <- policy <- stores <- lanes <- wiring); this map is
-``lanes`` because it imports the handlers. ``tools/`` is not under W0-G6's
-LAYERED_ROOTS, so the constants are for the reader.
+``lanes`` because it imports the handlers; W0-G6 checks the layers here (the
+package sits under ``agent_runtime/``), while the registrar under ``tools/`` is
+not walked.
 
     tools/agent_chat_tool.py   wiring   the ENTRY: the contract docstring + the six registrations
     agent_runtime/running_work/dispatch/agent_chat/

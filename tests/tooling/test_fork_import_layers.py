@@ -297,16 +297,27 @@ def test_a_fork_submodule_under_an_upstream_package_is_not_a_private_name(tmp_pa
     assert not probe.is_private_upstream_import(tmp_path, upstream, "forkpkg", "_name")
 
 
-def test_fork_only_trees_are_discovered_not_listed():
+def test_fork_only_trees_are_discovered_not_listed(tmp_path):
     """Positive control both ways: a directory with no upstream file is walked; one
-    sharing a directory with upstream is not, and the live tree finds the known one."""
+    sharing a directory with upstream is not, and a tracked tree finds the fork-only one
+    (the live tree has none left under tools/ since running-work's dispatch moved into
+    agent_runtime/, so the walk is shown on a throwaway git tree)."""
+    import subprocess
+
     upstream = frozenset({"tools/registry.py", "agent/pet/generate/core.py"})
-    assert probe.fork_only_tree("tools/agent_chat_dispatch/outcome.py", upstream) == "tools/agent_chat_dispatch/"
+    assert probe.fork_only_tree("tools/fork_only_pkg/outcome.py", upstream) == "tools/fork_only_pkg/"
     assert probe.fork_only_tree("agent/fork_only_pkg/sub/x.py", upstream) == "agent/fork_only_pkg/"
     assert probe.fork_only_tree("tools/agent_chat_tool.py", upstream) is None
     assert probe.fork_only_tree("agent/pet/generate/fork_only.py", upstream) is None
-    roots = probe.layered_roots()
-    assert {"tools/agent_chat_dispatch/"} <= set(roots) - set(probe.LAYERED_ROOTS)
+    for path in ("tools/registry.py", "tools/fork_only_pkg/__init__.py", "tools/fork_only_pkg/outcome.py"):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text("", encoding="utf-8")
+    manifest = tmp_path / "upstream_manifest.txt"
+    manifest.write_text("tools/registry.py\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "tools"], cwd=tmp_path, check=True)
+    roots = probe.layered_roots(tmp_path, manifest)
+    assert set(roots) - set(probe.LAYERED_ROOTS) == {"tools/fork_only_pkg/"}
 
 
 def test_packages_under_scripts_and_downstream_are_walked_and_flat_files_are_not():
