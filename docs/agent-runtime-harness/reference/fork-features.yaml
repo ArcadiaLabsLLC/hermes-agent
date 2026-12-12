@@ -835,7 +835,6 @@ features:
       - agent_runtime/messaging/
       - agent_runtime/gateway_channel.py
       - agent_runtime/gateway_queue_status.py
-      - agent_runtime/gateway_extensions.py
       - hermes_cli/gateway_downstream.py
       - hermes_cli/gateway_home_receipt.py
     rows: []
@@ -1081,6 +1080,9 @@ features:
           - agent_runtime/gateway/contract_catalog_data.py
           - agent_runtime/gateway/contract_seam.py
           - agent_runtime/gateway/rendered_contracts.py
+          # the fork's wiring on upstream's tui_gateway server, re-sorted from messaging (coordinator 2026-12-12,
+          # runbook "RPC methods are the wiring").
+          - agent_runtime/gateway_extensions.py
       - id: serve.socket
         name: The socket and its stream
         does: One durable socket per runtime root, its stream hub and resume, and its pushes.
