@@ -13,7 +13,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.store import RealmStore
 from agent_runtime.realms.sync.realm_sync.pull_overwrite import _local_workspace_realm_id
 
-__layer__ = "stores"
+__layer__ = "lanes"
 __all__ = ["_apply_workspace_tombstones", "_pull_accounting"]
 
 
