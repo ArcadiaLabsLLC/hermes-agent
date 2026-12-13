@@ -827,10 +827,10 @@ features:
     calls:
       - runtime.lens.*
     paths:
+      # The Lens plugin's wiring (plugins/eternia-lens/, __layer__ wiring) and its door
+      # (agent_runtime/plugin_doors/lens.py) are plugin-doors' (L5): owned here they were an
+      # L2 feature's wiring, and the folder's import of its door an upward edge.
       - agent_runtime/lens/
-      # the lens plugin's published door (plugin_api_fork.json) sits with the feature it serves
-      - agent_runtime/plugin_doors/lens.py
-      - plugins/eternia-lens/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: discussions
@@ -1181,8 +1181,15 @@ features:
     home: agent_runtime/plugin_doors/
     door: agent_runtime/plugin_doors/__init__.py
     truth: none
+    fixed_homes:
+      # The Lens plugin's folder: upstream's plugin loader finds a bundled plugin only under
+      # <repo>/plugins/<name>/ (hermes_cli/plugins.py get_bundled_plugins_dir); moved out, Lens's
+      # pull-door tools would never register.
+      - {path: plugins/eternia-lens/, reason: upstream discovery path}
     paths:
       - agent_runtime/plugin_doors/
+      # the Lens plugin's registration, through its door here (the harness plugin is harness-cli's)
+      - plugins/eternia-lens/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: harness-cli
