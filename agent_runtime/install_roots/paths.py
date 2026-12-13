@@ -229,7 +229,7 @@ def board_idempotency_path(board_id: str, key: str) -> Path:
 #: The realm-sync tree's top-level directory name, under the store root.
 #:
 #: Promoted out of the four baseline helpers' bodies (and
-#: ``realm_sync._sync_repo_path``'s) for the reason
+#: ``realm_sync.sync_repo_path``'s) for the reason
 #: :data:`DELETED_ARCHIVE_DIRNAME` and :data:`OFFICE_ARCHIVE_DIRNAME` were, and
 #: under the same rule: the read-model cache's fingerprint now keys a NESTED
 #: exclusion on this name (``core_cache._EXCLUDED_NESTED_STORE_NAMES`` — skip an
@@ -238,7 +238,7 @@ def board_idempotency_path(board_id: str, key: str) -> Path:
 #: IMPORTED there rather than re-typed.
 #:
 #: **TWO DIFFERENT KEYS LIVE UNDER IT, and confusing them inverts the argument.**
-#: ``realm_sync._sync_repo_path`` keys a synced WORKTREE by the realm's SERVER
+#: ``realm_sync.sync_repo_path`` keys a synced WORKTREE by the realm's SERVER
 #: token; the four baseline helpers below key their sidecars by the REALM ID.
 #: Both land as children of this one directory. That is why the cache's nested
 #: exclusion keys on the literal child name ``.git`` and never on a realm or

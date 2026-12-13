@@ -13,8 +13,8 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.office import PrefabStore, apply_prefab_pull, prefab_document_hash, prefab_token, read_prefab_baseline, update_prefab_baseline_after_publish
-from agent_runtime.realms import _prefab_publish_scan
-from agent_runtime.realms import _prefab_status_row
+from agent_runtime.realms.sync.realm_sync.publish_scans import _prefab_publish_scan
+from agent_runtime.realms.sync.realm_sync.status import _prefab_status_row
 
 REALM = "realm_pf"
 

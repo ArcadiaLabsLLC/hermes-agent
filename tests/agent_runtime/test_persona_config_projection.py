@@ -28,12 +28,14 @@ from agent_runtime.realms import PERSONA_DEF_ALLOWED_KEYS, project_persona_defin
 from agent_runtime.realms.sync.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.realms import find_nonportable_values, nonportable_reason
 from agent_runtime.realms import (
+    publish_realm_sync,
     RealmSyncArtifact,
     RealmSyncError,
+    resolve_realm_sync_artifacts,
+)
+from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _assert_no_raw_profile_config,
     _assert_portable_artifacts,
-    publish_realm_sync,
-    resolve_realm_sync_artifacts,
 )
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.store import RealmStore, WorkspaceStore

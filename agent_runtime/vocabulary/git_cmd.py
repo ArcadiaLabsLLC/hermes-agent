@@ -18,7 +18,7 @@ Git for Windows where installed, else the bare ``git`` on the caller's PATH).
 
 ``config`` pairs are rendered as ``git -c`` arguments and never written to
 ``.git/config``; a caller that carries a credential in one scrubs it from any
-stderr it surfaces (``realm_sync.git_redaction._scrub_config_values``).
+stderr it surfaces (``realm_sync.git_redaction.scrub_config_values``).
 """
 
 from __future__ import annotations

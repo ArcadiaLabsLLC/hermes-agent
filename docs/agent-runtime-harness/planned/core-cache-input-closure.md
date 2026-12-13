@@ -122,7 +122,7 @@ The gate's audit obligation is discharged; the findings reshape the plan.
    siblings one directory up: `realm_sync/<realm>/board_baseline.json`
    (`snapshot.py:1610` → `paths.py:129`) and `office_baseline.json`
    (`snapshot.py:1837` → `paths.py:214`). The exclusion must target the
-   literal `.git` name only — and note `_sync_repo_path` keys worktrees by
+   literal `.git` name only — and note `sync_repo_path` keys worktrees by
    SERVER token while baselines key by realm id, so a realm-id-keyed skip
    would be wrong.
 2. **The walk excludes top-level names only** (`_walk_tree` `exclude_top`,

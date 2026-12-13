@@ -15,14 +15,10 @@ from agent_runtime.install_roots import paths
 from agent_runtime.board import BoardStore
 from agent_runtime.realms import apply_board_pull, read_board_baseline, update_board_baseline_after_sync
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
-from agent_runtime.realms import (
-    RealmSyncError,
-    _any_store_drift,
-    _assert_no_secret_artifacts,
-    _board_store_drift,
-    _workspaces_for_realm,
-    resolve_realm_sync_artifacts,
-)
+from agent_runtime.realms import RealmSyncError, resolve_realm_sync_artifacts
+from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
+from agent_runtime.realms.sync.realm_sync.drift import _any_store_drift, _board_store_drift
+from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 from utils import atomic_json_write

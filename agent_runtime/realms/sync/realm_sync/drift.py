@@ -333,10 +333,10 @@ def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     """
 
     from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
-    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, _sync_repo_path
+    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
 
     realm = RealmStore().get(realm_id)
-    repo = _sync_repo_path(realm)
+    repo = sync_repo_path(realm)
     if not (repo / ".git").exists():
         return []
     subtree_rel = f"realms/{paths.safe_path_token(realm.id)}"

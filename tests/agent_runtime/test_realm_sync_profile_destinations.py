@@ -24,7 +24,7 @@ from pathlib import Path
 
 from agent_runtime.agents import profile_context
 from agent_runtime.agents import profile_home_for_token
-from agent_runtime.realms import _destination_for_sync_path
+from agent_runtime.realms.sync.realm_sync.families import _destination_for_sync_path
 
 
 def _pin_profiles(monkeypatch, tmp_path, *, active: str = "alice") -> Path:

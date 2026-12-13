@@ -21,12 +21,10 @@ from agent_runtime.realms import (
     update_office_baseline_after_sync,
     write_office_baseline,
 )
-from agent_runtime.realms import (
-    _assert_no_secret_artifacts,
-    _destination_for_sync_path,
-    _office_wanted_persona_ids,
-    resolve_realm_sync_artifacts,
-)
+from agent_runtime.realms import resolve_realm_sync_artifacts
+from agent_runtime.realms.sync.realm_sync.families import _destination_for_sync_path
+from agent_runtime.realms.sync.realm_sync.persona_artifacts import _office_wanted_persona_ids
+from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -578,7 +576,7 @@ def _office_relative_paths(realm_id: str) -> list[str]:
 
 
 def _resolve_office_refusals(realm_id: str) -> list[dict]:
-    from agent_runtime.realms import _resolve_artifacts_with_projection
+    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
 
     return list(_resolve_artifacts_with_projection(realm_id).office_refused)
 
@@ -596,7 +594,7 @@ def test_a_workspace_with_an_unreadable_actor_file_refuses_realm_publish_typed()
     the recorder convicts it on both.
     """
 
-    from agent_runtime.realms import office_sync
+    from agent_runtime.realms.sync import office_sync
     from agent_runtime.realms import SYNC_UNKNOWABLE
 
     realm_id, ws = _make_realm_workspace()

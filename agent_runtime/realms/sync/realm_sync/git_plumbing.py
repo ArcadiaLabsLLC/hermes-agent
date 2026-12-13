@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realms.sync.realm_sync.git_port import SyncGit
-from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, _scrub_config_values
+from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 
 __layer__ = "stores"
@@ -160,7 +160,7 @@ def _git_failure(git_args: list[str], proc: subprocess.CompletedProcess[str],
         code,
         "git command failed for realm sync.",
         retryable=True,
-        safe_details={"git_args": git_args, "stderr": _redact_text(_scrub_config_values(proc.stderr, extra_config))},
+        safe_details={"git_args": git_args, "stderr": _redact_text(scrub_config_values(proc.stderr, extra_config))},
     )
 
 
@@ -172,7 +172,7 @@ def _git_clone(ref: str, repo: Path, *, extra_config: Sequence[str] | None = Non
             code,
             "Could not clone realm sync repository.",
             retryable=True,
-            safe_details={"stderr": _redact_text(_scrub_config_values(proc.stderr, extra_config))},
+            safe_details={"stderr": _redact_text(scrub_config_values(proc.stderr, extra_config))},
         )
 
 

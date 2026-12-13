@@ -372,7 +372,7 @@ def test_the_cli_clone_waits_for_the_run_and_binds(workspace, registry, tmp_path
 
 
 def test_the_runs_file_never_travels_with_the_realm():
-    from agent_runtime.realms import _is_hard_excluded_path
+    from agent_runtime.realms.sync.realm_sync.families import _is_hard_excluded_path
     from agent_runtime.workspaces import MACHINE_SLOT_RUNS_FILENAME
 
     assert _is_hard_excluded_path(MACHINE_SLOT_RUNS_FILENAME)

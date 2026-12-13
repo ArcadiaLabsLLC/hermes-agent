@@ -163,7 +163,7 @@ def test_a_shelf_write_and_a_realm_pull_move_the_revision(isolate_agent_runtime_
 
 
 def test_a_realm_rekey_of_the_lens_store_moves_the_revision(isolate_agent_runtime_root):
-    from agent_runtime.realms import _rekey_lens
+    from agent_runtime.realms.rekey.realm_rekey_outside import _rekey_lens
 
     LensStore().create(_manifest(), workspace_id="ws_old")
     before = lens_revision()

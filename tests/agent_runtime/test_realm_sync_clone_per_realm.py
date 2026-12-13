@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
-from agent_runtime.realms import _sync_repo_path
+from agent_runtime.realms import sync_repo_path
 from agent_runtime.realms import RealmMembershipProvider
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -51,7 +51,7 @@ def _on(bare: Path) -> set[str]:
 
 
 def test_two_realms_of_one_server_bound_to_two_repositories_each_publish_and_pull(isolate_agent_runtime_root, tmp_path):
-    """KILLING MUTATION: key ``_sync_repo_path`` by ``realm.server_id or "local"`` again -> the second realm
+    """KILLING MUTATION: key ``sync_repo_path`` by ``realm.server_id or "local"`` again -> the second realm
     publishes into the first one's clone, so its subtree lands on the FIRST repository and its own stays
     empty, red."""
     first_bare, second_bare = _bare(tmp_path, "first"), _bare(tmp_path, "second")
@@ -62,7 +62,7 @@ def test_two_realms_of_one_server_bound_to_two_repositories_each_publish_and_pul
 
     assert _on(first_bare) == {paths.safe_path_token(first.id)}
     assert _on(second_bare) == {paths.safe_path_token(second.id)}
-    first_clone, second_clone = (_sync_repo_path(RealmStore().get(item.id)) for item in (first, second))
+    first_clone, second_clone = (sync_repo_path(RealmStore().get(item.id)) for item in (first, second))
     assert first_clone != second_clone
     assert _git(first_clone, "config", "--get", "remote.origin.url") == first_bare.as_uri()
     assert _git(second_clone, "config", "--get", "remote.origin.url") == second_bare.as_uri()
@@ -83,7 +83,7 @@ def test_a_server_less_realm_no_longer_shares_a_tree_with_the_players_other_loca
         WorkspaceStore().create(name=f"{realm.name} desk", realm_id=realm.id)
         assert publish_realm_sync(realm.id)["changed"] is True
 
-    one_clone, two_clone = _sync_repo_path(one), _sync_repo_path(two)
+    one_clone, two_clone = sync_repo_path(one), sync_repo_path(two)
     assert one_clone == paths.realm_sync_clone_dir(one.id) and two_clone == paths.realm_sync_clone_dir(two.id)
     assert not (one_clone / "realms" / paths.safe_path_token(two.id)).exists()
     assert not (two_clone / "realms" / paths.safe_path_token(one.id)).exists()
@@ -109,7 +109,7 @@ def test_after_leaving_a_server_the_realms_publish_never_reaches_the_teams_repos
     assert publish_realm_sync(realm.id)["changed"] is True
 
     assert _git(bare, "rev-parse", "main") == team_head
-    assert _git(_sync_repo_path(RealmStore().get(realm.id)), "remote") == ""
+    assert _git(sync_repo_path(RealmStore().get(realm.id)), "remote") == ""
 
 
 def _empty_bare(tmp_path: Path, name: str) -> Path:
@@ -142,7 +142,7 @@ def test_a_server_realm_whose_repository_moved_publishes_to_the_new_one_with_its
     old_bare, new_bare = _bare(tmp_path, "old"), _empty_bare(tmp_path, "new")
     realm = _server_realm("Team", old_bare)
     publish_realm_sync(realm.id, membership=ALLOW)
-    clone = _sync_repo_path(RealmStore().get(realm.id))
+    clone = sync_repo_path(RealmStore().get(realm.id))
     _git(clone, "-c", "user.email=t@localhost", "-c", "user.name=T", "commit", "-q", "--allow-empty", "-m", "never pushed")
     unpublished = _git(clone, "rev-parse", "HEAD")
     old_tip = _git(old_bare, "rev-parse", "main")
@@ -166,7 +166,7 @@ def test_a_moved_repository_that_collides_with_the_clone_is_refused_with_nothing
     old_bare = _bare(tmp_path, "old")
     realm = _server_realm("Team", old_bare)
     publish_realm_sync(realm.id, membership=ALLOW)
-    clone = _sync_repo_path(RealmStore().get(realm.id))
+    clone = sync_repo_path(RealmStore().get(realm.id))
     head = _git(clone, "rev-parse", "HEAD")
     other = _empty_bare(tmp_path, "other")
     seed = tmp_path / "other-seed"
@@ -191,7 +191,7 @@ def _moved_with_unpublished_work(tmp_path: Path):
     old_bare, new_bare = _bare(tmp_path, "old"), _empty_bare(tmp_path, "new")
     realm = _server_realm("Team", old_bare)
     publish_realm_sync(realm.id, membership=ALLOW)
-    clone = _sync_repo_path(RealmStore().get(realm.id))
+    clone = sync_repo_path(RealmStore().get(realm.id))
     _git(clone, "-c", "user.email=t@localhost", "-c", "user.name=T", "commit", "-q", "--allow-empty", "-m", "never pushed")
     return realm, clone, new_bare, _git(clone, "rev-parse", "HEAD")
 

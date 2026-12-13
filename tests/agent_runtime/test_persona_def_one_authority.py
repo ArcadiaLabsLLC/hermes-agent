@@ -101,7 +101,8 @@ def _publish_to_subtree(subtree, personas: dict) -> None:
 
 
 def _persona_rows(realm_id: str):
-    from agent_runtime.realms import _workspaces_for_realm, store_drift_items
+    from agent_runtime.realms import store_drift_items
+    from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
 
     workspaces = _workspaces_for_realm(RealmStore().get(realm_id))
     return [item for item in store_drift_items(realm_id, workspaces) if item.family == FAMILY]
@@ -110,8 +111,8 @@ def _persona_rows(realm_id: str):
 def _record_publish(realm_id: str) -> None:
     """The publish's own baseline receipt, over the publish's own resolution."""
 
-    from agent_runtime.realms import _resolve_artifacts_with_projection
-    from agent_runtime.realms import _record_persona_config_baseline
+    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+    from agent_runtime.realms.sync.realm_sync.publish import _record_persona_config_baseline
 
     _record_persona_config_baseline(RealmStore().get(realm_id), _resolve_artifacts_with_projection(realm_id))
 

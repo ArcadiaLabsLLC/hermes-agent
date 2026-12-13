@@ -505,9 +505,9 @@ def team_held_workspace_ids(team_record: Path) -> set[str] | None:
 def _team_held_workspace_ids(realm: Realm) -> set[str] | None:
     """:func:`team_held_workspace_ids` of this machine's sync clone (as last pulled or published)."""
 
-    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, _sync_repo_path
+    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
 
-    subtree = _realm_subtree(_sync_repo_path(realm), realm.id)
+    subtree = _realm_subtree(sync_repo_path(realm), realm.id)
     return team_held_workspace_ids(subtree / "store" / "realms" / f"{paths.safe_path_token(realm.id)}.json")
 
 

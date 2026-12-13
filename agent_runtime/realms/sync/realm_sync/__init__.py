@@ -40,7 +40,7 @@ git_plumbing       stores  ``sync_git`` / ``sync_git_backend`` (which git answer
                            ``agent_runtime.vocabulary.git_cmd.run_git``), the
                            shared push/merge steps, the clone's state, revert's
                            reset and folder restore
-sync_repo          stores  the realm's clone (``_sync_repo_path``,
+sync_repo          stores  the realm's clone (``sync_repo_path``,
                            ``realm_has_clone``), made and kept by
                            ``_ensure_sync_repo``, the team copy pulled in, and
                            its skills folder (``realm_skills_dir``,
@@ -132,10 +132,10 @@ from agent_runtime.realms.sync.realm_sync.git_plumbing import (
 from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text
 from agent_runtime.realms.sync.realm_sync.sync_repo import (
     _realm_subtree,
-    _sync_repo_path,
     is_skill_folder_junk,
     realm_has_clone,
     realm_skills_dir,
+    sync_repo_path,
 )
 from agent_runtime.realms.sync.realm_sync.git_binary import BinarySyncGit
 from agent_runtime.realms.sync.realm_sync.publish_scans import (
@@ -279,7 +279,6 @@ __all__ = [
     "skill_store_drift_items",
     "_safe_display_path",
     "_sync_git_stdout",
-    "_sync_repo_path",
     "_workspaces_for_realm",
     "build_realm_publish_states",
     "is_secretish_path",
@@ -298,4 +297,5 @@ __all__ = [
     "resolve_realm_sync_artifacts",
     "store_drift_items",
     "sync_artifacts_for_workspace_agent",
+    "sync_repo_path",
 ]

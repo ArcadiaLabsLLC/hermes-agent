@@ -1,6 +1,6 @@
 """The realm's sync repository on this machine: where it is, how it is made and kept, and its skills folder.
 
-``_ensure_sync_repo`` clones or inits the realm's own clone (``_sync_repo_path``), follows a server realm's
+``_ensure_sync_repo`` clones or inits the realm's own clone (``sync_repo_path``), follows a server realm's
 moved repository, adopts a personal realm's backup remote, and keeps the LF pin and the skills-folder excludes
 in it. ``_pull_remote_into_repo`` brings the team's copy in past the pin hermes itself writes.
 """
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Realm
 from agent_runtime.realms.sync.realm_sync.git_plumbing import _credential_git_config, _git_state, _merge_remote, sync_git
-from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, _scrub_config_values
+from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
 from agent_runtime.realms.sync.realm_sync.models import (
     RealmSyncError,
     _REALM_SYNC_GITATTRIBUTES,
@@ -34,16 +34,16 @@ __all__ = [
     "_looks_like_remote",
     "_pull_remote_into_repo",
     "_realm_subtree",
-    "_sync_repo_path",
     "is_skill_folder_junk",
     "realm_has_clone",
     "realm_skills_dir",
+    "sync_repo_path",
 ]
 
 
 def _ensure_sync_repo(realm: Realm, *, credential: RealmSyncCredential | None = None) -> Path:
     _take_server_credential_url(realm, credential)
-    repo = _sync_repo_path(realm)
+    repo = sync_repo_path(realm)
     if not (repo.exists() and (repo / ".git").exists()):
         if _looks_like_remote(str(realm.sync_manifest_ref or "")):
             repo.parent.mkdir(parents=True, exist_ok=True)
@@ -62,7 +62,7 @@ def _ensure_sync_repo(realm: Realm, *, credential: RealmSyncCredential | None = 
 def _take_server_credential_url(realm: Realm, credential: RealmSyncCredential | None) -> None:
     """A server realm's brokered credential names the repository it syncs with today: its ``git_url`` becomes
     the realm's ``sync_manifest_ref`` (a re-adopt writes the same). The ref of a remote is not the clone's
-    key (``_sync_repo_path`` keys it by the realm's id), so the clone stays where it is and follows
+    key (``sync_repo_path`` keys it by the realm's id), so the clone stays where it is and follows
     (``_follow_server_repository``). A pinned local-path ref is the member's own and is left alone."""
 
     if not realm.server_id or credential is None or not credential.admits_realm(realm):
@@ -125,7 +125,7 @@ def _follow_server_repository(realm: Realm, repo: Path, credential: RealmSyncCre
             git.remote_add("origin", origin)
         except RealmSyncError:
             pass
-        detail = _redact_text(_scrub_config_values(exc.detail, config))
+        detail = _redact_text(scrub_config_values(exc.detail, config))
         code = _ADOPT_REFUSAL_CODES.get(exc.reason, "sync_remote_unreachable")
         if code == "sync_remote_unreachable" and "authentication" in detail.lower():
             code = "sync_auth_failed"
@@ -160,7 +160,7 @@ def _adopt_credential_remote(realm: Realm, repo: Path, credential: RealmSyncCred
     one, and merges another machine's unrelated history only when the two touch no common
     path (owner RULED 2026-10-19). Server realms and course credentials never enter (the
     subject check). The ref is moved only when that does not move the repo
-    (``_sync_repo_path`` keys an empty or remote ref by the realm's id; a pinned local-path ref
+    (``sync_repo_path`` keys an empty or remote ref by the realm's id; a pinned local-path ref
     keeps its repo and still gains the remote)."""
 
     from agent_runtime.realms.membership.realm_membership import CredentialSubject
@@ -186,7 +186,7 @@ def _adopt_local_remote(realm: Realm, repo: Path, url: str, *, credential: Realm
     if str(realm.sync_manifest_ref or "") != url:
         previous = realm.sync_manifest_ref
         realm.sync_manifest_ref = url
-        if _sync_repo_path(realm) == repo:
+        if sync_repo_path(realm) == repo:
             from agent_runtime.store import RealmStore
 
             RealmStore().save(realm, emit_event=False)
@@ -200,7 +200,7 @@ def _adopt_local_remote(realm: Realm, repo: Path, url: str, *, credential: Realm
         adopt_remote(repo, url, branch=_LOCAL_REALM_BRANCH, merge_unrelated_if_disjoint=True, push_into_empty=False,
                      git=sync_git(repo), auth=credential)
     except AdoptRefused as exc:
-        detail = _redact_text(_scrub_config_values(exc.detail, config))
+        detail = _redact_text(scrub_config_values(exc.detail, config))
         code = _ADOPT_REFUSAL_CODES.get(exc.reason, "sync_remote_unreachable")
         if code == "sync_remote_unreachable" and "authentication" in detail.lower():
             code = "sync_auth_failed"
@@ -290,7 +290,7 @@ def _pull_remote_into_repo(repo: Path, *, credential: RealmSyncCredential | None
         _ensure_repo_gitattributes(repo)
 
 
-def _sync_repo_path(realm: Realm) -> Path:
+def sync_repo_path(realm: Realm) -> Path:
     """The realm's OWN clone (RT-REALM-SYNC-ONE-CLONE-PER-REALM), or the member's pinned local-path repo. A read:
     it moves nothing. A clone left at the retired shared location (``realm_sync/<server or "local">``) is not
     looked at: the realm clones fresh."""
@@ -308,16 +308,16 @@ def _realm_subtree(repo: Path, realm_id: str) -> Path:
 def realm_skills_dir(realm: Realm) -> Path:
     """The realm's skills folder on this machine, inside its synced clone (``<subtree>/skills``): a
     ``realm/<realm>/<skill>`` pointer resolves here (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
-    A read: it finds the clone through :func:`_sync_repo_path` and moves nothing."""
+    A read: it finds the clone through :func:`sync_repo_path` and moves nothing."""
 
-    return _realm_subtree(_sync_repo_path(realm), realm.id) / "skills"
+    return _realm_subtree(sync_repo_path(realm), realm.id) / "skills"
 
 
 def realm_has_clone(realm: Realm) -> bool:
     """Does this machine hold the realm's synced clone (the repository its skills folder lives in)? A read: it
-    finds the clone through :func:`_sync_repo_path` and moves nothing."""
+    finds the clone through :func:`sync_repo_path` and moves nothing."""
 
-    return (_sync_repo_path(realm) / ".git").exists()
+    return (sync_repo_path(realm) / ".git").exists()
 
 
 def is_skill_folder_junk(rel_parts: Sequence[str]) -> bool:

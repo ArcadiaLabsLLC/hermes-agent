@@ -41,9 +41,9 @@ from agent_runtime.realms import (
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
-    _persona_instance_store_drift_items,
     store_drift_items,
 )
+from agent_runtime.realms.sync.realm_sync.drift import _persona_instance_store_drift_items
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -56,7 +56,7 @@ def _realm_workspace(sync_repo=None) -> tuple[str, str]:
     realm = RealmStore().get(realm.id)
     realm.workspace_ids.append(ws.id)
     if sync_repo is not None:
-        # A LOCAL path ref, so ``_sync_repo_path`` resolves here and no clone,
+        # A LOCAL path ref, so ``sync_repo_path`` resolves here and no clone,
         # fetch or credential is ever in play — the revert lane is local-only.
         realm.sync_manifest_ref = str(sync_repo)
     RealmStore().save(realm)
@@ -213,7 +213,7 @@ def test_an_unreadable_store_contributes_no_accounting_rather_than_removals():
 
 
 def test_the_counts_are_derived_from_the_rows(tmp_path):
-    from agent_runtime.realms import _PERSONA_INSTANCE_DRIFT_COUNTS, _drift_counts
+    from agent_runtime.realms.sync.realm_sync.drift import _drift_counts, _PERSONA_INSTANCE_DRIFT_COUNTS
 
     realm_id, ws = _realm_workspace()
     _local(ws)

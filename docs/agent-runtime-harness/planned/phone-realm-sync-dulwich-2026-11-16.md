@@ -256,7 +256,7 @@ staging deletions → the re-key port test reds on the DULWICH arm only.
 `clone`, `fetch`, `pull_fast_forward`, `push` over `Urllib3HttpGitClient` / `LocalGitClient`; the header from
 `RealmSyncCredential` in memory (`Basic` → `username`/`password`; `Bearer` → an in-memory config, origin-checked);
 the fast-forward check before any send; `ssh://`/`git@` refused; 401 → `sync_auth_failed`; stderr-free typed
-errors scrubbed through `_scrub_config_values`. Files: `agent_runtime/realm_sync/git_dulwich.py` (or
+errors scrubbed through `scrub_config_values`. Files: `agent_runtime/realm_sync/git_dulwich.py` (or
 `+agent_runtime/realm_sync/git_dulwich_transport.py` if the module passes 800 code lines),
 `+tests/agent_runtime/test_realm_sync_dulwich_transport.py`. Killing mutation in §5.
 

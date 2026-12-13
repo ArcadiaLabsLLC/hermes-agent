@@ -28,7 +28,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _kind_for_sync_path, is_realm_bookkeeping_path
 from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
-from agent_runtime.realms.sync.realm_sync.sync_repo import _sync_repo_path
+from agent_runtime.realms.sync.realm_sync.sync_repo import sync_repo_path
 from agent_runtime.store import RealmStore
 
 __layer__ = "lanes"
@@ -106,7 +106,7 @@ def realm_sync_history(realm_id: str, *, limit: int = DEFAULT_HISTORY_LIMIT) -> 
 
     realm = RealmStore().get(realm_id)
     limit = max(1, min(int(limit), _MAX_HISTORY_LIMIT))
-    repo = _sync_repo_path(realm)
+    repo = sync_repo_path(realm)
     subtree = f"realms/{paths.safe_path_token(realm.id)}"
     envelope: dict[str, Any] = {"schema_version": 1, "id": realm.id, "kind": "realm_sync_history",
                                 "limit": limit, "history": []}

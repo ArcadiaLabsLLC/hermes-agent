@@ -30,7 +30,8 @@ from agent_runtime.realms import (
     merge_workspace_lift_ledgers,
     pull_realm_sync,
 )
-from agent_runtime.realms import _ledger_time, _merge_state_register
+from agent_runtime.realms.sync.realm_sync.ledgers import _merge_state_register
+from agent_runtime.store.ledgers import ledger_time as _ledger_time
 from agent_runtime.store import (
     RealmStore,
     lift_deleted_workspace,

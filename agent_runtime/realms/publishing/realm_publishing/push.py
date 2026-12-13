@@ -55,7 +55,7 @@ from agent_runtime.vocabulary import run_git
 from agent_runtime.realms.membership.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
 from agent_runtime.realms.sync.realm_sync.families import is_secretish_path
 from agent_runtime.realms.sync.realm_sync.git_plumbing import _sync_git_stdout, _push_was_rejected, run_sync_git
-from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, _scrub_config_values
+from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.secret_scan import file_contains_secret_assignment
 from agent_runtime.realms.sync.realm_sync.publish import PUBLISHER_TRAILER
@@ -407,7 +407,7 @@ def _push_branch(repo: Path, branch: str, config: list[str]) -> None:
     proc = run_sync_git(["push", "-q", "origin", f"HEAD:refs/heads/{branch}"], repo=repo, config=config)
     if proc.returncode == 0:
         return
-    stderr = _redact_text(_scrub_config_values(proc.stderr, config))
+    stderr = _redact_text(scrub_config_values(proc.stderr, config))
     if _push_was_rejected(proc.stderr):
         raise RealmSyncError(
             "sync_push_rejected", "Someone published this site at the same moment; publish again.",

@@ -35,9 +35,9 @@ from agent_runtime.realms import (
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
     RealmSyncError,
-    _office_store_drift,
-    _workspaces_for_realm,
 )
+from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
+from agent_runtime.realms.sync.realm_sync.drift import _office_store_drift
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 

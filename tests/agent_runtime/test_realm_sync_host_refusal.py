@@ -16,11 +16,11 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.realms import realm_membership as membership
+from agent_runtime.realms.membership import realm_membership as membership
 from agent_runtime.realms import RealmSyncCredential
 from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
-from agent_runtime.realms import _sync_repo_path
+from agent_runtime.realms import sync_repo_path
 from agent_runtime.realms import read_realm_revocation
 from agent_runtime.realms import read_realm_sync_sidecar
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -141,7 +141,7 @@ def test_a_live_binding_answers_rebroker_and_leaves_no_mark(isolate_agent_runtim
 
 def _clone_on(realm, url: str) -> Path:
     """The realm's clone, made while the host still answered: one commit, ``origin`` the host."""
-    clone = _sync_repo_path(realm)
+    clone = sync_repo_path(realm)
     clone.mkdir(parents=True)
     subprocess.run(["git", "init", "-q", "-b", "main", str(clone)], check=True, capture_output=True)
     _git(clone, "-c", "user.email=t@localhost", "-c", "user.name=T", "commit", "-q", "--allow-empty", "-m", "seed")

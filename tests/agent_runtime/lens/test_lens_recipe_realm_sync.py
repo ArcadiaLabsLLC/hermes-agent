@@ -276,8 +276,9 @@ def test_the_publish_carries_only_this_realms_workspaces_recipes(isolate_agent_r
 
 
 def test_a_realm_rekey_keeps_an_added_recipe_added(isolate_agent_runtime_root):
-    from agent_runtime.realms import RekeyMap, _step_content, _step_rename
-    from agent_runtime.realms import _rekey_lens
+    from agent_runtime.realms import RekeyMap
+    from agent_runtime.realms.rekey.realm_rekey import _step_content, _step_rename
+    from agent_runtime.realms.rekey.realm_rekey_outside import _rekey_lens
 
     shelf = paths.lens_recipe_path("ws_old", "site-health")
     shelf.parent.mkdir(parents=True)

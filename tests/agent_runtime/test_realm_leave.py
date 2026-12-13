@@ -10,13 +10,13 @@ import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime import serve_rpc
-from agent_runtime.realms import realm_leave
+from agent_runtime.realms.membership import realm_leave
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import BoardStore
 from agent_runtime.realms import read_rekey_journal
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
-from agent_runtime.realms import _sync_repo_path
+from agent_runtime.realms import sync_repo_path
 from agent_runtime.realms import (
     HOST_STATE_REASONS,
     MEMBER_ACCESS_REASONS,
@@ -68,7 +68,7 @@ def _team_realm(tmp_path, *, realm_id="realm_team", server_id="srv_team"):
 
 
 def _adopt(monkeypatch, *items):
-    from agent_runtime.realms import realm_membership as membership
+    from agent_runtime.realms.membership import realm_membership as membership
     from agent_runtime.realms import realm_adopt
 
     monkeypatch.setattr(membership, "_request_json", lambda *a, **k: (200, {"items": list(items)}))
@@ -180,7 +180,7 @@ def test_nothing_reaches_the_team_after_leaving_and_the_teams_copy_is_untouched(
     # Leaving sent nothing, and the member's realm no longer points at the team's repository.
     assert (_git(bare, "rev-parse", "main"), _git(bare, "ls-tree", "-r", "main")) == (team_head, team_tree)
     local = RealmStore().get(realm.id)
-    assert _sync_repo_path(local) == runtime_paths.realm_sync_clone_dir(local.id)
+    assert sync_repo_path(local) == runtime_paths.realm_sync_clone_dir(local.id)
     assert realm_summary(local, workspaces=[])["sync"] is None
     # A local edit, then a publish: it is a local realm's publish and never reaches the team.
     BoardStore().add_card(workspace_id=workspace.id, title="Added after leaving")

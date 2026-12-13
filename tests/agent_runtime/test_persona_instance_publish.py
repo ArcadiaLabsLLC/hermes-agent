@@ -20,12 +20,10 @@ from agent_runtime.install_roots import paths
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import instance_baseline_key, persona_instance_def_hash, read_persona_instance_baseline, update_persona_instance_baseline_after_publish
 from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
-from agent_runtime.realms import (
-    _kind_for_sync_path,
-    _office_publish_scan,
-    _resolve_artifacts_with_projection,
-    resolve_realm_sync_artifacts,
-)
+from agent_runtime.realms import resolve_realm_sync_artifacts
+from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+from agent_runtime.realms.sync.realm_sync.families import _kind_for_sync_path
+from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 INSTANCE_ID = "personainst_dev_agent_9682caf4"
@@ -283,7 +281,7 @@ def test_the_publish_row_carries_the_projections_accounting_and_the_store_shortf
     paths.persona_instance_path("personainst_broken_agent_1").write_text("{oops", encoding="utf-8")
 
     resolved = _resolve_artifacts_with_projection(realm_id)
-    from agent_runtime.realms import _persona_instance_row
+    from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_instance_row
 
     row = _persona_instance_row(resolved.instance_projection, resolved.instance_rows_unreadable)
     assert row["instances"] == [INSTANCE_ID]
