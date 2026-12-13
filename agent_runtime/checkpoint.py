@@ -6,7 +6,7 @@
 
 Typed entity CLASSES define the schema; the CANONICAL persisted form is one
 file per actor — which is exactly the fork's existing on-disk store layout
-(``agent_runtime/install_roots/paths.py``: ``persona_instances/``, ``flow_graphs/``,
+(each store's ``locations.py``: ``persona_instances/``, ``flow_graphs/``,
 ``flow_graphs/``, ``boards/`` …). So no second checkpoint format is invented:
 this module is a READ-ONLY bundler that reads those per-actor files verbatim
 into one keyed transport envelope. It never re-projects a row and it writes
