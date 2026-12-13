@@ -10,8 +10,7 @@
 # Scope: the fork's own code, every tracked file not in tests/fixtures/upstream_manifest.txt,
 # under the `scope` roots below (tests, scripts and docs are not features). Fork lines inside
 # upstream files are not features: the map lists the upstream files that reach a fork module,
-# per upstream area. `carried` names upstream-owned folders upstream has deleted that the fork
-# still carries; they are mapped like fork code.
+# per upstream area.
 #
 # Each feature, and each of its parts, says:
 #   id, name, does   what it is and does, in plain words a user or Eternia would follow
@@ -54,9 +53,6 @@ scope:
   - terminal_backends/
   - crates/
   - tool/
-
-carried:
-  - optional-mcps/
 
 features:
   - id: vocabulary
@@ -190,6 +186,9 @@ features:
           - agent_runtime/install_roots/namespace_config_guard.py
           - agent_runtime/install_roots/namespace_seed/
           - agent_runtime/store_epoch.py
+          # The epoch gate's pins, read only by store_epoch.py beside it and deleted with it
+          # (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE).
+          - agent_runtime/store_shape_pins.json
       - id: install-roots.edition
         name: Which build and edition this is
         does: >-
@@ -219,7 +218,6 @@ features:
     extraction: RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     paths:
       - agent_runtime/store/
-      - agent_runtime/store_shape_pins.json
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: agents
@@ -972,7 +970,6 @@ features:
       - agent_runtime/mcp/lane.py
       - agent_runtime/mcp/server_templates.py
       - agent_runtime/mcp/guardrail_names.py
-      - optional-mcps/
     rows: []
 
   - id: prompt-observability

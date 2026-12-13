@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 1 / 498; copy 0 / 0; needs rewrite 3 / 2,230; good 44 / 7,631; not sorted yet 0 / 0.
+Kinds (files / lines): dead 2 / 522; copy 0 / 0; needs rewrite 3 / 2,230; good 44 / 7,631; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -82,3 +82,4 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/install_roots/runtime_resolution.py` | roots | 216 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/install_roots/worktree_age.py` | roots | 13 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/store_epoch.py` | namespaces | 498 | dead | delete-dead: legacy → nothing: an older edition just does not open a newer namespace | Keeps an older-edition guard and a migration registry so two editions can open one namespace, which the no-legacy rule replaces with the old edition just not opening. | harness-cli, install-and-update |  |
+| `agent_runtime/store_shape_pins.json` | namespaces | 24 | dead | delete-dead: legacy → nothing: an older edition just does not open a newer namespace | Keeps an older-edition guard and a migration registry so two editions can open one namespace, which the no-legacy rule replaces with the old edition just not opening. |  |  |
