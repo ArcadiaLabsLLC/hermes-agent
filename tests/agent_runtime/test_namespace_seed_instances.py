@@ -12,7 +12,7 @@ from agent_runtime.vocabulary import OfficeActor, OfficeItem, PersonaInstance
 from agent_runtime.install_roots import instances as carry
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 from hermes_cli.namespace_cmd import serve_evidence
 
 SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)

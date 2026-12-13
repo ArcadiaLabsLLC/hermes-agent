@@ -40,7 +40,7 @@ older than run schema 4 refuses to open (`unsupported_run_schema`) rather than u
 
 One code install per machine; N data namespaces inside it (plan
 `EterniaLauncher/docs/embedded_hermes/planned/ONE_HERMES_INSTALL_PROFILE_NAMESPACE_2026-10-19.md`).
-`hermes_cli._namespace_bootstrap.apply_cli_namespace` is the first act of `_apply_profile_override`,
+`hermes_cli.fork_install.namespace_bootstrap.apply_cli_namespace` is the first act of `_apply_profile_override`,
 before any hermes module imports:
 
 - **Contract.** `HERMES_NAMESPACE=<id>` or `--namespace <id>` anywhere before `--` (both must agree)

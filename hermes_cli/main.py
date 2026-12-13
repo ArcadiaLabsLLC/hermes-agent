@@ -435,7 +435,7 @@ def _apply_profile_override() -> None:
     """Pre-parse --profile/-p and set HERMES_HOME before imports."""
     global _explicit_cli_profile
     _explicit_cli_profile = None
-    from hermes_cli._namespace_bootstrap import apply_cli_namespace  # fork: RT-NAMESPACE-ROOT (exits 2 on a refusal)
+    from hermes_cli.fork_install import apply_cli_namespace  # fork: RT-NAMESPACE-ROOT (exits 2 on a refusal)
 
     _namespace = apply_cli_namespace().layout  # strips --namespace; homes the process inside the namespace
     argv = sys.argv[1:]

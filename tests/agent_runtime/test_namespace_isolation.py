@@ -18,9 +18,9 @@ from agent_runtime.install_roots import RootAnchorOutcome, publish_store_root_an
 
 @pytest.fixture(autouse=True)
 def _long_paths(monkeypatch):
-    from hermes_cli import _namespace_bootstrap
+    from hermes_cli.fork_install import namespace_bootstrap
 
-    monkeypatch.setattr(_namespace_bootstrap, "long_paths_enabled", lambda: True)
+    monkeypatch.setattr(namespace_bootstrap, "long_paths_enabled", lambda: True)
 
 
 @pytest.fixture

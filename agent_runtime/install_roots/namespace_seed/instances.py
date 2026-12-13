@@ -33,7 +33,7 @@ from dataclasses import MISSING, dataclass, fields
 from pathlib import Path
 from typing import Any
 
-from hermes_cli._namespace_bootstrap import STORE_DIRNAME, Layout, NamespaceRefused, Reason
+from hermes_cli.fork_install import STORE_DIRNAME, Layout, NamespaceRefused, Reason
 from utils import atomic_json_write
 
 from agent_runtime.vocabulary import PersonaInstance, looks_like_persona_instance_id

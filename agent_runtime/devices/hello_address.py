@@ -69,7 +69,7 @@ def clean_machine_id(value: Any) -> str | None:
 def own_namespace() -> str:
     """This process's namespace id: its stamp, or ``base`` for the base root (the address's spelling)."""
 
-    from hermes_cli._namespace_bootstrap import BASE_ID, namespace_stamp
+    from hermes_cli.fork_install import BASE_ID, namespace_stamp
 
     return namespace_stamp() or BASE_ID
 

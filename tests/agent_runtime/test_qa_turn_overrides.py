@@ -28,7 +28,7 @@ from agent_runtime.agents import _qa_request_fields
 from agent_runtime.chat_turn.engine.operator_turn_runtime import _qa_silence
 from agent_runtime.chat_turn import AgentRunRequest
 from agent_runtime.chat_turn import TurnBudgetPhase, TurnWallBudget
-from hermes_cli import _namespace_bootstrap as bootstrap
+from hermes_cli.fork_install import namespace_bootstrap as bootstrap
 from hermes_cli.harness_parts.persona import chat_turn_commit as commit
 from hermes_cli.harness_parts.persona.chat_serve_route import send_argv
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _envelopes, _install_chat_lane

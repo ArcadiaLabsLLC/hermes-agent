@@ -1,4 +1,4 @@
-"""Namespace resolution (``hermes_cli/_namespace_bootstrap.py``) — rows RT-NAMESPACE-ROOT / -ID-CHARSET.
+"""Namespace resolution (``hermes_cli/fork_install/namespace_bootstrap.py``) — rows RT-NAMESPACE-ROOT / -ID-CHARSET.
 
 Every test builds its own base root under ``tmp_path`` and passes an explicit environment; nothing
 here reads or writes the operator's live Hermes root.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 
 REPO = Path(__file__).resolve().parents[2]
 

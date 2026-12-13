@@ -36,10 +36,10 @@ __all__ = [
     "qa_turn_overrides_admitted",
 ]
 
-#: The QA provider pool env (``hermes_cli._namespace_bootstrap.QA_POOL_ENV``), spelled here so this
+#: The QA provider pool env (``hermes_cli.fork_install.namespace_bootstrap.QA_POOL_ENV``), spelled here so this
 #: policy stays import-free; a test pins the two equal.
 QA_POOL_ENV = "HERMES_QA_PROVIDER_POOL"
-#: The Launcher's QA namespace prefix (``hermes_cli._namespace_bootstrap.QA_PREFIX``); pinned equal too.
+#: The Launcher's QA namespace prefix (``hermes_cli.fork_install.namespace_bootstrap.QA_PREFIX``); pinned equal too.
 QA_PREFIX = "stagec-"
 
 #: Bounds: an override is a test seam, so it stays inside a short turn.

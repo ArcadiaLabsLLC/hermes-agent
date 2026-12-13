@@ -586,7 +586,7 @@ def store_epoch_module():
         return loaded
     import importlib.util
 
-    path = Path(__file__).resolve().parents[1] / "agent_runtime" / "store_epoch.py"
+    path = Path(__file__).resolve().parents[2] / "agent_runtime" / "store_epoch.py"
     spec = importlib.util.spec_from_file_location(_STORE_EPOCH_ALIAS, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[_STORE_EPOCH_ALIAS] = module
