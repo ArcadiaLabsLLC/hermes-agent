@@ -10,7 +10,7 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 - **project-files** (Project folders): Reads a project folder directly, with a native matcher where one is built.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 47 / 8,905; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 47 / 8,921; not sorted yet 0 / 0.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `crates/project_files_match/`: native crate
@@ -65,7 +65,7 @@ None.
 | `agent_runtime/workspaces/manage/scope_activation.py` | manage | 426 | good | move whole | Rebuilt: the RPC-shaped shim (perform_scope_activation and its outcome/refusal types, which imported serve_rpc's error codes upward) is deleted; the scope verbs' RPC methods check, call activate_workspace / activate_realm and shape the row. | other |  |
 | `agent_runtime/workspaces/manage/workspace_categories.py` | manage | 313 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/manage/workspace_create.py` | manage | 349 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
-| `agent_runtime/workspaces/manage/workspace_lists.py` | manage | 147 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. | other |  |
+| `agent_runtime/workspaces/manage/workspace_lists.py` | manage | 163 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. | other |  |
 | `agent_runtime/workspaces/manage/workspace_manage.py` | manage | 398 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/manage/workspace_rows.py` | manage | 105 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. | other |  |
 | `agent_runtime/workspaces/manage/workspace_scope.py` | manage | 197 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
