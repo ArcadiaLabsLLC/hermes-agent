@@ -57,7 +57,7 @@ from agent_runtime.board import default_board_id
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realms.rekey.realm_rekey_journal import JOURNAL_DIRNAME, RekeyState, read_rekey_journal, rekey_journal_path, rekeyed_from
 from agent_runtime.realms.rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
-from agent_runtime.realms.rekey.realm_rekey_outside import LOCAL_SYNC_REPO, step_outside
+from agent_runtime.realms.rekey.realm_rekey_outside import step_outside
 from agent_runtime.realms.rekey.realm_rekey_agents import PARKED_DIRNAME, agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.store import emit_store_event
@@ -169,9 +169,6 @@ _SUB_PLACES: tuple[tuple[Any, PlaceClass], ...] = (
     (lambda parts: ".git" in parts, PlaceClass.HISTORY),
     # a batch lane's checkout is its branch's: it reaches the brain by a merge
     (lambda parts: LANE_WORKTREES_DIRNAME in _under_work(parts)[1:2], PlaceClass.HISTORY),
-    # a server's sync clone is the team's projection; the ``local`` one is the local copy's (the outside step)
-    (lambda parts: parts[0] == REALM_SYNC_DIRNAME and parts[1:2] not in ((), (LOCAL_SYNC_REPO,))
-     and (realm_sync_root() / parts[1] / ".git").exists(), PlaceClass.HISTORY),
 )
 
 

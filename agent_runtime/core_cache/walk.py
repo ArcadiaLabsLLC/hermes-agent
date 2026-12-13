@@ -89,7 +89,7 @@ def _walk_tree(
       one of (see :data:`_EXCLUDED_STORE_ENTRIES`);
     * ``exclude_nested`` maps a top-level entry name to the child names skipped
       anywhere INSIDE that entry's subtree. It exists for the one case where the
-      unread tree sits at depth >= 2 (``realm_sync/<server>/.git`` — see
+      unread tree sits at depth >= 2 (``realm_sync/_clones/<realm>/.git`` — see
       :data:`_EXCLUDED_NESTED_STORE_NAMES` for the reader audit and the removal
       obligation). The skip-set travels DOWN with the subtree it was declared
       for, so it can never reach a sibling: a nested exclusion must name both the

@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 119 / 24,734; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 119 / 24,765; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -160,7 +160,7 @@ None.
 | `agent_runtime/chats/sessions/chat_heads.py` | sessions | 365 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/chat_list_moves.py` | sessions | 140 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/chat_scope_model.py` | sessions | 252 | good | move whole | The chat scope's types and names. | other |  |
-| `agent_runtime/chats/sessions/chat_session_db.py` | sessions | 181 | good | move whole | Opens, checks and purges a chat session database. | other |  |
+| `agent_runtime/chats/sessions/chat_session_db.py` | sessions | 212 | good | move whole | Opens, checks and purges a chat session database. | other |  |
 | `agent_runtime/chats/sessions/chat_session_policy.py` | sessions | 85 | good | move whole | Says when a session persists canonically and when an ambient read is allowed. | other |  |
 | `agent_runtime/chats/sessions/chat_session_scope.py` | sessions | 478 | good | move whole | Resolves which chat scope a process reads (the ladder) and publishes the chat head home. | other |  |
 | `agent_runtime/chats/sessions/chat_session_writer.py` | sessions | 127 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
