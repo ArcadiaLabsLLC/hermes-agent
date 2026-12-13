@@ -17,7 +17,7 @@ __all__ = [
 
 
 def pid_exists(pid: int) -> bool:
-    """``gateway.status._pid_exists`` — serve_registry, the dispatch store's
+    """``gateway.status._pid_exists`` — the serve registry (``liveness``), the dispatch store's
     boot sweep (``dispatch_store.delivery``) and ``running_work.ownership``'s
     PID identity read it here.
 

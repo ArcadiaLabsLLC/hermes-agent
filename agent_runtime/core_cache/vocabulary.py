@@ -367,7 +367,7 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
         DERIVED_CACHE_DIRNAME,
         # Entries appear and vanish at every serve boot/exit, and the auth token
         # appears at first boot. The standing precedent is already recorded at
-        # ``agent_runtime/serve/registry/serve_registry.py`` and ``agent_runtime/serve/registry/serve_auth.py``
+        # ``agent_runtime/serve/registry/instance_row.py`` and ``agent_runtime/serve/registry/serve_auth.py``
         # and in the read-cache fingerprint's own comment block.
         SERVE_INSTANCES_DIRNAME,
         SERVE_AUTH_TOKEN_FILENAME,

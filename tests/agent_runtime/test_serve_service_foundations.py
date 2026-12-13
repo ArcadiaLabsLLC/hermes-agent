@@ -272,7 +272,8 @@ def _synthetic_probe(monkeypatch):
     is never a candidate.
     """
 
-    from agent_runtime.serve import serve_registry
+    from agent_runtime.serve import ProcessProbe
+    from agent_runtime.serve.registry import instance_row, listing, liveness
 
     alive = {
         os.getpid(): True,
@@ -285,12 +286,13 @@ def _synthetic_probe(monkeypatch):
         RECYCLED_PID: _BASELINE_TICKS + 1,  # a DIFFERENT process wearing the number
         UNKNOWN_PID: None,
     }
-    probe = serve_registry.ProcessProbe(
+    probe = ProcessProbe(
         alive=lambda pid: alive.get(int(pid), False),
         start_time=lambda pid: start_time.get(int(pid), _BASELINE_TICKS),
         cmdline=lambda pid: _SERVE_CMDLINE,
     )
-    monkeypatch.setattr(serve_registry, "default_process_probe", lambda: probe)
+    for module in (instance_row, listing, liveness):
+        monkeypatch.setattr(module, "default_process_probe", lambda: probe)
     return probe
 
 

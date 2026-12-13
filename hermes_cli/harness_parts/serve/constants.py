@@ -668,7 +668,7 @@ _FINGERPRINT_STORE_DIRS = (
     # exactly when a fresh runtime is warming up, and make the stream emit
     # ``state.reconciled`` on every restart. Same standing precedent as
     # ``dispatch_delivery.DRAIN_STATE_FILENAME``; the rule is restated at both
-    # ``agent_runtime/serve/registry/serve_registry.py`` and ``agent_runtime/serve/registry/serve_auth.py``.
+    # ``agent_runtime/serve/registry/instance_row.py`` and ``agent_runtime/serve/registry/serve_auth.py``.
 )
 
 # The ``running_work`` durable stores (``processes.json``, ``state.db``) are

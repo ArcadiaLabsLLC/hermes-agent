@@ -647,14 +647,14 @@ def test_a_corrupt_sidecar_does_not_block_the_boot_and_is_logged_by_name():
 def test_the_lock_asks_the_registrys_own_liveness_function_and_not_a_second_one():
     """"Factor one function both call" — asserted, not assumed.
 
-    Patching ``serve_registry.pid_alive`` must change the LOCK's verdict. If
+    Patching ``liveness.pid_alive`` must change the LOCK's verdict. If
     this module ever grew its own probe the patch would land on nothing and the
     two answers to "is that pid alive" could drift — which is exactly how a
     ``stale_dead_pid`` row and a ``lock_held_by`` block came to disagree about
     the same process in the first place.
     """
 
-    from agent_runtime.serve import serve_registry
+    from agent_runtime.serve.registry import liveness
 
     root = _store_root()
     socket_owner_path(root).parent.mkdir(parents=True, exist_ok=True)
@@ -669,14 +669,14 @@ def test_the_lock_asks_the_registrys_own_liveness_function_and_not_a_second_one(
         calls.append(int(pid))
         return False
 
-    original = serve_registry.pid_alive
-    serve_registry.pid_alive = _fake_alive
+    original = liveness.pid_alive
+    liveness.pid_alive = _fake_alive
     try:
         lock = SocketOwnerLock(root)
         result = lock.acquire()
         lock.release()
     finally:
-        serve_registry.pid_alive = original
+        liveness.pid_alive = original
 
     assert calls == [4242]
     assert result.took_over_from == 4242
@@ -685,25 +685,25 @@ def test_the_lock_asks_the_registrys_own_liveness_function_and_not_a_second_one(
 def test_a_probe_that_cannot_answer_is_never_read_as_a_takeover():
     """The fail-safe direction, and it is the OPPOSITE of the registry's.
 
-    ``serve_registry`` refuses to call an unreadable probe ``live``; the lock
+    ``liveness`` refuses to call an unreadable probe ``live``; the lock
     refuses to call one DEAD. Publishing ``took_over_from`` about a process that
     is actually serving would be a receipt for something that did not happen.
     """
 
-    from agent_runtime.serve import serve_registry
+    from agent_runtime.serve.registry import liveness
 
     root = _store_root()
     socket_owner_path(root).parent.mkdir(parents=True, exist_ok=True)
     socket_owner_path(root).write_text(json.dumps({"pid": 4242}), encoding="utf-8")
 
-    original = serve_registry.pid_alive
-    serve_registry.pid_alive = lambda pid: None
+    original = liveness.pid_alive
+    liveness.pid_alive = lambda pid: None
     try:
         lock = SocketOwnerLock(root)
         result = lock.acquire()
         lock.release()
     finally:
-        serve_registry.pid_alive = original
+        liveness.pid_alive = original
 
     assert result.acquired is True
     assert result.took_over_from is None

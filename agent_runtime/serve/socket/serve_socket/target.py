@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.serve.registry.listing import list_serve_instances, serve_rows_in
+from agent_runtime.serve.registry.liveness import CLASSIFICATION_LIVE
 from agent_runtime.serve.socket.serve_socket.vocabulary import SOCKET_HOST
 from agent_runtime.serve.socket.serve_socket.owner_lock import read_socket_owner
 from agent_runtime.vocabulary import safe_int
@@ -94,23 +96,19 @@ def resolve_socket_target(
     """
 
     try:
-        from agent_runtime.serve.registry.serve_registry import CLASSIFICATION_LIVE, list_serve_instances
-
-        rows = list_serve_instances(store_root, probe=probe)
+        live = _with_socket(serve_rows_in(store_root, (CLASSIFICATION_LIVE,), probe=probe))
     except Exception:
-        rows = []
-    candidates = [
-        row
-        for row in rows
-        if safe_int(row.get("port")) and "socket" in str(row.get("transport") or "")
-    ]
-    live = [row for row in candidates if row.get("classification") == CLASSIFICATION_LIVE]
+        live = []
     for row in live:
         target = _target_from_row(row)
         if target is not None:
             return target
     if not allow_stale:
         return None
+    try:
+        candidates = _with_socket(list_serve_instances(store_root, probe=probe))
+    except Exception:
+        candidates = []
     for row in candidates:
         target = _target_from_row(row)
         if target is not None:
@@ -127,6 +125,10 @@ def resolve_socket_target(
         source="owner_file",
         classification=CLASSIFICATION_OWNER_FILE_UNVERIFIED,
     )
+
+
+def _with_socket(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [row for row in rows if safe_int(row.get("port")) and "socket" in str(row.get("transport") or "")]
 
 
 def _target_from_row(row: dict[str, Any]) -> SocketTarget | None:

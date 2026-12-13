@@ -277,7 +277,11 @@ packaging:
     # is superseded by the owner's 2026-11-23 ruling, hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
     - hermes_cli.harness_parts.serve.daemon_shell
-    - agent_runtime.serve.registry.serve_registry
+    - agent_runtime.serve.registry.liveness
+    - agent_runtime.serve.registry.instance_row
+    - agent_runtime.serve.registry.listing
+    - agent_runtime.serve.registry.prune
+    - agent_runtime.serve.registry.end_records
     - agent_runtime.serve.socket.serve_socket.owner_lock
     - agent_runtime.serve.socket.serve_socket.target
     - agent_runtime.serve.socket.serve_socket.cli_route

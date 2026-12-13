@@ -1,6 +1,6 @@
 """Who STARTED this serve, read once at boot — never the process that merely adopted it.
 
-``starter_pid`` (the registry row and the three greeting frames, ``serve_registry`` L-h) tells an
+``starter_pid`` (the registry row and the three greeting frames, ``instance_row`` L-h) tells an
 attaching client which process started the runtime. ``os.getppid()`` answers that only while the
 starter lives: on POSIX a process whose parent exits is reparented to the nearest child subreaper
 (``systemd --user`` on a Linux desktop) or to init, and a detached spawn (Dart's

@@ -1,0 +1,102 @@
+"""Discovery: which serves run against THIS runtime root, each row classified at READ time.
+
+Listing reports and never prunes: an operator debugging "why do I have four serves" must see the wreckage, not a
+registry that tidied the evidence away before they looked (the prune is ``prune``'s, at boot, a write moment).
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+from agent_runtime.serve.registry.instance_row import (
+    NON_ROW_SUFFIXES,
+    pid_from_filename,
+    read_record,
+    serve_instances_dir,
+)
+from agent_runtime.serve.registry.liveness import (
+    CLASSIFICATION_LIVE,
+    CLASSIFICATION_UNKNOWN,
+    ProcessProbe,
+    classify_serve_instance,
+    default_process_probe,
+)
+
+__layer__ = "stores"
+
+__all__ = ["another_serve_is_live", "list_serve_instances", "serve_rows_in"]
+
+
+def list_serve_instances(
+    store_root: Path | str, *, probe: ProcessProbe | None = None
+) -> list[dict[str, Any]]:
+    """Every registered row for *store_root*, each classified at READ time, sorted by pid.
+
+    Two consecutive reads of an unchanged registry are byte-identical. A sidecar or a stderr log read as a row is
+    a pid-less record that classifies ``unknown``, so ``*.json`` alone is wrong: the non-row suffixes are
+    excluded by name as well as by the glob, and widening the glob one day cannot turn a text log into a phantom
+    runtime.
+    """
+
+    prober = probe or default_process_probe()
+    rows: list[dict[str, Any]] = []
+    try:
+        entries = sorted(
+            entry
+            for entry in serve_instances_dir(store_root).glob("*.json")
+            if not entry.name.endswith(NON_ROW_SUFFIXES)
+        )
+    except OSError:
+        return rows
+    for entry in entries:
+        record = read_record(entry)
+        if record is None:
+            rows.append(
+                {
+                    "path": str(entry),
+                    "pid": pid_from_filename(entry),
+                    "classification": CLASSIFICATION_UNKNOWN,
+                    "classification_reason": "record_unreadable",
+                }
+            )
+            continue
+        classification, reason = classify_serve_instance(record, probe=prober)
+        row = dict(record)
+        row["path"] = str(entry)
+        row["classification"] = classification
+        row["classification_reason"] = reason
+        rows.append(row)
+    rows.sort(key=lambda item: (item.get("pid") is None, item.get("pid") or 0))
+    return rows
+
+
+def serve_rows_in(
+    store_root: Path | str,
+    states: tuple[str, ...],
+    *,
+    skip_pid: int | None = None,
+    probe: ProcessProbe | None = None,
+) -> list[dict[str, Any]]:
+    """The rows classified in one of *states*, leaving out the row of *skip_pid*. A listing fault propagates."""
+
+    return [
+        row
+        for row in list_serve_instances(store_root, probe=probe)
+        if row.get("classification") in states and (skip_pid is None or row.get("pid") != skip_pid)
+    ]
+
+
+def another_serve_is_live(store_root: Path | str, *, on_fault: bool = False) -> bool:
+    """Whether a serve other than this process holds the store (fork-same-jobs ``live-serve-check``).
+
+    A row read ``live`` or ``unknown`` counts: an unclassifiable row is the safe answer for a caller about to
+    rename or bind to the store. *on_fault* is the answer when the registry cannot be read at all, so each
+    caller names the way it fails.
+    """
+
+    try:
+        return bool(serve_rows_in(store_root, (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN), skip_pid=os.getpid()))
+    except Exception:
+        return on_fault

@@ -1,4 +1,4 @@
-"""``agent_runtime.serve.registry.serve_registry`` — discovery, and the classification that
+"""``agent_runtime.serve.registry`` (``listing``, ``liveness``, ``instance_row``, ``prune``, ``end_records``) — discovery, and the classification that
 makes it safe to believe.
 
 The registry file is written by a process that may die without cleaning up, so
@@ -26,6 +26,7 @@ from agent_runtime.serve import (
     CLASSIFICATION_UNKNOWN,
     SERVE_REGISTRY_PRUNED_EVENT,
     ProcessProbe,
+    another_serve_is_live,
     list_serve_instances,
     prune_stale_serve_instances,
     register_serve_instance,
@@ -684,3 +685,14 @@ def test_unregistering_something_already_gone_is_false_without_retrying(tmp_path
         tmp_path, pid=12345, sleep=slept.append
     ) is False
     assert slept == []
+
+
+@pytest.mark.parametrize("on_fault", [False, True])
+def test_an_unreadable_registry_answers_the_callers_chosen_way(tmp_path, monkeypatch, on_fault):
+    """The read-fault answer is the caller's, not a silent default (live-serve-check)."""
+
+    def unreadable(*_args, **_kwargs):
+        raise PermissionError("registry unreadable")
+
+    monkeypatch.setattr("agent_runtime.serve.registry.listing.list_serve_instances", unreadable)
+    assert another_serve_is_live(tmp_path, on_fault=on_fault) is on_fault

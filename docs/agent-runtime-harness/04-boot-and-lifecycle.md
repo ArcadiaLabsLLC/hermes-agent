@@ -383,7 +383,7 @@ know (`serve.py`):
    lock rather than by who booted first. The loser keeps serving stdio and SAYS so on the ready
    frame. Bound here so the ready frame and the registry entry both carry the real port;
    accepting starts later, once the pool exists. **A dead owner yields** (R-L2): the identity
-   sidecar outlives its process, so the lock proves the pid with `serve_registry.pid_alive` —
+   sidecar outlives its process, so the lock proves the pid with `liveness.pid_alive` —
    the same probe behind `stale_dead_pid` one directory over — and, when it is provably gone,
    takes the lane and reports `took_over_from` / `owner_started_at`. A live owner is refused
    unchanged. Also the boot step that decides whether there is a LAN listener at all: the

@@ -350,7 +350,7 @@ serve per root owns a localhost socket, decided by an OS-held exclusive lock
 `ready`. **A DEAD owner is not an owner** (R-L2, 2026-09-04). The identity
 sidecar `serve_socket.owner.json` outlives its process — a killed serve never
 gets to unlink it — so `SocketOwnerLock.acquire` proves the pid with
-`serve_registry.pid_alive`, the same probe that classifies a registry row
+`liveness.pid_alive`, the same probe that classifies a registry row
 `stale_dead_pid`, before believing the file. Proven gone → the lane is taken
 and the block carries `took_over_from` plus the corpse's `owner_started_at`,
 with one `serve_socket_owner_takeover` line on the service log; a probe that
@@ -409,7 +409,7 @@ made a blocked window extend itself forever.
 **Discovery reads rows, and rows only** (RL-16, 2026-09-05). Since the
 end-reason sidecar joined `serve_instances/`, that directory holds two file
 shapes — `<pid>.json` (the row) and `<pid>.ended.json` (why the runtime that
-wore that pid ended). `serve_registry.list_serve_instances` filters the suffix,
+wore that pid ended). `listing.list_serve_instances` filters the suffix,
 and it is the ONE scan every consumer on this lane is built on:
 `resolve_socket_target` (hence `harness serve connect` and the launcher's
 `local_serve_attach`), `prune_stale_serve_instances`, and `harness status`'s
@@ -979,7 +979,7 @@ session: the replacement serve read a sidecar naming a corpse, answered
 ``lock_held_by``, ran stdio-only, and therefore never opened the LAN listener
 the operator had just enabled. :class:`SocketOwnerLock` now proves the pid with
 the same probe the registry uses for ``stale_dead_pid``
-(``serve_registry.pid_alive``) and, when it is provably gone, takes the lane and
+(``liveness.pid_alive``) and, when it is provably gone, takes the lane and
 says so: ``took_over_from`` and ``owner_started_at`` on the block, and one
 ``serve_socket_owner_takeover`` line on the service log. A LIVE owner is refused
 exactly as before.

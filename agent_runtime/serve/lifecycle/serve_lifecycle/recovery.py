@@ -11,7 +11,8 @@ from typing import Any
 
 from agent_runtime.vocabulary import process_alive
 from agent_runtime.serve.registry.serve_auth import read_token
-from agent_runtime.serve.registry.serve_registry import CLASSIFICATION_STALE_DEAD_PID, prune_stale_serve_instances, pid_alive
+from agent_runtime.serve.registry.liveness import CLASSIFICATION_STALE_DEAD_PID, pid_alive
+from agent_runtime.serve.registry.prune import prune_stale_serve_instances
 from agent_runtime.serve.socket.serve_socket import ServeHelloProtocolError, ServeSocketClient, SocketTarget, resolve_socket_target
 from agent_runtime.vocabulary.file_locks import HarnessLockUnavailable, hold_file_lock
 

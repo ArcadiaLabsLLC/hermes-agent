@@ -50,8 +50,8 @@ commands            lanes   ``_cmd_serve``, ``_cmd_serve_connect``, pipe claim
 in_memory           lanes   ``InMemoryPipe``, ``EmbeddedServe``, the app folder
 ==================  ======  ====================================================
 
-Stores written: ``<store_root>/serve_instances/`` (through ``serve_registry``),
-the end-reason sidecar (through ``serve_registry``), the device and pairing
+Stores written: ``<store_root>/serve_instances/`` (through ``instance_row``),
+the end-reason sidecar (through ``end_records``), the device and pairing
 stores (through ``serve_gateway_credentials`` -> ``serve_gateway_auth`` /
 ``gateway_peers``), the settle-push outbox ``<store_root>/chat_turn_settles/``
 (through ``chat_turn_settles``). Never imported from here: ``hermes_cli.harness``.

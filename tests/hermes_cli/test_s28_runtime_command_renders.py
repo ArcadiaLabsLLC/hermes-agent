@@ -79,7 +79,7 @@ def test_status_says_unavailable_when_the_serve_registry_could_not_be_read(
         raise PermissionError("registry unreadable")
 
     monkeypatch.setattr(
-        "agent_runtime.serve.registry.serve_registry.list_serve_instances", exploding_list
+        "agent_runtime.serve.registry.listing.list_serve_instances", exploding_list
     )
     args = _parser().parse_args(["harness", "status"])
 

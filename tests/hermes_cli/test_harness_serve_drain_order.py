@@ -37,7 +37,7 @@ import time
 import pytest
 
 from agent_runtime.serve import serve_socket as serve_socket_module
-from agent_runtime.serve import serve_registry as serve_registry_module
+from agent_runtime.serve.registry import instance_row as serve_registry_module
 from hermes_cli.harness_parts import serve as serve_module
 from hermes_cli.harness_parts.serve import serve_loop
 

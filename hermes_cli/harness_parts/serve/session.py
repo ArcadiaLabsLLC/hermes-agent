@@ -408,7 +408,7 @@ class ServeSession(
         #
         # COST, measured rather than assumed: importing ``core_cache`` here is 93ms
         # cold, of which ~90ms is its dependency set (paths, dispatch_delivery,
-        # parity, serve_auth, serve_registry, serve_socket) — every one of which the
+        # parity, serve_auth, the registry modules, serve_socket) — every one of which the
         # boot below imports anyway, before ``ready``. The module itself is 2.5ms.
         # This moves the import earlier; it does not add it.
         #

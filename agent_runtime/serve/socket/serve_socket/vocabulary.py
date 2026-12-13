@@ -334,7 +334,7 @@ SOCKET_LOCK_DRAIN_POLL_SECONDS = 0.25
 #: result object, never the greeting: a launcher decides on ``outcome`` plus
 #: ``took_over_from``, and a fifth vocabulary on the wire would be a fifth thing
 #: to keep true. ``OWNER_STATE_DEAD`` deliberately spells ``pid_not_running``,
-#: the same word ``serve_registry.classify_serve_instance`` gives its
+#: the same word ``liveness.classify_serve_instance`` gives its
 #: ``stale_dead_pid`` rows, because it is the same probe answering the same
 #: question about the same process.
 OWNER_STATE_ABSENT = "absent"

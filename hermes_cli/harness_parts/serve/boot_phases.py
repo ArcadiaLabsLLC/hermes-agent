@@ -629,7 +629,7 @@ class BootPhases:
             #
             # WHY THIS DOES NOT CONTRADICT "listing never prunes"
             # ---------------------------------------------------
-            # serve_registry's docstring argues, correctly, that a READ must not
+            # prune's docstring argues, correctly, that a READ must not
             # destroy the evidence it is reporting: an operator asking "why do I
             # have four serves" must see the wreckage. A boot is not that
             # moment. It is a WRITE moment - the line above just created a file

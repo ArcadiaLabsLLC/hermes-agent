@@ -2,7 +2,7 @@
 
 A stdlib-only leaf, like :mod:`agent_runtime.vocabulary.serde`, so any module may import it
 without risking a cycle. ``now_iso`` is the millisecond, ``Z``-suffixed UTC
-stamp ``serve_socket`` and ``serve_registry`` each spelled as ``_now_iso``
+stamp ``serve_socket`` and the serve registry each spelled as ``_now_iso``
 (god-file program §4; lane R3 folded the first). ``iso_timestamp`` is the
 wall-clock normalizer lane R2 moved out of ``persona_chat_history``.
 ``now_iso_micro`` is the MICROSECOND stamp the turn journal orders by (lane

@@ -599,7 +599,6 @@ sorts:
       depends on the command line.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/serve/registry/serve_registry.py
       - agent_runtime/serve_stream_hub.py
     kind: needs rewrite
     why: Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties 
@@ -2130,9 +2129,14 @@ sorts:
   # serve
   - paths:
       - agent_runtime/serve/registry/serve_auth.py
-    kind: needs rewrite
-    why: "Its docstring still says the secret is not yet wired to anything, yet six files read it, and it keeps its own _mint copy of a body grandfathered as duplicated in the gateway identity and TLS files."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/serve/registry/instance_row.py
+      - agent_runtime/serve/registry/liveness.py
+      - agent_runtime/serve/registry/listing.py
+      - agent_runtime/serve/registry/prune.py
+      - agent_runtime/serve/registry/end_records.py
+    kind: good
+    why: "Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint."
+    by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/serve/registry/boot_timeline.py
       - agent_runtime/serve/socket/request_control.py
@@ -2465,12 +2469,10 @@ sorts:
       closes (office subscribe moves off the hub first; fork-same-jobs.yaml frame-feeders).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/serve/socket/serve_socket/target.py
-      - hermes_cli/harness_parts/persona/chat_send_queue.py
       - hermes_cli/namespace_cmd.py
     kind: needs rewrite
-    why: Each filters the serve registry inline to ask whether another serve is live on this store, with a different
-      answer on a read fault; one serve_registry helper serves all (fork-same-jobs.yaml live-serve-check).
+    why: Filters the serve registry inline to ask whether another serve is live on this store; an upstream file, so
+      the fold onto listing.another_serve_is_live waits (fork-same-jobs.yaml live-serve-check).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/work/boards/work_store/writer.py

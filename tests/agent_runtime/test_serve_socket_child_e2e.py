@@ -242,7 +242,7 @@ def _registry_rows(env: dict[str, str]) -> list[Path]:
     say so; a bare ``*.json`` here turned every "registry entry gone" assertion
     in this file into "the runtime left no forensic record", which is the
     opposite claim. Same exclusion, same reason, as
-    ``serve_registry.list_serve_instances``.
+    ``listing.list_serve_instances``.
     """
 
     from agent_runtime.serve import SERVE_ENDED_SUFFIX

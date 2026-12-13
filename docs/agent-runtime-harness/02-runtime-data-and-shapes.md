@@ -45,7 +45,7 @@ Directories present in the live root, with the module that owns each:
 | `realm_sync/`, `realm_sync_state/` | `realm_sync/git.py` (`sync_repo_path`), `realm_sync/sidecar.py` (`realm_sync_sidecar_path`) | per-realm git worktrees + sync state |
 | `serve_read_model/` | `core_cache/vocabulary.py::CORE_CACHE_DIRNAME` | the persisted snapshot core (below) |
 | `derived_cache/` | `paths.py::DERIVED_CACHE_DIRNAME` | derived per-machine caches a new process reads instead of redoing work: `skill_frontmatter.json` (parsed SKILL.md frontmatter keyed by file stamp, `parse_cache.DiskTier`, flushed on the idle keeper's tick; D1.05 CF-2). Out of the core fingerprint and of realm sync by that constant |
-| `serve_instances/` | `serve_registry.py` (`SERVE_INSTANCES_DIRNAME`) | one `<pid>.json` per live serve, one `<pid>.ended.json` per serve that ended, one `<pid>.stderr.log` per `--service` runtime (below) |
+| `serve_instances/` | `serve/registry/instance_row.py` (`SERVE_INSTANCES_DIRNAME`) | one `<pid>.json` per live serve, one `<pid>.ended.json` per serve that ended, one `<pid>.stderr.log` per `--service` runtime (below) |
 | `deleted_archive/`, `migration_backups/`, `wt_reaped_patches/`, `locks/` | `paths.py:302`, `default_scope.py:552`, `delivery_directive.py:58` | archive-never-delete and lock trees |
 
 An office actor file (`office/<ws>/actors/<key>.json`) is written by one store method,
@@ -104,7 +104,7 @@ boot, removed on any clean exit, classified at read time by
 `list_serve_instances` (see `04-boot-and-lifecycle.md`).
 
 `<pid>.ended.json` is the END-REASON SIDECAR (RL-16, 2026-09-05,
-`serve_registry.py` "the end-reason sidecar"), written on the way out through
+`serve/registry/end_records.py`), written on the way out through
 the same `write_json_atomic` helper the row uses:
 
 ```json
@@ -149,7 +149,7 @@ restored store's mtimes say when it was moved), because nothing ever consumes a
 reason. It is blind to rows by construction.
 
 `<pid>.stderr.log` is the SERVICE RUNTIME'S OWN STDERR (RL-19, 2026-09-06,
-`serve_registry.py` "the service runtime's stderr"). Written only under
+`serve/registry/end_records.py`). Written only under
 `--service`, opened by `open_serve_stderr_log` at boot — line-buffered UTF-8,
 truncated per pid, never closed — and carrying one header line before anything
 the runtime says:
@@ -175,7 +175,7 @@ no log at all: its parent is holding its stderr pipe and reading it as frames.
 
 #### Who removed a row: `serve_registry_pruned` (RO-3, 2026-09-06)
 
-The boot prune (`serve_registry.prune_stale_serve_instances`, called once from
+The boot prune (`prune.prune_stale_serve_instances`, called once from
 `serve_loop` right after this runtime registers itself) was this directory's one
 silent writer. It reported only in aggregate — `serve_instances_pruned`, and only
 when the count was non-zero — so the question the 2026-09-06 field run actually

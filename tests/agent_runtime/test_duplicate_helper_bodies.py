@@ -8,7 +8,7 @@ across ``agent_runtime/`` with byte-identical bodies, and every one of them had
 survived earlier sweeps for the same reason: **nothing here reads bodies, and
 the names disagreed.**
 
-* ``_atomic_write_json`` (``serve_registry``) vs ``_write_json_atomic``
+* ``_atomic_write_json`` (the serve registry) vs ``_write_json_atomic``
   (``serve_socket``) — the same three words in a different order.
 * ``_rows`` in ``read_model`` / ``snapshot`` / ``stream`` — same name, three
   files, so a grep for the name looks like three legitimate private locals.

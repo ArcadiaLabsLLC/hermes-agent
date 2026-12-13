@@ -364,7 +364,7 @@ class SocketOwnerLock:
         """
 
         try:
-            from agent_runtime.serve.registry.serve_registry import serve_instance_path
+            from agent_runtime.serve.registry.instance_row import serve_instance_path
 
             return serve_instance_path(self._store_root, owner_pid).exists()
         except Exception:  # a probe never fails a boot
@@ -422,7 +422,7 @@ class SocketOwnerLock:
     def _classify_owner(self) -> tuple[dict[str, Any], str]:
         """The pre-existing sidecar and one ``OWNER_STATE_*`` word for it.
 
-        Liveness comes from ``serve_registry.pid_alive`` — the SAME probe that
+        Liveness comes from ``liveness.pid_alive`` — the SAME probe that
         classifies a registry row ``stale_dead_pid``, imported rather than
         re-implemented, because a second answer to "is that pid alive" is a
         second answer that can drift. The fail-safe direction is the OPPOSITE of
@@ -627,7 +627,7 @@ def _read_owner_record(path: Path) -> tuple[dict[str, Any] | None, str | None]:
 def _owner_pid_alive(pid: int) -> bool | None:
     """ONE liveness question, asked of the module that already answers it.
 
-    ``serve_registry.pid_alive`` is imported here rather than copied because it
+    ``liveness.pid_alive`` is imported here rather than copied because it
     carries a hard-won prohibition — never ``os.kill(pid, 0)`` on Windows, where
     CPython routes signal 0 through ``GenerateConsoleCtrlEvent`` and the probe
     Ctrl-C's the target's console group (bpo-14484). A second implementation of
@@ -637,7 +637,7 @@ def _owner_pid_alive(pid: int) -> bool | None:
     """
 
     try:
-        from agent_runtime.serve.registry.serve_registry import pid_alive
+        from agent_runtime.serve.registry.liveness import pid_alive
 
         return pid_alive(int(pid))
     except Exception:
