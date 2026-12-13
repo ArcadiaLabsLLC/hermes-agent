@@ -547,9 +547,9 @@ sorts:
     by: lane w1127m-hmdoors-work
   - paths:
       - agent_runtime/serve/rpc/serve_rpc/batch.py
-    kind: needs rewrite
-    why: "Task/batch RPC methods do more than check, call one door and shape the answer"
-    by: lane w1127m-hmdoors-work
+    kind: good
+    why: "Re-read 2026-12-13 (lane w1127m-hmdoors-serve): already thin; each runtime.batch.* method calls the work door's batch_request and shapes its refusal, nothing more."
+    by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
@@ -1957,9 +1957,9 @@ sorts:
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/serve/rpc/gateway/rendered_contracts.py
-    kind: needs rewrite
-    why: "Renders the contract catalog as a side effect of import (the footprint ledger names its import-time catalog), so loading the module changes shared registry state."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): importing it does no work; freeze() takes the one catalog copy at the end of the contracts package and module __getattr__ serves its four tables."
+    by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/devices/gateway_peers/trust_store.py
       - agent_runtime/devices/gateway_peers/events.py
@@ -2589,3 +2589,29 @@ sorts:
     kind: good
     why: "Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): realm_revert classifies through one (family, kind) table over the shared vocabulary; the re-key triggers ask the serve's liveness through a probe the serve and the argv adopt bind (serve_registry.another_serve_is_live), so realms imports no serve module; the re-key's agent step parks and restores rows through the agents store (park_replica / unpark_replica), which emits the patches."
     by: lane w1127m-hmdoors-realms
+  # lane w1127m-hmdoors-serve 2026-12-13: the serve's part folders and the files its rebuilds made.
+  - paths:
+      - agent_runtime/serve/lifecycle/__init__.py
+      - agent_runtime/serve/registry/__init__.py
+      - agent_runtime/serve/rpc/__init__.py
+      - agent_runtime/serve/socket/__init__.py
+      - agent_runtime/serve/socket/instance_push.py
+      - agent_runtime/serve/socket/list_changes.py
+      - agent_runtime/serve/socket/office_subscription_envelope.py
+      - agent_runtime/serve/socket/office_subscription_registry.py
+    kind: good
+    why: "Part folder docstrings, the two per-call pushes, and the office subscription's wire vocabulary and registry split out of serve_office_subscriptions.py (lane w1127m-hmdoors-serve)."
+    by: lane w1127m-hmdoors-serve
+  - paths:
+      - agent_runtime/serve/socket/office_frame_feed.py
+    kind: dead
+    dead: legacy
+    into: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
+    why: The office subscription's whole-frame half (the patch-batch re-envelope, its state_patches and stream attach), split out of
+      serve_office_subscriptions.py so it goes with the frame once RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL closes.
+    by: lane w1127m-hmdoors-serve
+  - paths:
+      - agent_runtime/prompt_observability/agent_section.py
+    kind: good
+    why: "One agent's prompt-observability section and the skills-catalog fill, built per call; moved out of snapshot/details.py (lane w1127m-hmdoors-serve)."
+    by: lane w1127m-hmdoors-serve

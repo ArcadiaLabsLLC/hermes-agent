@@ -10,7 +10,7 @@ Lets your other devices pair with this install, see and call it, run agents on e
 - **peers** (Paired installs): What a paired install may see here and telling it what changed.
 - **media** (Media across devices): Chat media as handles, fetched and cached from a paired install.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 377; good 41 / 8,921; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 377; good 41 / 8,910; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.announce`: no Eternia caller
@@ -38,7 +38,7 @@ Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`
 
 - Waits on: chat-turn, install-and-update, install-roots, running-work, store, vocabulary.
 - Waited on by: nothing.
-- Uses (links): vocabulary (57), store (23), install-roots (8), chat-turn (6), running-work (6), install-and-update (2, up).
+- Uses (links): vocabulary (58), store (23), install-roots (8), chat-turn (6), running-work (6), install-and-update (2, up).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -58,7 +58,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/devices/gateway_endpoints/candidates.py` | pairing | 377 | needs rewrite | rewrite | Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the transport and discovery layer. | other |  |
 | `agent_runtime/devices/gateway_endpoints/route_command.py` | pairing | 50 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/gateway_endpoints/routes.py` | pairing | 225 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
-| `agent_runtime/devices/gateway_identity.py` | pairing | 419 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | other |  |
+| `agent_runtime/devices/gateway_identity.py` | pairing | 408 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | other |  |
 | `agent_runtime/devices/gateway_listen_setting.py` | pairing | 139 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | other |  |
 | `agent_runtime/devices/gateway_pairing_codes.py` | pairing | 312 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/gateway_peers/__init__.py` | peers | 332 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | other |  |

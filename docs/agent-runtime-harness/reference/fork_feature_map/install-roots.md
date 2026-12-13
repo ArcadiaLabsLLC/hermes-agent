@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 160; good 45 / 8,072; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 160; good 45 / 8,076; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -19,7 +19,7 @@ Extraction: done (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, office, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): install-and-update (42, up), vocabulary (32), upstream-doors (2), office (1, up), store (1).
-- Used by (links): harness-cli (117), agents (43), realms (39), chats (34), chat-turn (30), snapshot (28), serve (23), work (18), running-work (17), workspaces (17), skills (16), chat-tools (12), store (12), providers (10), devices (8), discussions (7), install-and-update (7), mcp (7), messaging (5), board (3), phone (3), console (2), lens (2), office (2), prompt-observability (2), plugin-doors (1).
+- Used by (links): harness-cli (117), agents (43), realms (39), chats (34), chat-turn (30), snapshot (27), serve (23), work (18), running-work (17), workspaces (17), skills (16), chat-tools (12), store (12), providers (10), devices (8), discussions (7), install-and-update (7), mcp (7), messaging (5), board (3), phone (3), prompt-observability (3), console (2), lens (2), office (2), plugin-doors (1).
 
 ### Upward edges it owns
 
@@ -36,7 +36,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/install_roots/build_identity.py` | edition | 396 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | other |  |
 | `agent_runtime/install_roots/bundle_profiles/__init__.py` | edition | 20 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` | edition | 286 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
-| `agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml` | edition | 720 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
+| `agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml` | edition | 724 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/bundle_profiles/forced_tree.py` | edition | 104 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/bundle_profiles/interpreters.lock.json` | edition | 94 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/bundle_profiles/licence-texts/ctranslate2/4.8.3/LICENSE` | edition | 22 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
