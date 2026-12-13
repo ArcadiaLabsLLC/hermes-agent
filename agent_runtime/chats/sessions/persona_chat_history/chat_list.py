@@ -38,7 +38,6 @@ __all__ = [
     "read_chat_list_row",
     "read_persona_chat",
     "read_persona_chat_list",
-    "readable_chat_ids",
     "without_inline_messages",
 ]
 
@@ -209,31 +208,3 @@ def _one_chat(session_id: str, *, persona_instances: Iterable[PersonaInstance] |
     if row is None or not owner_admits(row.get("client_scope"), client_scope):
         return None
     return row, instances
-
-
-def readable_chat_ids(session_ids: Iterable[str | None], *, client_scope: str | None,
-                      session_db: Any | None = None) -> frozenset[str]:
-    """The chats among *session_ids* that *client_scope* may read under the one owner rule
-    (``conversation_owner.owner_admits``): every one for an unscoped caller; for a scoped one its
-    account's and the untagged ones. A chat whose stored row is missing or whose owner does not read
-    is left out, so a scoped caller never learns an id it could not open."""
-
-    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, session_client_scope
-
-    wanted = frozenset(session_id for session_id in session_ids if session_id)
-    if client_scope is None or not wanted:
-        return wanted
-    readable = set()
-    with chat_list_session_db(session_db) as db:
-        if db is None:
-            return frozenset()
-        for session_id in wanted:
-            row = db.get_session(session_id)
-            try:
-                owner = session_client_scope(row) if row else None
-            except ConversationOwnerError:
-                continue
-            # MUTATION: drop the owner_admits arm and test_the_agent_list_says_role_profile_and_loaded_chat reddens.
-            if row and owner_admits(owner, client_scope):
-                readable.add(session_id)
-    return frozenset(readable)

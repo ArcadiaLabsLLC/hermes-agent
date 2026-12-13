@@ -309,7 +309,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_owned_persona_chat_trace": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "read_persona_chat": "agent_runtime.chats.sessions.persona_chat_history.chat_list",
     "read_persona_chat_list": "agent_runtime.chats.sessions.persona_chat_history.chat_list",
-    "readable_chat_ids": "agent_runtime.chats.sessions.persona_chat_history.chat_list",
+    "readable_chat_ids": "agent_runtime.chats.sessions.chat_owners",
     "read_persona_chat_trace": "agent_runtime.chats.sessions.persona_chat_history.trace",
     "read_skills": "agent_runtime.chats.sessions.conversations.worker_skills",
     "read_turn_checkpoint": "agent_runtime.chats.history.turn_checkpoints",

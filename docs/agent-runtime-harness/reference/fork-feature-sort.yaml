@@ -1137,6 +1137,7 @@ sorts:
       - agent_runtime/chats/workspace_shared/workspace_chat_fold.py
       - agent_runtime/chats/workspace_shared/workspace_chat_recall.py
       - agent_runtime/chats/sessions/chat_list_moves.py
+      - agent_runtime/chats/sessions/chat_owners.py
       - agent_runtime/chats/sessions/compression_metadata.py
       - agent_runtime/chats/sessions/conversation_access.py
       - agent_runtime/chats/sessions/conversation_owner.py
