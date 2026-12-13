@@ -38,6 +38,7 @@ import pytest
 
 from agent_runtime import core_cache
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actors_dir, office_surface_path
 from agent_runtime.core_cache.write_queue import drain_write_backs
 from tests._downstream import _seams
 from agent_runtime.vocabulary import OfficeActor, OfficeItem, OfficeSurface
@@ -331,7 +332,7 @@ def _write_office_by_hand(workspace_id: str) -> None:
         updated_at=stamp,
         updated_by="probe",
     )
-    atomic_json_write(paths.office_surface_path(workspace_id), to_jsonable(surface))
+    atomic_json_write(office_surface_path(workspace_id), to_jsonable(surface))
     actor = OfficeActor(
         workspace_id=workspace_id,
         actor_key="probe_desk",
@@ -351,7 +352,7 @@ def _write_office_by_hand(workspace_id: str) -> None:
         updated_by="probe",
     )
     atomic_json_write(
-        paths.office_actors_dir(workspace_id) / "probe_desk.json", to_jsonable(actor)
+        office_actors_dir(workspace_id) / "probe_desk.json", to_jsonable(actor)
     )
 
 
@@ -1878,7 +1879,7 @@ def test_the_fingerprint_covers_every_named_input_class(isolate_agent_runtime_ro
     # 1 — the store-root subtree, including a tree no name list ever covered.
     assert_covered("store root", paths.store_root())
     assert_covered("store subtree (workspaces)", paths.workspace_path(WORKSPACE_ID))
-    assert_covered("store subtree (offices)", paths.office_surface_path(OFFICE_WORKSPACE))
+    assert_covered("store subtree (offices)", office_surface_path(OFFICE_WORKSPACE))
     assert_covered("store subtree (event log)", paths.events_path())
     # 2 — the running_work stores, plus the WAL sibling of the one that is a DB.
     running = running_work_store_paths()
@@ -2048,7 +2049,7 @@ def test_the_persisted_core_reports_the_actor_files_it_could_not_read(
 
     _seed_workspace("alpha-one")
     _write_office_by_hand(OFFICE_WORKSPACE)
-    broken = paths.office_actors_dir(OFFICE_WORKSPACE) / "shredded.json"
+    broken = office_actors_dir(OFFICE_WORKSPACE) / "shredded.json"
     broken.write_text("{not json", encoding="utf-8")
 
     core = build_snapshot(build_info={"caller": "probe"})

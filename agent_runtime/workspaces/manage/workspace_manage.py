@@ -16,6 +16,7 @@ from typing import Any
 
 from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_dir
 from agent_runtime.vocabulary import NotFound, Realm, WorkspaceDeleteBlocked
 from agent_runtime.store import (
     EventLog,
@@ -161,7 +162,7 @@ def remove_workspace(
         )
 
     with office_lock(item.id):
-        shutil.rmtree(paths.office_dir(item.id), ignore_errors=True)
+        shutil.rmtree(office_dir(item.id), ignore_errors=True)
     for board in board_scan.boards:
         if board.workspace_id != item.id:
             continue

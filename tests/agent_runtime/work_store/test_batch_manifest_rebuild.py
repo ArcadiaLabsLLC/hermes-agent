@@ -18,6 +18,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_surface_path
 from agent_runtime.work import BoardSource
 from agent_runtime.work import BatchDispatcher
 from agent_runtime.work import BatchState, LaneState
@@ -115,7 +116,7 @@ def test_the_engine_skips_a_row_a_batch_lane_holds(tmp_path):
 def test_the_manifest_lives_in_the_default_brain_through_the_writer():
     machine_roots_cache_clear()
     ws = WorkspaceStore().create(name="Desk").id
-    surface = paths.office_surface_path(ws)
+    surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
     ensure_install_identity(paths.store_root())

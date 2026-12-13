@@ -59,6 +59,7 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
+from agent_runtime.office import office_conflict_path, office_conflicts_dir
 from agent_runtime.board import BoardStore
 from agent_runtime.office import OfficeStore
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -483,14 +484,13 @@ def test_office_surface_row_marks_which_conflict_keys_are_filename_guesses(fixtu
     before, indistinguishable, which is the defect.
     """
 
-    from agent_runtime.install_roots import paths
 
     workspace = fixture_store["workspace"]
-    paths.office_conflicts_dir(workspace.id).mkdir(parents=True, exist_ok=True)
-    paths.office_conflict_path(workspace.id, "neko").write_text(
+    office_conflicts_dir(workspace.id).mkdir(parents=True, exist_ok=True)
+    office_conflict_path(workspace.id, "neko").write_text(
         '{"actor_key": "neko"}', encoding="utf-8"
     )
-    (paths.office_conflicts_dir(workspace.id) / "broken.json").write_text(
+    (office_conflicts_dir(workspace.id) / "broken.json").write_text(
         "{not json", encoding="utf-8"
     )
 

@@ -6,6 +6,7 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``models``: the store's value types and caps: the actor-scan result, the typed per-actor outcome, the conflict scan.
 - ``normalize``: write-time normalization of office payloads: actor refs, folders, display names, item positions.
 - ``noop``: the office no-op rule: a content-equal write writes nothing.
+- ``locations``: where the office keeps its files under the store root (surfaces, actors, archive, conflicts).
 - ``defaults``: pure helpers for the Mission Office domain: the default surface factory, the content hash, constants.
 - ``layout_policy``: where a placement goes when nobody pointed at the floor.
 - ``files``: the one place a surface, a live actor or an archived actor is written to disk, and ``read_actor_dir``.
@@ -37,6 +38,7 @@ Modules, lowest layer first (no module imports one above it — W0-G6):
 ==============  ======  ========================================================
 module          layer   owns
 ==============  ======  ========================================================
+locations       models  the office's file locations under the store root
 defaults        models  the default surface factory, the semantic content hash, the vocabulary constants
 models          models  scans, typed outcomes, the position-policy hook, caps
 normalize       policy  write-time payload normalization, display-name checks
@@ -58,7 +60,7 @@ Shared owners this feature spends: ``agent_runtime.store.store_events`` (the eve
 append), ``agent_runtime.store.conflicts`` (sidecars, the revision check),
 ``agent_runtime.vocabulary.serde.read_json``.
 
-Stores written: ``paths.office_dir(workspace)`` (the surface file, one JSON file
+Stores written: ``office_dir(workspace)`` (``locations``) (the surface file, one JSON file
 per actor, ``archive/`` and the conflict sidecars), the event log, and the profile's prefab shelf.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and the realm sync
@@ -89,9 +91,22 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MAX_UNREADABLE_ACTOR_FILE_NAMES": "agent_runtime.office.models",
     "next_free_slot": "agent_runtime.office.layout_policy",
     "occupied_positions": "agent_runtime.office.layout_policy",
+    "office_actor_path": "agent_runtime.office.locations",
     "office_actor_wire_row": "agent_runtime.office.defaults",
+    "office_actors_dir": "agent_runtime.office.locations",
+    "office_archive_dir": "agent_runtime.office.locations",
+    "OFFICE_ARCHIVE_DIRNAME": "agent_runtime.office.locations",
+    "office_archived_actor_path": "agent_runtime.office.locations",
+    "office_archived_surface_dir": "agent_runtime.office.locations",
+    "office_conflict_path": "agent_runtime.office.locations",
+    "office_conflicts_dir": "agent_runtime.office.locations",
     "office_content_hash": "agent_runtime.office.defaults",
+    "office_dir": "agent_runtime.office.locations",
     "office_item_wire_row": "agent_runtime.office.defaults",
+    "office_realm_held_path": "agent_runtime.office.locations",
+    "office_root": "agent_runtime.office.locations",
+    "office_surface_archive_root": "agent_runtime.office.locations",
+    "office_surface_path": "agent_runtime.office.locations",
     "OfficeStore": "agent_runtime.office.store",
     "ORPHANED_OFFICE_REASON_UNKNOWN": "agent_runtime.office.defaults",
     "ORPHANED_OFFICE_WORKSPACE_DELETED": "agent_runtime.office.defaults",

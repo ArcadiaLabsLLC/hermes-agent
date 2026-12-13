@@ -10,7 +10,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
 - **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 1,120; good 45 / 8,085; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 1,120; good 45 / 8,084; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -19,7 +19,7 @@ Extraction: done (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, store, work, workspaces.
 - Uses (links): install-and-update (42, up), vocabulary (32), office (4, up), upstream-doors (2), store (1).
-- Used by (links): harness-cli (119), realms (62), agents (51), chats (38), snapshot (38), chat-turn (37), serve (25), work (21), workspaces (20), running-work (17), skills (16), store (15), chat-tools (12), devices (12), providers (10), discussions (7), install-and-update (7), mcp (7), messaging (7), office (7), board (6), console (5), phone (3), prompt-observability (3), peer-calls (2), lens (1), plugin-doors (1).
+- Used by (links): harness-cli (119), realms (62), agents (51), chats (38), chat-turn (37), snapshot (37), serve (25), work (21), workspaces (20), running-work (17), skills (16), store (15), chat-tools (12), devices (12), providers (10), discussions (7), install-and-update (7), mcp (7), messaging (7), board (6), console (5), office (3), phone (3), prompt-observability (3), peer-calls (2), lens (1), plugin-doors (1).
 
 ### Upward edges it owns
 
@@ -31,7 +31,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/install_roots/__init__.py` | roots | 267 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, mcp, messaging, other, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, store, upstream, work, workspaces | agent/ (6), gateway/ (1), hermes_cli/ (3), terminal_backends/ (1), tui_gateway/ (5) |
+| `agent_runtime/install_roots/__init__.py` | roots | 266 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, mcp, messaging, office, other, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, store, upstream, work, workspaces | agent/ (6), gateway/ (1), hermes_cli/ (3), terminal_backends/ (1), tui_gateway/ (5) |
 | `agent_runtime/install_roots/boot_code_identity.py` | edition | 92 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/build_identity.py` | edition | 396 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | other |  |
 | `agent_runtime/install_roots/bundle_profiles/__init__.py` | edition | 20 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |

@@ -1,0 +1,96 @@
+"""Where the office store keeps its files under the store root: each workspace's surface, its live, archived and
+conflicted actor files, the realm's held archive ledger, and the store-root graveyard for orphaned surfaces.
+
+Layout (``<root>`` is ``install_roots.store_root()``)::
+
+    <root>/office/<ws>/office.json             the surface
+    <root>/office/<ws>/realm_archived.json     the archive keys the REALM put here (never published)
+    <root>/office/<ws>/actors/<token>.json     one live actor
+    <root>/office/<ws>/archive/<token>.json    one archived actor (archive-never-delete; not published)
+    <root>/office/<ws>/conflicts/<token>.json  one actor's sync conflict sidecar (not published)
+    <root>/office_archive/<ws>/                a whole orphaned surface, archived
+
+``<token>`` is :func:`~agent_runtime.office.defaults.actor_file_token`, the one filename authority for an actor key.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from agent_runtime.install_roots import safe_path_token, store_root
+from agent_runtime.office.defaults import actor_file_token
+
+__layer__ = "models"
+
+__all__ = [
+    "OFFICE_ARCHIVE_DIRNAME",
+    "office_actor_path",
+    "office_actors_dir",
+    "office_archive_dir",
+    "office_archived_actor_path",
+    "office_archived_surface_dir",
+    "office_conflict_path",
+    "office_conflicts_dir",
+    "office_dir",
+    "office_realm_held_path",
+    "office_root",
+    "office_surface_archive_root",
+    "office_surface_path",
+]
+
+#: The orphaned-surface graveyard's directory under the store root. The read-model cache's fingerprint denylist
+#: (``core_cache.vocabulary``) imports it to leave that tree out of the store-root walk. Not to be confused with
+#: :func:`office_archive_dir` (``office/<ws>/archive/``, archived actor placements, which ARE a projection input).
+OFFICE_ARCHIVE_DIRNAME = "office_archive"
+
+
+def office_root() -> Path:
+    return store_root() / "office"
+
+
+def office_dir(workspace_id: str) -> Path:
+    return office_root() / safe_path_token(workspace_id)
+
+
+def office_surface_path(workspace_id: str) -> Path:
+    return office_dir(workspace_id) / "office.json"
+
+
+def office_realm_held_path(workspace_id: str) -> Path:
+    return office_dir(workspace_id) / "realm_archived.json"
+
+
+def office_actors_dir(workspace_id: str) -> Path:
+    return office_dir(workspace_id) / "actors"
+
+
+def office_actor_path(workspace_id: str, actor_key: str) -> Path:
+    return office_actors_dir(workspace_id) / f"{actor_file_token(actor_key)}.json"
+
+
+def office_archive_dir(workspace_id: str) -> Path:
+    return office_dir(workspace_id) / "archive"
+
+
+def office_archived_actor_path(workspace_id: str, actor_key: str) -> Path:
+    return office_archive_dir(workspace_id) / f"{actor_file_token(actor_key)}.json"
+
+
+def office_conflicts_dir(workspace_id: str) -> Path:
+    return office_dir(workspace_id) / "conflicts"
+
+
+def office_conflict_path(workspace_id: str, actor_key: str) -> Path:
+    return office_conflicts_dir(workspace_id) / f"{actor_file_token(actor_key)}.json"
+
+
+def office_surface_archive_root() -> Path:
+    """The graveyard for a whole orphaned surface: a SIBLING of :func:`office_root`, because
+    ``OfficeStore.list_workspaces()`` lists ``office_root()``'s children that hold ``office.json``, so an archive
+    nested under it would still be projected and still warn ``orphaned_office``."""
+
+    return store_root() / OFFICE_ARCHIVE_DIRNAME
+
+
+def office_archived_surface_dir(workspace_id: str) -> Path:
+    return office_surface_archive_root() / safe_path_token(workspace_id)

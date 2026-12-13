@@ -14,6 +14,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path
 from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office import OfficeStore
@@ -214,8 +215,8 @@ def test_an_adopted_agents_desk_is_not_published():
     assert placed in scan.instance_ids and CANONICAL not in scan.instance_ids
     key_of = {a.persona_instance_id: a.actor_key for a in OfficeStore().scan_actors(DEFAULT_WORKSPACE_ID).actors}
     shipped = {a.relative_path.rsplit("/", 1)[-1] for a in scan.artifacts}
-    assert paths.office_actor_path(DEFAULT_WORKSPACE_ID, key_of[placed]).name in shipped
-    assert paths.office_actor_path(DEFAULT_WORKSPACE_ID, key_of[CANONICAL]).name not in shipped
+    assert office_actor_path(DEFAULT_WORKSPACE_ID, key_of[placed]).name in shipped
+    assert office_actor_path(DEFAULT_WORKSPACE_ID, key_of[CANONICAL]).name not in shipped
     # The projection's own guard, asked directly of the adopted record.
     projection = project_persona_instances({CANONICAL}, records={CANONICAL: PersonaInstanceStore().get(CANONICAL)})
     assert CANONICAL in projection.skipped_local

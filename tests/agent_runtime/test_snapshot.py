@@ -3,6 +3,7 @@ from __future__ import annotations
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_surface_path
 from types import SimpleNamespace
 
 Task = SimpleNamespace
@@ -137,7 +138,7 @@ def _blind_surface(workspace_id: str):
     omitting the whole workspace, a state indistinguishable from "this workspace
     has no office"."""
 
-    path = paths.office_surface_path(workspace_id)
+    path = office_surface_path(workspace_id)
     assert path.exists(), path
     path.write_text("{truncated", encoding="utf-8")
     return path

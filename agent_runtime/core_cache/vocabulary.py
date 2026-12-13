@@ -13,6 +13,7 @@ from types import MappingProxyType
 from typing import Mapping
 
 from agent_runtime.running_work import DRAIN_STATE_FILENAME
+from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.install_roots import (
     CHAT_TURN_RESERVATIONS_DIRNAME,
     CHAT_TURN_SETTLES_DIRNAME,
@@ -20,7 +21,6 @@ from agent_runtime.install_roots import (
     DELETED_ARCHIVE_DIRNAME,
     DERIVED_CACHE_DIRNAME,
     MISSION_CHAT_STEER_DIRNAME,
-    OFFICE_ARCHIVE_DIRNAME,
     PERSONA_CHAT_LEASES_DIRNAME,
     REALM_SYNC_DIRNAME,
     WORK_DIRNAME,
@@ -358,7 +358,7 @@ MAX_SKILL_ENTRIES_PER_ROOT = 20_000
 #:
 #: H2's ``office_archive`` addition did not extend it either, and was RE-COUNTED
 #: rather than assumed: same class again, promoted to
-#: ``paths.OFFICE_ARCHIVE_DIRNAME`` and imported, so the literals below are still
+#: ``OFFICE_ARCHIVE_DIRNAME`` and imported, so the literals below are still
 #: ``locks`` + ``snapshot.json`` + the ``read_model.db`` trio — FIVE, unchanged.
 #: The count is restated on every addition because this paragraph exists to be
 #: counted against the set, and it has been wrong once already.
@@ -567,7 +567,7 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #: ``deleted_archive/`` above needed a reader-set claim because nothing writes it
 #: any more. This one is the opposite shape and is settled by the ordinary rule
 #: the rest of the set runs on: **the runtime WRITES this tree, and the projection
-#: does not read it.** ``paths.office_surface_archive_root()`` is
+#: does not read it.** ``office_surface_archive_root()`` is
 #: ``store_root()/office_archive`` — the destination
 #: ``office_store.archive_orphaned_surface`` RENAMES a whole orphaned office
 #: surface into, via ``office_store._free_surface_archive_dir``, driven by the
@@ -579,7 +579,7 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #: objection the graveyard block raises, on a tree that is still being written.
 #:
 #: **THE NEAR-NAME TRAP, FIRST, because getting it wrong inverts the argument.**
-#: ``paths.office_archive_dir(workspace_id)`` is ``office/<ws>/archive/``: a
+#: ``office_archive_dir(workspace_id)`` is ``office/<ws>/archive/``: a
 #: DIFFERENT tree, per-workspace, holding archived ACTOR placements, and READ by
 #: ``OfficeStore`` — ``read_actor_dir`` on the actor-listing seam
 #: (``scan_actors(include_archived=True)``), and ``office_archived_actor_path`` on
@@ -598,13 +598,13 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #: 2026-08-18. Every hit, and which of the two trees it names:
 #:
 #: THIS tree (``store/office_archive/``) — one writer chain and no reader:
-#:   * ``paths.OFFICE_ARCHIVE_DIRNAME`` / ``paths.office_surface_archive_root`` /
-#:     ``paths.office_archived_surface_dir`` — the name and its two helpers;
+#:   * ``OFFICE_ARCHIVE_DIRNAME`` / ``office_surface_archive_root`` /
+#:     ``office_archived_surface_dir`` — the name and its two helpers;
 #:   * ``office_store._free_surface_archive_dir`` — the ONLY code that touches the
 #:     tree at all: it ``.exists()``-probes for a free slot and returns the
 #:     destination. A probe belonging to the writer, not a reader of content;
 #:   * ``office_store.archive_orphaned_surface`` — the WRITER
-#:     (``paths.office_dir(wsid).rename(destination)``), plus its docstring naming
+#:     (``office_dir(wsid).rename(destination)``), plus its docstring naming
 #:     the helper, plus its ``AlreadyExists("office_archive:<ws>")`` — an error
 #:     TOKEN, not a path;
 #:   * ``hermes_cli/harness.py``'s four ``office_archive_surface`` lines — an
@@ -615,7 +615,7 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #:   * this comment.
 #: THE NEAR NAME (``office/<ws>/archive/``), all genuine readers/writers of the
 #: per-workspace actor archive, none of them this tree:
-#:   * ``paths.office_archive_dir`` / ``paths.office_archived_actor_path``;
+#:   * ``office_archive_dir`` / ``office_archived_actor_path``;
 #:   * ``office_store`` at the actor-listing scan, the two archived-actor
 #:     existence+revision lookups, ``remove_actor``'s archived read-back,
 #:     ``restore_actor``'s source path, and ``_archive_actor_locked``'s write.
@@ -652,7 +652,7 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #: or ``office_archive`` NESTED inside another store subtree still contributes in
 #: full. That is the correct reading of every argument above (they are all about
 #: the one graveyard each at the store root, which is the only place
-#: ``paths.deleted_archive_dir()`` and ``paths.office_surface_archive_root()`` can
+#: ``paths.deleted_archive_dir()`` and ``office_surface_archive_root()`` can
 #: put theirs) and both are pinned by test, so the comment cannot quietly grow
 #: into a claim about the names everywhere.
 #:

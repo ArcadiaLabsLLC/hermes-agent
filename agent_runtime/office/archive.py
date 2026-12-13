@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from hermes_time import now
 
 from agent_runtime.realms import realm_held
-from agent_runtime.install_roots import paths
+from agent_runtime.office.locations import office_actor_path, office_dir, office_realm_held_path
 from agent_runtime.vocabulary import ActorsUnreadable, NotFound
 from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
@@ -85,7 +85,7 @@ def archive_orphaned_surface(
     because a workspace can be re-created between the two.
 
     Archive-never-delete, like every other removal in this store: the
-    directory is MOVED under ``paths.office_surface_archive_root()``, never
+    directory is MOVED under ``office_surface_archive_root()``, never
     unlinked, so a mistaken archive is recoverable by moving it back.
 
     ``updated_by`` is on the domain event, not just the signature. It was
@@ -135,7 +135,7 @@ def archive_orphaned_surface(
         store._guard_surface_is_orphaned(wsid)
         destination = _free_surface_archive_dir(wsid)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        paths.office_dir(wsid).rename(destination)
+        office_dir(wsid).rename(destination)
         result["archived_as"] = destination.name
         # The accounted degrade, emitted BEFORE the domain event and inside
         # the lock, exactly like the two emitters above. ``office_surface``
@@ -359,7 +359,7 @@ def _archive_actor_locked(
     actor.updated_at = now()
     actor.updated_by = _safe_actor_ref(updated_by)
     _write_archived_actor(actor)
-    paths.office_actor_path(actor.workspace_id, actor.actor_key).unlink(missing_ok=True)
+    office_actor_path(actor.workspace_id, actor.actor_key).unlink(missing_ok=True)
     # Retention (owner ruling 2026-10-15): the newest twenty archive copies stay.
     # The tombstone below is the ledger, not the file, so pruning a copy never
     # opens a resurrection.
@@ -377,7 +377,7 @@ def _archive_actor_locked(
     if record_tombstone:
         # A delete made HERE is this machine's own from now on, even where the
         # realm had held the key: it must outlive a realm that drops it.
-        realm_held.forget(paths.office_realm_held_path(actor.workspace_id), actor.actor_key)
+        realm_held.forget(office_realm_held_path(actor.workspace_id), actor.actor_key)
     # The archive half of the lifecycle pair, INSIDE the lock and BEFORE the
     # domain event — the same ordering ``upsert_actor`` uses, for the same
     # monotonicity reason (see ``_emit_actor_patch``).

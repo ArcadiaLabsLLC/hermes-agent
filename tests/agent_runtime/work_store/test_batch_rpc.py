@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_surface_path
 from agent_runtime.serve_rpc import batch as batch_rpc
 from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
@@ -51,7 +52,7 @@ def test_a_refusal_carries_its_reason_and_a_crash_leaks_nothing(monkeypatch):
 @pytest.fixture
 def scope():
     ws = WorkspaceStore().create(name="Desk").id
-    surface = paths.office_surface_path(ws)
+    surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
     install = ensure_install_identity(paths.store_root()).install_id

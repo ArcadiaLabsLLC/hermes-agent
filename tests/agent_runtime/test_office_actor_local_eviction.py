@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path, office_archived_actor_path
 from agent_runtime.office import OfficeStore
 from tests.agent_runtime.office_seed import seed_workspace_record
 
@@ -70,8 +70,8 @@ def test_an_authored_delete_records_the_tombstone(store, placed):
     store.remove_actor(WORKSPACE, placed.actor_key, reason="operator")
 
     assert _ledger(store) == [placed.actor_key]
-    assert paths.office_archived_actor_path(WORKSPACE, placed.actor_key).exists()
-    assert not paths.office_actor_path(WORKSPACE, placed.actor_key).exists()
+    assert office_archived_actor_path(WORKSPACE, placed.actor_key).exists()
+    assert not office_actor_path(WORKSPACE, placed.actor_key).exists()
 
 
 def test_a_local_eviction_archives_the_actor_and_mints_no_realm_intent(store, placed):
@@ -85,8 +85,8 @@ def test_a_local_eviction_archives_the_actor_and_mints_no_realm_intent(store, pl
 
     assert _ledger(store) == []
     # Archive-never-delete is NOT what the mode trades away.
-    assert paths.office_archived_actor_path(WORKSPACE, placed.actor_key).exists()
-    assert not paths.office_actor_path(WORKSPACE, placed.actor_key).exists()
+    assert office_archived_actor_path(WORKSPACE, placed.actor_key).exists()
+    assert not office_actor_path(WORKSPACE, placed.actor_key).exists()
 
 
 def test_a_locally_evicted_actor_is_still_restorable(store, placed):
@@ -98,7 +98,7 @@ def test_a_locally_evicted_actor_is_still_restorable(store, placed):
     restored = store.restore_actor(WORKSPACE, placed.actor_key)
 
     assert restored.state == "active"
-    assert paths.office_actor_path(WORKSPACE, placed.actor_key).exists()
+    assert office_actor_path(WORKSPACE, placed.actor_key).exists()
 
 
 def test_a_local_eviction_leaves_an_earlier_tombstone_alone(store):

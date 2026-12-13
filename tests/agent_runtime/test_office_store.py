@@ -12,6 +12,7 @@ import pytest
 from agent_runtime.vocabulary import sync_merge
 from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path, office_actors_dir, office_archive_dir, office_archived_actor_path, office_conflict_path, office_conflicts_dir, office_dir, office_surface_path
 from agent_runtime.vocabulary import (
     ActorsUnreadable,
     ArchiveUnreadable,
@@ -97,7 +98,7 @@ def test_actor_key_canonicalizes_drifted_instance_id():
     # persona_personainst_* actor-token drift collapses at the store boundary.
     assert actor.actor_key == "personainst_goal1_dev"
     assert actor.persona_instance_id == "personainst_goal1_dev"
-    assert paths.office_actor_path(ws, "personainst_goal1_dev").exists()
+    assert office_actor_path(ws, "personainst_goal1_dev").exists()
 
 
 def test_actor_key_falls_back_to_persona_id_and_normalizes_case():
@@ -178,7 +179,7 @@ def test_remove_records_ledger_and_blocks_nothing_else():
     surface = store.get_surface(ws)
     assert "dev" in surface.archived_actor_keys
     assert not store.actor_exists(ws, "dev")
-    assert paths.office_archived_actor_path(ws, "dev").exists()
+    assert office_archived_actor_path(ws, "dev").exists()
     # Idempotent remove returns the archived copy.
     again = store.remove_actor(ws, "dev")
     assert again.state == "archived"
@@ -201,7 +202,7 @@ def test_upsert_after_archive_clears_ledger():
     assert readded.state == "active"
     surface = store.get_surface(ws)
     assert "dev" not in surface.archived_actor_keys
-    assert not paths.office_archived_actor_path(ws, "dev").exists()
+    assert not office_archived_actor_path(ws, "dev").exists()
 
 
 def test_restore_missing_raises():
@@ -239,7 +240,7 @@ def test_a_corrupt_actor_file_is_counted_not_vanished(corrupt_count, caplog):
     for index in range(corrupt_count):
         # A file the glob finds and the decoder cannot use — the shape an
         # interrupted write or a partially-scanned file arrives in.
-        (paths.office_actors_dir(ws) / f"broken{index}.json").write_text(
+        (office_actors_dir(ws) / f"broken{index}.json").write_text(
             "{not json", encoding="utf-8"
         )
 
@@ -299,7 +300,7 @@ def test_an_unreadable_archive_refuses_the_re_add_instead_of_minting_revision_1(
         actor = store.upsert_actor(ws, moved)
     assert actor.revision == 7
     store.remove_actor(ws, "dev")
-    archived_path = paths.office_archived_actor_path(ws, "dev")
+    archived_path = office_archived_actor_path(ws, "dev")
     assert archived_path.exists()
     archived_path.write_text("{truncated", encoding="utf-8")
 
@@ -308,7 +309,7 @@ def test_an_unreadable_archive_refuses_the_re_add_instead_of_minting_revision_1(
 
     # Nothing was written on the refusal path: no revision-1 actor file, and the
     # archive copy is left exactly as found for an operator to repair.
-    assert not paths.office_actor_path(ws, "dev").exists()
+    assert not office_actor_path(ws, "dev").exists()
     assert archived_path.read_text(encoding="utf-8") == "{truncated"
 
 
@@ -327,7 +328,7 @@ def test_an_already_archived_remove_over_an_unreadable_archive_refuses_typed():
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
     store.remove_actor(ws, "dev")
-    paths.office_archived_actor_path(ws, "dev").write_text("{truncated", encoding="utf-8")
+    office_archived_actor_path(ws, "dev").write_text("{truncated", encoding="utf-8")
 
     with pytest.raises(ArchiveUnreadable):
         store.remove_actor(ws, "dev")
@@ -340,7 +341,7 @@ def test_conflict_sidecar_blocks_upsert_until_resolved():
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
-    sidecar = paths.office_conflict_path(ws, "dev")
+    sidecar = office_conflict_path(ws, "dev")
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     sidecar.write_text('{"actor_key": "dev", "kind": "both_changed", "remote_actor": null}', encoding="utf-8")
     with pytest.raises(SyncConflict):
@@ -540,7 +541,7 @@ def test_furniture_carrying_an_agent_item_is_refused_and_authors_nothing():
         store.upsert_actor(ws, _furniture_payload(("desk_cccccccc",), kind="agent"))
 
     assert not store.surface_exists(ws), "a refused furniture write authored an office"
-    assert not paths.office_actor_path(ws, "desk_cccccccc").exists()
+    assert not office_actor_path(ws, "desk_cccccccc").exists()
 
 
 def test_the_tombstone_fence_still_holds_for_furniture():
@@ -698,7 +699,7 @@ def test_snapshot_offices_section_and_conflict_parity_warning():
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
-    sidecar = paths.office_conflict_path(ws, "dev")
+    sidecar = office_conflict_path(ws, "dev")
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     sidecar.write_text('{"actor_key": "dev", "kind": "both_changed", "remote_actor": null}', encoding="utf-8")
 
@@ -734,7 +735,7 @@ def test_upsert_dry_run_is_byte_identical_and_eventless():
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
-    path = paths.office_actor_path(ws, "dev")
+    path = office_actor_path(ws, "dev")
     before_bytes = path.read_bytes()
     before_events = _office_event_count()
 
@@ -783,7 +784,7 @@ def test_remove_dry_run_is_byte_identical_and_eventless():
     ws = _make_workspace()
     store = OfficeStore()
     created = store.upsert_actor(ws, _actor_payload("dev"))
-    path = paths.office_actor_path(ws, "dev")
+    path = office_actor_path(ws, "dev")
     before_bytes = path.read_bytes()
     before_events = _office_event_count()
 
@@ -791,7 +792,7 @@ def test_remove_dry_run_is_byte_identical_and_eventless():
     assert would_be.state == "archived"
     assert would_be.revision == created.revision + 1
     assert store.actor_exists(ws, "dev"), "dry-run archived the actor for real"
-    assert not paths.office_archived_actor_path(ws, "dev").exists()
+    assert not office_archived_actor_path(ws, "dev").exists()
     assert path.read_bytes() == before_bytes
     assert _office_event_count() == before_events
 
@@ -815,7 +816,7 @@ def test_restore_dry_run_is_byte_identical_and_eventless():
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
     store.remove_actor(ws, "dev")
-    archive_path = paths.office_archived_actor_path(ws, "dev")
+    archive_path = office_archived_actor_path(ws, "dev")
     before_bytes = archive_path.read_bytes()
     before_events = _office_event_count()
 
@@ -836,7 +837,7 @@ def test_set_folders_dry_run_is_byte_identical_and_eventless():
     ws = _make_workspace()
     store = OfficeStore()
     store.ensure_surface(ws)
-    surface_path = paths.office_surface_path(ws)
+    surface_path = office_surface_path(ws)
     before_bytes = surface_path.read_bytes()
     before_events = _office_event_count()
     before_revision = store.get_surface(ws).revision
@@ -864,10 +865,10 @@ def test_resolve_conflict_dry_run_leaves_sidecar_and_is_eventless():
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
-    sidecar = paths.office_conflict_path(ws, "dev")
+    sidecar = office_conflict_path(ws, "dev")
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     sidecar.write_text('{"actor_key": "dev", "kind": "both_changed", "remote_actor": null}', encoding="utf-8")
-    actor_path = paths.office_actor_path(ws, "dev")
+    actor_path = office_actor_path(ws, "dev")
     before_actor_bytes = actor_path.read_bytes()
     before_events = _office_event_count()
 
@@ -931,7 +932,7 @@ def test_ensure_surface_refuses_an_id_no_workspace_record_resolves():
         "the refusal does not name the id it refused, so an operator holding a "
         "typo cannot tell which of their ids was rejected"
     )
-    assert not paths.office_dir("ws_nope").exists(), (
+    assert not office_dir("ws_nope").exists(), (
         "the refusal left an office directory on disk. A refused write that "
         "still authored the surface is the defect wearing an exception."
     )
@@ -1031,7 +1032,7 @@ def test_the_template_clone_is_unaffected_because_it_creates_the_record_first():
 
     with pytest.raises(WorkspaceUnresolved):
         copy_workspace_content(source, "ws_unrecorded_destination", scopes=("office",))
-    assert not paths.office_dir("ws_unrecorded_destination").exists(), (
+    assert not office_dir("ws_unrecorded_destination").exists(), (
         "a clone into an unrecorded destination authored the office anyway"
     )
 
@@ -1091,7 +1092,7 @@ def test_the_refusal_reaches_the_operator_typed_and_not_as_an_internal_error():
         "the AgentRuntimeError catch-all and exits 1 as internal_error — a "
         "refusal an operator caused, reported as a harness crash."
     )
-    assert not paths.office_dir("ws_typo_here").exists(), (
+    assert not office_dir("ws_typo_here").exists(), (
         "the CLI write authored the office it was refusing"
     )
 
@@ -1158,7 +1159,7 @@ def test_a_prune_over_an_unreadable_directory_reports_the_shortfall():
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("qa", persona_instance_id="personainst_c4_qa"))
-    (paths.office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
+    (office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
 
     result = store.archive_actors_for_instance("persona_personainst_c4_qa")
 
@@ -1195,7 +1196,7 @@ def test_the_replays_evidence_read_refuses_a_short_answer():
         "personainst_c4_ev"
     ]
 
-    (paths.office_archive_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
+    (office_archive_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
     with pytest.raises(ActorsUnreadable):
         store.archived_actor_keys_for_instance("persona_personainst_c4_ev")
 
@@ -1284,7 +1285,7 @@ def test_the_policy_is_handed_the_scan_and_not_a_bare_list():
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
-    (paths.office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
+    (office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
     seen: list = []
 
     def _policy(scan):
@@ -1386,11 +1387,11 @@ def test_a_conflict_sidecar_that_would_not_decode_is_named_as_a_guess():
 
     ws = _make_workspace()
     store = OfficeStore()
-    paths.office_conflict_path(ws, "dev").parent.mkdir(parents=True, exist_ok=True)
-    paths.office_conflict_path(ws, "dev").write_text(
+    office_conflict_path(ws, "dev").parent.mkdir(parents=True, exist_ok=True)
+    office_conflict_path(ws, "dev").write_text(
         '{"actor_key": "dev"}', encoding="utf-8"
     )
-    (paths.office_conflicts_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
+    (office_conflicts_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
 
     scan = store.scan_conflicts(ws)
     assert scan.keys == ["broken", "dev"]
@@ -1413,8 +1414,8 @@ def test_a_readable_sidecar_with_no_actor_key_is_the_same_guess():
 
     ws = _make_workspace()
     store = OfficeStore()
-    paths.office_conflicts_dir(ws).mkdir(parents=True, exist_ok=True)
-    (paths.office_conflicts_dir(ws) / "silent.json").write_text("{}", encoding="utf-8")
+    office_conflicts_dir(ws).mkdir(parents=True, exist_ok=True)
+    (office_conflicts_dir(ws) / "silent.json").write_text("{}", encoding="utf-8")
 
     scan = store.scan_conflicts(ws)
     assert scan.keys == ["silent"]
@@ -1431,8 +1432,8 @@ def test_a_resolved_sidecar_is_not_a_conflict_and_is_never_read():
 
     ws = _make_workspace()
     store = OfficeStore()
-    paths.office_conflicts_dir(ws).mkdir(parents=True, exist_ok=True)
-    (paths.office_conflicts_dir(ws) / "dev.resolved.json").write_text(
+    office_conflicts_dir(ws).mkdir(parents=True, exist_ok=True)
+    (office_conflicts_dir(ws) / "dev.resolved.json").write_text(
         "{not json", encoding="utf-8"
     )
     assert store.scan_conflicts(ws) == ([], [], {})
@@ -1453,7 +1454,7 @@ def test_the_prunes_ack_is_derived_from_its_outcomes_and_cannot_disagree():
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("qa", persona_instance_id="personainst_hh3_a"))
-    (paths.office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
+    (office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
 
     result = store.archive_actors_for_instance("persona_personainst_hh3_a")
 
@@ -1588,14 +1589,14 @@ def test_the_scan_separates_guessed_conflict_keys_from_read_ones():
 
     ws = _make_workspace()
     store = OfficeStore()
-    paths.office_conflict_path(ws, "dev").parent.mkdir(parents=True, exist_ok=True)
-    paths.office_conflict_path(ws, "dev").write_text(
+    office_conflict_path(ws, "dev").parent.mkdir(parents=True, exist_ok=True)
+    office_conflict_path(ws, "dev").write_text(
         '{"actor_key": "dev"}', encoding="utf-8"
     )
     # Both routes to a guess: a sidecar that would not decode, and one that
     # decoded and did not say. They must land in the same list.
-    (paths.office_conflicts_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
-    (paths.office_conflicts_dir(ws) / "silent.json").write_text("{}", encoding="utf-8")
+    (office_conflicts_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
+    (office_conflicts_dir(ws) / "silent.json").write_text("{}", encoding="utf-8")
 
     scan = store.scan_conflicts(ws)
     assert scan.keys == ["broken", "dev", "silent"]
@@ -1621,13 +1622,13 @@ def test_the_snapshot_office_row_and_its_warning_mark_a_guessed_conflict_key():
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
-    sidecar = paths.office_conflict_path(ws, "dev")
+    sidecar = office_conflict_path(ws, "dev")
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     sidecar.write_text(
         '{"actor_key": "dev", "kind": "both_changed", "remote_actor": null}',
         encoding="utf-8",
     )
-    (paths.office_conflicts_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
+    (office_conflicts_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
 
     snap = build_snapshot(event_log=EventLog())
     row = snap["offices"][ws]
@@ -1727,7 +1728,7 @@ def test_a_refused_upsert_leaves_no_office_behind_on_a_surfaceless_workspace():
         "a refused upsert authored an office for a workspace that had none — the "
         "surface is being created by the ATTEMPT rather than by the placement"
     )
-    assert not paths.office_surface_path(ws).exists()
+    assert not office_surface_path(ws).exists()
     assert "office.surface.created" not in _event_types()
 
     store.upsert_actor(ws, _actor_payload("dev"))
@@ -1809,7 +1810,7 @@ def test_the_scan_names_the_files_it_could_not_read_and_bounds_the_list():
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
-    (paths.office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
+    (office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
 
     scan = store.scan_actors(ws)
     assert [a.actor_key for a in scan.actors] == ["dev"]
@@ -1819,7 +1820,7 @@ def test_the_scan_names_the_files_it_could_not_read_and_bounds_the_list():
 
     overflow = MAX_UNREADABLE_ACTOR_FILE_NAMES + 3
     for index in range(overflow - 1):
-        (paths.office_actors_dir(ws) / f"broken{index:02d}.json").write_text(
+        (office_actors_dir(ws) / f"broken{index:02d}.json").write_text(
             "{not json", encoding="utf-8"
         )
 
@@ -1843,8 +1844,8 @@ def test_the_archived_directorys_shortfall_is_distinguishable_from_the_live_ones
     ws = _make_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _actor_payload("dev"))
-    (paths.office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
-    archive_dir = paths.office_archive_dir(ws)
+    (office_actors_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
+    archive_dir = office_archive_dir(ws)
     archive_dir.mkdir(parents=True, exist_ok=True)
     (archive_dir / "broken.json").write_text("{not json", encoding="utf-8")
 
@@ -1878,13 +1879,13 @@ def test_the_office_archive_keeps_the_newest_twenty_and_the_ledger_still_fences(
         store.remove_actor(ws, key)
         # Deterministic age: the i-th removal is the i-th oldest.
         stamp = 1_700_000_000 + index
-        os.utime(paths.office_archived_actor_path(ws, key), (stamp, stamp))
+        os.utime(office_archived_actor_path(ws, key), (stamp, stamp))
 
-    remaining = sorted(p.stem for p in paths.office_archive_dir(ws).glob("*.json"))
+    remaining = sorted(p.stem for p in office_archive_dir(ws).glob("*.json"))
     assert len(remaining) == ARCHIVED_ACTOR_FILES_RETAIN
-    assert not paths.office_archived_actor_path(ws, keys[0]).exists()
-    assert not paths.office_archived_actor_path(ws, keys[1]).exists()
-    assert paths.office_archived_actor_path(ws, keys[-1]).exists()
+    assert not office_archived_actor_path(ws, keys[0]).exists()
+    assert not office_archived_actor_path(ws, keys[1]).exists()
+    assert office_archived_actor_path(ws, keys[-1]).exists()
     assert set(keys) <= set(store.get_surface(ws).archived_actor_keys)
     with pytest.raises(ActorArchived):
         store.upsert_actor(ws, _actor_payload(keys[0]))

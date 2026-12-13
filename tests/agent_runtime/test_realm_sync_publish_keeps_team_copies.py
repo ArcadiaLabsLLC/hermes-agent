@@ -16,7 +16,7 @@ import json
 import pytest
 
 from agent_runtime.board import defaults as board_models
-from agent_runtime.install_roots import paths
+from agent_runtime.office import office_conflict_path
 from agent_runtime.board import BoardStore
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
@@ -109,7 +109,7 @@ def test_a_held_desk_is_not_published_until_the_member_chooses(team):
     team.be("bob")
     pulled = pull_realm_sync(shared.id)
     assert pulled["office_sync"]["held"] == [{"workspace_id": workspace.id, "actor_key": "dev", "kind": "edit_vs_remove"}]
-    assert paths.office_conflict_path(workspace.id, "dev").exists()
+    assert office_conflict_path(workspace.id, "dev").exists()
     status = realm_sync_status(shared.id)
     assert status["store_drift"]["office"]["actors_changed"] == 0
 
@@ -315,7 +315,7 @@ def test_a_desk_the_team_put_back_is_no_longer_held(team):
     pulled = pull_realm_sync(shared.id)["office_sync"]
     assert pulled["held"] == []
     assert pulled["holds_retired"] == [{"workspace_id": workspace.id, "actor_key": "dev"}]
-    assert not paths.office_conflict_path(workspace.id, "dev").exists()
+    assert not office_conflict_path(workspace.id, "dev").exists()
     row = build_snapshot(event_log=EventLog())["offices"][workspace.id]
     assert (row["conflict_actor_keys"], row["conflict_kinds"]) == ([], {})
     assert _office_drift(shared.id)["actors_changed"] == 1

@@ -12,6 +12,7 @@ import shutil
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path
 from agent_runtime.agents import CharacterAssignmentRefused, resolve_character_assignment
 from agent_runtime.agents import read_character_assignment, write_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
@@ -62,7 +63,7 @@ def test_an_old_placement_is_no_choice_and_the_first_pick_saves_at_revision_one(
     """
     persona, instances, workspace, actor, payload = recovery_subject
     subject = {"kind": "instance", "id": instances[0].id, "persona_id": persona.id}
-    actor_path = paths.office_actor_path(workspace, actor.actor_key)
+    actor_path = office_actor_path(workspace, actor.actor_key)
     original = actor_path.read_bytes()
     retired = paths.store_root() / "persona_assignments"  # a profile may still hold the retired store
     retired.mkdir(parents=True, exist_ok=True)

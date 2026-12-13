@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.office.locations import office_actor_path, office_archive_dir, office_archived_actor_path, office_archived_surface_dir, office_surface_path
 from agent_runtime.vocabulary import AlreadyExists
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime.office.models import ARCHIVED_ACTOR_FILES_RETAIN, ActorScan, UnreadableActorFiles
@@ -88,12 +88,12 @@ def read_actor_dir(directory) -> ActorScan:
 
 
 def _write_surface(surface: OfficeSurface) -> None:
-    atomic_json_write(paths.office_surface_path(surface.workspace_id), to_jsonable(surface), indent=2, sort_keys=True)
+    atomic_json_write(office_surface_path(surface.workspace_id), to_jsonable(surface), indent=2, sort_keys=True)
 
 
 def _write_archived_actor(actor: OfficeActor) -> None:
     atomic_json_write(
-        paths.office_archived_actor_path(actor.workspace_id, actor.actor_key),
+        office_archived_actor_path(actor.workspace_id, actor.actor_key),
         to_jsonable(actor),
         indent=2,
         sort_keys=True,
@@ -110,7 +110,7 @@ def _prune_archived_actor_files(workspace_id: str, *, keep: int = ARCHIVED_ACTOR
     stays and is retried by the next archive; it is not counted.
     """
 
-    directory = paths.office_archive_dir(workspace_id)
+    directory = office_archive_dir(workspace_id)
     if not directory.exists():
         return 0
     ranked = []
@@ -140,7 +140,7 @@ def _prune_archived_actor_files(workspace_id: str, *, keep: int = ARCHIVED_ACTOR
 
 
 def _write_actor(actor: OfficeActor) -> None:
-    atomic_json_write(paths.office_actor_path(actor.workspace_id, actor.actor_key), to_jsonable(actor), indent=2, sort_keys=True)
+    atomic_json_write(office_actor_path(actor.workspace_id, actor.actor_key), to_jsonable(actor), indent=2, sort_keys=True)
 
 
 def _free_surface_archive_dir(workspace_id: str):
@@ -152,7 +152,7 @@ def _free_surface_archive_dir(workspace_id: str):
     without hand-moving files — which is the thing this verb exists to avoid.
     """
 
-    base = paths.office_archived_surface_dir(workspace_id)
+    base = office_archived_surface_dir(workspace_id)
     if not base.exists():
         return base
     for attempt in range(2, 1000):

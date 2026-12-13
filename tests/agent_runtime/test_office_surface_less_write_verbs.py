@@ -37,7 +37,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.store import locks
-from agent_runtime.install_roots import paths
+from agent_runtime.office import office_archived_actor_path, office_conflict_path, office_surface_path
 from agent_runtime.store import harness_root_config_path
 from agent_runtime.office import OfficeStore
 from agent_runtime.store import WorkspaceStore
@@ -93,7 +93,7 @@ def _workspace_with_actor_and_no_surface(store: OfficeStore) -> str:
 
     ws = WorkspaceStore().create(name="surface-less")
     store.upsert_actor(ws.id, _actor_payload())
-    surface_path = paths.office_surface_path(ws.id)
+    surface_path = office_surface_path(ws.id)
     assert surface_path.exists()
     surface_path.unlink()
     assert not store.surface_exists(ws.id)
@@ -108,7 +108,7 @@ def test_remove_actor_completes_on_a_surface_less_workspace(short_lock_deadline)
     archived = store.remove_actor(ws, "dev")
 
     assert archived.state == "archived"
-    assert paths.office_archived_actor_path(ws, "dev").exists()
+    assert office_archived_actor_path(ws, "dev").exists()
     # The verb had to AUTHOR the surface to record the archive in it — the half
     # that the self-contending call could never reach.
     assert store.surface_exists(ws)
@@ -119,7 +119,7 @@ def test_restore_actor_completes_on_a_surface_less_workspace(short_lock_deadline
     store = OfficeStore()
     ws = _workspace_with_actor_and_no_surface(store)
     store.remove_actor(ws, "dev")
-    paths.office_surface_path(ws).unlink()
+    office_surface_path(ws).unlink()
     assert not store.surface_exists(ws)
 
     restored = store.restore_actor(ws, "dev")
@@ -135,7 +135,7 @@ def test_resolve_conflict_edit_vs_remove_completes_on_a_surface_less_workspace(
 ):
     store = OfficeStore()
     ws = _workspace_with_actor_and_no_surface(store)
-    sidecar = paths.office_conflict_path(ws, "dev")
+    sidecar = office_conflict_path(ws, "dev")
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     # ``remote_actor: null`` with a live local actor IS the edit-vs-remove arm:
     # the remote removed the row, so ``take=remote`` archives the local one.
@@ -148,7 +148,7 @@ def test_resolve_conflict_edit_vs_remove_completes_on_a_surface_less_workspace(
 
     assert resolved is None
     assert not store.actor_exists(ws, "dev")
-    assert paths.office_archived_actor_path(ws, "dev").exists()
+    assert office_archived_actor_path(ws, "dev").exists()
     assert store.surface_exists(ws)
     # Archived as a pull archives a desk the realm removed: no tombstone of this machine's (cae912bae4,
     # RT-REALM-TAKING-THE-TEAMS-COPY-OF-A-HELD-DESK-LEAVES-UNPUBLISHED-CHANGES).

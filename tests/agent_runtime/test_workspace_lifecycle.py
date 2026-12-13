@@ -10,6 +10,7 @@ from hermes_time import now
 
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actors_dir, office_dir
 from agent_runtime.board import BoardStore
 from agent_runtime.vocabulary import WorkspaceDeleteBlocked
 from agent_runtime.store import EventLog
@@ -77,14 +78,14 @@ def test_delete_cascades_office_board_and_records_tombstone():
     _seed_office_actor(workspace.id)
     _seed_board_card(workspace.id)
     board_id = board_models.default_board_id(workspace.id)
-    assert paths.office_dir(workspace.id).exists()
+    assert office_dir(workspace.id).exists()
     assert paths.board_dir(board_id).exists()
 
     row = remove_workspace(workspace.id)
 
     assert row == {"id": workspace.id, "name": "Doomed", "realm_id": realm.id, "deleted": True}
     assert not paths.workspace_path(workspace.id).exists()
-    assert not paths.office_dir(workspace.id).exists()
+    assert not office_dir(workspace.id).exists()
     assert not paths.board_dir(board_id).exists()
     refreshed = RealmStore().get(realm.id)
     assert workspace.id not in refreshed.workspace_ids
@@ -194,7 +195,7 @@ def test_a_source_actor_that_will_not_decode_is_a_named_warning_not_a_short_coun
     source = WorkspaceStore().create(name="Half-Readable Source")
     dest = WorkspaceStore().create(name="Copy Of It")
     _seed_office_actor(source.id, persona_id="dev")
-    (paths.office_actors_dir(source.id) / "broken.json").write_text("{not json", encoding="utf-8")
+    (office_actors_dir(source.id) / "broken.json").write_text("{not json", encoding="utf-8")
 
     outcome = copy_workspace_content(source.id, dest.id, scopes=("office",))
 
@@ -298,7 +299,7 @@ def test_apply_workspace_tombstones_deletes_local_copy():
     assert summary["deleted"] == [dead.id]
     assert summary["archived"] == []
     assert not paths.workspace_path(dead.id).exists()
-    assert not paths.office_dir(dead.id).exists()
+    assert not office_dir(dead.id).exists()
 
 
 def test_apply_workspace_tombstones_deletes_without_retired_goal_records():

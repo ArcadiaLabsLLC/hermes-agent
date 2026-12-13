@@ -98,7 +98,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "NON_RUNTIME_ROOT_SUFFIXES": "agent_runtime.install_roots.build_identity",
     "NamespaceIsolationViolation": "agent_runtime.install_roots.namespace",
     "NO_SEPARATE_SERVE": "agent_runtime.install_roots.namespace_admin",
-    "OFFICE_ARCHIVE_DIRNAME": "agent_runtime.install_roots.paths",
     "PACKAGING_TARGETS": "agent_runtime.install_roots.bundle_profiles.manifest",
     "PERSONA_CHAT_LEASES_DIRNAME": "agent_runtime.install_roots.paths",
     "PHONE_TARGETS": "agent_runtime.install_roots.bundle_profiles.manifest",

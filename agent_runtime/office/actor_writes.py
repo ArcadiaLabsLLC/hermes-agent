@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from hermes_time import now
 
 import agent_runtime.office.defaults as office_models
-from agent_runtime.install_roots import paths
+from agent_runtime.office.locations import office_archived_actor_path
 from agent_runtime.vocabulary import ArchiveUnreadable, NotFound
 from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeActor, OfficeItem, OfficeSurface
@@ -164,7 +164,7 @@ def upsert_actor_outcome(
         # moved down into the write path, and the two fences either side of
         # this line are unchanged.
         existing = store.get_actor(wsid, actor_key) if store.actor_exists(wsid, actor_key) else None
-        archived_path = paths.office_archived_actor_path(wsid, actor_key)
+        archived_path = office_archived_actor_path(wsid, actor_key)
         # THE tombstone fence (D1), before the archive is read rather than
         # after. Without consent this write is refused whatever the archive
         # decodes to, so decoding it first would only mean answering
@@ -498,7 +498,7 @@ def remove_actor(
     with office_lock(wsid):
         if not store.actor_exists(wsid, actor_key):
             # Idempotent: already archived → return the archived copy.
-            archived_path = paths.office_archived_actor_path(wsid, actor_key)
+            archived_path = office_archived_actor_path(wsid, actor_key)
             if archived_path.exists():
                 # Typed for the same reason the upsert's twin is: the ack
                 # this branch returns CARRIES the revision, so a decode
@@ -541,7 +541,7 @@ def remove_actor(
             record_tombstone=record_tombstone,
             requested_by=requested_by,
         )
-    return from_jsonable(OfficeActor, read_json(paths.office_archived_actor_path(wsid, actor_key)))
+    return from_jsonable(OfficeActor, read_json(office_archived_actor_path(wsid, actor_key)))
 
 
 def restore_actor(
@@ -565,7 +565,7 @@ def restore_actor(
     if not wsid:
         raise ValueError("invalid_request")
     with office_lock(wsid):
-        archive_path = paths.office_archived_actor_path(wsid, actor_key)
+        archive_path = office_archived_actor_path(wsid, actor_key)
         if not archive_path.exists():
             raise NotFound(f"office_actor:{actor_key}")
         actor = from_jsonable(OfficeActor, read_json(archive_path))

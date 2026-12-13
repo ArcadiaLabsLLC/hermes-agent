@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import json
 
+from agent_runtime.office import office_archived_actor_path, office_surface_path
 from agent_runtime import serve_rpc
 from tests.agent_runtime.office_seed import seed_workspace_record, settle_task_activity
 from tests.agent_runtime.test_serve_rpc_office import (
@@ -118,9 +119,8 @@ def _live_keys(workspace_id: str = WORKSPACE) -> list[str]:
 
 
 def _archive_bytes(workspace_id: str = WORKSPACE, actor_key: str = QA_INSTANCE):
-    from agent_runtime.install_roots import paths
 
-    path = paths.office_archived_actor_path(workspace_id, actor_key)
+    path = office_archived_actor_path(workspace_id, actor_key)
     return path.read_bytes() if path.exists() else None
 
 
@@ -251,11 +251,10 @@ def test_an_unreadable_archive_on_the_idempotent_arm_is_typed_not_a_crash():
     ``test_serve_rpc_office_upsert.py``'s twin pins from the other side.
     """
 
-    from agent_runtime.install_roots import paths
 
     _seed()
     _remove("r1", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
-    archived_path = paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE)
+    archived_path = office_archived_actor_path(WORKSPACE, QA_INSTANCE)
     archived_path.write_text("{truncated", encoding="utf-8")
 
     reply = _remove("r2", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
@@ -336,7 +335,7 @@ def test_both_lanes_refuse_the_same_unreadable_archive_naming_the_same_fault():
 
     _seed()
     _remove("r1", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
-    archived_path = paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE)
+    archived_path = office_archived_actor_path(WORKSPACE, QA_INSTANCE)
     archived_path.write_text("{truncated", encoding="utf-8")
 
     rpc = _remove("r2", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
@@ -408,14 +407,13 @@ def test_an_unknown_workspace_is_refused_workspace_not_found_and_authors_nothing
     and is honest about being unable to see the ordering one on its own.
     """
 
-    from agent_runtime.install_roots import paths
 
     _seed()
     reply = _remove("r-ws", {"workspace_id": "ws_typo", "actor_key": QA_INSTANCE})
 
     assert reply["error"]["code"] == 4001
     assert reply["error"]["data"]["reason"] == "workspace_not_found"
-    assert not paths.office_surface_path("ws_typo").exists()
+    assert not office_surface_path("ws_typo").exists()
     # The real workspace is untouched — the refusal did not reach a store write
     # aimed at the wrong place either.
     assert _live_keys() == [QA_INSTANCE]
