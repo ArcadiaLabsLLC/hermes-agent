@@ -11,10 +11,11 @@ import subprocess
 import threading
 from pathlib import Path
 
-from agent_runtime.install_roots import brain_paths, brain_remote
+from agent_runtime.install_roots import brain_paths
+from agent_runtime.work import checkout_remote as brain_remote
 import pytest
 
-from agent_runtime.install_roots import RemoteCheck, check_brain, pull_checkout
+from agent_runtime.work import RemoteCheck, check_brain, pull_checkout
 from agent_runtime.work import Reason, WorkRefused
 
 ID = ("-c", "user.name=t", "-c", "user.email=t@t.invalid")
@@ -301,7 +302,7 @@ def _project(tmp_path: Path, name: str = "My App") -> Path:
 def test_a_remote_less_checkout_gets_a_private_repo_with_only_its_current_branch(tmp_path, monkeypatch):
     """RULED 2026-11-12: push the CURRENT branch only. Mutation: ``push --all`` in place of the current branch
     (``adopt_remote`` with ``branch=current``) -> ``main`` reaches the host, red."""
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     repo = _project(tmp_path)
@@ -321,7 +322,7 @@ def test_a_remote_less_checkout_gets_a_private_repo_with_only_its_current_branch
 def test_making_a_remote_is_refused_and_leaves_the_checkout_as_it_was(tmp_path, monkeypatch, case, reason):
     """A refused creation adds no ``origin``. Mutation: add ``origin`` (``git remote add``) before
     ``create_private_repo`` in ``make_checkout_remote`` -> the ``refused`` case leaves a remote, red."""
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     repo = _project(tmp_path) if case != "missing" else tmp_path / "missing"
@@ -378,7 +379,7 @@ def test_a_project_checkouts_offer_names_repo_branch_and_account_before_any_pres
     ``branch`` from the offer -> ``offered`` / ``no_account`` red; answer every ``remote_exists`` as ``present``
     -> ``remote`` red."""
     from agent_runtime.workspaces import git_host_account
-    from agent_runtime.install_roots import checkout_remote_state
+    from agent_runtime.work import checkout_remote_state
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     repo = _project(tmp_path) if case not in ("plain", "missing") else tmp_path / case
@@ -472,7 +473,7 @@ def test_a_failed_push_leaves_the_folder_offered(tmp_path, monkeypatch):
     offer never came back. Mutation: ``git remote add origin`` before ``_push_first`` in
     ``make_checkout_remote`` -> the checkout keeps a remote and reads ``remote``, red."""
     from agent_runtime.workspaces import git_host_account
-    from agent_runtime.install_roots import checkout_remote_state, make_checkout_remote
+    from agent_runtime.work import checkout_remote_state, make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
     _reject_on_create(hub)
@@ -490,7 +491,7 @@ def test_a_second_press_pushes_into_the_empty_private_repo_the_first_made(tmp_pa
     """The retry: the repository the failed press made is still there and empty. Mutation: drop the
     ``_reusable_repo`` arm (re-raise ``remote_exists``) -> the second press is refused, red."""
     from agent_runtime.workspaces import git_host_account
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
     _reject_on_create(hub)
@@ -511,7 +512,7 @@ def test_a_retry_that_cannot_push_says_it_reused_the_repository(tmp_path, monkey
     "made ... but could not push" — it made nothing. Mutation: drop the ``reused`` arm in ``_push_first``
     (always "made") -> red."""
     from agent_runtime.workspaces import git_host_account
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
     _reject_on_create(hub)
@@ -532,7 +533,7 @@ def test_an_existing_repository_that_holds_commits_is_never_reused(tmp_path, mon
     """Only an EMPTY repository is pushed into. Mutation: drop the ``str(listed.stdout).strip()`` test in
     ``_reusable_repo`` -> the press pushes into someone's repository, red."""
     from agent_runtime.workspaces import git_host_account
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
     monkeypatch.setattr(git_host_account, "create_private_repo", hub.create)
@@ -552,7 +553,7 @@ def test_the_first_push_gets_the_long_budget(tmp_path, monkeypatch):
     """A ~1 GiB checkout's push ran past 300 s. Mutation: drop ``timeout=PUSH_TIMEOUT_S`` in ``_push_first``
     (the 30 s fetch budget) -> red; and a push that does not finish says so."""
     from agent_runtime.workspaces import git_host_account
-    from agent_runtime.install_roots import PUSH_TIMEOUT_S, make_checkout_remote
+    from agent_runtime.work import PUSH_TIMEOUT_S, make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
     monkeypatch.setattr(git_host_account, "create_private_repo", hub.create)
@@ -603,7 +604,7 @@ def _host_files(bare: Path) -> list[str]:
 def test_a_folder_with_no_git_is_set_up_committed_and_pushed(tmp_path, monkeypatch):
     """``git init -b main``, one first commit of the folder (its ``.gitignore`` honoured), pushed, ``origin/main``
     its upstream. Mutation: drop the ``_has_no_git`` arm in ``_pressable_branch`` -> ``not_a_repo``, red."""
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     _isolated_identity(tmp_path, monkeypatch, name="Pat")
@@ -624,7 +625,7 @@ def test_a_folder_with_no_git_never_commits_an_env_file(tmp_path, monkeypatch):
     """``.env*`` stays out of the first commit at any depth; with no ``.gitignore`` one ignoring ``.env*`` is
     written and committed, and the secret stays on disk. Mutation: skip the ``.gitignore`` write in
     ``_set_up_git`` -> no ``.gitignore`` reaches the host, red."""
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     _isolated_identity(tmp_path, monkeypatch, name="Pat")
@@ -639,7 +640,7 @@ def test_a_folder_with_no_git_never_commits_an_env_file(tmp_path, monkeypatch):
 def test_an_existing_gitignore_that_misses_env_is_kept_and_env_still_skipped(tmp_path, monkeypatch):
     """The folder's own ``.gitignore`` is never rewritten; ``.env`` files are skipped by the pathspec alone.
     Mutation: drop ``SECRET_PATHSPEC`` from ``_set_up_git``'s ``git add`` -> ``.env`` reaches the host, red."""
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     _isolated_identity(tmp_path, monkeypatch, name="Pat")
@@ -654,7 +655,7 @@ def test_an_empty_folder_gets_an_empty_first_commit(tmp_path, monkeypatch):
     """Decision: an empty folder is set up with an EMPTY first commit (no file written), so the repository has a
     ``main`` to push and to clone. Mutation: drop ``--allow-empty`` from ``_set_up_git``'s commit ->
     ``commit_failed``, red."""
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     _isolated_identity(tmp_path, monkeypatch, name="Pat")
@@ -670,7 +671,7 @@ def test_with_no_git_identity_the_first_commit_carries_hermes_own(tmp_path, monk
     """No ``user.name``/``user.email`` on the machine: the commit carries ``IDENTITY_PAIRS(this_machine())``, the
     default brain's identity. Mutation: return ``()`` always from ``_commit_identity`` -> the commit carries
     git's guessed identity or is refused, red."""
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
     from agent_runtime.work.boards.work_store import brain_skeleton
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
@@ -689,7 +690,7 @@ def test_a_refused_set_up_leaves_the_folder_with_no_git(tmp_path, monkeypatch, c
     cleanup in ``_set_up_git``'s ``except`` -> ``commit_fails`` leaves ``.git``, red; move ``_set_up_git`` above
     the account check -> ``no_account`` leaves ``.git``, red."""
     from agent_runtime.workspaces import git_host_account
-    from agent_runtime.install_roots import brain_remote
+    from agent_runtime.work import checkout_remote as brain_remote
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
     _isolated_identity(tmp_path, monkeypatch, name="Pat")

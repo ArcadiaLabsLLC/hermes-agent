@@ -188,7 +188,7 @@ def repo_exists(account: GitHubAccount, name: str) -> bool | None:
 
 def private_repo_url(account: GitHubAccount, name: str) -> str | None:
     """``GET /repos/<login>/<name>``: its https clone URL when it exists and is PRIVATE, else None (absent, public,
-    unreadable or unreachable). A press reuses only such a repository (``brain_remote._reusable_repo``)."""
+    unreadable or unreachable). A press reuses only such a repository (``checkout_remote._reusable_repo``)."""
 
     try:
         status, reply = _request("GET", f"/repos/{account.login}/{name}", account.authorization())

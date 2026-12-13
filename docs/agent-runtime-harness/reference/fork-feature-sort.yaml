@@ -696,7 +696,6 @@ sorts:
   - paths:
       - agent_runtime/install_roots/boot_code_identity.py
       - agent_runtime/install_roots/brain_paths.py
-      - agent_runtime/install_roots/brain_remote.py
       - agent_runtime/install_roots/build_identity.py
       - agent_runtime/install_roots/bundle_profiles/__init__.py
       - agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml
@@ -1735,6 +1734,11 @@ sorts:
     why: Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door.
     by: sort sweep (w1127m-hmsort1)
   # work
+  - paths:
+      - agent_runtime/work/boards/work_store/checkout_remote.py
+    kind: good
+    why: "Moved from install-roots (was install_roots/brain_remote.py): the brains' remote check, a checkout's pull and its first push are the todo boards' git job, and its work and workspaces imports were install-roots' upward links."
+    by: lane w1127m-hmdoors-install-roots-3
   - paths:
       - agent_runtime/running_work/__init__.py
       - agent_runtime/running_work/dispatch/agent_chat/__init__.py
