@@ -48,12 +48,12 @@ def observer() -> dict[str, Any]:
     from hermes_constants import get_hermes_home
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.chats import persona_chat_runtime_registry
+    from agent_runtime.chats import persona_chat_runtime_observer
 
-    owns_registry = persona_chat_runtime_registry() is not None
+    observes = persona_chat_runtime_observer() is not None
     return {
-        "runtime_observer_id": f"serve:{os.getpid()}" if owns_registry else "external_cli",
-        "observes_runtime_state": owns_registry,
+        "runtime_observer_id": f"serve:{os.getpid()}" if observes else "external_cli",
+        "observes_runtime_state": observes,
         # Which store and which home produced this answer: roster answers are
         # home-independent, admission answers are not (operations.md, "Roots").
         "store_root": str(paths.store_root()),

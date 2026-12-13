@@ -13,6 +13,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field as dataclass_field
 from typing import Any, Callable, Iterable
 
+from agent_runtime.chats.sessions.chat_activity import chat_turn_running, running_chat_turns
 from agent_runtime.vocabulary import now_iso_micro
 from agent_runtime.vocabulary import register_process_state
 
@@ -136,7 +137,9 @@ def _record_prewarm_discard(root_session_id: str, components: tuple[str, ...]) -
 #: Not ``states.TaskState``/``RunState``: ``failed`` is spelled there too, for a
 #: different question (program batch-1 rule: a fork-wide word is named in its
 #: single reader, never enum-ised).
-RUNTIME_STATES: tuple[str, ...] = ("cold", "busy", "hot", "failed")
+#: ``busy`` is not here: whether a turn runs is the chat's activity (``chats.chat_turn_running``), resident or
+#: not, and :class:`ServeChatRuntimeObserver` lays it over these.
+RUNTIME_STATES: tuple[str, ...] = ("cold", "hot", "failed")
 RUNTIME_STATE_FAILED = "failed"
 
 
@@ -399,12 +402,6 @@ class PersonaChatRuntimeRegistry:
             "state": state,
             "transition": transition or previous.get("transition"),
         }
-        was_busy, is_busy = previous.get("state") == "busy", state == "busy"
-        # MUTATION: drop this and test_the_chat_list_says_running_and_waiting hears no turn notices.
-        if was_busy != is_busy:
-            from agent_runtime.chats.sessions.chat_activity import ChatActivity, tell_chat_activity
-
-            tell_chat_activity(root_session_id, ChatActivity.TURN_STARTED if is_busy else ChatActivity.TURN_ENDED)
 
     def close(self) -> None:
         """Retire every resident resource before replacing or disabling this owner."""
@@ -533,11 +530,61 @@ _RECORDED_OBSERVER: ContextVar[RecordedRuntimeObserver | None] = ContextVar(
 )
 
 
-def export_runtime_observations() -> dict[str, Any] | None:
-    """This process's registry as a worker request carries it; ``None`` = no registry."""
+class ServeChatRuntimeObserver:
+    """The serve's answer for a chat's runtime: ``busy`` while a turn of it runs (``chats.chat_turn_running``),
+    else the resident registry's state, else ``cold``; resident chats on or off."""
 
-    registry = _SLOT.registry
-    return None if registry is None else registry.export_observations()
+    def __init__(self, registry: PersonaChatRuntimeRegistry | None) -> None:
+        self._registry = registry
+
+    def observation(self, root_session_id: str, *, owning_process: bool) -> dict[str, Any]:
+        if not owning_process:
+            return {
+                "runtime_state": "unknown",
+                "runtime_observer_id": "external_cli",
+                "runtime_observed_at": now_iso_micro(),
+            }
+        if self._registry is not None:
+            row = self._registry.observation(root_session_id, owning_process=True)
+        else:
+            row = {
+                "runtime_state": "cold",
+                "last_runtime_transition": None,
+                "runtime_observer_id": f"serve:{os.getpid()}",
+                "runtime_observed_at": now_iso_micro(),
+                "active_session_id": None,
+                "last_resumed_at": None,
+            }
+        # MUTATION: drop this overlay and test_a_running_turn_reads_busy_on_both_chat_lists reads cold mid-turn.
+        if chat_turn_running(root_session_id):
+            row["runtime_state"] = "busy"
+        return row
+
+    def export_observations(self) -> dict[str, Any]:
+        """Every root this observer would answer other than ``cold``, for a process that builds rows on this
+        one's behalf (:class:`RecordedRuntimeObserver`)."""
+
+        recorded = (
+            self._registry.export_observations() if self._registry is not None
+            else {"observer_id": f"serve:{os.getpid()}", "roots": {}}
+        )
+        roots = recorded["roots"]
+        for root in running_chat_turns():
+            roots[root] = dict(roots.get(root) or {}, runtime_state="busy")
+        return recorded
+
+
+def _serve_observer() -> ServeChatRuntimeObserver | None:
+    """The serve's observer once the serve set up its registry slot (resident chats on or off), else ``None``."""
+
+    return ServeChatRuntimeObserver(_SLOT.registry) if _SLOT.initialized else None
+
+
+def export_runtime_observations() -> dict[str, Any] | None:
+    """This process's chat runtime as a worker request carries it; ``None`` = not a serve."""
+
+    observer = _serve_observer()
+    return None if observer is None else observer.export_observations()
 
 
 @contextmanager
@@ -551,9 +598,9 @@ def recorded_runtime_registry(recorded: dict[str, Any] | None):
         _RECORDED_OBSERVER.reset(token)
 
 
-def persona_chat_runtime_observer() -> PersonaChatRuntimeRegistry | RecordedRuntimeObserver | None:
+def persona_chat_runtime_observer() -> ServeChatRuntimeObserver | RecordedRuntimeObserver | None:
     """Who answers a history row's runtime observation: the serve's export when a
-    worker build carries one, else this process's registry."""
+    worker build carries one, else this serve's observer (``None`` off a serve)."""
 
     recorded = _RECORDED_OBSERVER.get()
-    return recorded if recorded is not None else _SLOT.registry
+    return recorded if recorded is not None else _serve_observer()

@@ -197,12 +197,31 @@ def test_a_chat_deleted_from_the_command_line_is_heard_as_deleted(placed_agent):
     assert heard_by_stranger == []
 
 
-def test_the_chat_list_says_running_and_waiting(placed_agent):  # noqa: F811
-    """Row RT-PKG-THE-CHAT-LIST-SAYS-WHICH-CHATS-ARE-RUNNING-OR-WAITING-ON-A-QUESTION-AND-TELLS-WHEN-THAT-CHANGES.
-    KILLING MUTATIONS: drop the registry's busy notice (``runtime_registry._record_transition``) -> no turn
-    notices, red; publish with no owner (``list_changes._chat_activity``) -> the other account hears them, red;
-    drop ``runtime_state`` from ``CHAT_LIST_FIELDS`` -> the list cannot say busy, red."""
+def _directory_runtime_state(chat: str) -> str:
+    """The chat's word on ``runtime.operator.conversation.list`` (Eternia's AI Chat history)."""
 
+    from agent_runtime.devices.gateway_identity import ensure_install_identity
+    from agent_runtime.install_roots import paths
+    from agent_runtime.vocabulary import LOCAL_CONSOLE
+
+    install = ensure_install_identity(paths.store_root()).install_id
+    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "dir", "method": "runtime.operator.conversation.list",
+                                      "params": {"install_id": install, "all_accounts": True}},
+                                     RpcContext(caller=LOCAL_CONSOLE))
+    return next(row for row in reply["result"]["conversations"] if row["session_id"] == chat)["runtime_state"]
+
+
+@pytest.mark.parametrize("resident_chats", [False, True], ids=["hot-sessions-off", "hot-sessions-on"])
+def test_a_running_turn_reads_busy_on_both_chat_lists(placed_agent, resident_chats):  # noqa: F811
+    """Rows RT-FU-THE-CHAT-LISTS-SAY-A-CHAT-IS-RUNNING-WITH-HOT-SESSIONS-OFF and
+    RT-PKG-THE-CHAT-LIST-SAYS-WHICH-CHATS-ARE-RUNNING-OR-WAITING-ON-A-QUESTION-AND-TELLS-WHEN-THAT-CHANGES. The serve
+    sets up its registry slot as its boot does (resident chats off by default); a turn's own presence starts and
+    ends it. KILLING MUTATIONS (each seen red): the presence not calling ``chat_turn_ended`` -> busy after the
+    turn; the presence not calling ``chat_turn_started`` -> cold mid-turn and no notices; no busy overlay in
+    ``ServeChatRuntimeObserver.observation`` -> cold mid-turn; ``chat_turn_ended`` not telling -> no
+    ``turn_ended``."""
+
+    from agent_runtime.chat_turn.engine.chat_turn_presence import ChatTurnPresence
     from agent_runtime.chats import (PersonaChatClarifyTicketStore, initialize_persona_chat_runtime_registry,
                                      reset_persona_chat_runtime_registry)
 
@@ -213,13 +232,15 @@ def test_the_chat_list_says_running_and_waiting(placed_agent):  # noqa: F811
         rows = _verb("runtime.persona.chat.list", {"persona_instance_id": instance, "client_scope": OWNER})
         return next(item for item in rows["result"]["chats"] if item["session_id"] == chat)
 
-    registry = initialize_persona_chat_runtime_registry()
+    initialize_persona_chat_runtime_registry(enabled=resident_chats)
     watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
-    tickets = PersonaChatClarifyTicketStore()
+    tickets, turn = PersonaChatClarifyTicketStore(), ChatTurnPresence()
     try:
-        registry.transition(chat, "busy")
-        busy = row()["runtime_state"]
-        registry.transition(chat, "hot")
+        turn.publish_started(session_id=chat, client_message_id="m1", turn_id="t1", persona_id=PERSONA,
+                             persona_instance_id=instance)
+        running = (row()["runtime_state"], _directory_runtime_state(chat))
+        turn.publish_ended()
+        idle = (row()["runtime_state"], _directory_runtime_state(chat))
         token = tickets.mint(chat_session_id=chat, persona_instance_id=instance, question="Ship it?")
         waiting = row()["clarify_token"]
         assert tickets.dismiss(token, chat_session_id=chat)[0] == "dismissed"
@@ -229,7 +250,8 @@ def test_the_chat_list_says_running_and_waiting(placed_agent):  # noqa: F811
         release_all("s")
         reset_persona_chat_runtime_registry()
 
-    assert (busy, waiting) == ("busy", token)
-    assert row()["clarify_token"] is None
+    assert running == ("busy", "busy")
+    assert idle == ("cold", "cold")
+    assert waiting == token and row()["clarify_token"] is None
     assert heard == [(chat, "turn_started"), (chat, "turn_ended"), (chat, "asked"), (chat, "answered")]
     assert heard_by_stranger == []

@@ -1,8 +1,11 @@
 """A chat's live activity, told to whoever listens in this process: a turn starting or ending, a question
-asked or answered.
+asked or answered; and which chats have a turn running right now.
 
-The continuity registry (``persona_chat_continuity.runtime_registry``) says ``turn_started`` when a chat's
-runtime moves into ``busy`` and ``turn_ended`` when it leaves it; the clarify-ticket store
+A chat turn's presence (``chat_turn.engine.chat_turn_presence``) says :func:`chat_turn_started` once the turn's
+write-ahead puts it in flight and :func:`chat_turn_ended` when the turn leaves, by whatever exit; this module keeps
+the running chats from those two calls (the one record of it, read by the chat lists as ``busy`` whether or
+not resident chats are on) and tells ``turn_started``/``turn_ended`` when a chat starts or stops running. The
+clarify-ticket store
 (``persona_chat_continuity.clarify_tickets``) says ``asked`` when a question's ticket opens and ``answered``
 when it is answered or dismissed. The serve's ``chats`` list notice registers here (``serve.socket.list_changes``),
 so the stores call DOWN into a listener list and never import the serve. Turns run in the serve, so that
@@ -12,12 +15,24 @@ is where these are heard; a question asked by a command-line turn is not.
 from __future__ import annotations
 
 import logging
+import threading
+from collections import Counter
 from collections.abc import Callable
 from enum import StrEnum
 
-__layer__ = "models"
+from agent_runtime.vocabulary import register_process_state
 
-__all__ = ["ChatActivity", "add_chat_activity_listener", "tell_chat_activity"]
+__layer__ = "stores"
+
+__all__ = [
+    "ChatActivity",
+    "add_chat_activity_listener",
+    "chat_turn_ended",
+    "chat_turn_running",
+    "chat_turn_started",
+    "running_chat_turns",
+    "tell_chat_activity",
+]
 
 
 class ChatActivity(StrEnum):
@@ -47,3 +62,63 @@ def tell_chat_activity(session_id: str, change: ChatActivity, persona_instance_i
         except Exception:  # health: allow BLE001 -- a notice must never fail the write that caused it
             logging.getLogger(__name__).warning("chat activity %s of %s not told", change, session_id,
                                                 exc_info=True)
+
+
+class _RunningTurns:
+    """The chats with a turn in flight in this process: root session id -> live turns."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.roots: Counter[str] = Counter()
+
+    def reset(self) -> None:
+        with self.lock:
+            self.roots.clear()
+
+
+_RUNNING = _RunningTurns()
+register_process_state(__name__, _RUNNING.reset, holds=("_RUNNING",))
+
+
+def chat_turn_started(session_id: str, persona_instance_id: str | None = None) -> None:
+    """A turn of *session_id* is in flight; tells ``turn_started`` when the chat starts running."""
+
+    if not session_id:
+        return
+    with _RUNNING.lock:
+        _RUNNING.roots[session_id] += 1
+        began = _RUNNING.roots[session_id] == 1
+    if began:
+        tell_chat_activity(session_id, ChatActivity.TURN_STARTED, persona_instance_id)
+
+
+def chat_turn_ended(session_id: str, persona_instance_id: str | None = None) -> None:
+    """A turn of *session_id* left; tells ``turn_ended`` when the chat has no turn left running."""
+
+    if not session_id:
+        return
+    with _RUNNING.lock:
+        if not _RUNNING.roots[session_id]:
+            _RUNNING.roots.pop(session_id, None)
+            return
+        _RUNNING.roots[session_id] -= 1
+        ended = not _RUNNING.roots[session_id]
+        if ended:
+            del _RUNNING.roots[session_id]
+    # MUTATION: drop this tell and test_a_running_turn_reads_busy_on_both_chat_lists hears no turn_ended.
+    if ended:
+        tell_chat_activity(session_id, ChatActivity.TURN_ENDED, persona_instance_id)
+
+
+def chat_turn_running(session_id: str) -> bool:
+    """Whether a turn of *session_id* is in flight in this process."""
+
+    with _RUNNING.lock:
+        return bool(_RUNNING.roots.get(session_id))
+
+
+def running_chat_turns() -> frozenset[str]:
+    """Every chat with a turn in flight in this process."""
+
+    with _RUNNING.lock:
+        return frozenset(_RUNNING.roots)

@@ -111,13 +111,15 @@ class ChatTurnPresence:
     the write-ahead journal record that makes the row real.
     """
 
-    __slots__ = ("_ended", "_identity", "_journal_context", "_started")
+    __slots__ = ("_ended", "_identity", "_journal_context", "_running", "_started")
 
     def __init__(self) -> None:
         self._identity: dict[str, Any] | None = None
         self._journal_context: Context | None = None
         self._started = False
         self._ended = False
+        #: The root this turn holds running in ``chats.chat_turn_started``, until the END call frees it.
+        self._running: str | None = None
 
     @property
     def started(self) -> bool:
@@ -153,6 +155,13 @@ class ChatTurnPresence:
             "active_session_id": str(active_session_id or session_id or ""),
         }
         self._identity = dict(identity, persona_id=str(persona_id or ""))
+        # The chat runs from here, whether or not the START append lands (a failed one is retried at
+        # the provider boundary); the chat lists read it as ``busy``. Once per turn.
+        if self._running is None and identity["root_chat_session_id"]:
+            from agent_runtime.chats import chat_turn_started
+
+            self._running = identity["root_chat_session_id"]
+            chat_turn_started(self._running, identity["persona_instance_id"] or None)
         if not self._append(EVENT_TURN_STARTED, identity):
             return False
         self._journal_context = copy_context()
@@ -188,6 +197,12 @@ class ChatTurnPresence:
         call after the first.
         """
 
+        running, self._running = self._running, None
+        if running is not None:
+            from agent_runtime.chats import chat_turn_ended
+
+            # MUTATION: skip this call and test_a_running_turn_reads_busy_on_both_chat_lists reads busy after the turn.
+            chat_turn_ended(running, str((self._identity or {}).get("persona_instance_id") or "") or None)
         if not self._started or self._ended or self._identity is None:
             return False
         self._ended = True

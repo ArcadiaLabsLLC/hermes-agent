@@ -46,6 +46,7 @@ def _tools_loaded():
 def no_resident_registry(monkeypatch):
     """A CLI one-shot: no process-owned resident-actor registry."""
     monkeypatch.setattr(runtime_registry._SLOT, "registry", None)
+    monkeypatch.setattr(runtime_registry._SLOT, "initialized", False)
 
 
 @pytest.fixture
@@ -53,6 +54,7 @@ def resident_registry(monkeypatch):
     """The serve's registry, owned by this process."""
     registry_ = runtime_registry.PersonaChatRuntimeRegistry()
     monkeypatch.setattr(runtime_registry._SLOT, "registry", registry_)
+    monkeypatch.setattr(runtime_registry._SLOT, "initialized", True)
     return registry_
 
 
@@ -140,16 +142,6 @@ def test_sessions_returns_only_the_named_instances_sessions(no_resident_registry
     assert qa_reply["observer"]["observes_runtime_state"] is False
 
 
-def test_sessions_report_the_registrys_state_when_this_process_owns_it(resident_registry):
-    qa, _dev = _qa_and_dev()
-    resident_registry.transition(QA_ROOT, "busy")
-
-    reply = harness_query.answer("sessions", instance=qa.id)
-
-    assert reply["sessions"][0]["runtime_state"] == "busy"
-    assert reply["observer"]["runtime_observer_id"].startswith("serve:")
-
-
 def test_live_qa_with_no_qa_instance_says_so(no_resident_registry):
     PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=DEV_ROOT)
     _session(DEV_ROOT)
@@ -170,17 +162,6 @@ def test_live_qa_off_the_serve_names_the_session_but_will_not_call_it_live(no_re
     assert reply["verdict"] == "runtime_state_unobservable_here"
 
 
-def test_live_qa_on_the_serve_names_the_busy_session_by_id(resident_registry):
-    """The positive control for the test above: same fixture, the registry owned."""
-    qa, _dev = _qa_and_dev()
-    resident_registry.transition(QA_ROOT, "busy")
-
-    reply = harness_query.answer("live_qa")
-
-    assert [(row["persona_instance_id"], row["session_id"]) for row in reply["live"]] == [(qa.id, QA_ROOT)]
-    assert reply["verdict"] == "live_session"
-
-
 def test_live_qa_on_the_serve_with_a_cold_qa_session_is_not_live(resident_registry):
     _qa_and_dev()
     resident_registry.transition(QA_ROOT, "cold")
@@ -189,17 +170,6 @@ def test_live_qa_on_the_serve_with_a_cold_qa_session_is_not_live(resident_regist
 
     assert reply["live"] == [] and [row["session_id"] for row in reply["resumable"]] == [QA_ROOT]
     assert reply["verdict"] == "no_live_session"
-
-
-def test_a_busy_dev_session_is_never_a_live_qa_session(resident_registry):
-    _qa_and_dev()
-    resident_registry.transition(DEV_ROOT, "busy")
-    resident_registry.transition(QA_ROOT, "cold")
-
-    reply = harness_query.answer("live_qa")
-
-    assert reply["live"] == []
-    assert DEV_ROOT not in {row["session_id"] for row in reply["resumable"]}
 
 
 def test_an_unknown_question_is_a_typed_refusal_naming_the_real_ones():
@@ -262,30 +232,6 @@ def test_the_serve_runs_the_direct_form_so_it_never_dials_itself():
     assert query_argv("sessions", "personainst_qa_agent_1", 5) == [
         "harness", "query", "sessions", "personainst_qa_agent_1", "--limit", "5", "--direct", "--json",
     ]
-
-
-def test_the_verb_is_answered_by_the_running_serve_over_its_argv_lane(no_resident_registry, monkeypatch):
-    """A REAL serve on REAL loopback runs the real parser. Positive control: the
-    test above, same fixture, no serve -> ``direct_read``.
-
-    The registry is installed once the serve is up, standing in for the one a
-    production serve owns (this harness's serve does not boot one); the busy
-    mark is what a running turn would write into it.
-    """
-    from tests.agent_runtime.test_serve_socket_lane import running_serve
-
-    qa, _dev = _qa_and_dev()
-
-    with running_serve(dispatch=_run_cli):
-        serve_registry = runtime_registry.PersonaChatRuntimeRegistry()
-        monkeypatch.setattr(runtime_registry._SLOT, "registry", serve_registry)
-        serve_registry.transition(QA_ROOT, "busy")
-        reply = answer_routed("live_qa")
-
-    assert reply["answered_by"]["lane"] == "serve", reply["answered_by"]
-    assert reply["observer"]["runtime_observer_id"].startswith("serve:")
-    assert [(row["persona_instance_id"], row["session_id"]) for row in reply["live"]] == [(qa.id, QA_ROOT)]
-    assert reply["verdict"] == "live_session"
 
 
 def test_persona_show_resolves_through_the_same_core(capsys):

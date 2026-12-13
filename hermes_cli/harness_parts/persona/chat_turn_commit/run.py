@@ -613,8 +613,6 @@ class _RunPhases:
         # A no-op once the start landed.
         self._publish_start()
         self.provider_submitted = True
-        if self.runtime_registry is not None:
-            self.runtime_registry.transition(self.session_id, "busy")
         _persona_chat_fault_injection("after_provider_boundary")
 
     def _run_model(self) -> None:

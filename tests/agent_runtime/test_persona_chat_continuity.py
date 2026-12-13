@@ -314,13 +314,6 @@ def test_23_registry_lru_is_bounded():
     assert registry.observation("one", owning_process=True)["runtime_state"] == "cold"
 
 
-def test_24_registry_observer_truth_and_transitions():
-    registry = PersonaChatRuntimeRegistry()
-    registry.transition("root", "busy")
-    assert registry.observation("root", owning_process=True)["runtime_state"] == "busy"
-    assert registry.observation("root", owning_process=False)["runtime_state"] == "unknown"
-
-
 def test_25_tool_scope_is_root_stable_and_restored():
     assert current_tool_execution_scope() is None
     with tool_execution_scope("root"):
