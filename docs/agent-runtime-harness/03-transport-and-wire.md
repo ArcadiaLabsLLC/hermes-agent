@@ -1905,7 +1905,7 @@ existed the log named none of them:
 | Caller | `op` / `purpose` | Site |
 |---|---|---|
 | socket/stdio op lane | `subscribe` / `stream_lane` | `serve.py` |
-| RPC office lane | `runtime.office.subscribe` / `office_patch` | `serve_office_subscriptions.py:902` |
+| RPC office lane | `runtime.office.subscribe` / `office_patch` | `agent_runtime/serve/socket/office_subscription_registry.py` (`OfficeSubscriptions.subscribe`) |
 | argv CLI | `harness_stream` / `cli_stream` | `runtime_commands.py:607-608` |
 
 `op` is the call as the client made it, `purpose` is what the attachment is FOR

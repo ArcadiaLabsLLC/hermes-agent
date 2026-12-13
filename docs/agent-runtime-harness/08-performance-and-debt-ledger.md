@@ -449,7 +449,7 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
   (`agent_runtime/stream/build.py::_is_one_shot`, with the mechanism written out at `:932`), and RD-H1's
   office push scope predicate is now a documented union over the patch-coverage
   vocabulary rather than a private `office_actor`-only restatement
-  (`agent_runtime/serve/socket/serve_office_subscriptions.py:140-163,285`).
+  (`agent_runtime/serve/socket/office_frame_feed.py`, `OFFICE_FOLD_ENTITIES`).
 - The other four were re-checked 2026-10-28 and are **LANDED too**: RD-H2 — an
   unreadable event log refuses the office subscribe typed `baseline_unavailable`
   instead of minting baseline 0 (`agent_runtime/serve/rpc/serve_rpc/office_read.py::_baseline_unavailable`,
