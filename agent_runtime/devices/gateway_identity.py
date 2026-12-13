@@ -91,7 +91,6 @@ allow-lists, so this is a rule to keep rather than a change to make.
 from __future__ import annotations
 
 import json
-import os
 import socket
 import uuid
 from dataclasses import dataclass
@@ -102,6 +101,7 @@ from typing import Any
 from agent_runtime.devices.locations import install_record_path
 from agent_runtime.store import os_error_reason as _error_reason
 from agent_runtime.store import read_raw_text as _read_raw
+from agent_runtime.vocabulary import create_exclusive
 
 __layer__ = "stores"
 
@@ -223,7 +223,7 @@ def ensure_install_identity(store_root: Path | str) -> InstallIdentity:
         "created_at": _now(),
     }
     try:
-        _mint(path, record)
+        create_exclusive(path, _payload(record), 0o644)
     except FileExistsError:
         # Another serve for this root won the race. Adopt its record rather than
         # overwrite it: an install id that changes under a paired device is a
@@ -377,17 +377,6 @@ def _payload(record: dict[str, Any]) -> bytes:
     # same shape rather than two spellings of one record.
     text = json.dumps(record, ensure_ascii=False, default=str, indent=2) + "\n"
     return text.encode("utf-8")
-
-
-def _mint(path: Path, record: dict[str, Any]) -> None:
-    """Create the record EXCLUSIVELY, so a boot race adopts instead of clobbers."""
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
-    try:
-        os.write(fd, _payload(record))
-    finally:
-        os.close(fd)
 
 
 def _replace(path: Path, record: dict[str, Any]) -> None:

@@ -1,54 +1,33 @@
-"""Per-root shared secret for the future serve transport. Minted at boot; not
-yet wired to anything.
+"""The per-root shared secret of the serve transport: minted at first boot, read by every handshake.
 
-Why this lands BEFORE the socket
---------------------------------
-
-Today ``harness serve`` speaks NDJSON over an INHERITED stdio pipe. That pipe
-is effectively unforgeable: only the process the Launcher spawned holds the
-descriptors, so the transport IS the authentication, and the serve design doc
-says exactly that ("no auth — a local stdio child IS the security model").
-
-The durable runtime-root service replaces that pipe with a named pipe or a
-localhost socket, which any local process can reach — and this runtime executes
-agents with tools. The security envelope therefore changes at the same moment
-the transport does, and a token minted after the socket exists is a window with
-no lock in it. So the secret is minted, stored, and readable NOW, per runtime
-root, and the socket slice consumes it on day one instead of shipping open and
-retrofitting.
+``harness serve`` speaks NDJSON over an inherited stdio pipe, which only the spawning process holds, and over one
+loopback socket per runtime root that any local process can reach. This token is what lets only the right callers
+in: the socket's ``hello`` proof is an HMAC keyed by it (``serve_socket.hello``); the serve's boot, its recovery client, the CLI route, the
+stream relay and the serve commands read it to give or check that proof, and the serve's ``ready`` frame carries its posture (never its
+value) as the ``auth`` block. It sits in the per-root store, so a ``core_cache`` freshness fingerprint excludes
+it like the registry rows.
 
 Contract
 --------
 
-* **The root is an INPUT.** Every function takes ``store_root``; this module
-  never resolves it, never reads ``HERMES_HOME``. Multiple runtime roots
-  legitimately coexist on this machine (QA lanes, isolated worktree roots) and
-  each gets its own token — a module that re-derived the root would be free to
-  mint into a different one than its caller is serving from, silently.
-* **Mint iff absent.** An existing token file is never rewritten: reconnecting
-  clients hold the value, and rotating it under them is a lockout, not a
-  hardening. Rotation, when it lands, will be an explicit verb.
-* **The value never leaves this module.** It appears in no frame, no log line,
-  no event, no status block. Callers get a typed ``ServeAuthStatus`` whose
-  ``token_file`` field is ``present`` / ``minted`` / ``error:<reason>`` — the
-  posture, not the secret.
-* **Never raises.** A runtime that cannot mint a token must still boot and say
-  so; the typed error state is the observability.
+* **The root is an INPUT.** Every function takes ``store_root``; this module never resolves it and never reads
+  ``HERMES_HOME``. Multiple runtime roots coexist on one machine (QA lanes, isolated worktree roots) and each
+  gets its own token; a module that re-derived the root could mint into a different one than its caller serves.
+* **Mint iff absent.** An existing token file is never rewritten: reconnecting clients hold the value, and
+  rotating it under them is a lockout, not a hardening.
+* **The value never leaves this module.** It appears in no frame, log line, event or status block. Callers get a
+  typed ``ServeAuthStatus`` whose ``token_file`` is ``present`` / ``minted`` / ``error:<reason>``: the posture,
+  not the secret. Only :func:`read_token` hands the value out, to the handshake that must prove it.
+* **Never raises.** A runtime that cannot mint a token must still boot and say so; the typed error state is the
+  observability.
 
 File permissions, honestly
 --------------------------
 
-On POSIX the file is created ``0600`` and that means what it says.
-
-**On Windows it does not.** ``os.chmod``/``O_CREAT`` mode bits map only onto
-the read-only attribute; the file inherits its parent directory's ACL, so on a
-default install the token is readable by any process running as this user (and
-by anything with admin). This module does NOT pretend otherwise — it neither
-chmods on Windows nor reports a permission posture it cannot enforce. The real
-Windows control is an explicit DACL on the file (``icacls`` / pywin32) or, more
-appropriately, an ACL on the named pipe itself, and it belongs with the
-transport slice that introduces the exposure. Recorded here rather than fixed
-here so the socket slice starts from a known gap instead of a false all-clear.
+On POSIX the file is created ``0600`` and that means what it says. **On Windows it does not**: mode bits map only
+onto the read-only attribute, the file inherits its parent directory's ACL, and on a default install the token is
+readable by any process running as this user. This module neither chmods on Windows nor reports a posture it
+cannot enforce; the real control there is an explicit DACL on the file or an ACL on the transport itself.
 """
 
 from __future__ import annotations
@@ -64,6 +43,7 @@ from typing import Any
 from agent_runtime.install_roots import SERVE_AUTH_TOKEN_FILENAME
 from agent_runtime.store import os_error_reason as _error_token
 from agent_runtime.store import read_raw_text as _read_raw
+from agent_runtime.vocabulary import create_exclusive
 
 __layer__ = "stores"
 
@@ -118,7 +98,7 @@ def ensure_token(store_root: Path | str) -> ServeAuthStatus:
     if existing:
         return ServeAuthStatus(state=STATE_PRESENT, path=str(path))
     try:
-        _mint(path)
+        _mint_token(path)
     except FileExistsError:
         # Another serve for this root won the race; its value is as good as
         # ours would have been, and rewriting it would lock out its clients.
@@ -185,20 +165,10 @@ def verify(presented: str | None, store_root: Path | str) -> bool:
     )
 
 
-def _mint(path: Path) -> None:
+def _mint_token(path: Path) -> None:
     """Create the token file exclusively, 0600 where that is meaningful."""
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    token = secrets.token_hex(TOKEN_BYTES)
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    # O_EXCL, not a write-if-missing: two serves booting against one root is a
-    # real concurrency (that is the discovery slice's whole premise), and the
-    # loser must adopt the winner's token rather than overwrite it.
-    fd = os.open(path, flags, 0o600)
-    try:
-        os.write(fd, (token + "\n").encode("utf-8"))
-    finally:
-        os.close(fd)
+    create_exclusive(path, (secrets.token_hex(TOKEN_BYTES) + "\n").encode("utf-8"), 0o600)
     if os.name != "nt":
         # Windows deliberately skipped — see the module docstring. chmod there
         # would only toggle the read-only attribute while reporting success,
@@ -240,7 +210,7 @@ def _heal_empty(path: Path) -> str | None:
         with handle:
             handle.write((token + "\n").encode("utf-8"))
         if os.name != "nt":
-            # Same honesty as ``_mint``: chmod means something here and
+            # Same honesty as ``_mint_token``: chmod means something here and
             # nothing on Windows (see the module docstring).
             try:
                 os.chmod(handle.name, 0o600)
