@@ -222,6 +222,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "qa_namespace": "agent_runtime.install_roots.namespace",
     "ran_by": "agent_runtime.install_roots.run_provenance",
     "read_brain_paths": "agent_runtime.install_roots.brain_paths",
+    "register_brain_paths_listener": "agent_runtime.install_roots.brain_paths",
     "read_machine_id": "agent_runtime.install_roots.machine_identity",
     "record_hermes_head_home_if_unset": "agent_runtime.install_roots.profile_home",
     "refresh_home_env": "agent_runtime.install_roots.home_env_freshness",

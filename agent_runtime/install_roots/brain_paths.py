@@ -21,8 +21,13 @@ Three brains, one shape (``{path, brain_dir, behind}``):
 ``brain_dir`` is relative to ``path``; ``behind`` is the upstream commit count the remote check
 (:mod:`agent_runtime.work.boards.work_store.checkout_remote`) last measured, null when unmeasured or the brain has no upstream.
 
-:func:`changed` is the one call every write chokepoint makes (workspaces, slot fills, slot documents, default-brain bindings, brain creation, a realm pull) and the serve calls once at boot before any
-heavy boot work. It never raises into its caller; an unchanged list is not rewritten (``written_at`` aside).
+:func:`changed` is the one call every write chokepoint makes (slot fills, slot documents, default-brain bindings, brain
+creation, a realm pull, a workspace delete) and the serve calls once at boot before any heavy boot work. It never raises
+into its caller; an unchanged list is not rewritten (``written_at`` aside). The workspace store sits below this feature,
+so it does not call it: it announces each write as a store event, and :func:`register_brain_paths_listener` (run in
+every harness process by ``install_harness_globals``: the serve, a ``hermes harness`` verb, a plugin load) hears
+``workspace.created``, ``workspace.updated`` and ``workspace.archived`` and calls :func:`changed`. Listeners live per
+process, so a process that writes workspaces without registering leaves the list stale.
 """
 
 from __future__ import annotations
@@ -50,6 +55,7 @@ __all__ = [
     "changed",
     "held_counts",
     "read_brain_paths",
+    "register_brain_paths_listener",
     "write_brain_paths",
 ]
 
@@ -197,3 +203,21 @@ def changed(reason: str) -> bool:
         return False
     finally:
         _local.active = False
+
+
+#: The workspace store events that change the list (the store writes a workspace file for each; a named mutator's
+#: ``save(emit_event=False)`` is followed by its own ``workspace.updated`` or ``workspace.archived``).
+WORKSPACE_WRITES = frozenset({"workspace.created", "workspace.updated", "workspace.archived"})
+
+
+def _on_store_event(event_type: str, _payload: Mapping[str, Any]) -> None:
+    if event_type in WORKSPACE_WRITES:
+        changed(event_type)
+
+
+def register_brain_paths_listener() -> None:
+    """Hear the workspace store's writes in this process (idempotent: the store keeps one copy of a listener)."""
+
+    from agent_runtime.store import add_store_event_listener
+
+    add_store_event_listener(_on_store_event)

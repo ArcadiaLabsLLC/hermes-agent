@@ -113,6 +113,7 @@ def counted(monkeypatch):
     monkeypatch.setattr("agent_runtime.chat_tools.harness_toolset.ensure_harness_core", lambda: ran.append("harness_core"))
     monkeypatch.setattr("agent_runtime.running_work.running.process_presence.install_process_presence", lambda: None)
     monkeypatch.setattr("agent_runtime.mcp.guardrail_names.add_registry_spelled_filesystem_reads", lambda: None)
+    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
     return ran
 
 
@@ -194,3 +195,19 @@ def test_the_globals_install_the_dialler_a_call_to_another_install_dials_through
     after = call_peer_method(tmp_path, "inst_never_paired", "peer.ping")
     assert after["refusal"] == {"reason": "peer_unreachable",
                                 "message": "no install 'inst_never_paired' is paired with this root"}
+
+
+def test_a_workspace_written_in_a_harness_process_reaches_the_brain_path_list(counted):
+    """RT-PKG-THE-WORKSPACE-STORE-TELLS-ITS-CHANGES-BY-EVENT-SO-THE-BRAIN-LIST-CAN-MOVE-INTO-WORK: the workspace store
+    does not call the brain-path list; every harness entry and plugin load registers its listener. Killed by dropping
+    ``register_brain_paths_listener()`` from the globals (red recorded 2026-12-12, w1127m-hmstore1: the created
+    workspace is not in the list)."""
+
+    from agent_runtime.install_roots import read_brain_paths
+    from agent_runtime.store import WorkspaceStore
+
+    start_time.install_harness_globals()
+    WorkspaceStore().create(name="Gamma", workspace_id="ws-gamma")
+    assert (read_brain_paths() or {}).get("workspaces", {}).get("ws-gamma", {}).get("name") == "Gamma"
+    WorkspaceStore().rename("ws-gamma", "Gamma two")
+    assert read_brain_paths()["workspaces"]["ws-gamma"]["name"] == "Gamma two"
