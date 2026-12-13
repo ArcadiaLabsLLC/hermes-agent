@@ -677,7 +677,7 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     ``watch: false`` stops it; a caller with no push channel is refused (``no_push_channel``). The
     connection hears only of the chats its account (``client_scope``, a paired device's bound one) may read."""
 
-    import agent_runtime.serve  # registers the push on the stores' listener lists
+    from agent_runtime.serve.socket import list_changes  # noqa: F401 — loading it registers the push on the stores' listener lists
     from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, watch_as_account
 
     method_name = "runtime.lists.subscribe"
