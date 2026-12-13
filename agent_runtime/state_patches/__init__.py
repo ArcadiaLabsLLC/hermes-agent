@@ -5,7 +5,7 @@ Entry points (what calls in) and the modules to open, at most three:
 * ``emit_office_*`` / ``emit_persona_instance_*`` — every store chokepoint →
   ``office`` or ``persona_instance`` → the store's row writer
   (``store.emit_state_patch``; ``models`` is the table they read).
-* ``office_patch_scope`` (``serve_office_subscriptions``) → ``payload``.
+* ``office_patch_scope`` (``office_frame_feed``) → ``payload``.
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 

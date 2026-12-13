@@ -156,7 +156,7 @@ class SubscriptionLanes:
 
         The room is BOTH LANES. ``stream_fold_entities`` holds the socket
         stream lane's declarations, but an RPC office subscriber
-        (``serve_office_subscriptions``) registers against this same hub and
+        (``office_subscription_registry``) registers against this same hub and
         is fanned exactly the same frames — it is an attached subscriber in
         every sense that matters here. Reading only the stream table is how
         ``office_actor`` was never once promoted in production: an

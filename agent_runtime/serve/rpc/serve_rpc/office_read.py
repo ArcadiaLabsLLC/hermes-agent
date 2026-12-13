@@ -211,12 +211,12 @@ def _runtime_office_subscribe(
 
     from agent_runtime.store import office_lock
     from agent_runtime.parity import events_watermark
-    from agent_runtime.serve.socket.serve_office_subscriptions import (
-        OFFICE_SUBSCRIPTIONS,
+    from agent_runtime.serve.socket.office_subscription_envelope import (
         event_offset_of,
         normalize_office_fold_entities,
         normalize_office_subscribe_reason,
     )
+    from agent_runtime.serve.socket.office_subscription_registry import OFFICE_SUBSCRIPTIONS
 
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:
@@ -295,10 +295,8 @@ def _runtime_office_subscribe(
 def _baseline_unavailable(rid: Any, workspace_id: str, watermark: dict) -> dict:
     """The subscribe refusal when the event log's tail cannot be read (no registration)."""
 
-    from agent_runtime.serve.socket.serve_office_subscriptions import (
-        BASELINE_UNAVAILABLE,
-        OFFICE_SUBSCRIPTIONS,
-    )
+    from agent_runtime.serve.socket.office_subscription_envelope import BASELINE_UNAVAILABLE
+    from agent_runtime.serve.socket.office_subscription_registry import OFFICE_SUBSCRIPTIONS
 
     # The discarded half, kept: the reply cannot carry a platform error
     # string (a client has no use for one and it is not part of the
@@ -344,7 +342,7 @@ def _baseline_unavailable(rid: Any, workspace_id: str, watermark: dict) -> dict:
 def _push_lane_refusal(rid: Any, workspace_id: str, outcome: Any) -> dict:
     """The subscribe refusal when the registry did not register (no hub / draining)."""
 
-    from agent_runtime.serve.socket.serve_office_subscriptions import NO_PUSH_LANE, PUSH_LANE_DRAINING
+    from agent_runtime.serve.socket.office_subscription_envelope import NO_PUSH_LANE, PUSH_LANE_DRAINING
 
     # The reason comes from the REGISTRY, not from a second guess here. The
     # old branch re-derived it by asking ``bound()``, which cannot separate
@@ -380,7 +378,7 @@ def _subscribe_reply(
 ) -> dict:
     """The baseline plus the registration receipts: ``watermark``, ``fold_entities``, ``replaced``."""
 
-    from agent_runtime.serve.socket.serve_office_subscriptions import OFFICE_FOLD_ENTITIES
+    from agent_runtime.serve.socket.office_frame_feed import OFFICE_FOLD_ENTITIES
 
     return ok(
         rid,
@@ -446,7 +444,7 @@ def _runtime_office_unsubscribe(
     has no subscription to release — which ``released: false`` already says.
     """
 
-    from agent_runtime.serve.socket.serve_office_subscriptions import OFFICE_SUBSCRIPTIONS
+    from agent_runtime.serve.socket.office_subscription_registry import OFFICE_SUBSCRIPTIONS
 
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:

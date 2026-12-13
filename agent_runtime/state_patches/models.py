@@ -3,7 +3,7 @@ module — floor-exempt). The ops, the scope row's words, the size budget and th
 correlation-id grammar are the store's (``agent_runtime.store.state_patch_words``).
 
 The entity words are plain module constants and are never enum-ized: they are
-spelled fork-wide (``patch_coverage``, ``serve_office_subscriptions``) and by the
+spelled fork-wide (``patch_coverage``, ``office_frame_feed``) and by the
 launcher's ``_entitySection`` table.
 """
 

@@ -927,7 +927,9 @@ def _record_baselines(monkeypatch) -> list[int]:
     call it to register anything at all.
     """
 
-    from agent_runtime.serve import serve_office_subscriptions as subs
+    import importlib
+
+    subs = importlib.import_module("agent_runtime.serve.socket.office_subscription_registry")
 
     seen: list[int] = []
     real = subs.office_patch_sink

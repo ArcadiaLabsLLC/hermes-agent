@@ -53,7 +53,7 @@ def office_patch_scope(patch: Any) -> str | None:
     id BUILDERS — because a scope parser is the id scheme read backwards, and the
     two had drifted (operator task #57).
 
-    What the drift cost. ``serve_office_subscriptions.office_patch_sink`` carried
+    What the drift cost. ``office_frame_feed.office_patch_sink`` carried
     a private restatement of this rule that knew only ``office_actor`` and its
     slash-prefixed id. When WV-H3 (2026-08-16) widened what may PROMOTE to
     include ``office_surface`` — whose id is the BARE workspace id, no slash — a

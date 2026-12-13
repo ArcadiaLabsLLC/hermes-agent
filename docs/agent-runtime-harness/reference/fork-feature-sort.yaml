@@ -480,12 +480,6 @@ sorts:
       profiles in one process share state.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/serve/socket/serve_office_subscriptions.py
-    kind: needs rewrite
-    why: A 261-line subscription class that reaches up into serve_rpc, state_patches and the stream, mixing 
-      transport envelope, hub registration and office derivation in one file.
-    by: design sweep (fixtures, then read)
-  - paths:
       - agent_runtime/chat_turn/engine/default_scope.py
     kind: needs rewrite
     why: God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, 

@@ -367,7 +367,7 @@ def take_stale_first_core(*, caller: str) -> dict | None:
     before the launcher asks for anything, and the launcher's own argv stream —
     and whichever reached this function first consumed the process's single
     allowance. Measured 2026-08-18: it went to ``caller=hub`` on two of three
-    boots, where ``serve_office_subscriptions.office_patch_sink`` discards every
+    boots, where ``office_frame_feed.office_patch_sink`` discards every
     row that is not an ``office_actor`` — i.e. the one stale paint the design
     exists to deliver was thrown away, and the operator watched an empty canvas
     for the length of a full build. The rule is now stated where the room is
