@@ -20,7 +20,7 @@ from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path
-from agent_runtime.realms.sync.realm_sync.git import is_skill_folder_junk
+from agent_runtime.realms.sync.realm_sync.sync_repo import is_skill_folder_junk
 from agent_runtime.realms.sync.realm_sync.ledgers import drop_left_workspace_ids, forget_leaves_the_team_never_held, team_workspace_ids
 from agent_runtime.realms.sync.realm_sync.publish_scans import (
     _board_publish_scan,
@@ -469,11 +469,11 @@ def sync_artifacts_for_workspace_agent(workspace_id: str, persona_id: str) -> li
 
 
 def skill_folder_artifacts(subtree: Path) -> list[RealmSyncArtifact]:
-    """Every file in the realm's skills folder (``<subtree>/skills``, :func:`.git.realm_skills_dir`), as
+    """Every file in the realm's skills folder (``<subtree>/skills``, :func:`.sync_repo.realm_skills_dir`), as
     artifacts for the secret scan both verbs run (``pull._assert_no_secret_artifacts``) and the package
     count. Never written by a publish: the folder is where the realm's skills live, committed in place
     (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES), so its ``destination`` is the file itself. Junk the
-    publish never commits (:func:`.git.is_skill_folder_junk`) is left out."""
+    publish never commits (:func:`.sync_repo.is_skill_folder_junk`) is left out."""
 
     root = subtree / "skills"
     if not root.is_dir():
@@ -505,9 +505,9 @@ def team_held_workspace_ids(team_record: Path) -> set[str] | None:
 def _team_held_workspace_ids(realm: Realm) -> set[str] | None:
     """:func:`team_held_workspace_ids` of this machine's sync clone (as last pulled or published)."""
 
-    from agent_runtime.realms.sync.realm_sync.git import _realm_subtree, _sync_repo_location
+    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, _sync_repo_path
 
-    subtree = _realm_subtree(_sync_repo_location(realm), realm.id)
+    subtree = _realm_subtree(_sync_repo_path(realm), realm.id)
     return team_held_workspace_ids(subtree / "store" / "realms" / f"{paths.safe_path_token(realm.id)}.json")
 
 

@@ -27,7 +27,8 @@ from typing import Any, Callable
 from agent_runtime.install_roots import paths
 from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _kind_for_sync_path, is_realm_bookkeeping_path
-from agent_runtime.realms.sync.realm_sync.git import _sync_repo_path, sync_git
+from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
+from agent_runtime.realms.sync.realm_sync.sync_repo import _sync_repo_path
 from agent_runtime.store import RealmStore
 
 __layer__ = "lanes"

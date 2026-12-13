@@ -37,7 +37,7 @@ by the same :func:`site_paths` and secret check, differs from it, :data:`LIST_CH
 changed since the check still goes up (documented, not worked); the secret scan re-runs at the push.
 
 The credential's Authorization rides as a per-call ``-c`` pair and is scrubbed from every error
-(``realm_sync.git._git``).
+(``realm_sync.git_plumbing._sync_git_stdout``).
 """
 
 from __future__ import annotations
@@ -54,7 +54,8 @@ from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realms.membership.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
 from agent_runtime.realms.sync.realm_sync.families import is_secretish_path
-from agent_runtime.realms.sync.realm_sync.git import _git, _push_was_rejected, _redact_text, _scrub_config_values, run_sync_git
+from agent_runtime.realms.sync.realm_sync.git_plumbing import _sync_git_stdout, _push_was_rejected, run_sync_git
+from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, _scrub_config_values
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.pull import file_contains_secret_assignment
 from agent_runtime.realms.sync.realm_sync.publish import PUBLISHER_TRAILER
@@ -147,15 +148,15 @@ def publish_folder(
     config = [*credential.git_extra_config(), *_PUBLISHING_CONFIG]
     tip = _fetch_tip(repo, branch, config)
     _replace_tree(repo, source, files)
-    _git(repo, "add", "-A", "-f", "--", ".", extra_config=config)
+    _sync_git_stdout(repo, "add", "-A", "-f", "--", ".", extra_config=config)
     changed = tip is None or run_sync_git(["diff", "--cached", "--quiet", tip], repo=repo).returncode != 0
     if not changed:
         return _envelope(realm_id, credential, branch, files=files, changed=False, commit=tip, dry_run=False)
     member = credential.member_public_id
     trailer = ("-m", f"{PUBLISHER_TRAILER}: {member}") if member else ()
-    _git(repo, "commit", "-q", "-m", f"Publish realm {realm_id}", *trailer, extra_config=config)
+    _sync_git_stdout(repo, "commit", "-q", "-m", f"Publish realm {realm_id}", *trailer, extra_config=config)
     _push_branch(repo, branch, config)
-    commit = _git(repo, "rev-parse", "HEAD").strip()
+    commit = _sync_git_stdout(repo, "rev-parse", "HEAD").strip()
     return _envelope(realm_id, credential, branch, files=files, changed=True, commit=commit, dry_run=False)
 
 
@@ -165,13 +166,13 @@ def publish_folder(
 def _require_this_device() -> None:
     """A device whose realm sync runs the pure-Python git (a phone: no git program) does not publish folders.
 
-    Publishing clones, commits and pushes a folder from disk with the git program (``_git``), which a phone
+    Publishing clones, commits and pushes a folder from disk with the git program (``_sync_git_stdout``), which a phone
     does not have, and realm sync's port leaves this verb out on purpose (plan
     phone-realm-sync-dulwich-2026-11-16 §7). Asked ONLY of the one backend selector, before any git or
     folder read — never a sniff of the git program or of the phone's stand-in — so the Launcher can word
     the refusal instead of an internal error (RT-PHONE-REALM-PUBLISHING-SAYS-NOT-ON-THIS-DEVICE)."""
 
-    from agent_runtime.realms.sync.realm_sync.git import SyncGitBackend, sync_git_backend
+    from agent_runtime.realms.sync.realm_sync.git_plumbing import SyncGitBackend, sync_git_backend
 
     if sync_git_backend() is SyncGitBackend.DULWICH:
         raise RealmSyncError(
@@ -360,9 +361,9 @@ def _publishing_clone(realm_id: str, credential: RealmSyncCredential) -> Path:
     repo = paths.realm_publishing_clone_dir(realm_id)
     if not (repo / ".git").is_dir():
         repo.mkdir(parents=True, exist_ok=True)
-        _git(repo, "init", "-q")
-    _git(repo, "remote", "remove", "origin", check=False)
-    _git(repo, "remote", "add", "origin", credential.git_url)
+        _sync_git_stdout(repo, "init", "-q")
+    _sync_git_stdout(repo, "remote", "remove", "origin", check=False)
+    _sync_git_stdout(repo, "remote", "add", "origin", credential.git_url)
     return repo
 
 
@@ -371,16 +372,16 @@ def _fetch_tip(repo: Path, branch: str, config: list[str]) -> str | None:
     repository has none yet. Returns the tip, or ``None``."""
 
     ref = f"refs/heads/{branch}"
-    listed = _git(repo, "ls-remote", "--heads", "origin", ref, extra_config=config).split()
+    listed = _sync_git_stdout(repo, "ls-remote", "--heads", "origin", ref, extra_config=config).split()
     tip = listed[0] if listed else None
-    _git(repo, "symbolic-ref", "HEAD", ref)
+    _sync_git_stdout(repo, "symbolic-ref", "HEAD", ref)
     if tip is None:
-        _git(repo, "update-ref", "-d", ref, check=False)
-        _git(repo, "read-tree", "--empty")
+        _sync_git_stdout(repo, "update-ref", "-d", ref, check=False)
+        _sync_git_stdout(repo, "read-tree", "--empty")
         return None
-    _git(repo, "fetch", "-q", "--no-tags", "--depth=1", "origin", ref, extra_config=config)
-    _git(repo, "update-ref", ref, tip)
-    _git(repo, "read-tree", tip)
+    _sync_git_stdout(repo, "fetch", "-q", "--no-tags", "--depth=1", "origin", ref, extra_config=config)
+    _sync_git_stdout(repo, "update-ref", ref, tip)
+    _sync_git_stdout(repo, "read-tree", tip)
     return tip
 
 

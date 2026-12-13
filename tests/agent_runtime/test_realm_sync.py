@@ -14,7 +14,7 @@ from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.store import EventLog
-from agent_runtime.realms import RealmSyncError, _git, _git_clone, publish_realm_sync, pull_realm_sync, read_realm_sync_sidecar, realm_sync_sidecar_path, resolve_realm_sync_artifacts
+from agent_runtime.realms import RealmSyncError, _git_clone, _sync_git_stdout, publish_realm_sync, pull_realm_sync, read_realm_sync_sidecar, realm_sync_sidecar_path, resolve_realm_sync_artifacts
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches, install_harness_skills
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -564,15 +564,15 @@ def test_git_extra_config_threads_and_never_leaks(isolate_agent_runtime_root, tm
 
     repo_config = [part for pair in _REPO_CONFIG for part in ("-c", pair)]
     assert repo_config[:2] == ["-c", "core.longpaths=true"]  # every realm-sync call: MAX_PATH
-    _git(repo, "status", "--porcelain", extra_config=[header])
+    _sync_git_stdout(repo, "status", "--porcelain", extra_config=[header])
     assert calls[-1][: 3 + len(repo_config)] == ["git", *repo_config, "-c", header]
 
-    _git(repo, "status", "--porcelain")
+    _sync_git_stdout(repo, "status", "--porcelain")
     assert calls[-1][: 1 + len(repo_config)] == ["git", *repo_config]
     assert not any("extraHeader" in part for part in calls[-1])
 
     with pytest.raises(RealmSyncError) as excinfo:
-        _git(repo, "definitely-not-a-git-subcommand", extra_config=[header])
+        _sync_git_stdout(repo, "definitely-not-a-git-subcommand", extra_config=[header])
     leaked = json.dumps(excinfo.value.safe_details)
     assert "sekret_value_1234567890" not in leaked
     assert "extraHeader" not in leaked
@@ -682,7 +682,7 @@ def test_snapshot_reads_sidecar_and_never_calls_git(isolate_agent_runtime_root, 
             for info in pkgutil.iter_modules(realm_sync_module.__path__)
         ),
     ):
-        for name in ("_git", "_git_clone", "_git_state", "resolve_realm_sync_artifacts"):
+        for name in ("_sync_git_stdout", "_git_clone", "_git_state", "resolve_realm_sync_artifacts"):
             if hasattr(module, name):
                 monkeypatch.setattr(module, name, _forbidden)
 

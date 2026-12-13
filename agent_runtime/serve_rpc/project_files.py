@@ -5,7 +5,7 @@ Row ``MC-PHONE-FILES-GIT-STATUS-AND-DIFF-ON-A-PHONE-PROJECT-FOLDER`` (Eternia pl
 phone has no git program, so it asks its local hermes in-process for a project folder's changed
 files and one file's diff, and keeps reading the files themselves directly (path (a)). hermes
 answers through ``agent_runtime.workspaces.project_files.changes``: dulwich on a phone, the git program on a
-desktop, whichever ``realm_sync.git.sync_git`` picks.
+desktop, whichever ``realm_sync.git_plumbing.sync_git`` picks.
 
 The folder is named by its absolute ``root`` on THIS device, so both verbs are on
 ``LOCAL_CONSOLE_METHODS``: only the device's own Eternia (the machine owner, who already reads the

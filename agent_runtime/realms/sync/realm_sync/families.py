@@ -286,10 +286,10 @@ _LEGACY_PROFILE_FILE_KINDS = (
 #: that have one.
 SYNC_PATH_FAMILIES: Final[tuple[SyncPathFamily, ...]] = (
     # Skills have no destination: the realm's skills folder in the clone IS their
-    # home (``git.realm_skills_dir``), so the pull's merge updates them in place and
+    # home (``sync_repo.realm_skills_dir``), so the pull's merge updates them in place and
     # every ``realm/<realm>/<skill>`` pointer reads the new version
     # (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
-    SyncPathFamily(SyncFamily.SKILL, _prefix("skills/"), owner="git.realm_skills_dir (the merge updates the folder in place)"),
+    SyncPathFamily(SyncFamily.SKILL, _prefix("skills/"), owner="sync_repo.realm_skills_dir (the merge updates the folder in place)"),
     SyncPathFamily(
         SyncFamily.WORKSPACE,
         _prefix("store/workspaces/"),

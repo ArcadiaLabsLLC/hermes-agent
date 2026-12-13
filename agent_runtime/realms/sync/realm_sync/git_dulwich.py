@@ -43,7 +43,7 @@ from dulwich.objects import Commit, Tree
 from dulwich.objectspec import parse_commit
 from dulwich.repo import Repo
 
-from agent_runtime.realms.sync.realm_sync.git import MERGE_REMOTE_THEIRS_STEP, _push_was_rejected, push_step
+from agent_runtime.realms.sync.realm_sync.git_plumbing import MERGE_REMOTE_THEIRS_STEP, _push_was_rejected, push_step
 from agent_runtime.realms.sync.realm_sync.git_port import ChangedPath, FetchOutcome, LogEntry, MergeOutcome, PushOutcome, PushReport, RepoState
 from agent_runtime.realms.sync.realm_sync.merge_theirs import Favour, FavouringMerger
 from agent_runtime.realms.sync.realm_sync.path_diff import PathDiff, path_diff, working_bytes
@@ -68,7 +68,7 @@ def _s(raw: bytes) -> str:
 
 
 def _failure(git_args: Sequence[str], detail: str) -> RealmSyncError:
-    """The refusal ``git._git_failure`` gives for a failed step, for a step dulwich could not take."""
+    """The refusal ``git_plumbing._git_failure`` gives for a failed step, for a step dulwich could not take."""
 
     return RealmSyncError("sync_remote_unreachable", "git command failed for realm sync.", retryable=True,
                           safe_details={"git_args": list(git_args), "stderr": detail[-800:]})
@@ -94,7 +94,7 @@ class _Diverged(Exception):
 
 
 def _identity() -> bytes:
-    from agent_runtime.realms.sync.realm_sync.git import SYNC_IDENTITY
+    from agent_runtime.realms.sync.realm_sync.git_plumbing import SYNC_IDENTITY
 
     pairs = dict(pair.split("=", 1) for pair in SYNC_IDENTITY)
     return _b(f"{pairs['user.name']} <{pairs['user.email']}>")
@@ -573,7 +573,7 @@ class DulwichSyncGit:
         except (HangupException, OSError, KeyError, ValueError) as exc:
             detail = f"fatal: unable to access '{url}': {exc}"
             cause = exc
-        from agent_runtime.realms.sync.realm_sync.git import _redact_text, _scrub_config_values
+        from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, _scrub_config_values
 
         secrets = auth.git_extra_config() + [f"x={auth.git_authorization}"] if auth is not None else []
         text = _redact_text(_scrub_config_values(detail, secrets))

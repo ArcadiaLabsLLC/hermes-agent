@@ -38,15 +38,9 @@ from agent_runtime.realms.sync.realm_sync.ledgers import (
     merge_workspace_lift_ledgers,
 )
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
-from agent_runtime.realms.sync.realm_sync.git import (
-    _authorize,
-    _ensure_sync_repo,
-    _git_state,
-    _has_remote,
-    _pull_remote_into_repo,
-    _realm_subtree,
-    sync_git,
-)
+from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
+from agent_runtime.realms.sync.realm_sync.git_plumbing import _git_state, _has_remote, sync_git
+from agent_runtime.realms.sync.realm_sync.sync_repo import _ensure_sync_repo, _pull_remote_into_repo, _realm_subtree
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import _artifacts_from_subtree
 from agent_runtime.realms.sync.realm_sync.artifacts import skill_folder_artifacts, team_held_workspace_ids
 from agent_runtime.realms.sync.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _write_sync_sidecar, _write_timestamp
@@ -87,7 +81,7 @@ ARTIFACTS_UPDATED_KEY = "artifacts_updated"
 
 #: The pull envelope's list of this member's PUBLISHED-but-not-pushed changes the team's copy replaced: a
 #: publish that lost the race to a teammate who deleted (or edited) the same document, settled remote-wins
-#: by the merge (``git._merge_remote``, TASK-REALM-DELETE-MEETS-AN-EDIT). Realm-subtree-relative paths,
+#: by the merge (``git_plumbing._merge_remote``, TASK-REALM-DELETE-MEETS-AN-EDIT). Realm-subtree-relative paths,
 #: sorted; ``[]`` when nothing was dropped. The member's store copy is then decided by the family appliers
 #: as any other pull's is (an edit meeting a delete is a HOLD), so this says what the clone gave up, never
 #: that the store did.
@@ -103,7 +97,7 @@ def pull_realm_sync(
 ) -> dict[str, Any]:
     """Pull this realm: the generic overwrite loop, then every applier in
     ``PULL_APPLIERS`` order, then the skill reconcile and the report. The merge
-    itself updates the realm's skills folder in place (``git.realm_skills_dir``), so
+    itself updates the realm's skills folder in place (``sync_repo.realm_skills_dir``), so
     every agent pointing there reads the new version. A clone
     or pull the git host refuses for its authorization is reported to the
     backend first (``host_refusal``, RT-REALM-SYNC-REPORTS-A-REJECTED-PUSH)."""

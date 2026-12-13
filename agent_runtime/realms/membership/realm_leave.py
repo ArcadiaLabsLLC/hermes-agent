@@ -150,7 +150,7 @@ def _drop_clone(clone: Path) -> None:
     try:
         _remove_tree(clone)
     except OSError:
-        from agent_runtime.realms.sync.realm_sync.git import sync_git
+        from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
 
         git = sync_git(clone)
         for name in git.remotes():

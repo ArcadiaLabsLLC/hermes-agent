@@ -37,7 +37,7 @@ def _both_clone_before_any_publish(team: _Team):
 
 
 def test_a_member_whose_clone_predates_the_first_publish_pulls_it_and_publishes_after(team):
-    """Mutation: in ``realm_sync.git._pull_fast_forward`` drop the ``path.unlink()`` of the untracked pin ->
+    """Mutation: in ``realm_sync.sync_repo._pull_remote_into_repo`` drop the ``path.unlink()`` of the untracked pin ->
     Bob's pull raises ``sync_remote_unreachable`` ("untracked working tree files would be overwritten")."""
     shared, clone = _both_clone_before_any_publish(team)
     team.be("alice")

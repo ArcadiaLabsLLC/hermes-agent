@@ -22,15 +22,14 @@ from agent_runtime.realms.sync.realm_sync.models import (
     _canonicalize_text_bytes,
 )
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
-from agent_runtime.realms.sync.realm_sync.git import (
-    _authorize,
-    _ensure_sync_repo,
+from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
+from agent_runtime.realms.sync.realm_sync.git_plumbing import (
     _git_state,
     _has_remote,
-    _realm_subtree,
     _refresh_remote_tracking,
     sync_git,
 )
+from agent_runtime.realms.sync.realm_sync.sync_repo import _ensure_sync_repo, _realm_subtree
 from agent_runtime.realms.sync.realm_sync.git_port import PushOutcome
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _assert_no_raw_profile_config,

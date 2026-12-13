@@ -814,7 +814,7 @@ Landed (slice 3d): the promotion copy is gone — `harness skills promote`, its 
 `agent_runtime/skills/promotion.py`. A realm skill is reached in its realm's folder by a `realm/<realm>/<skill>`
 pointer; `skills.pointers.resolve_skill_pointer` answers `refused` for a realm package the realm-sync admission
 scan (`sync_admission.refuse_package`) refuses, memoized by its content hash. The clone's `.git/info/exclude`
-(`realm_sync.git._ensure_skill_folder_excludes`) keeps dot-prefixed and `EXCLUDED_SKILL_DIRS` names in a realm's
+(`realm_sync.sync_repo._ensure_skill_folder_excludes`) keeps dot-prefixed and `EXCLUDED_SKILL_DIRS` names in a realm's
 skills folder out of every publish and out of the skill drift.
 
 `docs/agent-runtime-harness/harness-skills/` is **installed source and stays

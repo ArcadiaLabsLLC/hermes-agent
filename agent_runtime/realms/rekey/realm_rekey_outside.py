@@ -96,7 +96,7 @@ def _rekey_local_history(mapping: Any) -> None:
 def _rekey_history_in(repo: Path, mapping: Any) -> None:
     from agent_runtime.realms.rekey.realm_rekey import token_pattern
     from agent_runtime.install_roots import git_runs
-    from agent_runtime.realms.sync.realm_sync.git import SyncGitBackend, sync_git, sync_git_backend
+    from agent_runtime.realms.sync.realm_sync.git_plumbing import SyncGitBackend, sync_git, sync_git_backend
     from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 
     old, new = (Path("realms") / paths.safe_path_token(realm) for realm in (mapping.realm_old, mapping.realm_new))

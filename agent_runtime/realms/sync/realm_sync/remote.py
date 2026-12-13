@@ -1,7 +1,7 @@
 """``harness realm sync remote set|clear``: point a server-less realm at a backup repository.
 
 A local realm backs up the same way a ``local:`` credential's ``git_url`` makes it
-(``git._adopt_local_remote``): the URL becomes the realm's ``sync_manifest_ref`` and
+(``sync_repo._adopt_local_remote``): the URL becomes the realm's ``sync_manifest_ref`` and
 the realm's own sync repo's ``origin``. A server realm's remote is the server's and
 is never set here. RT-HARNESS-REALM-SET-BACKUP-REMOTE: before this verb a lane
 hand-edited the realm JSON, and a ``file://`` URL there was read as a path.
@@ -13,12 +13,12 @@ from typing import Any
 
 from agent_runtime.vocabulary import redact_url
 from agent_runtime.store import RealmStore
-from agent_runtime.realms.sync.realm_sync.git import (
+from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
+from agent_runtime.realms.sync.realm_sync.sync_repo import (
     _adopt_local_remote,
     _ensure_sync_repo,
     _looks_like_remote,
     _sync_repo_path,
-    sync_git,
 )
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 

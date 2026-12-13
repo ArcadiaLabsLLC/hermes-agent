@@ -67,7 +67,7 @@ KEYS_READ_OUTSIDE_DEFAULTS = {
     # The Launcher is the one model downloader (embedded-hermes plan D1-D3): default on = full Hermes.
     "local_models.downloads": "agent_runtime/install_roots/bundle_profiles/model_downloads.py::model_downloads_enabled",
     # Default ``binary`` (the git program); the phone profile picks ``dulwich`` (plan phone-realm-sync-dulwich-2026-11-16).
-    "realm_sync.git_backend": "agent_runtime/realms/sync/realm_sync/git.py::sync_git_backend",
+    "realm_sync.git_backend": "agent_runtime/realms/sync/realm_sync/git_plumbing.py::sync_git_backend",
     # Default OFF: sign-ins in the OS secure store (owner ruling 2026-09-28 item 4).
     "auth.os_secure_store": "hermes_cli/fork_install/desktop_secure_store.py::os_secure_store_enabled",
 }

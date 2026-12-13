@@ -61,7 +61,7 @@ def homes(monkeypatch, tmp_path):
     values = {"active_profile_name": lambda: "alice", "get_hermes_home": lambda: active_home}
     for module, name in (
         (realm_sync.models, "get_hermes_home"),
-        (realm_sync.git, "get_hermes_home"),
+        (realm_sync.git_redaction, "get_hermes_home"),
         (realm_sync.persona_artifacts, "active_profile_name"),
         (realm_sync.persona_artifacts, "get_hermes_home"),
         (profile_context, "active_profile_name"),
