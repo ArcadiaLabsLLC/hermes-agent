@@ -385,7 +385,7 @@ class OfficeActorOutcome:
 
 class ConflictTeamSide(StrEnum):
     """What the TEAM did to a held desk, read off its conflict sidecar: the pull writes ``remote_actor`` as the
-    team's desk, or ``None`` when the team removed it (``office_sync._write_conflict_sidecar``) — the same field
+    team's desk, or ``None`` when the team removed it (``office_sync._actor_conflict``) — the same field
     ``resolve_conflict``'s take-remote arm branches on (RT-OFFICE-HELD-DESK-SAYS-WHAT-THE-TEAMMATE-DID)."""
 
     CHANGED = "changed"

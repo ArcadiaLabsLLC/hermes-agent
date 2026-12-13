@@ -464,7 +464,8 @@ class _Upstream:
 def _baseline_io() -> dict[str, tuple[Any, Any]]:
     """``{baseline: (read, write)}`` in the order a pass writes them back."""
 
-    from agent_runtime.realms.sync.board_sync import read_board_baseline, write_board_baseline
+    from agent_runtime.realms.sync.board_sync import read_board_baseline
+    from agent_runtime.store import write_sync_baseline
     from agent_runtime.realms.sync.flow_graph_sync import read_flow_graph_baseline, write_flow_graph_baseline
     from agent_runtime.realms.sync.office_sync import read_office_baseline, write_office_baseline
     from agent_runtime.realms.sync.persona_config_sync import read_persona_config_baseline, write_persona_config_baseline
@@ -478,7 +479,7 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
 
     return {
         "office": (read_office_baseline, write_office_baseline),
-        "board": (read_board_baseline, write_board_baseline),
+        "board": (read_board_baseline, lambda realm_id, entries: write_sync_baseline(paths.board_baseline_path(realm_id), entries)),
         "instances": (read_persona_instance_baseline, write_persona_instance_baseline),
         "flow_graphs": (read_flow_graph_baseline, write_flow_graph_baseline),
         "persona_defs": (read_persona_config_baseline, write_persona_config_baseline),

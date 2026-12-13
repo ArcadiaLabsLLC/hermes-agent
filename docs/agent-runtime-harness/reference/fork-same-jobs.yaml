@@ -36,21 +36,18 @@ groups:
     sort: twice
     job: Read and write a realm family's sync baseline file (entries by id, schema 1, atomic write).
     keeps: agent_runtime/store/json_document.py (read_sync_baseline, write_sync_baseline; moved down from realm_sync/document_family.py by w1127m-hmdoors-skills so skills, below realms, can reach it)
-    goes:
-      - 'agent_runtime/realms/sync/board_sync.py: read_board_baseline, write_board_baseline'
-      - 'agent_runtime/realms/sync/office_sync.py: its baseline read and write'
-      - 'agent_runtime/realms/sync/flow_graph_sync.py: its baseline read and write'
-    rec: Each family passes its baseline path to the store's read_sync_baseline and write_sync_baseline; the six private bodies left go (map, level, prefab and Lens already do through document_family, skills since 2026-12-11).
+    goes: []
+    rec: Folded (lane w1127m-hmdoors-realms, 2026-12-12) - every realm family passes its baseline path to the store's read_sync_baseline and write_sync_baseline; no private body is left.
   - id: conflict-sidecars
     side: fork
     sort: twice
     job: Park a realm pull's conflict beside the local copy as a sidecar file.
     keeps: agent_runtime/store/conflicts.py (park_conflict_sidecar)
-    goes:
-      - 'agent_runtime/realms/sync/office_sync.py: _write_conflict_sidecar'
-      - 'agent_runtime/realms/sync/board_sync.py: _write_conflict_sidecar'
-      - 'agent_runtime/realms/sync/flow_graph_sync.py: _write_conflict_sidecar'
-    rec: Give park_conflict_sidecar the remote field's name and fold the three, as its docstring already asks.
+    goes: []
+    rec: >-
+      Folded (lane w1127m-hmdoors-realms): park_conflict_sidecar takes the row's ids, an optional kind and the
+      remote field's name, so board, office, flow-graph and persona-instance sidecars keep their exact keys; the
+      three _write_conflict_sidecar copies are gone.
   - id: prompt-secret-redaction
     side: fork
     sort: twice
@@ -223,10 +220,12 @@ groups:
     sort: legacy
     job: Keep old import paths answering after a move.
     keeps: agent_runtime/vocabulary/sync_merge.py, agent_runtime/work/boards/work_store/reasons.py, agent_runtime/devices/media_cache.py
-    goes:
-      - 'agent_runtime/realms/sync/board_sync.py: the BoardPullAction, BoardPullDecision and classify_board_pull aliases'
-    rec: Repoint the callers and tests and delete the aliases (no re-export shims). work/boards/model.py's Reason and
-      WorkRefused re-export is gone (lane w1127m-hmdoors-work); its callers import work_store/reasons.py.
+    goes: []
+    rec: >-
+      Done: board_sync's BoardPullAction, BoardPullDecision and classify_board_pull aliases are gone (lane
+      w1127m-hmdoors-realms); callers and tests use the vocabulary's PullAction and classify_three_way_pull.
+      work/boards/model.py's Reason and WorkRefused re-export is gone (lane w1127m-hmdoors-work); its callers
+      import work_store/reasons.py.
   - id: health-wording
     side: fork
     sort: read-alike

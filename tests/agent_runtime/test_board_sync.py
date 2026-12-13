@@ -1,4 +1,4 @@
-"""S3 Mission Board realm-sync tests: exhaustive classify_board_pull decision
+"""S3 Mission Board realm-sync tests: exhaustive classify_three_way_pull decision
 table, apply_board_pull integration (adopt / converge / conflict / archive /
 resurrection guard), the artifact family + exclusions, secret-scan fail-closed,
 and baseline round-trip. Autouse conftest fixtures isolate the runtime root.
@@ -13,8 +13,8 @@ import pytest
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.board import BoardStore
-from agent_runtime.realms import apply_board_pull, read_board_baseline, update_board_baseline_after_sync, write_board_baseline
-from agent_runtime.realms.sync.board_sync import BoardPullAction, classify_board_pull
+from agent_runtime.realms import apply_board_pull, read_board_baseline, update_board_baseline_after_sync
+from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 from agent_runtime.realms import (
     RealmSyncError,
     _any_store_drift,
@@ -44,25 +44,25 @@ def _make_realm_workspace() -> tuple[str, str]:
 @pytest.mark.parametrize(
     "local,remote,baseline,archived,expected,reason",
     [
-        ("h", "h", "h", False, BoardPullAction.NOOP, "unchanged"),
-        ("h", "x", "h", False, BoardPullAction.WRITE_REMOTE, "take_remote"),
-        ("h", None, "h", False, BoardPullAction.ARCHIVE_LOCAL, "remote_removed"),
-        ("y", "h", "h", False, BoardPullAction.KEEP_LOCAL, "unpublished"),
-        ("y", "y", "h", False, BoardPullAction.WRITE_REMOTE, "converged"),
-        ("y", "z", "h", False, BoardPullAction.CONFLICT, "both_changed"),
-        ("y", None, "h", False, BoardPullAction.CONFLICT, "edit_vs_remove"),
-        ("h", "h", "h", True, BoardPullAction.NOOP, "archived_local"),
-        ("h", None, "h", True, BoardPullAction.NOOP, "archived_local"),
-        ("h", "z", "h", True, BoardPullAction.CONFLICT, "archive_vs_edit"),
-        ("h", None, None, False, BoardPullAction.KEEP_LOCAL, "new_local"),
-        (None, "z", None, False, BoardPullAction.WRITE_REMOTE, "adopt_remote"),
-        ("a", "a", None, False, BoardPullAction.WRITE_REMOTE, "converged"),
-        ("a", "b", None, False, BoardPullAction.CONFLICT, "new_both"),
-        (None, None, None, False, BoardPullAction.NOOP, "absent_both"),
+        ("h", "h", "h", False, PullAction.NOOP, "unchanged"),
+        ("h", "x", "h", False, PullAction.WRITE_REMOTE, "take_remote"),
+        ("h", None, "h", False, PullAction.ARCHIVE_LOCAL, "remote_removed"),
+        ("y", "h", "h", False, PullAction.KEEP_LOCAL, "unpublished"),
+        ("y", "y", "h", False, PullAction.WRITE_REMOTE, "converged"),
+        ("y", "z", "h", False, PullAction.CONFLICT, "both_changed"),
+        ("y", None, "h", False, PullAction.CONFLICT, "edit_vs_remove"),
+        ("h", "h", "h", True, PullAction.NOOP, "archived_local"),
+        ("h", None, "h", True, PullAction.NOOP, "archived_local"),
+        ("h", "z", "h", True, PullAction.CONFLICT, "archive_vs_edit"),
+        ("h", None, None, False, PullAction.KEEP_LOCAL, "new_local"),
+        (None, "z", None, False, PullAction.WRITE_REMOTE, "adopt_remote"),
+        ("a", "a", None, False, PullAction.WRITE_REMOTE, "converged"),
+        ("a", "b", None, False, PullAction.CONFLICT, "new_both"),
+        (None, None, None, False, PullAction.NOOP, "absent_both"),
     ],
 )
 def test_classify_board_pull_decision_table(local, remote, baseline, archived, expected, reason):
-    decision = classify_board_pull(local, remote, baseline, locally_archived=archived)
+    decision = classify_three_way_pull(local, remote, baseline, locally_archived=archived)
     assert decision.action == expected
     assert decision.reason == reason
 

@@ -8,9 +8,8 @@ resolving it moves the sidecar aside as ``<token>.resolved.json`` stamped with
 optimistic-concurrency check a guarded write spends.
 
 :func:`park_conflict_sidecar` is the PULL side: the one best-effort write of
-the body a HOLD refused to adopt (lane 2B-C created it for
-``persona_instance_sync``; ``flow_graph_sync``, ``level_sync`` and ``map_sync``
-fold their ``_write_conflict_sidecar`` copies in their own lanes).
+the body a HOLD refused to adopt, for ``persona_instance_sync``, ``board_sync``,
+``office_sync`` and ``flow_graph_sync`` (fork-same-jobs ``conflict-sidecars``).
 
 Owners today: ``office_store``. ``board_store``'s three twins
 (``_guard_no_conflict``, ``_archive_conflict_sidecar``, ``_check_revision``) fold
@@ -21,7 +20,7 @@ token; the rule is here.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from hermes_time import now
 from utils import atomic_json_write
@@ -61,35 +60,29 @@ def archive_conflict_sidecar(sidecar_path: Path, resolved_path: Path, fallback: 
 def park_conflict_sidecar(
     path: Path,
     *,
-    realm_id: str,
-    key_field: str,
-    key: str,
-    kind: str,
+    ids: Mapping[str, str],
     remote_body: Any,
     local_hash: str | None,
     remote_hash: str | None,
+    kind: str | None = None,
+    remote_field: str = "remote_body",
 ) -> None:
-    """Park the body a HOLD refused to adopt: ``{schema_version, realm_id,
-    <key_field>: key, kind, local_hash, remote_hash, remote_body}``.
+    """Park the body a HOLD refused to adopt: ``{schema_version, **ids, kind, local_hash, remote_hash,
+    <remote_field>: remote_body}``.
+
+    Each family keeps its own sidecar keys, which Eternia reads: ``ids`` are the row's identifying fields
+    (``realm_id`` + ``graph_id``, ``board_id`` + ``card_id``, ...), ``kind`` is left out when the family records
+    none, and ``remote_field`` names the remote body's key (``remote_card``, ``remote_actor``).
 
     Best-effort: a sidecar this machine cannot write is not a reason to clobber
     the row the hold exists to protect, so a write fault is swallowed.
     """
+    payload: dict[str, Any] = {"schema_version": 1, **ids}
+    if kind is not None:
+        payload["kind"] = kind
+    payload.update({"local_hash": local_hash, "remote_hash": remote_hash, remote_field: remote_body})
     try:
-        atomic_json_write(
-            path,
-            {
-                "schema_version": 1,
-                "realm_id": realm_id,
-                key_field: key,
-                "kind": kind,
-                "local_hash": local_hash,
-                "remote_hash": remote_hash,
-                "remote_body": remote_body,
-            },
-            indent=2,
-            sort_keys=True,
-        )
+        atomic_json_write(path, payload, indent=2, sort_keys=True)
     except Exception:  # the HOLD stands with or without its receipt
         pass
 

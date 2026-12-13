@@ -144,8 +144,8 @@ def _seed_conflict(
     this side edited.
     """
 
-    from agent_runtime.vocabulary import OfficeActor, OfficeItem
-    from agent_runtime.realms import _write_conflict_sidecar
+    from agent_runtime.store import park_conflict_sidecar
+    from agent_runtime.vocabulary import OfficeActor, OfficeItem, to_jsonable
 
     remote = None
     if remote_key is not None:
@@ -165,11 +165,12 @@ def _seed_conflict(
             ],
             revision=REMOTE_REVISION,
         )
-    _write_conflict_sidecar(
-        workspace_id,
-        sidecar_key,
+    park_conflict_sidecar(
+        paths.office_conflict_path(workspace_id, sidecar_key),
+        ids={"workspace_id": workspace_id, "actor_key": sidecar_key},
         kind="archive_vs_edit",
-        remote_actor=remote,
+        remote_field="remote_actor",
+        remote_body=to_jsonable(remote) if remote is not None else None,
         local_hash=None,
         remote_hash="remote-hash",
     )

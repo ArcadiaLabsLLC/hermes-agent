@@ -655,11 +655,10 @@ def test_baseline_is_not_a_published_artifact(homes, tmp_path, isolate_agent_run
     ship. None of them is in it."""
 
     write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {entity_key("alice", MEMORY_DESTINATION): "abc"})
-    from agent_runtime.realms import write_board_baseline
     from agent_runtime.realms import write_office_baseline
     from agent_runtime.realms import write_persona_config_baseline
 
-    write_board_baseline(REALM, {"b:board": "abc"})
+    write_sync_baseline(paths.board_baseline_path(REALM), {"b:board": "abc"})
     write_office_baseline(REALM, {"w:office": "abc"})
     write_persona_config_baseline(REALM, {"dev": "abc"})
 
