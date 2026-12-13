@@ -58,7 +58,7 @@ def _subscribe_all(connections: dict, method: str) -> None:
 
 def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connections, tmp_path):
     """KILLING MUTATIONS (each seen red): ``serve_workspace_subscriptions._account_accepts``'s filter answering
-    True -> account B's device hears account A's chat id; ``publish_lens_notice`` publishing with no owner
+    True -> account B's device hears account A's chat id; ``publish_lens_change`` publishing with no owner
     facts -> it hears A's monitor id."""
 
     from agent_runtime.agents import persona_chat_session_id_for

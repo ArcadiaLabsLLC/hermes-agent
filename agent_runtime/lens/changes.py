@@ -11,8 +11,8 @@
 * ``recipe`` — :func:`lens.recipe_shelf.announce` (a recipe shared, withdrawn or added) and a realm pull that
   changed the shelf (:func:`lens.recipe_shelf.apply_lens_recipe_pull`), naming no monitor.
 
-It imports nothing above it. ``agent_runtime.lens_push`` registers here and pushes ``runtime.lens.changed`` to
-the connections that subscribed (rows RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME,
+It imports nothing above it. The serve registers ``serve_workspace_subscriptions.publish_lens_change`` here (on
+``runtime.lens.subscribe``), which pushes ``runtime.lens.changed`` to the connections that subscribed (rows RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME,
 RT-PKG-THE-LENS-PUSH-ALSO-FIRES-WHEN-A-FEED-READING-LANDS-OR-A-SHARED-RECIPE-CHANGES).
 """
 

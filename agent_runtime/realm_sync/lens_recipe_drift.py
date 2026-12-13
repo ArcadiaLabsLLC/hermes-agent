@@ -26,7 +26,7 @@ __layer__ = "stores"
 
 
 def lens_recipe_drift_key(item: StoreDriftItem) -> str:
-    from ..lens.recipe_shelf import LENS_RECIPE_FAMILY
+    from agent_runtime.lens import LENS_RECIPE_FAMILY
 
     return LENS_RECIPE_FAMILY.baseline_key(item.item_key)
 
@@ -38,7 +38,7 @@ def lens_recipe_store_drift_items(realm_id: str, workspaces: list[Workspace]) ->
     Scoped exactly as the publish is (``lens_recipe_publish_scan``). A document the scan REFUSES, or
     one a pull HELD (a conflict is parked for it), gives no row — the level family's two guards."""
 
-    from ..lens.recipe_shelf import LENS_RECIPE_FAMILY, lens_recipe_publish_scan
+    from agent_runtime.lens import LENS_RECIPE_FAMILY, lens_recipe_publish_scan
     from .document_family import DocumentStore, read_document_baseline
     from .drift import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
 
@@ -75,7 +75,7 @@ def lens_recipe_store_drift_items(realm_id: str, workspaces: list[Workspace]) ->
 def read_lens_recipe_upstream(subtree: Path) -> tuple[dict[str, bytes], set[str]]:
     """``(recipe bytes by token, tokens whose published file will not read)`` — the pull's reader."""
 
-    from ..lens.recipe_shelf import LENS_RECIPE_FAMILY
+    from agent_runtime.lens import LENS_RECIPE_FAMILY
     from .document_family import read_remote_documents
 
     recipes, refused = read_remote_documents(LENS_RECIPE_FAMILY, subtree)
@@ -88,7 +88,7 @@ def refuse_lens_recipe_door(token: str, raw: bytes) -> Any:
 
     import json
 
-    from ..lens.recipe_shelf import RecipeDocumentError, RecipeRefusal, filed_token
+    from agent_runtime.lens import RecipeDocumentError, RecipeRefusal, filed_token
 
     if filed_token(json.loads(raw)) != token:
         return RecipeDocumentError(RecipeRefusal.MISFILED)
@@ -98,7 +98,7 @@ def refuse_lens_recipe_door(token: str, raw: bytes) -> Any:
 def apply_lens_recipe(item: Any, entity: bytes, _action: Any, **_stores: Any) -> None:
     """RESTORE / ADOPT: the last-pulled bytes, VERBATIM, through the shelf's door."""
 
-    from ..lens.recipe_shelf import LENS_RECIPE_FAMILY
+    from agent_runtime.lens import LENS_RECIPE_FAMILY
     from .document_family import DocumentStore
 
     DocumentStore(LENS_RECIPE_FAMILY).write(item.item_key, entity)
@@ -107,7 +107,7 @@ def apply_lens_recipe(item: Any, entity: bytes, _action: Any, **_stores: Any) ->
 def lens_recipe_content_hash(item: Any) -> str:
     """The shelf's post-write bytes, hashed as the drift walk and the publish hash them."""
 
-    from ..lens.recipe_shelf import LENS_RECIPE_FAMILY
+    from agent_runtime.lens import LENS_RECIPE_FAMILY
     from .document_family import DocumentStore, document_hash
 
     raw = DocumentStore(LENS_RECIPE_FAMILY).read(item.item_key)

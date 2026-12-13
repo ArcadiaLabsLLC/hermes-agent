@@ -249,7 +249,7 @@ class SnapshotFrameBuild:
         store answers the empty fold without creating it.
         """
 
-        from agent_runtime.lens.snapshot_fold import lens_fold
+        from agent_runtime.lens import lens_fold
 
         self.lens_section = lens_fold()
 

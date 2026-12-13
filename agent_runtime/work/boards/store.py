@@ -349,12 +349,12 @@ def pull(scope, params, actor, *, context=None):
     """``runtime.work.pull``: fast-forward a bound slot's OWN checkout (the user's repo) when clean.
 
     The one write that moves the user's checkout, and only on their ask (RT-WORK-PULL-PROJECT-CHECKOUT):
-    the remote check only counts a Project brain's ``behind``. Refusals are ``brain_remote.pull_checkout``'s
+    the remote check only counts a Project brain's ``behind``. Refusals are ``checkout_remote.pull_checkout``'s
     plus ``slot_unbound``; the answer carries ``pulled``, ``behind`` (now) and ``head``, and the brain list is
     rewritten with the new count before the reply.
     """
 
-    from agent_runtime.install_roots import pull_checkout
+    from agent_runtime.work.boards.work_store.checkout_remote import pull_checkout
 
     board = boards_store.pick(boards_store.workspace_boards(scope.workspace_id), params.get("slot"))
     if board is None or not board.bound_here or board.checkout is None:
@@ -401,7 +401,7 @@ def _promote_default(scope, params, actor):
 
 def _promote_slot(scope, params, actor, board):
     """``{slot, promote: true}`` — a Project brain's own checkout gets a private remote (RT-SLOT-BRAIN-MAKE-REMOTE)."""
-    from agent_runtime.install_roots import make_checkout_remote
+    from agent_runtime.work.boards.work_store.checkout_remote import make_checkout_remote
 
     if board.checkout is None:
         raise WorkRefused(Reason.SLOT_UNBOUND, board.slot)

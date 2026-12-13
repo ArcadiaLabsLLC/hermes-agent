@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .brain_paths import brains, held_counts, read_brain_paths, write_brain_paths
+from agent_runtime.install_roots import brains, held_counts, read_brain_paths, write_brain_paths
 
 __layer__ = "stores"
 __all__ = ["BRAINS_PER_TICK", "FETCH_TIMEOUT_S", "REMOTE_TICK_S", "RemoteCheck", "check_brain", "checkout_remote_state",
@@ -116,7 +116,7 @@ def pull_checkout(path: Path) -> dict[str, Any]:
     collision refuses, naming its files, before anything moves.
     """
 
-    from agent_runtime.work import Reason, WorkRefused
+    from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
     repo = Path(path)
     if not (repo / ".git").exists():
@@ -172,7 +172,7 @@ def _drop_local_copy(repo: Path, name: str, tracked: set[str]) -> None:
 def _fast_forward_past_local_edits(repo: Path) -> None:
     """``merge --ff-only`` to the upstream past local edits it does not collide with; refuse a real collision."""
 
-    from agent_runtime.work import Reason, WorkRefused
+    from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
     incoming = _z_paths(["diff", "--name-only", "HEAD", "@{u}"], repo)
     edited = _z_paths(["diff", "--name-only", "HEAD"], repo) | _z_paths(["diff", "--name-only", "--cached"], repo)
@@ -219,7 +219,7 @@ def _pressable_branch(repo: Path) -> str:
     or git cannot read it), ``remote_exists``, ``worktree_dirty``, ``invalid`` (a detached HEAD). A folder with no
     git answers :data:`INIT_BRANCH`, the branch the press makes (:func:`_set_up_git`). Local git only, no network."""
 
-    from agent_runtime.work import Reason, WorkRefused
+    from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
     # MUTATION: drop this arm and test_a_folder_with_no_git_is_set_up_committed_and_pushed reddens (not_a_repo).
     if _has_no_git(repo):
@@ -242,8 +242,8 @@ def _commit_identity(repo: Path) -> tuple[str, ...]:
     their config or ``GIT_AUTHOR_*``), else hermes's own commit identity on this machine
     (``work_store.brain_skeleton.IDENTITY_PAIRS``, the one the default brain's commits carry)."""
 
-    from agent_runtime.work import IDENTITY_PAIRS, this_machine
-    from agent_runtime.work import WorkRefused
+    from agent_runtime.work.boards.work_store.brain_skeleton import IDENTITY_PAIRS, this_machine
+    from agent_runtime.work.boards.work_store.reasons import WorkRefused
 
     named = _remote_git(["config", "user.name"], repo)
     mailed = _remote_git(["config", "user.email"], repo)
@@ -283,7 +283,7 @@ def _set_up_git(repo: Path) -> None:
 
     from utils import rmtree_readonly
 
-    from agent_runtime.work import Reason, WorkRefused
+    from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
     wrote_ignore = False
     try:
@@ -337,8 +337,8 @@ def checkout_remote_state(path: Path) -> dict[str, Any]:
     """
 
     from agent_runtime.workspaces import connected_github
-    from agent_runtime.work import REMOTE_OFFERED
-    from agent_runtime.work import Reason, WorkRefused
+    from agent_runtime.work.boards.work_store.brain_remote import REMOTE_OFFERED
+    from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
     repo = Path(path)
     try:
@@ -377,7 +377,7 @@ def make_checkout_remote(path: Path) -> dict[str, Any]:
 
     from agent_runtime.workspaces import GitHostRefused, connected_github, create_private_repo
     from agent_runtime.workspaces import AdoptRefused, adopt_remote
-    from agent_runtime.work import Reason, WorkRefused
+    from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
     repo = Path(path)
     set_up = _has_no_git(repo)
@@ -412,7 +412,7 @@ def _push_first(repo: Path, url: str, branch: str, *, target: str, reused: bool)
     repository an earlier press made (``reused``), pushed into that existing one — it made nothing
     (RT-SLOT-PRESS-RETRY-SAYS-MADE-A-REPOSITORY-IT-REUSED, seen live 2026-11-14)."""
 
-    from agent_runtime.work import Reason, WorkRefused
+    from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
     pushed = _remote_git(["push", "-q", url, f"HEAD:refs/heads/{branch}"], repo, timeout=PUSH_TIMEOUT_S)
     if pushed is not None and pushed.returncode == 0:
@@ -460,7 +460,7 @@ class RemoteCheck:
         fail (RT-FU-A-PHONE-NEVER-ASKS-THE-GIT-PROGRAM-TO-CHECK-A-PROJECT-BRAINS-REMOTE). The Work tick asks
         the same profile (``work_store/engine.py::_default_workspaces``)."""
 
-        from .module_presence import runs_here
+        from agent_runtime.install_roots import runs_here
 
         # MUTATION: drop this check and test_brain_remote's phone case reddens (a git process per brain).
         if not runs_here("agent_runtime.vocabulary.git_cmd"):

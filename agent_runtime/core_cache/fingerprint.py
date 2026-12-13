@@ -390,7 +390,7 @@ def _collect_lens_store(entries: list[FingerprintEntry]) -> bool:
     """
 
     try:
-        from ..lens.store import default_path
+        from agent_runtime.lens import default_path
 
         with _pinned_to_fingerprint_home():
             lens_db = default_path()

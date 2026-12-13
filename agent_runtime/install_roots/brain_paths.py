@@ -19,7 +19,7 @@ Three brains, one shape (``{path, brain_dir, behind}``):
   the folder holding ``TODO.md`` and ``20 — Active Initiatives/``), null when there is none.
 
 ``brain_dir`` is relative to ``path``; ``behind`` is the upstream commit count the remote check
-(:mod:`agent_runtime.install_roots.brain_remote`) last measured, null when unmeasured or the brain has no upstream.
+(:mod:`agent_runtime.work.boards.work_store.checkout_remote`) last measured, null when unmeasured or the brain has no upstream.
 
 :func:`changed` is the one call every write chokepoint makes (workspaces, slot fills, slot documents, default-brain bindings, brain creation, a realm pull) and the serve calls once at boot before any
 heavy boot work. It never raises into its caller; an unchanged list is not rewritten (``written_at`` aside).
