@@ -359,7 +359,7 @@ def test_only_the_operator_rpc_and_the_persona_tool_call_the_create_door():
         if reaches and any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                            and node.func.attr == "create" for node in ast.walk(tree)):
             callers.add(name)
-    assert callers == {"agent_runtime/serve_rpc/lens.py", "agent_runtime/serve_rpc/lens_recipes.py",
+    assert callers == {"agent_runtime/serve_rpc/lens.py", "agent_runtime/lens/calls.py",
                        "agent_runtime/lens/tool.py"}, callers
 
 

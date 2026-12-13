@@ -57,77 +57,28 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve_rpc.lens import _lens_call, _monitor_answer, _monitor_id, _store
+from agent_runtime.serve_rpc.lens import _lens_call, _monitor_id
 from agent_runtime.serve_rpc.protocol import RpcContext
 from agent_runtime.serve_rpc.registry import method
 
 __layer__ = "lanes"
 
 
-def _recipe_workspace(params: dict) -> str:
-    """The verb's workspace: the one named, else the active one; ``recipe_needs_workspace`` with neither."""
+def _recipe_request(params: dict) -> tuple[str | None, str]:
+    """``(workspace_id or None, recipe_id)`` of a checked ``{workspace_id?, recipe_id}`` request."""
 
-    from agent_runtime.lens import active_workspace_id, RecipeDocumentError, RecipeRefusal, workspace_param
+    from agent_runtime.lens import checked_object, opaque_id, workspace_param
 
-    workspace_id = workspace_param(params) or active_workspace_id()
-    if workspace_id is None:
-        raise RecipeDocumentError(RecipeRefusal.NEEDS_WORKSPACE)
-    return workspace_id
-
-
-def _recipe(params: dict, required: set[str]):
-    """``(workspace_id, the shelf recipe)`` of a ``{workspace_id?, recipe_id}`` request."""
-
-    from agent_runtime.lens import checked_object, opaque_id, read_recipe
-
-    m = checked_object(params or {}, required, {"workspace_id"})
-    workspace_id = _recipe_workspace(m)
-    return workspace_id, read_recipe(workspace_id, opaque_id(m["recipe_id"]))
-
-
-def _row(recipe, monitors: dict[str, dict]) -> dict:
-    """``monitors``: this PC's monitors by id. Only one in the recipe's own workspace counts."""
-
-    from agent_runtime.lens import changed_here, recipe_state, recipe_summary
-
-    monitor = monitors.get(recipe.monitor_id)
-    if monitor is not None and monitor["workspace_id"] != recipe.workspace_id:
-        monitor = None
-    return {"recipe_id": recipe.recipe_id, "workspace_id": recipe.workspace_id, "monitor_id": recipe.monitor_id,
-            "state": recipe_state(recipe, monitor).value, "changed_here": changed_here(recipe, monitor),
-            "manifest": recipe.manifest,
-            "summary": None if recipe.withdrawn else recipe_summary(recipe.manifest)}
-
-
-def _parked_recipes(workspace_id: str) -> list[str]:
-    """The recipes of ``workspace_id`` its realm's last pull parked; none for a workspace this PC
-    has no record of, or one in no realm."""
-
-    from agent_runtime.vocabulary import NotFound
-    from agent_runtime.lens import held_recipe_ids
-    from agent_runtime.store import WorkspaceStore
-
-    try:
-        realm_id = WorkspaceStore().get(workspace_id).realm_id
-    except NotFound:
-        return []
-    return held_recipe_ids(realm_id, workspace_id) if realm_id else []
-
-
-def _monitors() -> dict[str, dict]:
-    return {row["monitor_id"]: row for row in _store().monitors()}
+    m = checked_object(params or {}, {"recipe_id"}, {"workspace_id"})
+    return workspace_param(m), opaque_id(m["recipe_id"])
 
 
 @method("runtime.lens.recipe.list", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens import checked_object, read_shelf
+        from agent_runtime.lens import checked_object, recipe_shelf_page, workspace_param
 
-        workspace_id = _recipe_workspace(checked_object(params or {}, set(), {"workspace_id"}))
-        recipes, refused = read_shelf(workspace_id)
-        monitors = _monitors()
-        return {"workspace_id": workspace_id, "recipes": [_row(recipe, monitors) for recipe in recipes],
-                "held": _parked_recipes(workspace_id), "refused": refused}
+        return recipe_shelf_page(workspace_param(checked_object(params or {}, set(), {"workspace_id"})))
 
     return _lens_call(rid, body)
 
@@ -135,51 +86,24 @@ def _runtime_lens_recipe_list(rid: Any, params: dict, context: RpcContext | None
 @method("runtime.lens.recipe.share", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_share(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens import (
-            RecipeChange, RecipeDocumentError, RecipeRefusal, announce, recipe_document, write_recipe,
-        )
-        from agent_runtime.lens import checked_object, LensStoreError, StoreRefusal
+        from agent_runtime.lens import checked_object, share_recipe
 
-        store = _store()
-        monitor = store.get(_monitor_id(checked_object(params or {}, {"monitor_id"})))
-        if monitor["sealed"] is None:
-            raise LensStoreError(StoreRefusal.NOT_SEALED)
-        if monitor["workspace_id"] is None:
-            raise RecipeDocumentError(RecipeRefusal.NEEDS_WORKSPACE)
-        recipe = write_recipe(recipe_document(monitor["workspace_id"], monitor["sealed"]["manifest"]))
-        store.mark_shared(recipe.monitor_id, recipe.hash)
-        announce(recipe, RecipeChange.SHARED)
-        return _row(recipe, _monitors())
+        return share_recipe(_monitor_id(checked_object(params or {}, {"monitor_id"})))
 
     return _lens_call(rid, body)
 
 
 @method("runtime.lens.recipe.withdraw", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_withdraw(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    def body() -> dict:
-        from agent_runtime.lens import RecipeChange, announce, withdrawn_document, write_recipe
+    from agent_runtime.lens import withdraw_recipe
 
-        workspace_id, held = _recipe(params, {"recipe_id"})
-        recipe = write_recipe(withdrawn_document(workspace_id, held.monitor_id))
-        announce(recipe, RecipeChange.WITHDRAWN)
-        return _row(recipe, _monitors())
-
-    return _lens_call(rid, body)
+    return _lens_call(rid, lambda: withdraw_recipe(*_recipe_request(params)))
 
 
 @method("runtime.lens.recipe.add", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_add(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """The recipe becomes a DRAFT through ``LensStore.create`` — the one door, and the only write
-    this verb makes: it seals nothing and enables nothing."""
+    """The recipe becomes a DRAFT (``lens.calls.add_recipe``): it seals nothing and enables nothing."""
 
-    def body() -> dict:
-        from agent_runtime.lens import RecipeChange, RecipeDocumentError, RecipeRefusal, announce, localize
+    from agent_runtime.lens import add_recipe
 
-        workspace_id, recipe = _recipe(params, {"recipe_id"})
-        if recipe.withdrawn:
-            raise RecipeDocumentError(RecipeRefusal.WITHDRAWN)
-        _store().create(localize(recipe.manifest), workspace_id=workspace_id, recipe_hash=recipe.hash)
-        announce(recipe, RecipeChange.ADDED)
-        return _monitor_answer(recipe.monitor_id)
-
-    return _lens_call(rid, body)
+    return _lens_call(rid, lambda: add_recipe(*_recipe_request(params)))
