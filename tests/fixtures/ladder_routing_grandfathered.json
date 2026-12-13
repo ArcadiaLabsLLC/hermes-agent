@@ -6,10 +6,6 @@
    "site": "agent_runtime/observability/health.py|_safe_event_payload|isinstance|value"
   },
   {
-   "arms": 3,
-   "site": "agent_runtime/realms/revert/realm_revert.py|classify_revert|ladder|kind"
-  },
-  {
    "arms": 4,
    "site": "agent_runtime/vocabulary/sync_merge.py|classify_three_way_pull|ladder|ls"
   },

@@ -172,44 +172,21 @@ class RevertDecision:
 
 
 def classify_revert(*, family: str, kind: str, upstream_present: bool) -> RevertDecision:
-    """THE transition table, pure and total over (family × kind × upstream).
+    """THE transition table (:data:`_REVERT_TABLE`), pure and total over (family × kind × upstream).
 
     ``upstream_present`` is "the last-pulled subtree holds a decodable artifact
     for this row" — the only fact about upstream this decision needs. The
     unreadable case never reaches here: a subtree artifact that exists and will
     not decode is refused by the caller rather than folded into ``False``,
-    because ``False`` is what drives the two delete-shaped arms below.
+    because ``False`` is what drives the two delete-shaped arms. A (family, kind)
+    the table has no row for is a fault in the request: ``ValueError invalid_request``.
     """
 
-    if kind == DRIFT_KIND_REMOVED:
-        # Baseline says the realm has this row; locally it is archived or gone.
-        return (
-            RevertDecision(RevertAction.RESTORE, OUTCOME_RESTORED)
-            if upstream_present
-            else RevertDecision(RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED)
-        )
-    if kind == DRIFT_KIND_CHANGED:
-        if upstream_present:
-            return RevertDecision(RevertAction.ADOPT, OUTCOME_REVERTED)
-        # A desk or card this install edited that the team's copy no longer has: a teammate deleted it.
-        # Reverting to the team's copy archives it here (no tombstone), as a pull of an unedited one does;
-        # dropping only the baseline left it reading "added", and the next publish put the teammate's
-        # delete back (TASK-REALM-DELETE-MEETS-AN-EDIT). MUTATION: answer DROP_BASELINE here and
-        # test_revert_all_frees_a_clone_stuck_in_a_conflict reddens at the team's desks.
-        if family in DELETED_BY_THE_TEAM_FAMILIES:
-            return RevertDecision(RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY)
-        return RevertDecision(RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED)
-    if kind == DRIFT_KIND_ADDED:
-        # No baseline entry — but "no baseline entry" is a statement about what
-        # THIS install last published, not about what the realm holds. When the
-        # subtree does have the row, reverting to upstream means adopting it,
-        # not deleting it; only a row upstream genuinely lacks is local-only.
-        if upstream_present:
-            return RevertDecision(RevertAction.ADOPT, OUTCOME_REVERTED)
-        if family in NO_LOCAL_ARCHIVE_FAMILIES:
-            return RevertDecision(RevertAction.REFUSE, REFUSED_NO_UPSTREAM)
-        return RevertDecision(RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY)
-    raise ValueError("invalid_request")
+    arms = _REVERT_TABLE.get((family, kind))
+    if arms is None:
+        raise ValueError("invalid_request")
+    present, absent = arms
+    return present if upstream_present else absent
 
 
 @dataclass(slots=True)
@@ -388,13 +365,12 @@ class _Upstream:
         return bodies.get(graph_id), False
 
     def _persona_def(self, persona_id: str) -> tuple[Any, bool]:
-        """One persona-definition BODY out of the pulled ``store/personas.yaml``
-        (or a legacy publisher's raw configs), read by the pull's own reader.
+        """One persona-definition BODY out of the pulled ``store/personas.yaml``,
+        read by the pull's own reader.
 
         A projection file that exists and does not parse as one is UNREADABLE,
-        never absent — ``read_remote_persona_defs`` falls back to the legacy
-        configs in that case, and reading its answer as absence would drop the
-        baseline on a read failure."""
+        never absent — reading the reader's empty answer as absence would drop
+        the baseline on a read failure."""
 
         from agent_runtime.realms.sync.persona_config_sync import PROJECTION_RELATIVE_PATH, read_remote_persona_defs
 
@@ -879,6 +855,39 @@ _FAMILY_ARMS: dict[str, FamilyArm] = {
 #: The revert-addressable families and their sort bands, read off the table.
 FAMILIES = frozenset(_FAMILY_ARMS)
 _PROCESS_ORDER = {family: arm.process_order for family, arm in _FAMILY_ARMS.items()}
+
+_RESTORE = RevertDecision(RevertAction.RESTORE, OUTCOME_RESTORED)
+_ADOPT = RevertDecision(RevertAction.ADOPT, OUTCOME_REVERTED)
+_ARCHIVE_LOCAL = RevertDecision(RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY)
+_DROP_BASELINE = RevertDecision(RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED)
+_REFUSE_NO_UPSTREAM = RevertDecision(RevertAction.REFUSE, REFUSED_NO_UPSTREAM)
+
+#: ``kind → (upstream present, upstream absent)`` for a family with no exception below.
+#: ``removed``: the baseline says the realm has the row and locally it is archived or gone.
+#: ``added``: no baseline entry — a statement about what THIS install last published, not about
+#: what the realm holds, so a row the subtree does have is adopted, never deleted.
+_BY_KIND: dict[str, tuple[RevertDecision, RevertDecision]] = {
+    DRIFT_KIND_REMOVED: (_RESTORE, _DROP_BASELINE),
+    DRIFT_KIND_CHANGED: (_ADOPT, _DROP_BASELINE),
+    DRIFT_KIND_ADDED: (_ADOPT, _ARCHIVE_LOCAL),
+}
+#: The (family, kind) rows whose upstream-ABSENT arm differs from :data:`_BY_KIND`.
+#: A desk or card this install edited that the team's copy no longer has: a teammate deleted it, and
+#: reverting to the team's copy archives it here (no tombstone), as a pull of an unedited one does;
+#: dropping only the baseline left it reading "added", and the next publish put the teammate's delete
+#: back (TASK-REALM-DELETE-MEETS-AN-EDIT). MUTATION: map it to _DROP_BASELINE and
+#: test_transition_table reddens at the office_actor and board_card changed rows.
+#: A family with no local-only archive lane refuses an ``added`` row upstream lacks.
+_ABSENT_EXCEPTIONS: dict[tuple[str, str], RevertDecision] = {
+    **{(family, DRIFT_KIND_CHANGED): _ARCHIVE_LOCAL for family in DELETED_BY_THE_TEAM_FAMILIES},
+    **{(family, DRIFT_KIND_ADDED): _REFUSE_NO_UPSTREAM for family in NO_LOCAL_ARCHIVE_FAMILIES},
+}
+#: ``(family, kind) → (upstream present, upstream absent)``: the whole revert transition table.
+_REVERT_TABLE: dict[tuple[str, str], tuple[RevertDecision, RevertDecision]] = {
+    (family, kind): (present, _ABSENT_EXCEPTIONS.get((family, kind), absent))
+    for family in FAMILIES
+    for kind, (present, absent) in _BY_KIND.items()
+}
 
 
 def _realign_baseline(
