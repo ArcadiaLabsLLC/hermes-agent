@@ -865,10 +865,10 @@
     {
       "id": "c2-pull-pops-the-baseline-for-a-delete-that-failed",
       "path": "agent_runtime/realms/sync/office_sync.py",
-      "symbol": "_reconcile_actors",
+      "symbol": "_actor_archive_local",
       "operator": "pop-baseline-on-failed-archive",
-      "find": "                summary.archive_outcomes.append(\n                    OfficeArchiveOutcome.failed(workspace_id, actor_key, exc).as_dict()\n                )\n                continue",
-      "replace": "                summary.archive_outcomes.append(\n                    OfficeArchiveOutcome.failed(workspace_id, actor_key, exc).as_dict()\n                )\n                baseline.pop(key, None)\n                continue",
+      "find": "        summary.archive_outcomes.append(\n            OfficeArchiveOutcome.failed(workspace_id, actor_key, exc).as_dict()\n        )\n        return",
+      "replace": "        summary.archive_outcomes.append(\n            OfficeArchiveOutcome.failed(workspace_id, actor_key, exc).as_dict()\n        )\n        row.baseline.pop(row.key, None)\n        return",
       "test": [
         "{python}",
         "-m",
@@ -880,10 +880,10 @@
     {
       "id": "c2-a-successful-archive-goes-unnamed",
       "path": "agent_runtime/realms/sync/office_sync.py",
-      "symbol": "_reconcile_actors",
+      "symbol": "_actor_archive_local",
       "operator": "drop-success-outcome-row",
-      "find": "            summary.archive_outcomes.append(\n                OfficeArchiveOutcome.archived(workspace_id, actor_key).as_dict()\n            )",
-      "replace": "            summary.archived += 0",
+      "find": "    summary.archive_outcomes.append(\n        OfficeArchiveOutcome.archived(workspace_id, actor_key).as_dict()\n    )",
+      "replace": "    summary.archived += 0",
       "test": [
         "{python}",
         "-m",
@@ -3556,10 +3556,10 @@
     {
       "id": "sh-board-pull-card-arm-writes-past-the-store",
       "path": "agent_runtime/realms/sync/board_sync.py",
-      "symbol": "apply_board_pull",
+      "symbol": "_card_write_remote",
       "operator": "restore-the-raw-atomic-write",
-      "find": "                store.adopt_remote_card(remote_card, board_id=board_id)",
-      "replace": "                atomic_json_write(paths.board_card_path(board_id, card_id), to_jsonable(remote_card), indent=2, sort_keys=True)",
+      "find": "    row.store.adopt_remote_card(remote_card, board_id=row.board_id)",
+      "replace": "    from utils import atomic_json_write; atomic_json_write(paths.board_card_path(row.board_id, row.card_id), to_jsonable(remote_card), indent=2, sort_keys=True)",
       "test": [
         "{python}",
         "-m",
@@ -3574,7 +3574,7 @@
       "symbol": "apply_board_pull",
       "operator": "restore-the-raw-atomic-write",
       "find": "            store.adopt_remote_board(remote_board)",
-      "replace": "            atomic_json_write(paths.board_def_path(board_id), to_jsonable(remote_board), indent=2, sort_keys=True)",
+      "replace": "            from utils import atomic_json_write; atomic_json_write(paths.board_def_path(board_id), to_jsonable(remote_board), indent=2, sort_keys=True)",
       "test": [
         "{python}",
         "-m",

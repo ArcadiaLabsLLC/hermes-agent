@@ -17,20 +17,17 @@ module owns the office pull instead.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, NamedTuple
-
-from utils import atomic_json_write
+from typing import Any, Callable, Mapping, NamedTuple
 
 from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import paths
-from agent_runtime.store import EventLog
+from agent_runtime.store import EventLog, park_conflict_sidecar, read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime.office import ActorScan, OfficeStore
 from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
-from agent_runtime.vocabulary import PullAction, classify_three_way_pull
+from agent_runtime.vocabulary import PullAction, PullDecision, classify_three_way_pull
 
 __layer__ = "stores"
 
@@ -163,24 +160,11 @@ class OfficeBaselineSummary:
 
 
 def read_office_baseline(realm_id: str) -> dict[str, str]:
-    path = paths.office_baseline_path(realm_id)
-    if not path.exists():
-        return {}
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-    entries = raw.get("entries") if isinstance(raw, dict) else None
-    return {str(k): str(v) for k, v in entries.items()} if isinstance(entries, dict) else {}
+    return read_sync_baseline(paths.office_baseline_path(realm_id))
 
 
 def write_office_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    atomic_json_write(
-        paths.office_baseline_path(realm_id),
-        {"schema_version": 1, "entries": entries},
-        indent=2,
-        sort_keys=True,
-    )
+    write_sync_baseline(paths.office_baseline_path(realm_id), entries)
 
 
 def _actor_key(workspace_id: str, actor_key: str) -> str:
@@ -382,31 +366,6 @@ def _read_remote_office(office_dir: Path) -> RemoteOffice:
     )
 
 
-def _write_conflict_sidecar(
-    workspace_id: str,
-    actor_key: str,
-    *,
-    kind: str,
-    remote_actor: OfficeActor | None,
-    local_hash: str | None,
-    remote_hash: str | None,
-) -> None:
-    atomic_json_write(
-        paths.office_conflict_path(workspace_id, actor_key),
-        {
-            "schema_version": 1,
-            "workspace_id": workspace_id,
-            "actor_key": actor_key,
-            "kind": kind,
-            "local_hash": local_hash,
-            "remote_hash": remote_hash,
-            "remote_actor": to_jsonable(remote_actor) if remote_actor is not None else None,
-        },
-        indent=2,
-        sort_keys=True,
-    )
-
-
 def _reconcile_surface(
     store: OfficeStore,
     baseline: dict[str, str],
@@ -462,117 +421,154 @@ def _reconcile_actors(
     over the union of local-active, remote, and locally archived keys, minus
     anything the admission door refused.
 
-    ``deletes_fenced`` is derived HERE from ``remote.unreadable`` rather than
-    passed in, because this is the only arm entitled to ask the question:
-    whether the remote half read completely decides one thing only, and decides
-    it for this workspace alone — whether an absent key may be read as the peer
-    having removed the desk.
+    Each key's typed action routes through :data:`_ACTOR_ARMS`. ``remote.unreadable``
+    rides on the row because only the archive arm may ask the question it answers:
+    whether an absent key may be read as the peer having removed the desk, for this
+    workspace alone.
     """
 
-    deletes_fenced = remote.unreadable > 0
     remote_actors = remote.actors
     for actor_key in sorted((set(local_actors) | set(remote_actors) | archived_keys) - refused_actor_keys):
         local_actor = local_actors.get(actor_key)
         remote_actor = remote_actors.get(actor_key)
         local_hash = office_models.office_content_hash(local_actor) if local_actor is not None else None
         remote_hash = office_models.office_content_hash(remote_actor) if remote_actor is not None else None
-        key = _actor_key(workspace_id, actor_key)
         decision = classify_three_way_pull(
             local_hash,
             remote_hash,
-            baseline.get(key),
+            baseline.get(_actor_key(workspace_id, actor_key)),
             locally_archived=actor_key in archived_keys,
         )
-        if decision.action == PullAction.NOOP:
-            _retire_hold(store, summary, workspace_id, actor_key)
-            continue
-        if decision.action == PullAction.KEEP_LOCAL:
-            summary.kept_local += 1
-            # The team's side is back at the baseline (a desk it deleted, put back as it was): only this
-            # member changed it, so the hold a pull left is retired and the move stays theirs to publish.
-            # MUTATION: drop this call and test_a_desk_the_team_put_back_is_no_longer_held reddens.
-            _retire_hold(store, summary, workspace_id, actor_key)
-            continue
-        if decision.action == PullAction.WRITE_REMOTE and remote_actor is not None:
-            remote_actor.workspace_id = workspace_id
-            remote_actor.state = "active"
-            # THE adopt arm, through the store's evented verb (H1). It was a raw
-            # ``atomic_json_write`` until 2026-08-30, which is why a pull that
-            # ARCHIVED a desk was visible to every live consumer and a pull that
-            # GAVE you one was visible to none.
-            store.adopt_remote_actor(remote_actor)
-            baseline[key] = remote_hash or office_models.office_content_hash(remote_actor)
-            _retire_hold(store, summary, workspace_id, actor_key)
-            if decision.reason == "converged":
-                summary.converged += 1
-            else:
-                summary.adopted += 1
-            continue
-        if decision.action == PullAction.ARCHIVE_LOCAL:
-            if deletes_fenced:
-                # THE delete-shaped decision, and the one this pull has not
-                # earned: "remote_removed" is inferred from the key being absent
-                # from a remote map we know to be short. Hold the desk, name it,
-                # and leave the baseline alone so a repaired pull can still
-                # converge it.
-                summary.delete_fenced.append(
-                    {
-                        "workspace_id": workspace_id,
-                        "actor_key": actor_key,
-                        "reason": "unreadable_remote",
-                        "unreadable_remote": remote.unreadable,
-                    }
-                )
-                continue
-            try:
-                # No tombstone: the REALM removed this desk, not this machine.
-                # Entered as this machine's own, it blocked the desk from ever
-                # coming back and grew a ledger the realm never had (an
-                # unpublished change nobody made). The peer's own tombstone, when
-                # it wrote one, arrived with its surface as a realm-held key.
-                # MUTATION: record the tombstone again and
-                # test_realm_member_desk_archived_by_a_pull reddens.
-                store.remove_actor(
-                    workspace_id,
-                    actor_key,
-                    reason="remote_removed",
-                    updated_by="realm_sync",
-                    record_tombstone=False,
-                )
-            except Exception as exc:  # accounted, never silent
-                # The loop SURVIVES one bad file — a whole realm must not stop
-                # converging because one actor would not archive — but the
-                # outcome leaves with the summary, and the baseline entry STAYS.
-                # Popping it here (which this arm did unconditionally until C2)
-                # tells the next pull there is no baseline for a row that is
-                # still live, and a row with no baseline reads as a local ADD:
-                # the failed delete came back as something to publish. Kept, the
-                # next pull re-decides ARCHIVE_LOCAL and retries, which is the
-                # repair.
-                summary.archive_outcomes.append(
-                    OfficeArchiveOutcome.failed(workspace_id, actor_key, exc).as_dict()
-                )
-                continue
-            summary.archived += 1
-            summary.archive_outcomes.append(
-                OfficeArchiveOutcome.archived(workspace_id, actor_key).as_dict()
-            )
-            # The baseline entry leaves WITH the row, and only with it.
-            baseline.pop(key, None)
-            _retire_hold(store, summary, workspace_id, actor_key)
-            continue
-        if decision.action == PullAction.CONFLICT:
-            _write_conflict_sidecar(
-                workspace_id,
-                actor_key,
-                kind=decision.reason,
-                remote_actor=remote_actor,
-                local_hash=local_hash,
-                remote_hash=remote_hash,
-            )
-            summary.conflicts += 1
-            summary.held.append({"workspace_id": workspace_id, "actor_key": actor_key, "kind": decision.reason})
-            continue
+        row = _ActorRow(
+            store, summary, baseline, decision, workspace_id, actor_key, remote_actor, local_hash, remote_hash, remote.unreadable
+        )
+        _ACTOR_ARMS[decision.action](row)
+
+
+@dataclass(frozen=True, slots=True)
+class _ActorRow:
+    """One desk's three-way decision and what its arm needs to apply it."""
+
+    store: OfficeStore
+    summary: OfficePullSummary
+    baseline: dict[str, str]
+    decision: PullDecision
+    workspace_id: str
+    actor_key: str
+    remote_actor: OfficeActor | None
+    local_hash: str | None
+    remote_hash: str | None
+    #: The remote office's undecodable actor count: a short remote map fences this workspace's
+    #: delete-shaped decisions (``_actor_archive_local``).
+    unreadable_remote: int
+
+    @property
+    def key(self) -> str:
+        return _actor_key(self.workspace_id, self.actor_key)
+
+
+def _actor_noop(row: _ActorRow) -> None:
+    _retire_hold(row.store, row.summary, row.workspace_id, row.actor_key)
+
+
+def _actor_keep_local(row: _ActorRow) -> None:
+    row.summary.kept_local += 1
+    # The team's side is back at the baseline (a desk it deleted, put back as it was): only this
+    # member changed it, so the hold a pull left is retired and the move stays theirs to publish.
+    # MUTATION: drop this call and test_a_desk_the_team_put_back_is_no_longer_held reddens.
+    _retire_hold(row.store, row.summary, row.workspace_id, row.actor_key)
+
+
+def _actor_write_remote(row: _ActorRow) -> None:
+    remote_actor = row.remote_actor
+    if remote_actor is None:
+        return
+    remote_actor.workspace_id = row.workspace_id
+    remote_actor.state = "active"
+    # THE adopt arm, through the store's evented verb (H1). It was a raw ``atomic_json_write`` until
+    # 2026-08-30, which is why a pull that ARCHIVED a desk was visible to every live consumer and a pull
+    # that GAVE you one was visible to none.
+    row.store.adopt_remote_actor(remote_actor)
+    row.baseline[row.key] = row.remote_hash or office_models.office_content_hash(remote_actor)
+    _retire_hold(row.store, row.summary, row.workspace_id, row.actor_key)
+    if row.decision.reason == "converged":
+        row.summary.converged += 1
+    else:
+        row.summary.adopted += 1
+
+
+def _actor_archive_local(row: _ActorRow) -> None:
+    summary, workspace_id, actor_key = row.summary, row.workspace_id, row.actor_key
+    if row.unreadable_remote > 0:
+        # THE delete-shaped decision, and the one this pull has not earned: "remote_removed" is inferred
+        # from the key being absent from a remote map we know to be short. Hold the desk, name it, and
+        # leave the baseline alone so a repaired pull can still converge it.
+        summary.delete_fenced.append(
+            {
+                "workspace_id": workspace_id,
+                "actor_key": actor_key,
+                "reason": "unreadable_remote",
+                "unreadable_remote": row.unreadable_remote,
+            }
+        )
+        return
+    try:
+        # No tombstone: the REALM removed this desk, not this machine. Entered as this machine's own, it
+        # blocked the desk from ever coming back and grew a ledger the realm never had (an unpublished
+        # change nobody made). The peer's own tombstone, when it wrote one, arrived with its surface as a
+        # realm-held key.
+        # MUTATION: record the tombstone again and
+        # test_realm_member_desk_archived_by_a_pull reddens.
+        row.store.remove_actor(
+            workspace_id,
+            actor_key,
+            reason="remote_removed",
+            updated_by="realm_sync",
+            record_tombstone=False,
+        )
+    except Exception as exc:  # accounted, never silent
+        # The loop SURVIVES one bad file — a whole realm must not stop converging because one actor would
+        # not archive — but the outcome leaves with the summary, and the baseline entry STAYS. Popping it
+        # here (which this arm did unconditionally until C2) tells the next pull there is no baseline for
+        # a row that is still live, and a row with no baseline reads as a local ADD: the failed delete
+        # came back as something to publish. Kept, the next pull re-decides ARCHIVE_LOCAL and retries,
+        # which is the repair.
+        summary.archive_outcomes.append(
+            OfficeArchiveOutcome.failed(workspace_id, actor_key, exc).as_dict()
+        )
+        return
+    summary.archived += 1
+    summary.archive_outcomes.append(
+        OfficeArchiveOutcome.archived(workspace_id, actor_key).as_dict()
+    )
+    # The baseline entry leaves WITH the row, and only with it.
+    row.baseline.pop(row.key, None)
+    _retire_hold(row.store, summary, workspace_id, actor_key)
+
+
+def _actor_conflict(row: _ActorRow) -> None:
+    park_conflict_sidecar(
+        paths.office_conflict_path(row.workspace_id, row.actor_key),
+        ids={"workspace_id": row.workspace_id, "actor_key": row.actor_key},
+        kind=row.decision.reason,
+        remote_field="remote_actor",
+        remote_body=to_jsonable(row.remote_actor) if row.remote_actor is not None else None,
+        local_hash=row.local_hash,
+        remote_hash=row.remote_hash,
+    )
+    row.summary.conflicts += 1
+    row.summary.held.append({"workspace_id": row.workspace_id, "actor_key": row.actor_key, "kind": row.decision.reason})
+
+
+#: The actor arm's routing: the classifier's typed action -> its handler. An action missing here is a
+#: KeyError, never a silent skip.
+_ACTOR_ARMS: Mapping[PullAction, Callable[[_ActorRow], None]] = {
+    PullAction.NOOP: _actor_noop,
+    PullAction.KEEP_LOCAL: _actor_keep_local,
+    PullAction.WRITE_REMOTE: _actor_write_remote,
+    PullAction.ARCHIVE_LOCAL: _actor_archive_local,
+    PullAction.CONFLICT: _actor_conflict,
+}
 
 
 def _retire_hold(store: OfficeStore, summary: OfficePullSummary, workspace_id: str, actor_key: str) -> None:
