@@ -20,7 +20,7 @@ The feeds:
 * :data:`PERSONA_INSTANCE_SUBSCRIPTIONS` — ``runtime.persona.instance.changed`` (row
   RT-FU-HERMES-SAYS-WHETHER-EACH-AGENT-IS-WORKING-AND-READY-AND-PUSHES-THE-CHANGE).
 * :data:`LENS_SUBSCRIPTIONS` — ``runtime.lens.changed`` (row
-  RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME), published by ``lens_push``. The Lens is
+  RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME), published by :func:`publish_lens_change`, the Lens store's change listener. The Lens is
   one store, so every subscription watches the one key :data:`LENS_WATCH_KEY`.
 * ``DISPATCH_DELIVERY_SUBSCRIPTIONS`` — ``runtime.operator.channel.deliveries.changed`` (row
   RT-PKG-ETERNIA-HEARS-WHEN-AN-OPERATOR-CHANNELS-DELIVERIES-CHANGE-WITHOUT-THE-FRAME): lives in running
@@ -65,7 +65,7 @@ __all__ = [
     "LIST_SUBSCRIPTIONS",
     "LIST_WATCH_KEY",
     "OWNER_FACT",
-    "publish_lens_notice",
+    "publish_lens_change",
     "PERSONA_INSTANCE_CHANGED_METHOD",
     "PERSONA_INSTANCE_SUBSCRIPTIONS",
     "release_all",
@@ -96,11 +96,18 @@ def release_all(key: Any) -> None:
         subscriptions.release(key)
 
 
-def publish_lens_notice(params: dict[str, Any], monitor_owner: str | None) -> int:
-    """Push one ``runtime.lens.changed`` to the Lens subscribers whose account may read the monitor it
-    names (``monitor_owner``, its sealing account); a notice naming no monitor reaches every subscriber."""
+def publish_lens_change(kind: str, store_revision: int, monitor_id: str | None, owner: str | None) -> int:
+    """Push one Lens change (``runtime.lens.changed`` ``{store_revision, kind, monitor_id}``, no Lens data) to the
+    Lens subscribers whose account may read the monitor it names (``owner``, its sealing account); a change naming
+    no monitor reaches every subscriber; with no subscriber nothing is built. The Lens's change listener: the serve
+    registers it on the Lens store's listener list (``runtime.lens.subscribe``), so the Lens imports nothing above
+    it."""
 
-    owned = {OWNER_FACT: monitor_owner} if params.get("monitor_id") else None
+    if not LENS_SUBSCRIPTIONS.has_subscribers():
+        return 0
+    # MUTATION: return 0 here and test_a_lens_write_pushes_one_notice_to_a_subscriber reddens.
+    params = {"store_revision": store_revision, "kind": kind, "monitor_id": monitor_id}
+    owned = {OWNER_FACT: owner} if monitor_id else None
     # MUTATION: publish with no facts here and test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor
     # reddens (account B's device hears account A's monitor).
     return LENS_SUBSCRIPTIONS.publish(LENS_WATCH_KEY, params, owned)

@@ -62,7 +62,7 @@ episode.close          {episode_id, workspace_id?} -> {closed: [Episode]} (ONE o
 fold                   {workspace_id?} -> the Mission Control fold (``lens.snapshot_fold``)
 subscribe              {watch?: bool (default true)} -> {subscribed, store_revision}; while subscribed the
                        connection gets ``runtime.lens.changed {store_revision, kind: monitor|episode|
-                       receipt|reading|recipe|action|ingress, monitor_id}`` once per Lens transition (``lens_push``), no Lens data:
+                       receipt|reading|recipe|action|ingress, monitor_id}`` once per Lens transition (``serve_workspace_subscriptions.publish_lens_change``), no Lens data:
                        re-read ``fold``. ``watch: false`` stops it; a caller with no push channel is
                        refused ``no_push_channel``
 credential.set         {ref, scheme, secret, username?, monitor_id?, revision?: sealed|draft} ->
@@ -238,7 +238,6 @@ def _seal_scope(params: dict, context: RpcContext | None) -> str | None:
     (``serve_rpc.channel.caller_client_scope``; a paired device is held to the scope its pairing
     bound, read off the device store, never the request), a refusal as a :class:`LensOwnerError`."""
 
-    import agent_runtime.lens_push  # registers the push on the store's listener list
     from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.lens import LensOwnerError, OwnerRefusal
     from agent_runtime.serve_rpc.channel import caller_client_scope
@@ -436,7 +435,13 @@ def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None =
     from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.serve_rpc.channel import caller_client_scope
     from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED
-    from agent_runtime.serve_workspace_subscriptions import LENS_SUBSCRIPTIONS, LENS_WATCH_KEY, watch_as_account
+    from agent_runtime.lens import add_lens_change_listener
+    from agent_runtime.serve_workspace_subscriptions import (
+        LENS_SUBSCRIPTIONS, LENS_WATCH_KEY, publish_lens_change, watch_as_account,
+    )
+
+    # The serve hears the Lens store move by registering its push on the store's listener list (once; idempotent).
+    add_lens_change_listener(publish_lens_change)
 
     params = params or {}
     watching = params.get("watch", True)

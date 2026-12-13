@@ -835,7 +835,6 @@ features:
       - runtime.lens.*
     paths:
       - agent_runtime/lens/
-      - agent_runtime/lens_push.py
       # the lens plugin's published door (plugin_api_fork.json) sits with the feature it serves
       - agent_runtime/plugin_doors/lens.py
       - plugins/eternia-lens/
