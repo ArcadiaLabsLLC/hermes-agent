@@ -59,10 +59,8 @@ def _rekey_machine_files(mapping: Any) -> None:
 
 
 def _rekey_lens(mapping: Any) -> None:
-    from .lens.guidance import rekey_workspace_guidance
-    from .lens.recipe_shelf import rekeyed_recipe_marks
-    from .lens.revision import bump_store_revision
-    from .lens.store import default_path, rekey_recipe_marks
+    from agent_runtime.lens import bump_store_revision, rekey_workspace_guidance, rekeyed_recipe_marks
+    from agent_runtime.lens import default_path, rekey_recipe_marks
     from .realm_rekey import rewrite_json
 
     path = default_path()

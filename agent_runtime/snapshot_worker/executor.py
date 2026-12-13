@@ -183,7 +183,7 @@ class WorkerBinding:
         peer = self._live_peer()
         if peer is None:
             return None
-        from agent_runtime.lens.snapshot_fold import watcher_state
+        from agent_runtime.lens import watcher_state
         from agent_runtime.snapshot.sections import running_work_for_worker
 
         from agent_runtime.chat_turn import readied_for_worker

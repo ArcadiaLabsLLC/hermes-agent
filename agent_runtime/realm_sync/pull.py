@@ -395,7 +395,7 @@ def _pull_lens_recipes(run: _PullRun) -> bool:
     # or enabled (ruling OR-2026-11-09-lens-shared-recipes-opt-in). After the generic loop that
     # materialized store/workspaces/*: a recipe is addressed BY a workspace, and one for a
     # workspace outside this realm is refused (``recipe_outside_realm``).
-    from ..lens.recipe_shelf import apply_lens_recipe_pull
+    from agent_runtime.lens import apply_lens_recipe_pull
     from .artifacts import _workspaces_for_realm
 
     workspace_ids = [workspace.id for workspace in _workspaces_for_realm(run.realm)]

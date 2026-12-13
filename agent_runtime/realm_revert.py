@@ -473,7 +473,7 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
         write_persona_instance_baseline,
     )
     from .level_sync import read_level_baseline, write_level_baseline
-    from .lens.recipe_shelf import LENS_RECIPE_FAMILY
+    from agent_runtime.lens import LENS_RECIPE_FAMILY
     from .realm_sync.document_family import read_document_baseline, write_document_baseline
 
     return {

@@ -453,7 +453,7 @@ def _lens_recipe_unpublished(realm_id: str, workspaces: list[Workspace]) -> int:
     Counted into ``unpublished_changes`` only — the held recipes are answered per workspace by
     ``runtime.lens.recipe.list``, so the status envelope carries no new row."""
 
-    from ..lens.recipe_shelf import lens_recipe_status_row
+    from agent_runtime.lens import lens_recipe_status_row
 
     return lens_recipe_status_row(realm_id, [workspace.id for workspace in workspaces])["unpublished"]
 

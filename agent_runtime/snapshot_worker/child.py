@@ -156,7 +156,7 @@ class SnapshotBuildFailed(RuntimeError):
 def handle_build(params: dict) -> dict:
     """One build, its receipts, and this process's pid."""
 
-    from agent_runtime.lens.snapshot_fold import recorded_watcher
+    from agent_runtime.lens import recorded_watcher
     from agent_runtime.chats import recorded_runtime_registry
     from agent_runtime.chat_turn import recorded_readied
     from agent_runtime.vocabulary import to_jsonable

@@ -827,11 +827,11 @@ features:
     home: agent_runtime/lens/
     door: agent_runtime/lens/__init__.py
     truth: hermes
+    extraction: RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     calls:
       - runtime.lens.*
     paths:
       - agent_runtime/lens/
-      - agent_runtime/lens_push.py
       # the lens plugin's published door (plugin_api_fork.json) sits with the feature it serves
       - agent_runtime/plugin_doors/lens.py
       - plugins/eternia-lens/

@@ -67,8 +67,7 @@ __layer__ = "lanes"
 def _recipe_workspace(params: dict) -> str:
     """The verb's workspace: the one named, else the active one; ``recipe_needs_workspace`` with neither."""
 
-    from agent_runtime.lens.recipe_shelf import RecipeDocumentError, RecipeRefusal
-    from agent_runtime.lens.store_scope import active_workspace_id, workspace_param
+    from agent_runtime.lens import active_workspace_id, RecipeDocumentError, RecipeRefusal, workspace_param
 
     workspace_id = workspace_param(params) or active_workspace_id()
     if workspace_id is None:
@@ -79,8 +78,7 @@ def _recipe_workspace(params: dict) -> str:
 def _recipe(params: dict, required: set[str]):
     """``(workspace_id, the shelf recipe)`` of a ``{workspace_id?, recipe_id}`` request."""
 
-    from agent_runtime.lens.recipe_shelf import read_recipe
-    from agent_runtime.lens.wire_value import checked_object, opaque_id
+    from agent_runtime.lens import checked_object, opaque_id, read_recipe
 
     m = checked_object(params or {}, required, {"workspace_id"})
     workspace_id = _recipe_workspace(m)
@@ -90,7 +88,7 @@ def _recipe(params: dict, required: set[str]):
 def _row(recipe, monitors: dict[str, dict]) -> dict:
     """``monitors``: this PC's monitors by id. Only one in the recipe's own workspace counts."""
 
-    from agent_runtime.lens.recipe_shelf import changed_here, recipe_state, recipe_summary
+    from agent_runtime.lens import changed_here, recipe_state, recipe_summary
 
     monitor = monitors.get(recipe.monitor_id)
     if monitor is not None and monitor["workspace_id"] != recipe.workspace_id:
@@ -106,7 +104,7 @@ def _parked_recipes(workspace_id: str) -> list[str]:
     has no record of, or one in no realm."""
 
     from agent_runtime.vocabulary import NotFound
-    from agent_runtime.lens.recipe_shelf import held_recipe_ids
+    from agent_runtime.lens import held_recipe_ids
     from agent_runtime.store import WorkspaceStore
 
     try:
@@ -123,8 +121,7 @@ def _monitors() -> dict[str, dict]:
 @method("runtime.lens.recipe.list", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.recipe_shelf import read_shelf
-        from agent_runtime.lens.wire_value import checked_object
+        from agent_runtime.lens import checked_object, read_shelf
 
         workspace_id = _recipe_workspace(checked_object(params or {}, set(), {"workspace_id"}))
         recipes, refused = read_shelf(workspace_id)
@@ -138,11 +135,10 @@ def _runtime_lens_recipe_list(rid: Any, params: dict, context: RpcContext | None
 @method("runtime.lens.recipe.share", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_share(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.recipe_shelf import (
+        from agent_runtime.lens import (
             RecipeChange, RecipeDocumentError, RecipeRefusal, announce, recipe_document, write_recipe,
         )
-        from agent_runtime.lens.store import LensStoreError, StoreRefusal
-        from agent_runtime.lens.wire_value import checked_object
+        from agent_runtime.lens import checked_object, LensStoreError, StoreRefusal
 
         store = _store()
         monitor = store.get(_monitor_id(checked_object(params or {}, {"monitor_id"})))
@@ -161,7 +157,7 @@ def _runtime_lens_recipe_share(rid: Any, params: dict, context: RpcContext | Non
 @method("runtime.lens.recipe.withdraw", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_recipe_withdraw(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.recipe_shelf import RecipeChange, announce, withdrawn_document, write_recipe
+        from agent_runtime.lens import RecipeChange, announce, withdrawn_document, write_recipe
 
         workspace_id, held = _recipe(params, {"recipe_id"})
         recipe = write_recipe(withdrawn_document(workspace_id, held.monitor_id))
@@ -177,9 +173,7 @@ def _runtime_lens_recipe_add(rid: Any, params: dict, context: RpcContext | None 
     this verb makes: it seals nothing and enables nothing."""
 
     def body() -> dict:
-        from agent_runtime.lens.recipe_shelf import (
-            RecipeChange, RecipeDocumentError, RecipeRefusal, announce, localize,
-        )
+        from agent_runtime.lens import RecipeChange, RecipeDocumentError, RecipeRefusal, announce, localize
 
         workspace_id, recipe = _recipe(params, {"recipe_id"})
         if recipe.withdrawn:

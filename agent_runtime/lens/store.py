@@ -61,7 +61,7 @@ once by every transaction that changes the store (:meth:`LensStore._db`, the sin
 for the recipe shelf's documents). Each event above, ``lens.recipe.changed`` and every ``runtime.lens.*``
 answer carry it as ``store_revision``: 0 new messages, one integer on the ones already sent.
 
-Push: each event above also calls ``changes.lens_changed``, which ``lens_push`` turns into one
+Push: each event above also calls ``changes.lens_changed``, which the serve's ``publish_lens_change`` turns into one
 ``runtime.lens.changed {store_revision, kind, monitor_id}`` notice to the connections that called
 ``runtime.lens.subscribe`` (RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME).
 """

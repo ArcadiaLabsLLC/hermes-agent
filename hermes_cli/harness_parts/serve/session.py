@@ -877,7 +877,7 @@ class ServeSession(
             )
         # Same owner again: one watcher writes the home's Lens store (plan eternia-lens L1).
         try:
-            from agent_runtime.lens.poller import start_lens_poller
+            from agent_runtime.lens import start_lens_poller
 
             start_lens_poller(stop_event=self.liveness_stop)
         except Exception:
@@ -886,7 +886,7 @@ class ServeSession(
             _lens_logging.getLogger(__name__).warning("lens poller did not start", exc_info=True)
         # Beside it, the exit door: owed Episodes get their one turn on its own thread (L2).
         try:
-            from agent_runtime.lens.trigger import start_lens_forge
+            from agent_runtime.lens import start_lens_forge
 
             start_lens_forge(stop_event=self.liveness_stop)
         except Exception:
@@ -896,7 +896,7 @@ class ServeSession(
         # And the push door: the in-serve ingress listener, loopback unless bound (L3), armed here and
         # bound only while a route exists (ingress.sync_ingress).
         try:
-            from agent_runtime.lens.ingress import start_lens_ingress
+            from agent_runtime.lens import start_lens_ingress
 
             start_lens_ingress(stop_event=self.liveness_stop)
         except Exception:

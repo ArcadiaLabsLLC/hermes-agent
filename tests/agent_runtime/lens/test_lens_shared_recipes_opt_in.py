@@ -103,6 +103,14 @@ SHELF_CARRIERS = {
 RECIPE_SHELF = "agent_runtime.lens.recipe_shelf"
 
 
+def _door_source(name: str) -> str:
+    """The module the Lens door serves ``name`` from (``agent_runtime.lens._LAZY_EXPORTS``)."""
+
+    from agent_runtime.lens import _LAZY_EXPORTS
+
+    return _LAZY_EXPORTS.get(name, f"agent_runtime.lens.{name}").partition(":")[0]
+
+
 def _lens_module(name: str, node: ast.AST) -> list[str]:
     """The ``agent_runtime.lens…`` modules one import node of ``name`` names, absolute."""
 
@@ -114,7 +122,7 @@ def _lens_module(name: str, node: ast.AST) -> list[str]:
             base = ".".join((*package, *(node.module.split(".") if node.module else [])))
         else:
             base = node.module or ""
-        modules = [f"{base}.{alias.name}" if base == "agent_runtime.lens" else base for alias in node.names]
+        modules = [_door_source(alias.name) if base == "agent_runtime.lens" else base for alias in node.names]
     else:
         return []
     return [module for module in modules if module == "agent_runtime.lens" or module.startswith("agent_runtime.lens.")]
