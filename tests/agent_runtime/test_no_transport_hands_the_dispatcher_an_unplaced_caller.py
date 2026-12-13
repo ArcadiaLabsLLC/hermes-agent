@@ -23,7 +23,7 @@ import pytest
 
 from agent_runtime.chat_tools import call_authorization
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_UNKNOWN
-from agent_runtime.serve_socket import ServeSocketClient
+from agent_runtime.serve import ServeSocketClient
 
 from tests.agent_runtime.test_serve_gateway_lane import (
     WAIT,
@@ -96,7 +96,7 @@ def _gateway_hello(handle, **hello) -> dict:
 
 
 def test_no_transport_hands_the_dispatcher_an_unplaced_caller(gateway_on, placed):
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
     from tests.agent_runtime.test_serve_socket_lane import _store_root
 
     credential = pair_device()

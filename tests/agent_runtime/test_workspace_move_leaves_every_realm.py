@@ -19,7 +19,7 @@ import shutil
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.install_roots import paths
 from agent_runtime.board import boards_root

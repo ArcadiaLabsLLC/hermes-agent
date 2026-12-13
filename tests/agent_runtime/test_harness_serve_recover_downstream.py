@@ -13,8 +13,9 @@ from types import SimpleNamespace
 import psutil
 import pytest
 
-from agent_runtime import serve_registry
-from agent_runtime.serve_registry import ProcessProbe, list_serve_instances, read_serve_ended
+from agent_runtime.serve import ProcessProbe, list_serve_instances, read_serve_ended
+from agent_runtime.serve import prune_stale_serve_instances, register_serve_instance
+from agent_runtime.serve.registry import prune as prune_module
 from hermes_cli.harness_parts.serve.handle_message import MessageHandling
 from hermes_cli.harness_parts.serve.idle_drain import serve_drain_for_restart
 from hermes_cli.harness_parts.serve.recover_command import _replacement_prefix
@@ -37,16 +38,16 @@ def test_recovery_prune_spares_a_replacement_registration(tmp_path, monkeypatch)
     pid = 12345
     probe = ProcessProbe(alive=lambda _: False, start_time=lambda _: 11,
                          cmdline=lambda _: "hermes harness serve")
-    old = serve_registry.register_serve_instance(tmp_path, pid=pid, boot_id="old", probe=probe)
-    scan = serve_registry.list_serve_instances
+    old = register_serve_instance(tmp_path, pid=pid, boot_id="old", probe=probe)
+    scan = prune_module.list_serve_instances
 
     def replace_after_scan(*args, **kwargs):
         rows = scan(*args, **kwargs)
-        serve_registry.register_serve_instance(tmp_path, pid=pid, boot_id="replacement", probe=probe)
+        register_serve_instance(tmp_path, pid=pid, boot_id="replacement", probe=probe)
         return rows
 
-    monkeypatch.setattr(serve_registry, "list_serve_instances", replace_after_scan)
-    result = serve_registry.prune_stale_serve_instances(tmp_path, probe=probe)
+    monkeypatch.setattr(prune_module, "list_serve_instances", replace_after_scan)
+    result = prune_stale_serve_instances(tmp_path, probe=probe)
     assert result["deleted_count"] == 0
     assert json.loads(Path(old.path).read_text(encoding="utf-8"))["boot_id"] == "replacement"
 

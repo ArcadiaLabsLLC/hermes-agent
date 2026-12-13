@@ -43,7 +43,7 @@ import json
 import logging
 import re
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import Event
 from agent_runtime.store import (
     CORRELATION_ID_KEY,
@@ -684,7 +684,7 @@ def test_the_serve_child_logs_one_office_write_line_per_write_naming_the_token(c
     """
 
     _seed()
-    with caplog.at_level(logging.INFO, logger="agent_runtime.serve_rpc"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.serve.rpc.serve_rpc"):
         _upsert(
             "l-token",
             {
@@ -713,7 +713,7 @@ def test_a_write_with_no_gesture_behind_it_prints_corr_dash_rather_than_nothing(
     """
 
     _seed()
-    with caplog.at_level(logging.INFO, logger="agent_runtime.serve_rpc"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.serve.rpc.serve_rpc"):
         _remove("l-bare", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
 
     lines = _office_write_lines(caplog)
@@ -730,7 +730,7 @@ def test_a_refused_write_logs_no_line_so_the_grep_never_shows_a_write_that_lost(
     """
 
     _seed()
-    with caplog.at_level(logging.INFO, logger="agent_runtime.serve_rpc"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.serve.rpc.serve_rpc"):
         reply = _upsert(
             "l-stale",
             {
@@ -801,7 +801,7 @@ def test_one_grep_over_the_two_logs_yields_send_write_fold_for_one_token(caplog,
     """
 
     _seed()
-    with caplog.at_level(logging.INFO, logger="agent_runtime.serve_rpc"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.serve.rpc.serve_rpc"):
         reply = _upsert(
             "ci3",
             {
@@ -916,14 +916,14 @@ def test_a_create_logs_its_office_write_naming_the_token(caplog, monkeypatch):
 
     from agent_runtime.agents.create.agent_create import perform as agent_create
     from agent_runtime.agents import AgentCreateOutcome
-    from agent_runtime.serve_rpc import agent as agent_rpc
+    from agent_runtime.serve.rpc.serve_rpc import agent as agent_rpc
 
     result = {"persona_instance_id": QA_INSTANCE, "workspace_id": WORKSPACE, "actor_key": QA_INSTANCE,
               "revision": 3, "correlation_id": TOKEN, "default_chat_session_id": None}
     replies = [AgentCreateOutcome(result=result),
                AgentCreateOutcome(result={**result, "idempotent_replay": True})]
     monkeypatch.setattr(agent_create, "perform_agent_create", lambda params, caller=None: replies.pop(0))
-    with caplog.at_level(logging.INFO, logger="agent_runtime.serve_rpc"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.serve.rpc.serve_rpc"):
         agent_rpc._runtime_agent_create(1, {"correlation_id": TOKEN}, None)
         agent_rpc._runtime_agent_create(2, {"correlation_id": TOKEN}, None)
 
@@ -936,7 +936,7 @@ def test_a_create_logs_its_office_write_naming_the_token(caplog, monkeypatch):
     from datetime import timedelta
     from agent_runtime.observability import read_hops
 
-    stamped = [f"2026-11-12 10:00:0{i},000 INFO agent_runtime.serve_rpc: {line}"
+    stamped = [f"2026-11-12 10:00:0{i},000 INFO agent_runtime.serve.rpc.serve_rpc: {line}"
                for i, line in enumerate(_office_write_lines(caplog))]
     assert [hop.detail for hop in read_hops(TOKEN, [("agent.log", stamped)], serve_offset=timedelta(0))] == [
         "runtime.agent.create", "runtime.agent.create"]

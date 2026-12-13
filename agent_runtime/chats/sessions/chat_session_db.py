@@ -8,6 +8,7 @@ schema-less store, and runs the writer-only retired-scratch purge once per DB.
 from __future__ import annotations
 
 import logging
+from contextlib import contextmanager
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ __all__ = [
     "SESSION_DB_ABSENT",
     "SessionDbAccess",
     "chat_session_db_path",
+    "chat_session_db_read_scope",
     "chat_session_store_exists",
     "open_chat_session_db",
     "prepare_chat_session_writer",
@@ -96,6 +98,35 @@ def open_chat_session_db(
     if not read:
         prepare_chat_session_writer(db, resolved)
     return db
+
+
+@contextmanager
+def chat_session_db_read_scope():
+    """Attach the process chat ``SessionDB`` read-only for one read and CLOSE it on the way out.
+
+    Every led build used to bind the handle into a local and drop it, so a serve accumulated one
+    live SQLite connection per build; SQLite keeps the chat ``-wal`` for as long as a connection is
+    open, so that leak decided whether the next boot's core cache could hit. Ownership is a scope.
+
+    ``open_chat_session_db`` answers **None by contract** when the store is unavailable, so the
+    release has an explicit ``None`` arm (``contextlib.closing`` over ``None`` would raise at exit),
+    and a close that raises is logged at debug, never turned into a failed read.
+
+    Closing cannot poison the key a build is stored under: ``build_snapshot`` stats the input
+    fingerprint BEFORE it calls the builder, and the close is key-neutral only because
+    ``core_cache._wal_without_frames_is_content_free`` collapses an absent and a frameless WAL.
+    The PROCESS head only: the history summary opens each ``per_profile`` head beside it.
+    """
+
+    session_db = open_chat_session_db(access=SessionDbAccess.READ)
+    try:
+        yield session_db
+    finally:
+        if session_db is not None:
+            try:
+                session_db.close()
+            except Exception:  # a read must not fail on release
+                logger.debug("closing the chat SessionDB failed", exc_info=True)
 
 
 def prepare_chat_session_writer(db: Any, scope: ChatSessionScope) -> None:

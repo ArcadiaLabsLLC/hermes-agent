@@ -88,7 +88,7 @@ from .core_cache import (
     _WAL_SIBLING,
 )
 from agent_runtime.running_work import DRAIN_STATE_FILENAME
-from .serve_socket import SOCKET_LOCK_FILENAME, SOCKET_OWNER_FILENAME
+from agent_runtime.serve import SOCKET_LOCK_FILENAME, SOCKET_OWNER_FILENAME
 
 __layer__ = "wiring"
 

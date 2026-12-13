@@ -3,7 +3,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore
@@ -89,7 +89,7 @@ def test_creation_requires_exact_owned_instance(placed_agent, field, invalid):
 
 
 def test_creation_is_console_authorized_and_rejects_selection_flags(placed_agent, monkeypatch):
-    from agent_runtime.serve_rpc import channel
+    from agent_runtime.serve.rpc.serve_rpc import channel
 
     # The paired device below is bound to the account the request names, as account pairing binds it.
     monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", OWNER))

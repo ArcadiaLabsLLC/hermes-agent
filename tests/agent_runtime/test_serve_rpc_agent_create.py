@@ -31,7 +31,7 @@ import json
 import pytest
 
 from agent_runtime.agents import persona_instances_dir, persona_instance_path, agent_create_reservations_dir, agent_create_reservation_path
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import (
     SHUTDOWN,

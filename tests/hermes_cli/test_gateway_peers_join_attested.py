@@ -68,7 +68,7 @@ def no_dial_allowed(monkeypatch):
 
     # ``cmd_gateway_peers_join`` imports the class inside the function, so the
     # source module's attribute is the one it reads.
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
 
     monkeypatch.setattr(serve_socket.client, "ServeSocketClient", _explode)
 
@@ -237,7 +237,7 @@ def test_a_far_install_that_names_no_expiry_records_a_row_that_never_expires(
 def _stub_successful_join(monkeypatch, *, expires_at: str | None = None):
     """A ``ServeSocketClient`` that completes one peer join and nothing else."""
 
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
 
     peered = {"peer_install_id": "install-me", "peer_secret": "f" * 64}
     if expires_at is not None:

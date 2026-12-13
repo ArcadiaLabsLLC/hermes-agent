@@ -266,8 +266,8 @@ _CHAT_ARGV = ["harness", "mission-chat", "message", "--persona", "p", "--message
 
 
 def _declare(owner: str, answers=("launcher.",)) -> dict:
-    from agent_runtime.serve_rpc.client import _runtime_client_capabilities
-    from agent_runtime.serve_rpc.protocol import RpcContext
+    from agent_runtime.serve import _runtime_client_capabilities
+    from agent_runtime.serve import RpcContext
 
     return _runtime_client_capabilities(
         "c1", {"answers": list(answers)}, RpcContext(connection_key=None if owner == "stdio" else owner))

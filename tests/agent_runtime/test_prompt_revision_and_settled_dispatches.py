@@ -11,7 +11,7 @@ import hashlib
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import dev_persona  # noqa: F401 -- a fixture
 
 

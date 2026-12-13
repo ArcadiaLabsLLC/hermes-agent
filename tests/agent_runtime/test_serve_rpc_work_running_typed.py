@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.running_work import surface
 from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
 
@@ -89,7 +89,7 @@ def test_the_peek_answers_the_payload_and_its_refusals(monkeypatch):
 
 
 def test_the_two_methods_are_on_the_manifest_and_the_board_list_is_untouched():
-    from agent_runtime.serve_rpc.registry import manifest
+    from agent_runtime.serve import manifest
 
     names = set(manifest()["methods"])
     assert {"runtime.work.running.list", "runtime.work.running.peek", "runtime.work.list"} <= names

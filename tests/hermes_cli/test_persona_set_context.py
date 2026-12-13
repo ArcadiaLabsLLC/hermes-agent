@@ -66,9 +66,9 @@ def test_an_unknown_persona_is_refused(capsys):
 
 
 def test_the_wire_twin_writes_the_same_row_and_refuses_a_non_bool(capsys):
-    from agent_runtime.serve_rpc import console_operations as rpc
-    from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
-    from agent_runtime.serve_rpc.registry import method_tier
+    from agent_runtime.serve.rpc.serve_rpc import console_operations as rpc
+    from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
+    from agent_runtime.serve import method_tier
 
     _seed_persona()
     reply = rpc.persona_context("ctx", {"persona_id": "qa", "core_context_files": True})

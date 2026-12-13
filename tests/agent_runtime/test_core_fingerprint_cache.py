@@ -221,8 +221,7 @@ class _CountingStores:
         monkeypatch.setattr(AgentStore, "list_all", counted_list_all)
         monkeypatch.setattr(office_mod.OfficeStore, "scan_actors", counted_scan)
         monkeypatch.setattr(events_mod.CachedEventLog, "tail", counted_tail)
-        # The snapshot module holds its own bindings for two of the three.
-        monkeypatch.setattr(snapshot_mod.details, "AgentStore", AgentStore)
+        # The snapshot module holds its own bindings for two of the three (sections).
         monkeypatch.setattr(snapshot_mod.sections, "AgentStore", AgentStore)
         monkeypatch.setattr(snapshot_mod.sections, "OfficeStore", office_mod.OfficeStore)
 
@@ -986,9 +985,9 @@ def _close_every_connection_to(db_path) -> int:
 
     HISTORY, kept because it is the finding this helper was born from: the
     snapshot build used to open the chat SessionDB
-    (``snapshot._default_persona_session_db``) and never close it, so every full
+    (``open_chat_session_db``) and never close it, so every full
     build left a live connection behind here too. H2 gave that acquisition an
-    owner (``snapshot.persona_session_db_scope``) and the build now releases what
+    owner (``chats.chat_session_db_read_scope``) and the build now releases what
     it opens — see ``test_a_led_build_leaves_the_chat_database_at_rest`` below,
     which pins it from the WAL side. The scan stays because the fixture's own
     holder still has to be closed, and because a future leaker would be caught by
@@ -1158,7 +1157,7 @@ def test_a_led_build_leaves_the_chat_database_at_rest(isolate_agent_runtime_root
     that requires the build not to leave one.
 
     *Kill:* delete the ``session_db.close()`` arm from
-    ``snapshot.persona_session_db_scope``. The build's handle stays open, the WAL
+    ``chats.chat_session_db_read_scope``. The build's handle stays open, the WAL
     it created is still on disk when the build returns, and this reds. The test
     RETAINS every handle the scope acquires: without that, CPython finalizes the
     dropped ``SessionDB`` on the scope's exit and closes the connection for it,
@@ -1202,17 +1201,17 @@ def test_a_led_build_leaves_the_chat_database_at_rest(isolate_agent_runtime_root
         "one behind' would be unmeasurable below"
     )
 
-    from agent_runtime.snapshot import details as snapshot_details
+    from agent_runtime.chats.sessions import chat_session_db
 
-    acquire = snapshot_details._default_persona_session_db
+    acquire = chat_session_db.open_chat_session_db
     retained = []
 
-    def _retaining_acquire():
-        handle = acquire()
+    def _retaining_acquire(scope=None, **kwargs):
+        handle = acquire(scope, **kwargs)
         retained.append(handle)
         return handle
 
-    monkeypatch.setattr(snapshot_details, "_default_persona_session_db", _retaining_acquire)
+    monkeypatch.setattr(chat_session_db, "open_chat_session_db", _retaining_acquire)
 
     _seed_workspace("alpha-one")
     converge_persisted_core()

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.realms import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
 from agent_runtime.realms import (
@@ -22,7 +22,7 @@ from agent_runtime.realms import (
     realm_revocation_path,
 )
 from agent_runtime.realms import read_realm_sync_sidecar
-from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
+from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.store import RealmStore
 
 

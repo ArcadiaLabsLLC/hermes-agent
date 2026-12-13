@@ -29,7 +29,7 @@ identities; spatial placement remains separate.
 Owner 2026-12-03: "it should return just the instance ids with a quick reminder of an instances
 properties to pull if need be / typically you'd just get the list of a workspace not every single
 instance / as for the others same jist", and "i'd add the recent 5 ids because it's like a random pull
-i don't know what im doing request, since you'd hone in by workspace". `agent_runtime/serve_rpc/reads.py`
+i don't know what im doing request, since you'd hone in by workspace". `agent_runtime/serve/rpc/serve_rpc/reads.py`
 registers these, tier `read`, on the read lane, so Eternia reads each list without the whole snapshot
 frame (owner 2026-12-03: "make sure we are doing rpc too not reading from the big frame"). A list row is the id and the few fields a list shows, taken off the
 frame's own row for that id (one builder); the rest is the detail call. A scoped list called with no
@@ -67,7 +67,7 @@ calls from one fixture.
 | `runtime.skills.installed.list` | `{skills: [{name, category, description, source_kind, loadable}]}` by name: every installed skill, every skill root (install-wide and not ordered by recency, so unscoped; the catalog's cap of 160); `tests/agent_runtime/test_installed_skills_reads.py` pins each row to the `available_skills` an agent's `available_skills_ref` resolves to | `prompt_observability/installed_skills.py::read_installed_skill_list` |
 | `runtime.skills.installed.get` (`skill`) | `{skill}`: the catalog row an agent's `available_skills` carries for that skill (no agent asked, so `status: available`, `load_state: catalog_only`) | `prompt_observability/installed_skills.py::read_installed_skill` |
 
-A workspace's own skills (`agent_runtime/serve_rpc/skill_grants.py`, the `skills` feature's door
+A workspace's own skills (`agent_runtime/serve/rpc/serve_rpc/skill_grants.py`, the `skills` feature's door
 `agent_runtime.skills`): `runtime.workspace.skills.list` (`workspace_id`, read tier) answers
 `{workspace_id, realm_id, skills}`; `runtime.workspace.skills.add` (`workspace_id`, `skill`, optional
 `credential`) answers that plus `{added}`; `runtime.workspace.skills.remove` (`workspace_id`, `skill`, optional
@@ -94,11 +94,11 @@ uncommitted change in the realm's clone; the realm's next `runtime.realm.sync.pu
 `error.data.detail`: `shipped_with_hermes` or `package_refused`) or `skill_name_taken` (the realm's folder
 already holds that name; these three 4090).
 
-The saved flow charts read back at the console tier of `runtime.flow.apply` (`agent_runtime/serve_rpc/console_operations.py`): `runtime.flow.get` (`graph_id`) answers `{found: true, graph_id, owner_instance_id, doc, updated_at}`, the document as applied, or `{found: false, graph_id}`; `runtime.flow.list` (`instance_id?`) answers `{flow_charts: [{graph_id, owner_instance_id, updated_at}]}` newest first, the charts binding that agent to a node or owned by it, unscoped the 5 most recently saved (`agent_runtime/board/flow_graph_reads.py`; pinned by `tests/agent_runtime/test_flow_chart_and_steering_reads.py`).
+The saved flow charts read back at the console tier of `runtime.flow.apply` (`agent_runtime/serve/rpc/serve_rpc/console_operations.py`): `runtime.flow.get` (`graph_id`) answers `{found: true, graph_id, owner_instance_id, doc, updated_at}`, the document as applied, or `{found: false, graph_id}`; `runtime.flow.list` (`instance_id?`) answers `{flow_charts: [{graph_id, owner_instance_id, updated_at}]}` newest first, the charts binding that agent to a node or owned by it, unscoped the 5 most recently saved (`agent_runtime/board/flow_graph_reads.py`; pinned by `tests/agent_runtime/test_flow_chart_and_steering_reads.py`).
 
 ## Events after a durable cursor
 
-`agent_runtime/serve_rpc/events_after.py` registers `runtime.events.after` (read tier), the
+`agent_runtime/serve/rpc/serve_rpc/events_after.py` registers `runtime.events.after` (read tier), the
 launcher webhook source's replay: `{cursor?, types?, limit?}` →
 `{events: [{event_id, type, at, payload}], next_cursor, at_tail, refused?}`. The event log is the
 journal (`agent_runtime/store/event_cursor.py`): a cursor is `<journal_id>:<logical offset>`, the id
@@ -240,7 +240,7 @@ provenance, native relay, logical task identity and operator context.
 
 ## Existing operator conversation attachment
 
-`agent_runtime/serve_rpc/operator_conversation.py` registers three exact-target
+`agent_runtime/serve/rpc/serve_rpc/operator_conversation.py` registers three exact-target
 methods: `runtime.operator.conversation.read` at read tier, and `.message` and
 `.stop` at console tier. All validate installation, workspace, instance and
 existing session; none selects a default or creates a conversation worker.
@@ -346,11 +346,11 @@ does its own exclusion. Pinned in
 
 **Two transports, one dispatcher.** `serve_loop` is transport-agnostic. One
 serve per root owns a localhost socket, decided by an OS-held exclusive lock
-(`agent_runtime/serve_socket/`); the loser runs stdio-only and says so on
+(`agent_runtime/serve/socket/serve_socket/`); the loser runs stdio-only and says so on
 `ready`. **A DEAD owner is not an owner** (R-L2, 2026-09-04). The identity
 sidecar `serve_socket.owner.json` outlives its process — a killed serve never
 gets to unlink it — so `SocketOwnerLock.acquire` proves the pid with
-`serve_registry.pid_alive`, the same probe that classifies a registry row
+`liveness.pid_alive`, the same probe that classifies a registry row
 `stale_dead_pid`, before believing the file. Proven gone → the lane is taken
 and the block carries `took_over_from` plus the corpse's `owner_started_at`,
 with one `serve_socket_owner_takeover` line on the service log; a probe that
@@ -370,7 +370,7 @@ socket lock and only then unregisters its row — but the release is the last ac
 of a shutdown that first waits out every in-flight request, so for that whole
 window the holder is alive, holding, and finished. Two facts now let a contender
 read that from outside the process. First, the drain ANNOUNCES itself:
-`SocketOwnerLock.mark_draining` (`agent_runtime/serve_socket/`) stamps
+`SocketOwnerLock.mark_draining` (`agent_runtime/serve/socket/serve_socket/`) stamps
 `draining_at` on the owner sidecar as the first act of the drain, before the
 listener closes, additively — the port an already-attached client is using stays
 on the record. Second, the moment the registry stops advertising the runtime is
@@ -409,7 +409,7 @@ made a blocked window extend itself forever.
 **Discovery reads rows, and rows only** (RL-16, 2026-09-05). Since the
 end-reason sidecar joined `serve_instances/`, that directory holds two file
 shapes — `<pid>.json` (the row) and `<pid>.ended.json` (why the runtime that
-wore that pid ended). `serve_registry.list_serve_instances` filters the suffix,
+wore that pid ended). `listing.list_serve_instances` filters the suffix,
 and it is the ONE scan every consumer on this lane is built on:
 `resolve_socket_target` (hence `harness serve connect` and the launcher's
 `local_serve_attach`), `prune_stale_serve_instances`, and `harness status`'s
@@ -811,7 +811,7 @@ chain root on B and **A→B→A across two installs is not detected as a cycle**
 
 ### 1.4 The socket lane — the protocol, as `serve_socket.py`'s module docstring stated it
 
-Relocated verbatim by lane R3's MOVE (the single-file module became the `agent_runtime/serve_socket/` package; ruling Q3: prose relocates, it is never a reason to split). The package map is `agent_runtime/serve_socket/__init__.py`; `hello_proof` in `agent_runtime/serve_socket/hello.py` stays the authority for the proof this prose describes.
+Relocated verbatim by lane R3's MOVE (the single-file module became the `agent_runtime/serve/socket/serve_socket/` package; ruling Q3: prose relocates, it is never a reason to split). The package map is `agent_runtime/serve/socket/serve_socket/__init__.py`; `hello_proof` in `agent_runtime/serve/socket/serve_socket/hello.py` stays the authority for the proof this prose describes.
 
 The socket lane: one durable, multi-client serve per runtime root.
 
@@ -832,7 +832,7 @@ on for one transport slice. Loopback TCP on an EPHEMERAL port is available
 everywhere Python is, keeps macOS/Linux on the same code path, and is reachable
 by any local process — which is precisely why the hello handshake below is
 mandatory and why the per-root token landed one slice EARLIER than this file
-(``agent_runtime/serve_auth.py``). ``SO_REUSEADDR`` is deliberately NOT set: on
+(``agent_runtime/serve/registry/serve_auth.py``). ``SO_REUSEADDR`` is deliberately NOT set: on
 Windows it permits a second process to bind a port already in use, which would
 turn "the address is taken" into a silent hijack.
 
@@ -979,7 +979,7 @@ session: the replacement serve read a sidecar naming a corpse, answered
 ``lock_held_by``, ran stdio-only, and therefore never opened the LAN listener
 the operator had just enabled. :class:`SocketOwnerLock` now proves the pid with
 the same probe the registry uses for ``stale_dead_pid``
-(``serve_registry.pid_alive``) and, when it is provably gone, takes the lane and
+(``liveness.pid_alive``) and, when it is provably gone, takes the lane and
 says so: ``took_over_from`` and ``owner_started_at`` on the block, and one
 ``serve_socket_owner_takeover`` line on the service log. A LIVE owner is refused
 exactly as before.
@@ -1020,7 +1020,7 @@ answering from another — silently, because both answers would be well-formed.
 A durable service outlives the install it was started from, so "what does the
 thing I am attached to carry" must be answerable at any time. Two manifests ride
 `ready` (stdio), `hello_ok` (socket), and the re-askable `version` reply:
-`"rpc"` from `serve_rpc.manifest()` (`agent_runtime/serve_rpc/`) and `"ops"`
+`"rpc"` from `serve_rpc.manifest()` (`agent_runtime/serve/rpc/serve_rpc/`) and `"ops"`
 from `ops_manifest(transport=…)` (`serve.py::ops_manifest`),
 `{"contract", "transport", "ops", "subscribe_lanes", "service"}`.
 
@@ -1031,7 +1031,7 @@ gate for falling back to the stdio-pipe transport — and its VALUE says whether
 this process is running as one. The same fact, plus `starter_pid` (the parent at
 BOOT; a detached service is reparented the moment its starter exits, and `null`
 on POSIX when the parent at boot only ADOPTED the process — a subreaper such as
-`systemd --user`, or init — told by the session: `agent_runtime.serve_starter`,
+`systemd --user`, or init — told by the session: `agent_runtime.serve.registry.serve_starter`,
 RT-SERVE-STARTER-PID-NOT-THE-SUBREAPER), rides all
 three greeting frames as top-level keys beside `pid` and `boot_id`, and the
 registry row. The contract integer did not move: an added key on an existing
@@ -1067,7 +1067,7 @@ published endpoint reads `transport` first.
 **The `rpc` roster is THIRTEEN methods, and each is named by its handler** —
 every one registered by a `@method("…")` decorator in `serve_rpc.py`, which is
 the only registration site, so this list is
-`grep -rn '@method(' agent_runtime/serve_rpc/` and nothing else:
+`grep -rn '@method(' agent_runtime/serve/rpc/serve_rpc/` and nothing else:
 
 | Method | Handler | Domain |
 |---|---|---|
@@ -1443,7 +1443,7 @@ answers on its own thread.
 `status` fetches the realm remote and walks every store for drift; inline, the launcher's
 periodic poll held the reader loop from 01:25:01 to 01:25:04 local and the operator's first
 chat send of a new chat was accepted only after it (`send_to_admit_ms=2564`, turn
-`5377d205`). `agent_runtime/serve_rpc/realm.py` now offers each verb to `spawn_reply` and
+`5377d205`). `agent_runtime/serve/rpc/serve_rpc/realm.py` now offers each verb to `spawn_reply` and
 runs them one at a time among themselves (`_REALM_VERB_LOCK`), which is the serialization the
 inline lane used to give them for free.
 
@@ -1905,7 +1905,7 @@ existed the log named none of them:
 | Caller | `op` / `purpose` | Site |
 |---|---|---|
 | socket/stdio op lane | `subscribe` / `stream_lane` | `serve.py` |
-| RPC office lane | `runtime.office.subscribe` / `office_patch` | `serve_office_subscriptions.py:902` |
+| RPC office lane | `runtime.office.subscribe` / `office_patch` | `agent_runtime/serve/socket/office_subscription_registry.py` (`OfficeSubscriptions.subscribe`) |
 | argv CLI | `harness_stream` / `cli_stream` | `runtime_commands.py:607-608` |
 
 `op` is the call as the client made it, `purpose` is what the attachment is FOR
@@ -1925,7 +1925,7 @@ the stale paint to that sink (`agent_runtime/stream/build.py::_build_with_livene
 
 ## 6. The office push lane is a re-envelope, not a second derivation
 
-`agent_runtime/serve_office_subscriptions.py` registers with the SAME
+`agent_runtime/serve/socket/serve_office_subscriptions.py` registers with the SAME
 `StreamHub` every stream client uses, under a sink re-wrapping the frames it
 cares about as JSON-RPC notifications. It adds no derivation, and three
 consequences followed: one producer, so a patch cannot exist on one lane and not
@@ -1953,7 +1953,7 @@ only when it names `jsonrpc` or `method`, neither of which an argv request has
 ever carried (`serve.py`).
 
 **A CLI verb reaches the live serve through ONE route** (cli-serve-route plan,
-2026-10-16): `agent_runtime/serve_socket/cli_route.py::relay_argv` dials the
+2026-10-16): `agent_runtime/serve/socket/serve_socket/cli_route.py::relay_argv` dials the
 root's socket target, says hello with the root token, sends `{id, argv}` and
 reads that request to its end, returning a typed `RelayOutcome` (`served`,
 `no_serve`, `unreached`, `refused`). Whether a failure may run the verb in the
@@ -2270,10 +2270,10 @@ recovery and pending discovery serve both directions.
 
 **Two things share the `runtime.work.` prefix, and they are named apart** (owner 2026-11-12,
 `RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS`). A **Task** is a row of a workspace board: the methods
-of this section (`runtime.work.list`, `.claim`, `.done` …, `agent_runtime/serve_rpc/work_tasks.py`), keyed
+of this section (`runtime.work.list`, `.claim`, `.done` …, `agent_runtime/serve/rpc/serve_rpc/work_tasks.py`), keyed
 `(slot, ID)`. What is **running now** — a terminal process, a build, a sub-agent, an agent request, a chat turn, a tool
 call — is the `running_work` projection: `runtime.work.cancel`, `runtime.work.restart`,
-`runtime.work.background.promote` (`agent_runtime/serve_rpc/work.py`) and the argv family
+`runtime.work.background.promote` (`agent_runtime/serve/rpc/serve_rpc/work.py`) and the argv family
 `harness work list|peek|cancel|restart`, keyed by a `<kind>:<id>` running-now id. The id spaces are
 disjoint and each method takes only its own kind, so nothing misroutes; the method names stay for wire
 compatibility, and fork-owned text says "task" for the first and "running now" for the second. A
@@ -2346,7 +2346,7 @@ unloadable skill refuses the run `skills_not_loadable`); an `UNTIL_DONE` continu
 
 ### Chat goal methods and `UNTIL_DONE` Work runs
 
-`runtime.chat.goal.set | status | pause | resume | clear` (`agent_runtime/serve_rpc/chat_goal.py` over
+`runtime.chat.goal.set | status | pause | resume | clear` (`agent_runtime/serve/rpc/serve_rpc/chat_goal.py` over
 `agent_runtime/chat_turn/engine/chat_goal.py::OPS`) drive upstream's goal engine, `hermes_cli/goals.py::GoalManager`, on a
 chat root named by `session_id` (dispatcher plan
 [dispatcher-and-libraries-2026-10-18.md](archive/dispatcher-and-libraries-2026-10-18.md) §5). `set` takes
@@ -2436,7 +2436,7 @@ count in its `revision`; neither ticks (RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-R
 
 ### Batch methods
 
-`runtime.batch.plan | start | status | stop | land | approve` (`agent_runtime/serve_rpc/batch.py` over
+`runtime.batch.plan | start | status | stop | land | approve` (`agent_runtime/serve/rpc/serve_rpc/batch.py` over
 `agent_runtime/work/boards/batch/dispatcher.py::BatchDispatcher`; dispatcher plan
 [dispatcher-and-libraries-2026-10-18.md](archive/dispatcher-and-libraries-2026-10-18.md) §3) plan the
 workspace's READY rows into thick lanes (one per `Domain(slot, note, heading)`, sized by the files the rows
@@ -2499,7 +2499,7 @@ again.
 
 ### Workspace slot methods — this machine's fill and the default clone folder
 
-`runtime.workspace.slots.show {workspace_id}` (`agent_runtime/serve_rpc/workspace_slots.py` over
+`runtime.workspace.slots.show {workspace_id}` (`agent_runtime/serve/rpc/serve_rpc/workspace_slots.py` over
 `workspace_slots.py::show`) answers `{document, here, shared_chats}`; `here.<slot>` is THIS machine's view of each
 live slot: `{bound_here, path, folder_missing, unknowns, fill, default_clone_path}`. `default_clone_path` (row
 RT-SLOT-DEFAULT-CLONE-FOLDER, for Eternia `MC-SLOT-JOIN-ONE-PROMPT-SETUP`, owner ruling 2026-11-13) is an absolute
@@ -2554,7 +2554,7 @@ The checkout probe behind `slots.report` and every bind reads `origin` through t
 
 ### Schedule methods — the serve's scheduler
 
-`runtime.schedule.arm | disarm | list | pause | resume` (`agent_runtime/serve_rpc/schedule.py` over
+`runtime.schedule.arm | disarm | list | pause | resume` (`agent_runtime/serve/rpc/serve_rpc/schedule.py` over
 `work_store/schedule_ops.py::OPS`) drive `work_store/serve_scheduler.py::ServeTickScheduler`, the desktop
 runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run or loaded: `work_store/schedule_clock.py`
 reads `every` minutes and a five-field `cron` spec in its `tz`, the same on every platform). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
@@ -2606,7 +2606,7 @@ The persona tool is `schedule_manage`, in the opt-in `schedule` toolset (never `
 
 ### Messaging methods — the headless persona gateway (p10-messaging)
 
-`runtime.messaging.*` (`agent_runtime/serve_rpc/messaging.py::register`, registered lazily by
+`runtime.messaging.*` (`agent_runtime/serve/rpc/serve_rpc/messaging.py::register`, registered lazily by
 `serve_rpc/registry.py::_ensure_messaging_methods` only where `agent_runtime.messaging.platforms` ships — both bundle
 manifests switch it off). `status` (read) answers `{enabled, default_persona, platforms: {telegram:
 {credential: present|absent, bindings, operators, lane: {state: running|off|draining, reason}}}}`; the token
@@ -2645,7 +2645,7 @@ refused | bound | lane | approval_card | approval_answered`. Plan and remaining 
 
 ### Lens ingress — the push door
 
-`runtime.lens.ingress.*` (`agent_runtime/serve_rpc/lens.py`, tier console) owns the Lens L3 push door, an
+`runtime.lens.ingress.*` (`agent_runtime/serve/rpc/serve_rpc/lens.py`, tier console) owns the Lens L3 push door, an
 in-serve stdlib listener (`agent_runtime/lens/ingress.py::IngressListener`) bound loopback by default, a
 private address only through `ingress.bind`, and only while a route exists. `POST /lens/<route_id>`; a
 refusal is a bodiless 4xx (`REFUSAL_STATUS`) plus, for a route that exists, an `ingress_refused` gap row.
@@ -2707,7 +2707,7 @@ longer registers, and another process's record once that process is dead.
 
 ## Optional Console follow-up suggestions
 
-`agent_runtime/serve_rpc/console_suggestions.py` advertises contract 1 through the
+`agent_runtime/serve/rpc/serve_rpc/console_suggestions.py` advertises contract 1 through the
 existing authenticated Console method lane. `runtime.console_suggestions.settings`
 owns `get`, `set`, `subscribe`, `unsubscribe`; `runtime.operator.conversation.suggestions`
 owns `read`, `subscribe`, `unsubscribe`, `dismiss`, `request`. Each family pushes `.changed`

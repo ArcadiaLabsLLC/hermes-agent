@@ -14,7 +14,7 @@ from ..core_cache.shadow import shadow_validate
 from agent_runtime.vocabulary import Event
 from ..parity import core_event_offset
 from ..patch_coverage import PERSONA_CHAT_OPEN_CAPABILITY, PERSONA_CHAT_TURN_CAPABILITY, RUNNING_WORK_SECTION_CAPABILITY, batch_required_fold_tokens, normalize_fold_entities
-from ..request_control import request_cancelled
+from agent_runtime.serve.socket.request_control import request_cancelled
 from ..resident_core.read import answer_hydrate
 from ..resident_core.sections import BUILD_ROLE_SECTIONS, section_core_for
 from ..resident_core.threads import batch_moves_thread_ancestry, steered_core

@@ -93,7 +93,7 @@ def test_a_hydrate_past_the_client_line_bound_still_rides_the_relay(
     frames under ``MAX_LINE_BYTES`` again → the relay answers ``None``
     (fallback) and this reds."""
 
-    from agent_runtime.serve_socket import MAX_LINE_BYTES
+    from agent_runtime.serve import MAX_LINE_BYTES
 
     marker = "x" * (MAX_LINE_BYTES + (256 << 10))
 

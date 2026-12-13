@@ -25,7 +25,7 @@ from agent_runtime.vocabulary import (
     ROUTE_MACHINE_UNPROVEN,
     RpcCaller,
 )
-from agent_runtime.serve_socket import admit
+from agent_runtime.serve.socket.serve_socket import admit
 from hermes_cli.harness_parts.serve.frames import _SafeSink
 from hermes_cli.harness_parts.serve.subscriptions import SubscriptionLanes
 

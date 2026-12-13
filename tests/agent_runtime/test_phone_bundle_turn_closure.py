@@ -59,7 +59,7 @@ TURN_AND_DISCUSSION = (
 
 def test_a_phone_turn_and_the_discussion_service_are_in_the_bundle(phone_modules):
     assert [m for m in TURN_AND_DISCUSSION if m not in phone_modules] == []
-    assert "agent_runtime.serve_lifecycle.registration" in phone_modules
+    assert "agent_runtime.serve.lifecycle.serve_lifecycle.registration" in phone_modules
     assert "agent_runtime.speech.spoken_reply" in phone_modules
     # Positive control: the set is the phone's, not a checkout's — the full parser tree is not in it.
     assert "hermes_cli.harness_parts.parser" not in phone_modules
@@ -127,7 +127,7 @@ def test_the_phone_work_engine_starts_without_the_batch_dispatcher_it_does_not_s
         "agent_runtime.providers.local_llama.binding",
         "agent_runtime.providers.local_llama.manager",
         "agent_runtime.providers.local_llama.setup",
-        "agent_runtime.serve_lifecycle.recovery",
+        "agent_runtime.serve.lifecycle.serve_lifecycle.recovery",
         "hermes_cli.harness_parts.serve.recover_command",
     }
     assert not (desktop_modules & phone_modules)

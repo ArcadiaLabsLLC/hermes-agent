@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.workspaces import changes
 from agent_runtime.workspaces import ProjectFileRefusal
 

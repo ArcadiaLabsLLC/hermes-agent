@@ -156,7 +156,7 @@ class SubscriptionLanes:
 
         The room is BOTH LANES. ``stream_fold_entities`` holds the socket
         stream lane's declarations, but an RPC office subscriber
-        (``serve_office_subscriptions``) registers against this same hub and
+        (``office_subscription_registry``) registers against this same hub and
         is fanned exactly the same frames — it is an attached subscriber in
         every sense that matters here. Reading only the stream table is how
         ``office_actor`` was never once promoted in production: an
@@ -217,7 +217,7 @@ class SubscriptionLanes:
         the bug the intersection already shipped once.
         """
 
-        from agent_runtime.serve_office_subscriptions import OFFICE_SUBSCRIPTIONS
+        from agent_runtime.serve import OFFICE_SUBSCRIPTIONS
 
         with self.lane_lock:
             declarations = list(self.stream_fold_entities.values())
@@ -348,7 +348,7 @@ class SubscriptionLanes:
                 if self.stream_factory_takes_fold_entities
                 else self.stream_source_factory()
             )
-        from agent_runtime.request_control import request_cancel_scope
+        from agent_runtime.serve import request_cancel_scope
         from agent_runtime.resident_core import observe as observe_resident
         from agent_runtime.resident_core import resident_core_enabled
         from agent_runtime.vocabulary import to_jsonable
@@ -445,7 +445,7 @@ class SubscriptionLanes:
         # stream lane owns), so the unsubscribe above cannot reach them and
         # a departing connection would otherwise leak a subscriber — which
         # would in turn keep a producer alive for nobody.
-        from agent_runtime.serve_office_subscriptions import (
+        from agent_runtime.serve import (
             OFFICE_SUBSCRIPTIONS as _office_subs,
         )
 
@@ -456,10 +456,10 @@ class SubscriptionLanes:
         # reason the office lane is, so a departing connection would
         # otherwise leave a sink the fan-out keeps writing to — which is how
         # a push registry starts holding a dead socket open.
-        from agent_runtime.serve_peer_directory_subscriptions import release_peer_directory
+        from agent_runtime.serve import release_peer_directory
 
         release_peer_directory(key)
-        from agent_runtime.serve_workspace_subscriptions import release_all as _release_workspace_feeds
+        from agent_runtime.serve import release_all as _release_workspace_feeds
 
         _release_workspace_feeds(key)
         if connection is not None:
@@ -481,7 +481,7 @@ class SubscriptionLanes:
         pool with no free worker and emitted nothing at all. That is the
         measured 2026-08-27 shape: >120s of zero frames for a ``characters
         list``, the identical argv answered in ~6s on a later connection.
-        ``agent_runtime.request_control`` already states this as the
+        ``agent_runtime.serve.socket.request_control`` already states this as the
         contract — the stream handler "must release its worker when its
         consumer disconnects" — and nothing implemented the disconnect half.
 
@@ -616,7 +616,7 @@ class SubscriptionLanes:
         # outlives this loop, so leaving it bound would also hand the next
         # serve_loop in the same process a factory closed over a dead lane —
         # which is a test-suite failure mode, not only a production one.
-        from agent_runtime.serve_office_subscriptions import (
+        from agent_runtime.serve import (
             OFFICE_SUBSCRIPTIONS as _office_subs,
         )
 

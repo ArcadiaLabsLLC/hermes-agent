@@ -63,7 +63,7 @@ import time
 import pytest
 
 from agent_runtime.chat_turn import TURN_TIMING_ORDER
-from agent_runtime.serve_rpc import RPC_CONTRACT_VERSION
+from agent_runtime.serve import RPC_CONTRACT_VERSION
 from hermes_cli.harness_parts.serve import dispatch_argv
 from tests.agent_runtime.test_serve_gateway_lane import (
     WAIT,
@@ -189,7 +189,7 @@ def head_home(monkeypatch):
 def placed_agent(isolate_agent_runtime_root, head_home):
     """One roster persona and one real placement, minted by the verb that mints."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.office import OfficeStore
     from agent_runtime.agents import AgentStore

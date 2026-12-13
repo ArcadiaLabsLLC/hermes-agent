@@ -25,7 +25,7 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
   ``skills_resolver`` (which skills a persona reaches; the installed-catalog
   memo and ``warm_skill_catalog``, a first-turn warm step the harness hands chat-turn), ``skills_context`` (the available and used skill rows), ``installed_skills``
   (the installed catalog on its own: the lean list and one skill's row, no agent asked).
-* lanes — ``mission_chat``, ``turn_results``, ``snapshot_frame``, ``revision`` (one agent's prompt
+* lanes — ``mission_chat``, ``turn_results``, ``snapshot_frame``, ``agent_section`` (one agent's section, built on demand), ``revision`` (one agent's prompt
   revision token, ``runtime.prompt_observability.revision``).
 
 Stores written: ``prompt_observability_dir`` / ``_index_path`` /
@@ -36,6 +36,7 @@ module here imports a layer above its own (W0-G6).
 
 from __future__ import annotations
 
+from .agent_section import materialize_prompt_skills_catalogs, prompt_observability_for_instance
 from .catalog_store import persist_prompt_observability_context, skills_catalog_by_hash
 from .context_store import (
     chat_context_fill,
@@ -68,11 +69,13 @@ __all__ = [
     "load_latest_prompt_observability_contexts",
     "load_persisted_context_row",
     "load_workspace_agents_context",
+    "materialize_prompt_skills_catalogs",
     "mission_chat_prompt_observability",
     "persist_prompt_observability_context",
     "prompt_observability_archive_dir",
     "prompt_observability_catalogs_dir",
     "prompt_observability_dir",
+    "prompt_observability_for_instance",
     "prompt_observability_index_path",
     "read_prompt_revision",
     "skills_catalog_by_hash",

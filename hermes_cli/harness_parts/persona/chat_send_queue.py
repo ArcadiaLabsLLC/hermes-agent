@@ -129,19 +129,13 @@ def _enqueue_and_answer(args: Any, *, session_id: str, client_message_id: str) -
 
 
 def _live_serve_on_this_store() -> bool:
-    """A registered serve for this store classifies ``live``. Unreadable counts as live,
-    so the answer only ever says "until the runtime starts" when that is proven."""
+    """A serve is registered for this store (``live`` or unclassifiable). An unreadable registry counts as
+    live, so the answer only ever says "until the runtime starts" when that is proven."""
 
-    try:
-        from agent_runtime.install_roots import paths
-        from agent_runtime.serve_registry import CLASSIFICATION_LIVE, list_serve_instances
+    from agent_runtime.install_roots import paths
+    from agent_runtime.serve import another_serve_is_live
 
-        return any(
-            row.get("classification") == CLASSIFICATION_LIVE
-            for row in list_serve_instances(paths.store_root())
-        )
-    except Exception:
-        return True
+    return another_serve_is_live(paths.store_root(), on_fault=True)
 
 
 def _wake_queued_send_runner() -> None:

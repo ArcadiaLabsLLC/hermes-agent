@@ -25,7 +25,7 @@ def test_the_door_serves_public_specific_names_only_and_every_name_resolves():
 
 
 def test_an_open_chat_refusal_crosses_the_door_as_a_kind_and_the_serve_picks_every_code():
-    from agent_runtime.serve_rpc.chat import open_chat_refusal_codes
+    from agent_runtime.serve import open_chat_refusal_codes
 
     refusal = chats.perform_persona_instance_open_chat({}).refusal
     # MUTATION: re-add `code: int = -32602` to PersonaOpenChatRefusal -> the field set reddens.

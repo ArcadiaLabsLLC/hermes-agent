@@ -76,7 +76,7 @@ patches to every subscriber** — for a write that changed nothing. The writers:
 
 The receipt already exists and joins on the gesture token:
 `office_write op=runtime.office.upsert corr=open1 workspace=… actor_key=desk_a1 revision=2`
-(`agent_runtime/serve_rpc/office_read.py::log_office_write`). It cannot yet
+(`agent_runtime/serve/rpc/serve_rpc/office_read.py::log_office_write`). It cannot yet
 say "nothing changed", because nothing on the path knows.
 
 ### 1.2 What today's launcher sends on an open (read from the tree, not measured)
@@ -207,7 +207,7 @@ writes nothing).
 |---|---|---|---|
 | **S1a** actor no-op | `RT-OFFICE-NOOP-ACTOR-WRITE` | `agent_runtime/office/noop.py` (new), `agent_runtime/office/actor_writes.py`, `tests/agent_runtime/test_office_noop_actor_write.py` (new) | T1–T4 green; T1 recorded red first |
 | **S1b** surface no-op | `RT-OFFICE-NOOP-SURFACE-WRITE` | `agent_runtime/office/surface_writes.py`, `tests/agent_runtime/test_office_noop_surface_write.py` (new); imports `noop.py` from S1a | T5–T6 green; T5 recorded red first |
-| **S2** handler receipt + replay gate | `RT-OFFICE-NOOP-RECEIPT` | `agent_runtime/serve_rpc/office_actor_writes.py`, `agent_runtime/serve_rpc/office_surface_writes.py`, `agent_runtime/serve_rpc/office_read.py::log_office_write`, `tests/agent_runtime/test_serve_rpc_office_page_open_replay.py` (new), `06-office-and-board.md` (a "No-op writes" paragraph) and this file's fold-in | T7–T9 green; the replay gate's three-open table reads 0/0/0 |
+| **S2** handler receipt + replay gate | `RT-OFFICE-NOOP-RECEIPT` | `agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py`, `agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py`, `agent_runtime/serve/rpc/serve_rpc/office_read.py::log_office_write`, `tests/agent_runtime/test_serve_rpc_office_page_open_replay.py` (new), `06-office-and-board.md` (a "No-op writes" paragraph) and this file's fold-in | T7–T9 green; the replay gate's three-open table reads 0/0/0 |
 
 S1a and S1b are file-disjoint and may run in parallel once `noop.py` exists
 (S1a owns it; S1b waits for S1a's landing or is handed the module's final

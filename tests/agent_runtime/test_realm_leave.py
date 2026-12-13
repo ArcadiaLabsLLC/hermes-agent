@@ -11,7 +11,7 @@ import pytest
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.realms import realm_sync_clone_dir, board_baseline_path
 from agent_runtime.store import realm_path
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.realms.membership import realm_leave
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import BoardStore

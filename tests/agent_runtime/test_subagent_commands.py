@@ -139,7 +139,7 @@ def test_owner_changed_after_native_acceptance_is_unknown_not_rejected(gateway):
 
 
 def test_operator_unclassified_failure_cannot_claim_a_command_did_not_run(monkeypatch):
-    from agent_runtime.serve_rpc import operator_subagents
+    from agent_runtime.serve.rpc.serve_rpc import operator_subagents
 
     def failure(*_):
         raise RuntimeError("outcome not available")
@@ -200,7 +200,7 @@ def test_an_unclassified_failure_is_logged_with_its_operation_and_exception(monk
     """RT-SUBAGENTS-READ-CATCHALL-SILENT: the wire says only `subagent_unavailable`; the log says why."""
     import logging
 
-    from agent_runtime.serve_rpc import operator_subagents
+    from agent_runtime.serve.rpc.serve_rpc import operator_subagents
 
     def failure(*_):
         raise RuntimeError("roster store went away")
@@ -218,7 +218,7 @@ def test_a_classified_refusal_is_logged_with_its_reason(monkeypatch, caplog):
     """Positive control beside the arm above: a classified refusal logs its reason, without a traceback."""
     import logging
 
-    from agent_runtime.serve_rpc import operator_subagents
+    from agent_runtime.serve.rpc.serve_rpc import operator_subagents
     from agent_runtime.agents import Refusal, SubagentError
 
     def refusal(*_):

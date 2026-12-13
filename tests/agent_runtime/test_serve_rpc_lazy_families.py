@@ -9,8 +9,8 @@ being edited (RT-RPC-LAZY-FAMILY-TABLE).
 from __future__ import annotations
 
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve_rpc import dispatch, registry
-from agent_runtime.serve_rpc.protocol import ok
+from agent_runtime.serve.rpc.serve_rpc import dispatch, registry
+from agent_runtime.serve import ok
 
 
 _NAME = "runtime.test_lazy_family.ping"

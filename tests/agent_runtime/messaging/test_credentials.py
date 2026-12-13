@@ -14,8 +14,8 @@ from agent_runtime.messaging import credentials
 from agent_runtime.messaging import MessagingRefused, Platform, Reason
 from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve_rpc import handle_request
-from agent_runtime.serve_rpc.protocol import RpcContext
+from agent_runtime.serve import handle_request
+from agent_runtime.serve import RpcContext
 
 TG = Platform.TELEGRAM
 TOKEN = "123456789:AAFakeTokenForTestsOnly_abcdefghijk"

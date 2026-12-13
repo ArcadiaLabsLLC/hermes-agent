@@ -414,6 +414,22 @@ def write_text_atomic(path: Path, text: str) -> None:
         raise
 
 
+def create_exclusive(path: Path, data: bytes, mode: int) -> None:
+    """Create *path* holding *data*, failing with ``FileExistsError`` when it is already there.
+
+    ``O_EXCL``, not a write-if-missing: two serves booting against one root is a real concurrency, and the loser
+    must adopt the winner's file rather than overwrite it. *mode* is the creation mode (``umask`` can only narrow
+    it); a caller that needs exactly that mode on POSIX chmods afterwards.
+    """
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+    try:
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+
+
 def read_json(path: Path) -> Any:
     """``path``'s JSON, read as UTF-8; raises on a missing or undecodable file.
 

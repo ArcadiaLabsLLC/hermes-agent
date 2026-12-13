@@ -169,12 +169,12 @@ def relay_send_via_serve(args: Any, *, out: TextIO | None = None) -> int | None:
     """Hand this send to the live serve; its exit code, or ``None`` to run in-process.
 
     The dial, hello and frame loop are the shared CLI route's
-    (``agent_runtime.serve_socket.cli_route.relay_argv``) under its ``TURN_HANDOFF``
+    (``agent_runtime.serve.socket.serve_socket.cli_route.relay_argv``) under its ``TURN_HANDOFF``
     rule: in-process only while nothing was sent; once the argv is on the wire the turn
     is the serve's and a failure is exit 1, never a second run here.
     """
 
-    from agent_runtime.serve_socket.cli_route import FallbackPolicy, RelayKind, relay_argv
+    from agent_runtime.serve import FallbackPolicy, RelayKind, relay_argv
 
     sink = sys.stdout if out is None else out
     sent: list[str] = []

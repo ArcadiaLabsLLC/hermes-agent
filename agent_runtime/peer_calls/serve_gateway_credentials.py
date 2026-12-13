@@ -84,8 +84,8 @@ def credential_kind(message: dict[str, Any]) -> CredentialKind | None:
 
 
 def _bad_proof(detail: str | None = None) -> Any:
-    from agent_runtime.serve_socket.vocabulary import REJECT_BAD_PROOF
-    from agent_runtime.serve_socket.hello import HelloAuthOutcome
+    from agent_runtime.serve import REJECT_BAD_PROOF
+    from agent_runtime.serve import HelloAuthOutcome
 
     return HelloAuthOutcome(ok=False, reject_reason=REJECT_BAD_PROOF, refusal_detail=detail)
 
@@ -127,8 +127,8 @@ def _channel_switch_off(kind: str) -> bool:
 
 
 def _external_access_off() -> Any:
-    from agent_runtime.serve_socket.hello import HelloAuthOutcome
-    from agent_runtime.serve_socket.vocabulary import REJECT_EXTERNAL_ACCESS_OFF
+    from agent_runtime.serve import HelloAuthOutcome
+    from agent_runtime.serve import REJECT_EXTERNAL_ACCESS_OFF
 
     return HelloAuthOutcome(ok=False, reject_reason=REJECT_EXTERNAL_ACCESS_OFF)
 
@@ -146,8 +146,8 @@ def admitted_device(row: Any, *, issued_token: str | None = None) -> Any:
     caller reaches here only after the credential proved itself, so only a holder learns the reason.
     """
 
-    from agent_runtime.serve_socket.hello import HelloAuthOutcome
-    from agent_runtime.serve_socket.vocabulary import REJECT_DEVICE_ACCOUNT_UNBOUND
+    from agent_runtime.serve import HelloAuthOutcome
+    from agent_runtime.serve import REJECT_DEVICE_ACCOUNT_UNBOUND
 
     # MUTATION: drop this refusal and test_device_hello_account's unbound redeem and lane tests are admitted.
     if row.client_scope is None:
@@ -212,7 +212,7 @@ def _redeem_peer_join_code(store_root: Any, message: dict[str, Any], nonce: str,
     """
 
     from agent_runtime.devices import PeerCredential, note_dial_result, redeem_peer_code
-    from agent_runtime.serve_socket.hello import HelloAuthOutcome
+    from agent_runtime.serve import HelloAuthOutcome
 
     address = _redeem_address_refusal(message)
     if address is not None:
@@ -270,7 +270,7 @@ def _verify_peer_proof(store_root: Any, message: dict[str, Any], nonce: str, por
         verify_peer_proof,
     )
     from agent_runtime.devices import hello_address_refusal
-    from agent_runtime.serve_socket.hello import HelloAuthOutcome
+    from agent_runtime.serve import HelloAuthOutcome
 
     # S2c (R-S2-8). The revision read that makes an EXTERNAL write
     # visible, taken on a read this lane was making anyway. The serve is

@@ -151,7 +151,7 @@ SERVE_AUTH_TOKEN_FILENAME = "serve_auth_token"
 
 
 #: The serve's per-root daemon files, named here so the core cache's exclusion list can
-#: name them without importing the daemon shell (``serve_registry`` / ``serve_socket``),
+#: name them without importing the daemon shell (``instance_row`` / ``serve_socket``),
 #: which the phone wheel does not ship.
 SERVE_INSTANCES_DIRNAME = "serve_instances"
 SOCKET_LOCK_FILENAME = "serve_socket.lock"

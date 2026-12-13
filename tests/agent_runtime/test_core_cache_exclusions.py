@@ -42,7 +42,9 @@ from typing import Iterator
 
 import pytest
 
-from agent_runtime import core_cache, realms, serve_auth, serve_registry, serve_socket
+from agent_runtime import core_cache, realms
+from agent_runtime.serve import serve_auth, serve_socket
+from agent_runtime.serve.registry import instance_row
 from agent_runtime.running_work import dispatch_delivery
 from agent_runtime.store import events
 from agent_runtime.install_roots import paths
@@ -122,16 +124,16 @@ def _socket_owner() -> Iterator[None]:
 
 @contextlib.contextmanager
 def _serve_instances() -> Iterator[None]:
-    """``serve_registry``'s per-pid announcement — the churn a boot/exit makes."""
+    """``instance_row``'s per-pid announcement — the churn a boot/exit makes."""
 
     root = paths.store_root()
-    registration = serve_registry.register_serve_instance(root, transport="stdio")
+    registration = instance_row.register_serve_instance(root, transport="stdio")
     try:
         assert registration.registered, "the serve registry announced nothing"
-        assert serve_registry.serve_instance_path(root, os.getpid()).exists()
+        assert instance_row.serve_instance_path(root, os.getpid()).exists()
         yield
     finally:
-        serve_registry.unregister_serve_instance(root)
+        instance_row.unregister_serve_instance(root)
 
 
 @contextlib.contextmanager
@@ -241,7 +243,7 @@ def test_the_exclusion_set_agrees_with_the_constants_its_writers_own(
         "serve_socket.SOCKET_LOCK_FILENAME": serve_socket.SOCKET_LOCK_FILENAME,
         "serve_socket.SOCKET_OWNER_FILENAME": serve_socket.SOCKET_OWNER_FILENAME,
         "paths.SERVE_AUTH_TOKEN_FILENAME": paths.SERVE_AUTH_TOKEN_FILENAME,
-        "serve_registry.SERVE_INSTANCES_DIRNAME": serve_registry.SERVE_INSTANCES_DIRNAME,
+        "instance_row.SERVE_INSTANCES_DIRNAME": instance_row.SERVE_INSTANCES_DIRNAME,
         "DELETED_ARCHIVE_DIRNAME": DELETED_ARCHIVE_DIRNAME,
         "DERIVED_CACHE_DIRNAME": DERIVED_CACHE_DIRNAME,
         "COURSES_DIRNAME": COURSES_DIRNAME,

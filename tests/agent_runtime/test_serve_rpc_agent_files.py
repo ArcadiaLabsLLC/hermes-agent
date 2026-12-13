@@ -27,7 +27,7 @@ import json
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import chat_live_log
 from agent_runtime.chat_turn import patch_diffs_dir
 from agent_runtime.prompt_observability import prompt_observability_dir

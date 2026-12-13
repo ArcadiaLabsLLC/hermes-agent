@@ -337,7 +337,7 @@ def test_running_work_names_where_each_agent_request_runs(
     *Killing mutations:* ``DispatchLane.asked_where`` drops ``target_machine_name``, or ``KIND_LEAN_KEYS``
     loses the dispatch entry, or ``_where_it_runs`` answers ``{}`` for a paired target -> red."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.install_roots import persona_instance_address
     from agent_runtime.running_work import lanes_dispatch, surface
     from tests.agent_runtime.persona_instance_mint import mint_placed_instance

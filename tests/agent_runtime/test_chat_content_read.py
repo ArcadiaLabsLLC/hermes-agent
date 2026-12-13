@@ -4,8 +4,8 @@ import json
 import pytest
 
 from agent_runtime.upstream_doors import session_store
-from agent_runtime import serve_rpc
-from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS
+from agent_runtime.serve import serve_rpc
+from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.chats import CONTENT_WINDOW_CHARS
 from hermes_state import SessionDB
 from persistence.conversation.messages import NewMessage

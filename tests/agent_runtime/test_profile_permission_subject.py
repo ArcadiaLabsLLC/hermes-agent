@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.serve_rpc import console_operations as rpc
-from agent_runtime.serve_rpc.protocol import ERR_CONFLICT
+from agent_runtime.serve.rpc.serve_rpc import console_operations as rpc
+from agent_runtime.serve import ERR_CONFLICT
 from agent_runtime.chat_tools.tool_permissions import (
     READ_ONLY_BLOCKS, ChatToolPermissionStore,
 )

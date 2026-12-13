@@ -12,7 +12,7 @@ mission daemon, no second chat pipeline. "No auth (a local stdio child IS
 the security model)" held while the transport was an inherited pipe; the
 durable runtime-root service replaces that pipe with one any local process
 can reach, so a per-root token is now minted at boot (unwired — see
-``agent_runtime/serve_auth.py``) rather than retrofitted after the socket
+``agent_runtime/serve/registry/serve_auth.py``) rather than retrofitted after the socket
 exists.
 
 Protocol (NDJSON, one frame per line):
@@ -142,13 +142,13 @@ Protocol (NDJSON, one frame per line):
              ``{"jsonrpc":"2.0","id":…,"error":{"code":…,"message":…,"data":…}}``.
 
              The method name above is ONE example, deliberately not a list:
-             the ``@method`` registry in ``agent_runtime/serve_rpc/registry.py`` is the
+             the ``@method`` registry in ``agent_runtime/serve/rpc/serve_rpc/registry.py`` is the
              authority for the advertised set (count it there). This block
              used to name ``get`` | ``upsert`` and stayed at two while the
              registry grew — a docstring that copies a register starts lying
              the first time the register moves, and nothing reports it.
 
-             The CALL half (``agent_runtime/serve_rpc/``), mirroring
+             The CALL half (``agent_runtime/serve/rpc/serve_rpc/``), mirroring
              ``tui_gateway``'s JSON-RPC 2.0 shape and its error codes rather
              than minting a third convention. It sits BESIDE the argv lane
              above, which is unchanged and remains the fallback: a frame is
@@ -183,7 +183,7 @@ unchanged on stdio — every frame, reply, and exit code is byte-identical,
 because the socket lane is injected and OFF unless ``_cmd_serve`` turns it on.
 
 - ownership: one serve per root owns the socket, decided by an OS-held
-  exclusive lock (``agent_runtime/serve_socket/owner_lock.py``). The loser runs
+  exclusive lock (``agent_runtime/serve/socket/serve_socket/owner_lock.py``). The loser runs
   stdio-only and says so on ``ready`` under ``"socket"``:
   ``{"outcome":"lock_held_by","pid":…,"owner_started_at":…}``. The winner's
   ``ready`` carries ``{"outcome":"listening","host":"127.0.0.1","port":…}`` —
@@ -668,7 +668,7 @@ _FINGERPRINT_STORE_DIRS = (
     # exactly when a fresh runtime is warming up, and make the stream emit
     # ``state.reconciled`` on every restart. Same standing precedent as
     # ``dispatch_delivery.DRAIN_STATE_FILENAME``; the rule is restated at both
-    # ``agent_runtime/serve_registry.py`` and ``agent_runtime/serve_auth.py``.
+    # ``agent_runtime/serve/registry/instance_row.py`` and ``agent_runtime/serve/registry/serve_auth.py``.
 )
 
 # The ``running_work`` durable stores (``processes.json``, ``state.db``) are

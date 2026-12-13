@@ -97,7 +97,7 @@ def test_the_ready_frame_carries_build_auth_and_instance_blocks():
 
 
 def test_the_ready_frame_never_carries_the_token_value(isolate_agent_runtime_root):
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
 
     out = io.StringIO()
     serve_loop(iter([SHUTDOWN]), out, dispatch=lambda argv: 0)
@@ -176,7 +176,7 @@ def test_the_install_block_carries_nothing_secret(isolate_agent_runtime_root):
     proves a caller may talk to this runtime, and it must not be reachable from
     a block that travels in the clear on every greeting."""
 
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
 
     frames, _ = _run([SHUTDOWN])
 
@@ -204,7 +204,7 @@ def test_the_greeting_still_carries_every_block_it_did_before():
 def test_the_instance_file_exists_while_serving_and_is_gone_after_a_clean_exit(
     isolate_agent_runtime_root,
 ):
-    from agent_runtime.serve_registry import serve_instance_path
+    from agent_runtime.serve import serve_instance_path
 
     path = serve_instance_path(isolate_agent_runtime_root, os.getpid())
     seen: dict[str, object] = {}
@@ -272,7 +272,8 @@ def _synthetic_probe(monkeypatch):
     is never a candidate.
     """
 
-    from agent_runtime import serve_registry
+    from agent_runtime.serve import ProcessProbe
+    from agent_runtime.serve.registry import instance_row, listing, liveness
 
     alive = {
         os.getpid(): True,
@@ -285,12 +286,13 @@ def _synthetic_probe(monkeypatch):
         RECYCLED_PID: _BASELINE_TICKS + 1,  # a DIFFERENT process wearing the number
         UNKNOWN_PID: None,
     }
-    probe = serve_registry.ProcessProbe(
+    probe = ProcessProbe(
         alive=lambda pid: alive.get(int(pid), False),
         start_time=lambda pid: start_time.get(int(pid), _BASELINE_TICKS),
         cmdline=lambda pid: _SERVE_CMDLINE,
     )
-    monkeypatch.setattr(serve_registry, "default_process_probe", lambda: probe)
+    for module in (instance_row, listing, liveness):
+        monkeypatch.setattr(module, "default_process_probe", lambda: probe)
     return probe
 
 
@@ -304,7 +306,7 @@ def _seed_instance(root, pid: int):
     precisely what pid recycling looks like from the reader's side.
     """
 
-    from agent_runtime.serve_registry import (
+    from agent_runtime.serve import (
         ProcessProbe,
         register_serve_instance,
         serve_instance_path,
@@ -428,7 +430,7 @@ def test_boot_never_prunes_a_recycled_or_unanswerable_record(
     # Anti-vacuity: assert the record really is in the class this case names,
     # so a probe that quietly answered "dead" could not make it pass by
     # measuring nothing.
-    from agent_runtime.serve_registry import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     rows = {row["pid"]: row for row in list_serve_instances(isolate_agent_runtime_root)}
     assert rows[pid]["classification"] == expected, (
@@ -467,7 +469,7 @@ def test_listing_the_registry_still_never_prunes(
     the shape a "why not just always tidy up" refactor takes.
     """
 
-    from agent_runtime.serve_registry import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     _synthetic_probe(monkeypatch)
     dead = _seed_instance(isolate_agent_runtime_root, DEAD_PID)
@@ -489,7 +491,7 @@ def test_listing_the_registry_still_never_prunes(
 def test_drain_lets_inflight_work_finish_refuses_new_work_and_accounts_for_both(
     isolate_agent_runtime_root,
 ):
-    from agent_runtime.serve_registry import serve_instance_path
+    from agent_runtime.serve import serve_instance_path
 
     started = threading.Event()
     release = threading.Event()

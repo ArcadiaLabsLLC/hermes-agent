@@ -18,5 +18,5 @@ extend = "ruff.toml"
 "hermes_cli/fork_install/extra_install.py" = ["TID251"]
 # Lazy facades: names in `__all__` resolve through the module's own `__getattr__` (PEP 562), which
 # ruff's F822 does not follow. Per file, never a glob.
-"agent_runtime/serve_socket/__init__.py" = ["F822"]
+"agent_runtime/serve/socket/serve_socket/__init__.py" = ["F822"]
 "agent_runtime/plugin_doors/harness_dashboard.py" = ["F822"]

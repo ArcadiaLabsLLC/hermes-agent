@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import devices, serve_rpc
+from agent_runtime import devices
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import CALLER_PEER, STDIO_OWNER, TRANSPORT_GATEWAY, RpcCaller
 
 PEER = RpcCaller(kind=CALLER_PEER, connection_key="c1", transport=TRANSPORT_GATEWAY, peer_install_id="inst_far")

@@ -46,7 +46,7 @@ def _manifest(monitor_id: str, *feeds: dict) -> dict:
 
 
 def _call(method: str, params: dict) -> dict:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 

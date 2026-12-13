@@ -28,12 +28,12 @@ from hermes_time import now
 
 from agent_runtime.chat_tools import call_authorization as ca
 from agent_runtime import vocabulary
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.workspaces import set_instance_slots
-from agent_runtime.serve_rpc.protocol import RpcContext
+from agent_runtime.serve import RpcContext
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import bind, declare

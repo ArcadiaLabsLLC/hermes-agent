@@ -32,7 +32,7 @@ import json
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import (
     LOCAL_CONSOLE_METHODS,
     PEER_METHOD_ALLOWLIST,
@@ -54,8 +54,8 @@ from agent_runtime.chats import (
     PERSONA_ID_REQUIRED,
     perform_persona_instance_open_chat,
 )
-from agent_runtime.serve_rpc.chat import open_chat_refusal_codes
-from agent_runtime.serve_rpc import (
+from agent_runtime.serve import open_chat_refusal_codes
+from agent_runtime.serve import (
     ERR_CONFLICT,
     ERR_INVALID_PARAMS,
     ERR_NOT_FOUND,

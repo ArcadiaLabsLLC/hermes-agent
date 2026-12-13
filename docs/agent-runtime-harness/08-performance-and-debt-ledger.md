@@ -352,7 +352,7 @@ Executed history stays archived. The duplicate-implementation retirement's rows
 - `updated_by` on `archive_orphaned_surface` — wire it or drop it (recommendation: wire).
 - Cross-stack, launcher-owned (verified against the launcher tree 2026-10-28):
   `runtime.office.unsubscribe` is still served
-  (`agent_runtime/serve_rpc/office_read.py::_runtime_office_unsubscribe`) and still has
+  (`agent_runtime/serve/rpc/serve_rpc/office_read.py::_runtime_office_unsubscribe`) and still has
   zero launcher callers (NEW-2); `provider_auth_expired` still has no hermes producer
   (it is only a row in `hermes_cli/harness_support.py`'s exit-code table), and the
   launcher still feeds it as a bridge error code
@@ -449,10 +449,10 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
   (`agent_runtime/stream/build.py::_is_one_shot`, with the mechanism written out at `:932`), and RD-H1's
   office push scope predicate is now a documented union over the patch-coverage
   vocabulary rather than a private `office_actor`-only restatement
-  (`agent_runtime/serve_office_subscriptions.py:140-163,285`).
+  (`agent_runtime/serve/socket/office_frame_feed.py`, `OFFICE_FOLD_ENTITIES`).
 - The other four were re-checked 2026-10-28 and are **LANDED too**: RD-H2 — an
   unreadable event log refuses the office subscribe typed `baseline_unavailable`
-  instead of minting baseline 0 (`agent_runtime/serve_rpc/office_read.py::_baseline_unavailable`,
+  instead of minting baseline 0 (`agent_runtime/serve/rpc/serve_rpc/office_read.py::_baseline_unavailable`,
   `serve_office_subscriptions.BASELINE_UNAVAILABLE`); RD-H4 — the projection carries
   `actors_unreadable` and a remove over an unreadable archive refuses
   `archive_unreadable` (`office_read.py`, `agent_runtime/office/actor_writes.py`);

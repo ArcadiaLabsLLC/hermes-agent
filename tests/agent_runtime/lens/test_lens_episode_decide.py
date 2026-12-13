@@ -25,7 +25,7 @@ T0 = datetime(2026, 10, 27, 9, tzinfo=UTC)
 
 
 def _rpc(method: str, params: dict) -> dict:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 
@@ -75,7 +75,7 @@ def test_a_decided_episode_is_no_longer_owed_its_turn():
 
 
 def test_a_closed_episode_is_refused_and_an_unknown_one_is_not_found():
-    from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
+    from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
     closed = _episode("cpu_hot", EpisodeState.CLOSED_RECOVERED)
     LensStore().save_episode(closed)
@@ -89,7 +89,7 @@ def test_a_closed_episode_is_refused_and_an_unknown_one_is_not_found():
 
 
 def test_a_decision_that_moves_no_state_still_moves_the_push_lane(isolate_agent_runtime_root):
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.vocabulary import TIER_CONSOLE
 
     missed = _episode("ends", EpisodeState.MISSED, missed_deadline_ms=1_000)

@@ -6,7 +6,7 @@ grep, scripted: perform one office gesture, then require, for its minted token, 
 1. ``send``  — the launcher's ``office_write_sent`` transport receipt (``receipts.jsonl``, NDJSON,
    ``"corr": <token>``, ``"at"`` UTC ISO);
 2. ``serve`` — the serve child's ``office_write op=… corr=<token>`` line
-   (``agent_runtime.serve_rpc.office_read.log_office_write``, in ``agent.log``; its ``asctime`` is
+   (``agent_runtime.serve.rpc.serve_rpc.office_read.log_office_write``, in ``agent.log``; its ``asctime`` is
    LOCAL time, converted with the reading machine's offset unless one is given);
 3. ``fold``  — the launcher's ``fold_applied`` receipt whose ``corr`` label names the token (a
    comma-joined set: one fold can carry several gestures).

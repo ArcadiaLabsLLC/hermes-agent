@@ -86,7 +86,7 @@ def _manifest(monitor_id: str = "site-health", *feeds: dict, **automation) -> di
 
 
 def _rpc(method: str, params: dict) -> dict:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 
@@ -359,7 +359,7 @@ def test_only_the_operator_rpc_and_the_persona_tool_call_the_create_door():
         if reaches and any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                            and node.func.attr == "create" for node in ast.walk(tree)):
             callers.add(name)
-    assert callers == {"agent_runtime/serve_rpc/lens.py", "agent_runtime/lens/calls.py",
+    assert callers == {"agent_runtime/serve/rpc/serve_rpc/lens.py", "agent_runtime/lens/calls.py",
                        "agent_runtime/lens/tool.py"}, callers
 
 

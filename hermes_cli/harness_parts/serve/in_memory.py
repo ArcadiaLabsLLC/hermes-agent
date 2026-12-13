@@ -272,7 +272,7 @@ def pin_contract_registry() -> bool:
     MUTATION: return before pinning and test_embedded_phone_session's
     ``test_a_turn_on_a_second_profile_reads_the_catalog_the_serve_root_chose`` reddens.
     """
-    from agent_runtime.gateway.contract_seam import pydantic_contracts_enabled, use_catalog_in_this_process
+    from agent_runtime.serve import pydantic_contracts_enabled, use_catalog_in_this_process
 
     if pydantic_contracts_enabled():
         return False

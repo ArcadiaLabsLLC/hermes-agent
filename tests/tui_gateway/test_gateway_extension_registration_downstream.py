@@ -26,7 +26,7 @@ def registration(monkeypatch, failure=None):
     monkeypatch.setitem(sys.modules, server.__name__, server)
     real_import = builtins.__import__
     def importing(name, globals=None, locals=None, fromlist=(), level=0):
-        if name in ("tui_gateway", "agent_runtime.gateway", "agent_runtime.chat_turn") or (not name and level == 1):
+        if name in ("tui_gateway", "agent_runtime.serve.rpc.gateway", "agent_runtime.chat_turn") or (not name and level == 1):
             modules = {}
             for child in fromlist:
                 server.imported.append(child)
@@ -39,10 +39,10 @@ def registration(monkeypatch, failure=None):
                         owner._CONNECTOR_RPC_METHODS = frozenset({"connectors.fixture"})
                 modules[child] = SimpleNamespace(register=register)
             return SimpleNamespace(**modules)
-        if name == "agent_runtime" and fromlist == ("gateway_extensions",):
-            extension = ModuleType("agent_runtime.gateway_extensions")
+        if name == "agent_runtime.serve" and fromlist == ("gateway_extensions",):
+            extension = ModuleType("agent_runtime.serve.rpc.gateway_extensions")
             extension.__dict__["__builtins__"] = {**vars(builtins), "__import__": importing}
-            exec(compile((ROOT / "agent_runtime/gateway_extensions.py").read_text(encoding="utf-8"), "gateway_extensions.py", "exec"), extension.__dict__)
+            exec(compile((ROOT / "agent_runtime/serve/rpc/gateway_extensions.py").read_text(encoding="utf-8"), "gateway_extensions.py", "exec"), extension.__dict__)
             return SimpleNamespace(gateway_extensions=extension)
         return real_import(name, globals, locals, fromlist, level)
     server.__dict__["__builtins__"] = {**vars(builtins), "__import__": importing}
@@ -89,7 +89,7 @@ def test_live_handlers_keep_server_namespace_and_native_owner_handles():
 def test_gateway_helper_remains_fork_owned():
     # The helper cannot become a second upstream registration owner.
     manifest = (ROOT / "tests/fixtures/upstream_manifest.txt").read_text(encoding="utf-8")
-    assert "agent_runtime/gateway_extensions.py" not in manifest
+    assert "agent_runtime/serve/rpc/gateway_extensions.py" not in manifest
     ast.parse((ROOT / "tui_gateway/server.py").read_text(encoding="utf-8"))
 
 

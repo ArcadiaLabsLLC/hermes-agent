@@ -37,8 +37,7 @@ __all__ = [
 def _cmd_skills_catalog(args) -> int:
     """S8: resolve one content-addressed skills catalog by hash (frame-evicted)."""
 
-    from agent_runtime.prompt_observability import skills_catalog_by_hash
-    from agent_runtime.snapshot.details import materialize_prompt_skills_catalogs
+    from agent_runtime.prompt_observability import materialize_prompt_skills_catalogs, skills_catalog_by_hash
 
     content_hash = str(getattr(args, "content_hash", "") or "").strip()
     catalog = skills_catalog_by_hash(content_hash, materialize=materialize_prompt_skills_catalogs)

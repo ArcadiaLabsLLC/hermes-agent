@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
-from agent_runtime.serve_rpc import channel
-from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, RpcContext
-from agent_runtime.serve_rpc.registry import _METHODS, ensure_lazy_families
+from agent_runtime.serve import serve_rpc
+from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve import ERR_CONFLICT, RpcContext
+from agent_runtime.serve import _METHODS, ensure_lazy_families
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
 from tests.agent_runtime.test_chat_verbs_rpc import OTHER_SCOPE, OWNER_SCOPE, _scoped_chat, chat_db  # noqa: F401
 from tests.agent_runtime.test_serve_gateway_lane import gateway_on  # noqa: F401

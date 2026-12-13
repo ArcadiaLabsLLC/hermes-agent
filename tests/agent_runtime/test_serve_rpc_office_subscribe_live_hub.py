@@ -35,7 +35,7 @@ turned red before its fix and green after, by construction:
    ``{persona_instance, incident}`` — and every office write for the whole
    production life of this lane demoted to a full core. Fixed by having the
    office registry declare
-   :data:`~agent_runtime.serve_office_subscriptions.OFFICE_FOLD_ENTITIES` per
+   :data:`~agent_runtime.serve.socket.office_frame_feed.OFFICE_FOLD_ENTITIES` per
    live subscription and ``_accepted_fold_entities`` intersect over BOTH lanes;
    see
    :func:`test_a_real_office_write_reaches_a_default_wired_subscriber_as_a_patch`.
@@ -68,9 +68,9 @@ import time
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, accepted_fold_entities
-from agent_runtime.serve_office_subscriptions import (
+from agent_runtime.serve import (
     OFFICE_FOLD_ENTITIES,
     OFFICE_PATCH_METHOD,
     OFFICE_RESYNC_METHOD,
@@ -908,7 +908,7 @@ def test_the_baseline_rule_absorbs_the_hubs_mandatory_rehydrate(live_hub):
     producer could show it.
 
     ``StreamHub.subscribe`` restarts the producer precisely so a late joiner
-    opens on a full core, and ``serve_office_subscriptions`` answers that by
+    opens on a full core, and ``office_frame_feed`` answers that by
     declaring the hydrate at-or-below the baseline and therefore dropped. Only
     a real hub can produce that hydrate, which is why 23 fake-hub tests never
     saw this: they hand the sink a frame, and no frame arrives unbidden.

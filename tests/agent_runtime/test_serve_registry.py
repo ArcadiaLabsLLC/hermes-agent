@@ -1,4 +1,4 @@
-"""``agent_runtime.serve_registry`` — discovery, and the classification that
+"""``agent_runtime.serve.registry`` (``listing``, ``liveness``, ``instance_row``, ``prune``, ``end_records``) — discovery, and the classification that
 makes it safe to believe.
 
 The registry file is written by a process that may die without cleaning up, so
@@ -19,13 +19,14 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import build_stamp
-from agent_runtime.serve_registry import (
+from agent_runtime.serve import (
     CLASSIFICATION_LIVE,
     CLASSIFICATION_STALE_DEAD_PID,
     CLASSIFICATION_STALE_RECYCLED_PID,
     CLASSIFICATION_UNKNOWN,
     SERVE_REGISTRY_PRUNED_EVENT,
     ProcessProbe,
+    another_serve_is_live,
     list_serve_instances,
     prune_stale_serve_instances,
     register_serve_instance,
@@ -444,7 +445,7 @@ def test_registration_reports_failure_instead_of_raising(tmp_path):
 
 @pytest.mark.parametrize("pid", [0, -1, "seven", None])
 def test_a_record_without_a_usable_pid_is_unknown(tmp_path, pid):
-    from agent_runtime.serve_registry import classify_serve_instance
+    from agent_runtime.serve import classify_serve_instance
 
     classification, reason = classify_serve_instance({"pid": pid}, probe=_probe())
 
@@ -459,7 +460,7 @@ def test_this_process_own_row_is_live_whatever_its_command_line():
     ``hermes`` — the boot must not refuse its own row over that.
     """
 
-    from agent_runtime.serve_registry import classify_serve_instance
+    from agent_runtime.serve import classify_serve_instance
 
     odd_argv = _probe(cmdline="python -m pytest tests/agent_runtime/test_x.py")
     own = classify_serve_instance(
@@ -684,3 +685,14 @@ def test_unregistering_something_already_gone_is_false_without_retrying(tmp_path
         tmp_path, pid=12345, sleep=slept.append
     ) is False
     assert slept == []
+
+
+@pytest.mark.parametrize("on_fault", [False, True])
+def test_an_unreadable_registry_answers_the_callers_chosen_way(tmp_path, monkeypatch, on_fault):
+    """The read-fault answer is the caller's, not a silent default (live-serve-check)."""
+
+    def unreadable(*_args, **_kwargs):
+        raise PermissionError("registry unreadable")
+
+    monkeypatch.setattr("agent_runtime.serve.registry.listing.list_serve_instances", unreadable)
+    assert another_serve_is_live(tmp_path, on_fault=on_fault) is on_fault

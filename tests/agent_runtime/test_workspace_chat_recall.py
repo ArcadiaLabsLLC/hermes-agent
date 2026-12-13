@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 from hermes_time import now
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.console import launcher_invocation
 from agent_runtime.vocabulary import PersonaInstance

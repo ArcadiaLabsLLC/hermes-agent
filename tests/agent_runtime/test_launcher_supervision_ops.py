@@ -19,7 +19,7 @@ import pytest
 
 from agent_runtime.vocabulary import parent_watch
 from agent_runtime.console import LauncherWatchdog, parse_beat
-from agent_runtime.serve_registry import read_serve_ended
+from agent_runtime.serve import read_serve_ended
 from hermes_cli.harness_parts.serve import handle_message
 from hermes_cli.harness_parts.serve.manifest import ops_manifest
 from tests.hermes_cli.test_harness_serve_parent_watch import WAIT, _owner, _serve, no_console_handler

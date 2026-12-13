@@ -70,13 +70,13 @@ groups:
     side: fork
     sort: twice
     job: Ask whether another serve is live on this store (the registry filtered by its live classification).
-    keeps: agent_runtime/serve_registry.py (another_serve_is_live beside list_serve_instances; the realm re-key's serve probe is bound to it at the serve boot and the argv adopt)
+    keeps: agent_runtime/serve/registry/listing.py (another_serve_is_live and serve_rows_in beside list_serve_instances; the realm re-key's serve probe is bound to it at the serve boot and the argv adopt)
     goes:
-      - 'hermes_cli/namespace_cmd.py: serve_evidence''s busy_rows filter'
-      - 'hermes_cli/harness_parts/observe_commands.py: live_serve_home''s filter'
-      - 'hermes_cli/harness_parts/persona/chat_send_queue.py: _live_serve_on_this_store'
-      - 'agent_runtime/serve_socket/target.py: its live-candidate filter'
-    rec: One registry helper whose read-fault answer is explicit; the five inline filters call it.
+      - 'hermes_cli/namespace_cmd.py: serve_evidence''s busy_rows filter (upstream file: not edited)'
+    rec: >-
+      Done except the upstream file (lane w1127m-hmdoors-serve): another_serve_is_live takes on_fault, the answer when
+      the registry cannot be read, and serve_rows_in is its row form; live_serve_home, _live_serve_on_this_store and
+      resolve_socket_target call them. namespace_cmd.py's busy_rows (live or unknown rows) stays until upstream's file may move.
   - id: process-identity
     side: fork
     sort: twice
@@ -205,13 +205,13 @@ groups:
     side: fork
     sort: legacy
     job: Feed the whole snapshot frame to subscribers (the producer hub, its resume and its turn-section memo).
-    keeps: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    keeps: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
     goes:
       - 'agent_runtime/serve_stream_hub.py'
       - 'agent_runtime/stream_resume.py'
       - 'agent_runtime/turn_section_reuse.py'
       - 'agent_runtime/chat_turn/engine/turn_section_read.py: the frame half (persona_chat_history/summary.py keeps what it reads)'
-      - 'agent_runtime/serve_office_subscriptions.py: the patch-batch re-envelope (check serve_rpc/office_read.py first)'
+      - 'agent_runtime/serve/socket/office_frame_feed.py: the patch-batch re-envelope (check serve_rpc/office_read.py first)'
     rec: Marked dead (legacy) with the rest of the frame pipeline; office subscribe moves off the hub first.
     waits: RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL (Eternia's Mission Control still reads the frame)
   - id: old-import-paths

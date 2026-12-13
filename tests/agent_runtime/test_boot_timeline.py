@@ -1,4 +1,4 @@
-"""The self-attributing boot timeline (``agent_runtime.boot_timeline``).
+"""The self-attributing boot timeline (``agent_runtime.serve.registry.boot_timeline``).
 
 A cold serve boot has been recorded at >25s and cannot be reproduced on
 demand, so the boot has to measure itself. These pin the properties an
@@ -10,7 +10,7 @@ clock adjustment can never turn negative.
 
 import time
 
-from agent_runtime.boot_timeline import BootTimeline
+from agent_runtime.serve import BootTimeline
 
 
 def test_phases_are_recorded_in_completion_order_and_sum_into_elapsed():
@@ -54,7 +54,7 @@ def test_an_unresolvable_process_start_reports_no_interpreter_term(monkeypatch):
     boot this instrument exists for."""
 
     monkeypatch.setattr(
-        "agent_runtime.boot_timeline._process_start_monotonic", lambda: None
+        "agent_runtime.serve.registry.boot_timeline._process_start_monotonic", lambda: None
     )
     timeline = BootTimeline()
 
@@ -95,7 +95,7 @@ def test_a_process_start_in_the_future_is_refused(monkeypatch):
     monkeypatch.setattr(
         "psutil.Process", _FutureProcess
     )
-    from agent_runtime import boot_timeline as module
+    from agent_runtime.serve import boot_timeline as module
 
     assert module._process_start_monotonic() is None
 

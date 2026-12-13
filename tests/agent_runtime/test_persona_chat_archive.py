@@ -18,7 +18,7 @@ from __future__ import annotations
 from agent_runtime.upstream_doors import session_db_execute_write
 from contextlib import closing
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.test_instance_conversation_owner import chat_head

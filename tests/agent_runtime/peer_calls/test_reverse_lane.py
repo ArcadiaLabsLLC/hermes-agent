@@ -50,8 +50,8 @@ from agent_runtime.devices.serve_gateway_auth import (
     revoke_device,
 )
 from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
-from agent_runtime.serve_socket import ServeSocketClient
-from agent_runtime.serve_socket.server import ServeSocketServer
+from agent_runtime.serve import ServeSocketClient
+from agent_runtime.serve import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener, serve_loop
 
 WAIT = 20.0
@@ -421,7 +421,7 @@ def test_a_phones_reverse_lane_hello_is_parked_while_access_is_off(phone, comput
 
     MUTATION (``lanes.handoff``): refuse a park while ``gateway_access_allowed()`` is False and no lane parks."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     off = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "off", "method": "runtime.gateway.access.set",
                                     "params": {"allow": False}})
@@ -504,7 +504,7 @@ def test_only_a_paired_device_parks_and_only_the_owner_attaches(computer):
     client.connect()
     try:
         nonce = client._challenge_nonce(3)
-        from agent_runtime.serve_socket.hello import hello_proof
+        from agent_runtime.serve import hello_proof
 
         client.send({"op": "hello", "client": "x", "proof": hello_proof(ROOT_TOKEN, nonce, port=computer.loopback_port),
                      "reverse_lane": "a" * 32})

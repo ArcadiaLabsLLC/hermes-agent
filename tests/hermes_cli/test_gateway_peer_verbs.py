@@ -138,7 +138,7 @@ def test_a_wildcard_bind_in_the_live_sidecar_still_yields_a_dialable_payload(
     """
 
     from agent_runtime.vocabulary import write_json_atomic
-    from agent_runtime.serve_socket import socket_owner_path
+    from agent_runtime.serve import socket_owner_path
 
     write_json_atomic(
         socket_owner_path(paths.store_root()),
@@ -432,7 +432,7 @@ class _FakeClient:
 def fake_dials(monkeypatch):
     """Install :class:`_FakeClient` where ``peers join`` imports its client."""
 
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
 
     _FakeClient.dialled = []
     _FakeClient.outcomes = {}
@@ -488,7 +488,7 @@ def test_a_certificate_mismatch_stops_the_loop_instead_of_trying_the_next_addres
     leading the sentence exactly as the pre-dial check spells it."""
 
     from agent_runtime.devices.gateway_peers import list_peers
-    from agent_runtime.serve_socket import ServeCertificatePinMismatch
+    from agent_runtime.serve import ServeCertificatePinMismatch
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
     fake_dials.outcomes = {

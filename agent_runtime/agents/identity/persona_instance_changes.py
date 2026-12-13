@@ -2,12 +2,12 @@
 
 The instance store (a write that moves ``state`` or the active-lane fields) and the chat-turn
 presence (a turn's start and end) call :func:`instance_may_have_changed`; they import nothing
-above them. ``agent_runtime/serve/instance_push.py`` registers here and decides whether anything a
+above them. ``agent_runtime/serve/socket/instance_push.py`` registers here and decides whether anything a
 connected Eternia watches actually moved (row
 RT-FU-HERMES-SAYS-WHETHER-EACH-AGENT-IS-WORKING-AND-READY-AND-PUSHES-THE-CHANGE).
 
 One more fact rides the same kind of list, for the push that says a list moved
-(``agent_runtime.serve.list_changes``): :func:`instance_listing_changed` — the instance store
+(``agent_runtime.serve.socket.list_changes``): :func:`instance_listing_changed` — the instance store
 created, renamed, re-placed or archived an agent (row
 RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME). A new chat is
 announced on the event log instead (``chats.sessions.chat_list_moves``), so another process's mint is heard.

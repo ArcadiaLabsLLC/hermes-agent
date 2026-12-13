@@ -20,7 +20,7 @@ from agent_runtime.realms import realm_sync_clone_dir, level_path
 from agent_runtime.board import boards_root, board_cards_dir, board_card_path
 from agent_runtime.work import work_workspace_dir, default_brain_dir, work_worktrees_dir, work_worktree_dir
 from agent_runtime.office import office_dir
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.realms.rekey import realm_rekey
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import perform_agent_place

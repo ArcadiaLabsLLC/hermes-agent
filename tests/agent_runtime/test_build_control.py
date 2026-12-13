@@ -16,7 +16,7 @@ from argparse import Namespace
 import pytest
 
 from agent_runtime.vocabulary import ProcessIdentity
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.running_work import control
 from agent_runtime.running_work import new_record
 from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots

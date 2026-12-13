@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import to_jsonable
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
 
@@ -468,7 +468,7 @@ def _imported_modules(path: Path) -> set[str]:
 @pytest.mark.parametrize(
     "relative",
     [
-        "agent_runtime/serve_rpc/reads.py",
+        "agent_runtime/serve/rpc/serve_rpc/reads.py",
         "agent_runtime/agents/identity/persona_assignments/roster.py",
         "agent_runtime/agents/identity/persona_assignments/summary.py",
         "agent_runtime/agents/identity/persona_assignments/detail.py",

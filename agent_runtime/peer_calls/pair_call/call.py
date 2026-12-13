@@ -25,8 +25,8 @@ import socket
 import threading
 from typing import Any, Callable
 
-from agent_runtime.serve_socket.vocabulary import MAX_SERVE_FRAME_BYTES
-from agent_runtime.serve_socket.wire import _LineReader, _LineTooLong
+from agent_runtime.serve import MAX_SERVE_FRAME_BYTES
+from agent_runtime.serve import _LineReader, _LineTooLong
 from .envelope import ID_PATTERN, Endpoint, address_refusal, emit_quietly, mint_id, wrap
 
 __layer__ = "lanes"

@@ -243,8 +243,8 @@ def test_the_tick_follows_a_root_the_launcher_moved(built):
 
 def test_credential_changes_reconcile_and_publish_without_waiting_for_the_tick(built):
     """Killing mutations: omit either credential poke, or keep a poller on the replaced token."""
-    from agent_runtime.serve_rpc import handle_request
-    from agent_runtime.serve_rpc.protocol import RpcContext
+    from agent_runtime.serve import handle_request
+    from agent_runtime.serve import RpcContext
 
     _enable()
     session = _session()

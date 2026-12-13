@@ -19,7 +19,7 @@ from tests.agent_runtime.test_serve_rpc_office import SHUTDOWN, _reply, _rpc, _r
 WORKSPACE = "ws_rpc_page_open_replay"
 PERSONAS = ("alpha", "beta", "gamma")
 FOLDERS = ["Agents", "Desks"]
-_LOG = "agent_runtime.serve_rpc.protocol"
+_LOG = "agent_runtime.serve.rpc.serve_rpc.protocol"
 
 
 def _store():

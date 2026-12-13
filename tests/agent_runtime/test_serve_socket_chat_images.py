@@ -33,7 +33,7 @@ def _png_bytes(size, index):
 def test_full_size_pictures_reach_the_turn_and_one_byte_over_gets_a_typed_refusal(
     isolate_agent_runtime_root, monkeypatch, tmp_path,
 ):
-    from agent_runtime.serve_socket import chat_frames
+    from agent_runtime.serve.socket.serve_socket import chat_frames
 
     slots = threading.BoundedSemaphore(1)
     monkeypatch.setattr(chat_frames, "_LARGE_READS", slots)
@@ -81,8 +81,8 @@ def test_full_size_pictures_reach_the_turn_and_one_byte_over_gets_a_typed_refusa
 
 
 def test_absolute_attachment_deadline_survives_idle_reads_and_releases_capacity(monkeypatch):
-    from agent_runtime.serve_socket import chat_frames
-    from agent_runtime.serve_socket.vocabulary import MAX_LINE_BYTES
+    from agent_runtime.serve.socket.serve_socket import chat_frames
+    from agent_runtime.serve import MAX_LINE_BYTES
 
     class Paused:
         def gettimeout(self):
@@ -116,9 +116,9 @@ def test_absolute_attachment_deadline_survives_idle_reads_and_releases_capacity(
 
 
 def test_ordinary_budget_credits_only_the_declared_attachment_data():
-    from agent_runtime.serve_socket.chat_frames import AuthenticatedRequestReader
-    from agent_runtime.serve_socket.vocabulary import MAX_LINE_BYTES
-    from agent_runtime.serve_socket.wire import _LineTooLong, parse_request_line
+    from agent_runtime.serve import AuthenticatedRequestReader
+    from agent_runtime.serve import MAX_LINE_BYTES
+    from agent_runtime.serve import _LineTooLong, parse_request_line
 
     def read(data, sock, connection=None):
         wire = json.dumps(data).encode()
@@ -153,9 +153,9 @@ def test_ordinary_budget_credits_only_the_declared_attachment_data():
 
 @pytest.mark.parametrize("stop_during_read", [False, True])
 def test_a_disconnected_or_stopped_reader_returns_its_large_frame_slot(monkeypatch, stop_during_read):
-    from agent_runtime.serve_socket import chat_frames
-    from agent_runtime.serve_socket.handshake import read_loop
-    from agent_runtime.serve_socket.vocabulary import MAX_LINE_BYTES
+    from agent_runtime.serve.socket.serve_socket import chat_frames
+    from agent_runtime.serve import read_loop
+    from agent_runtime.serve import MAX_LINE_BYTES
 
     slots = threading.BoundedSemaphore(1)
     monkeypatch.setattr(chat_frames, "_LARGE_READS", slots)

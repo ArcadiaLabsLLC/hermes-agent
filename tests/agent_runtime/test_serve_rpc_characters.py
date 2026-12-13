@@ -15,8 +15,8 @@ pytest.importorskip("PIL")
 from agent_runtime.agents import pipeline
 from agent_runtime.agents import FakeDraftsman, square_image
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve_rpc import handle_request, manifest, method_tier
-from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext
+from agent_runtime.serve import handle_request, manifest, method_tier
+from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext
 
 TWINS = ("runtime.characters.list", "runtime.characters.status",
          "runtime.characters.thumb", "runtime.characters.sprite")

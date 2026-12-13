@@ -19,8 +19,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve_rpc import handle_request
-from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext, ok
+from agent_runtime.serve import handle_request
+from agent_runtime.serve import DEFERRED, RpcContext, ok
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -76,7 +76,7 @@ def test_each_family_answers_the_same_bytes_on_every_lane(monkeypatch, name, par
     import importlib
 
     module, attr, value = patch
-    monkeypatch.setattr(importlib.import_module(f"agent_runtime.serve_rpc.{module}"), attr, value)
+    monkeypatch.setattr(importlib.import_module(f"agent_runtime.serve.rpc.serve_rpc.{module}"), attr, value)
     request = {"jsonrpc": "2.0", "id": "r1", "method": name, "params": params}
     pinned = '{"jsonrpc": "2.0", "id": "r1", "result": {"pinned": "' + tag + '"}}'
 
@@ -91,7 +91,7 @@ def test_each_family_answers_the_same_bytes_on_every_lane(monkeypatch, name, par
 
 
 def test_the_door_runs_an_inline_build_inside_the_fault_boundary():
-    from agent_runtime.serve_rpc.protocol import defer_or_inline
+    from agent_runtime.serve import defer_or_inline
 
     def explode():
         raise RuntimeError("boom")
@@ -103,8 +103,8 @@ def test_the_door_runs_an_inline_build_inside_the_fault_boundary():
 
 #: Modules that may hand a build to the worker lane themselves, each with why. Shrinks only.
 _LANE_CALLERS = {
-    "agent_runtime/serve_rpc/protocol.py": "the doors (defer_or_refuse, defer_or_inline)",
-    "agent_runtime/serve_rpc/media.py": "its inline fallback dials a different path than its deferred build",
+    "agent_runtime/serve/rpc/serve_rpc/protocol.py": "the doors (defer_or_refuse, defer_or_inline)",
+    "agent_runtime/serve/rpc/serve_rpc/media.py": "its inline fallback dials a different path than its deferred build",
 }
 
 
@@ -137,8 +137,8 @@ def test_only_the_doors_hand_a_build_to_the_worker_lane():
 #: The defer-or-REFUSE stragglers folded onto ``defer_or_refuse`` (RT-RPC-DEFER-OR-REFUSE-STRAGGLERS):
 #: (method, the module whose reply builder is patched, its attribute, tag).
 REFUSERS = [
-    ("runtime.schedule.list", "agent_runtime.serve_rpc.schedule", "_schedule_reply", "schedule"),
-    ("runtime.batch.status", "agent_runtime.serve_rpc.batch", "_batch_reply", "batch"),
+    ("runtime.schedule.list", "agent_runtime.serve.rpc.serve_rpc.schedule", "_schedule_reply", "schedule"),
+    ("runtime.batch.status", "agent_runtime.serve.rpc.serve_rpc.batch", "_batch_reply", "batch"),
 ]
 
 

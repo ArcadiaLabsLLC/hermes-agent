@@ -6,7 +6,7 @@ closed the reverse lane ``read_error:BlockingIOError`` mid-conversation
 (``tests/agent_runtime/peer_calls/test_reverse_lane.py``, about one run in three). The reader now waits for the socket
 as its timeout says and reads again.
 
-Killing mutation: drop the ``BlockingIOError`` arm in ``agent_runtime/serve_socket/wire.py::_LineReader.read_line``
+Killing mutation: drop the ``BlockingIOError`` arm in ``agent_runtime/serve/socket/serve_socket/wire.py::_LineReader.read_line``
 and the first test reddens on the BlockingIOError.
 """
 
@@ -16,7 +16,7 @@ import socket
 
 import pytest
 
-from agent_runtime.serve_socket.wire import _LineReader
+from agent_runtime.serve import _LineReader
 
 
 class _WouldBlockOnce:
@@ -65,7 +65,7 @@ def test_a_wait_with_nothing_to_read_is_the_socket_timeout_or_the_deadline(pair)
 
 
 def test_each_line_in_a_recv_chunk_obeys_its_own_byte_limit(pair):
-    from agent_runtime.serve_socket.wire import _LineTooLong
+    from agent_runtime.serve import _LineTooLong
 
     left, right = pair
     right.sendall(b"cat\ndog\n")

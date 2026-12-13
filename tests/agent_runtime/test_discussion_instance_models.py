@@ -3,9 +3,9 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.prompt_observability import chat_context_fill, persist_prompt_observability_context
-from agent_runtime.serve_rpc import RpcContext
+from agent_runtime.serve import RpcContext
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.install_roots import paths
 from agent_runtime.discussions import NativeContext

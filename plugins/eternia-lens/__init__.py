@@ -2,7 +2,7 @@
 
 The plugin is the packaging switch: a bundle ships Lens by listing this directory.
 Lens's method lane (``runtime.lens.*``) registers through the fork-owned
-``agent_runtime/serve_rpc/lens.py`` seam, and its poller runs under ``harness
+``agent_runtime/serve/rpc/serve_rpc/lens.py`` seam, and its poller runs under ``harness
 serve`` (stage L1). On a session it registers the PULL DOOR (plan
 ``p10-agent-2026-10-19.md`` §5.5): the persona tools, in the opt-in ``lens``
 toolset — a persona reaches them only when its profile declares ``lens``.

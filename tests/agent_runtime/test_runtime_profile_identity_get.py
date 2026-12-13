@@ -9,9 +9,9 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve_rpc import handle_request
-from agent_runtime.serve_rpc import profile_identity as family
-from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext
+from agent_runtime.serve import handle_request
+from agent_runtime.serve.rpc.serve_rpc import profile_identity as family
+from agent_runtime.serve import DEFERRED, RpcContext
 
 
 def _sticky(monkeypatch, *, serve: str, terminal: str) -> None:

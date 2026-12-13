@@ -1,4 +1,4 @@
-"""Without ``serve_registry`` (the phone wheel) an attempt a
+"""Without ``liveness`` (the phone wheel) an attempt a
 killed app left ``generating`` is pruned on the next claim, so its subject is not
 ``capacity_limited`` until the 7-day sweep."""
 import os
@@ -21,7 +21,7 @@ def _store(path, *, pid=None, token=None):
 _BINDING = """
 import os, sys
 if sys.argv[1] == "phone":
-    sys.modules["agent_runtime.serve_registry"] = None
+    sys.modules["agent_runtime.serve.registry.liveness"] = None
 from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_process_probe
 probe = suggestion_process_probe()
 print(probe.cmdline(1) is None and probe.alive(os.getpid() + 100000) is False)
@@ -35,7 +35,7 @@ def _bound_stand_in(edition):
     return done.stdout.strip()
 
 
-def test_without_serve_registry_the_serve_hands_drafts_the_single_process_probe():
+def test_without_liveness_the_serve_hands_drafts_the_single_process_probe():
     assert _bound_stand_in("phone") == "True"
     # positive control: with the registry present the serve hands the desktop probe, not the stand-in
     assert _bound_stand_in("desktop") != "True"

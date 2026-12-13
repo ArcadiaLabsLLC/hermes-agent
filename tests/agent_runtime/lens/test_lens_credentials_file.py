@@ -62,7 +62,7 @@ def test_the_file_is_under_the_home_and_private():
 
 
 def test_every_lens_read_path_answers_presence_and_rotation_only():
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     def call(method: str, params: dict) -> dict:
         return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})

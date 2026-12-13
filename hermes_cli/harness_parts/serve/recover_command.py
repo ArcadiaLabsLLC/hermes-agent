@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from agent_runtime.install_roots import paths
-from agent_runtime.serve_lifecycle import recover_serve
+from agent_runtime.serve import recover_serve
 
 __layer__ = "wiring"
 __all__ = ["run_recovery"]

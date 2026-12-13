@@ -19,14 +19,14 @@ import json
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.board import defaults as board_models
 from agent_runtime.board import board_archived_card_path, board_conflict_path
 from agent_runtime.board import BoardStore
 from agent_runtime.board.rows import card_row
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve_rpc.board import BOARD_METHOD_PARAMS
-from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
+from agent_runtime.serve import BOARD_METHOD_PARAMS
+from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.store import WorkspaceStore
 
 

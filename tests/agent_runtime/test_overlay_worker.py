@@ -32,7 +32,7 @@ from agent_runtime.snapshot_worker.peer import WorkerLoss, WorkerLost
 from agent_runtime.stream import batch_turn_roots, persona_chat_turn_frames
 from agent_runtime.stream.frames import _append_state_reconciled
 from agent_runtime.chat_turn import read_turn_sections
-from agent_runtime.snapshot.details import persona_session_db_scope
+from agent_runtime.chats import chat_session_db_read_scope
 from agent_runtime.snapshot_turn_yield import snapshot_yield_point
 from tests.agent_runtime.test_stream_turn_section import (  # (``home`` is a fixture)
     INSTANCE,
@@ -101,7 +101,7 @@ def test_the_workers_sections_are_the_in_process_sections(isolate_agent_runtime_
     _seed_chat()
     registry = initialize_persona_chat_runtime_registry()
     registry.transition(ROOT, "hot")
-    in_process, _timings = read_turn_sections(ROOT, session_db_scope=persona_session_db_scope, yield_point=snapshot_yield_point, named=(INSTANCE,), evict=1)
+    in_process, _timings = read_turn_sections(ROOT, session_db_scope=chat_session_db_read_scope, yield_point=snapshot_yield_point, named=(INSTANCE,), evict=1)
     binding = executor_mod.WorkerBinding(_home())
     try:
         execution = binding.turn_section(ROOT, named=(INSTANCE,), evict=1)

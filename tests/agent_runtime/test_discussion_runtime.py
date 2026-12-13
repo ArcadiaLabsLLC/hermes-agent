@@ -21,7 +21,7 @@ from agent_runtime.discussions import execute_discussion as execute
 from agent_runtime.chat_turn import transition_mission_chat_turn, MissionChatTurnPersistOutcome
 from gateway import hosted_rooms
 from agent_runtime.install_roots import get_hermes_head_home
-from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
+from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_discussion_definitions import table_value
 

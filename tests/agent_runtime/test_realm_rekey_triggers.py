@@ -63,7 +63,8 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_a_build_and_another_serve_the
     engine._drop(theirs)
 
     from agent_runtime.running_work import sweep
-    from agent_runtime import serve_registry
+    from agent_runtime.serve import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN
+    from agent_runtime.serve.registry import listing
 
     rows = [{"work_id": "build:detected:1", "kind": "build", "workspace_id": first.id, "outcome": None}]
     monkeypatch.setattr(sweep, "build_rows", lambda _now: rows)
@@ -73,10 +74,10 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_a_build_and_another_serve_the
 
     import os
 
-    serves = [{"pid": os.getpid(), "classification": serve_registry.CLASSIFICATION_LIVE}]
-    monkeypatch.setattr(serve_registry, "list_serve_instances", lambda _root, **_k: serves)
+    serves = [{"pid": os.getpid(), "classification": CLASSIFICATION_LIVE}]
+    monkeypatch.setattr(listing, "list_serve_instances", lambda _root, **_k: serves)
     assert triggers.busy_fact(read_rekey_journal(realm.id)["map"]) is None  # this process is the serve
-    serves.append({"pid": os.getpid() + 1, "classification": serve_registry.CLASSIFICATION_UNKNOWN})
+    serves.append({"pid": os.getpid() + 1, "classification": CLASSIFICATION_UNKNOWN})
     attempt = triggers.try_rekey(realm.id)
     assert attempt.busy is RekeyBusy.SERVE
     assert attempt.refusal_details() == {"realm_id": realm.id, "running": "serve", "retry_after_ms": 5000}

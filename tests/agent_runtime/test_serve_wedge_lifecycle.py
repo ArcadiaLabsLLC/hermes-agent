@@ -27,8 +27,8 @@ import time
 
 import pytest
 
-from agent_runtime.request_control import request_cancelled
-from agent_runtime.serve_socket import SocketOwnerLock, read_socket_owner
+from agent_runtime.serve import request_cancelled
+from agent_runtime.serve import SocketOwnerLock, read_socket_owner
 from hermes_cli.harness_parts import serve as serve_module
 from tests.agent_runtime.test_serve_socket_lane import (  # type: ignore
     WAIT,
@@ -92,7 +92,7 @@ def test_eof_releases_the_lane_and_row_while_a_worker_is_still_stuck(monkeypatch
             handle.pipe.close()  # the parent died: EOF on the protocol pipe
 
             assert _lane_is_free(10.0), "the lane stayed owned while one worker was stuck"
-            from agent_runtime.serve_registry import list_serve_instances
+            from agent_runtime.serve import list_serve_instances
 
             assert list_serve_instances(_store_root()) == []
             assert not release.is_set(), "the worker must still be stuck for this to mean anything"

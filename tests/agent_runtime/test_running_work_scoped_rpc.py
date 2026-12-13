@@ -9,14 +9,14 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from agent_runtime.running_work import lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership, surface
 from agent_runtime.running_work import RowContext
 from agent_runtime.running_work import work_row
 from agent_runtime.running_work.running.rows import _source
-from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
+from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext
 
 METHOD = "runtime.work.running.scoped"
 WORKSPACES = {"inst-a": "ws-a", "inst-a2": "ws-a", "inst-b": "ws-b"}

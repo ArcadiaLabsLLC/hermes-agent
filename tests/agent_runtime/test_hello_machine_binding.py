@@ -28,9 +28,9 @@ from agent_runtime.devices.hello_address import (
 )
 from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.devices.serve_gateway_auth import device_proof, device_store_path
-from agent_runtime.serve_socket import ServeSocketClient
-from agent_runtime.serve_socket.hello import HelloAuthOutcome
-from agent_runtime.serve_socket.server import ServeSocketServer
+from agent_runtime.serve import ServeSocketClient
+from agent_runtime.serve import HelloAuthOutcome
+from agent_runtime.serve import ServeSocketServer
 from tests.agent_runtime.peer_calls.test_reverse_lane import (
     _phone_root,
     computer,

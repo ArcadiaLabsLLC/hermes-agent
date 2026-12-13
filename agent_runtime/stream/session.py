@@ -14,7 +14,7 @@ from agent_runtime.lens import lens_revision
 from agent_runtime.vocabulary import Event
 from ..parity import events_watermark
 from ..patch_coverage import normalize_fold_entities
-from ..request_control import request_cancelled
+from agent_runtime.serve.socket.request_control import request_cancelled
 from agent_runtime.store import delta_patches_enabled
 
 from .build import _SnapshotBuildJob, _batch_frames_with_liveness, _bounded_sleep, _build_with_liveness, _is_one_shot

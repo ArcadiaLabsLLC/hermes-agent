@@ -19,7 +19,8 @@ from agent_runtime.store import effective_config_summary
 from agent_runtime.vocabulary.states import RunState
 from .store import ACTIVE_RUN_STATES, IncidentStore, RunStore
 from agent_runtime.agents import AgentStore
-from .snapshot import parity_envelope, persona_session_db_scope
+from .chats import chat_session_db_read_scope
+from .snapshot import parity_envelope
 from agent_runtime.install_roots import runtime_resolution_scope
 
 __layer__ = "lanes"
@@ -28,8 +29,8 @@ __layer__ = "lanes"
 def build_status(run_store: RunStore | None = None, incident_store: IncidentStore | None = None, agent_store: AgentStore | None = None, event_log: EventLog | None = None) -> dict:
     # Owns the chat SessionDB for the life of the status build and closes it —
     # the second of the two call sites MCF-27 named; see
-    # ``snapshot.persona_session_db_scope`` for why the release is key-neutral.
-    with runtime_resolution_scope(), persona_session_db_scope() as session_db:
+    # ``chats.chat_session_db_read_scope`` for why the release is key-neutral.
+    with runtime_resolution_scope(), chat_session_db_read_scope() as session_db:
         return _build_status_in_runtime_scope(
             run_store=run_store,
             incident_store=incident_store,

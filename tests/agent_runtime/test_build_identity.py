@@ -157,11 +157,11 @@ def test_the_rule_is_published_so_a_reader_applies_the_same_one():
 
 def test_two_trees_that_differ_only_under_docs_hash_equal():
     before = [
-        ("agent_runtime/serve_socket.py", "a" * 40),
+        ("agent_runtime/serve/socket/serve_socket.py", "a" * 40),
         ("docs/agent-runtime-harness/03-transport-and-wire.md", "b" * 40),
     ]
     after = [
-        ("agent_runtime/serve_socket.py", "a" * 40),
+        ("agent_runtime/serve/socket/serve_socket.py", "a" * 40),
         ("docs/agent-runtime-harness/03-transport-and-wire.md", "c" * 40),
         ("docs/mission_control/planned/new-plan.md", "d" * 40),
         ("CHANGELOG.md", "e" * 40),
@@ -173,14 +173,14 @@ def test_two_trees_that_differ_only_under_docs_hash_equal():
 
 
 def test_a_tree_that_differs_under_agent_runtime_hashes_differently():
-    before = [("agent_runtime/serve_socket.py", "a" * 40)]
-    after = [("agent_runtime/serve_socket.py", "b" * 40)]
+    before = [("agent_runtime/serve/socket/serve_socket.py", "a" * 40)]
+    after = [("agent_runtime/serve/socket/serve_socket.py", "b" * 40)]
 
     assert code_tree_digest(before) != code_tree_digest(after)
 
 
 def test_an_added_runtime_file_moves_the_digest_and_a_removed_one_moves_it_back():
-    base = [("agent_runtime/serve_socket.py", "a" * 40)]
+    base = [("agent_runtime/serve/socket/serve_socket.py", "a" * 40)]
     grown = base + [("agent_runtime/install_roots/build_identity.py", "b" * 40)]
 
     assert code_tree_digest(base) != code_tree_digest(grown)

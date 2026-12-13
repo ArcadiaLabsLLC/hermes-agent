@@ -33,7 +33,7 @@ from agent_runtime.snapshot.build_log import (
     _record_build_info,
 )
 from agent_runtime.snapshot.sections import _build_snapshot_in_runtime_scope
-from agent_runtime.snapshot.details import persona_session_db_scope
+from agent_runtime.chats import chat_session_db_read_scope
 from agent_runtime.agents import admit_new_profile_personas
 
 __layer__ = "lanes"
@@ -206,7 +206,7 @@ def _join_or_lead(accept_inflight: bool, caller: str, build_info: dict | None) -
         rode_inflight = bool(accept_inflight and state["running"])
         target = state["started"] + (0 if rode_inflight else 1)
         while True:
-            from agent_runtime.request_control import raise_if_request_cancelled
+            from agent_runtime.serve import raise_if_request_cancelled
             raise_if_request_cancelled()
             if state["done"] >= target and state["result"] is not None:
                 if state["waiters"] == 0:
@@ -381,7 +381,7 @@ def _build_snapshot_uncoalesced(
     # (D1.05 CF-3).
     from agent_runtime.providers import provider_probe_build_scope
 
-    with runtime_resolution_scope(), persona_session_db_scope() as session_db, provider_probe_build_scope():
+    with runtime_resolution_scope(), chat_session_db_read_scope() as session_db, provider_probe_build_scope():
         return _build_snapshot_in_runtime_scope(
             agent_store=agent_store,
             event_log=event_log,

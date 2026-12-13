@@ -52,9 +52,9 @@ from agent_runtime.peer_calls.pair_call.envelope import MISMATCH_INSTALL, MISMAT
 from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, handoff
 from agent_runtime.devices.serve_gateway_auth import DeviceCredential, PairingCode, mint_pairing_code, redeem_pairing_code
 from agent_runtime.peer_calls.reverse_lane import grants
-from agent_runtime.serve_socket import ServeSocketClient
-from agent_runtime.serve_socket.admit import ConnectionAdmitter
-from agent_runtime.serve_socket.server import ServeSocketServer
+from agent_runtime.serve import ServeSocketClient
+from agent_runtime.serve import ConnectionAdmitter
+from agent_runtime.serve import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener
 
 from tests.agent_runtime.peer_calls.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
@@ -476,8 +476,8 @@ class _DoorClient(ServeSocketClient):
         self._door = path
 
     def connect(self) -> None:
-        from agent_runtime.serve_socket.vocabulary import MAX_SERVE_FRAME_BYTES
-        from agent_runtime.serve_socket.wire import _LineReader
+        from agent_runtime.serve import MAX_SERVE_FRAME_BYTES
+        from agent_runtime.serve import _LineReader
 
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.settimeout(WAIT)
@@ -497,7 +497,7 @@ def short_door(monkeypatch):
     import shutil
     import tempfile
 
-    from agent_runtime.serve_socket import server as server_module
+    from agent_runtime.serve.socket.serve_socket import server as server_module
 
     folder = Path(tempfile.mkdtemp(prefix="hd-", dir="/tmp"))
     real = server_module.call_door_path
@@ -531,13 +531,13 @@ def embedded_phone(short_door):
 
 
 def _door() -> Path:
-    from agent_runtime.serve_socket import server as server_module
+    from agent_runtime.serve.socket.serve_socket import server as server_module
 
     return server_module.call_door_path(_phone_root())
 
 
 def _root_token() -> str:
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
 
     token = read_token(_phone_root())
     assert token, "the embedded serve minted no root token"

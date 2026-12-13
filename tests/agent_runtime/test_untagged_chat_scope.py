@@ -9,7 +9,7 @@ old ``expected != owner`` compare (an untagged owner ``None`` refused) -> red.
 
 from __future__ import annotations
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.test_instance_create_client_scope import (  # noqa: F401
     OTHER,
     OWNER,

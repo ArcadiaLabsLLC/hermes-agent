@@ -58,7 +58,7 @@ from __future__ import annotations
 # a STUB goes where the name is bound (tests/_downstream/split_package_source.py
 # ::patch_where_bound), never on this package attribute alone.
 from ..parity import core_event_offset
-from ..request_control import request_cancelled
+from agent_runtime.serve.socket.request_control import request_cancelled
 from ..snapshot.build import build_snapshot
 from agent_runtime.store import delta_patches_enabled
 

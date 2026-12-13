@@ -40,8 +40,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.devices import answer_address_refusal, hello_address_refusal, install_address, own_namespace
-from agent_runtime.serve_socket.hello import HelloAuthOutcome
-from agent_runtime.serve_socket.vocabulary import (REJECT_BAD_PROOF, REJECT_DEVICE_ACCOUNT_UNBOUND,
+from agent_runtime.serve import HelloAuthOutcome
+from agent_runtime.serve import (REJECT_BAD_PROOF, REJECT_DEVICE_ACCOUNT_UNBOUND,
                                                    REJECT_REVERSE_LANE_ABSENT, REJECT_REVERSE_LANE_REFUSED)
 from .call import LaneClient, PairCall, _close_quietly
 from .dialer import CallDialer
@@ -243,8 +243,8 @@ class PairCalls:
     def dial_once(self, way: CallWay) -> Any:
         """One dial: the held :class:`PairCall`, ``stop:<reason>``, or a word to back off on."""
 
-        from agent_runtime.serve_socket.client import ServeSocketClient
-        from agent_runtime.serve_socket.hello import ServeCertificatePinMismatch, ServeHelloProtocolError
+        from agent_runtime.serve import ServeSocketClient
+        from agent_runtime.serve import ServeCertificatePinMismatch, ServeHelloProtocolError
 
         call_id = mint_id()
         own = self.own

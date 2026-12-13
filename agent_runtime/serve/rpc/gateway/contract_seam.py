@@ -1,0 +1,83 @@
+"""Which contract registry the gateway reads: pydantic's, or the generated catalog (phone profile).
+
+The gateway validates its wire against the pydantic models in ``tui_gateway/contracts/``
+(``registry.validate_params`` answers ``4000`` for an unknown key; results and payloads are
+checked and logged). pydantic is ``pydantic-core`` (Rust), which a phone cannot load, and the
+phone runs this same gateway in-process (``agent_runtime.chats.sessions.conversations.in_process_peer``). So
+every runtime reader of the registry reads it through :data:`registry` here, and the profile
+switch ``tui_gateway.pydantic_contracts`` (default on) picks the implementation:
+
+* on (desktop) — ``tui_gateway.contracts.registry``, unchanged;
+* off (phone) — :mod:`agent_runtime.serve.rpc.gateway.contract_catalog`: the same catalog rendered from those
+  models to plain data, with a pure-Python SHAPE validator (unknown keys, missing required
+  keys, nested models and unions — never value types).
+
+Why shape and not types is the phone's boundary: the check the gateway performs on params is
+the unknown-key one (a client and a backend of different versions), which the shape answers
+exactly (measured against pydantic in ``tests/tui_gateway/test_contract_catalog.py``); the
+result / payload checks only log in production and gate the desktop suite, where the models
+are; and the phone's one client ships in the same binary as this gateway, generated from the
+same models (``apps/shared/src/gateway-contract.generated.ts``), so a value of the wrong type
+has no version to come from.
+"""
+
+from __future__ import annotations
+__layer__ = "policy"
+
+from types import ModuleType
+
+__all__ = ["catalog_forced_in_this_process", "contract_registry", "pydantic_contracts_enabled", "registry",
+           "use_catalog_in_this_process"]
+
+_catalog_forced = False
+
+
+def use_catalog_in_this_process() -> None:
+    """Read the generated catalog in this process whatever the profile says (owner 2026-10-22,
+    RT-WORKER-BOOT-PYDANTIC-CONTRACTS): a desktop conversation worker validates its wire with the
+    phone's shape validator, so its boot never imports pydantic's contract package (~1.1 s).
+    ``validate_params`` returns params unchanged on both registries, so the swap is behaviour-
+    identical for the methods a worker serves. Call it before ``tui_gateway.server`` is imported:
+    :mod:`agent_runtime.serve.rpc.gateway_extensions` reads :func:`catalog_forced_in_this_process` at import."""
+    global _catalog_forced
+    _catalog_forced = True
+
+
+def catalog_forced_in_this_process() -> bool:
+    return _catalog_forced
+
+
+def pydantic_contracts_enabled() -> bool:
+    """``tui_gateway.pydantic_contracts`` — off in a profile that ships no pydantic, and in a
+    process that called :func:`use_catalog_in_this_process`."""
+    if _catalog_forced:
+        return False
+    from hermes_cli.fork_install import config_switch
+
+    return config_switch("tui_gateway", "pydantic_contracts", default=True)
+
+
+def contract_registry() -> ModuleType:
+    """The registry module the profile switch selects (see the module docstring)."""
+    if pydantic_contracts_enabled():
+        from tui_gateway.contracts import registry as pydantic_registry
+
+        return pydantic_registry
+    from agent_runtime.serve.rpc.gateway import contract_catalog
+
+    return contract_catalog
+
+
+class _Registry:
+    """``tui_gateway.contracts.registry``'s attributes, resolved through the switch on each read."""
+
+    __slots__ = ()
+
+    def __getattr__(self, name: str):
+        return getattr(contract_registry(), name)
+
+    def __repr__(self) -> str:
+        return "<gateway contract registry (tui_gateway.pydantic_contracts)>"
+
+
+registry = _Registry()

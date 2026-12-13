@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
 from agent_runtime.vocabulary import read_flag, read_strings, read_text
-from agent_runtime.serve_rpc import console_operations, realm
-from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
+from agent_runtime.serve.rpc.serve_rpc import console_operations, realm
+from agent_runtime.serve import ERR_INVALID_PARAMS
 
 
 class _Refusal(Exception):

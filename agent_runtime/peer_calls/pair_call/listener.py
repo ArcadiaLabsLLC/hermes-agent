@@ -28,8 +28,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.devices import hello_address_refusal
-from agent_runtime.serve_socket.hello import HelloAuthOutcome
-from agent_runtime.serve_socket.vocabulary import REJECT_BAD_PROOF, REJECT_REVERSE_LANE_REFUSED
+from agent_runtime.serve import HelloAuthOutcome
+from agent_runtime.serve import REJECT_BAD_PROOF, REJECT_REVERSE_LANE_REFUSED
 
 __layer__ = "lanes"
 
@@ -100,7 +100,7 @@ class GrantListener:
                 return dict(self._block)
         self.close("relisten")
         from agent_runtime.devices import ensure_certificate, server_ssl_context
-        from agent_runtime.serve_socket.server import ServeSocketServer
+        from agent_runtime.serve import ServeSocketServer
 
         certificate = ensure_certificate(self._store_root)
         if not certificate.ok:
@@ -141,7 +141,7 @@ class GrantListener:
         if connection.computer_id and isinstance(message.get("pair_call"), dict):
             refusal = self._accept(connection, reader, message.get("pair_call"))
         if refusal is not None:
-            from agent_runtime.serve_socket.handshake import reject
+            from agent_runtime.serve import reject
 
             reject(admitter, connection, refusal)
         return True

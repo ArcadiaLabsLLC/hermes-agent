@@ -180,7 +180,7 @@ def test_the_manifest_publishes_observe_and_every_key_the_read_methods_honour():
     """RT-WORK-OBSERVE-MANIFEST-PARAMS: a passive reader gates on the greeting before its first call.
     The recorded reads are the positive control: a key a handler honours that the manifest does not
     publish reds, so the published tuples cannot drift behind the handlers."""
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     ws = _workspace()
     caps = service.work_request("capabilities", {}, STDIO_OWNER)

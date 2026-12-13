@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 
 SETTINGS = ("plugins", "entries", "eternia-harness", "settings")
 
@@ -95,7 +95,7 @@ def test_a_managed_install_is_refused(monkeypatch):
 def test_only_this_installs_console_may_call_it():
     """Mutation: drop it from ``LOCAL_CONSOLE_METHODS`` -> a paired console device could move the listener, red."""
     from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
-    from agent_runtime.serve_rpc.registry import manifest
+    from agent_runtime.serve import manifest
 
     assert "runtime.gateway.listen.set" in LOCAL_CONSOLE_METHODS
     assert "runtime.gateway.listen.set" in manifest()["methods"]

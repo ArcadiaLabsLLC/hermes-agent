@@ -23,7 +23,7 @@ __layer__ = "lanes"
 #: hello. Short on purpose: an install that is off, asleep or moved answers
 #: nothing, and eight attempts at a generous timeout would take an hour to
 #: converge on a fact that is knowable in seconds. It is not the budget for the
-#: TURN — see :data:`~agent_runtime.serve_socket.ServeSocketClient.set_timeout`.
+#: TURN — see :data:`~agent_runtime.serve.socket.serve_socket.ServeSocketClient.set_timeout`.
 PEER_DIAL_TIMEOUT_SECONDS = 15.0
 
 

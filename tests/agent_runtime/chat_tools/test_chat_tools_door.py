@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 from agent_runtime import devices
 from agent_runtime.chat_tools import bundled_toolsets
-from agent_runtime.serve_rpc import RpcContext, handle_request
+from agent_runtime.serve import RpcContext, handle_request
 from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_READ, RpcCaller
 
 

@@ -31,7 +31,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve_registry import (
+from agent_runtime.serve import (
     SERVE_ENDED_RETENTION,
     SERVE_ENDED_SUFFIX,
     list_serve_ended,
@@ -101,7 +101,7 @@ def test_removing_the_registry_row_leaves_the_sidecar(tmp_path: Path) -> None:
     removal deletes the reason it was written to preserve.
     """
 
-    from agent_runtime.serve_registry import unregister_serve_instance
+    from agent_runtime.serve import unregister_serve_instance
 
     register_serve_instance(tmp_path, pid=os.getpid(), boot_id="b1")
     _sidecar(tmp_path, os.getpid(), reason="drained")
@@ -228,7 +228,7 @@ def test_socket_target_resolution_ignores_the_sidecar(tmp_path: Path) -> None:
     it is refusing) is exactly where a portless ghost would surface.
     """
 
-    from agent_runtime.serve_socket import resolve_socket_target
+    from agent_runtime.serve import resolve_socket_target
 
     for pid in (11, 22):
         _sidecar(tmp_path, pid)

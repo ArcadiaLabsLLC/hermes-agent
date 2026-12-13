@@ -1,24 +1,211 @@
-"""The serve: the long-running Hermes process Eternia talks to (fork feature ``serve``).
+"""The serve: the long-running Hermes process Eternia talks to (fork feature ``serve``): its socket, its named calls and pushes, who may call what, which serves are running and its stream to subscribers.
 
-The feature's code still lives mostly in flat ``serve_*`` modules and ``serve_rpc/``; new code
-starts here (``fork-extraction-runbook.md``, "Adding a feature"). Modules:
+The door of the fork feature ``serve``: upstream code and every other fork feature import only the names in
+``__all__``; the modules here import one another, never this door. Its part folders:
 
-==============  ======  ==========================================================================
-module          layer   job
-==============  ======  ==========================================================================
-list_changes    lanes   ``runtime.lists.changed``: tells a subscribed Eternia which list moved
-                        (workspaces, realms, an agent's placement, a new chat), so it re-reads
-                        only that list instead of waiting for the snapshot frame
-instance_push   lanes   ``runtime.persona.instance.changed``: pushes an agent's working state to the
-                        connections watching its workspace when it moves
-==============  ======  ==========================================================================
+- ``registry/``: which serves run on this root, who started them, their secret and boot timeline.
+- ``socket/``: one durable socket per runtime root (``serve_socket/``), its subscriptions, request control and pushes: ``list_changes`` (``runtime.lists.changed``: tells a subscribed Eternia which list moved, so it re-reads only that list) and ``instance_push`` (``runtime.persona.instance.changed``: pushes an agent's working state to the connections watching its workspace); the whole-frame stream (``serve_stream_hub``, ``stream/``, ``stream_resume``) still sits beside the feature, flat.
+- ``rpc/``: the registry of named calls and one handler file per area (``serve_rpc/``), the fork's native-gateway modules (``gateway/``) and ``gateway_extensions``, the serve's wiring on upstream's ``tui_gateway`` server.
+- ``lifecycle/``: reconciles one local runtime root and reports the authenticated boot or replaces it on request (``serve_lifecycle/``).
+
+The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
+doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
 """
 
 from __future__ import annotations
 
-from agent_runtime.serve.instance_push import publish_instance_change
-from agent_runtime.serve.list_changes import ListKind, publish_list_change
+from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "lanes"
 
-__all__ = ["ListKind", "publish_instance_change", "publish_list_change"]
+# name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
+# last segment exports the module itself.
+_LAZY_EXPORTS: dict[str, str] = {
+    "_answer": "agent_runtime.serve.rpc.serve_rpc.provider",
+    "_disable_nagle": "agent_runtime.serve.socket.serve_socket.admit",
+    "_lens_call": "agent_runtime.serve.rpc.serve_rpc.lens",
+    "_LineReader": "agent_runtime.serve.socket.serve_socket.wire",
+    "_LineTooLong": "agent_runtime.serve.socket.serve_socket.wire",
+    "_METHOD_TIERS": "agent_runtime.serve.rpc.serve_rpc.registry",
+    "_METHODS": "agent_runtime.serve.rpc.serve_rpc.registry",
+    "_owner_pid_alive": "agent_runtime.serve.socket.serve_socket.owner_lock",
+    "_REFUSAL_CODES": "agent_runtime.serve.rpc.serve_rpc.lens",
+    "_runtime_chat_turn_audit": "agent_runtime.serve.rpc.serve_rpc.chat_verbs",
+    "_runtime_client_capabilities": "agent_runtime.serve.rpc.serve_rpc.client",
+    "_runtime_lens_seal": "agent_runtime.serve.rpc.serve_rpc.lens",
+    "another_serve_is_live": "agent_runtime.serve.registry.listing",
+    "AuthenticatedRequestReader": "agent_runtime.serve.socket.serve_socket.chat_frames",
+    "BOARD_METHOD_PARAMS": "agent_runtime.serve.rpc.serve_rpc.board",
+    "boot_starter_pid": "agent_runtime.serve.registry.serve_starter",
+    "boot_timeline": "agent_runtime.serve.registry.boot_timeline",
+    "BootTimeline": "agent_runtime.serve.registry.boot_timeline",
+    "CALL_DOOR_FILENAME": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "call_door_path": "agent_runtime.serve.socket.serve_socket.server",
+    "CANONICAL_METHODS": "agent_runtime.serve.rpc.gateway.rendered_contracts",
+    "CHAT_VERB_METHOD_PARAMS": "agent_runtime.serve.rpc.serve_rpc.twin_params",
+    "CLASSIFICATION_LIVE": "agent_runtime.serve.registry.liveness",
+    "CLASSIFICATION_STALE_DEAD_PID": "agent_runtime.serve.registry.liveness",
+    "CLASSIFICATION_STALE_RECYCLED_PID": "agent_runtime.serve.registry.liveness",
+    "CLASSIFICATION_UNKNOWN": "agent_runtime.serve.registry.liveness",
+    "classify_serve_instance": "agent_runtime.serve.registry.liveness",
+    "ConnectionAdmitter": "agent_runtime.serve.socket.serve_socket.admit",
+    "contract_catalog": "agent_runtime.serve.rpc.gateway.contract_catalog",
+    "contract_catalog_data": "agent_runtime.serve.rpc.gateway.contract_catalog_data",
+    "contract_registry": "agent_runtime.serve.rpc.gateway.contract_seam",
+    "contract_seam": "agent_runtime.serve.rpc.gateway.contract_seam",
+    "CORRELATION_ID_INVALID_REASON": "agent_runtime.serve.rpc.serve_rpc.params",
+    "current_origin": "agent_runtime.serve.rpc.serve_rpc.request_origin",
+    "default_process_probe": "agent_runtime.serve.registry.liveness",
+    "defer_or_inline": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "DEFERRED": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "deferred_reply": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "DISCUSSION_CHANGED_METHOD": "agent_runtime.serve.socket.serve_workspace_subscriptions",
+    "DISCUSSION_SUBSCRIPTIONS": "agent_runtime.serve.socket.serve_workspace_subscriptions",
+    "ensure_lazy_families": "agent_runtime.serve.rpc.serve_rpc.registry",
+    "ensure_token": "agent_runtime.serve.registry.serve_auth",
+    "ERR_CONFLICT": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "ERR_HANDLER_FAILED": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "ERR_INVALID_PARAMS": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "ERR_NOT_FOUND": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "EVENTS": "agent_runtime.serve.rpc.gateway.rendered_contracts",
+    "FallbackPolicy": "agent_runtime.serve.socket.serve_socket.cli_route",
+    "gateway_contracts": "agent_runtime.serve.rpc.gateway.contract_seam:registry",
+    "gateway_extensions": "agent_runtime.serve.rpc.gateway_extensions",
+    "handle_request": "agent_runtime.serve.rpc.serve_rpc.dispatch",
+    "HEALTH_METHOD_PARAMS": "agent_runtime.serve.rpc.serve_rpc.twin_params",
+    "HELLO_CONTRACT_VERSION": "agent_runtime.serve.socket.serve_socket.hello",
+    "hello_proof": "agent_runtime.serve.socket.serve_socket.hello",
+    "HelloAuthOutcome": "agent_runtime.serve.socket.serve_socket.hello",
+    "HelloRateLimiter": "agent_runtime.serve.socket.serve_socket.hello",
+    "is_deferred": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "is_rpc_frame": "agent_runtime.serve.rpc.serve_rpc.dispatch",
+    "LENS_CHANGED_METHOD": "agent_runtime.serve.socket.serve_workspace_subscriptions",
+    "list_serve_ended": "agent_runtime.serve.registry.end_records",
+    "list_serve_instances": "agent_runtime.serve.registry.listing",
+    "list_serve_stderr_logs": "agent_runtime.serve.registry.end_records",
+    "ListKind": "agent_runtime.serve.socket.list_changes",
+    "LISTS_CHANGED_METHOD": "agent_runtime.serve.socket.serve_workspace_subscriptions",
+    "LOCK_OUTCOME_HELD": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "manifest": "agent_runtime.serve.rpc.serve_rpc.registry",
+    "MAX_LINE_BYTES": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "MAX_SERVE_FRAME_BYTES": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "method_tier": "agent_runtime.serve.rpc.serve_rpc.registry",
+    "method_tiers": "agent_runtime.serve.rpc.serve_rpc.registry",
+    "METHODS": "agent_runtime.serve.rpc.gateway.rendered_contracts",
+    "model_facts": "agent_runtime.serve.rpc.serve_rpc.operator_inspection",
+    "NO_ORIGIN": "agent_runtime.serve.rpc.serve_rpc.request_origin",
+    "NO_PUSH_LANE": "agent_runtime.serve.socket.office_subscription_envelope",
+    "NONCE_BYTES": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "normalize_office_fold_entities": "agent_runtime.serve.socket.office_subscription_envelope",
+    "normalize_office_subscribe_reason": "agent_runtime.serve.socket.office_subscription_envelope",
+    "OFFICE_FOLD_ENTITIES": "agent_runtime.serve.socket.office_frame_feed",
+    "OFFICE_PATCH_METHOD": "agent_runtime.serve.socket.office_subscription_envelope",
+    "office_patch_sink": "agent_runtime.serve.socket.office_frame_feed",
+    "OFFICE_RESYNC_METHOD": "agent_runtime.serve.socket.office_subscription_envelope",
+    "OFFICE_SUBSCRIBE_METHOD": "agent_runtime.serve.socket.office_subscription_envelope",
+    "office_subscription_key": "agent_runtime.serve.socket.office_subscription_envelope",
+    "OFFICE_SUBSCRIPTIONS": "agent_runtime.serve.socket.office_subscription_registry",
+    "ok": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "open_chat_refusal_codes": "agent_runtime.serve.rpc.serve_rpc.chat",
+    "open_serve_stderr_log": "agent_runtime.serve.registry.end_records",
+    "origin_scope": "agent_runtime.serve.rpc.serve_rpc.request_origin",
+    "origin_token": "agent_runtime.serve.rpc.serve_rpc.request_origin",
+    "parse_request_line": "agent_runtime.serve.socket.serve_socket.wire",
+    "PART_LIMIT": "agent_runtime.serve.rpc.serve_rpc.request_origin",
+    "PEER_ANNOUNCE_NAMES_OTHER_REASON": "agent_runtime.serve.rpc.serve_rpc.peer",
+    "PEER_CHAT_NOT_A_PEER_REASON": "agent_runtime.serve.rpc.serve_rpc.peer",
+    "PEER_DIRECTORY_SUBSCRIPTIONS": "agent_runtime.serve.socket.serve_peer_directory_subscriptions",
+    "PERSONA_INSTANCE_CHANGED_METHOD": "agent_runtime.serve.socket.serve_workspace_subscriptions",
+    "ProcessProbe": "agent_runtime.serve.registry.liveness",
+    "prune_serve_ended": "agent_runtime.serve.registry.end_records",
+    "prune_stale_serve_instances": "agent_runtime.serve.registry.prune",
+    "publish_instance_change": "agent_runtime.serve.socket.instance_push",
+    "publish_list_change": "agent_runtime.serve.socket.list_changes",
+    "PUSH_LANE_DRAINING": "agent_runtime.serve.socket.office_subscription_envelope",
+    "pydantic_contracts_enabled": "agent_runtime.serve.rpc.gateway.contract_seam",
+    "raise_if_request_cancelled": "agent_runtime.serve.socket.request_control",
+    "READ_LANE": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "read_loop": "agent_runtime.serve.socket.serve_socket.handshake",
+    "read_serve_ended": "agent_runtime.serve.registry.end_records",
+    "read_socket_owner": "agent_runtime.serve.socket.serve_socket.owner_lock",
+    "read_token": "agent_runtime.serve.registry.serve_auth",
+    "REALM_METHOD_PARAMS": "agent_runtime.serve.rpc.serve_rpc.twin_params",
+    "REALM_METHODS": "agent_runtime.serve.rpc.serve_rpc.realm",
+    "recover_serve": "agent_runtime.serve.lifecycle.serve_lifecycle.recovery",
+    "refuse_door_line": "agent_runtime.serve.socket.serve_socket.server",
+    "register_serve_instance": "agent_runtime.serve.registry.instance_row",
+    "reject": "agent_runtime.serve.socket.serve_socket.handshake",
+    "REJECT_BAD_PROOF": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_DEVICE_ACCOUNT_UNBOUND": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_DRAINING": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_EXTERNAL_ACCESS_OFF": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_HANDSHAKE_THROTTLED": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_HELLO_MALFORMED": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_HELLO_REQUIRED": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_HELLO_TIMEOUT": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_HELLO_TOO_LONG": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_RATE_LIMITED": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_REVERSE_LANE_ABSENT": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_REVERSE_LANE_REFUSED": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_TOO_MANY_CONNECTIONS": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_TOO_MANY_PENDING": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "relay_argv": "agent_runtime.serve.socket.serve_socket.cli_route",
+    "RelayKind": "agent_runtime.serve.socket.serve_socket.cli_route",
+    "release_all": "agent_runtime.serve.socket.serve_workspace_subscriptions",
+    "release_peer_directory": "agent_runtime.serve.socket.serve_peer_directory_subscriptions",
+    "rendered_contracts": "agent_runtime.serve.rpc.gateway.rendered_contracts",
+    "request_cancel_scope": "agent_runtime.serve.socket.request_control",
+    "request_cancelled": "agent_runtime.serve.socket.request_control",
+    "RequestCancelled": "agent_runtime.serve.socket.request_control",
+    "resolve_socket_target": "agent_runtime.serve.socket.serve_socket.target",
+    "row_readable_by": "agent_runtime.serve.rpc.serve_rpc.instance_history",
+    "RPC_CONTRACT_VERSION": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "RpcContext": "agent_runtime.serve.rpc.serve_rpc.protocol",
+    "serve_auth": "agent_runtime.serve.registry.serve_auth",
+    "serve_auth_token_path": "agent_runtime.serve.registry.serve_auth",
+    "serve_ended_path": "agent_runtime.serve.registry.end_records",
+    "SERVE_ENDED_RETENTION": "agent_runtime.serve.registry.end_records",
+    "SERVE_ENDED_SUFFIX": "agent_runtime.serve.registry.instance_row",
+    "serve_instance_path": "agent_runtime.serve.registry.instance_row",
+    "serve_instances_dir": "agent_runtime.serve.registry.instance_row",
+    "serve_peer_directory_subscriptions": "agent_runtime.serve.socket.serve_peer_directory_subscriptions",
+    "SERVE_REGISTRY_PRUNED_EVENT": "agent_runtime.serve.registry.prune",
+    "serve_rows_in": "agent_runtime.serve.registry.listing",
+    "serve_rpc": "agent_runtime.serve.rpc.serve_rpc",
+    "serve_socket": "agent_runtime.serve.socket.serve_socket",
+    "serve_starter": "agent_runtime.serve.registry.serve_starter",
+    "SERVE_STDERR_HEADER_PREFIX": "agent_runtime.serve.registry.end_records",
+    "serve_stderr_log_path": "agent_runtime.serve.registry.end_records",
+    "SERVE_STDERR_SUFFIX": "agent_runtime.serve.registry.instance_row",
+    "ServeCertificatePinMismatch": "agent_runtime.serve.socket.serve_socket.hello",
+    "ServeHelloProtocolError": "agent_runtime.serve.socket.serve_socket.hello",
+    "SERVER_REQUESTS": "agent_runtime.serve.rpc.gateway.rendered_contracts",
+    "ServeSocketClient": "agent_runtime.serve.socket.serve_socket.client",
+    "ServeSocketServer": "agent_runtime.serve.socket.serve_socket.server",
+    "SOCKET_HOST": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "SOCKET_LOCK_DRAIN_POLL_SECONDS": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "SOCKET_LOCK_DRAIN_WAIT_SECONDS": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "SOCKET_LOCK_FILENAME": "agent_runtime.install_roots.paths",
+    "socket_lock_path": "agent_runtime.serve.socket.serve_socket.owner_lock",
+    "SOCKET_OWNER_FILENAME": "agent_runtime.install_roots.paths",
+    "socket_owner_path": "agent_runtime.serve.socket.serve_socket.owner_lock",
+    "SOCKET_OWNER_SPAWN_TOKEN_ENV": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "SOCKET_OWNER_SPAWN_TOKEN_KEY": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "SocketOwnerLock": "agent_runtime.serve.socket.serve_socket.owner_lock",
+    "subscribe_peer_directory": "agent_runtime.serve.socket.serve_peer_directory_subscriptions",
+    "SUBSCRIBE_REASON_MAX_CHARS": "agent_runtime.serve.socket.office_subscription_envelope",
+    "SubscribeOutcome": "agent_runtime.serve.socket.office_subscription_envelope",
+    "unregister_serve_instance": "agent_runtime.serve.registry.instance_row",
+    "use_catalog_in_this_process": "agent_runtime.serve.rpc.gateway.contract_seam",
+    "verify": "agent_runtime.serve.registry.serve_auth",
+    "verify_hello_proof": "agent_runtime.serve.socket.serve_socket.hello",
+    "write_serve_ended": "agent_runtime.serve.registry.end_records",
+}
+
+__all__ = sorted(_LAZY_EXPORTS)
+
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
+
+
+def __dir__() -> list[str]:
+    return __all__

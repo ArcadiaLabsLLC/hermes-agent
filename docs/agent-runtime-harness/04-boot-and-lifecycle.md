@@ -185,7 +185,7 @@ loaded machine is not a verdict on the inputs.
 `_cmd_serve` starts a `BootTimeline` as its first instruction (`serve.py`).
 Everything before that instant is `interpreter_ms`: process creation → the command's own first
 statement, resolved through psutil and **simply absent when the platform will not give a
-creation time** (`agent_runtime/boot_timeline.py:108-118`). That one number used to be the
+creation time** (`agent_runtime/serve/registry/boot_timeline.py:108-118`). That one number used to be the
 whole story, and on the 2026-08-17 cold boot it was 20,421 ms. It is now split by
 module-global anchors written by the four places that can see the boundaries
 (`hermes_cli/fork_install/boot_clock.py:47-61`), merged on by `_annotate_import_tax`
@@ -383,7 +383,7 @@ know (`serve.py`):
    lock rather than by who booted first. The loser keeps serving stdio and SAYS so on the ready
    frame. Bound here so the ready frame and the registry entry both carry the real port;
    accepting starts later, once the pool exists. **A dead owner yields** (R-L2): the identity
-   sidecar outlives its process, so the lock proves the pid with `serve_registry.pid_alive` —
+   sidecar outlives its process, so the lock proves the pid with `liveness.pid_alive` —
    the same probe behind `stale_dead_pid` one directory over — and, when it is provably gone,
    takes the lane and reports `took_over_from` / `owner_started_at`. A live owner is refused
    unchanged. Also the boot step that decides whether there is a LAN listener at all: the
@@ -619,7 +619,7 @@ directions (a token no row names, a row naming a token no writer emits); and
 ## Stage 9 — persona prewarm
 
 `agent_runtime/chat_turn/warmup/persona_prewarm.py`. Not a boot stage — it is **gesture-triggered**, via the
-JSON-RPC verb `runtime.persona.prewarm` (`agent_runtime/serve_rpc/chat.py::_runtime_persona_prewarm`), which the launcher
+JSON-RPC verb `runtime.persona.prewarm` (`agent_runtime/serve/rpc/serve_rpc/chat.py::_runtime_persona_prewarm`), which the launcher
 fires per persona chip when the palette opens.
 
 The verb resolves the persona SYNCHRONOUSLY through `agent_create.resolve_persona` — the same

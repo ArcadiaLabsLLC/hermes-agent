@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, TIERS
 
 

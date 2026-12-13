@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import chat_live_log
 
 from agent_runtime.devices.media_handles import artifacts, digests, grammar
@@ -764,7 +764,7 @@ def test_a_console_callers_index_marks_soul_and_agents_writable_and_nothing_else
 
 
 def test_a_caller_the_write_refuses_is_told_writable_false_on_every_row(context_files):
-    from agent_runtime.serve_rpc import media
+    from agent_runtime.serve.rpc.serve_rpc import media
 
     # The dispatcher refuses an unplaced caller the index itself, so the handler is asked directly:
     # the guard against the index ever reaching a caller the write refuses.
@@ -775,7 +775,7 @@ def test_a_caller_the_write_refuses_is_told_writable_false_on_every_row(context_
 
 
 def test_the_per_caller_answer_is_the_write_verbs_gate():
-    from agent_runtime.serve_rpc import media
+    from agent_runtime.serve.rpc.serve_rpc import media
 
     def may(caller) -> bool:
         return media._caller_may_write_context_files(serve_rpc.RpcContext(caller=caller))

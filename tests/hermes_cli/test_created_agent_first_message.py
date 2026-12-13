@@ -129,7 +129,7 @@ def _drag_in_an_agent(placement_id: str) -> dict:
     (``RT-PLACING-A-SHIPPED-AGENT-MAKES-A-SECOND-ONE``: a drop seats the existing
     agent; ``runtime.agent.create`` now makes a new one)."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)

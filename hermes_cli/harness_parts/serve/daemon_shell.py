@@ -3,8 +3,8 @@
 The concerns a serve owns BECAUSE it is its own OS process (see
 :mod:`hermes_cli.harness_parts.serve.shell`). Each method is the call the boot
 used to make inline, unchanged — this module moved the call sites behind one
-seam; it does not own the stores (``agent_runtime.serve_registry``,
-``agent_runtime.serve_auth``, ``agent_runtime.install_roots.process_stamp`` do).
+seam; it does not own the stores (``agent_runtime.serve.registry.instance_row``,
+``agent_runtime.serve.registry.serve_auth``, ``agent_runtime.install_roots.process_stamp`` do).
 
 The phone profile's manifest lists this module as switched off, so its import
 closure never reaches the registry (``psutil``) or the git probe.
@@ -39,33 +39,33 @@ class DaemonShell:
         return build_stamp().payload()
 
     def auth_block(self, store_root: Path) -> dict[str, Any]:
-        from agent_runtime.serve_auth import ensure_token
+        from agent_runtime.serve import ensure_token
 
         return ensure_token(store_root).payload()
 
     def register_instance(self, store_root: Path, **row: Any) -> dict[str, Any]:
-        from agent_runtime.serve_registry import register_serve_instance
+        from agent_runtime.serve import register_serve_instance
 
         return register_serve_instance(store_root, **row).payload()
 
     def unregister_instance(self, store_root: Path) -> tuple[bool, Path | None]:
-        from agent_runtime.serve_registry import serve_instance_path, unregister_serve_instance
+        from agent_runtime.serve import serve_instance_path, unregister_serve_instance
 
         row_path = serve_instance_path(store_root, os.getpid())
         return bool(unregister_serve_instance(store_root)), row_path
 
     def open_stderr_log(self, store_root: Path, *, boot_id: str, build: dict[str, Any]) -> Any:
-        from agent_runtime.serve_registry import open_serve_stderr_log
+        from agent_runtime.serve import open_serve_stderr_log
 
         return open_serve_stderr_log(store_root, boot_id=boot_id, build=build)
 
     def prune_stale_instances(self, store_root: Path, *, emit: Callable[[dict[str, Any]], None],
                               boot_id: str) -> dict[str, Any]:
-        from agent_runtime.serve_registry import prune_stale_serve_instances
+        from agent_runtime.serve import prune_stale_serve_instances
 
         return prune_stale_serve_instances(store_root, emit=emit, boot_id=boot_id)
 
     def prune_ended(self, store_root: Path) -> None:
-        from agent_runtime.serve_registry import prune_serve_ended
+        from agent_runtime.serve import prune_serve_ended
 
         prune_serve_ended(store_root)

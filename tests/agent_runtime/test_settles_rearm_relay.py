@@ -16,7 +16,7 @@ import argparse
 
 import pytest
 
-from agent_runtime.serve_socket import cli_route
+from agent_runtime.serve.socket.serve_socket import cli_route
 from tests.agent_runtime.test_serve_socket_lane import running_serve
 
 

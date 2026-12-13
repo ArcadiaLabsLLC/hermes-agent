@@ -150,7 +150,7 @@ def peer_directory_change(
 ) -> dict[str, Any]:
     """One ``gateway.peer.*`` event as the ``changed`` notification's params.
 
-    The serve's push lane (``agent_runtime.serve_peer_directory_subscriptions``) calls this from
+    The serve's push lane (``agent_runtime.serve.socket.serve_peer_directory_subscriptions``) calls this from
     the peer store's listener list and fans the answer out; this module never imports the serve.
 
     Fed from ``gateway_peers``' own emitter so the two lanes cannot disagree

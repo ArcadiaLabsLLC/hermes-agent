@@ -2,7 +2,7 @@
 
 Plan D3 items 1-2 (launcher ``docs/embedded_hermes/planned/``): Eternia downloads speech models into its models
 folder and samples the voice; bundled Hermes LOADS the models from explicit local paths and runs inference, served
-as ``runtime.speech.*`` (:mod:`agent_runtime.serve_rpc.speech`). Contract:
+as ``runtime.speech.*`` (:mod:`agent_runtime.serve.rpc.serve_rpc.speech`). Contract:
 ``docs/agent-runtime-harness/runtime-speech-methods.md``.
 
 A serve owns one service and hands it to the methods through ``RpcContext.speech``; there is no process-wide

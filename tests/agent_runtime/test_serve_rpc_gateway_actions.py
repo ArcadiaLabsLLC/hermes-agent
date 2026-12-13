@@ -27,7 +27,7 @@ import json
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, TIER_CONSOLE, TIER_READ, RpcCaller
@@ -184,7 +184,7 @@ def test_join_hands_the_verb_its_flags(monkeypatch):
 
 
 def test_a_join_payload_that_is_not_json_is_the_verbs_refusal_and_dials_nothing(monkeypatch):
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
 
     def explode(*args, **kwargs):
         raise AssertionError("a refused payload opened a connection")

@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
-from agent_runtime.serve_rpc import channel
-from agent_runtime.serve_rpc.protocol import RpcContext
-from agent_runtime.serve_workspace_subscriptions import LENS_CHANGED_METHOD, LISTS_CHANGED_METHOD
+from agent_runtime.serve import serve_rpc
+from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve import RpcContext
+from agent_runtime.serve import LENS_CHANGED_METHOD, LISTS_CHANGED_METHOD
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
 from tests.agent_runtime.test_stream_heartbeat_lens_revision import _manifest
 
@@ -45,7 +45,7 @@ def connections(monkeypatch, isolate_agent_runtime_root):
             "operator": _Connection("op", RpcCaller(kind=CALLER_LOCAL_CONSOLE, connection_key="op",
                                                     transport="socket"))}
     yield made
-    from agent_runtime.serve_workspace_subscriptions import release_all
+    from agent_runtime.serve import release_all
 
     for connection in made.values():
         release_all(connection.context.connection_key)

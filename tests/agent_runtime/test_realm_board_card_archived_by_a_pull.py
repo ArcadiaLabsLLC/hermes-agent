@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.board import defaults as board_models
 from agent_runtime.board import BoardStore
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync

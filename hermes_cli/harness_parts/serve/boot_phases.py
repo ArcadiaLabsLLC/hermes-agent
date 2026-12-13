@@ -158,7 +158,7 @@ class BootPhases:
         if not (self.socket_lane and self.store_root_path is not None):
             return None
         try:
-            from agent_runtime.serve_socket.owner_lock import SocketOwnerLock
+            from agent_runtime.serve import SocketOwnerLock
 
             # ``log`` is what makes R-L2's takeover an OPERATOR-visible
             # event rather than a field on a frame nobody kept: the
@@ -212,7 +212,7 @@ class BootPhases:
             from agent_runtime.discussions import bind_discussions
             from agent_runtime.install_roots import get_hermes_head_home
             from agent_runtime.prompt_observability import chat_context_fill
-            from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
+            from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
             self.discussion_owner = bind_discussions(
                 self.store_root_path, get_hermes_head_home(), self.install_block["install_id"],
                 feed=DISCUSSION_SUBSCRIPTIONS, context_fill=chat_context_fill)
@@ -224,9 +224,9 @@ class BootPhases:
         """This serve won the per-root lock: bind the lane and advertise it."""
 
         from agent_runtime.install_roots import runs_here
-        from agent_runtime.serve_auth import read_token as _read_serve_token
-        from agent_runtime.serve_socket.vocabulary import SOCKET_HOST
-        from agent_runtime.serve_socket.server import ServeSocketServer
+        from agent_runtime.serve import read_token as _read_serve_token
+        from agent_runtime.serve import SOCKET_HOST
+        from agent_runtime.serve import ServeSocketServer
 
         from hermes_cli.harness_parts.serve.reverse_lanes import reverse_handoff
 
@@ -318,8 +318,8 @@ class BootPhases:
         phone's Eternia reads the path off the ready frame's ``socket`` block.
         """
 
-        from agent_runtime.serve_auth import read_token as _read_serve_token
-        from agent_runtime.serve_socket.server import (
+        from agent_runtime.serve import read_token as _read_serve_token
+        from agent_runtime.serve import (
             ServeSocketServer,
             call_door_path,
             refuse_door_line,
@@ -373,7 +373,7 @@ class BootPhases:
         DETACHED (which is the normal case — RL-2) has no stdout to read at all.
         """
 
-        from agent_runtime.serve_socket.owner_lock import read_socket_owner
+        from agent_runtime.serve import read_socket_owner
 
         try:
             owner_record = read_socket_owner(self.store_root_path)
@@ -458,7 +458,7 @@ class BootPhases:
             if gateway_entry is not None and self.socket_lock is not None:
                 # Imported here: only a serve that owns the loopback lane gets this far; the
                 # embedded (phone) serve's one socket is its call door, which opens no gateway.
-                from agent_runtime.serve_socket.vocabulary import SOCKET_HOST
+                from agent_runtime.serve import SOCKET_HOST
 
                 # RE-PUBLISH the ownership sidecar, now that the second door has
                 # a real port. The first publish happens before this block on
@@ -629,7 +629,7 @@ class BootPhases:
             #
             # WHY THIS DOES NOT CONTRADICT "listing never prunes"
             # ---------------------------------------------------
-            # serve_registry's docstring argues, correctly, that a READ must not
+            # prune's docstring argues, correctly, that a READ must not
             # destroy the evidence it is reporting: an operator asking "why do I
             # have four serves" must see the wreckage. A boot is not that
             # moment. It is a WRITE moment - the line above just created a file
@@ -863,7 +863,7 @@ class BootPhases:
         # purpose: a bundle's import walk skips a guarded import, and the phone must ship the registry it asks.
         from agent_runtime.install_roots import paths
         from agent_runtime.realms import set_serve_liveness
-        from agent_runtime.serve_registry import another_serve_is_live
+        from agent_runtime.serve import another_serve_is_live
 
         set_serve_liveness(lambda: another_serve_is_live(paths.store_root()))
         try:
@@ -895,7 +895,7 @@ class BootPhases:
         return earned
 
     def _boot_sweeps_and_ready_frame(self) -> None:
-        from agent_runtime.serve_rpc import registry as serve_rpc
+        from agent_runtime.serve import manifest as rpc_manifest
 
         earned = self._run_boot_sweeps()
         self.ready_frame: dict[str, Any] = {
@@ -952,7 +952,7 @@ class BootPhases:
             # advertises, the client asserts, and a runtime that predates the
             # lane carries no ``rpc`` key at all — which reads as "argv only"
             # rather than as a failure.
-            "rpc": serve_rpc.manifest(),
+            "rpc": rpc_manifest(),
             # The OP lane's half of the same promise (TC-1/C-1). ``ready`` is
             # stdio's greeting, so this is where a stdio client learns that
             # ``{"op":"subscribe","lane":"stream"}`` is carried here rather than

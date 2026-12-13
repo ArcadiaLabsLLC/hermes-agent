@@ -32,7 +32,7 @@ import threading
 import pytest
 
 import agent_runtime.stream as stream_mod
-from agent_runtime.request_control import request_cancel_scope
+from agent_runtime.serve import request_cancel_scope
 from agent_runtime.stream import stream_frames
 from tests._downstream.split_package_source import patch_where_bound
 

@@ -98,7 +98,7 @@ def skills_catalog_by_hash(
     catalog.
 
     ``materialize`` is that live-projection builder
-    (``snapshot.details.materialize_prompt_skills_catalogs``, passed by the detail
+    (``prompt_observability.materialize_prompt_skills_catalogs``, passed by the detail
     verb; ``build_snapshot`` until the section left the frame, owner ruling
     2026-11-22). It is a PARAMETER, not an import: this store
     module sits below the snapshot lane that imports it, and a lookup with no

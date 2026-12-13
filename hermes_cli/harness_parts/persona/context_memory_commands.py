@@ -3,7 +3,7 @@
 Plan ``docs/agent-runtime-harness/planned/chat-lane-context-and-memory-gaps.md`` R1: both switches
 (``AgentPersona.include_core_context_files`` / ``include_profile_memory``) were read every turn and
 set only at create time, so an operator had to hand-edit a config file. This is the per-persona
-setter; its wire twin is ``runtime.persona.set_context`` (``agent_runtime/serve_rpc/console_operations.py``).
+setter; its wire twin is ``runtime.persona.set_context`` (``agent_runtime/serve/rpc/serve_rpc/console_operations.py``).
 The global default stays off. Every reply states what each switch costs, because both defaults are
 deliberate: core context is a fixed per-turn prompt cost, profile memory is an identity inheritance.
 """

@@ -206,8 +206,8 @@ def _argv_over_socket(
     the request pool the EOF path used to join has to still be there.
     """
 
-    from agent_runtime.serve_auth import serve_auth_token_path
-    from agent_runtime.serve_socket import ServeSocketClient
+    from agent_runtime.serve import serve_auth_token_path
+    from agent_runtime.serve import ServeSocketClient
 
     root = Path(env["HERMES_AGENT_RUNTIME_ROOT"])
     token = serve_auth_token_path(root).read_bytes().decode().strip()
@@ -242,10 +242,10 @@ def _registry_rows(env: dict[str, str]) -> list[Path]:
     say so; a bare ``*.json`` here turned every "registry entry gone" assertion
     in this file into "the runtime left no forensic record", which is the
     opposite claim. Same exclusion, same reason, as
-    ``serve_registry.list_serve_instances``.
+    ``listing.list_serve_instances``.
     """
 
-    from agent_runtime.serve_registry import SERVE_ENDED_SUFFIX
+    from agent_runtime.serve import SERVE_ENDED_SUFFIX
 
     runtime = Path(env["HERMES_AGENT_RUNTIME_ROOT"])
     return [
@@ -371,7 +371,7 @@ def test_probe_then_drain_over_the_socket_against_a_real_serve_child(tmp_path):
         assert probe["version"]["transport"] == "socket"
         # The challenge it answered, carried on the report, so "which
         # contract did the thing that worked use" is never archaeology.
-        from agent_runtime.serve_socket import HELLO_CONTRACT_VERSION, NONCE_BYTES
+        from agent_runtime.serve import HELLO_CONTRACT_VERSION, NONCE_BYTES
 
         assert probe["hello_contract"] == HELLO_CONTRACT_VERSION
         assert probe["server_hello"]["hello_contract"] == HELLO_CONTRACT_VERSION
@@ -380,7 +380,7 @@ def test_probe_then_drain_over_the_socket_against_a_real_serve_child(tmp_path):
         # A probe running from the same checkout is on the same build.
         assert probe["hello"]["build_mismatch"] in (False, None)
         # The token is never echoed by the client or the service.
-        from agent_runtime.serve_auth import serve_auth_token_path
+        from agent_runtime.serve import serve_auth_token_path
 
         token = (
             serve_auth_token_path(tmp_path / "runtime")
@@ -402,7 +402,7 @@ def test_probe_then_drain_over_the_socket_against_a_real_serve_child(tmp_path):
         # 3. The service really went: the child exits, and the lane it owned is
         # released — registry entry, socket lock, and owner sidecar all gone.
         assert process.wait(timeout=60) == 0
-        from agent_runtime.serve_socket import socket_lock_path, socket_owner_path
+        from agent_runtime.serve import socket_lock_path, socket_owner_path
 
         runtime = tmp_path / "runtime"
         # The ROW, not the directory: the RL-16 end-reason sidecar lives here
@@ -415,7 +415,7 @@ def test_probe_then_drain_over_the_socket_against_a_real_serve_child(tmp_path):
         # an open description rather than on a path. What must be gone is the
         # LOCK, and the proof of that is that it is immediately re-takeable.
         assert socket_lock_path(runtime).exists()
-        from agent_runtime.serve_socket import SocketOwnerLock
+        from agent_runtime.serve import SocketOwnerLock
 
         successor = SocketOwnerLock(runtime)
         assert successor.acquire().acquired is True
@@ -502,8 +502,8 @@ def test_the_challenge_response_handshake_against_a_real_serve_child(tmp_path):
         assert ready["socket"]["outcome"] == "listening", ready["socket"]
         port = int(ready["socket"]["port"])
 
-        from agent_runtime.serve_auth import serve_auth_token_path
-        from agent_runtime.serve_socket import (
+        from agent_runtime.serve import serve_auth_token_path
+        from agent_runtime.serve import (
             HELLO_CONTRACT_VERSION,
             NONCE_BYTES,
             hello_proof,
@@ -795,7 +795,7 @@ def test_a_service_boots_and_writes_what_its_prune_removed_into_its_own_log(
     nothing is reading, and the log carries no ``serve_registry_pruned`` line.
     """
 
-    from agent_runtime.serve_registry import (
+    from agent_runtime.serve import (
         SERVE_REGISTRY_PRUNED_EVENT,
         register_serve_instance,
         serve_instance_path,

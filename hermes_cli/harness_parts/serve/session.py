@@ -350,7 +350,7 @@ class ServeSession(
         return self._serve_until_eof()
 
     def _boot_prelude(self) -> None:
-        from agent_runtime.boot_timeline import BootTimeline
+        from agent_runtime.serve import BootTimeline
 
         self.timeline = self.boot_timeline if self.boot_timeline is not None else BootTimeline()
         _annotate_import_tax(self.timeline)
@@ -408,7 +408,7 @@ class ServeSession(
         #
         # COST, measured rather than assumed: importing ``core_cache`` here is 93ms
         # cold, of which ~90ms is its dependency set (paths, dispatch_delivery,
-        # parity, serve_auth, serve_registry, serve_socket) — every one of which the
+        # parity, serve_auth, the registry modules, serve_socket) — every one of which the
         # boot below imports anyway, before ``ready``. The module itself is 2.5ms.
         # This moves the import earlier; it does not add it.
         #
@@ -658,8 +658,8 @@ class ServeSession(
         #: in started this" from "this was already here", which is the difference
         #: between RL-4's ``started by this launcher`` and ``attached``. ``None`` when
         #: the parent at boot only ADOPTED this process (a POSIX subreaper or init,
-        #: after a detached spawn's starter exited): ``agent_runtime.serve_starter``.
-        from agent_runtime.serve_starter import boot_starter_pid
+        #: after a detached spawn's starter exited): ``agent_runtime.serve.registry.serve_starter``.
+        from agent_runtime.serve import boot_starter_pid
 
         self.starter_pid: int | None = boot_starter_pid()
         #: The service park's only wakeup. Set by the drain's terminal path, by
@@ -804,12 +804,12 @@ class ServeSession(
         """This serve asked for the socket lane and a LIVE owner holds it."""
 
         # A serve that never asked for the socket lane (boot_phases' default block) has no owner
-        # to defer to, and neither has the embedded phone serve: it ships agent_runtime.serve_socket
+        # to defer to, and neither has the embedded phone serve: it ships agent_runtime.serve.socket.serve_socket
         # (its call door, ``boot_phases._open_call_door``, and the call listener) but not the
         # per-root owner lock, so its ``socket`` block is the door's and never ``lock_held_by``.
         if self.socket_block.get("outcome") == "disabled":
             return False
-        from agent_runtime.serve_socket.vocabulary import LOCK_OUTCOME_HELD
+        from agent_runtime.serve import LOCK_OUTCOME_HELD
 
         return self.socket_block.get("outcome") == LOCK_OUTCOME_HELD
 
@@ -935,7 +935,7 @@ class ServeSession(
         # an RPC subscriber COUNTS as a hub subscriber — load-bearing, because
         # the hub stops producing when its room empties, and the whole point of
         # the ruling is that the launcher stops joining the legacy stream.
-        from agent_runtime.serve_office_subscriptions import OFFICE_SUBSCRIPTIONS
+        from agent_runtime.serve import OFFICE_SUBSCRIPTIONS
 
         # `log` is where a RE-BASELINE is billed. A second subscribe on one
         # connection replaces the first rather than being refused, which cures a

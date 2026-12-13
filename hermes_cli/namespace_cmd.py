@@ -106,13 +106,13 @@ def serve_evidence():
     registry rows that count as busy (live or unclassifiable). The CLI hands this to the namespace verbs,
     which never import the serve themselves; the desktop always ships both modules."""
     from agent_runtime.install_roots import ServeEvidence
-    from agent_runtime.serve_registry import (
+    from agent_runtime.serve import (
         CLASSIFICATION_LIVE,
         CLASSIFICATION_UNKNOWN,
         list_serve_instances,
         serve_instances_dir,
     )
-    from agent_runtime.serve_socket import socket_lock_path, socket_owner_path
+    from agent_runtime.serve import socket_lock_path, socket_owner_path
 
     def busy_rows(store_root: Path) -> list[dict]:
         return [row for row in list_serve_instances(store_root)

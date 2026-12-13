@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 119 / 24,732; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 119 / 24,763; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -92,17 +92,16 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: chat-turn, install-roots, observability, providers, running-work, serve, skills, store, upstream-doors, vocabulary, work.
+- Waits on: chat-turn, install-roots, observability, providers, running-work, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (288), chat-turn (106), upstream-doors (69), install-roots (34), store (22), running-work (17), providers (16), work (12), skills (8), serve (5, up), observability (1).
+- Uses (links): vocabulary (293), chat-turn (106), upstream-doors (69), install-roots (34), store (22), running-work (17), providers (16), work (12), skills (8), observability (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns
 
-Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 5): `agent_runtime/chats/sessions/conversations/in_process_peer.py` 157; `agent_runtime/chats/sessions/conversations/worker_app_functions.py` 36; `agent_runtime/chats/sessions/conversations/worker_permissions.py` 101; `agent_runtime/chats/sessions/conversations/worker_skills.py` 126; `agent_runtime/chats/sessions/conversations/worker_subagents.py` 112
+None.
 
 ## Files
 
@@ -161,7 +160,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/sessions/chat_heads.py` | sessions | 365 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/chat_list_moves.py` | sessions | 140 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/chat_scope_model.py` | sessions | 252 | good | move whole | The chat scope's types and names. | other |  |
-| `agent_runtime/chats/sessions/chat_session_db.py` | sessions | 181 | good | move whole | Opens, checks and purges a chat session database. | other |  |
+| `agent_runtime/chats/sessions/chat_session_db.py` | sessions | 212 | good | move whole | Opens, checks and purges a chat session database. | other |  |
 | `agent_runtime/chats/sessions/chat_session_policy.py` | sessions | 85 | good | move whole | Says when a session persists canonically and when an ambient read is allowed. | other |  |
 | `agent_runtime/chats/sessions/chat_session_scope.py` | sessions | 478 | good | move whole | Resolves which chat scope a process reads (the ladder) and publishes the chat head home. | other |  |
 | `agent_runtime/chats/sessions/chat_session_writer.py` | sessions | 127 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |

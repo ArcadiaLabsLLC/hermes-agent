@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_MESSAGE_PARAMS, CHAT_STEER_METHOD, CHAT_TURN_METHOD_PARAMS, ChatTurnInvalid, normalize_chat_message, normalize_chat_steer, perform_chat_turn
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 

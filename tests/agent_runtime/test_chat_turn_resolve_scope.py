@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from contextlib import closing
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from hermes_state import SessionDB

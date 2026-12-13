@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, authorize_call, caller_for_connection
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, TIER_READ, TRANSPORT_GATEWAY, RpcCaller
 

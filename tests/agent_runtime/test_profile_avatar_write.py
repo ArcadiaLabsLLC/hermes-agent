@@ -12,8 +12,8 @@ from PIL import Image
 
 from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.devices.media_handles.grammar import handle_for_bytes
-from agent_runtime.serve_rpc import handle_request, manifest
-from agent_runtime.serve_rpc.protocol import RpcContext
+from agent_runtime.serve import handle_request, manifest
+from agent_runtime.serve import RpcContext
 
 
 def portrait(color="red", size=(20, 30), fmt="PNG"):

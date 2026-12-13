@@ -20,10 +20,10 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import home_next_chat
 from agent_runtime.vocabulary import LOCAL_CONSOLE, TIER_CONSOLE
-from agent_runtime.serve_rpc import RpcContext
+from agent_runtime.serve import RpcContext
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona
 
 SCOPE = "a" * 64

@@ -129,6 +129,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "contract_hash": "agent_runtime.vocabulary.event_contracts",
     "contract_manifest": "agent_runtime.vocabulary.event_contracts",
     "CONTRACT_SCHEMA_VERSION": "agent_runtime.vocabulary.event_contracts",
+    "create_exclusive": "agent_runtime.vocabulary.serde",
     "current_persona_turn_agent": "agent_runtime.vocabulary.turn_binding",
     "current_turn_origin": "agent_runtime.vocabulary.turn_binding",
     "declared_globals": "agent_runtime.vocabulary.process_state",

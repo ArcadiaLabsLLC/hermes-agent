@@ -13,8 +13,8 @@ import json
 import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve_rpc import handle_request
-from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext
+from agent_runtime.serve import handle_request
+from agent_runtime.serve import DEFERRED, RpcContext
 
 _UNAVAILABLE = '{"code": 4090, "message": "The runtime is unavailable.", "data": {"reason": "runtime_stopping"}}'
 
@@ -49,7 +49,7 @@ def test_an_accepted_deferral_answers_deferred_and_hands_the_lane_a_build(name, 
 def test_a_build_that_raises_on_the_worker_still_answers_its_id(monkeypatch):
     """A fault outside a family's own try (here, the whole reply builder) is a -32000 on the same id."""
 
-    from agent_runtime.serve_rpc import chat_goal
+    from agent_runtime.serve.rpc.serve_rpc import chat_goal
 
     def explode(*_args):
         raise RuntimeError("boom")

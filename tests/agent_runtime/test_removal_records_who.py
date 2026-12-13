@@ -13,10 +13,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import perform_agent_retire
 from agent_runtime.vocabulary import LOCAL_CONSOLE, RpcCaller
-from agent_runtime.serve_rpc.protocol import RpcContext
+from agent_runtime.serve import RpcContext
 from tests.agent_runtime.test_agent_copy_delete import _copy, _delete
 from tests.agent_runtime.test_agent_retire_service import (
     WORKSPACE,
@@ -56,7 +56,7 @@ def test_eternias_retire_records_the_operator_on_the_receipt_and_both_events(qa_
 
 
 def test_a_paired_device_is_named_as_the_device(qa_persona, seeded_workspace, monkeypatch):
-    from agent_runtime.serve_rpc import channel
+    from agent_runtime.serve.rpc.serve_rpc import channel
 
     # A device paired for an account (one bound to none is refused every call).
     monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", "d" * 64))

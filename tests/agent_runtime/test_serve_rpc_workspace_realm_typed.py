@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 
@@ -134,7 +134,7 @@ def test_archive_and_delete_answer_only_this_installs_console():
 
 
 def test_the_four_methods_are_on_the_manifest():
-    from agent_runtime.serve_rpc.registry import manifest
+    from agent_runtime.serve import manifest
 
     names = set(manifest()["methods"])
     assert {"runtime.workspace.rename", "runtime.workspace.archive", "runtime.workspace.delete",

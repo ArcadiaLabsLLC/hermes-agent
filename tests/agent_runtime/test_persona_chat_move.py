@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chats import resolve_conversation_chat_scope
 from agent_runtime.chat_turn import ChatErrorKind
@@ -35,7 +35,7 @@ from agent_runtime.chats import (
 )
 from agent_runtime.chats import persona_chat_session_owner, chat_session_model_config
 from agent_runtime.chats import OPEN_CHAT_METHOD
-from agent_runtime.serve_rpc import ERR_CONFLICT, RpcContext
+from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_chat_move_test"

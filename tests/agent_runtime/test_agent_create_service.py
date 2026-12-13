@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-# Deliberately NOT importing ``agent_runtime.serve_rpc`` at module scope. The
+# Deliberately NOT importing ``agent_runtime.serve.rpc.serve_rpc`` at module scope. The
 # whole claim under test is that the sequence needs no RPC surface; a module
 # level import would make every test below pass even if the shim were the only
 # real implementation and the service a dead copy.
@@ -243,9 +243,9 @@ def test_the_rpc_handler_holds_no_second_copy_of_the_sequence():
     import inspect
     import textwrap
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
-    from agent_runtime.serve_rpc import agent as agent_verbs
+    from agent_runtime.serve.rpc.serve_rpc import agent as agent_verbs
 
     def called(function) -> set[str]:
         """The names the function's own body CALLS (``f(...)`` and ``x.f(...)``), read off its AST."""
@@ -334,7 +334,7 @@ def test_the_services_error_codes_are_serve_rpcs_error_codes():
     need not import the RPC registry. This is the fence that keeps the two
     spellings from drifting into two different wire contracts."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.agents import agent_create
 
     assert agent_create.ERR_INVALID_PARAMS == serve_rpc.ERR_INVALID_PARAMS

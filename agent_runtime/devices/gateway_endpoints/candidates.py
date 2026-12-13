@@ -118,7 +118,7 @@ def listener_endpoint(store_root) -> dict[str, Any]:
     nobody chose.
     """
 
-    from agent_runtime.serve_socket.owner_lock import _owner_pid_alive, read_socket_owner
+    from agent_runtime.serve import _owner_pid_alive, read_socket_owner
 
     try:
         owner = read_socket_owner(store_root) or {}

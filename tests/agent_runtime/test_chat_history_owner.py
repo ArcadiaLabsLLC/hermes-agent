@@ -13,10 +13,10 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.serve_rpc import channel
-from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, RpcContext
+from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
 from hermes_state import SessionDB

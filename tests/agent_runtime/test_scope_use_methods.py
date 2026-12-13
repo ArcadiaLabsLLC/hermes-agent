@@ -27,7 +27,7 @@ import json
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import (
     LOCAL_CONSOLE_METHODS,
     PEER_METHOD_ALLOWLIST,
@@ -47,7 +47,7 @@ from agent_runtime.vocabulary import (
     RpcCaller,
 )
 from agent_runtime.workspaces import REALM_USE_METHOD, WORKSPACE_USE_METHOD, activate_realm, activate_workspace
-from agent_runtime.serve_rpc import RpcContext
+from agent_runtime.serve import RpcContext
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

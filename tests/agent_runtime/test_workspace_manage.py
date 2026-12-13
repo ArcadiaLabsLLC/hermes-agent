@@ -2,7 +2,7 @@
 mutations are named per test."""
 from types import SimpleNamespace
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

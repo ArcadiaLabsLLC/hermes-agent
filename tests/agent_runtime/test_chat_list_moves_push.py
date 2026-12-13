@@ -18,9 +18,9 @@ import time
 
 import pytest
 
-from agent_runtime import serve_rpc
-from agent_runtime.serve_rpc.protocol import RpcContext
-from agent_runtime.serve_workspace_subscriptions import LISTS_CHANGED_METHOD, release_all
+from agent_runtime.serve import serve_rpc
+from agent_runtime.serve import RpcContext
+from agent_runtime.serve import LISTS_CHANGED_METHOD, release_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, create
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401
@@ -118,7 +118,7 @@ def test_a_chat_made_from_the_command_line_is_heard_as_created(isolate_agent_run
 
     KILLING MUTATION (seen red): ``ensure_persona_chat_session`` not announcing ``created`` -> unheard."""
 
-    from agent_runtime.serve import list_changes
+    from agent_runtime.serve.socket import list_changes
 
     # An earlier test's follower stops at its next poll; one still running keeps that test's log offset.
     deadline = time.monotonic() + 5
@@ -148,7 +148,7 @@ def _hermes_sessions(*argv: str) -> None:
 def _quiet_follower() -> None:
     """An earlier test's follower stops at its next poll; one still running keeps that test's log offset."""
 
-    from agent_runtime.serve import list_changes
+    from agent_runtime.serve.socket import list_changes
 
     deadline = time.monotonic() + 5
     while list_changes._follower is not None and time.monotonic() < deadline:

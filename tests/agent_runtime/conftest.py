@@ -627,7 +627,7 @@ def bound_device_scope(monkeypatch):
     ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``), so a
     test about something else pairs its device with an account, as Eternia's account pairing does."""
 
-    from agent_runtime.serve_rpc import channel
+    from agent_runtime.serve.rpc.serve_rpc import channel
 
     read = channel._device_identity
 
@@ -646,7 +646,7 @@ def serve_liveness_bound():
 
     from agent_runtime.install_roots import paths
     from agent_runtime.realms import set_serve_liveness
-    from agent_runtime.serve_registry import another_serve_is_live
+    from agent_runtime.serve import another_serve_is_live
 
     set_serve_liveness(lambda: another_serve_is_live(paths.store_root()))
     yield

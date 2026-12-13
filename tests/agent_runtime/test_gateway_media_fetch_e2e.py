@@ -25,7 +25,7 @@ from agent_runtime.chats import chat_live_log
 from agent_runtime.install_roots import paths
 
 from agent_runtime.devices.media_handles import digests, grammar
-from agent_runtime.serve_socket import ServeSocketClient
+from agent_runtime.serve import ServeSocketClient
 from tests.agent_runtime.test_serve_gateway_lane import (  # fixtures
     WAIT,
     _rpc,

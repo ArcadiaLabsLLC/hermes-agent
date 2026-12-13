@@ -4,7 +4,7 @@ from threading import Event
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import file_locks
 from agent_runtime.store import RealmStore, WorkspaceStore
 

@@ -9,11 +9,11 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.office import office_surface_path
-from agent_runtime.serve_rpc import batch as batch_rpc
+from agent_runtime.serve.rpc.serve_rpc import batch as batch_rpc
 from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.serve_rpc import handle_request, method_tier
-from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext
+from agent_runtime.serve import handle_request, method_tier
+from agent_runtime.serve import DEFERRED, RpcContext
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
 from agent_runtime.work import WorkScope

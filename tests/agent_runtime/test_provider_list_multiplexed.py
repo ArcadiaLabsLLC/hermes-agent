@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 
 from agent.secret_scope import reset_multiplex_context, set_multiplex_context
-from agent_runtime.serve_rpc.dispatch import handle_request
+from agent_runtime.serve import handle_request
 
 
 def _list() -> dict:
@@ -40,7 +40,7 @@ def test_provider_handler_failed_logs_its_traceback(monkeypatch, caplog):
         raise RuntimeError(detail)
 
     monkeypatch.setattr(provider_visibility, "build_provider_visibility", boom)
-    with caplog.at_level(logging.ERROR, logger="agent_runtime.serve_rpc.provider"):
+    with caplog.at_level(logging.ERROR, logger="agent_runtime.serve.rpc.serve_rpc.provider"):
         frame = _list()
     assert frame["error"]["data"]["reason"] == "handler_failed"
     assert detail not in str(frame)

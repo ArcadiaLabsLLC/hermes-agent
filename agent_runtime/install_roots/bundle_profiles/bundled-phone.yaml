@@ -72,7 +72,7 @@ config:
   agent.provider_sdks: false
   snapshot.subprocess_worker: false
   # The in-process gateway reads its wire contracts from the catalog generated from the pydantic
-  # models (agent_runtime/gateway/contract_seam.py), never from pydantic itself.
+  # models (agent_runtime/serve/rpc/gateway/contract_seam.py), never from pydantic itself.
   tui_gateway.pydantic_contracts: false
   # Upstream's connectors switch: the gateway/portal connectors (and their pydantic wire models)
   # are not packaged, so the connectors tool is out of the schema and its RPCs answer "unavailable".
@@ -113,7 +113,7 @@ packaging:
     - ios_arm64
   roots:
     - hermes_cli.harness_parts.serve.in_memory   # the embedded entry: the serve loop over the in-memory pipe
-    - agent_runtime.serve_rpc                     # the runtime.* method lane
+    - agent_runtime.serve.rpc.serve_rpc                     # the runtime.* method lane
     - run_agent                                   # the core agent loop (upstream's own)
     - model_tools
   # No provider extras: phones call providers over raw HTTP (architecture §6), never an SDK.
@@ -175,7 +175,7 @@ packaging:
   omitted_distributions:
     - distribution: pydantic
       imports: [pydantic]
-      degrades: the in-process gateway validates its wire against the generated contract catalog (agent_runtime/gateway/contract_seam.py, tui_gateway.pydantic_contracts false); the connectors RPCs and MCP OAuth are not packaged
+      degrades: the in-process gateway validates its wire against the generated contract catalog (agent_runtime/serve/rpc/gateway/contract_seam.py, tui_gateway.pydantic_contracts false); the connectors RPCs and MCP OAuth are not packaged
     - distribution: aiohttp
       imports: [aiohttp]
       degrades: nothing a phone serves — upstream v0.23.6 made it a base dependency, but only the messaging adapters, the API server and the webhook listener use it (gateway.platforms.api_server_authority_runs, gateway.platforms.webhook_ingress and gateway.wake are switched off below; the outbound senders' and the turn's imports are ImportError-guarded); a phone runs none of them and its HTTP is httpx
@@ -271,16 +271,20 @@ packaging:
     - video_gen
   switched_off_modules:
     # The desktop serve's daemon shell: pid registry (psutil), sidecars, git stamp, socket lane.
-    # The socket lane's loopback families only. ``agent_runtime.serve_socket.server`` ships: the phone
+    # The socket lane's loopback families only. ``agent_runtime.serve.socket.serve_socket.server`` ships: the phone
     # listens for the call while its Eternia is in front and signed in, admitting only a computer holding
     # a grant this phone minted (agent_runtime/peer_calls/pair_call/listener.py; the no-listener premise cited as D3
     # is superseded by the owner's 2026-11-23 ruling, hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
     - hermes_cli.harness_parts.serve.daemon_shell
-    - agent_runtime.serve_registry
-    - agent_runtime.serve_socket.owner_lock
-    - agent_runtime.serve_socket.target
-    - agent_runtime.serve_socket.cli_route
+    - agent_runtime.serve.registry.liveness
+    - agent_runtime.serve.registry.instance_row
+    - agent_runtime.serve.registry.listing
+    - agent_runtime.serve.registry.prune
+    - agent_runtime.serve.registry.end_records
+    - agent_runtime.serve.socket.serve_socket.owner_lock
+    - agent_runtime.serve.socket.serve_socket.target
+    - agent_runtime.serve.socket.serve_socket.cli_route
     - agent_runtime.vocabulary.parent_watch
     # Launcher supervision (beats, the relaunch, the game watch): the phone has no desktop launcher
     # to watch, and its watchdog imports parent_watch at module level (FH-PHONE-GATE-SPAWN-PROBE-CRASH).
@@ -380,7 +384,7 @@ packaging:
     - agent.monitoring.cron_health
     - cron
     # A phone owns an embedded serve; it never starts a replacement serve process.
-    - agent_runtime.serve_lifecycle.recovery
+    - agent_runtime.serve.lifecycle.serve_lifecycle.recovery
     - hermes_cli.harness_parts.serve.recover_command
     # Local LLM and the speech service (OS speech and the OS model on phones).
     - hermes_cli.local_runtime
@@ -393,10 +397,10 @@ packaging:
     - agent_runtime.work.boards.wire
     - agent_runtime.work.boards.listing
     - agent_runtime.work.boards.batch
-    - agent_runtime.serve_rpc.work_tasks   # the Task and batch RPC methods over Work, off with it
-    - agent_runtime.serve_rpc.batch
+    - agent_runtime.serve.rpc.serve_rpc.work_tasks   # the Task and batch RPC methods over Work, off with it
+    - agent_runtime.serve.rpc.serve_rpc.batch
     - agent_runtime.messaging.platforms   # p10-messaging: the bridge part; the headless gateway is never a phone feature
-    - agent_runtime.serve_rpc.messaging   # the bridge part's runtime.messaging.* methods
+    - agent_runtime.serve.rpc.serve_rpc.messaging   # the bridge part's runtime.messaging.* methods
     - agent_runtime.providers.local_llama
     - agent_runtime.speech.service
     - speech.synthesis.local
@@ -444,7 +448,7 @@ packaging:
     - gateway.platforms.whatsapp_common
     - plugins.platforms             # every messaging adapter upstream moved under plugins/platforms/ (v0.22.4)
     # pydantic (pydantic-core is Rust): the gateway's pydantic contract models — the in-process gateway
-    # reads the generated catalog through agent_runtime/gateway/contract_seam.py — the connectors account RPCs
+    # reads the generated catalog through agent_runtime/serve/rpc/gateway/contract_seam.py — the connectors account RPCs
     # (a seam in tui_gateway/server.py), the connectors gateway/portal wire clients, MCP device OAuth.
     - tui_gateway.contracts
     - tui_gateway.methods_connectors

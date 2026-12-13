@@ -29,8 +29,8 @@ import secrets
 from typing import Any
 
 from agent_runtime.devices import answer_address_refusal
-from agent_runtime.serve_socket.client import ServeSocketClient
-from agent_runtime.serve_socket.hello import ServeCertificatePinMismatch, ServeHelloProtocolError
+from agent_runtime.serve import ServeSocketClient
+from agent_runtime.serve import ServeCertificatePinMismatch, ServeHelloProtocolError
 from . import grants as _grants
 
 __layer__ = "lanes"

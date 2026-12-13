@@ -75,7 +75,7 @@ def test_runtime_build_names_the_process_that_answered(isolated_root, capsys):
 
 
 def test_serve_instances_are_listed_with_their_classification(isolated_root, capsys):
-    from agent_runtime.serve_registry import register_serve_instance
+    from agent_runtime.serve import register_serve_instance
 
     register_serve_instance(isolated_root, pid=_dead_pid())
 
@@ -88,7 +88,7 @@ def test_serve_instances_are_listed_with_their_classification(isolated_root, cap
 
 
 def test_a_plain_status_reports_stale_entries_and_deletes_nothing(isolated_root, capsys):
-    from agent_runtime.serve_registry import register_serve_instance, serve_instance_path
+    from agent_runtime.serve import register_serve_instance, serve_instance_path
 
     dead = _dead_pid()
     register_serve_instance(isolated_root, pid=dead)
@@ -104,7 +104,7 @@ def test_prune_stale_deletes_only_the_provably_dead_and_says_what_it_deleted(
 ):
     import os
 
-    from agent_runtime.serve_registry import register_serve_instance, serve_instance_path
+    from agent_runtime.serve import register_serve_instance, serve_instance_path
 
     dead = _dead_pid()
     register_serve_instance(isolated_root, pid=dead)
@@ -127,7 +127,7 @@ def test_prune_stale_deletes_only_the_provably_dead_and_says_what_it_deleted(
 
 
 def test_the_human_line_reports_the_build_and_the_serve_count(isolated_root, capsys):
-    from agent_runtime.serve_registry import register_serve_instance
+    from agent_runtime.serve import register_serve_instance
 
     register_serve_instance(isolated_root, pid=_dead_pid())
 

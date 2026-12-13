@@ -5,7 +5,6 @@ Entry points (what calls in):
 * ``build.build_snapshot`` — the serve lanes, ``stream`` and the harness verbs
   build the frame.
 * ``context.SNAPSHOT_CONTRACT_VERSION`` / ``snapshot_build_context_scope``.
-* ``details.persona_session_db_scope``.
 * The summary rows other lanes project the same way (``office_summary_row``;
   the workspace/realm rows are ``workspace_rows``'s, the persona rows
   ``persona_templates.rows``', the board rows ``board_store.summary``'s).
@@ -24,7 +23,6 @@ summaries   stores  the runtime-default block, repo-scope labels
 warnings    stores  ``PARITY_WARNINGS``: the frame's parity checks
 envelope    stores  the parity envelope (its contract-version ledger lives in
                     02-runtime-data-and-shapes.md)
-details     lanes   per-instance detail reads
 sections    lanes   ``SnapshotFrameBuild`` and its ``SECTIONS``
 build       lanes   ``build_snapshot``: consult, coalesce, lead, persist
 ==========  ======  ============================================================
@@ -49,7 +47,6 @@ from agent_runtime.snapshot import (  # every family, in the original definition
     boards,
     offices,
     warnings,
-    details,
     summaries,
 )
 from agent_runtime.snapshot.context import (
@@ -83,10 +80,6 @@ from agent_runtime.snapshot.offices import (
     office_summary_row,
 )
 from agent_runtime.snapshot.warnings import _parity_warnings
-from agent_runtime.snapshot.details import (
-    _default_persona_session_db,
-    persona_session_db_scope,
-)
 
 
 __layer__ = "lanes"
@@ -110,7 +103,6 @@ __all__ = [
     "_build_coalesce_state",
     "_build_snapshot_in_runtime_scope",
     "_build_snapshot_uncoalesced",
-    "_default_persona_session_db",
     "_keyed",
     "_office_parity_warnings",
     "_offices_summary",
@@ -124,7 +116,6 @@ __all__ = [
     "office_actor_summary_row",
     "office_summary_row",
     "parity_envelope",
-    "persona_session_db_scope",
     "snapshot_build_context_scope",
     "suspect_default_root",
     "time",

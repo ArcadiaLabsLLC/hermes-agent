@@ -193,7 +193,7 @@ def _ended(env: dict[str, str], child: _Child) -> dict | None:
     ``wait_gone`` has returned the file is final: a poll here could only wait out
     its deadline on the absence the hard-exit test asserts (15 s, lane h2-sleep).
     """
-    from agent_runtime.serve_registry import read_serve_ended
+    from agent_runtime.serve import read_serve_ended
 
     assert child.process.poll() is not None, "read the sidecar only after wait_gone()"
     return read_serve_ended(Path(env["HERMES_AGENT_RUNTIME_ROOT"]), child.pid)
@@ -393,7 +393,7 @@ def test_a_hard_exit_writes_nothing_and_the_absence_is_the_reading(
     The registry ROW is still there, which is the other half of that reading.
     """
 
-    from agent_runtime.serve_registry import serve_instance_path
+    from agent_runtime.serve import serve_instance_path
 
     env = _sandbox_env(tmp_path)
     env["HERMES_SERVE_BOOT_FAULT"] = "hard"
@@ -417,7 +417,7 @@ def test_a_boot_prunes_the_sidecar_directory_to_the_newest_twenty(
     records all survive.
     """
 
-    from agent_runtime.serve_registry import list_serve_ended, write_serve_ended
+    from agent_runtime.serve import list_serve_ended, write_serve_ended
 
     env = _sandbox_env(tmp_path)
     root = Path(env["HERMES_AGENT_RUNTIME_ROOT"])

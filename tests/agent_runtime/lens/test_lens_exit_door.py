@@ -66,7 +66,7 @@ def _receipt(episode_id: str = EPISODE_A, *, outcome: str = ReceiptOutcome.FORGE
 
 
 def _rpc(method: str, params: dict) -> dict:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 
@@ -106,7 +106,7 @@ def test_receipts_today_counts_the_utc_day_and_only_capped_outcomes():
 
 
 def test_the_receipt_verbs_are_on_the_method_lane():
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.vocabulary import TIER_CONSOLE
 
     LensStore().save_receipt(_receipt())
@@ -119,7 +119,7 @@ def test_the_receipt_verbs_are_on_the_method_lane():
 
 
 def test_an_unknown_receipt_is_not_found_and_a_malformed_id_is_refused():
-    from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND
+    from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
     LensStore().save_receipt(_receipt())
 
@@ -552,7 +552,7 @@ def test_an_investigate_manifest_without_a_persona_refuses_at_seal():
     from agent_runtime.lens.manifest import read_manifest
     from agent_runtime.lens.seal import seal_manifest
     from agent_runtime.lens.wire_value import WireError, WireRefusal
-    from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
+    from agent_runtime.serve import ERR_INVALID_PARAMS
 
     orphan = _monitor(persona_id=None)
     assert read_manifest(orphan)["persona_id"] is None  # a draft may still say nothing

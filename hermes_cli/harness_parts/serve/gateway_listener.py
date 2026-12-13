@@ -143,7 +143,7 @@ def start_gateway_listener(
         return None, _disabled_block(port)
 
     from agent_runtime.devices import ensure_certificate, server_ssl_context
-    from agent_runtime.serve_socket.server import ServeSocketServer
+    from agent_runtime.serve import ServeSocketServer
 
     certificate = ensure_certificate(
         store_root, common_name=display_name if isinstance(display_name, str) else None

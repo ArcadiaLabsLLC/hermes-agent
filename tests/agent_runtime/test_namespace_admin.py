@@ -15,8 +15,8 @@ import pytest
 from agent_runtime.install_roots import namespace_admin as admin
 from agent_runtime.install_roots import namespace_seed as seeding
 from agent_runtime.vocabulary import try_lock_exclusive, unlock
-from agent_runtime.serve_registry import register_serve_instance
-from agent_runtime.serve_socket.owner_lock import socket_lock_path
+from agent_runtime.serve import register_serve_instance
+from agent_runtime.serve import socket_lock_path
 from hermes_cli.fork_install import namespace_bootstrap as ns
 from hermes_cli.namespace_cmd import serve_evidence
 
@@ -228,7 +228,7 @@ def test_an_ended_serve_s_row_frees_the_namespace_without_the_dependency_environ
     """A worktree's launcher under a borrowed ``HERMES_HOME`` boots the bare store Python, where
     ``gateway.status`` cannot import (``ruamel``): a dead serve's row must still read dead, and a
     live one still busy (RT-NAMESPACE-BUSY-ON-AN-ENDED-SERVE-UNDER-A-WORKTREE-LAUNCHER)."""
-    from agent_runtime.serve_registry import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     env = _env(base)
     seeding.seed(QA, "base", env, serve=SERVE)
