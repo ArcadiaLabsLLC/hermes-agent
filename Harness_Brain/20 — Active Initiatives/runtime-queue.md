@@ -10,6 +10,9 @@ tags: [queue, program/mission-control, runtime]
 
 
 
+## Filed on arrival — 2026-12-13 (Eternia lane w1127m-mcchats8: the frame's last change signals; waits for a review batch)
+- **`RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-PROFILE-IS-ADDED-RENAMED-OR-CHANGED-WITHOUT-THE-FRAME` — Eternia's agent pickers update when an agent profile is added, renamed or changed in place, without the whole snapshot frame** · group: hermes-runtime-packages · from: `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` · read in code 2026-12-13 (filed 2026-12-13 by coordinator w1127m for Eternia lane w1127m-mcchats8, row `CORE-FU-MISSION-CONTROL-ASKS-HERMES-FOR-EACH-FACT-INSTEAD-OF-KEEPING-A-COPY-OF-ITS-STATE`), not reproduced: `agent_runtime/serve/socket/list_changes.py` sends `runtime.lists.changed` for workspaces, realms, agents and chats only; a profile (persona template, read by `runtime.persona.list` / `runtime.persona.get`) added, renamed or edited sends nothing, so Eternia's pickers followed the frame's persona facts and, once its frame follower goes, see a profile change only on the next list read (open, route move, another push) · do: send a `profiles` kind on `runtime.lists.changed` from the profile store's writes, with a test that an add, a rename and an in-place edit each push once · architecture: fork-owned serve socket and profile store, no upstream edit · mandate: `RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL` (owner 2026-12-03, "make sure we are doing rpc too not reading from the big frame"), no widening · DEFERRED 2026-12-13: filed by the Eternia coordinator, waits for a review batch
+
 ## Filed on arrival — 2026-12-12 (Eternia lane w1127m-speech3: why speech is lost after a serve restart on a QA copy; waits for a review batch)
 
 ## Filed on arrival — 2026-12-12 (Eternia lane w1127m-qatools5: the provider-mark live check; waits for a review batch)
