@@ -4432,7 +4432,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "vocabulary.place_records.Workspace.project_ids",
         "vocabulary.place_records.Workspace.project_assignment_revision",
         "store.WorkspaceStore.update_project_connections",
-        "realm_sync.families.SyncFamily.PROJECT",
+        "realms.sync.realm_sync.families.SyncFamily.PROJECT",
         "work.boards.work_store.board.Board.project_id",
         "work.boards.work_store.grammar.rows.RowRef.project_id",
         "work.boards.work_store.reasons.Reason.SLOT_AMBIGUOUS",
