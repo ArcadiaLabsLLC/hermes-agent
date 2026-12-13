@@ -45,9 +45,9 @@ Modules:
 - ``update_restart_truth``: an update whose gateway did not restart retries once and says so.
 - ``desktop_secure_store``: the bundled desktop's process-start bind of the OS secure store and the
   move of old plaintext sign-ins into it.
-- ``NamespaceRefused`` is served from ``hermes_cli._namespace_bootstrap``, which stays at its flat
-  path until the next bundled-Hermes pin bump (Eternia's phone entry and bundle smoke import it at
-  the pinned commits); the door names it now so Eternia can import the door at that bump.
+- ``namespace_bootstrap``: ``HERMES_NAMESPACE`` -> a namespace root, resolved before the app's
+  modules import: the id rules, the layout, the CLI pre-parse, the QA provider pool and the
+  namespace manifest (stdlib only, so the boot loads nothing else).
 
 The surface is served lazily (PEP 562) because ``hermes_bootstrap`` imports this package before
 the dependency environment is verified: an eager import would pull every module above (and the
@@ -63,17 +63,31 @@ import sys
 # absolute. The single source of truth for __all__ and __getattr__ (``scripts/bundle_profile_closure.py``
 # follows this table).
 _EXPORTS: dict[str, str] = {
+    "BASE_ID": "namespace_bootstrap",
+    "BASE_PROFILE": "namespace_bootstrap",
     "DEFAULT_EXTRAS": "default_extras",
+    "DEPENDENCY_ENV": "namespace_bootstrap",
+    "ENV": "namespace_bootstrap",
     "GatewayWrapperNotPinned": "gateway_windows_launcher",
-    "NamespaceRefused": "hermes_cli._namespace_bootstrap",
+    "LAUNCHER_ENV": "namespace_bootstrap",
+    "Layout": "namespace_bootstrap",
+    "MANIFEST_NAME": "namespace_bootstrap",
+    "NamespaceRefused": "namespace_bootstrap",
+    "ORIGIN_ACCOUNT": "namespace_bootstrap",
+    "ORIGIN_ENV": "namespace_bootstrap",
     "PM_EXTRA_FOR_DISTRIBUTION": "runtime_environment",
     "PROVIDER_MODE_PACKAGE_REQUIREMENTS": "runtime_environment",
     "PROVIDER_PACKAGE_REQUIREMENTS": "runtime_environment",
+    "QA_PREFIX": "namespace_bootstrap",
+    "Reason": "namespace_bootstrap",
+    "STORE_DIRNAME": "namespace_bootstrap",
     "add_postinstall_arguments": "postinstall_flags",
+    "apply_cli_namespace": "namespace_bootstrap",
     "assert_named_profile_wrapper_is_pinned": "gateway_windows_launcher",
     "assess_history": "update_history",
     "attach_declared_plugin_cli_command": "main_plugin_cli",
     "attach_plugin_cli_command": "main_plugin_cli",
+    "base_root": "namespace_bootstrap",
     "bind_desktop_host_store_or_exit": "desktop_secure_store",
     "borrowed_checkout": "dependency_borrow",
     "borrowed_dependency_root": "dependency_borrow",
@@ -89,6 +103,8 @@ _EXPORTS: dict[str, str] = {
     "declared_command_parser": "main_declared_parser",
     "discover_declared_cli_commands": "plugins_declared_cli",
     "ensure_base_profile_runtime_config": "base_profile_config",
+    "ensure_manifest": "namespace_bootstrap",
+    "env_updates": "namespace_bootstrap",
     "extend_environment": "extra_install",
     "flavor_python_downloads": "python_flavor",
     "guard_fork_history": "update_history",
@@ -102,6 +118,8 @@ _EXPORTS: dict[str, str] = {
     "is_hermes_cli_entrypoint": "profile_bootstrap",
     "is_read_only_invocation": "read_only_invocation",
     "launcher_interpreter": "gateway_windows_launcher",
+    "launcher_spawned": "namespace_bootstrap",
+    "layout": "namespace_bootstrap",
     "lender_install_state_dir": "dependency_borrow",
     "list_flag_or_absent": "flag_binding",
     "list_flag_or_empty": "flag_binding",
@@ -111,10 +129,15 @@ _EXPORTS: dict[str, str] = {
     "mark_main_import_started": "boot_clock",
     "memoize_run_git": "version_info_cache",
     "missing_runtime_packages_for": "runtime_environment",
+    "namespace_kind": "namespace_bootstrap",
+    "namespace_origin": "namespace_bootstrap",
+    "namespace_stamp": "namespace_bootstrap",
+    "namespaces_dir": "namespace_bootstrap",
     "parse_cli_commands": "plugins_manifest_cli_commands",
     "preserve_update_tips": "update_history",
     "print_inventory_history": "update_inventory_history",
     "project_readonly_config": "config_read_scope",
+    "read_active_record": "namespace_bootstrap",
     "read_declared_cli_cache": "plugins_declared_cli_cache",
     "readonly_config_scope": "config_read_scope",
     "readonly_section_scope": "config_read_scope",
@@ -124,14 +147,18 @@ _EXPORTS: dict[str, str] = {
     "refuse_sync_while_borrowing": "dependency_borrow",
     "relaunch_if_needed": "launch_relaunch",
     "remember_last_good_refs": "config_read_scope",
+    "requested_origin": "namespace_bootstrap",
     "required_packages_for": "runtime_environment",
+    "resolve_cli": "namespace_bootstrap",
     "retry_sync_on_sharing_violation": "uv_retry",
     "roster_names": "update_fleet_roster",
     "runtime_environment_status": "runtime_environment",
     "runtime_environment_status_scope": "runtime_environment",
+    "sandbox_account": "namespace_bootstrap",
     "settle_owed_restart": "update_restart_truth",
     "single_winner_sweep": "bytecode_sweep",
     "utf8_stdout": "utf8_console",
+    "validate_id": "namespace_bootstrap",
     "wait_for_slow_exit": "worker_exit",
     "widen_target_selection": "default_extras",
     "with_install_switches": "config_switches",

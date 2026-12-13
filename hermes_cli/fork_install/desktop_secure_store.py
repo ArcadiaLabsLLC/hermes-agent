@@ -71,7 +71,7 @@ def os_secure_store_enabled() -> bool:
 
 def _own_manifest_path() -> Optional[Path]:
     """This process's ``namespace.json``, or None on the base root."""
-    from hermes_cli._namespace_bootstrap import NamespaceRefused, layout, namespace_stamp
+    from .namespace_bootstrap import NamespaceRefused, layout, namespace_stamp
 
     ns_id = namespace_stamp()
     if not ns_id:

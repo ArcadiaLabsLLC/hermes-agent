@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 
 ID = "i" * 32  # a uuid4 hex: the representative id length the budget is measured at
 _STORE_ROOT_ARGS = {"gateway_dir", "install_record_path"}

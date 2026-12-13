@@ -9,7 +9,7 @@ import pytest
 
 from agent_runtime.install_roots import namespace_admin as admin
 from agent_runtime.install_roots import namespace_seed as seeding
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 
 QA = "stagec-smoke"
 ACCT = "acct-0123456789abcdef"

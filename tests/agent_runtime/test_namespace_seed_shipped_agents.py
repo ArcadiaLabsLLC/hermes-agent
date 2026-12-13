@@ -19,7 +19,7 @@ from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.vocabulary import AgentPersona, OfficeActor, OfficeItem, PersonaInstance
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 
 ACCT = "acct-0123456789abcdef"
 NEKO = "neko_supervisor"

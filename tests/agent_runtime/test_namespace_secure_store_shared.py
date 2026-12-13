@@ -18,7 +18,7 @@ from agent_runtime.install_roots import apply_to_config, load_profile
 from agent_runtime.store import binding
 from hermes_cli.fork_install import desktop_secure_store
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 
 NS = "acct-0123456789abcdef"
 SECRET = {"providers": {"nous": {"access_token": "shared-store-token-6c1a"}}}

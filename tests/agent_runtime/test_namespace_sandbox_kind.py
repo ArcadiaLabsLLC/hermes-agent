@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.install_roots import namespace_admin as admin
 from agent_runtime.install_roots import namespace_seed as seeding
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 
 HEX = "0123456789abcdef"
 ACCT, SANDBOX, OTHER, QA = f"acct-{HEX}", f"acct-{HEX}-dev", "acct-fedcba9876543210", "stagec-smoke"

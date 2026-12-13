@@ -70,7 +70,7 @@ def marked_env(env: Mapping[str, str] | None) -> Mapping[str, str] | None:
     ``None`` (inherit) is returned as is, and so is a map that already spells the marker: ``"1"``
     is fenced already, and any other value is the caller's deliberate choice — a positive control
     that must watch an unfenced child write (``"0"``), like an operator's own value in
-    ``hermes_cli/_namespace_bootstrap.py``. Only a map that never mentions it was built from scratch.
+    ``hermes_cli/fork_install/namespace_bootstrap.py``. Only a map that never mentions it was built from scratch.
     """
     if env is None or os.environ.get(_E2E_OWNS_THE_REGISTRY) == "1" or CHILD_FENCE_ENV in env:
         return env

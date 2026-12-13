@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime.install_roots import namespace_admin as admin
 from agent_runtime import store_epoch as se
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 
 NS = "stagec-smoke"
 BREAKING = ({"id": "x-reshape", "date": "2026-10-20", "store": "state.db", "breaking": True, "raises_to": 2,

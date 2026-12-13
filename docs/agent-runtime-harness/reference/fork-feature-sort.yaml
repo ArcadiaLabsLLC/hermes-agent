@@ -2386,7 +2386,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # install-and-update
   - paths:
-      - hermes_cli/_namespace_bootstrap.py
+      - hermes_cli/fork_install/namespace_bootstrap.py
     kind: needs rewrite
     why: "A 697-line file holding the namespace id rules, layout, the CLI pre-parse, the QA provider pool lookup and manifest writing, with a module-level path-length cache."
     by: design sweep (w1127m-hmsort1)

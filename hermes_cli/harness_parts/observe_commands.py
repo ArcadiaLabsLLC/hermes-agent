@@ -40,7 +40,7 @@ def qa_namespace_paths(raw: str | None) -> tuple[Path, Path] | None:
 
     if not raw:
         return None
-    from hermes_cli._namespace_bootstrap import BASE_PROFILE, QA_PREFIX, STORE_DIRNAME
+    from hermes_cli.fork_install import BASE_PROFILE, QA_PREFIX, STORE_DIRNAME
     from hermes_cli.logs import LOG_FILES
 
     root = Path(raw).expanduser()

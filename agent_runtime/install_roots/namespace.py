@@ -19,7 +19,7 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from hermes_cli._namespace_bootstrap import (
+from hermes_cli.fork_install import (
     BASE_ID,
     ENV,
     QA_PREFIX,

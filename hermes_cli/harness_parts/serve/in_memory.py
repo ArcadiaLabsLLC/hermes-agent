@@ -98,7 +98,7 @@ def _app_base_environment(app_dir: Path) -> dict[str, str]:
     whose namespaces dir is ``<app>/hermes-namespaces``. The app is its own launcher, so no active
     record is read (``HERMES_LAUNCHER_SPAWNED=1``)."""
 
-    from hermes_cli._namespace_bootstrap import DEPENDENCY_ENV, LAUNCHER_ENV
+    from hermes_cli.fork_install import DEPENDENCY_ENV, LAUNCHER_ENV
 
     base = app_folder_environment(app_dir)["HERMES_HOME"]
     return {"HERMES_HOME": base, DEPENDENCY_ENV: base, LAUNCHER_ENV: "1"}
@@ -107,14 +107,14 @@ def _app_base_environment(app_dir: Path) -> dict[str, str]:
 def app_namespace_environment(app_dir: Path, namespace: str, origin: str | None = None) -> dict[str, str]:
     """The environment that puts this interpreter in ``namespace`` over ``app_dir``, or a typed refusal.
 
-    The desktop CLI's own resolution (``_namespace_bootstrap.resolve_cli`` → ``ensure_manifest`` →
+    The desktop CLI's own resolution (``namespace_bootstrap.resolve_cli`` → ``ensure_manifest`` →
     ``env_updates``), never a second one: the same home, store root, head home and fences. The store
     epoch is guarded as the serve guards it, BEFORE the manifest is written, so a refusal
     (``namespace_epoch_newer``; a phone has no consent path for a raise) writes nothing.
     """
 
     from agent_runtime.install_roots import epoch_admitted
-    from hermes_cli._namespace_bootstrap import (
+    from hermes_cli.fork_install import (
         ENV,
         ORIGIN_ENV,
         NamespaceRefused,
@@ -164,7 +164,7 @@ def delete_namespace(app_dir: Path, ns_id: str) -> dict[str, Any]:
     """
 
     from agent_runtime.install_roots import namespace_admin
-    from hermes_cli._namespace_bootstrap import ENV, NamespaceRefused
+    from hermes_cli.fork_install import ENV, NamespaceRefused
 
     env = _app_base_environment(app_dir)
     # MUTATION: drop this line and test_phone_namespace_delete_before_serve's "the served namespace is
@@ -361,7 +361,7 @@ class EmbeddedServe:
         require_bound_host_store()
         protect_history_folder()  # before anything writes history: the OS protection + no cloud backup
         prepare_embedded_process()
-        from hermes_cli._namespace_bootstrap import namespace_stamp
+        from hermes_cli.fork_install import namespace_stamp
 
         _SERVING_NAMESPACE[:] = [namespace_stamp()] if namespace_stamp() else []
         self._thread = threading.Thread(target=self._run, name="hermes-embedded-serve", daemon=True)

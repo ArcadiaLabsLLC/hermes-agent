@@ -79,7 +79,7 @@ manifest records which store shape last wrote it:
 
 | Key | Written by | Shape |
 | --- | --- | --- |
-| `schema`, `id`, `created_at` | `_namespace_bootstrap.ensure_manifest` (first resolve), `namespace_admin.reset` | `1`, the id, ISO time |
+| `schema`, `id`, `created_at` | `namespace_bootstrap.ensure_manifest` (first resolve), `namespace_admin.reset` | `1`, the id, ISO time |
 | `seeded_from`, `seeded_at`, … | `namespace_seed.seed` | the one-time seed's receipt |
 | `epoch` | `ensure_manifest` and `reset`/`seed` (this build's epoch), a consented raise at serve boot | `{"value": N, "raised_at": …, "raised_by": {"commit", "edition", "hermes_version"}}`; ABSENT means epoch 0 (every namespace made before 2026-10-20); a block that does not parse is treated as newer |
 | `last_written_by` | every open by a serve | `{"commit", "edition", "hermes_version", "at"}` — provenance, never compared |
