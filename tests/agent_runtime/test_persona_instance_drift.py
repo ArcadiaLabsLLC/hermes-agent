@@ -31,7 +31,7 @@ from agent_runtime.persona_instance_sync import (
     instance_baseline_key,
     read_persona_instance_baseline,
 )
-from agent_runtime.realm_revert import (
+from agent_runtime.realms import (
     OUTCOME_ARCHIVED_LOCAL_ONLY,
     OUTCOME_BASELINE_DROPPED,
     OUTCOME_RESTORED,

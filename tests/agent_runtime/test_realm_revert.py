@@ -25,7 +25,7 @@ from agent_runtime.board import BoardStore
 from agent_runtime.board_sync import read_board_baseline, update_board_baseline_after_sync
 from agent_runtime.office import OfficeStore
 from agent_runtime.office_sync import read_office_baseline, update_office_baseline_after_sync
-from agent_runtime.realm_revert import (
+from agent_runtime.realms import (
     FAMILIES,
     OUTCOME_ARCHIVED_LOCAL_ONLY,
     OUTCOME_BASELINE_DROPPED,
@@ -331,7 +331,7 @@ def test_reverting_an_edited_card_writes_through_the_stores_evented_door(tmp_pat
     """
 
     from agent_runtime.store import EventLog
-    from agent_runtime.realm_revert import REVERT_ACTOR_REF
+    from agent_runtime.realms import REVERT_ACTOR_REF
 
     realm_id, ws = _make_realm_workspace(tmp_path)
     subtree = _subtree(realm_id, tmp_path)
@@ -691,7 +691,7 @@ def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
     revert arm (``realm_revert._FAMILY_ARMS``, the one dispatch table).
     """
 
-    from agent_runtime.realm_revert import _FAMILY_ARMS, _PROCESS_ORDER
+    from agent_runtime.realms import _FAMILY_ARMS, _PROCESS_ORDER
     from agent_runtime.realm_sync.drift import _BASELINE_KEY_OF
     from agent_runtime.realm_sync.families import SyncFamily
 
@@ -712,7 +712,7 @@ def test_a_canvas_is_reverted_after_the_agents_its_nodes_bind():
     ``persona_instance``.
     """
 
-    from agent_runtime.realm_revert import _PROCESS_ORDER
+    from agent_runtime.realms import _PROCESS_ORDER
 
     assert _PROCESS_ORDER[DRIFT_FAMILY_FLOW_GRAPH] > _PROCESS_ORDER[DRIFT_FAMILY_PERSONA_INSTANCE]
 

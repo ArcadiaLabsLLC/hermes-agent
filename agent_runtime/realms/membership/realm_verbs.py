@@ -127,8 +127,8 @@ def realm_sync_revert(
 ) -> dict:
     """Revert drifted local rows to the last pull, or ``to`` one published
     version (which writes no baseline). Local-only: no credential."""
-    from agent_runtime.realm_revert import revert_realm_sync
-    from agent_runtime.realm_revert_version import revert_realm_sync_to_version
+    from agent_runtime.realms.revert.realm_revert import revert_realm_sync
+    from agent_runtime.realms.revert.realm_revert_version import revert_realm_sync_to_version
 
     selection = {"item_specs": list(items or []), "revert_all": bool(revert_all), "dry_run": bool(dry_run)}
     if to is not None:

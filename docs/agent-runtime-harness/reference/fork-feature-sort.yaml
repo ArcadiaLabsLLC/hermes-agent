@@ -519,7 +519,7 @@ sorts:
   - paths:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
-      - agent_runtime/realm_revert.py
+      - agent_runtime/realms/revert/realm_revert.py
     kind: needs rewrite
     why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
       vocabulary members instead of a table over the shared vocabulary.
@@ -1687,9 +1687,9 @@ sorts:
       - agent_runtime/realms/rekey/realm_rekey_git.py
       - agent_runtime/realms/rekey/realm_rekey_journal.py
       - agent_runtime/realms/rekey/realm_rekey_outside.py
-      - agent_runtime/realm_revert_level.py
-      - agent_runtime/realm_revert_version.py
-      - agent_runtime/realm_revert_writes.py
+      - agent_runtime/realms/revert/realm_revert_level.py
+      - agent_runtime/realms/revert/realm_revert_version.py
+      - agent_runtime/realms/revert/realm_revert_writes.py
       - agent_runtime/realm_sync/__init__.py
       - agent_runtime/realm_sync/adoption.py
       - agent_runtime/realm_sync/artifacts.py

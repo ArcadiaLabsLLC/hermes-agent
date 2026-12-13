@@ -667,7 +667,7 @@ features:
         name: Reverting local changes
         does: Puts unpublished changes back to the realm's version, per item or to a commit.
         paths:
-          - agent_runtime/realm_revert*.py
+          - agent_runtime/realms/revert/
       - id: realms.publishing
         name: Publishing a folder
         does: Puts a realm's ready-made folder on the web.

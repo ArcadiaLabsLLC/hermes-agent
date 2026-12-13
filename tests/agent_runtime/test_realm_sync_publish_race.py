@@ -329,7 +329,7 @@ def test_revert_all_frees_a_clone_stuck_in_a_conflict(team, monkeypatch):
     Mutation: skip the reset in ``git._reset_clone_to_team_copy`` -> red at the pull after the revert."""
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.realm_revert import revert_realm_sync
+    from agent_runtime.realms import revert_realm_sync
 
     shared, workspace = _shared_workspace(team, members=("bob", "carol"))
     team.be("bob")

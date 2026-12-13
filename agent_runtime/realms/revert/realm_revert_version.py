@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from .realm_revert import (
+from agent_runtime.realms.revert.realm_revert import (
     CONTAINER_FAMILIES,
     OUTCOME_RESTORED,
     OUTCOME_REVERTED,
@@ -55,7 +55,7 @@ from .realm_revert import (
     _require_pulled_subtree,
     _select_items,
 )
-from .realm_sync import (
+from agent_runtime.realm_sync import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_BOARD_CARD,
     DRIFT_FAMILY_FLOW_GRAPH,
@@ -74,12 +74,12 @@ from .realm_sync import (
     _workspaces_for_realm,
     store_drift_items,
 )
-from .realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
-from .realm_sync.families import SyncFamily
-from .realm_sync.git import sync_git
-from .realm_sync.status import store_drift_family_counts
+from agent_runtime.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
+from agent_runtime.realm_sync.families import SyncFamily
+from agent_runtime.realm_sync.git import sync_git
+from agent_runtime.realm_sync.status import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
-from .store import RealmStore
+from agent_runtime.store import RealmStore
 
 __layer__ = "lanes"
 
@@ -181,9 +181,9 @@ def _upstream_moved_rows(realm, workspaces, current: _Upstream, version: _Upstre
     see them — and they are exactly what "go back to X" has to move."""
 
     from agent_runtime.board import owner_instance_id_of
-    from .flow_graph_sync import read_remote_flow_graphs
-    from .persona_config_sync import read_remote_persona_defs
-    from .persona_instance_sync import read_remote_persona_instances
+    from agent_runtime.flow_graph_sync import read_remote_flow_graphs
+    from agent_runtime.persona_config_sync import read_remote_persona_defs
+    from agent_runtime.persona_instance_sync import read_remote_persona_instances
     from agent_runtime.skills import iter_skill_packages, skill_package_sync_hash
 
     rows: list[StoreDriftItem] = []
@@ -231,7 +231,7 @@ def _level_moved_rows(realm_id: str, current_subtree: Path, version_subtree: Pat
     that will not read on either side still pairs, so ``_restore_one`` refuses it
     as unreadable rather than treating it as absent."""
 
-    from .level_sync import level_document_hash, read_remote_levels
+    from agent_runtime.level_sync import level_document_hash, read_remote_levels
 
     def _hashes(subtree: Path) -> dict[str, str]:
         levels, refused = read_remote_levels(subtree)

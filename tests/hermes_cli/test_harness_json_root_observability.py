@@ -372,7 +372,7 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     claims one. Positive by construction: the stubs below return NO resolution
     block, so the keys can only come from the delegate's own attach."""
 
-    from agent_runtime import realm_revert
+    from agent_runtime.realms import realm_revert
     from agent_runtime import realm_sync, store
     from agent_runtime.realms import realm_verbs
     from tests._downstream.split_package_source import patch_where_bound

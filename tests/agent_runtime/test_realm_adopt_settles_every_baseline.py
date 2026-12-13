@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline, write_flow_graph_baseline
 from agent_runtime.office import OfficeStore
-from agent_runtime.realm_revert import revert_realm_sync
+from agent_runtime.realms import revert_realm_sync
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync.status import realm_sync_status
 from tests.agent_runtime.test_realm_member_desk_archived_by_a_pull import AGENT, _git, _shared_agent
