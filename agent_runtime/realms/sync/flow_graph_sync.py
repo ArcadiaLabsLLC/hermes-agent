@@ -43,9 +43,9 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable, Mapping
 
-from agent_runtime.vocabulary import yaml_io
+from agent_runtime.vocabulary import PullAction, yaml_io
 
 from agent_runtime.board import owner_instance_id_of
 
@@ -329,29 +329,16 @@ def flow_graph_baseline_key(graph_id: str) -> str:
 
 def read_flow_graph_baseline(realm_id: str) -> dict[str, str]:
     from agent_runtime.install_roots import paths
+    from agent_runtime.store import read_sync_baseline
 
-    path = paths.flow_graph_baseline_path(realm_id)
-    if not path.exists():
-        return {}
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    entries = raw.get("entries") if isinstance(raw, dict) else None
-    return {str(k): str(v) for k, v in entries.items()} if isinstance(entries, dict) else {}
+    return read_sync_baseline(paths.flow_graph_baseline_path(realm_id))
 
 
 def write_flow_graph_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    from utils import atomic_json_write
-
     from agent_runtime.install_roots import paths
+    from agent_runtime.store import write_sync_baseline
 
-    atomic_json_write(
-        paths.flow_graph_baseline_path(realm_id),
-        {"schema_version": 1, "entries": entries},
-        indent=2,
-        sort_keys=True,
-    )
+    write_sync_baseline(paths.flow_graph_baseline_path(realm_id), entries)
 
 
 def update_flow_graph_baseline_after_publish(realm_id: str, projection: FlowGraphProjection) -> None:
@@ -511,8 +498,8 @@ def apply_flow_graph_pull(
     COMING-BACK). ``None`` keeps every baseline entry, as before.
     """
 
-    from agent_runtime.board import FlowGraphDocError, FlowGraphStore, parse_flow_graph_doc
-    from agent_runtime.vocabulary import PullAction, classify_three_way_pull
+    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.vocabulary import classify_three_way_pull
 
     summary = FlowGraphPullSummary()
     remote, source = read_remote_flow_graphs(subtree)
@@ -565,33 +552,10 @@ def apply_flow_graph_pull(
         decision = classify_three_way_pull(
             local_hash, remote_hash, baseline.get(flow_graph_baseline_key(graph_id))
         )
-        if decision.action is PullAction.NOOP:
-            summary.converged.append(graph_id)
-            continue
-        if decision.action is PullAction.KEEP_LOCAL:
-            summary.kept_local.append(graph_id)
-            continue
-        if decision.action is PullAction.CONFLICT:
-            summary.held.append(graph_id)
-            _write_conflict_sidecar(realm_id, graph_id, remote_body, local_hash, remote_hash)
-            continue
-        try:
-            doc = parse_flow_graph_doc(remote_body)
-        except FlowGraphDocError as exc:
-            summary.refused.append(
-                _refusal(graph_id, REFUSAL_INVALID_REMOTE_DOCUMENT, message=str(exc))
-            )
-            continue
-        store.set_doc(doc, requested_by="realm-sync")
-        if in_scope(graph_id):
-            baseline[flow_graph_baseline_key(graph_id)] = remote_hash
-        summary.adopted.append(graph_id)
-        for node_id in sorted(doc.node_bindings):
-            agent_id = doc.node_bindings[node_id]
-            if agent_id and agent_id not in live:
-                summary.unbound_node_agents.append(
-                    {"graph_id": graph_id, "node": node_id, "agent": agent_id}
-                )
+        row = _CanvasRow(
+            store, summary, baseline, realm_id, graph_id, remote_body, local_hash, remote_hash, in_scope(graph_id), live
+        )
+        _CANVAS_ARMS[decision.action](row)
     if summary.adopted:
         write_flow_graph_baseline(realm_id, baseline)
     return summary
@@ -640,36 +604,70 @@ def _local_canvas_hash(store, graph_id: str) -> str | None:
     return flow_graph_def_hash(project_flow_graph(stored, dropped=[]))
 
 
-def _write_conflict_sidecar(
-    realm_id: str,
-    graph_id: str,
-    remote_body: dict[str, Any],
-    local_hash: str | None,
-    remote_hash: str | None,
-) -> None:
-    """Park the drawing a HOLD refused to adopt.
+@dataclass(frozen=True, slots=True)
+class _CanvasRow:
+    """One pulled canvas's three-way inputs and what its arm needs to apply them."""
 
-    Best-effort: a sidecar this machine cannot write is not a reason to clobber
-    the canvas the hold exists to protect.
-    """
+    store: Any
+    summary: FlowGraphPullSummary
+    baseline: dict[str, str]
+    realm_id: str
+    graph_id: str
+    remote_body: dict[str, Any]
+    local_hash: str | None
+    remote_hash: str | None
+    #: Whether this machine ships the canvas's owner desk: an adopted drawing outside that scope is
+    #: written, never baselined.
+    in_scope: bool
+    live: set[str]
 
-    from utils import atomic_json_write
 
+def _canvas_converged(row: _CanvasRow) -> None:
+    row.summary.converged.append(row.graph_id)
+
+
+def _canvas_keep_local(row: _CanvasRow) -> None:
+    row.summary.kept_local.append(row.graph_id)
+
+
+def _canvas_hold(row: _CanvasRow) -> None:
     from agent_runtime.install_roots import paths
+    from agent_runtime.store import park_conflict_sidecar
+
+    row.summary.held.append(row.graph_id)
+    park_conflict_sidecar(
+        paths.flow_graph_conflict_path(row.realm_id, row.graph_id),
+        ids={"realm_id": row.realm_id, "graph_id": row.graph_id},
+        remote_body=row.remote_body,
+        local_hash=row.local_hash,
+        remote_hash=row.remote_hash,
+    )
+
+
+def _canvas_adopt(row: _CanvasRow) -> None:
+    from agent_runtime.board import FlowGraphDocError, parse_flow_graph_doc
 
     try:
-        atomic_json_write(
-            paths.flow_graph_conflict_path(realm_id, graph_id),
-            {
-                "schema_version": 1,
-                "realm_id": realm_id,
-                "graph_id": graph_id,
-                "local_hash": local_hash,
-                "remote_hash": remote_hash,
-                "remote_body": remote_body,
-            },
-            indent=2,
-            sort_keys=True,
-        )
-    except Exception:  # the HOLD stands with or without its receipt
-        pass
+        doc = parse_flow_graph_doc(row.remote_body)
+    except FlowGraphDocError as exc:
+        row.summary.refused.append(_refusal(row.graph_id, REFUSAL_INVALID_REMOTE_DOCUMENT, message=str(exc)))
+        return
+    row.store.set_doc(doc, requested_by="realm-sync")
+    if row.in_scope:
+        row.baseline[flow_graph_baseline_key(row.graph_id)] = row.remote_hash
+    row.summary.adopted.append(row.graph_id)
+    for node_id in sorted(doc.node_bindings):
+        agent_id = doc.node_bindings[node_id]
+        if agent_id and agent_id not in row.live:
+            row.summary.unbound_node_agents.append({"graph_id": row.graph_id, "node": node_id, "agent": agent_id})
+
+
+#: The canvas arm's routing: the classifier's typed action -> its handler. ``ARCHIVE_LOCAL`` never reaches
+#: it (a canvas the realm stopped carrying is ``upstream_absent``, decided before the classifier), so it is a
+#: KeyError like any action missing here — never a silent skip.
+_CANVAS_ARMS: Mapping[PullAction, Callable[[_CanvasRow], None]] = {
+    PullAction.NOOP: _canvas_converged,
+    PullAction.KEEP_LOCAL: _canvas_keep_local,
+    PullAction.CONFLICT: _canvas_hold,
+    PullAction.WRITE_REMOTE: _canvas_adopt,
+}
