@@ -1223,7 +1223,7 @@
         "deleted_lines": 1057,
         "heavy": 1
       },
-      "reason": "renders agent_runtime/gateway/rendered_contracts.py's import-time catalog (one additive import line), so a lane's declare_contracts() in the rendering process never reaches upstream's TS/OpenRPC",
+      "reason": "renders agent_runtime/serve/rpc/gateway/rendered_contracts.py's catalog (as the package itself declares it) (one additive import line), so a lane's declare_contracts() in the rendering process never reaches upstream's TS/OpenRPC",
       "owner_ruling": "2026-10-27 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/fork-hygiene-queue.md RULED record (go with recommendations on all 19 owner decisions)"
     },
     {
