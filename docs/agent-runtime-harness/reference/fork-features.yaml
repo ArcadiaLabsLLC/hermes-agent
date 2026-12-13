@@ -85,10 +85,9 @@ features:
           - agent_runtime/vocabulary/office_records.py
           - agent_runtime/vocabulary/run_records.py
           - agent_runtime/vocabulary/permission_modes.py
-          - agent_runtime/vocabulary/operation_result.py
           - agent_runtime/vocabulary/param_readers.py
           - agent_runtime/vocabulary/yaml_io.py
-          - agent_runtime/vocabulary/cli_format.py
+          - agent_runtime/vocabulary/stage42_envelopes.py
           - agent_runtime/vocabulary/__init__.py
           - agent_runtime/vocabulary/callers.py
           # Redaction moved down from observability (RT-PKG-REDACTION-MOVES-INTO-THE-SHARED-VOCABULARY,

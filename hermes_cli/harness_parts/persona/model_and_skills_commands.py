@@ -5,7 +5,7 @@ Separate because both are compare-and-set writes with their own typed error payl
 
 from __future__ import annotations
 
-from agent_runtime.vocabulary import emit_operation_result
+from hermes_cli.harness_parts.operation_result import emit_operation_result
 
 from datetime import datetime, timezone, UTC
 from agent_runtime.vocabulary import emit_json

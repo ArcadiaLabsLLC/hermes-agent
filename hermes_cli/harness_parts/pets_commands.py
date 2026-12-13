@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.vocabulary import emit_operation_result
+from hermes_cli.harness_parts.operation_result import emit_operation_result
 
 __layer__ = "lanes"
 __all__ = [

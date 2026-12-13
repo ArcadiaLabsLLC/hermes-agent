@@ -1220,7 +1220,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "lane; their absence is asserted directly rather than through a grep",
         "human_task_line",
         "task_summary",
-        scope=("agent_runtime.vocabulary.cli_format",),
+        scope=("agent_runtime.vocabulary.serde",),
     ),
     # -- S42 — scope_control + harness part helpers ------------------------
     *rows(
