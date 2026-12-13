@@ -11,7 +11,7 @@ Decides which tools and toolsets an agent's turn sees and may call, which comman
 - **terminal** (The agent's terminal): The terminal safety envelope, its timeouts, and guards against risky commands.
 - **file-tools** (Fork file-tool helpers): File identity, version clocks and long-call bookkeeping for the file and MCP tools.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 858; good 55 / 11,902; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 858; good 55 / 11,906; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
@@ -25,7 +25,7 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 
 - Waits on: chat-turn, install-roots, mcp, running-work, skills, store, upstream-doors, vocabulary.
 - Waited on by: install-and-update.
-- Uses (links): vocabulary (99), mcp (23), install-roots (12), chat-turn (9), store (9), skills (8), upstream-doors (4), running-work (2), install-and-update (1, up).
+- Uses (links): vocabulary (101), mcp (23), install-roots (12), chat-turn (9), store (9), skills (8), upstream-doors (4), running-work (2), install-and-update (1, up).
 - Used by (links): install-and-update (1).
 
 ### Upward edges it owns
@@ -84,7 +84,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_tools/tool_describe.py` | scope | 99 | good | move whole | Rebuilt from tool_search_downstream.py (its BM25 copy already gone through _upstream_doors): one module per job, the never-defer set with its once-per-process warning store (UNMATCHED_WARNED, declared with its reset; its allowlist row gone), the turn's defer set, the tool_describe schema and describe index, and the bridge rebinds. | other |  |
 | `agent_runtime/chat_tools/tool_full_descriptions.py` | scope | 37 | good | move whole | Rebuilt: an immutable table of the three skills tools' fork-worded full text; every other fork tool's full text is its own schema's description, led by its wire line (owner 2026-12-11). | other |  |
 | `agent_runtime/chat_tools/tool_names.py` | scope | 126 | good | move whole | Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules. | other |  |
-| `agent_runtime/chat_tools/tool_permissions.py` | permissions | 472 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
+| `agent_runtime/chat_tools/tool_permissions.py` | permissions | 476 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/tool_surface.py` | scope | 534 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/tool_visibility.py` | scope | 479 | good | move whole | Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules. | other |  |
 | `agent_runtime/chat_tools/toolset_census.py` | scope | 111 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
