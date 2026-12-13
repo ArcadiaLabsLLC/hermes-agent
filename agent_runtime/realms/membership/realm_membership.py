@@ -65,7 +65,7 @@ class CredentialSubject(str, Enum):
     row; ``publishing:<server realm id>`` is a realm's PUBLISHING repository
     (backend ``POST /api/realms/{id}/publishing-host/credential``,
     REALM-PUBLISHING-CREDENTIAL) and never authorizes the realm's sync — only
-    ``agent_runtime.realm_publishing`` takes it."""
+    ``agent_runtime.realms.publishing.realm_publishing`` takes it."""
 
     SERVER_REALM = "realm"
     LOCAL_REALM = "local"
@@ -250,7 +250,7 @@ def ask_backend_permission(credential: RealmSyncCredential, backend_realm_id: st
     (``GET /realms/{id}/sync/permission``, ``sync_permission`` — the ONE authority), fail closed.
 
     The caller has already matched the credential to the realm: ``BackendRealmMembershipProvider`` for a
-    sync credential, ``agent_runtime.realm_publishing`` for a ``publishing:`` one (whose api token is the
+    sync credential, ``agent_runtime.realms.publishing.realm_publishing`` for a ``publishing:`` one (whose api token is the
     same realm's)."""
     url = (
         f"{credential.api_base.rstrip('/')}/realms/{urllib.parse.quote(backend_realm_id, safe='')}"

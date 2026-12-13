@@ -672,7 +672,7 @@ features:
         name: Publishing a folder
         does: Puts a realm's ready-made folder on the web.
         paths:
-          - agent_runtime/realm_publishing/
+          - agent_runtime/realms/publishing/
 
   - id: board
     name: The Mission Board and flow charts

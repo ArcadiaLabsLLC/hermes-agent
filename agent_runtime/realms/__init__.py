@@ -4,6 +4,7 @@ The door of the fork feature ``realms``: upstream code, the serve's RPC methods 
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
 
 - ``membership/``: which realms you belong to, the default realm, leaving one, archiving one.
+- ``publishing/``: puts a realm's ready-made folder on the web (``realm_publishing/``).
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -28,6 +29,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "load_realm_sync_credential": "agent_runtime.realms.membership.realm_membership",
     "make_realm_local": "agent_runtime.realms.membership.realm_leave",
     "notify_realm_published": "agent_runtime.realms.membership.realm_membership",
+    "publish_folder": "agent_runtime.realms.publishing.realm_publishing.push",
+    "push": "agent_runtime.realms.publishing.realm_publishing.push",
     "realm_adopt": "agent_runtime.realms.membership.realm_verbs",
     "realm_agents_set": "agent_runtime.realms.membership.realm_verbs",
     "realm_agents_show": "agent_runtime.realms.membership.realm_verbs",

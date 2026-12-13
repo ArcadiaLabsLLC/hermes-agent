@@ -22,7 +22,7 @@ push               lanes   ``publish_folder``: the refusals, the backend ask,
 
 from __future__ import annotations
 
-from agent_runtime.realm_publishing.push import DEFAULT_BRANCH, publish_folder
+from agent_runtime.realms.publishing.realm_publishing.push import DEFAULT_BRANCH, publish_folder
 
 __layer__ = "lanes"
 __all__ = ["DEFAULT_BRANCH", "publish_folder"]

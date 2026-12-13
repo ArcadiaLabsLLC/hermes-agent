@@ -270,7 +270,7 @@ def realm_sync_clone_dir(realm_id: str) -> Path:
     return realm_sync_root() / REALM_SYNC_CLONES_DIRNAME / safe_path_token(realm_id)
 
 
-#: Each realm's PUBLISHING clone (``agent_runtime.realm_publishing``, RT-REALM-PUBLISHING-PUSHES-A-FOLDER): the
+#: Each realm's PUBLISHING clone (``agent_runtime.realms.publishing.realm_publishing``, RT-REALM-PUBLISHING-PUSHES-A-FOLDER): the
 #: repository a realm publishes a site from, a second one beside its sync clone, so it never shares that clone's
 #: history or working tree. ``_``-led like ``_clones`` for the same reason: no realm token can be named this.
 REALM_PUBLISHING_CLONES_DIRNAME = "_publishing"

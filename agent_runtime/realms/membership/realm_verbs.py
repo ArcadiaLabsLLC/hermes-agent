@@ -107,10 +107,10 @@ def realm_publishing_push(
     realm_id: str, folder: str, *, credential: Any = None, branch: str | None = None, dry_run: bool = False,
     confirmed_paths: list[str] | None = None,
 ) -> dict:
-    """Publish ``folder``, as it is, to the realm's publishing repository (``agent_runtime.realm_publishing``).
+    """Publish ``folder``, as it is, to the realm's publishing repository (``agent_runtime.realms.publishing.realm_publishing``).
     Not realm sync: it never touches the sync clone. The caller has already passed its ``yes`` gate;
     ``confirmed_paths`` is the dry run's ``paths`` the player confirmed (required unless ``dry_run``)."""
-    from agent_runtime.realm_publishing import DEFAULT_BRANCH, publish_folder
+    from agent_runtime.realms.publishing.realm_publishing import DEFAULT_BRANCH, publish_folder
 
     return attach_root_observability(
         publish_folder(realm_id, folder, credential=credential, branch=branch or DEFAULT_BRANCH, dry_run=dry_run,
