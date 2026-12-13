@@ -7,8 +7,6 @@ fill the skills-catalog fallback by hash. Per-call reads, read-only, never the f
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-
 from .snapshot_frame import snapshot_prompt_observability
 
 __layer__ = "lanes"
@@ -16,32 +14,12 @@ __layer__ = "lanes"
 __all__ = ["materialize_prompt_skills_catalogs", "prompt_observability_for_instance"]
 
 
-@contextmanager
-def _read_session_db():
-    """The persona chat store, attached read-only for one read and released after it.
-
-    Not ``snapshot.persona_session_db_scope``: ``snapshot`` imports this package, so importing it back
-    would close a cycle. ``open_chat_session_db`` answers ``None`` by contract when the store is
-    unavailable, so the release has an explicit ``None`` arm."""
-
-    from agent_runtime.chats import SessionDbAccess, open_chat_session_db
-
-    session_db = open_chat_session_db(access=SessionDbAccess.READ)
-    try:
-        yield session_db
-    finally:
-        if session_db is not None:
-            try:
-                session_db.close()
-            except Exception:  # a read must not fail on release
-                pass
-
-
 def _section(*, roster, only_instance_id=None, catalog_sink=None) -> dict:
     """The section over *roster*: the runtime personas, the active realm and workspace names and the
     chat store, under one runtime resolution (owner ruling 2026-11-22)."""
 
     from agent_runtime.agents import AgentStore, is_runtime_persona
+    from agent_runtime.chats import chat_session_db_read_scope
     from agent_runtime.install_roots import runtime_resolution_scope
     from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -52,7 +30,7 @@ def _section(*, roster, only_instance_id=None, catalog_sink=None) -> dict:
                       if getattr(w, "id", None) == active_workspace_id), None)
     realm = next((getattr(r, "name", None) for r in realm_store.list_all(include_archived=True)
                   if getattr(r, "id", None) == active_realm_id), None)
-    with runtime_resolution_scope(), _read_session_db() as session_db:
+    with runtime_resolution_scope(), chat_session_db_read_scope() as session_db:
         return snapshot_prompt_observability(
             personas=agents,
             persona_instances=roster,

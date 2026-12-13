@@ -289,7 +289,7 @@ def _acquired_persona_session_db(session_id: str, *, persona_id: str | None = No
     the STORE-side callers, which hold none. It closes because they are reached
     from a long-lived ``harness serve``: an unclosed SQLite connection per
     created agent is the leak MCF-27 already paid for once
-    (``snapshot.persona_session_db_scope`` carries the full argument).
+    (``chat_session_db_read_scope`` carries the full argument).
     """
 
     from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope

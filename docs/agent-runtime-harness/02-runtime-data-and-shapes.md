@@ -320,7 +320,7 @@ PRAGMA is a query-that-sets. The upstream guard also refuses unsafe WAL use
 with vulnerable SQLite builds; `hermes_state_wal.py::is_sqlite_wal_reset_vulnerable`
 and `apply_wal_with_fallback` own that decision. Deployment must verify the
 linked SQLite version rather than disabling the guard. The snapshot's `persona_chat` section reads this
-database through `chat_session_db.open_chat_session_db` (`agent_runtime/snapshot/details.py::_default_persona_session_db`).
+database through `chat_session_db.chat_session_db_read_scope`, which opens it with `open_chat_session_db` read-only and closes it.
 
 ---
 

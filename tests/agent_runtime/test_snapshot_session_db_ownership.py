@@ -4,7 +4,7 @@ WHAT THIS FILE EXISTS TO STOP
 =============================
 
 ``_build_snapshot_in_runtime_scope`` used to bind
-``session_db = _default_persona_session_db()`` into a local and drop it, and
+``session_db = open_chat_session_db(...)`` into a local and drop it, and
 ``status.build_status`` did the same. Each call therefore left one live SQLite
 connection behind for the life of the process, and a serve does many builds: one
 per led rebuild, one per ``forceFresh`` gesture, one per hydrate.
@@ -35,6 +35,7 @@ import logging
 import pytest
 
 from agent_runtime import snapshot as snapshot_mod
+from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime import status as status_mod
 
 
@@ -54,7 +55,7 @@ class _Ledger:
 def session_db_ledger(monkeypatch) -> _Ledger:
     """Instrument the REAL acquisition, and the REAL handle it returns.
 
-    The wrapper delegates to production's own ``_default_persona_session_db``, so
+    The wrapper delegates to production's own ``open_chat_session_db``, so
     the object under test is the SessionDB the build actually uses — not a stand
     in that could tolerate a close the real one would not. Only ``close`` is
     shadowed, per instance, and it still calls through.
@@ -66,10 +67,12 @@ def session_db_ledger(monkeypatch) -> _Ledger:
     from agent_runtime.chats import SessionDbAccess, open_chat_session_db
 
     open_chat_session_db(access=SessionDbAccess.WRITE).close()
-    real_acquire = snapshot_mod._default_persona_session_db
+    real_acquire = chat_session_db.open_chat_session_db
 
-    def counting_acquire():
-        handle = real_acquire()
+    def counting_acquire(scope=None, **kwargs):
+        handle = real_acquire(scope, **kwargs)
+        if scope is not None:
+            return handle
         ledger.opened.append(handle)
         if handle is None:
             return None
@@ -82,7 +85,7 @@ def session_db_ledger(monkeypatch) -> _Ledger:
         handle.close = counting_close
         return handle
 
-    monkeypatch.setattr(snapshot_mod.details, "_default_persona_session_db", counting_acquire)
+    monkeypatch.setattr(chat_session_db, "open_chat_session_db", counting_acquire)
     return ledger
 
 
@@ -108,7 +111,7 @@ def test_a_led_snapshot_build_closes_the_session_db_it_opened(session_db_ledger)
     at all.
 
     *Kill:* delete the ``session_db.close()`` arm from
-    ``snapshot.persona_session_db_scope``. One connection is acquired and none
+    ``chats.chat_session_db_read_scope``. One connection is acquired and none
     released, and this reds on the close count.
     """
 
@@ -141,7 +144,7 @@ def test_a_status_build_closes_the_session_db_it_opened(session_db_ledger):
     forgotten at the other is the shape a single gate would miss.
 
     *Kill:* revert ``status.build_status`` to binding
-    ``_default_persona_session_db()`` in ``_build_status_in_runtime_scope``
+    ``chat_session_db_read_scope()`` in ``_build_status_in_runtime_scope``
     without a scope. This reds; the snapshot case above stays green.
     """
 
@@ -168,7 +171,7 @@ def test_a_status_build_closes_the_session_db_it_opened(session_db_ledger):
 #: INSIDE that guard and the build still returns. "The build completed" is
 #: therefore true on the defect as well as on the fix, and a case asserting only
 #: that would pass either way. The log record is the observable that differs.
-_RELEASE_FAILURE_MARKER = "closing the projection chat SessionDB failed"
+_RELEASE_FAILURE_MARKER = "closing the chat SessionDB failed"
 
 
 def _release_failures(caplog) -> list[str]:
@@ -192,15 +195,15 @@ def test_a_build_completes_and_releases_nothing_when_the_acquisition_answers_Non
     stores that are already degraded.
 
     *Kill:* drop the ``if session_db is not None`` guard in
-    ``snapshot.persona_session_db_scope``. The exit calls ``None.close()``, the
+    ``chats.chat_session_db_read_scope``. The exit calls ``None.close()``, the
     surrounding ``except Exception`` catches the ``AttributeError`` and LOGS it,
     and the second assertion reds. The first assertion stays green under that
     mutant, which is precisely why it cannot be the only one here.
     """
 
-    monkeypatch.setattr(snapshot_mod.details, "_default_persona_session_db", lambda: None)
+    monkeypatch.setattr(chat_session_db, "open_chat_session_db", lambda scope=None, **_access: None)
 
-    with caplog.at_level(logging.DEBUG, logger=snapshot_mod.__name__):
+    with caplog.at_level(logging.DEBUG, logger=chat_session_db.__name__):
         data = snapshot_mod._build_snapshot_uncoalesced()
 
     assert isinstance(data, dict) and data.get("schema_version"), (
@@ -238,10 +241,10 @@ def test_the_release_survives_a_handle_whose_close_raises(monkeypatch, caplog):
             raise AttributeError(name)
 
     monkeypatch.setattr(
-        snapshot_mod.details, "_default_persona_session_db", lambda: _RefusesToClose()
+        chat_session_db, "open_chat_session_db", lambda scope=None, **_access: _RefusesToClose()
     )
 
-    with caplog.at_level(logging.DEBUG, logger=snapshot_mod.__name__):
+    with caplog.at_level(logging.DEBUG, logger=chat_session_db.__name__):
         data = snapshot_mod._build_snapshot_uncoalesced()
 
     assert isinstance(data, dict) and data.get("schema_version"), (

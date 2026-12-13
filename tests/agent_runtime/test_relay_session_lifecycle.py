@@ -411,7 +411,7 @@ def test_persona_session_db_binds_to_head_home_under_profile_override(
 def test_explicit_head_home_is_stable_across_launcher_profile_selection(
     isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
-    from agent_runtime import snapshot
+    from agent_runtime.chats import SessionDbAccess, open_chat_session_db
     from agent_runtime.agents import persona_profile_context
     from hermes_constants import get_hermes_home
     from agent_runtime.install_roots import get_hermes_head_home
@@ -427,13 +427,13 @@ def test_explicit_head_home_is_stable_across_launcher_profile_selection(
     assert get_hermes_home() == selected_home
     assert get_hermes_head_home() == shared_head
     assert session_store_path(chat_delete._default_persona_session_db()) == shared_head / "state.db"
-    assert session_store_path(snapshot._default_persona_session_db()) == shared_head / "state.db"
+    assert session_store_path(open_chat_session_db(access=SessionDbAccess.READ)) == shared_head / "state.db"
 
     with persona_profile_context(_qa_profile_binding(persona_home)):
         assert get_hermes_home() == persona_home
         assert get_hermes_head_home() == shared_head
         assert session_store_path(chat_delete._default_persona_session_db()) == shared_head / "state.db"
-        assert session_store_path(snapshot._default_persona_session_db()) == shared_head / "state.db"
+        assert session_store_path(open_chat_session_db(access=SessionDbAccess.READ)) == shared_head / "state.db"
 
 
 def test_head_bound_persona_override_equal_to_head_home_is_the_same_db(

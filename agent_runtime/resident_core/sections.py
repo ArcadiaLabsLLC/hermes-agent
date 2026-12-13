@@ -113,13 +113,13 @@ def rebuild_sections(core: dict[str, Any], sections: frozenset[str], *, watermar
     from agent_runtime.install_roots import runtime_resolution_scope
     from ..running_work import build_running_work
     from agent_runtime.vocabulary import to_jsonable
-    from ..snapshot.details import persona_session_db_scope
+    from agent_runtime.chats import chat_session_db_read_scope
     from ..snapshot.sections import SnapshotFrameBuild
 
     timings: dict[str, int] = {}
     working = dict(core)
     parity = dict(core.get("parity") or {})
-    with runtime_resolution_scope(), persona_session_db_scope() as session_db, provider_probe_build_scope():
+    with runtime_resolution_scope(), chat_session_db_read_scope() as session_db, provider_probe_build_scope():
         build = SnapshotFrameBuild(session_db=session_db)
         build.resolve_scope()
         # The roster appends the instance rows to the readiness rows; neither is

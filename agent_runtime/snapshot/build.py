@@ -33,7 +33,7 @@ from agent_runtime.snapshot.build_log import (
     _record_build_info,
 )
 from agent_runtime.snapshot.sections import _build_snapshot_in_runtime_scope
-from agent_runtime.snapshot.details import persona_session_db_scope
+from agent_runtime.chats import chat_session_db_read_scope
 from agent_runtime.agents import admit_new_profile_personas
 
 __layer__ = "lanes"
@@ -381,7 +381,7 @@ def _build_snapshot_uncoalesced(
     # (D1.05 CF-3).
     from agent_runtime.providers import provider_probe_build_scope
 
-    with runtime_resolution_scope(), persona_session_db_scope() as session_db, provider_probe_build_scope():
+    with runtime_resolution_scope(), chat_session_db_read_scope() as session_db, provider_probe_build_scope():
         return _build_snapshot_in_runtime_scope(
             agent_store=agent_store,
             event_log=event_log,

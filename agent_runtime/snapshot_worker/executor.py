@@ -310,10 +310,10 @@ def read_turn_section_in_process(root: str, *, named: tuple[str, ...] = (), evic
     sits below the snapshot and never imports it)."""
 
     from agent_runtime.chat_turn import read_turn_sections
-    from agent_runtime.snapshot.details import persona_session_db_scope
+    from agent_runtime.chats import chat_session_db_read_scope
     from agent_runtime.snapshot_turn_yield import snapshot_yield_point
 
-    sections, timings = read_turn_sections(root, session_db_scope=persona_session_db_scope,
+    sections, timings = read_turn_sections(root, session_db_scope=chat_session_db_read_scope,
                                            yield_point=snapshot_yield_point, named=named, evict=evict)
     timings["executor"] = EXECUTOR_IN_PROCESS
     return sections, timings

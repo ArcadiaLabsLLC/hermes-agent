@@ -73,6 +73,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CHAT_SCOPE_MISMATCH": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "CHAT_SCOPE_UNRESOLVED": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "chat_session_db_path": "agent_runtime.chats.sessions.chat_session_db",
+    "chat_session_db_read_scope": "agent_runtime.chats.sessions.chat_session_db",
     "chat_session_model_config": "agent_runtime.chats.sessions.persona_chat_session",
     "chat_session_scope": "agent_runtime.chats.sessions.chat_session_scope",
     "chat_session_store_exists": "agent_runtime.chats.sessions.chat_session_db",

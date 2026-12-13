@@ -2110,7 +2110,6 @@ sorts:
     why: A design doc whose own header says half of it describes a removed goal-room subsystem; the stale half is cut and the rest kept with the code it describes.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/snapshot/details.py
       - agent_runtime/snapshot/summaries.py
     kind: needs rewrite
     why: "Live one-call reads (persona session scope, prompt-observability detail, runtime default summary) live under the snapshot frame package, a misleading home that makes domain modules import the snapshot upward."
