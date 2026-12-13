@@ -90,7 +90,7 @@ def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
 
 @pytest.mark.parametrize("name", sorted(REALM_METHOD_PARAMS))
 def test_a_realm_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
-    import agent_runtime.realm_verbs as verbs
+    from agent_runtime.realms import realm_verbs as verbs
 
     for attr in ("realm_sync_status", "realm_sync_pull", "realm_sync_publish", "realm_sync_revert",
                  "realm_sync_resolve", "realm_agents_show",

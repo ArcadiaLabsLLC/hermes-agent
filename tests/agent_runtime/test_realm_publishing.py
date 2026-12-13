@@ -15,9 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import realm_membership, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.realms import realm_membership
 from agent_runtime.install_roots import paths
-from agent_runtime.realm_membership import RealmSyncCredential
+from agent_runtime.realms import RealmSyncCredential
 from agent_runtime.realm_publishing import publish_folder
 from agent_runtime.realm_sync import RealmSyncError
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT

@@ -516,7 +516,7 @@ def test_two_workspaces_promoting_keep_their_own_brain(workspace, host):
 def _leave_a_connected_realm(ws, host) -> tuple[str, object, str, str]:
     """The brain promoted to the team's repository (two repositories), its realm then left through
     ``make_realm_local``: ``(team url, team bare repo, brain HEAD, team tip)`` as they were before the leave."""
-    from agent_runtime.realm_leave import make_realm_local
+    from agent_runtime.realms import make_realm_local
     from agent_runtime.realm_sync.revocation import RealmRevokedReason
     from agent_runtime.store import RealmStore, WorkspaceStore
 

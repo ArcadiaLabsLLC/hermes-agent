@@ -52,7 +52,7 @@ from typing import Any
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
-from ..realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
+from agent_runtime.realms.membership.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
 from ..realm_sync.families import is_secretish_path
 from ..realm_sync.git import _git, _push_was_rejected, _redact_text, _scrub_config_values, run_sync_git
 from ..realm_sync.models import RealmSyncError

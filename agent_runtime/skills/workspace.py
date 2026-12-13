@@ -17,7 +17,7 @@ from agent_runtime.skills.refusals import SkillGrantReason, SkillGrantRefused
 from agent_runtime.store import WorkspaceStore
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
 
 __layer__ = "stores"
 

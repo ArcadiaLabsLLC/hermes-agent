@@ -1,7 +1,7 @@
 """``runtime.realm.*`` — the eight realm argv twins, one implementation each.
 
 Argv census rows 1-10. Each method and its argv verb call the same function in
-``agent_runtime.realm_verbs``; the method's result is the argv ``--json``
+``agent_runtime.realms.membership.realm_verbs``; the method's result is the argv ``--json``
 envelope.
 """
 
@@ -13,10 +13,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import realm_verbs, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.realms import realm_verbs
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.realm_membership import RealmSyncCredential
+from agent_runtime.realms import RealmSyncCredential
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.serve_rpc.realm import REALM_METHODS
 from agent_runtime.store import RealmStore

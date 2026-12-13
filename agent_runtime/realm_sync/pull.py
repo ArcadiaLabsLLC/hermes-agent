@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 
 if TYPE_CHECKING:
-    from ..realm_membership import RealmSyncCredential
+    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import load_agent_runtime_config

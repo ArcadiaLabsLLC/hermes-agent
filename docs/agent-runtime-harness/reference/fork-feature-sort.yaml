@@ -1668,7 +1668,7 @@ sorts:
     why: 871 lines holding the generic overwrite, the applier ordering, the secret scan and the ledger reconciliation, which are several jobs in one file.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/default_realm.py
+      - agent_runtime/realms/membership/default_realm.py
       - agent_runtime/flow_graph_sync.py
       - agent_runtime/level_sync.py
       - agent_runtime/map_sync.py
@@ -1677,10 +1677,10 @@ sorts:
       - agent_runtime/persona_instance_sync/projection.py
       - agent_runtime/persona_instance_sync/pull.py
       - agent_runtime/persona_instance_sync/sidecars.py
-      - agent_runtime/realm_held.py
-      - agent_runtime/realm_leave.py
-      - agent_runtime/realm_manage.py
-      - agent_runtime/realm_membership.py
+      - agent_runtime/realms/membership/realm_held.py
+      - agent_runtime/realms/membership/realm_leave.py
+      - agent_runtime/realms/membership/realm_manage.py
+      - agent_runtime/realms/membership/realm_membership.py
       - agent_runtime/realm_publishing/__init__.py
       - agent_runtime/realm_publishing/push.py
       - agent_runtime/realm_rekey.py
@@ -1718,7 +1718,7 @@ sorts:
       - agent_runtime/realm_sync/sidecar.py
       - agent_runtime/realm_sync/status.py
       - agent_runtime/realm_sync/workspace_changes.py
-      - agent_runtime/realm_verbs.py
+      - agent_runtime/realms/membership/realm_verbs.py
       - agent_runtime/sync_admission.py
       - agent_runtime/vocabulary/sync_take.py
       - agent_runtime/vocabulary/sync_text.py

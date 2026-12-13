@@ -633,6 +633,7 @@ features:
     home: agent_runtime/realms/
     door: agent_runtime/realms/__init__.py
     truth: backend
+    extraction: RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: realms.membership
@@ -641,12 +642,7 @@ features:
         calls:
           - runtime.realm.*
         paths:
-          - agent_runtime/realm_membership.py
-          - agent_runtime/realm_leave.py
-          - agent_runtime/realm_manage.py
-          - agent_runtime/realm_verbs.py
-          - agent_runtime/realm_held.py
-          - agent_runtime/default_realm.py
+          - agent_runtime/realms/membership/
       - id: realms.sync
         name: Pulling and merging
         does: The three-way pull and merge of each synced family, with loud conflicts.

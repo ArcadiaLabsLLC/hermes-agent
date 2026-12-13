@@ -40,7 +40,7 @@ from __future__ import annotations
 from typing import Any
 
 
-from agent_runtime import realm_held
+from agent_runtime.realms import realm_held
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import EventLog

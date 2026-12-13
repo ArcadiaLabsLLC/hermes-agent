@@ -20,7 +20,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from agent_runtime.default_realm import default_realm_id
+from agent_runtime.realms import default_realm_id
 from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.agents import offered_persona_instances
 from agent_runtime.vocabulary import to_jsonable

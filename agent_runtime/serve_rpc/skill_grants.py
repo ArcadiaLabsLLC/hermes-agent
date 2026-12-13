@@ -47,7 +47,7 @@ def runtime_workspace_skills_list(rid, params, context=None):
 
 def _publish_credential(params: dict):
     """The optional launcher-brokered realm credential (the realm verbs' own object), or ``invalid_request``."""
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
     from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.skills import SkillGrantReason, SkillGrantRefused
 

@@ -192,7 +192,7 @@ class RealmStore:
     def set_default_pointer(self, realm_id: str) -> bool:
         """Write the account's default-realm pointer; False (no write, no event) when it already names
         ``realm_id``. The decision — which realm may be the default, and what the default is while the
-        pointer is unset — is ``agent_runtime.default_realm``'s; this is only the file and its event."""
+        pointer is unset — is ``agent_runtime.realms.membership.default_realm``'s; this is only the file and its event."""
         item = self.get(realm_id)
         if self.default_pointer_id() == item.id:
             return False

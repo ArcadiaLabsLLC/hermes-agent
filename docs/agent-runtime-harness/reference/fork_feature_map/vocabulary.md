@@ -22,7 +22,7 @@ Extraction: done (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIN
 - Waits on: upstream-doors.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, speech, store, work, workspaces.
 - Uses (links): upstream-doors (1).
-- Used by (links): harness-cli (579), serve (501), agents (301), chats (280), chat-turn (256), realms (190), running-work (141), chat-tools (99), work (95), snapshot (85), peer-calls (76), store (69), office (57), devices (51), board (48), console (40), prompt-observability (38), install-roots (34), discussions (33), workspaces (32), skills (30), phone (24), providers (23), lens (21), messaging (19), mcp (12), observability (10), install-and-update (3), plugin-doors (2), speech (1).
+- Used by (links): harness-cli (589), serve (520), agents (301), chats (280), chat-turn (256), realms (190), running-work (141), chat-tools (99), work (97), snapshot (85), peer-calls (76), store (69), office (60), board (51), devices (51), console (40), prompt-observability (38), install-roots (34), workspaces (34), discussions (33), skills (30), phone (24), providers (23), lens (21), messaging (19), mcp (12), observability (10), install-and-update (3), plugin-doors (2), speech (1).
 
 ### Upward edges it owns
 
@@ -32,7 +32,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/__init__.py` | words | 5 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, chat-turn, lens, store |  |
+| `agent_runtime/__init__.py` | words | 5 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents, board, chat-turn, harness-cli, lens, office, serve, store, work, workspaces |  |
 | `agent_runtime/vocabulary/__init__.py` | words | 395 | good | move whole | Split out of call_authorization.py (owner 2026-12-11, call authorization moves to the serve): the tiers, caller kinds, device kinds, computer grant and RpcCaller with its routing key, at L0 behind the vocabulary door, importing nothing of the fork. | agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, other, peer-calls, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, store, upstream, work, workspaces | terminal_backends/ (2) |
 | `agent_runtime/vocabulary/address.py` | words | 128 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | chat-turn |  |
 | `agent_runtime/vocabulary/board_records.py` | words | 77 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |

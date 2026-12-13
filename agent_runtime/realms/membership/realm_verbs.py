@@ -82,20 +82,20 @@ def selection_mode(noun: str, switch_on: bool, items: list[str] | None, none: bo
 
 
 def realm_sync_status(realm_id: str, *, credential: Any = None) -> dict:
-    from .realm_sync import realm_sync_status as status
+    from agent_runtime.realm_sync import realm_sync_status as status
 
     return attach_root_observability(status(realm_id, credential=credential))
 
 
 def realm_sync_pull(realm_id: str, *, credential: Any = None, dry_run: bool = False) -> dict:
-    from .realm_sync import pull_realm_sync
+    from agent_runtime.realm_sync import pull_realm_sync
 
     return attach_root_observability(pull_realm_sync(realm_id, dry_run=dry_run, credential=credential))
 
 
 def realm_sync_publish(realm_id: str, *, credential: Any = None, dry_run: bool = False) -> dict:
     """Publish. The caller has already passed its door's ``--yes`` gate."""
-    from .realm_sync import publish_realm_sync
+    from agent_runtime.realm_sync import publish_realm_sync
 
     return attach_root_observability(publish_realm_sync(realm_id, dry_run=dry_run, credential=credential))
 
@@ -110,7 +110,7 @@ def realm_publishing_push(
     """Publish ``folder``, as it is, to the realm's publishing repository (``agent_runtime.realm_publishing``).
     Not realm sync: it never touches the sync clone. The caller has already passed its ``yes`` gate;
     ``confirmed_paths`` is the dry run's ``paths`` the player confirmed (required unless ``dry_run``)."""
-    from .realm_publishing import DEFAULT_BRANCH, publish_folder
+    from agent_runtime.realm_publishing import DEFAULT_BRANCH, publish_folder
 
     return attach_root_observability(
         publish_folder(realm_id, folder, credential=credential, branch=branch or DEFAULT_BRANCH, dry_run=dry_run,
@@ -127,8 +127,8 @@ def realm_sync_revert(
 ) -> dict:
     """Revert drifted local rows to the last pull, or ``to`` one published
     version (which writes no baseline). Local-only: no credential."""
-    from .realm_revert import revert_realm_sync
-    from .realm_revert_version import revert_realm_sync_to_version
+    from agent_runtime.realm_revert import revert_realm_sync
+    from agent_runtime.realm_revert_version import revert_realm_sync_to_version
 
     selection = {"item_specs": list(items or []), "revert_all": bool(revert_all), "dry_run": bool(dry_run)}
     if to is not None:
@@ -140,8 +140,8 @@ def realm_sync_revert(
 
 def realm_sync_subtree(realm_id: str):
     """The checked-out realm subtree the last pull put on disk (read-only)."""
-    from .realm_sync import _realm_subtree, _sync_repo_path
-    from .store import RealmStore
+    from agent_runtime.realm_sync import _realm_subtree, _sync_repo_path
+    from agent_runtime.store import RealmStore
 
     realm = RealmStore().get(realm_id)
     return _realm_subtree(_sync_repo_path(realm), realm.id)
@@ -151,9 +151,9 @@ def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = Fa
     """Resolve ONE hold, dispatched on the key: ``record::<workspace|realm>:<id>`` is a workspace or realm
     record, ``<profile>:<path>`` a profile file. Raises the resolve error of the arm it took (``code`` names
     the refusal). A realm skill is never held: git merges its folder."""
-    from .profile_artifact_sync import resolve_profile_artifact
+    from agent_runtime.profile_artifact_sync import resolve_profile_artifact
 
-    from .realm_sync.record_merge import RECORD_KEY_PREFIX, resolve_record_hold
+    from agent_runtime.realm_sync.record_merge import RECORD_KEY_PREFIX, resolve_record_hold
 
     if str(key or "").startswith(RECORD_KEY_PREFIX):
         row = resolve_record_hold(realm_id, key, take=take, dry_run=dry_run)
@@ -170,7 +170,7 @@ def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = Fa
 
 
 def realm_agent_selection_envelope(realm_id: str) -> dict:
-    from .realm_sync import realm_agent_selection_state
+    from agent_runtime.realm_sync import realm_agent_selection_state
 
     return {"schema_version": 1, "id": realm_id, "kind": "realm_agent_selection",
             **realm_agent_selection_state(realm_id)}
@@ -198,7 +198,7 @@ def realm_agents_set(
     realm_id: str, *, publish_workspace: bool = False, agents: list[str] | None = None,
     publish_none: bool = False, dry_run: bool = False,
 ) -> dict:
-    from .store import RealmStore
+    from agent_runtime.store import RealmStore
 
     mode, selection = selection_mode("agents", publish_workspace, agents, publish_none)
     preview = RealmStore().set_agent_selection(realm_id, mode=mode, selection=selection, dry_run=dry_run)
@@ -216,8 +216,8 @@ def realm_adopt(
 ) -> dict:
     """Adopt the server-granted realms the credential admits. A missing
     credential is ``sync_auth_failed`` — adopt has no local-stub arm."""
-    from .realm_membership import adopt_realms
-    from .realm_sync import RealmSyncError
+    from agent_runtime.realms.membership.realm_membership import adopt_realms
+    from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.workspaces import realm_row
 
     if credential is None:
@@ -228,16 +228,16 @@ def realm_adopt(
         )
     # A re-join: a granted realm this install still holds as a local copy takes its own ids first (or the
     # adopt is refused ``realm_busy``, nothing adopted), so the adopt below creates the server's realm fresh.
-    from .realm_rekey_triggers import make_way_for_rejoin
+    from agent_runtime.realm_rekey_triggers import make_way_for_rejoin
 
     adopted = adopt_realms(credential, server_id=server_id, dry_run=dry_run, make_way=make_way_for_rejoin)
     if not dry_run:
-        from .realm_leave import make_marked_realms_local
+        from agent_runtime.realms.membership.realm_leave import make_marked_realms_local
 
         # A re-grant has just lifted the mark of every realm still held; a member-access mark that
         # is left predates RT-LEFT-SERVER-REALM-STAYS-LISTED and its realm becomes local now.
         if make_marked_realms_local():
-            from .realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
+            from agent_runtime.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
 
             run_owed_rekeys(RekeyTrigger.LEAVE)
     return attach_root_observability(list_envelope("realm", sort_rows([realm_row(item) for item in adopted], sort)))
@@ -263,8 +263,8 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
     ``stale`` true, ``became_local`` false (RT-REVOKED-REPLAYED-AFTER-A-REJOIN-TURNS-THE-FRESH-REALM-LOCAL). It
     was indistinguishable from a second leave and turned the fresh realm into a second local copy. Without
     ``occurred_at`` every notice is taken, as before. ``stale`` is false on every other answer."""
-    from .realm_sync.revocation import MEMBER_ACCESS_REASONS, mark_realm_revoked
-    from .store import RealmStore
+    from agent_runtime.realm_sync.revocation import MEMBER_ACCESS_REASONS, mark_realm_revoked
+    from agent_runtime.store import RealmStore
 
     stale = _older_than_binding(realm_id, reason, occurred_at)
     if stale is not None:
@@ -280,10 +280,10 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
 def _leave(realm_id: str, reason: Any, server_name: str | None) -> dict:
     """The member-access arm of ``realm_mark_revoked``: make the realm local, then try its re-key now."""
     from agent_runtime.vocabulary import NotFound
-    from .realm_leave import make_realm_local
-    from .realm_rekey_journal import RekeyState, read_rekey_journal
-    from .realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
-    from .realm_sync.revocation import read_realm_shared_from
+    from agent_runtime.realms.membership.realm_leave import make_realm_local
+    from agent_runtime.realm_rekey_journal import RekeyState, read_rekey_journal
+    from agent_runtime.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
+    from agent_runtime.realm_sync.revocation import read_realm_shared_from
 
     def local_copy() -> tuple[str | None, str]:
         """``(journal state, the id the local copy has now)``."""
@@ -320,8 +320,8 @@ def _older_than_binding(realm_id: str, reason: Any, occurred_at: Any) -> dict | 
     from datetime import UTC
 
     from agent_runtime.vocabulary import NotFound
-    from .realm_sync.revocation import read_realm_revocation
-    from .store import RealmStore
+    from agent_runtime.realm_sync.revocation import read_realm_revocation
+    from agent_runtime.store import RealmStore
 
     if occurred_at is None:
         return None

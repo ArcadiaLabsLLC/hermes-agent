@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
-from agent_runtime import realm_held
+from agent_runtime.realms import realm_held
 from agent_runtime.install_roots import paths
 from agent_runtime.office.files import _write_actor, _write_surface
 from agent_runtime.office.models import ARCHIVED_LEDGER_CAP

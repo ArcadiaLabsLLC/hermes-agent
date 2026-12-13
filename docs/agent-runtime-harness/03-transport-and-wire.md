@@ -1467,7 +1467,7 @@ follows a reconnect, so a host-state mark is lifted by the next call carrying an
 Owner: after you leave a server, or are removed from it, its realm stays on your machine and becomes a
 local realm. `runtime.realm.revoked` with any reason that is not the git host's state
 (`MEMBER_ACCESS_REASONS`: every `membership_*`, `timeout_started`, `role_revoked`, `grant_removed`,
-`ownership_transferred`, `realm_deleted`, `server_deleted`) calls `agent_runtime/realm_leave.py`
+`ownership_transferred`, `realm_deleted`, `server_deleted`) calls `agent_runtime/realms/membership/realm_leave.py`
 `make_realm_local`: the realm record drops `server_id` and `sync_manifest_ref`, the install-local record
 `realm_sync_state/<realm>.shared_from.json` keeps `{server_id, server_name, reason, left_at}`, the
 realm's own sync clone `realm_sync/_clones/<realm>` is removed at once (an older install's shared
@@ -1795,7 +1795,7 @@ the answer is the realm row plus `default_realm_id` (the resolved default after 
 when the pointer already named it). The pointer is one file beside the active one (`default_realm.json`) and the
 write moves no active pointer. Refusals ride `error.data.reason`: `invalid_request` (-32602), `realm_not_found`
 (4001), `realm_archived` (4090). The snapshot's top-level `default_realm_id` and both create doors read ONE
-resolver (`agent_runtime/default_realm.py::default_realm_id`): the stored pointer while it names a live
+resolver (`agent_runtime/realms/membership/default_realm.py::default_realm_id`): the stored pointer while it names a live
 (present, unarchived) realm, else `realm_default`, else the active realm, else `null`. `runtime.workspace.create`
 and `harness workspace create` with no realm land in it (the row's `realm_id` says where); the conversations
 workspace stays realm-less.
@@ -1812,7 +1812,7 @@ Unarchive refuses only `invalid_request` and `realm_not_found`; the realm's arch
 until each is restored. Neither moves a pointer or touches a workspace; the write is `realm.archived` /
 `realm.updated` (`change: unarchived`). `archived` is this machine's flag: realm sync neither publishes it nor
 adopts it ([01 — System architecture](01-system-architecture.md) § "The realm ledgers on a pull"). The rules live
-in `agent_runtime/realm_manage.py` (owner 2026-11-12: "realm must be empty", "same with the server realms", "you
+in `agent_runtime/realms/membership/realm_manage.py` (owner 2026-11-12: "realm must be empty", "same with the server realms", "you
 need to remove yourself from the server to get rid of it").
 
 `runtime.workspace.unarchive` (`console` tier; RT-WORKSPACE-UNARCHIVE; argv twin `harness workspace unarchive

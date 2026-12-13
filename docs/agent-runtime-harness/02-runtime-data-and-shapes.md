@@ -1102,7 +1102,7 @@ Registry callers reach the same policy through `route_registered_handler`. The
 54 KEPT (Manage Workspace, 2026-11-12, RT-ACCOUNT-DEFAULT-REALM / RT-WORKSPACE-SUMMARY-ACTIVITY) — two
 additive reads for the launcher's Manage Workspace page (launcher plan
 ``MANAGE_WORKSPACE_GENUI_2026-11-11.md``). Top-level ``default_realm_id``: the account's default realm,
-resolved by ``agent_runtime/default_realm.py::default_realm_id`` (the stored pointer ``default_realm.json``
+resolved by ``agent_runtime/realms/membership/default_realm.py::default_realm_id`` (the stored pointer ``default_realm.json``
 while it names a live realm, else ``realm_default``, else the active realm, else null). Each
 ``workspaces[]`` row gains ``tasks_running``, ``needs_you`` (ints) and ``last_activity_at`` (ISO-8601 UTC):
 tasks on the workspace's boards carrying a claim, unclaimed tasks waiting on the owner (``DECISION`` or

@@ -263,7 +263,7 @@ def _cmd_workspace_move_realm(args) -> int:
     """``harness workspace move-realm <workspace_id> <realm_id> [--confirm-leave-realm <id or name>]
     [--credential-file <path>]`` (``runtime.workspace.move_realm``'s twin). The two options are for a move OUT
     of a server-bound realm: the realm the workspace leaves, named, and the credential that may publish to it."""
-    from agent_runtime.realm_membership import load_realm_sync_credential
+    from agent_runtime.realms import load_realm_sync_credential
     from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.workspaces import WorkspaceManageRefused, move_workspace_realm
 

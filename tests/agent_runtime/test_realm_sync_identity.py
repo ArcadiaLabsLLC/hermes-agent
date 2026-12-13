@@ -85,7 +85,7 @@ def test_the_commit_a_remote_receives_names_the_robot(isolate_agent_runtime_root
 
 
 def _credential_for(realm_id: str, member_public_id: object):
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
 
     return RealmSyncCredential.parse({
         "schema_version": 1, "realm_id": f"local:{realm_id}", "api_base": "https://api.test.invalid/api",

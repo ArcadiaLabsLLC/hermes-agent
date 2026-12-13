@@ -22,7 +22,7 @@ Extraction: not started; wave 11 of the [extraction order](../fork-feature-map.m
 
 - Waits on: board, chat-turn, discussions, install-roots, lens, office, phone, prompt-observability, providers, realms, running-work, skills, speech, store, upstream-doors, vocabulary, work.
 - Waited on by: chats, devices, harness-cli, peer-calls.
-- Uses (links): vocabulary (501), lens (80), realms (53), chat-turn (51), snapshot (46, up), providers (26), install-roots (25), running-work (23), work (23), office (21), store (20), skills (18), harness-cli (14, up), peer-calls (12), board (10), prompt-observability (10), discussions (9), install-and-update (1, up), phone (1), speech (1), upstream-doors (1).
+- Uses (links): vocabulary (520), lens (80), chat-turn (51), snapshot (46, up), realms (34), providers (26), install-roots (25), running-work (23), work (23), office (21), store (20), skills (18), harness-cli (14, up), peer-calls (12), board (10), prompt-observability (10), discussions (9), install-and-update (1, up), phone (1), speech (1), upstream-doors (1).
 - Used by (links): harness-cli (94), peer-calls (38), chats (5, up), snapshot (4, up), realms (3, up), devices (2, up).
 
 ### Upward edges it owns

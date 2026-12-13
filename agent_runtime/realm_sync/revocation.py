@@ -16,7 +16,7 @@ The mark is cleared by a re-grant: ``adopt_realms`` re-adopting the realm.
 Since RT-LEFT-SERVER-REALM-STAYS-LISTED (owner 2026-11-12) the mark is what a
 HOST-state loss leaves (``HOST_STATE_REASONS``: the binding is still there to
 reconnect). A loss of the MEMBER's access (``MEMBER_ACCESS_REASONS``) no longer
-leaves a bound realm that cannot sync: ``agent_runtime.realm_leave`` makes the
+leaves a bound realm that cannot sync: ``agent_runtime.realms.membership.realm_leave`` makes the
 realm a local one and records where it came from in the ``shared_from`` record
 below — a third install-local file, read by the snapshot only for a realm with
 no ``server_id``. The record follows the local copy through its re-key and is
@@ -98,7 +98,7 @@ HOST_STATE_REASONS = frozenset({RealmRevokedReason.GIT_HOST_UNBOUND, RealmRevoke
 
 #: Every other reason: the MEMBER lost the realm (left, kicked, banned, timed
 #: out, lost the role or the grant, ownership moved, the realm or its server
-#: was deleted). The realm becomes a local one (``agent_runtime.realm_leave``).
+#: was deleted). The realm becomes a local one (``agent_runtime.realms.membership.realm_leave``).
 #: All of them, not only the three ``membership_*`` ones: the backend emits
 #: ``realm.revoked`` once, on the grant diff — a member who loses a role's realm
 #: and LATER leaves the server gets no second event, so a realm left bound on

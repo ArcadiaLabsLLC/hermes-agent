@@ -36,7 +36,7 @@ from typing import TYPE_CHECKING
 from agent_runtime.vocabulary import run_git
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
     from agent_runtime.realm_sync import SyncGit
 
 __layer__ = "stores"

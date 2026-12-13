@@ -187,7 +187,7 @@ def board_def_path(board_id: str) -> Path:
 
 def board_realm_held_path(board_id: str) -> Path:
     # which ``archived_card_ids`` the REALM put here, not this machine's own
-    # deletes (``agent_runtime.realm_held``); never published (publish walks
+    # deletes (``agent_runtime.realms.membership.realm_held``); never published (publish walks
     # ``board.json`` and ``cards/``)
     return board_dir(board_id) / "realm_archived.json"
 

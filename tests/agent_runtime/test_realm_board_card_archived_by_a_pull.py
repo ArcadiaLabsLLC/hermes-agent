@@ -8,7 +8,7 @@ on the member's machine and the board read as an unpublished change — the dele
 teammate's tombstone in the member's ledger as the member's own, and the board's plain ledger union kept
 it after the realm dropped it.
 
-The fix is the office's: ONE who-archived record (``agent_runtime.realm_held``) used by the office and
+The fix is the office's: ONE who-archived record (``agent_runtime.realms.membership.realm_held``) used by the office and
 board stores alike, the by-origin merge (``sync_merge.merge_archived_ledgers_by_origin``) in
 ``adopt_remote_board``, ``BoardStore.own_archived_card_ids`` as the only ``locally_archived`` answer the
 board pull reads, and no own tombstone from the pull's remote-removal arm. Killing mutations are named

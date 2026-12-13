@@ -46,7 +46,7 @@ from agent_runtime.vocabulary import (
     WorkspaceDeleteBlocked,
     WorkspaceUnresolved,
 )
-from agent_runtime.realm_manage import RealmManageRefused
+from agent_runtime.realms import RealmManageRefused
 from agent_runtime.realm_sync import RealmSyncError
 from agent_runtime.workspaces import WorkspaceManageRefused
 

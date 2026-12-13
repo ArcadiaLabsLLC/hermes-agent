@@ -52,7 +52,7 @@ def test_an_unknown_reason_is_invalid_request(realm):
 
 
 def test_a_revoked_realm_refuses_every_sync_action_before_the_network(realm, monkeypatch):
-    import agent_runtime.realm_membership as membership
+    from agent_runtime.realms import realm_membership as membership
 
     monkeypatch.setattr(membership, "_request_json", lambda *a, **k: pytest.fail("no backend call for a revoked realm"))
     mark_realm_revoked(realm, RealmRevokedReason.GIT_HOST_UNBOUND)
@@ -89,8 +89,8 @@ def test_a_repeat_mark_keeps_the_first_timestamp(realm):
 
 
 def test_a_re_adopt_lifts_the_mark(realm, monkeypatch):
-    import agent_runtime.realm_membership as membership
-    from agent_runtime.realm_membership import RealmSyncCredential, adopt_realms
+    from agent_runtime.realms import realm_membership as membership
+    from agent_runtime.realms import RealmSyncCredential, adopt_realms
 
     mark_realm_revoked(realm, RealmRevokedReason.MEMBERSHIP_LEFT)
     items = [{"id": realm.id, "server_id": "srv_9", "name": "Revoked", "slug": "revoked", "git_url": ""}]
@@ -109,7 +109,7 @@ def test_a_re_adopt_lifts_the_mark(realm, monkeypatch):
 
 
 def _admitted_credential(realm_id: str):
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
 
     return RealmSyncCredential.parse({
         "schema_version": 1, "realm_id": realm_id, "api_base": "https://api.test.invalid/api",
@@ -133,7 +133,7 @@ def test_a_mint_409_is_a_permanent_host_state_refusal_not_unreachable(realm, bac
 
 
 def test_an_admitted_credential_lifts_a_host_state_mark(realm, monkeypatch):
-    import agent_runtime.realm_membership as membership
+    from agent_runtime.realms import realm_membership as membership
 
     _rpc("runtime.realm.revoked", {"realm_id": realm.id, "reason": "realms.git_host_binding_lost"})
     monkeypatch.setattr(membership, "_request_json", lambda *a, **k: (200, {"allowed": True}))

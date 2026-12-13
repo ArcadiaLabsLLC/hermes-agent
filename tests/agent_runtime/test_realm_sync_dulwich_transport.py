@@ -24,7 +24,7 @@ from dulwich.repo import Repo
 from dulwich.server import DictBackend
 from dulwich.web import WSGIRequestHandlerLogger, WSGIServerLogger, make_server, make_wsgi_chain
 
-from agent_runtime.realm_membership import RealmSyncCredential
+from agent_runtime.realms import RealmSyncCredential
 from agent_runtime.realm_sync.git import SyncGitBackend, sync_git
 from agent_runtime.realm_sync.git_port import PushOutcome
 from agent_runtime.realm_sync.models import RealmSyncError

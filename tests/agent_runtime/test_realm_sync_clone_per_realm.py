@@ -146,7 +146,7 @@ def test_after_leaving_a_server_the_realms_publish_never_reaches_the_teams_repos
     """The realm's own clone carries the team's ``origin``: the leave drops it, so the now-local realm's next
     publish commits into a clone of its own. KILLING MUTATION: drop ``_drop_clone(paths.realm_sync_clone_dir(
     realm.id))`` in ``make_realm_local`` -> the publish pushes the member's local work to the team, red."""
-    from agent_runtime.realm_leave import make_realm_local
+    from agent_runtime.realms import make_realm_local
     from agent_runtime.realm_sync.revocation import RealmRevokedReason
 
     bare = _bare(tmp_path, "team")
@@ -225,7 +225,7 @@ def _empty_bare(tmp_path: Path, name: str) -> Path:
 def _credential_for(realm, git_url: str):
     from datetime import UTC, datetime, timedelta
 
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
 
     return RealmSyncCredential.parse({
         "schema_version": 1, "realm_id": realm.id, "api_base": "https://api.test/api", "api_token": "t",

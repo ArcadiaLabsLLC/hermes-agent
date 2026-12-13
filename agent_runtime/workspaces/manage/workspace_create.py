@@ -111,7 +111,7 @@ def plan_workspace_create(
     realm lands in the account's default realm (``default_realm.default_realm_id``). The
     conversations workspace does not pass it and stays realm-less."""
     if not realm_id and land_in_default:
-        from agent_runtime.default_realm import default_realm_id
+        from agent_runtime.realms import default_realm_id
 
         realm_id = default_realm_id()
     template = None

@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 from hermes_constants import get_config_path, get_hermes_home
 
 if TYPE_CHECKING:
-    from ..realm_membership import RealmSyncCredential
+    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import run_git
@@ -149,7 +149,7 @@ def _authorize(realm: Realm, action: str, membership: RealmMembershipProvider | 
     from .revocation import refuse_if_revoked
 
     if credential is not None:
-        from ..realm_membership import require_credential_admits
+        from agent_runtime.realms.membership.realm_membership import require_credential_admits
 
         require_credential_admits(realm, credential)
     refuse_if_revoked(realm, credential_admitted=credential is not None)
@@ -160,7 +160,7 @@ def _authorize(realm: Realm, action: str, membership: RealmMembershipProvider | 
             # Stage 43 fail-closed selection: remote server-bound realms require the
             # backend-authoritative provider (credential-backed); server-less and
             # local-path realms keep the local allow stub unchanged.
-            from ..realm_membership import select_membership_provider
+            from agent_runtime.realms.membership.realm_membership import select_membership_provider
 
             membership = select_membership_provider(realm, credential)
     decision = membership.authorize(realm, action)
@@ -305,7 +305,7 @@ def _adopt_credential_remote(realm: Realm, repo: Path, credential: RealmSyncCred
     (``_sync_repo_path`` keys an empty or remote ref by the realm's id; a pinned local-path ref
     keeps its repo and still gains the remote)."""
 
-    from ..realm_membership import CredentialSubject
+    from agent_runtime.realms.membership.realm_membership import CredentialSubject
 
     if credential is None or credential.subject is not CredentialSubject.LOCAL_REALM:
         return
