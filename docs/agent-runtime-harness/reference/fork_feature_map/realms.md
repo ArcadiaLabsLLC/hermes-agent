@@ -12,7 +12,7 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 - **revert** (Reverting local changes): Puts unpublished changes back to the realm's version, per item or to a commit.
 - **publishing** (Publishing a folder): Puts a realm's ready-made folder on the web.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 11 / 6,660; good 51 / 15,529; not sorted yet 1 / 13.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 11 / 6,660; good 51 / 15,529; not sorted yet 2 / 21.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.realm.adopt`: realms
@@ -40,13 +40,13 @@ Extraction: in progress (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-D
 - Waits on: board, chat-turn, install-roots, lens, office, running-work, skills, store, vocabulary, work.
 - Waited on by: agents, harness-cli, prompt-observability, serve, snapshot, workspaces.
 - Uses (links): vocabulary (190), install-roots (63), store (60), board (24), lens (19), office (17), chat-turn (7), skills (5), work (5), serve (3, up), running-work (2), snapshot (2, up).
-- Used by (links): serve (34), harness-cli (22), workspaces (19), lens (16), office (12), agents (9), skills (9), snapshot (4), prompt-observability (2), work (2), board (1), install-roots (1, up).
+- Used by (links): serve (34), harness-cli (19), workspaces (18), lens (16), office (12), agents (9), skills (9), snapshot (4), prompt-observability (2), work (2), board (1), install-roots (1, up).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 3): `agent_runtime/realm_rekey_triggers.py` 125
-- to **snapshot** (L3, 2): `agent_runtime/realm_rekey_agents.py` 107, 155
+- to **serve** (L4, 3): `agent_runtime/realms/rekey/realm_rekey_triggers.py` 125
+- to **snapshot** (L3, 2): `agent_runtime/realms/rekey/realm_rekey_agents.py` 107, 155
 
 ## Files
 
@@ -64,12 +64,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/persona_instance_sync/pull.py` | sync | 597 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/persona_instance_sync/sidecars.py` | sync | 210 | needs rewrite | rewrite | Each carries a private copy of the realm baseline read and write that realm_sync/document_family.py already owns (fork-same-jobs.yaml realm-baselines). |  |  |
 | `agent_runtime/profile_artifact_sync.py` | sync | 654 | needs rewrite | rewrite | Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by branching instead of a typed result. | harness-cli, serve |  |
-| `agent_runtime/realm_rekey.py` | rekey | 509 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
-| `agent_runtime/realm_rekey_agents.py` | rekey | 178 | needs rewrite | rewrite | A low-layer re-key module imports upward from agent_runtime.state_patches, and import_layers_grandfathered.json lists it as a known offender. |  |  |
-| `agent_runtime/realm_rekey_git.py` | rekey | 129 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
-| `agent_runtime/realm_rekey_journal.py` | rekey | 52 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | workspaces |  |
-| `agent_runtime/realm_rekey_outside.py` | rekey | 146 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
-| `agent_runtime/realm_rekey_triggers.py` | rekey | 295 | needs rewrite | rewrite | Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the transport and discovery layer. | harness-cli |  |
 | `agent_runtime/realm_revert.py` | revert | 915 | needs rewrite | rewrite | Store and policy code routes on operation or outcome strings with if-ladders and re-spelled vocabulary members instead of a table over the shared vocabulary. | harness-cli |  |
 | `agent_runtime/realm_revert_level.py` | revert | 87 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_revert_version.py` | revert | 340 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
@@ -111,7 +105,14 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/realms/membership/realm_manage.py` | membership | 111 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/membership/realm_membership.py` | membership | 581 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/membership/realm_verbs.py` | membership | 339 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/publishing/__init__.py` | publishing | 8 | not sorted yet |  |  |  |  |
 | `agent_runtime/realms/publishing/realm_publishing/__init__.py` | publishing | 28 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/publishing/realm_publishing/push.py` | publishing | 434 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/rekey/realm_rekey.py` | rekey | 509 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/rekey/realm_rekey_agents.py` | rekey | 178 | needs rewrite | rewrite | A low-layer re-key module imports upward from agent_runtime.state_patches, and import_layers_grandfathered.json lists it as a known offender. | other |  |
+| `agent_runtime/realms/rekey/realm_rekey_git.py` | rekey | 129 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
+| `agent_runtime/realms/rekey/realm_rekey_journal.py` | rekey | 52 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/rekey/realm_rekey_outside.py` | rekey | 146 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/rekey/realm_rekey_triggers.py` | rekey | 295 | needs rewrite | rewrite | Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the transport and discovery layer. | other |  |
 | `agent_runtime/sync_admission.py` | sync | 341 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | agents, skills |  |
 | `agent_runtime/workspace_slots_sync.py` | sync | 540 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

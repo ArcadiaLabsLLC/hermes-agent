@@ -662,7 +662,7 @@ features:
         name: Re-keying a realm
         does: Gives a realm that turned local its own new keys, agents and commit.
         paths:
-          - agent_runtime/realm_rekey*.py
+          - agent_runtime/realms/rekey/
       - id: realms.revert
         name: Reverting local changes
         does: Puts unpublished changes back to the realm's version, per item or to a commit.

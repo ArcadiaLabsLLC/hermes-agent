@@ -13,7 +13,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.realms import realm_leave
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import BoardStore
-from agent_runtime.realm_rekey import read_rekey_journal
+from agent_runtime.realms import read_rekey_journal
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, realm_sync_status
 from agent_runtime.realm_sync.git import _sync_repo_path
 from agent_runtime.realm_sync.revocation import (

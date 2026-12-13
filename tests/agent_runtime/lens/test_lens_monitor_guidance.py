@@ -116,9 +116,9 @@ def test_setting_the_default_to_null_restores_the_shipped_text():
 
 
 def test_a_realm_rekey_carries_the_workspace_default_with_its_monitors():
-    from agent_runtime.realm_rekey import RekeyMap
+    from agent_runtime.realms import RekeyMap
 
-    from agent_runtime.realm_rekey_outside import _rekey_lens
+    from agent_runtime.realms import _rekey_lens
 
     _monitor("alpha", "ws_old")
     _rpc("runtime.lens.guidance.default.set", {"workspace_id": "ws_old", "text": "Carried rules."})

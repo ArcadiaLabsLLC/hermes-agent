@@ -228,7 +228,7 @@ def realm_adopt(
         )
     # A re-join: a granted realm this install still holds as a local copy takes its own ids first (or the
     # adopt is refused ``realm_busy``, nothing adopted), so the adopt below creates the server's realm fresh.
-    from agent_runtime.realm_rekey_triggers import make_way_for_rejoin
+    from agent_runtime.realms.rekey.realm_rekey_triggers import make_way_for_rejoin
 
     adopted = adopt_realms(credential, server_id=server_id, dry_run=dry_run, make_way=make_way_for_rejoin)
     if not dry_run:
@@ -237,7 +237,7 @@ def realm_adopt(
         # A re-grant has just lifted the mark of every realm still held; a member-access mark that
         # is left predates RT-LEFT-SERVER-REALM-STAYS-LISTED and its realm becomes local now.
         if make_marked_realms_local():
-            from agent_runtime.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
+            from agent_runtime.realms.rekey.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
 
             run_owed_rekeys(RekeyTrigger.LEAVE)
     return attach_root_observability(list_envelope("realm", sort_rows([realm_row(item) for item in adopted], sort)))
@@ -281,8 +281,8 @@ def _leave(realm_id: str, reason: Any, server_name: str | None) -> dict:
     """The member-access arm of ``realm_mark_revoked``: make the realm local, then try its re-key now."""
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.realms.membership.realm_leave import make_realm_local
-    from agent_runtime.realm_rekey_journal import RekeyState, read_rekey_journal
-    from agent_runtime.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
+    from agent_runtime.realms.rekey.realm_rekey_journal import RekeyState, read_rekey_journal
+    from agent_runtime.realms.rekey.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
     from agent_runtime.realm_sync.revocation import read_realm_shared_from
 
     def local_copy() -> tuple[str | None, str]:

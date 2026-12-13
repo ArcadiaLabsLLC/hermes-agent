@@ -44,7 +44,7 @@ def _machine_files() -> list[Path]:
 
 def _rekey_machine_files(mapping: Any) -> None:
     from agent_runtime.install_roots import machine_roots_cache_clear
-    from .realm_rekey import rewrite_json
+    from agent_runtime.realms.rekey.realm_rekey import rewrite_json
 
     forms = mapping.forms()
     for path in _machine_files():
@@ -61,7 +61,7 @@ def _rekey_machine_files(mapping: Any) -> None:
 def _rekey_lens(mapping: Any) -> None:
     from agent_runtime.lens import bump_store_revision, rekey_workspace_guidance, rekeyed_recipe_marks
     from agent_runtime.lens import default_path, rekey_recipe_marks
-    from .realm_rekey import rewrite_json
+    from agent_runtime.realms.rekey.realm_rekey import rewrite_json
 
     path = default_path()
     if not path.is_file():
@@ -94,10 +94,10 @@ def _rekey_local_history(mapping: Any) -> None:
 
 
 def _rekey_history_in(repo: Path, mapping: Any) -> None:
-    from .realm_rekey import token_pattern
+    from agent_runtime.realms.rekey.realm_rekey import token_pattern
     from agent_runtime.install_roots import git_runs
-    from .realm_sync.git import SyncGitBackend, sync_git, sync_git_backend
-    from .realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync.git import SyncGitBackend, sync_git, sync_git_backend
+    from agent_runtime.realm_sync.models import RealmSyncError
 
     old, new = (Path("realms") / paths.safe_path_token(realm) for realm in (mapping.realm_old, mapping.realm_new))
     if not (repo / ".git").exists():

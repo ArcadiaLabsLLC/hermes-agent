@@ -1,6 +1,6 @@
 """When an owed realm re-key runs, and what makes it wait (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START).
 
-Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5. ``agent_runtime.realm_rekey``
+Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5. ``agent_runtime.realms.rekey.realm_rekey``
 owns the operation and trusts its caller for idle; this module is that caller, the only one. A re-key renames
 folders a running turn has open and ids a running turn holds in memory, so it runs only when nothing is
 running, from three triggers:
@@ -34,7 +34,7 @@ from enum import Enum
 from typing import Any, Callable
 
 from agent_runtime.install_roots import paths
-from .realm_rekey_journal import JOURNAL_DIRNAME, RekeyState, read_rekey_journal
+from agent_runtime.realms.rekey.realm_rekey_journal import JOURNAL_DIRNAME, RekeyState, read_rekey_journal
 
 __layer__ = "lanes"
 __all__ = [
@@ -122,7 +122,7 @@ def pending_rekeys() -> list[str]:
 
 
 def _another_serve_is_live(_workspaces: set[str]) -> bool:
-    from .serve_registry import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN, list_serve_instances
+    from agent_runtime.serve_registry import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN, list_serve_instances
 
     return any(row.get("classification") in (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN) and row.get("pid") != os.getpid()
                for row in list_serve_instances(paths.store_root()))
@@ -174,8 +174,8 @@ def try_rekey(realm_id: str) -> RekeyAttempt:
     """Run, or finish, the owed re-key of ``realm_id`` (its id BEFORE the re-key) if nothing is running.
     A realm that owes none answers at once; a busy one answers why and is left as it was."""
     from agent_runtime.chat_turn import WORKDIR_LOCK
-    from .realm_rekey import rekey_realm
-    from .realm_rekey_agents import RekeyAgentBusy
+    from agent_runtime.realms.rekey.realm_rekey import rekey_realm
+    from agent_runtime.realms.rekey.realm_rekey_agents import RekeyAgentBusy
 
     with _ATTEMPT_GATE:
         journal = read_rekey_journal(realm_id)
@@ -217,7 +217,7 @@ def finish_rekey_or_refuse(realm_id: str) -> dict[str, Any] | None:
     """A re-join's first step for one granted realm: finish its owed re-key, or refuse ``realm_busy``
     (retryable; ``realm_id``, ``running``, ``retry_after_ms``). Returns the journal, ``None`` for a realm
     that never owed one."""
-    from .realm_sync.models import RealmSyncError
+    from agent_runtime.realm_sync.models import RealmSyncError
 
     attempt = try_rekey(realm_id)
     if attempt.busy is not None:
@@ -235,8 +235,8 @@ def make_way_for_rejoin(realm_ids: list[str]) -> list[str]:
     fresh beside it. Refuses ``realm_busy`` — before anything is adopted — when one cannot run now. Returns
     the granted ids whose local copy was re-keyed in this call."""
     from agent_runtime.vocabulary import NotFound
-    from .realm_rekey import owe_rekey, restore_team_catalogues
-    from .store import RealmStore
+    from agent_runtime.realms.rekey.realm_rekey import owe_rekey, restore_team_catalogues
+    from agent_runtime.store import RealmStore
 
     moved = []
     for realm_id in realm_ids:

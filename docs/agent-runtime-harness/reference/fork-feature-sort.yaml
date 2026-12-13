@@ -548,7 +548,7 @@ sorts:
   - paths:
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
-      - agent_runtime/realm_rekey_triggers.py
+      - agent_runtime/realms/rekey/realm_rekey_triggers.py
     kind: needs rewrite
     why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
       transport and discovery layer.
@@ -1653,7 +1653,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # realms
   - paths:
-      - agent_runtime/realm_rekey_agents.py
+      - agent_runtime/realms/rekey/realm_rekey_agents.py
     kind: needs rewrite
     why: A low-layer re-key module imports upward from agent_runtime.state_patches, and import_layers_grandfathered.json lists it as a known offender.
     by: design sweep (w1127m-hmsort1)
@@ -1683,10 +1683,10 @@ sorts:
       - agent_runtime/realms/membership/realm_membership.py
       - agent_runtime/realms/publishing/realm_publishing/__init__.py
       - agent_runtime/realms/publishing/realm_publishing/push.py
-      - agent_runtime/realm_rekey.py
-      - agent_runtime/realm_rekey_git.py
-      - agent_runtime/realm_rekey_journal.py
-      - agent_runtime/realm_rekey_outside.py
+      - agent_runtime/realms/rekey/realm_rekey.py
+      - agent_runtime/realms/rekey/realm_rekey_git.py
+      - agent_runtime/realms/rekey/realm_rekey_journal.py
+      - agent_runtime/realms/rekey/realm_rekey_outside.py
       - agent_runtime/realm_revert_level.py
       - agent_runtime/realm_revert_version.py
       - agent_runtime/realm_revert_writes.py
@@ -2492,7 +2492,7 @@ sorts:
       owns (fork-same-jobs.yaml realm-baselines).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/realm_rekey_triggers.py
+      - agent_runtime/realms/rekey/realm_rekey_triggers.py
       - hermes_cli/namespace_cmd.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
       - agent_runtime/serve_socket/target.py

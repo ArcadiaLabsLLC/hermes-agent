@@ -15,7 +15,7 @@ Killing mutations (red recorded in the change commit):
   names each writer (``seal``, ``record``, ``save_receipt``, ``record_evidence``, ...);
 * drop ``on_change`` from ``recipe_shelf.LENS_RECIPE_FAMILY`` -> the shelf test reds on the share and the pull;
 * drop the ``bump_store_revision`` call from ``realm_rekey_outside._rekey_lens`` -> the source test names
-  ``agent_runtime/realm_rekey_outside.py`` and the re-key test reds.
+  ``agent_runtime/realms/rekey/realm_rekey_outside.py`` and the re-key test reds.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from agent_runtime.realm_rekey import RekeyMap
+from agent_runtime.realms import RekeyMap
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
@@ -163,7 +163,7 @@ def test_a_shelf_write_and_a_realm_pull_move_the_revision(isolate_agent_runtime_
 
 
 def test_a_realm_rekey_of_the_lens_store_moves_the_revision(isolate_agent_runtime_root):
-    from agent_runtime.realm_rekey_outside import _rekey_lens
+    from agent_runtime.realms import _rekey_lens
 
     LensStore().create(_manifest(), workspace_id="ws_old")
     before = lens_revision()
@@ -206,7 +206,7 @@ def test_every_writer_on_its_own_connection_to_the_lens_store_bumps_the_revision
             calls = {node.func.id for node in ast.walk(tree)
                      if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
             assert "bump_store_revision" in calls, f"{name} writes the Lens store and never bumps its revision"
-    assert "agent_runtime/realm_rekey_outside.py" in own, own  # the census still finds the known one
+    assert "agent_runtime/realms/rekey/realm_rekey_outside.py" in own, own  # the census still finds the known one
 
 
 def test_the_revision_is_read_from_the_store_file_and_survives_a_new_store_object(isolate_agent_runtime_root):
