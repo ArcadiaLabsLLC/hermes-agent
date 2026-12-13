@@ -72,30 +72,29 @@ Two reasons, both load-bearing:
    parallel: a dual publish would keep destroying old members AND give new
    members two sources for one destination.
 
-Version tolerance is bidirectional and explicit — see
-:func:`read_remote_profile_files`.
+Only ``store/profile_files/`` is read on pull. A realm still carrying the old
+``profiles/<p>/personas/<persona>/…`` layout has those files ignored (no legacy
+reader, owner ruling); its publisher republishes in the current layout.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.agents import shipped_profile_tokens
 from agent_runtime.realms.sync.realm_sync.families import (
-    CORE_CONTEXT_FILENAMES,
-    KIND_PERSONA_PROMPT,
-    LEGACY_PROFILES_ROOT,
-    MEMORY_DESTINATION,
-    PERSONA_PROMPT_DIR,
     PROFILE_FILES_ROOT,
     classify_destination,
     content_hash,
     entity_key,
     split_entity_key,
 )
-from agent_runtime.vocabulary import PullAction, classify_three_way_pull
+from agent_runtime.store import read_sync_baseline, write_sync_baseline
+from agent_runtime.vocabulary import REASON_CONVERGED, PullAction, classify_three_way_pull
 from agent_runtime.vocabulary import SyncTake
 
 __layer__ = "stores"
@@ -104,42 +103,19 @@ __layer__ = "stores"
 # --- baseline sidecar (never synced, never published) ------------------------
 
 
-def read_profile_artifact_baseline(realm_id: str) -> dict[str, str]:
-    import json
-
+def _baseline_path(realm_id: str) -> Path:
     from agent_runtime.install_roots import paths
 
-    path = paths.profile_artifact_baseline_path(realm_id)
-    if not path.exists():
-        return {}
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    entries = raw.get("entries") if isinstance(raw, dict) else None
-    return {str(k): str(v) for k, v in entries.items()} if isinstance(entries, dict) else {}
-
-
-def write_profile_artifact_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    from utils import atomic_json_write
-
-    from agent_runtime.install_roots import paths
-
-    atomic_json_write(
-        paths.profile_artifact_baseline_path(realm_id),
-        {"schema_version": 1, "entries": entries},
-        indent=2,
-        sort_keys=True,
-    )
+    return paths.profile_artifact_baseline_path(realm_id)
 
 
 def update_profile_artifact_baseline_after_publish(realm_id: str, published: dict[str, str]) -> None:
     """Record the published content hashes as the new baseline so the next pull
     sees local == baseline (no spurious conflict on my own publish)."""
 
-    baseline = read_profile_artifact_baseline(realm_id)
+    baseline = read_sync_baseline(_baseline_path(realm_id))
     baseline.update(published)
-    write_profile_artifact_baseline(realm_id, baseline)
+    write_sync_baseline(_baseline_path(realm_id), baseline)
 
 
 # --- remote read -------------------------------------------------------------
@@ -151,34 +127,11 @@ class RemoteProfileFile:
     profile: str
     destination: str
     kind: str
-    layout: str  # "profile_files" | "legacy_profiles"
     data: bytes
 
     @property
     def content_hash(self) -> str:
         return content_hash(self.data)
-
-
-def _legacy_destination(parts: tuple[str, ...]) -> str | None:
-    """Map a LEGACY published tail to a profile-relative destination.
-
-    ``profiles/<p>/personas/<persona>/<segment>/<tail…>``; ``parts`` is
-    ``(<segment>, *tail)``. Only the shapes an older publisher actually emitted
-    are mapped — the basename-keyed prompt destination included, unchanged, so a
-    new member pulling an old publisher lands the file exactly where the old
-    member would have. Nothing new is invented for a legacy layout.
-    """
-
-    if not parts:
-        return None
-    segment, tail = parts[0], parts[1:]
-    if segment == "memories" and tail == ("MEMORY.md",):
-        return MEMORY_DESTINATION
-    if segment == "context" and len(tail) == 1 and tail[0] in CORE_CONTEXT_FILENAMES:
-        return tail[0]
-    if segment in ("system_prompt", "soul_overlay") and len(tail) == 1:
-        return f"{PERSONA_PROMPT_DIR}/{tail[0]}"
-    return None
 
 
 def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[str, str] | None:
@@ -201,118 +154,68 @@ def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[st
     return "invalid_portrait", "Portrait bytes must match their bounded PNG content identity."
 
 
+def _admit_remote_file(profile: str, dest: str, source_path: Path):
+    """One published file through the guarded door: a :class:`RemoteProfileFile`, or the ``Refusal`` that stops it."""
+
+    from agent_runtime.realms.sync.sync_admission import Refusal, path_refusal
+
+    key = entity_key(profile, dest)
+    kind = classify_destination(dest)
+    if kind is None:
+        return Refusal(key, "destination_not_allowed", f"destination is not on the profile-file allowlist: {dest}")
+    found = path_refusal(f"{profile}/{dest}")
+    if found is not None:
+        return Refusal(key, *found)
+    try:
+        data = source_path.read_bytes()
+    except OSError as exc:
+        return Refusal(key, "unreadable_artifact", f"could not read published file: {exc}")
+    found = _profile_file_content_refusal(kind, dest, data)
+    if found is not None:
+        return Refusal(key, *found)
+    return RemoteProfileFile(key=key, profile=profile, destination=dest, kind=kind, data=data)
+
+
 def read_remote_profile_files(
     subtree: Path,
 ) -> tuple[dict[str, RemoteProfileFile], list[dict[str, str]], str | None, list[str]]:
-    """Profile files carried by a pulled realm subtree.
+    """Profile files carried by a pulled realm subtree, from
+    ``store/profile_files/<profile>/<destination>``.
 
-    Bidirectional version tolerance lives here:
-
-    - **New publisher** → ``store/profile_files/<profile>/<destination>``. The
-      published tail IS the destination and is re-validated against
-      :func:`classify_destination` on ingest — a publisher is never trusted to
-      have filtered correctly.
-    - **Older publisher** → ``profiles/<p>/personas/<persona>/{memories,context,
-      system_prompt,soul_overlay}/<file>``. Mapped by :func:`_legacy_destination`
-      to the SAME destination the old generic write-loop used, then merged
-      through the same decision table — so an old realm's files still travel,
-      and the member's copies are held instead of clobbered.
-
-    When a subtree carries both (only possible from a hand-edited repo — publish
-    rebuilds the subtree wholesale), the new layout wins per key and the legacy
-    entry is ignored: never a double write to one destination.
+    The published tail IS the destination and is re-validated against
+    :func:`classify_destination` on ingest — a publisher is never trusted to have
+    filtered correctly. Two files whose tails name one destination key (a
+    backslash in a file name) with different content are both refused
+    (``destination_collision``), never a last-writer-wins.
 
     Returns ``(entries, refusals, source, profile_tokens)``. ``source`` is
     ``None`` when the subtree carries no profile files at all — absence is "not
     published", never "removed".
     """
 
-    from agent_runtime.realms.sync.sync_admission import Refusal, path_refusal
+    from agent_runtime.realms.sync.sync_admission import Refusal
 
-    subtree = Path(subtree)
+    root = Path(subtree).joinpath(*PROFILE_FILES_ROOT.split("/"))
+    profile_dirs = sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
     entries: dict[str, RemoteProfileFile] = {}
     refusals: list[Refusal] = []
-    profiles: list[str] = []
-    seen_new = seen_legacy = False
     collisions: set[str] = set()
-
-    def _ingest(profile: str, dest: str, layout: str, source_path: Path) -> None:
-        key = entity_key(profile, dest)
-        kind = classify_destination(dest)
-        if kind is None:
-            refusals.append(
-                Refusal(key, "destination_not_allowed", f"destination is not on the profile-file allowlist: {dest}")
-            )
-            return
-        found = path_refusal(f"{profile}/{dest}")
-        if found is not None:
-            refusals.append(Refusal(key, found[0], found[1]))
-            return
-        try:
-            data = source_path.read_bytes()
-        except OSError as exc:
-            refusals.append(Refusal(key, "unreadable_artifact", f"could not read published file: {exc}"))
-            return
-        found = _profile_file_content_refusal(kind, dest, data)
-        if found is not None:
-            refusals.append(Refusal(key, found[0], found[1]))
-            return
-        prior = entries.get(key)
-        if prior is not None:
-            if prior.layout == "profile_files" and layout == "legacy_profiles":
-                return  # new layout wins; the legacy twin is ignored, never written
-            if prior.content_hash != content_hash(data):
-                collisions.add(key)
-            return
-        entries[key] = RemoteProfileFile(
-            key=key, profile=profile, destination=dest, kind=kind, layout=layout, data=data
-        )
-
-    new_root = subtree.joinpath(*PROFILE_FILES_ROOT.split("/"))
-    if new_root.is_dir():
-        for profile_dir in sorted(p for p in new_root.iterdir() if p.is_dir()):
-            seen_new = True
-            profile = profile_dir.name
-            profiles.append(profile)
-            for source in sorted(p for p in profile_dir.rglob("*") if p.is_file()):
-                dest = source.relative_to(profile_dir).as_posix()
-                _ingest(profile, dest, "profile_files", source)
-
-    legacy_root = subtree / LEGACY_PROFILES_ROOT
-    if legacy_root.is_dir():
-        for profile_dir in sorted(p for p in legacy_root.iterdir() if p.is_dir()):
-            profile = profile_dir.name
-            personas_root = profile_dir / "personas"
-            if not personas_root.is_dir():
-                continue
-            for persona_dir in sorted(p for p in personas_root.iterdir() if p.is_dir()):
-                for source in sorted(p for p in persona_dir.rglob("*") if p.is_file()):
-                    parts = source.relative_to(persona_dir).parts
-                    dest = _legacy_destination(parts)
-                    if dest is None:
-                        continue  # not a file family this lane owns (config.yaml et al.)
-                    seen_legacy = True
-                    if profile not in profiles:
-                        profiles.append(profile)
-                    _ingest(profile, dest, "legacy_profiles", source)
-
+    for profile_dir in profile_dirs:
+        for source in sorted(p for p in profile_dir.rglob("*") if p.is_file()):
+            admitted = _admit_remote_file(profile_dir.name, source.relative_to(profile_dir).as_posix(), source)
+            if isinstance(admitted, Refusal):
+                refusals.append(admitted)
+            elif admitted.key not in entries:
+                entries[admitted.key] = admitted
+            elif entries[admitted.key].content_hash != admitted.content_hash:
+                collisions.add(admitted.key)
     for key in sorted(collisions):
-        entries.pop(key, None)
+        entries.pop(key)
         refusals.append(
-            Refusal(
-                key,
-                "destination_collision",
-                "two published files claim one destination with different content",
-            )
+            Refusal(key, "destination_collision", "two published files claim one destination with different content")
         )
-
-    source = "profile_files" if seen_new else ("legacy_profiles" if seen_legacy else None)
-    return (
-        entries,
-        [row.as_dict() for row in refusals],
-        source,
-        sorted(set(profiles)),
-    )
+    source = "profile_files" if profile_dirs else None
+    return entries, [row.as_dict() for row in refusals], source, sorted({p.name for p in profile_dirs})
 
 
 # --- pull --------------------------------------------------------------------
@@ -337,9 +240,6 @@ class ProfileArtifactPullSummary:
     - ``refused`` — the guarded door would not admit it (destination off the
       allowlist, unsafe path, secret-shaped content, destination collision).
       Per-entity isolation: one bad file can never abort a pull.
-    - ``superseded`` — a legacy flat prompt file left behind on disk after this
-      pull adopted the same prompt at its real, definition-addressable path. It
-      is reported, never deleted, so it cannot masquerade as live unnoticed.
     """
 
     adopted: list[str] = field(default_factory=list)
@@ -348,7 +248,6 @@ class ProfileArtifactPullSummary:
     held: list[str] = field(default_factory=list)
     retained: list[str] = field(default_factory=list)
     refused: list[dict[str, str]] = field(default_factory=list)
-    superseded: list[dict[str, str]] = field(default_factory=list)
     profiles: list[str] = field(default_factory=list)
     created_profiles: list[str] = field(default_factory=list)
     kinds: dict[str, int] = field(default_factory=dict)
@@ -369,7 +268,6 @@ class ProfileArtifactPullSummary:
             "held": sorted(set(self.held)),
             "retained": sorted(set(self.retained)),
             "refused": list(self.refused),
-            "superseded": list(self.superseded),
             "profiles": sorted(set(self.profiles)),
             "created": sorted(set(self.created_profiles)),
             "kinds": dict(sorted(self.kinds.items())),
@@ -432,6 +330,118 @@ def _created_profile_tokens(profiles: list[str]) -> list[str]:
     return created
 
 
+class _Outcome(Enum):
+    """What one pulled (or baselined) destination comes to; each names the summary row it lands in."""
+
+    ADOPT = "adopted"
+    CONVERGE = "converged"
+    KEEP_LOCAL = "kept_local"
+    HOLD = "held"
+    RETAIN = "retained"
+    REFUSE = "refused"
+    SHIPPED = "shipped"
+    FORGET = "forget"  # a stale baseline entry retired; no summary row
+
+
+@dataclass(frozen=True, slots=True)
+class _FileStep:
+    """One destination's settled outcome: the summary row, the baseline change and the write, applied by one loop."""
+
+    key: str
+    outcome: _Outcome
+    #: The new baseline hash; ``None`` leaves the entry as it is. ``forget`` drops it.
+    record: str | None = None
+    forget: bool = False
+    refusal: dict[str, str] | None = None
+    destination: Path | None = None
+    data: bytes | None = None
+
+
+def _refuse(key: str, code: str, message: str) -> _FileStep:
+    return _FileStep(key, _Outcome.REFUSE, refusal={"key": key, "code": code, "message": message})
+
+
+def _on_noop(key: str, entry: RemoteProfileFile | None, may_write: bool, destination: Path, reason: str) -> _FileStep:
+    if entry is not None:
+        return _FileStep(key, _Outcome.CONVERGE)
+    return _FileStep(key, _Outcome.FORGET, forget=True)  # absent_both — retire the stale entry
+
+
+def _on_keep_local(key: str, entry: RemoteProfileFile | None, may_write: bool, destination: Path, reason: str) -> _FileStep:
+    return _FileStep(key, _Outcome.KEEP_LOCAL)
+
+
+def _on_archive_local(key: str, entry: RemoteProfileFile | None, may_write: bool, destination: Path, reason: str) -> _FileStep:
+    # The realm stopped publishing it. A member's memory / context / prompt file is never removed by a sync.
+    return _FileStep(key, _Outcome.RETAIN, forget=True)
+
+
+def _on_conflict(key: str, entry: RemoteProfileFile | None, may_write: bool, destination: Path, reason: str) -> _FileStep:
+    return _FileStep(key, _Outcome.HOLD)
+
+
+def _on_write_remote(key: str, entry: RemoteProfileFile | None, may_write: bool, destination: Path, reason: str) -> _FileStep | None:
+    if entry is None:
+        return None
+    if reason == REASON_CONVERGED:
+        return _FileStep(key, _Outcome.CONVERGE, record=entry.content_hash)
+    if not may_write:
+        # Unreachable through the classifier; asserted anyway. A member's divergent content is HELD, never
+        # overwritten — including if a future refactor loosens the decision table.
+        return _FileStep(key, _Outcome.HOLD)
+    return _FileStep(key, _Outcome.ADOPT, record=entry.content_hash, destination=destination, data=entry.data)
+
+
+_ON_DECISION: dict[PullAction, Callable[[str, RemoteProfileFile | None, bool, Path, str], _FileStep | None]] = {
+    PullAction.NOOP: _on_noop,
+    PullAction.KEEP_LOCAL: _on_keep_local,
+    PullAction.ARCHIVE_LOCAL: _on_archive_local,
+    PullAction.CONFLICT: _on_conflict,
+    PullAction.WRITE_REMOTE: _on_write_remote,
+}
+
+
+def _settle_file(
+    key: str, remote: dict[str, RemoteProfileFile], baseline: dict[str, str], shipped_profiles: frozenset[str] | set[str]
+) -> _FileStep | None:
+    """The outcome for one destination key (remote, baseline or both); ``None`` changes nothing."""
+
+    split = split_entity_key(key)
+    if split is None:
+        return _refuse(key, "invalid_entity_key", "baseline entry is not a profile:destination key")
+    profile_token, dest_rel = split
+    entry = remote.get(key)
+    if profile_token in shipped_profiles:
+        # A shipped agent's SOUL and memory are this install's own; an older publisher's copy is never written over them.
+        return _FileStep(key, _Outcome.SHIPPED if entry is not None else _Outcome.FORGET, forget=True)
+    home = _profile_home(profile_token)
+    if home is None:
+        return _refuse(key, "unsafe_profile_token", f"profile token is not a safe home: {profile_token}")
+    if entry is None and classify_destination(dest_rel) is None:
+        return _FileStep(key, _Outcome.FORGET, forget=True)  # a stale entry for a destination off the allowlist
+    destination = home.joinpath(*dest_rel.split("/"))
+    local_hash = _local_hash(destination)
+    decision = classify_three_way_pull(local_hash, entry.content_hash if entry else None, baseline.get(key))
+    handler = _ON_DECISION.get(decision.action)
+    if handler is None:
+        raise ValueError(f"profile-file pull has no handler for {decision.action!r}")
+    return handler(key, entry, _may_write(local_hash, baseline.get(key)), destination, decision.reason)
+
+
+def _apply_file_step(step: _FileStep, summary: ProfileArtifactPullSummary, baseline: dict[str, str], *, dry_run: bool) -> None:
+    if step.outcome is _Outcome.REFUSE:
+        summary.refused.append(step.refusal or {})
+    elif step.outcome is not _Outcome.FORGET:
+        getattr(summary, step.outcome.value).append(step.key)
+    if step.forget:
+        baseline.pop(step.key, None)
+    if step.record is not None:
+        baseline[step.key] = step.record
+    if step.destination is not None and step.data is not None and not dry_run:
+        step.destination.parent.mkdir(parents=True, exist_ok=True)
+        step.destination.write_bytes(step.data)
+
+
 def apply_profile_artifact_pull(
     realm_id: str,
     subtree: Path,
@@ -441,10 +451,9 @@ def apply_profile_artifact_pull(
     """Merge pulled profile files into their profile homes, per destination.
 
     Owns the whole lane: ``_destination_for_sync_path`` returns ``None`` for
-    ``profiles/*`` and ``store/profile_files/*``, so the generic overwrite loop
-    never touches these files again — the same exclusion precedent as
-    ``store/boards/*``, ``store/office/*``, ``skills/*`` and
-    ``store/personas.yaml``.
+    ``store/profile_files/*``, so the generic overwrite loop never touches these
+    files — the same exclusion precedent as ``store/boards/*``,
+    ``store/office/*``, ``skills/*`` and ``store/personas.yaml``.
 
     ``dry_run`` classifies without writing anything — not the destinations and
     not the baseline. ``realm_sync_status`` uses it to surface held rows.
@@ -464,122 +473,14 @@ def apply_profile_artifact_pull(
     for entry in remote.values():
         summary.kinds[entry.kind] = summary.kinds.get(entry.kind, 0) + 1
 
-    baseline = read_profile_artifact_baseline(realm_id)
-    adopted_destinations: set[str] = set()
-
+    baseline = read_sync_baseline(_baseline_path(realm_id))
     for key in sorted(set(remote) | set(baseline)):
-        split = split_entity_key(key)
-        if split is None:
-            summary.refused.append(
-                {"key": key, "code": "invalid_entity_key", "message": "baseline entry is not a profile:destination key"}
-            )
-            continue
-        profile_token, dest_rel = split
-        if profile_token in shipped_profiles:
-            # A shipped agent's SOUL and memory are this install's own; an older
-            # publisher's copy is never written over them.
-            if key in remote:
-                summary.shipped.append(key)
-            baseline.pop(key, None)
-            continue
-        home = _profile_home(profile_token)
-        if home is None:
-            summary.refused.append(
-                {"key": key, "code": "unsafe_profile_token", "message": f"profile token is not a safe home: {profile_token}"}
-            )
-            continue
-        entry = remote.get(key)
-        if entry is None and classify_destination(dest_rel) is None:
-            # A stale baseline entry for a destination no longer on the allowlist.
-            baseline.pop(key, None)
-            continue
-        destination = home.joinpath(*dest_rel.split("/"))
-        local_hash = _local_hash(destination)
-        remote_hash = entry.content_hash if entry is not None else None
-        decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(key))
-
-        if decision.action == PullAction.NOOP:
-            if entry is not None:
-                summary.converged.append(key)
-            else:
-                baseline.pop(key, None)  # absent_both — retire the stale entry
-            continue
-        if decision.action == PullAction.KEEP_LOCAL:
-            summary.kept_local.append(key)
-            continue
-        if decision.action == PullAction.ARCHIVE_LOCAL:
-            # The realm stopped publishing it. A member's memory / context /
-            # prompt file is never removed by a sync.
-            summary.retained.append(key)
-            baseline.pop(key, None)
-            continue
-        if decision.action == PullAction.CONFLICT:
-            summary.held.append(key)
-            continue
-        if decision.action == PullAction.WRITE_REMOTE and entry is not None:
-            if decision.reason == "converged":
-                summary.converged.append(key)
-                baseline[key] = remote_hash or ""
-                continue
-            if not _may_write(local_hash, baseline.get(key)):
-                # Unreachable through the classifier; asserted anyway. A member's
-                # divergent content is HELD, never overwritten — including if a
-                # future refactor loosens the decision table above.
-                summary.held.append(key)
-                continue
-            summary.adopted.append(key)
-            adopted_destinations.add(key)
-            if not dry_run:
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_bytes(entry.data)
-            baseline[key] = remote_hash or ""
-            continue
-
-    summary.superseded = _superseded_flat_prompts(remote, adopted_destinations)
+        step = _settle_file(key, remote, baseline, shipped_profiles)
+        if step is not None:
+            _apply_file_step(step, summary, baseline, dry_run=dry_run)
     if not dry_run:
-        write_profile_artifact_baseline(realm_id, baseline)
+        write_sync_baseline(_baseline_path(realm_id), baseline)
     return summary
-
-
-def _superseded_flat_prompts(
-    remote: dict[str, RemoteProfileFile], adopted: set[str]
-) -> list[dict[str, str]]:
-    """Legacy flat prompt files this pull just made obsolete.
-
-    Before this change a prompt published as ``…/system_prompt/<basename>``
-    landed at ``<home>/personas/<basename>`` regardless of where the publisher
-    kept it. Once the same prompt is adopted at its real, definition-addressable
-    path (``personas/<persona>/<basename>``), the flat file is a leftover. It is
-    REPORTED, never deleted — deleting a member's file on a sync is the very
-    class this module retires — so it cannot masquerade as live unnoticed.
-    """
-
-    rows: list[dict[str, str]] = []
-    for key in sorted(adopted):
-        entry = remote.get(key)
-        if entry is None or entry.kind != KIND_PERSONA_PROMPT:
-            continue
-        parts = entry.destination.split("/")
-        if len(parts) < 3:
-            continue  # already flat — it IS the destination
-        flat_rel = f"{PERSONA_PROMPT_DIR}/{parts[-1]}"
-        flat_key = entity_key(entry.profile, flat_rel)
-        if flat_key in remote:
-            continue  # the realm still publishes the flat file too; not a leftover
-        home = _profile_home(entry.profile)
-        if home is None:
-            continue
-        flat_path = home.joinpath(*flat_rel.split("/"))
-        if flat_path.exists():
-            rows.append(
-                {
-                    "key": flat_key,
-                    "reason": "legacy_flat_layout",
-                    "superseded_by": key,
-                    "message": "left in place; the realm now publishes this prompt at its profile-relative path",
-                }
-            )
-    return rows
 
 
 # --- operator resolution -----------------------------------------------------
@@ -640,9 +541,9 @@ def resolve_profile_artifact(
         if take is SyncTake.REMOTE:
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(entry.data)
-        baseline = read_profile_artifact_baseline(realm_id)
+        baseline = read_sync_baseline(_baseline_path(realm_id))
         baseline[key] = remote_hash
-        write_profile_artifact_baseline(realm_id, baseline)
+        write_sync_baseline(_baseline_path(realm_id), baseline)
     return {
         "key": key,
         "kind": entry.kind,

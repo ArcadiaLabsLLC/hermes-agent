@@ -7,10 +7,6 @@
   },
   {
    "arms": 3,
-   "site": "agent_runtime/realms/sync/profile_artifact_sync.py|_legacy_destination|ladder|segment"
-  },
-  {
-   "arms": 3,
    "site": "agent_runtime/realms/revert/realm_revert.py|classify_revert|ladder|kind"
   },
   {

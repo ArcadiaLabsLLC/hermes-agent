@@ -218,7 +218,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_office_baseline": "agent_runtime.realms.sync.office_sync",
     "read_persona_config_baseline": "agent_runtime.realms.sync.persona_config_sync",
     "read_persona_instance_baseline": "agent_runtime.realms.sync.persona_instance_sync.sidecars",
-    "read_profile_artifact_baseline": "agent_runtime.realms.sync.profile_artifact_sync",
     "read_projection_document": "agent_runtime.realms.sync.persona_instance_sync.projection",
     "read_realm_revocation": "agent_runtime.realms.sync.realm_sync.revocation",
     "read_realm_shared_from": "agent_runtime.realms.sync.realm_sync.revocation",
@@ -335,7 +334,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "write_office_baseline": "agent_runtime.realms.sync.office_sync",
     "write_persona_config_baseline": "agent_runtime.realms.sync.persona_config_sync",
     "write_persona_instance_baseline": "agent_runtime.realms.sync.persona_instance_sync.sidecars",
-    "write_profile_artifact_baseline": "agent_runtime.realms.sync.profile_artifact_sync",
     "write_realm_shared_from": "agent_runtime.realms.sync.realm_sync.revocation",
 }
 

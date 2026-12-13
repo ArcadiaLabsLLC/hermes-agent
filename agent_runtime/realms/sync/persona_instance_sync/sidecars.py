@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.realms.sync.persona_instance_sync.contract import PROJECTION_RELATIVE_PATH
@@ -28,28 +29,13 @@ __layer__ = "stores"
 def read_persona_instance_baseline(realm_id: str) -> dict[str, str]:
     from agent_runtime.install_roots import paths
 
-    path = paths.persona_instance_baseline_path(realm_id)
-    if not path.exists():
-        return {}
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    entries = raw.get("entries") if isinstance(raw, dict) else None
-    return {str(k): str(v) for k, v in entries.items()} if isinstance(entries, dict) else {}
+    return read_sync_baseline(paths.persona_instance_baseline_path(realm_id))
 
 
 def write_persona_instance_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    from utils import atomic_json_write
-
     from agent_runtime.install_roots import paths
 
-    atomic_json_write(
-        paths.persona_instance_baseline_path(realm_id),
-        {"schema_version": 1, "entries": entries},
-        indent=2,
-        sort_keys=True,
-    )
+    write_sync_baseline(paths.persona_instance_baseline_path(realm_id), entries)
 
 
 def read_dropped_steering_ledger(realm_id: str) -> dict[str, dict[str, Any]]:

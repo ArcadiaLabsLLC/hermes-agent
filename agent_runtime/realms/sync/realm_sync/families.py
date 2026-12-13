@@ -31,7 +31,6 @@ __all__ = [
     "KIND_CORE_CONTEXT",
     "KIND_PERSONA_PROMPT",
     "KIND_PROFILE_MEMORY",
-    "LEGACY_PROFILES_ROOT",
     "MEMORY_DESTINATION",
     "PERSONA_PROMPT_DIR",
     "PROFILE_FILES_ROOT",
@@ -157,9 +156,6 @@ def _store_record(directory: Callable[[], Path], name: str) -> Callable[[tuple[s
 
 #: Root of the published profile-file family. Unknown to every older client.
 PROFILE_FILES_ROOT = "store/profile_files"
-
-#: Legacy published root (an older publisher). Read on pull, never written.
-LEGACY_PROFILES_ROOT = "profiles"
 
 KIND_PROFILE_MEMORY = "profile_memory"
 KIND_CORE_CONTEXT = "core_context"

@@ -71,8 +71,8 @@ from hermes_constants import get_config_path
 
 from agent_runtime.agents import shipped_agent
 from agent_runtime.agents import REFERENCE_BODY, is_reference_body, is_shipped_id, place_if_missing, reference_body
-from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY, MACHINE_DEFAULT_FIELDS
-from agent_runtime.vocabulary import PullAction, classify_three_way_pull
+from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY, MACHINE_DEFAULT_FIELDS, read_sync_baseline, write_sync_baseline
+from agent_runtime.vocabulary import REASON_CONVERGED, PullAction, PullDecision, classify_three_way_pull
 
 __layer__ = "stores"
 
@@ -659,28 +659,13 @@ def stored_persona_ids() -> set[str]:
 def read_persona_config_baseline(realm_id: str) -> dict[str, str]:
     from agent_runtime.install_roots import paths
 
-    path = paths.persona_config_baseline_path(realm_id)
-    if not path.exists():
-        return {}
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    entries = raw.get("entries") if isinstance(raw, dict) else None
-    return {str(k): str(v) for k, v in entries.items()} if isinstance(entries, dict) else {}
+    return read_sync_baseline(paths.persona_config_baseline_path(realm_id))
 
 
 def write_persona_config_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    from utils import atomic_json_write
-
     from agent_runtime.install_roots import paths
 
-    atomic_json_write(
-        paths.persona_config_baseline_path(realm_id),
-        {"schema_version": 1, "entries": entries},
-        indent=2,
-        sort_keys=True,
-    )
+    write_sync_baseline(paths.persona_config_baseline_path(realm_id), entries)
 
 
 def update_persona_config_baseline_after_publish(realm_id: str, projection: PersonaConfigProjection) -> None:
@@ -937,6 +922,7 @@ def apply_persona_config_pull(
         records=records,
     )
 
+    step = _PullStep(summary, baseline, path, dry_run)
     for persona_id in sorted(set(remote) | set(baseline)):
         remote_body = remote.get(persona_id)
         if is_shipped_id(persona_id):
@@ -957,43 +943,72 @@ def apply_persona_config_pull(
         local_hash = persona_def_hash(local_body) if local_body else None
         remote_hash = persona_def_hash(remote_body) if remote_body else None
         decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(persona_id))
-
-        if decision.action == PullAction.NOOP:
-            if remote_body is not None:
-                summary.converged.append(persona_id)
-            else:
-                # ``absent_both``: neither side has it any more. Retire the stale
-                # baseline entry so the sidecar never outlives what it tracks.
-                baseline.pop(persona_id, None)
-            continue
-        if decision.action == PullAction.KEEP_LOCAL:
-            summary.kept_local.append(persona_id)
-            continue
-        if decision.action == PullAction.ARCHIVE_LOCAL:
-            # Remote stopped publishing it. A persona definition is referenced by
-            # Office placements / instances / assignments — never delete it here.
-            summary.retained.append(persona_id)
-            baseline.pop(persona_id, None)
-            continue
-        if decision.action == PullAction.CONFLICT:
-            summary.held.append(persona_id)
-            continue
-        if decision.action == PullAction.WRITE_REMOTE and remote_body is not None:
-            if decision.reason == "converged":
-                # Both sides moved to the SAME content: only the baseline needs
-                # to catch up. Rewriting an identical definition would churn the
-                # member's config file for nothing.
-                summary.converged.append(persona_id)
-            else:
-                summary.adopted.append(persona_id)
-                if not dry_run:
-                    adopt_persona_def(persona_id, remote_body, config_path=path)
-            baseline[persona_id] = remote_hash or ""
-            continue
+        handler = _PULL_HANDLERS.get(decision.action)
+        if handler is None:
+            raise ValueError(f"persona-config pull has no handler for {decision.action!r}")
+        handler(step, persona_id, remote_body, remote_hash, decision)
 
     if not dry_run:
         write_persona_config_baseline(realm_id, baseline)
     return summary
+
+
+@dataclass(frozen=True, slots=True)
+class _PullStep:
+    """What every per-action handler of one persona-definition pull writes into."""
+
+    summary: PersonaConfigPullSummary
+    baseline: dict[str, str]
+    config_path: Path
+    dry_run: bool
+
+
+def _pull_noop(step: _PullStep, persona_id: str, remote_body: Any, remote_hash: str | None, decision: PullDecision) -> None:
+    if remote_body is not None:
+        step.summary.converged.append(persona_id)
+    else:
+        # ``absent_both``: neither side has it any more. Retire the stale
+        # baseline entry so the sidecar never outlives what it tracks.
+        step.baseline.pop(persona_id, None)
+
+
+def _pull_keep_local(step: _PullStep, persona_id: str, remote_body: Any, remote_hash: str | None, decision: PullDecision) -> None:
+    step.summary.kept_local.append(persona_id)
+
+
+def _pull_archive_local(step: _PullStep, persona_id: str, remote_body: Any, remote_hash: str | None, decision: PullDecision) -> None:
+    # Remote stopped publishing it. A persona definition is referenced by
+    # Office placements / instances / assignments — never delete it here.
+    step.summary.retained.append(persona_id)
+    step.baseline.pop(persona_id, None)
+
+
+def _pull_conflict(step: _PullStep, persona_id: str, remote_body: Any, remote_hash: str | None, decision: PullDecision) -> None:
+    step.summary.held.append(persona_id)
+
+
+def _pull_write_remote(step: _PullStep, persona_id: str, remote_body: Any, remote_hash: str | None, decision: PullDecision) -> None:
+    if remote_body is None:
+        return
+    if decision.reason == REASON_CONVERGED:
+        # Both sides moved to the SAME content: only the baseline needs
+        # to catch up. Rewriting an identical definition would churn the
+        # member's config file for nothing.
+        step.summary.converged.append(persona_id)
+    else:
+        step.summary.adopted.append(persona_id)
+        if not step.dry_run:
+            adopt_persona_def(persona_id, remote_body, config_path=step.config_path)
+    step.baseline[persona_id] = remote_hash or ""
+
+
+_PULL_HANDLERS: dict[PullAction, Callable[[_PullStep, str, Any, str | None, PullDecision], None]] = {
+    PullAction.NOOP: _pull_noop,
+    PullAction.KEEP_LOCAL: _pull_keep_local,
+    PullAction.ARCHIVE_LOCAL: _pull_archive_local,
+    PullAction.CONFLICT: _pull_conflict,
+    PullAction.WRITE_REMOTE: _pull_write_remote,
+}
 
 
 def _settle_shipped(

@@ -40,9 +40,6 @@ groups:
       - 'agent_runtime/realms/sync/board_sync.py: read_board_baseline, write_board_baseline'
       - 'agent_runtime/realms/sync/office_sync.py: its baseline read and write'
       - 'agent_runtime/realms/sync/flow_graph_sync.py: its baseline read and write'
-      - 'agent_runtime/realms/sync/persona_config_sync.py: its baseline read and write'
-      - 'agent_runtime/realms/sync/profile_artifact_sync.py: its baseline read and write'
-      - 'agent_runtime/realms/sync/persona_instance_sync/sidecars.py: its baseline read and write'
     rec: Each family passes its baseline path to the store's read_sync_baseline and write_sync_baseline; the six private bodies left go (map, level, prefab and Lens already do through document_family, skills since 2026-12-11).
   - id: conflict-sidecars
     side: fork
