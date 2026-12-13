@@ -134,8 +134,7 @@ def read_persona_instance_steering(workspace_id: str) -> list[dict[str, Any]]:
     flow_graph_id}], steers: [persona_instance_id]}``.
 
     ``parents`` is the agent's ``steered_by`` in fan-in order (first drawn first), each by its canonical id,
-    non-instance tokens dropped; a record that only named ``spawned_by`` already reads it here
-    (``PersonaInstance.__post_init__``), so the fallback is Hermes'. ``flow_graph_id`` is the saved chart that
+    non-instance tokens dropped. ``flow_graph_id`` is the saved chart that
     draws the edge (the parent's own: a chart asserts only its owner's edges), null when no chart does.
     ``steers`` is the inverse over this workspace's agents."""
 

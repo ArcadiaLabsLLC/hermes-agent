@@ -304,7 +304,7 @@ def test_flag_on_steer_emits_upsert_with_projected_steer_fields(set_delta_patche
     # ``updated_at`` rides every subset upsert: the store write stamped it and a rebuild carries it.
     changed = dict(payload["changed"])
     assert changed.pop("updated_at")
-    assert changed == {"steered_by": [parent.id], "spawned_by": parent.id}
+    assert changed == {"steered_by": [parent.id]}
     assert "persona_instance.steered" in _event_types()
 
 

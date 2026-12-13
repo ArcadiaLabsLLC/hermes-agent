@@ -1,6 +1,6 @@
 """Stage 77 multi-parent fan-in: a persona instance may be steered by >=2 parents.
 
-Covers the store set-operations, spawned_by mirror, legacy backfill, DAG cycle
+Covers the store set-operations, DAG cycle
 guard, and the kept persona-instance steering CLI verbs.
 """
 from __future__ import annotations
@@ -12,8 +12,6 @@ import pytest
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.vocabulary import from_jsonable, to_jsonable
-from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness_parts.persona import (
     chat_open,
     chat_turn_message,
@@ -62,8 +60,6 @@ def test_set_parents_replaces_and_mirrors_primary():
     result = store.set_parents(child.id, [p1.id, p2.id])
 
     assert result.steered_by == [p1.id, p2.id]
-    # spawned_by is the denormalized mirror of the primary (first) parent.
-    assert result.spawned_by == p1.id
     # persisted, survives a re-read.
     assert store.get(child.id).steered_by == [p1.id, p2.id]
 
@@ -90,12 +86,10 @@ def test_remove_parent_detaches_one_then_last():
 
     after_one = store.remove_parent(child.id, p1.id)
     assert after_one.steered_by == [p2.id]
-    assert after_one.spawned_by == p2.id  # mirror follows the new primary
 
     # removing the last parent detaches the child entirely.
     detached = store.remove_parent(child.id, p2.id)
     assert detached.steered_by == []
-    assert detached.spawned_by is None
     assert detached.goal_id is None
     assert detached.mode == "configured"
 
@@ -108,7 +102,6 @@ def test_detach_parents_clears_all():
 
     detached = store.detach_parents(child.id)
     assert detached.steered_by == []
-    assert detached.spawned_by is None
 
 
 def test_back_compat_steer_replaces_and_detaches():
@@ -187,7 +180,6 @@ def test_set_parents_canonicalizes_drifted_parent_ids():
     # The steer lands, and the PERSISTED set is canonical — never the drift —
     # so the next snapshot re-emits ids the Launcher graph can resolve.
     assert result.steered_by == [p1.id, p2.id]
-    assert result.spawned_by == p1.id
     assert store.get(child.id).steered_by == [p1.id, p2.id]
 
 
@@ -202,53 +194,6 @@ def test_set_parents_dedupes_a_drift_and_canonical_twin_of_one_parent():
 
 
 # --- model: legacy backfill ----------------------------------------------
-
-
-def test_legacy_record_backfills_steered_by_from_instance_shaped_spawned_by():
-    # A constructed instance with only the scalar parent seeds the set — but ONLY
-    # when that scalar is instance-shaped (a real steer parent), never a principal.
-    inst = PersonaInstance(
-        id="x",
-        persona_id="dev",
-        role="dev",
-        display_name="d",
-        profile_id=None,
-        runtime_root="r",
-        state=WorkerSessionState.IDLE,
-        spawned_by="personainst_parent_1",
-    )
-    assert inst.steered_by == ["personainst_parent_1"]
-
-    # A serialized legacy dict (no steered_by key) round-trips with the backfill.
-    raw = to_jsonable(inst)
-    raw.pop("steered_by", None)
-    reloaded = from_jsonable(PersonaInstance, raw)
-    assert reloaded.steered_by == ["personainst_parent_1"]
-    assert reloaded.schema_version == 1  # not bumped (serde upgrade() hard-gates)
-
-
-def test_backfill_does_not_mirror_a_non_instance_principal_into_steered_by():
-    # Regression: ``spawned_by`` doubles as a provenance scalar and can hold a
-    # principal (operator add-instance ⇒ spawned_by="operator"). Mirroring that
-    # into steered_by is exactly the defect that made the HUD say "steered by
-    # operator" — the set stays empty for a non-instance-shaped scalar.
-    inst = PersonaInstance(
-        id="x",
-        persona_id="neko_supervisor",
-        role="supervisor",
-        display_name="d",
-        profile_id=None,
-        runtime_root="r",
-        state=WorkerSessionState.IDLE,
-        spawned_by="operator",
-    )
-    assert inst.steered_by == []
-    assert inst.spawned_by == "operator"  # provenance preserved, just not steering
-
-    raw = to_jsonable(inst)
-    raw.pop("steered_by", None)
-    reloaded = from_jsonable(PersonaInstance, raw)
-    assert reloaded.steered_by == []
 
 
 def _steer_args(persona_instance_id: str, **overrides):
@@ -300,7 +245,6 @@ def test_cli_steer_verbs_and_json_shape(monkeypatch, capsys):
     assert set(data["added"]) == {p1, p2} and data["removed"] == []
     assert data["detached"] is False
     assert data["instance"]["steered_by"] == [p1, p2]
-    assert data["instance"]["spawned_by"] == p1  # mirror = primary
 
     # --remove-parent: detach-one, reports the delta.
     code, data = _run_steer(harness, capsys, _steer_args(child, remove_parent=p1))

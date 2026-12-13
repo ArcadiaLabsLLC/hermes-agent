@@ -320,7 +320,6 @@ def test_snapshot_reports_shape_valid_missing_steering_foreign_keys(monkeypatch)
     ]
 
     assert {(warning["fk_field"], warning["target_id"]) for warning in warnings} == {
-        ("spawned_by", missing),
         ("steered_by", missing),
     }
 
@@ -342,7 +341,6 @@ def test_reconcile_repairs_missing_steering_foreign_keys_and_is_idempotent():
     assert report["steering_repaired_count"] == 1
     assert report["steering_repairs"][0]["missing_parent_ids"] == [missing]
     assert repaired.steered_by == []
-    assert repaired.spawned_by is None
     assert repaired.mode == "free_floating"
 
     again = reconcile_persona_instances(event_log=EventLog())

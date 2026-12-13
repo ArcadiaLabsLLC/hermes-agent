@@ -102,7 +102,7 @@ runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an 
 ``runtime.persona.instance.steering`` (``workspace_id``) answers ``{workspace_id, steering:
 [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`` from
 ``persona_assignments.roster.read_persona_instance_steering``: the workspace's agents, each one's
-``steered_by`` in fan-in order (the ``spawned_by`` fallback is Hermes'), the saved flow chart that set each
+``steered_by`` in fan-in order, the saved flow chart that set each
 edge (null: none) and the agents it steers in that workspace.
 
 ``runtime.operator.channel.deliveries.subscribe`` (``watch?``) answers ``{subscribed}``, then pushes

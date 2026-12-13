@@ -161,17 +161,6 @@ def test_resolve_steering_fan_in_resolves_parents_in_edge_order():
     assert steering["steers"] == []
 
 
-def test_resolve_steering_falls_back_to_spawned_by_for_unmigrated_records():
-    lead = _instance(id="personainst_neko", display_name="Neko Mission Lead")
-    child = _instance(
-        id="personainst_dev", display_name="Dev", steered_by=[], spawned_by="personainst_neko"
-    )
-    hud = resolve_situational_hud(child, roster=[lead, child])
-    assert [entry["persona_instance_id"] for entry in hud["steering"]["steered_by"]] == [
-        "personainst_neko"
-    ]
-
-
 def test_resolve_steering_ref_may_name_persona_id_and_unresolved_ref_keeps_raw():
     lead = _instance(id="personainst_neko", persona_id="neko_supervisor")
     child = _instance(

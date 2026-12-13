@@ -78,7 +78,7 @@ def mint_seated(
     # Who the agent was spawned by, deliberately NOT ``updated_by`` (the author
     # of the office WRITE), so the argv and RPC lanes leave the same row.
     # MUTATION: stamp "operator" whatever asked and test_the_tool_places_a_numbered_instance_that_names_the_asking_instance reddens.
-    instance.spawned_by = attempt.requested_by
+    instance.record_creator(attempt.requested_by)
     with using_create_subphases(subphases), timed_create_subphase("spawned_by_write_ms"):
         instance = PersonaInstanceStore().update(instance)
     instance_ms = attempt.elapsed_ms(started)

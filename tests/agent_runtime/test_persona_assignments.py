@@ -479,7 +479,7 @@ def test_persona_instance_steer_cli_attaches_parent_and_goal(monkeypatch, isolat
 
     assert code == 0
     instance = PersonaInstanceStore().get("personainst_dev")
-    assert instance.spawned_by == "personainst_neko_supervisor"
+    assert instance.steered_by == ["personainst_neko_supervisor"]
     assert instance.goal_id == "task_77"
     assert instance.current_task_id is None  # a goal stamps no task (RT-TASK-BOUND-VOCABULARY)
     assert instance.mode != "task_bound"
@@ -511,7 +511,7 @@ def test_persona_instance_steer_cli_detaches_to_standalone(monkeypatch, isolate_
 
     assert code == 0
     instance = PersonaInstanceStore().get("personainst_dev")
-    assert instance.spawned_by is None
+    assert instance.steered_by == []
     assert instance.goal_id is None
     assert instance.current_task_id is None
     assert instance.mode == "configured"
@@ -579,7 +579,7 @@ def test_persona_instance_steer_store_reroutes_without_minting_instances(isolate
     store.steer("personainst_dev", parent_instance_id="personainst_neko_supervisor", goal_id="task_77")
     rewired = store.steer("personainst_dev", parent_instance_id="personainst_pm", goal_id="task_77")
 
-    assert rewired.spawned_by == "personainst_pm"
+    assert rewired.steered_by == ["personainst_pm"]
     # Re-routing must mutate the existing instance, never spawn a new one.
     assert {item.id for item in store.list_all()} == before
 
@@ -595,7 +595,7 @@ def test_persona_instance_steer_store_rejects_cycles(isolate_agent_runtime_root)
     with pytest.raises(ValueError, match="cycle"):
         store.steer("personainst_dev", parent_instance_id="personainst_qa", goal_id="task_77")
 
-    assert store.get("personainst_dev").spawned_by == "personainst_neko_supervisor"
+    assert store.get("personainst_dev").steered_by == ["personainst_neko_supervisor"]
 
 
 def test_persona_instance_open_chat_binds_old_chat_without_ticking(

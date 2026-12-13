@@ -24,11 +24,9 @@ PERSONA_INSTANCE_ID_PREFIX = "personainst_"
 def looks_like_persona_instance_id(token: object) -> bool:
     """True when ``token`` is structurally a persona-instance id (``personainst_*``).
 
-    A steering-parent SET (``steered_by``) and its denormalized mirror
-    (``spawned_by``) may hold ONLY these. A non-instance principal — the
-    operator, a bare persona/role token, any provenance string — is never a
-    steering parent, so it must never be mirrored into a steering field from
-    provenance. Read projections filter on this predicate so a legacy row that
+    The steering-parent SET (``steered_by``) may hold ONLY these. A non-instance
+    principal — the operator, a bare persona/role token — is never a steering
+    parent. Read projections filter on this predicate so a legacy row that
     already carries such a value renders as an accounted anomaly, never as a
     phantom "steered by <principal>" edge.
     """
@@ -207,18 +205,14 @@ class PersonaInstance:
     # honestly instead of inventing scope.
     realm_id: str | None = None
     workspace_id: str | None = None
-    # Legacy scalar, now PROVENANCE: who caused this instance to exist. Two
-    # live writers stamp a principal here — ``agent_create`` writes
-    # ``"operator"`` and ``_maybe_stamp_spawned_by`` writes
-    # ``coordinator_id or "operator"`` — so it is NOT a mirror of
-    # ``steered_by[0]`` and no store keeps it in sync with steering. Steering
-    # truth is ``steered_by``; read-side graph filters drop non-instance
-    # tokens (``looks_like_persona_instance_id``), which is what keeps a
-    # principal from ever rendering as a parent edge.
+    # PROVENANCE: who caused this instance to exist — the asking agent instance or
+    # ``"operator"`` — written once at creation (``agent_create``'s mint,
+    # ``_maybe_stamp_spawned_by``). Never a steering edge and never on the agent
+    # row's wire; it answers a coordinator's ownership and spawn budget.
     spawned_by: str | None = None
-    # Authoritative living-graph parent SET (Stage 77 multi-parent fan-in): the
-    # persona-instance ids that steer this child. Empty = standalone owner.
-    # Back-filled from ``spawned_by`` for legacy v1 records in ``__post_init__``.
+    # THE parent set (Stage 77 multi-parent fan-in): the persona-instance ids that
+    # steer this child. Empty = standalone owner. A creator that is an agent
+    # instance is written here at creation as its first parent.
     steered_by: list[str] = field(default_factory=list)
     returned_to: str | None = None
     current_chat_goal: str | None = None
@@ -328,21 +322,13 @@ class PersonaInstance:
     # record distinguishes inherit / explicitly unassigned / assigned.
     character_assignment: dict[str, Any] | None = None
 
-    def __post_init__(self) -> None:
-        # Back-compat: a legacy record (or any writer) that only set the scalar
-        # ``spawned_by`` seeds the authoritative ``steered_by`` set, so every
-        # reader sees a populated parent set. Idempotent — a writer that already
-        # set ``steered_by`` (mirroring ``spawned_by`` = steered_by[0]) is a
-        # no-op here. Kept out of ``upgrade()`` on purpose: schema_version stays
-        # 1 (serde's shared upgrade hook hard-rejects any other version).
-        #
-        # Guarded on instance-shape: ``spawned_by`` doubles as a provenance
-        # scalar and can legitimately hold a NON-instance principal (the
-        # operator). Mirroring that into ``steered_by`` is exactly the defect
-        # that made the HUD render "steered by operator" — a principal is not a
-        # steering parent, so only an instance-shaped scalar seeds the set.
-        if not self.steered_by and looks_like_persona_instance_id(self.spawned_by):
-            self.steered_by = [self.spawned_by]
+    def record_creator(self, creator: str) -> None:
+        """Stamp who caused this instance to exist; a creator that is an agent instance also
+        becomes its first steering parent when it has none yet."""
+
+        self.spawned_by = creator
+        if not self.steered_by and looks_like_persona_instance_id(creator):
+            self.steered_by = [creator]
 
 
 def apply_instance_model_overrides(

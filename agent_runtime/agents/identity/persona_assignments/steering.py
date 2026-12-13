@@ -121,7 +121,6 @@ def detach_parents(store: PersonaInstanceStore, persona_instance_id: str) -> Per
     removed = list(instance.steered_by)
     updates: dict[str, Any] = {
         "steered_by": [],
-        "spawned_by": None,
         "goal_id": None,
         "current_task_id": None,
     }
@@ -143,7 +142,7 @@ def clear_parents(store: PersonaInstanceStore, persona_instance_id: str) -> Pers
     removed = list(instance.steered_by)
     store._commit_steer(
         instance,
-        {"steered_by": [], "spawned_by": None},
+        {"steered_by": []},
         added=[],
         removed=removed,
         detached=True,
@@ -255,9 +254,6 @@ def _apply_steer_edges(
     resolved_goal = safe_optional_token(goal_id) if goal_id is not None else instance.goal_id
     updates: dict[str, Any] = {
         "steered_by": normalized,
-        # Denormalized legacy mirror: the primary (first) parent, for old
-        # readers still keyed on the scalar. Single writer, single source.
-        "spawned_by": normalized[0],
         # A goal is a correlation id the launcher groups agent rooms by, never a
         # task binding: no mode and no current_task_id (RT-TASK-BOUND-VOCABULARY).
         "goal_id": resolved_goal,
@@ -291,7 +287,6 @@ def _commit_steer(
         instance,
         {
             "goal_id": instance.goal_id,
-            "spawned_by": instance.spawned_by,
             "steered_by": list(instance.steered_by),
             "added": added,
             "removed": removed,
@@ -299,7 +294,7 @@ def _commit_steer(
         },
     )
     # S6 producer: the flagship field-patch case. ``changed_fields`` is the
-    # exact set this steer mutation wrote (steered_by/spawned_by, plus
+    # exact set this steer mutation wrote (steered_by, plus
     # goal_id/mode/current_task_id when the re-route changed them). Live
     # unless read_model.delta_patches is explicitly off (it ships on).
     store._emit_state_patch(instance, changed_fields)

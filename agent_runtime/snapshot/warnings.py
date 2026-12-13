@@ -8,7 +8,6 @@ from collections.abc import Callable
 from datetime import datetime, timezone, UTC
 
 from agent_runtime.store import event_summary_missing
-from agent_runtime.vocabulary import looks_like_persona_instance_id
 from agent_runtime.chats import canonical_chat_persona_id
 from agent_runtime.agents import backed_persona_identity, classify_orphan_persona_instances, classify_unplaced_persona_instances, duplicate_persona_instance_groups
 from agent_runtime.vocabulary import section_rows
@@ -154,7 +153,7 @@ def _orphan_instance_warnings(frame: _WarningFrame) -> list[dict]:
 
 
 def _referential_warnings(frame: _WarningFrame) -> list[dict]:
-    """Instance FKs (``spawned_by`` / ``steered_by``) and trace rows that resolve nowhere."""
+    """Instance FKs (``steered_by``) and trace rows that resolve nowhere."""
 
     data, instances, warnings = frame.data, frame.instances, []
     instance_personas = {
@@ -177,27 +176,6 @@ def _referential_warnings(frame: _WarningFrame) -> list[dict]:
             or instance.get("agent_profile_id")
             or ""
         )
-        spawned_by = str(instance.get("spawned_by") or "").strip()
-        if (
-            spawned_by
-            and looks_like_persona_instance_id(spawned_by)
-            and spawned_by not in instance_ids
-        ):
-            warnings.append(
-                {
-                    "code": "fk_miss",
-                    "from_entity": "persona_instance",
-                    "from_id": source_id,
-                    "fk_field": "spawned_by",
-                    "target_entity": "persona_instances",
-                    "target_id": spawned_by,
-                    "detail": (
-                        f"persona_instance '{source_id}' spawned_by -> "
-                        f"{spawned_by} does not resolve in persona_instances; "
-                        "run `harness persona-instance reconcile [--dry-run]`"
-                    ),
-                }
-            )
         for parent_id in dict.fromkeys(instance.get("steered_by") or []):
             parent_id = str(parent_id or "").strip()
             if not parent_id or parent_id in instance_ids:

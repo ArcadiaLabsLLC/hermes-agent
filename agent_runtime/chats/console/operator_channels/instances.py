@@ -136,7 +136,7 @@ def _operator_conversation_relationships(
 
     ``PersonaInstance.steered_by`` is the authority.  The conversation wire has
     one parent field, so it follows the store's primary-parent convention (the
-    first entry, mirrored by ``spawned_by``).  A missing/out-of-roster parent or
+    first entry).  A missing/out-of-roster parent or
     a cycle degrades to a standalone thread; no persona id is promoted to root
     by convention.
     """

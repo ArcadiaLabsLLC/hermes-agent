@@ -110,8 +110,8 @@ def _cmd_persona_instance_retire(args) -> int:
 
 def _cmd_persona_instance_repair_steering(args) -> int:
     """Strip non-instance principals (e.g. the operator) out of a persona
-    instance's steering fields. A steering parent is a persona-instance id; a
-    principal that leaked into ``steered_by`` / ``spawned_by`` via a legacy mint
+    instance's steering set. A steering parent is a persona-instance id; a
+    principal that leaked into ``steered_by`` via a legacy mint
     renders as a phantom "steered by <principal>" edge. Honors --dry-run
     (validate + preview, write nothing, emit nothing)."""
     target = safe_optional_token(getattr(args, "persona_instance_id", None))
@@ -142,7 +142,6 @@ def _cmd_persona_instance_repair_steering(args) -> int:
             print(
                 f"  {rec['persona_instance_id']}: "
                 f"steered_by {rec['steered_by_before']} -> {rec['steered_by_after']}; "
-                f"spawned_by {rec['spawned_by_before']!r} -> {rec['spawned_by_after']!r}; "
                 f"removed {rec['removed_steered_by']}"
             )
     return 0

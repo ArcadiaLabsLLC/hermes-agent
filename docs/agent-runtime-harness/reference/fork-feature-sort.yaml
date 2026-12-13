@@ -642,9 +642,9 @@ sorts:
     by: w1127m-hmdoors-vocabulary-4
   - paths:
       - agent_runtime/vocabulary/persona_records.py
-    kind: needs rewrite
-    why: "Split out of models.py; PersonaInstance.__post_init__ still back-fills steered_by from spawned_by (v1 records); the session_id alias went with RT-PKG-A-PERSONA-INSTANCE-KEEPS-ONE-CHAT-POINTER-AND-ONE-PARENT-SET (w1127m-hmchat1), the parent set is that row's second slice."
-    by: w1127m-hmdoors-vocabulary-3
+    kind: good
+    why: "The persona and persona-instance records, split out of models.py. One chat pointer (default_chat_session_id) and one parent set (steered_by); spawned_by is provenance written once by record_creator; no v1 back-fill (RT-PKG-A-PERSONA-INSTANCE-KEEPS-ONE-CHAT-POINTER-AND-ONE-PARENT-SET)."
+    by: w1127m-hmchat1
   - paths:
       - agent_runtime/continuity.py
     kind: needs rewrite

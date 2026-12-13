@@ -117,21 +117,14 @@ def _stamp_residency(
 
 
 def _parent_refs(instance: Any) -> list[str]:
-    """The steering-parent ref set of an instance (fan-in aware): the
-    authoritative ``steered_by`` list, falling back to ``[spawned_by]`` for
-    un-migrated records. Mirrors the launcher's
-    ``missionAgentInstanceParentIds`` so both ends agree who steers whom.
+    """The steering-parent ref set of an instance (fan-in aware): its ``steered_by`` list.
 
     Raw refs — a ref may name an instance id, a persona id, or a role, resolved
     downstream in :func:`_steering_block`. Principals that resolve to nobody AND
     are not instance-shaped (the operator) are dropped there, not here, so the
     intentional persona/role resolution is preserved."""
 
-    refs = [ref for ref in (optional_text(item) for item in (getattr(instance, "steered_by", None) or ())) if ref]
-    if refs:
-        return refs
-    spawned_by = optional_text(getattr(instance, "spawned_by", None))
-    return [spawned_by] if spawned_by else []
+    return [ref for ref in (optional_text(item) for item in (getattr(instance, "steered_by", None) or ())) if ref]
 
 
 def _resolve_parent_ref(ref: str, roster: Iterable[Any]) -> Any | None:
@@ -154,7 +147,7 @@ def _resolve_parent_ref(ref: str, roster: Iterable[Any]) -> Any | None:
 def _steering_block(instance: Any, roster: Iterable[Any], *, self_id: str | None) -> dict[str, Any]:
     """Who steers this lane, and whom it steers — harness truth, fan-in aware.
 
-    Hermes states steering only child→parent (``steered_by``/``spawned_by``), so
+    Hermes states steering only child→parent (``steered_by``), so
     the downstream set is derived by inverting the roster through the same ref
     resolution, keeping both directions consistent. Both keys are ALWAYS present:
     explicit empty lists mean genuinely standalone (the common case), which a

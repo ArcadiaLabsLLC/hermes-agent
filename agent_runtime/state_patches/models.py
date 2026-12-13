@@ -39,7 +39,6 @@ SCOPE_PATCH_FIELDS: tuple[str, ...] = ("active_workspace_id", "active_realm_id")
 #: selects from — and the launcher folds whatever wire fields arrive (no allowlist).
 _PERSONA_INSTANCE_STORE_TO_WIRE: dict[str, tuple[str, ...]] = {
     "steered_by": ("steered_by",),
-    "spawned_by": ("spawned_by",),
     "goal_id": ("goal_id",),
     "mode": ("mode", "lifecycle_mode"),
     # S70 (contract 54) dropped the ``attached_task_id`` alias from the full

@@ -147,7 +147,7 @@ def _maybe_stamp_spawned_by(instance, *, coordinator_id: str | None, operator_so
     source = safe_assignment_token(coordinator_id) if coordinator_id else operator_source
     if not source:
         return instance
-    instance.spawned_by = source
+    instance.record_creator(source)
     return PersonaInstanceStore().update(instance)
 
 

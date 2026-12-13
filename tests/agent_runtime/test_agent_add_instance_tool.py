@@ -57,7 +57,8 @@ def _qa_seats() -> list:
 
 def test_the_tool_places_a_numbered_instance_that_names_the_asking_instance(lead, monkeypatch):
     # Mutation: stamp ``spawned_by = "operator"`` in ``mint.mint_seated`` again (whatever asked)
-    # -> the stored row's spawned_by is "operator" and the first assert reds.
+    # -> the stored row's spawned_by is "operator" and the first assert reds. Drop the
+    # steering half of ``PersonaInstance.record_creator`` -> the seat has no parent, red.
     from agent_runtime.agents.create.agent_create import staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
@@ -68,6 +69,7 @@ def test_the_tool_places_a_numbered_instance_that_names_the_asking_instance(lead
     assert [row["reused"] for row in answer["instances"]] == [False]
     (seat,) = _qa_seats()
     assert seat.spawned_by == lead["persona_instance_id"]
+    assert seat.steered_by == [lead["persona_instance_id"]]  # the asker steers the seat it placed
     assert seat.workspace_id == WORKSPACE
     assert answer["instances"][0]["persona_instance_id"] == seat.id
 

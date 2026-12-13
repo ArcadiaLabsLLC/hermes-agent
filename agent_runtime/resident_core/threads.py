@@ -27,7 +27,7 @@ __layer__ = "lanes"
 __all__ = ["batch_moves_thread_ancestry", "steered_core", "with_rederived_threads"]
 
 #: The instance fields a channel's thread ancestry is derived from.
-_ANCESTRY_FIELDS = frozenset({"steered_by", "spawned_by"})
+_ANCESTRY_FIELDS = frozenset({"steered_by"})
 
 
 def batch_moves_thread_ancestry(batch: Iterable[tuple[int, Event]]) -> bool:

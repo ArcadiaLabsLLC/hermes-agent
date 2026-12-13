@@ -127,7 +127,6 @@ def test_retire_releases_child_backlinks_without_clearing_child_context(
 
     child = store.get(child.id)
     assert child.steered_by == [remaining.id]
-    assert child.spawned_by == remaining.id
     assert child.goal_id == "goal_live"
     # The goal is a correlation id, never a task binding (RT-TASK-BOUND-VOCABULARY).
     assert child.current_task_id is None
@@ -154,7 +153,6 @@ def test_retire_last_parent_preserves_child_mission_context(
 
     child = store.get(child.id)
     assert child.steered_by == []
-    assert child.spawned_by is None
     assert child.goal_id == "goal_live"
     # The goal is a correlation id, never a task binding (RT-TASK-BOUND-VOCABULARY).
     assert child.current_task_id is None

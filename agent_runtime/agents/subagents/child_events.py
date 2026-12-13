@@ -22,7 +22,7 @@ def emit_child_returned(
     artifact_refs: list[str],
     event_log: EventLog | None = None,
 ) -> bool:
-    """Append a bounded return event to a child instance's steering parent."""
+    """Append a bounded return event to the instance that spawned the child (``spawned_by``)."""
 
     if not child.spawned_by:
         return False

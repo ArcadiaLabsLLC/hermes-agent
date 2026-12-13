@@ -34,20 +34,12 @@ def repair_non_instance_steering(
     *,
     apply: bool = True,
 ) -> dict[str, Any]:
-    """Strip non-instance principals out of steering fields (evented, dry-run aware).
+    """Strip non-instance principals out of the steering set (evented, dry-run aware).
 
-    A steering-parent SET (``steered_by``) and its mirror (``spawned_by``)
-    may hold ONLY persona-instance ids. A legacy mint seeded the operator
-    principal into them (``steered_by=["operator"]`` / ``spawned_by=
-    "operator"``), which the HUD then rendered as a phantom "steered by
-    operator" edge. This removes the non-instance entries surgically:
-
-    - ``steered_by`` keeps only its instance-shaped parents;
-    - a NON-instance ``spawned_by`` is re-pointed at the surviving primary
-      parent (``steered_by[0]``) when one remains, else cleared — restoring
-      the mirror invariant. An already instance-shaped ``spawned_by`` is left
-      untouched (the ``__post_init__`` backfill self-heals it into a bare
-      ``steered_by``), so a valid parent is never destroyed.
+    The steering-parent SET (``steered_by``) may hold ONLY persona-instance ids. A legacy
+    mint seeded the operator principal into it (``steered_by=["operator"]``), which the HUD
+    then rendered as a phantom "steered by operator" edge. ``steered_by`` keeps only its
+    instance-shaped parents; ``spawned_by`` is provenance and is never touched.
 
     Everything else on the row (mode, goal, session) is untouched — this is a
     steering repair, not a detach. Honors dry-run: with ``apply=False``
@@ -67,29 +59,14 @@ def repair_non_instance_steering(
         steered_before = list(instance.steered_by)
         kept = [p for p in steered_before if looks_like_persona_instance_id(p)]
         bogus_steered = [p for p in steered_before if not looks_like_persona_instance_id(p)]
-        spawned = instance.spawned_by
-        bogus_spawn = (
-            spawned
-            if (spawned and not looks_like_persona_instance_id(spawned))
-            else None
-        )
-        if not bogus_steered and bogus_spawn is None:
+        if not bogus_steered:
             continue
         updates: dict[str, Any] = {"steered_by": kept}
-        # Only rewrite the mirror when it is itself bogus; re-point it at the
-        # surviving primary, or clear it when no instance parent remains.
-        desired_spawn = spawned
-        if bogus_spawn is not None:
-            desired_spawn = kept[0] if kept else None
-            updates["spawned_by"] = desired_spawn
         record = {
             "persona_instance_id": instance.id,
             "steered_by_before": steered_before,
             "steered_by_after": kept,
-            "spawned_by_before": spawned,
-            "spawned_by_after": desired_spawn,
             "removed_steered_by": bogus_steered,
-            "removed_spawned_by": bogus_spawn,
         }
         repairs.append(record)
         if not apply:
@@ -118,8 +95,8 @@ def repair_missing_steering_references(
 
     JSON shape validation cannot catch a syntactically valid id whose row
     has been retired or reaped. This is the referential-integrity repair:
-    it preserves every live parent and all child context, rewrites the
-    ``spawned_by`` mirror, and emits the ordinary steering event when
+    it preserves every live parent and all child context (``spawned_by`` is
+    provenance and stays), and emits the ordinary steering event when
     applied. Dry-run is side-effect free.
 
     REFUSES, whole, when any instance row will not decode. ``live_ids`` is
@@ -151,30 +128,21 @@ def repair_missing_steering_references(
         before = list(instance.steered_by)
         kept = [parent for parent in before if parent in live_ids]
         missing = [parent for parent in before if parent not in live_ids]
-        spawned_before = instance.spawned_by
-        spawned_missing = bool(
-            spawned_before
-            and looks_like_persona_instance_id(spawned_before)
-            and spawned_before not in live_ids
-        )
-        if not missing and not spawned_missing:
+        if not missing:
             continue
-        spawned_after = kept[0] if kept else None
         repairs.append(
             {
                 "persona_instance_id": instance.id,
                 "steered_by_before": before,
                 "steered_by_after": kept,
-                "spawned_by_before": spawned_before,
-                "spawned_by_after": spawned_after,
-                "missing_parent_ids": sorted(set(missing + ([spawned_before] if spawned_missing else []))),
+                "missing_parent_ids": sorted(set(missing)),
             }
         )
         if not apply:
             continue
         store._commit_steer(
             instance,
-            {"steered_by": kept, "spawned_by": spawned_after},
+            {"steered_by": kept},
             added=[],
             removed=missing,
             detached=not kept,

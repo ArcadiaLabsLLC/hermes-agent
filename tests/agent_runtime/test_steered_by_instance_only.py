@@ -107,7 +107,6 @@ def test_set_parents_still_accepts_a_real_instance_parent():
     parent = mint_hidden_copy(store=store, persona=_persona("dev"))
     result = store.set_parents(child.id, [parent.id])
     assert result.steered_by == [parent.id]
-    assert result.spawned_by == parent.id  # mirror restored to a real instance
 
 
 # ── repair verb: dry-run vs real ─────────────────────────────────────────────
@@ -147,7 +146,6 @@ def test_repair_real_strips_principal_and_emits_event():
     assert result["repaired_count"] == 1
     repaired = store.get(iid)
     assert repaired.steered_by == []
-    assert repaired.spawned_by is None  # bogus mirror cleared → clean standalone
     # Chat mode / other fields are NOT changed — this is a steering repair.
     assert repaired.mode == "chat"
     types = [evt.type for _, evt in EventLog().iter_from_offset(0)]
@@ -166,7 +164,6 @@ def test_repair_keeps_instance_parents_and_repoints_mirror():
     assert result["repaired_count"] == 1
     repaired = store.get(iid)
     assert repaired.steered_by == [parent.id]  # real parent kept
-    assert repaired.spawned_by == parent.id  # mirror re-pointed at surviving primary
 
 
 def test_repair_scan_all_finds_and_skips_clean_rows():
@@ -250,7 +247,6 @@ def test_cli_repair_steering_dry_run_then_real(monkeypatch, capsys):
     code = instance_commands._cmd_persona_instance_repair_steering(_repair_args(iid))
     assert code == 0
     assert store.get(iid).steered_by == []
-    assert store.get(iid).spawned_by is None
 
 
 def test_cli_repair_steering_requires_a_target_or_all(monkeypatch, capsys):

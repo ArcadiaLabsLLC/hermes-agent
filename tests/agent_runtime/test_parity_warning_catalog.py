@@ -79,12 +79,9 @@ PRODUCIBLE = {
         "persona_instances": {},
         "operator_channels": [],
     },
-    # ``spawned_by`` is only read as a steering edge when it is structurally a
-    # persona-instance id (``personainst_*``) — anything else is filtered, not
-    # reported.
     "fk_miss": _runtime_on(
         persona_instances={
-            "a": _instance("personainst_alice", spawned_by="personainst_gone"),
+            "a": _instance("personainst_alice", steered_by=["personainst_gone"]),
         }
     ),
     "operator_channel.": _runtime_on(

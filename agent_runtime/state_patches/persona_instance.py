@@ -88,7 +88,6 @@ def _persona_instance_wire_row(instance: Any, persona: Any) -> dict[str, Any]:
     return {
         "character_assignment": resolve_character_assignment(instance, persona),
         "steered_by": list(instance.steered_by),
-        "spawned_by": instance.spawned_by,
         "goal_id": instance.goal_id,
         "mode": instance.mode,
         "lifecycle_mode": instance.mode,

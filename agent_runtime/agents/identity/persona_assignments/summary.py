@@ -243,7 +243,6 @@ def persona_instance_summary(
         "mode": instance.mode,
         "workspace_id": instance.workspace_id,
         "realm_id": instance.realm_id,
-        "spawned_by": instance.spawned_by,
         "steered_by": list(instance.steered_by),
         "returned_to": instance.returned_to,
         # S70 removed the two duplicate ALIASES this row used to carry
