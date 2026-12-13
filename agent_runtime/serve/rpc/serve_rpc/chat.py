@@ -175,7 +175,7 @@ def _runtime_agent_conversation_create(
 
     The native mint, durable root, replay receipt and prewarm are the same as
     open-chat; only the explicit pointer-selection intent differs. The answer adds
-    ``chat_row``, the new chat's ``runtime.persona.chat.list`` row.
+    ``chat_row``, the new chat's ``runtime.operator.conversation.list`` row.
     """
     from agent_runtime.chats import CREATE_CONVERSATION_METHOD_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_INVALID_PARAMS
@@ -205,6 +205,11 @@ def _open_chat_request(rid: Any, params: dict, context: RpcContext | None, *, se
         reset_launcher_link(link_token)
     if outcome.refusal is not None:
         return open_chat_refused(rid, outcome.refusal)
+    if isinstance(outcome.result.get("chat_row"), dict):
+        from agent_runtime.serve.rpc.serve_rpc.instance_history import row_readable_by
+
+        # The account list's caller stamp, so the create's row is the row that list shows THIS caller.
+        outcome.result["chat_row"]["readable"] = row_readable_by(context.caller if context is not None else None)
     return ok(rid, outcome.result)
 
 

@@ -302,7 +302,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "queue_skill": "agent_runtime.chats.live_log.chat_verbs.queue_skill",
     "queue_skills_next_turn": "agent_runtime.chats.live_log.chat_verbs.queue_skill",
     "read_chat_content": "agent_runtime.chats.sessions.persona_chat_history.content",
-    "read_chat_list_row": "agent_runtime.chats.sessions.persona_chat_history.chat_list",
     "read_operator_channel": "agent_runtime.chats.console.operator_channels.listing",
     "read_operator_channel_list": "agent_runtime.chats.console.operator_channels.listing",
     "read_operator_conversation": "agent_runtime.chats.console.operator_conversation",

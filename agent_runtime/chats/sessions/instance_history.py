@@ -16,6 +16,7 @@ from agent_runtime.agents import PersonaInstanceStore, chat_session_owner_instan
 from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row, _model_config
+from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
 from agent_runtime.workspaces import effective_workspace_id
 
 __layer__ = "lanes"
@@ -81,11 +82,49 @@ def list_instance_conversations(params: dict) -> dict:
              *((True,) if include_archived else ()), *(("archived_only",) if archived_only else ()),
              *(("query", search) if search else ()))
     before = _history_position(params.get("before"), scope)
+    raw, rows = _account_page(
+        params["install_id"], asker=owner, limit=limit, persona_id=persona_id,
+        owner=None if all_accounts else owner, instance_id=instance_id, legacy_route=legacy_route, before=before,
+        include_archived=include_archived, archived_only=archived_only, search=search)
+    cursor = None
+    if len(raw) > limit:
+        last = raw[limit - 1][1]
+        cursor = json.dumps([*scope, last["started_at"], last["id"]], separators=(",", ":"))
+    return {"conversations": rows, "next_cursor": cursor, "legacy_route_id": legacy_route}
+
+
+def read_account_chat_row(session_id: str, *, install_id: Any, client_scope: str | None) -> dict | None:
+    """One chat's row exactly as the asker's ``runtime.operator.conversation.list`` shows it, else ``None``.
+
+    Both create answers carry it as ``chat_row`` (``runtime.agent.conversation.create`` and
+    ``open_chat`` with ``new_session``), so Eternia inserts the one row shape its account chat list
+    keeps (row RT-PKG-THE-ACCOUNT-CHAT-LIST-SAYS-WHICH-CHATS-WAIT-ON-YOUR-ANSWER-AND-A-NEW-CHAT-ANSWERS-
+    WITH-ITS-ROW). ``None`` where that list would answer nothing for the chat: no ``install_id`` or
+    ``client_scope`` (the list refuses), another account's chat, or a store the list cannot read.
+    """
+
+    if not install_id or client_scope is None or not session_id:
+        return None
+    try:
+        _raw, rows = _account_page(install_id, asker=client_scope, owner=client_scope, limit=1,
+                                   session_id=session_id, include_archived=True)
+    except InstanceHistoryRefused:
+        return None
+    return rows[0] if rows else None
+
+
+def _account_page(install_id, *, asker, limit, persona_id=None, **page):
+    """``(raw, rows)``: every store's page merged (``limit + 1`` pairs) and the first ``limit`` projected.
+
+    The one read behind the account list and :func:`read_account_chat_row`, so a create's row is the
+    list's row by construction.
+    """
+
     db = chat_session_db.open_chat_session_db(access=chat_session_db.SessionDbAccess.READ)
     if db is None:
         if chat_session_db.chat_session_store_exists():
             raise InstanceHistoryRefused("session_db_unavailable")
-        return {"conversations": [], "next_cursor": None, "legacy_route_id": legacy_route}
+        return [], []
     with closing(db):
         scan = PersonaInstanceStore().scan_all()
         if scan.unreadable:
@@ -99,20 +138,16 @@ def list_instance_conversations(params: dict) -> dict:
         with chat_heads.holder_read_heads(scan.instances, retired=retired, process_db=db) as heads:
             sources = [read.db for read in {id(r): r for r in heads.values()}.values()
                        if read.db is not None] + [db]
-            raw = _merged_pages([(source, _history_page(
-                source, owner=None if all_accounts else owner, instance_id=instance_id,
-                persona=persona, legacy_route=legacy_route, before=before, limit=limit,
-                include_archived=include_archived, archived_only=archived_only, search=search))
-                for source in sources], limit)
+            raw = _merged_pages([(source, _history_page(source, persona=persona, limit=limit, **page))
+                                 for source in sources], limit)
             visible = raw[:limit]
-            rows = [_project_instance_history(source, item, instances, params["install_id"], asker=owner,
-                                              retired=retired)
+            # The chat list's own read of the open clarify tickets, once per page: a chat waiting on
+            # your answer carries its question's token, else None (never the question).
+            waiting = live_chats().waiting if visible else {}
+            rows = [_project_instance_history(source, item, instances, install_id, asker=asker,
+                                              retired=retired, waiting=waiting)
                     for source, item in visible]
-    cursor = None
-    if len(raw) > limit:
-        last = visible[-1][1]
-        cursor = json.dumps([*scope, last["started_at"], last["id"]], separators=(",", ":"))
-    return {"conversations": rows, "next_cursor": cursor, "legacy_route_id": legacy_route}
+    return raw, rows
 
 
 def _merged_pages(pages, limit):
@@ -149,7 +184,7 @@ def _openable(raw, asker):
     return True
 
 
-def _project_instance_history(db, raw, instances, install_id, *, asker, retired=None):
+def _project_instance_history(db, raw, instances, install_id, *, asker, retired=None, waiting):
     config = _model_config(raw["model_config"])
     instance_id = config.get("persona_instance_id") or chat_session_owner_instance_id(raw["id"])
     instance = instances.get(instance_id)
@@ -174,7 +209,9 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
                available=instance is not None and instance.persona_id == persona_id,
                # MUTATION: answer False here and test_a_retired_holders_chat_says_so_in_the_directory reddens.
                holder_retired=archived is not None and archived.persona_id == persona_id,
-               openable=_openable(raw, asker))
+               openable=_openable(raw, asker),
+               # MUTATION: stamp None here and test_the_account_list_says_which_chat_waits_on_your_answer reddens.
+               clarify_token=waiting.get(raw["id"]))
     if row["messages"]:
         row["last_message_preview"] = row["messages"][-1]["text"][:180]
     row.pop("messages")
@@ -227,8 +264,8 @@ def _history_position(value, scope):
         raise InstanceHistoryRefused("invalid_history_cursor") from exc
 
 
-def _history_page(db, *, owner, instance_id=None, persona=None, legacy_route=None, before, limit,
-                  include_archived=False, archived_only=False, search=None):
+def _history_page(db, *, owner, instance_id=None, persona=None, legacy_route=None, before=None, limit,
+                  include_archived=False, archived_only=False, search=None, session_id=None):
     # SessionDB has no metadata predicate on list_sessions_rich. Use its pooled
     # read boundary; owner, instance AND persona filtering must precede the page
     # bound, not follow it. Both predicates mirror _project_instance_history: the
@@ -248,6 +285,9 @@ def _history_page(db, *, owner, instance_id=None, persona=None, legacy_route=Non
     if owner is not None:
         clauses.append("json_extract(model_config,'$.client_scope')=?")
         args.append(owner)
+    if session_id is not None:
+        clauses.append("id=?")
+        args.append(session_id)
     if legacy_route is not None:
         clauses.append("json_extract(model_config,'$.legacy_conversation.route_id')=?")
         args.append(legacy_route)

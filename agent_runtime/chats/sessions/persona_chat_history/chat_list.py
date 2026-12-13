@@ -35,7 +35,6 @@ __all__ = [
     "chat_list_row",
     "chat_list_rows",
     "chat_list_session_db",
-    "read_chat_list_row",
     "read_persona_chat",
     "read_persona_chat_list",
     "without_inline_messages",
@@ -177,17 +176,6 @@ def read_persona_chat(
     holder = next((instance for instance in instances if instance.id == row.get("persona_instance_id")), None)
     return {**chat_list_row(row), "persona_id": row.get("persona_id"),
             "workspace_id": getattr(holder, "workspace_id", None)}
-
-
-def read_chat_list_row(session_id: str, *, client_scope: str | None = None,
-                       session_db: Any | None = None) -> dict[str, Any] | None:
-    """One chat's row exactly as ``runtime.persona.chat.list`` shows it (:func:`chat_list_row`), or ``None``
-    when no chat has that id or *client_scope* may not read it (the list's own owner rule). A chat create
-    answers with it, so Eternia places the new chat without re-reading the list (row
-    RT-PKG-A-CHAT-CREATE-AND-DELETE-ANSWER-WITH-THE-CHATS-LIST-ROW)."""
-
-    found = _one_chat(session_id, persona_instances=None, session_db=session_db, client_scope=client_scope)
-    return None if found is None else chat_list_row(found[0])
 
 
 def _one_chat(session_id: str, *, persona_instances: Iterable[PersonaInstance] | None, session_db: Any | None,

@@ -225,10 +225,10 @@ def perform_persona_instance_open_chat(
 
     Result: the CLI's own success row, verbatim — including the two keys the
     launcher's bridge reads (``session_id`` and ``persona_instance_id``), plus
-    ``correlation_id`` when the caller sent one. A create (*select_session* false,
-    ``runtime.agent.conversation.create``) adds ``chat_row``: the new chat's row exactly as
-    ``runtime.persona.chat.list`` shows it (``chat_list.read_chat_list_row``), ``None`` when the asking
-    account may not read it.
+    ``correlation_id`` when the caller sent one. A create (``new_session``: ``open_chat``'s and
+    ``runtime.agent.conversation.create``'s) adds ``chat_row``: the new chat's row exactly as the asker's
+    ``runtime.operator.conversation.list`` shows it (``instance_history.read_account_chat_row``), ``None``
+    where that list would not show it (no ``install_id`` or ``client_scope``, another account's chat).
 
     Refusals are the CLI's own rows, translated: the row's ``error`` becomes the
     JSON-RPC message, its ``error_kind`` becomes ``data.reason`` and picks the
@@ -325,13 +325,15 @@ def perform_persona_instance_open_chat(
             row.update(opened_instance_identity(row, params["install_id"]))
         if correlation_id is not None:
             row["correlation_id"] = correlation_id
-        if not select_session:
-            # A create answers the new chat's list row, under the list's own owner rule, so Eternia places it
-            # without re-reading the list (row RT-PKG-A-CHAT-CREATE-AND-DELETE-ANSWER-WITH-THE-CHATS-LIST-ROW).
-            from agent_runtime.chats.sessions.persona_chat_history.chat_list import read_chat_list_row
+        if args.new_session:
+            # Both creates answer the new chat's account-list row, so Eternia inserts the one row shape its
+            # account chat list keeps without re-reading it (row RT-PKG-THE-ACCOUNT-CHAT-LIST-SAYS-WHICH-CHATS-
+            # WAIT-ON-YOUR-ANSWER-AND-A-NEW-CHAT-ANSWERS-WITH-ITS-ROW).
+            from agent_runtime.chats.sessions.instance_history import read_account_chat_row
 
-            # MUTATION: answer None here and test_a_create_answers_the_chats_list_row reddens.
-            row["chat_row"] = read_chat_list_row(str(row.get("session_id") or ""), client_scope=owner)
+            # MUTATION: answer None here and test_a_create_answers_its_account_list_row reddens.
+            row["chat_row"] = read_account_chat_row(str(row.get("session_id") or ""),
+                                                    install_id=params.get("install_id"), client_scope=owner)
         return PersonaOpenChatOutcome(result=row)
 
     reason = _first_text(row, "error_kind") or "open_chat_refused"
