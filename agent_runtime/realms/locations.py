@@ -41,7 +41,6 @@ __all__ = [
     "realm_sync_clone_dir",
     "REALM_SYNC_CLONES_DIRNAME",
     "REALM_SYNC_DIRNAME",
-    "REALM_SYNC_LEGACY_LOCAL_CLONE",
     "realm_sync_root",
     "record_baseline_path",
     "record_conflict_path",
@@ -82,11 +81,6 @@ def realm_sync_root() -> Path:
 #: refuses to clone into a folder that holds files. The leading ``_`` is the namespace guarantee:
 #: ``safe_path_token`` strips it, so no realm or server token can ever be named this.
 REALM_SYNC_CLONES_DIRNAME = "_clones"
-
-
-#: The ONE clone every server-less realm shared before clones were per realm (``realm_sync/local``); a
-#: server's realms shared ``realm_sync/<server>``. Read only to carry an old install's work over.
-REALM_SYNC_LEGACY_LOCAL_CLONE = "local"
 
 
 def realm_sync_clone_dir(realm_id: str) -> Path:

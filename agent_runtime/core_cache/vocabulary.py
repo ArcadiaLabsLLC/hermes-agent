@@ -671,7 +671,7 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #:
 #: ONE ENTRY TODAY: ``realm_sync/**/.git``.
 #:
-#: **WHY IT IS AN EXCLUSION AND NOT A NARROWING.** ``realm_sync/<server>/`` is a
+#: **WHY IT IS AN EXCLUSION AND NOT A NARROWING.** ``realm_sync/_clones/<realm>/`` is a
 #: git WORKTREE the runtime syncs into, under the store root. Its ``.git``
 #: subtree — index, reflog, packfiles — is git's own bookkeeping, rewritten by
 #: every fetch/checkout the sync verbs run, and the PROJECTION has no reader for

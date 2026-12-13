@@ -8,8 +8,8 @@ Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §3
   bound to here), ``machine_slot_env.json`` and ``machine_slot_runs.json`` — JSON, rewritten by value and key
   like the store's.
 * **Lens**: a watch belongs to a workspace by its ``monitors.workspace_id`` column (``lens/store_scope.py``).
-* **The local copy's version history**: a local realm publishes to the ``local`` sync repository, under
-  ``realms/<realm>/``, the realm's skills folder inside it. The subtree is moved with ``git mv``, the ids inside it rewritten as whole tokens (a
+* **The local copy's version history**: a local realm publishes to its own sync clone
+  (``realm_sync_clone_dir``), under ``realms/<realm>/``, the realm's skills folder inside it. The subtree is moved with ``git mv``, the ids inside it rewritten as whole tokens (a
   later pull would otherwise hand the old workspace files back), and committed once; earlier commits keep the
   old ids.
 """
@@ -23,13 +23,11 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
-from agent_runtime.realms.locations import realm_sync_root, REALM_SYNC_LEGACY_LOCAL_CLONE, realm_sync_clone_dir
+from agent_runtime.realms.locations import realm_sync_clone_dir
 
 __layer__ = "lanes"
-__all__ = ["LOCAL_SYNC_REPO", "step_outside"]
+__all__ = ["step_outside"]
 
-#: The shared clone server-less realms used before each realm had its own (``realm_sync_clone_dir``).
-LOCAL_SYNC_REPO = REALM_SYNC_LEGACY_LOCAL_CLONE
 #: How long the re-key waits for the Lens poller to let go of its database.
 LENS_WAIT_SECONDS = 10.0
 _SQLITE_IN_USE = frozenset({sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED})
@@ -87,11 +85,9 @@ def _rekey_lens(mapping: Any) -> None:
 
 
 def _rekey_local_history(mapping: Any) -> None:
-    """The realm's own clone (moved to its new id's folder by the ``rename`` step) and, on an install from
-    before clones were per realm, the old shared ``local`` one."""
+    """The realm's own clone, moved to its new id's folder by the ``rename`` step."""
 
-    for repo in (realm_sync_clone_dir(mapping.realm_new), realm_sync_root() / LOCAL_SYNC_REPO):
-        _rekey_history_in(repo, mapping)
+    _rekey_history_in(realm_sync_clone_dir(mapping.realm_new), mapping)
 
 
 def _rekey_history_in(repo: Path, mapping: Any) -> None:

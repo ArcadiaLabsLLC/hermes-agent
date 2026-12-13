@@ -10,8 +10,7 @@ local realm". ``runtime.realm.revoked`` with a member-access reason (``MEMBER_AC
   a fresh clone of its own, never the server's;
 * where it came from is kept in the install-local ``shared_from`` record
   (``realm_sync/revocation.py``), which the snapshot's realm row carries as ``shared_from``;
-* the realm's own sync clone goes at once, and an older install's shared server clone goes once no realm
-  is bound to that server any more — each is
+* the realm's own sync clone goes at once — it is
   the publish projection of the team's repository (its address, its fetch log), not the realm's
   data, which lives in the store and is not touched;
 * each workspace's brain lets go of the team's shared task repository (``work_store.brain_remote.
@@ -41,8 +40,7 @@ from typing import Any
 
 from utils import rmtree_readonly as _remove_tree
 
-from agent_runtime.install_roots import paths
-from agent_runtime.realms.locations import realm_sync_root, realm_sync_clone_dir
+from agent_runtime.realms.locations import realm_sync_clone_dir
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realms.rekey.realm_rekey import owe_rekey
 from agent_runtime.realms.sync.realm_sync.revocation import (
@@ -88,7 +86,6 @@ def make_realm_local(
         # kept, the local realm's next publish would push the member's local work to the team
         # (RT-REALM-SYNC-ONE-CLONE-PER-REALM). The local realm starts a clone of its own.
         _drop_clone(realm_sync_clone_dir(realm.id))
-        _drop_server_clone(server_id, realms)
         realm_sync_sidecar_path(realm.id).unlink(missing_ok=True)
         clear_realm_revocation(realm)
         emit_store_event(
@@ -135,17 +132,9 @@ def _detach_brains(realm_id: str) -> None:
         detach_left_remote(workspace_id, at=at)
 
 
-def _drop_server_clone(server_id: str, realms: RealmStore) -> None:
-    """Remove the server's sync clone (``realm_sync/<server>``) once no realm is bound to that server.
-    A repository pinned by a local-path ``sync_manifest_ref`` is the member's own checkout and is
-    never under that root, so it is never touched. Best effort: a clone that cannot be removed whole
-    loses its remotes instead, so no address stays configured in it."""
-    if any(item.server_id == server_id for item in realms.list_all(include_archived=True)):
-        return
-    _drop_clone(realm_sync_root() / paths.safe_path_token(server_id))
-
-
 def _drop_clone(clone: Path) -> None:
+    """Remove a sync clone. Best effort: a clone that cannot be removed whole loses its remotes instead,
+    so no address stays configured in it."""
     if not (clone / ".git").exists():
         return
     try:

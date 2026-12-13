@@ -52,7 +52,7 @@ Extraction: done (`RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8
 
 - Waits on: chat-turn, install-roots, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, plugin-doors, realms, serve, snapshot.
-- Uses (links): vocabulary (40), store (10), chat-turn (6), install-roots (3), upstream-doors (2).
+- Uses (links): vocabulary (40), store (10), chat-turn (6), install-roots (2), upstream-doors (2).
 - Used by (links): serve (80), realms (20), plugin-doors (7), snapshot (5), harness-cli (4).
 
 ### Upward edges it owns

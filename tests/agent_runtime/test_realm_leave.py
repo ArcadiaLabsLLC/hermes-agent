@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime.realms import realm_sync_root, realm_sync_clone_dir, board_baseline_path
+from agent_runtime.realms import realm_sync_clone_dir, board_baseline_path
 from agent_runtime.store import realm_path
 from agent_runtime import serve_rpc
 from agent_runtime.realms.membership import realm_leave
@@ -226,10 +226,9 @@ def test_archive_follows_the_local_rules_once_the_realm_is_local():
     assert (archived["archived"], archived["changed"], archived["shared_from"]["server_id"]) == (True, True, "srv_team")
 
 
-def test_no_address_or_token_stays_behind_and_the_servers_clone_goes_with_its_last_realm(tmp_path, monkeypatch):
+def test_no_address_or_token_stays_behind_once_the_realm_leaves(tmp_path, monkeypatch):
     """Mutations: drop ``realm.sync_manifest_ref = None`` -> the realm record still holds the token, red; drop
-    the ``_drop_server_clone`` call -> ``.git/config`` still holds it, red; drop the still-bound check in
-    ``_drop_server_clone`` -> the clone goes while ``second`` still needs it, red; drop the remote-removal
+    the realm-clone ``_drop_clone`` call -> its ``.git/config`` still holds it, red; drop the remote-removal
     fallback -> the token stays when the tree cannot be removed, red."""
     url = f"https://x-access-token:{SECRET}@git.test.invalid/team.git"
     realms = RealmStore()
@@ -237,39 +236,32 @@ def test_no_address_or_token_stays_behind_and_the_servers_clone_goes_with_its_la
     def _bound(realm_id, server_id):
         realm = realms.create(name=realm_id, server_id=server_id, realm_id=realm_id)
         realm.sync_manifest_ref = url
-        return realms.save(realm)
-
-    def _clone_for(server_id):
-        clone = realm_sync_root() / server_id
+        realm = realms.save(realm)
+        clone = realm_sync_clone_dir(realm.id)
         clone.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "init", "-q", "-b", "main", str(clone)], check=True, capture_output=True)
         _git(clone, "remote", "add", "origin", url)
-        return clone
+        return realm, clone
 
     def _leaks():
         root = runtime_paths.store_root()
         return sorted(str(path.relative_to(root)) for path in root.rglob("*")
                       if path.is_file() and SECRET.encode() in path.read_bytes())
 
-    first, second = _bound("realm_first", "srv_team"), _bound("realm_second", "srv_team")
-    clone = _clone_for("srv_team")
+    first, clone = _bound("realm_first", "srv_team")
     baseline = board_baseline_path(first.id)
     baseline.parent.mkdir(parents=True, exist_ok=True)
     baseline.write_text("{}", encoding="utf-8")
     assert _leaks()
 
     _rpc("runtime.realm.revoked", realm_id=first.id, reason="membership_kicked")
-    assert (clone / ".git").exists()  # ``second`` is still bound to the server and still syncs through it
-    assert SECRET not in realm_path(first.id).read_text(encoding="utf-8")
-    _rpc("runtime.realm.revoked", realm_id=second.id, reason="membership_kicked")
     assert not clone.exists()
     assert _leaks() == []
     assert baseline.exists()  # the drift baselines are the realm's, not the clone's
     assert SECRET not in json.dumps(realm_summary(realms.get(first.id), workspaces=[]), default=str)
 
     # A clone that cannot be removed whole still loses its remotes.
-    third = _bound("realm_third", "srv_other")
-    stuck = _clone_for("srv_other")
+    third, stuck = _bound("realm_third", "srv_other")
 
     def _refuse(_path):
         raise OSError("in use")

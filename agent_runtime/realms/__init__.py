@@ -205,7 +205,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REALM_SYNC_CLONES_DIRNAME": "agent_runtime.realms.locations",
     "REALM_SYNC_DIRNAME": "agent_runtime.realms.locations",
     "realm_sync_history": "agent_runtime.realms.sync.realm_sync.history",
-    "REALM_SYNC_LEGACY_LOCAL_CLONE": "agent_runtime.realms.locations",
     "realm_sync_publish": "agent_runtime.realms.membership.realm_verbs",
     "realm_sync_pull": "agent_runtime.realms.membership.realm_verbs",
     "realm_sync_resolve": "agent_runtime.realms.membership.realm_verbs",

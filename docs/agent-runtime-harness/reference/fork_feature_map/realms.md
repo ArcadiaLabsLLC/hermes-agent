@@ -12,7 +12,7 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 - **revert** (Reverting local changes): Puts unpublished changes back to the realm's version, per item or to a commit.
 - **publishing** (Publishing a folder): Puts a realm's ready-made folder on the web.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 73 / 22,120; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 73 / 22,102; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.realm.adopt`: realms
@@ -39,7 +39,7 @@ Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: board, chat-turn, install-roots, lens, office, running-work, skills, store, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (240), store (93), install-roots (39), board (32), office (24), lens (20), work (10), chat-turn (8), skills (5), running-work (2).
+- Uses (links): vocabulary (237), store (93), install-roots (38), board (32), office (24), lens (20), work (10), chat-turn (8), skills (5), running-work (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -53,7 +53,7 @@ None.
 | `agent_runtime/realms/membership/__init__.py` | membership | 13 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/realms/membership/default_realm.py` | membership | 75 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/membership/realm_held.py` | membership | 87 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
-| `agent_runtime/realms/membership/realm_leave.py` | membership | 159 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/membership/realm_leave.py` | membership | 148 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/membership/realm_manage.py` | membership | 125 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/membership/realm_membership.py` | membership | 581 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/membership/realm_verbs.py` | membership | 355 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
@@ -61,11 +61,11 @@ None.
 | `agent_runtime/realms/publishing/realm_publishing/__init__.py` | publishing | 28 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/publishing/realm_publishing/push.py` | publishing | 435 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/rekey/__init__.py` | rekey | 13 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. |  |  |
-| `agent_runtime/realms/rekey/realm_rekey.py` | rekey | 518 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/rekey/realm_rekey.py` | rekey | 515 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/rekey/realm_rekey_agents.py` | rekey | 171 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): realm_revert classifies through one (family, kind) table over the shared vocabulary; the re-key triggers ask the serve's liveness through a probe the serve and the argv adopt bind (serve_registry.another_serve_is_live), so realms imports no serve module; the re-key's agent step parks and restores rows through the agents store (park_replica / unpark_replica), which emits the patches. | other |  |
 | `agent_runtime/realms/rekey/realm_rekey_git.py` | rekey | 129 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/rekey/realm_rekey_journal.py` | rekey | 52 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
-| `agent_runtime/realms/rekey/realm_rekey_outside.py` | rekey | 147 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
+| `agent_runtime/realms/rekey/realm_rekey_outside.py` | rekey | 143 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/rekey/realm_rekey_triggers.py` | rekey | 305 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): realm_revert classifies through one (family, kind) table over the shared vocabulary; the re-key triggers ask the serve's liveness through a probe the serve and the argv adopt bind (serve_registry.another_serve_is_live), so realms imports no serve module; the re-key's agent step parks and restores rows through the agents store (park_replica / unpark_replica), which emits the patches. | other |  |
 | `agent_runtime/realms/revert/__init__.py` | revert | 11 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/realms/revert/realm_revert.py` | revert | 926 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): realm_revert classifies through one (family, kind) table over the shared vocabulary; the re-key triggers ask the serve's liveness through a probe the serve and the argv adopt bind (serve_registry.another_serve_is_live), so realms imports no serve module; the re-key's agent step parks and restores rows through the agents store (park_replica / unpark_replica), which emits the patches. | other |  |
