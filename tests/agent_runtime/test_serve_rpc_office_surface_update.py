@@ -29,6 +29,7 @@ What a SURFACE write has to prove that neither actor verb does:
 
 from __future__ import annotations
 
+from agent_runtime.office import office_surface_path
 from agent_runtime import serve_rpc
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import (
@@ -208,14 +209,13 @@ def test_an_unknown_workspace_is_refused_and_NO_office_is_authored():
     answering the wrong 4001 story.
     """
 
-    from agent_runtime.install_roots import paths
 
     _seed()
     reply = _update("s-ws", {"workspace_id": "ws_typo", "folders": ["Ops"]})
 
     assert reply["error"]["code"] == 4001
     assert reply["error"]["data"]["reason"] == "workspace_not_found"
-    assert not paths.office_surface_path("ws_typo").exists()
+    assert not office_surface_path("ws_typo").exists()
     # The real workspace is untouched — the refusal did not reach a store write
     # aimed at the wrong place either.
     assert list(_surface().folders) == [*DEFAULTS, "Design"]
@@ -236,17 +236,16 @@ def test_a_resolving_workspace_with_no_office_yet_has_its_first_folder_edit_save
     4001 ``workspace_not_found`` and no ``office.json`` appears.
     """
 
-    from agent_runtime.install_roots import paths
 
     fresh = "ws_fresh_default"
     seed_workspace_record(fresh)
-    assert not paths.office_surface_path(fresh).exists()
+    assert not office_surface_path(fresh).exists()
 
     reply = _update("s-fresh", {"workspace_id": fresh, "folders": ["Mission pod"]})
 
     assert reply.get("error") is None, reply
     assert reply["result"]["folders"] == [*DEFAULTS, "Mission pod"]
-    assert paths.office_surface_path(fresh).exists()
+    assert office_surface_path(fresh).exists()
     surface = _surface(fresh)
     assert list(surface.folders) == [*DEFAULTS, "Mission pod"]
     assert surface.revision == reply["result"]["revision"]

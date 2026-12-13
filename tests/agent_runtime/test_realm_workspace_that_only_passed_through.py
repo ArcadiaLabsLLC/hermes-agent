@@ -19,6 +19,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.store import realm_path
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspaces import remove_workspace
@@ -67,13 +68,13 @@ def test_a_workspace_that_only_passed_through_leaves_the_realm_in_sync(team):
     ``forget_leaves_the_team_never_held`` call -> the same (the pull side unions the leave back in)."""
     shared, _workspace = _shared_workspace(team)
     probe = _pass_through(shared.id)
-    assert probe in _ledgers(json.loads(paths.realm_path(shared.id).read_text(encoding="utf-8")))
+    assert probe in _ledgers(json.loads(realm_path(shared.id).read_text(encoding="utf-8")))
 
     status = _call("runtime.realm.sync.status", {"realm_id": shared.id})
     assert (status["unpublished_changes"], status["publish_changes"]) == (False, [])
 
     pull_realm_sync(shared.id)
-    assert probe not in _ledgers(json.loads(paths.realm_path(shared.id).read_text(encoding="utf-8")))
+    assert probe not in _ledgers(json.loads(realm_path(shared.id).read_text(encoding="utf-8")))
     status = _call("runtime.realm.sync.status", {"realm_id": shared.id})
     assert (status["unpublished_changes"], status["publish_changes"]) == (False, [])
 

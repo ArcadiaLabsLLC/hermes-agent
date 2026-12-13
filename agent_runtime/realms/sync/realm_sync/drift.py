@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_conflict_path, office_dir
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.store import RealmStore
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
@@ -697,7 +698,7 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
     items: list[StoreDriftItem] = []
     for workspace in workspaces:
         workspace_id = workspace.id
-        if not paths.office_dir(workspace_id).exists():
+        if not office_dir(workspace_id).exists():
             continue
         try:
             surface = store.get_surface(workspace_id)
@@ -733,7 +734,7 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
             # conflict is the member's to resolve, and a drift row beside it would offer Publish as the exit,
             # over the team's copy (TASK-REALM-DELETE-MEETS-AN-EDIT; the skill family's "both moved -> no row").
             # MUTATION: drop this test and test_a_held_desk_is_not_published_until_the_member_chooses reddens.
-            if paths.office_conflict_path(workspace_id, actor.actor_key).exists():
+            if office_conflict_path(workspace_id, actor.actor_key).exists():
                 continue
             base_hash = baseline.get(_actor_key(workspace_id, actor.actor_key))
             if base_hash is None:
@@ -751,7 +752,7 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
                 )
             )
         for actor_key in sorted(baseline_actor_keys - current_actor_keys):
-            if paths.office_conflict_path(workspace_id, actor_key).exists():
+            if office_conflict_path(workspace_id, actor_key).exists():
                 continue
             items.append(
                 StoreDriftItem(

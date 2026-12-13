@@ -17,6 +17,7 @@ import subprocess
 from pathlib import Path
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import realm_path
 from agent_runtime.realms import LevelStore
 
 
@@ -74,15 +75,15 @@ def test_a_realm_pull_refuses_a_level_for_another_realms_workspace(
     _git("-C", str(repo_a), "add", "-A")
     _git("-C", str(repo_a), "commit", "-m", "plant a foreign level")
     _git("-C", str(repo_a), "push", "origin", "HEAD")
-    record = json.loads(paths.realm_path(realm.id).read_text(encoding="utf-8"))
+    record = json.loads(realm_path(realm.id).read_text(encoding="utf-8"))
 
     # The teammate's PC: its own clone, the realm record and nothing else.
     _home(monkeypatch, tmp_path, "b")
     repo_b = tmp_path / "repo-b"
     _clone(bare, repo_b)
     record["sync_manifest_ref"] = str(repo_b)
-    paths.realm_path(realm.id).parent.mkdir(parents=True, exist_ok=True)
-    paths.realm_path(realm.id).write_text(json.dumps(record), encoding="utf-8")
+    realm_path(realm.id).parent.mkdir(parents=True, exist_ok=True)
+    realm_path(realm.id).write_text(json.dumps(record), encoding="utf-8")
 
     level_sync = pull_realm_sync(realm.id)["level_sync"]
 

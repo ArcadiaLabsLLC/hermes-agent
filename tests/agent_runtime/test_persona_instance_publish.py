@@ -17,6 +17,7 @@ from __future__ import annotations
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import instance_baseline_key, persona_instance_def_hash, read_persona_instance_baseline, update_persona_instance_baseline_after_publish
 from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
@@ -90,7 +91,7 @@ def _published_instance_document(realm_id: str) -> dict | None:
 
 
 def _blind_one_actor(ws: str, actor_key: str):
-    path = paths.office_actor_path(ws, actor_key)
+    path = office_actor_path(ws, actor_key)
     assert path.exists()
     path.write_text("{truncated", encoding="utf-8")
     return path
@@ -153,7 +154,7 @@ def test_the_instance_ids_come_off_the_gated_scan_never_a_second_directory_walk(
     store.upsert_actor(ws, _payload("latecomer", instance_id="personainst_latecomer_agent_2"))
     _mint_instance()
     _mint_instance("personainst_latecomer_agent_2", persona_id="latecomer")
-    assert paths.office_actor_path(ws, "personainst_latecomer_agent_2").exists()
+    assert office_actor_path(ws, "personainst_latecomer_agent_2").exists()
 
     real_scan = OfficeStore.scan_actors
 

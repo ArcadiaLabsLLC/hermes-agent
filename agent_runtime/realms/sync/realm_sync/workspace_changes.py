@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import workspace_path
 from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.vocabulary import read_json
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -71,7 +72,7 @@ def workspace_file_published(repo: Path, realm_id: str, workspace_id: str) -> bo
     published = _published_dir(repo, realm_id) / f"{paths.safe_path_token(workspace_id)}.json"
     try:
         return published.exists() and _canonicalize_text_bytes(published.read_bytes()) == _canonicalize_text_bytes(
-            paths.workspace_path(workspace_id).read_bytes()
+            workspace_path(workspace_id).read_bytes()
         )
     except OSError:
         return False
@@ -99,7 +100,7 @@ def _realm_name(realm_id: str | None) -> str | None:
 def _alive_elsewhere(workspace_id: str, realm: Realm) -> Workspace | None:
     """The workspace as this machine holds it under a realm other than ``realm``, else None."""
 
-    if not workspace_id or not paths.workspace_path(workspace_id).exists():
+    if not workspace_id or not workspace_path(workspace_id).exists():
         return None
     try:
         workspace = WorkspaceStore().get(workspace_id)

@@ -21,6 +21,7 @@ from utils import atomic_json_write
 from agent_runtime.office import defaults as office_models
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_archived_actor_path, office_surface_path
 from agent_runtime.board import BoardStore
 from agent_runtime.realms import read_board_baseline, update_board_baseline_after_sync
 from agent_runtime.office import OfficeStore
@@ -282,7 +283,7 @@ def test_reverting_a_local_only_actor_archives_without_a_tombstone(tmp_path):
     assert [row["outcome"] for row in result["items"]] == [OUTCOME_ARCHIVED_LOCAL_ONLY]
     assert not store.actor_exists(ws, "scratch")
     # archive-never-delete: the copy is on disk and ``actor-restore`` reaches it
-    assert paths.office_archived_actor_path(ws, "scratch").exists()
+    assert office_archived_actor_path(ws, "scratch").exists()
     # THE guarantee.
     assert "scratch" not in store.get_surface(ws).archived_actor_keys
 
@@ -362,7 +363,7 @@ def test_dry_run_writes_nothing(tmp_path):
     realm_id, ws, _ = _synced_office(tmp_path)
     OfficeStore().remove_actor(ws, "dev")
     before_baseline = read_office_baseline(realm_id)
-    before_surface = json.loads(paths.office_surface_path(ws).read_text(encoding="utf-8"))
+    before_surface = json.loads(office_surface_path(ws).read_text(encoding="utf-8"))
 
     result = revert_realm_sync(realm_id, revert_all=True, dry_run=True)
 
@@ -370,7 +371,7 @@ def test_dry_run_writes_nothing(tmp_path):
     assert result["reverted"] == 2  # what it WOULD do, reported honestly
     assert not OfficeStore().actor_exists(ws, "dev")  # …and did not do
     assert read_office_baseline(realm_id) == before_baseline
-    assert json.loads(paths.office_surface_path(ws).read_text(encoding="utf-8")) == before_surface
+    assert json.loads(office_surface_path(ws).read_text(encoding="utf-8")) == before_surface
     assert _counts(realm_id)["office"]["actors_removed"] == 1
 
 

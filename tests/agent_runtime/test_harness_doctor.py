@@ -4,6 +4,7 @@ import inspect
 
 import pytest
 
+from agent_runtime import office
 from agent_runtime.console import doctor as harness_doctor
 from agent_runtime.console import run_harness_doctor
 from agent_runtime.vocabulary import AgentPersona
@@ -705,7 +706,7 @@ def test_the_census_repairs_nothing(isolate_agent_runtime_root):
     _seed_office(workspace)
     orphan = _create(workspace, "qa_readonly_agent_2")
     paths.persona_instance_path(orphan["persona_instance_id"]).unlink()
-    actor_path = paths.office_actor_path(workspace, orphan["actor_key"])
+    actor_path = office.office_actor_path(workspace, orphan["actor_key"])
     before = actor_path.read_bytes()
 
     _report, census = _census(fix=True)
@@ -757,9 +758,8 @@ def test_the_census_is_unknown_when_the_office_is_unreadable(
     which are ``None`` — "not observed" — rather than ``0``.
     """
 
-    from agent_runtime.install_roots import paths
 
-    office_root = paths.office_root()
+    office_root = office.office_root()
     office_root.parent.mkdir(parents=True, exist_ok=True)
     # A FILE where the office directory belongs: ``list_workspaces`` finds it
     # present and then cannot enumerate it, which is the real shape of "the
@@ -1331,12 +1331,11 @@ def test_an_unreadable_office_actor_file_is_named_in_the_unreadable_list(
     orphan because the file that would not decode is its actor's.
     """
 
-    from agent_runtime.install_roots import paths
 
     workspace = "ws_census_short_office"
     _qa_persona_saved()
     agent = _create_in(workspace, "qa_short_office_agent_2")
-    paths.office_actor_path(workspace, agent["actor_key"]).write_text(
+    office.office_actor_path(workspace, agent["actor_key"]).write_text(
         "{ this is not json", encoding="utf-8"
     )
 

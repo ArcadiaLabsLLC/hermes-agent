@@ -30,6 +30,7 @@ import logging
 
 import pytest
 
+from agent_runtime.store import workspace_path
 from agent_runtime import core_cache
 from agent_runtime.core_cache.write_queue import drain_write_backs
 from tests._downstream import _seams
@@ -373,7 +374,6 @@ def test_the_census_reads_a_receipt_the_real_cache_lane_wrote(
     from utils import atomic_json_write
     import json as _json
 
-    from agent_runtime.install_roots import paths
 
     _seams.reset_core_cache_process_state()
     try:
@@ -393,7 +393,7 @@ def test_the_census_reads_a_receipt_the_real_cache_lane_wrote(
             )
 
         # Event-less durable write: the store moves, the log does not.
-        path = paths.workspace_path(workspace.id)
+        path = workspace_path(workspace.id)
         payload = _json.loads(path.read_text(encoding="utf-8"))
         payload["name"] = "census-subject-renamed"
         atomic_json_write(path, payload)

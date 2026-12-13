@@ -807,8 +807,8 @@
       "path": "agent_runtime/office/adoption.py",
       "symbol": "adopt_remote_surface",
       "operator": "drop-archived-ledger-union",
-      "find": "        surface.archived_actor_keys, held = merge_archived_ledgers_by_origin(\n            surface.archived_actor_keys,\n            store.get_surface(wsid).archived_actor_keys if existed else (),\n            realm_held.read_realm_held(paths.office_realm_held_path(wsid)),\n            cap=ARCHIVED_LEDGER_CAP,\n        )",
-      "replace": "        surface.archived_actor_keys, held = (\n            list(surface.archived_actor_keys),\n            realm_held.read_realm_held(paths.office_realm_held_path(wsid)),\n        )",
+      "find": "        surface.archived_actor_keys, held = merge_archived_ledgers_by_origin(\n            surface.archived_actor_keys,\n            store.get_surface(wsid).archived_actor_keys if existed else (),\n            realm_held.read_realm_held(office_realm_held_path(wsid)),\n            cap=ARCHIVED_LEDGER_CAP,\n        )",
+      "replace": "        surface.archived_actor_keys, held = (\n            list(surface.archived_actor_keys),\n            realm_held.read_realm_held(office_realm_held_path(wsid)),\n        )",
       "test": [
         "{python}",
         "-m",
@@ -897,8 +897,8 @@
       "path": "agent_runtime/realms/sync/realm_sync/publish_scans.py",
       "symbol": "_office_publish_scan",
       "operator": "restore-second-authority-glob",
-      "find": "            actor_path = paths.office_actor_path(workspace_token, actor.actor_key)",
-      "replace": "            actor_path = sorted(paths.office_actors_dir(workspace_token).glob(\"*.json\"))[0]",
+      "find": "            actor_path = office_actor_path(workspace_token, actor.actor_key)",
+      "replace": "            actor_path = sorted(office_actor_path(workspace_token, actor.actor_key).parent.glob(\"*.json\"))[0]",
       "test": [
         "{python}",
         "-m",
@@ -2131,7 +2131,7 @@
       "symbol": "_office_publish_scan",
       "operator": "restore-second-authority-glob-for-instances",
       "find": "            if actor.persona_instance_id and actor.persona_instance_id not in instance_ids:\n                instance_ids.append(actor.persona_instance_id)\n",
-      "replace": "            for _p in sorted(paths.office_actors_dir(workspace_token).glob('*.json')):\n                import json as _j\n                try:\n                    _iid = _j.loads(_p.read_text(encoding='utf-8')).get('persona_instance_id')\n                except Exception:\n                    continue\n                if _iid and _iid not in instance_ids:\n                    instance_ids.append(_iid)\n",
+      "replace": "            for _p in sorted(office_actor_path(workspace_token, actor.actor_key).parent.glob('*.json')):\n                import json as _j\n                try:\n                    _iid = _j.loads(_p.read_text(encoding='utf-8')).get('persona_instance_id')\n                except Exception:\n                    continue\n                if _iid and _iid not in instance_ids:\n                    instance_ids.append(_iid)\n",
       "test": [
         "{python}",
         "-m",

@@ -14,13 +14,12 @@ faithfully).
 import json
 from types import SimpleNamespace
 
+from agent_runtime.store import events_path
 from agent_runtime.store import EventLog
 
 
 def _event_count() -> int:
-    from agent_runtime.install_roots import paths
-
-    path = paths.events_path()
+    path = events_path()
     if not path.exists():
         return 0
     return len(path.read_text(encoding="utf-8").splitlines())

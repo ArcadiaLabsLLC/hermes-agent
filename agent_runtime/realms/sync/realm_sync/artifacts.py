@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.agents import reference_body, withheld_row as shipped_withheld_row
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
@@ -346,7 +347,7 @@ def realm_workspace_ids(realm: Realm) -> list[str]:
     for workspace in WorkspaceStore().list_all(include_archived=True):
         if workspace.realm_id == realm.id:
             workspace_ids.add(workspace.id)
-    return [workspace_id for workspace_id in sorted(workspace_ids) if paths.workspace_path(workspace_id).exists()]
+    return [workspace_id for workspace_id in sorted(workspace_ids) if workspace_path(workspace_id).exists()]
 
 
 def tombstoned_workspace_ids(realm: Realm) -> list[str]:
@@ -525,7 +526,7 @@ def _published_realm_record(realm: Realm) -> bytes | None:
       ledgers (``ledgers.forget_leaves_the_team_never_held``).
     """
     try:
-        record = json.loads(paths.realm_path(realm.id).read_text(encoding="utf-8"))
+        record = json.loads(realm_path(realm.id).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if not isinstance(record, dict):
@@ -552,9 +553,9 @@ def _workspace_realm_artifacts(realm: Realm, workspaces: list[Workspace]) -> lis
     artifacts = [
         RealmSyncArtifact(
             kind=SyncFamily.REALM,
-            source=paths.realm_path(realm.id),
+            source=realm_path(realm.id),
             relative_path=f"store/realms/{paths.safe_path_token(realm.id)}.json",
-            destination=paths.realm_path(realm.id),
+            destination=realm_path(realm.id),
             content=_published_realm_record(realm),
         )
     ]
@@ -562,9 +563,9 @@ def _workspace_realm_artifacts(realm: Realm, workspaces: list[Workspace]) -> lis
         artifacts.append(
             RealmSyncArtifact(
                 kind=SyncFamily.WORKSPACE,
-                source=paths.workspace_path(workspace.id),
+                source=workspace_path(workspace.id),
                 relative_path=f"store/workspaces/{paths.safe_path_token(workspace.id)}.json",
-                destination=paths.workspace_path(workspace.id),
+                destination=workspace_path(workspace.id),
             )
         )
     return [item for item in artifacts if item.source.exists()]

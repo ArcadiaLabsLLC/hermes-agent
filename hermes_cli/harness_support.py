@@ -471,7 +471,7 @@ def _error_hint(code: str) -> str:
         # and sent the operator to the WRONG TREE. ``store_root()/office_archive``
         # is the archived office SURFACE graveyard written by ``harness office
         # archive-surface``; the error is raised from reads of
-        # ``paths.office_archived_actor_path`` — ``office/<ws>/archive/<actor>.json``
+        # ``office.office_archived_actor_path`` — ``office/<ws>/archive/<actor>.json``
         # — which is a different directory reached by a near-identical name. An
         # operator following the old hint would have repaired nothing and found
         # nothing, on the one taxonomy row whose whole purpose is to name the file.

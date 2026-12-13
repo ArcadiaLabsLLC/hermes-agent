@@ -33,7 +33,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime import office
 from agent_runtime.store import EventLog
 from agent_runtime.office import OfficeStore
 from agent_runtime.patch_coverage import (
@@ -187,14 +187,14 @@ def test_the_surface_is_moved_and_not_deleted(capsys):
     """
 
     _seed_orphan()
-    actor_path = paths.office_actor_path(GHOST, "personainst_qa_agent_0001")
+    actor_path = office.office_actor_path(GHOST, "personainst_qa_agent_0001")
     assert actor_path.exists()
 
     assert _run_verb("office", "archive-surface", "--workspace", GHOST, "--json") == 0
     capsys.readouterr()
 
-    assert not paths.office_dir(GHOST).exists()
-    archived = paths.office_archived_surface_dir(GHOST)
+    assert not office.office_dir(GHOST).exists()
+    archived = office.office_archived_surface_dir(GHOST)
     assert (archived / "office.json").exists()
     assert (archived / "actors" / f"{actor_path.name}").exists()
 
@@ -213,8 +213,8 @@ def test_the_archive_root_is_outside_the_projected_tree(capsys):
     assert _run_verb("office", "archive-surface", "--workspace", GHOST, "--json") == 0
     capsys.readouterr()
 
-    archive_root = paths.office_surface_archive_root()
-    office_root = paths.office_root()
+    archive_root = office.office_surface_archive_root()
+    office_root = office.office_root()
     assert archive_root.exists()
     assert office_root not in archive_root.resolve().parents
     assert archive_root != office_root
@@ -238,8 +238,8 @@ def test_archiving_a_second_orphan_of_the_same_id_does_not_collide(capsys):
     row = json.loads(capsys.readouterr().out)
 
     assert row["archived_as"] == f"{GHOST}-2"
-    assert paths.office_archived_surface_dir(GHOST).exists()
-    assert (paths.office_surface_archive_root() / f"{GHOST}-2").exists()
+    assert office.office_archived_surface_dir(GHOST).exists()
+    assert (office.office_surface_archive_root() / f"{GHOST}-2").exists()
     assert _warning_ids() == []
 
 
@@ -271,8 +271,8 @@ def test_a_surface_whose_workspace_still_resolves_is_refused(capsys):
     assert "NOT orphaned" in error["message"]
 
     # Nothing moved: the surface, its placement and the projection row survive.
-    assert paths.office_surface_path(workspace.id).exists()
-    assert not paths.office_surface_archive_root().exists()
+    assert office.office_surface_path(workspace.id).exists()
+    assert not office.office_surface_archive_root().exists()
     assert [row["workspace_id"] for row in _offices()] == [workspace.id]
     assert store.scan_actors(workspace.id).actors[0].actor_key == "personainst_qa_agent_0001"
 
@@ -300,7 +300,7 @@ def test_an_archived_workspace_still_resolves_and_is_refused(capsys):
 
     assert _run_verb("office", "archive-surface", "--workspace", workspace.id, "--json") == 2
     assert "NOT orphaned" in json.loads(capsys.readouterr().out)["error"]["message"]
-    assert paths.office_surface_path(workspace.id).exists()
+    assert office.office_surface_path(workspace.id).exists()
 
 
 def test_a_surface_that_does_not_exist_is_a_lookup_miss(capsys):
@@ -327,8 +327,8 @@ def test_dry_run_previews_the_archive_without_moving_anything(capsys):
     assert row["archived_as"] == GHOST
     # Untouched store, and no event: a preview that emitted would put a
     # mutation on the log for a mutation that never happened.
-    assert paths.office_surface_path(GHOST).exists()
-    assert not paths.office_surface_archive_root().exists()
+    assert office.office_surface_path(GHOST).exists()
+    assert not office.office_surface_archive_root().exists()
     assert _warning_ids() == [GHOST]
     assert [e.type for _, e in EventLog().iter_from_offset(before)] == []
 

@@ -1,6 +1,6 @@
 """The account's default realm: where a workspace created with no realm lands (RT-ACCOUNT-DEFAULT-REALM).
 
-One pointer file beside the active one (``paths.default_realm_path``), written only by
+One pointer file beside the active one (``store.default_realm_path``), written only by
 :func:`set_default_realm` — the one implementation behind ``harness realm default <id>`` and
 ``runtime.realm.set_default``. :func:`default_realm_id` is the ONE answer every reader takes: the
 snapshot's top-level ``default_realm_id`` and ``workspace create`` with no realm. It is the stored

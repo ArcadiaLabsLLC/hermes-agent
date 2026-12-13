@@ -31,6 +31,7 @@ from agent_runtime import snapshot, status
 from agent_runtime.agents import instance_busy_reason
 from agent_runtime.store import effective_config_summary, validate_runtime_config
 from agent_runtime.install_roots import paths
+from agent_runtime.store import events_path
 from agent_runtime.store import (
 
 #: One historical row per retired event family, each written before its
@@ -66,8 +67,8 @@ def test_a_retired_event_type_still_reads_back_off_the_log(event_type, payload, 
         "persona_id": "dev",
         "payload": payload,
     }
-    paths.events_path().parent.mkdir(parents=True, exist_ok=True)
-    paths.events_path().write_text(json.dumps(line) + "\n", encoding="utf-8")
+    events_path().parent.mkdir(parents=True, exist_ok=True)
+    events_path().write_text(json.dumps(line) + "\n", encoding="utf-8")
 
     rows = list(EventLog().iter_from_offset(0))
 

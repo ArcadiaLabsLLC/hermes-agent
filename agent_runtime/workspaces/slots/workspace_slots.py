@@ -41,6 +41,7 @@ from typing import Any, NamedTuple
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import workspace_path
 from agent_runtime.install_roots import ROOT_NAME_RE
 from agent_runtime.workspaces.slots.workspace_slot_recipe import text_carries_credential, url_carries_credential
 
@@ -415,7 +416,7 @@ def require_workspace(workspace_id: Any) -> str:
 
     if not isinstance(workspace_id, str) or not workspace_id.strip():
         raise SlotRefused(REASON_INVALID_DECLARATION, "workspace_id is required")
-    if not paths.workspace_path(workspace_id).exists():
+    if not workspace_path(workspace_id).exists():
         raise SlotRefused(REASON_WORKSPACE_NOT_FOUND, workspace_id)
     return workspace_id
 

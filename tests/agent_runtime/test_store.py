@@ -4,7 +4,7 @@ import json
 import agent_runtime.store as store_module
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store import incident_path, run_path
 from agent_runtime.vocabulary import AgentPersona, AgentRun, Event, Incident
 from types import SimpleNamespace
 
@@ -77,7 +77,7 @@ def seed_run(
         started_at=ts,
         last_heartbeat_at=ts,
     )
-    store_module._write_model(paths.run_path(run.id), run)
+    store_module._write_model(run_path(run.id), run)
     return run
 
 
@@ -113,12 +113,12 @@ def test_incident_store_reads_open_and_closed_history():
     )
     store = IncidentStore()
 
-    store_module._write_model(paths.incident_path(incident.id), incident)
+    store_module._write_model(incident_path(incident.id), incident)
     assert store.get("inc_1") == incident
     assert store.list_all() == [incident]
 
     incident.closed_at = now()
-    store_module._write_model(paths.incident_path(incident.id), incident)
+    store_module._write_model(incident_path(incident.id), incident)
     # `list_all` is the whole read surface now: `list_open_with_closed_count`
     # was a snapshot-lane optimisation whose caller went with the incident
     # observability S9 removed, leaving these asserts as its only exercise.

@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import active_realm_path, active_workspace_path, realms_dir, workspaces_dir
 from ..core_cache.walk import sqlite_fingerprint_triples
 
 __layer__ = "stores"
@@ -297,13 +298,13 @@ def _pointer_and_catalog_parts() -> list[str]:
     """The active-scope pointer files and the workspace / realm / agent catalogs."""
 
     parts: list[str] = []
-    for path in (paths.active_realm_path(), paths.active_workspace_path()):
+    for path in (active_realm_path(), active_workspace_path()):
         try:
             stat = path.stat()
             parts.append(f"{path.name}:{stat.st_mtime_ns}:{stat.st_size}")
         except OSError:
             parts.append(f"{path.name}:absent")
-    directories = [paths.workspaces_dir(), paths.realms_dir(), paths.agents_dir(), paths.workspace_slots_dir()]
+    directories = [workspaces_dir(), realms_dir(), paths.agents_dir(), paths.workspace_slots_dir()]
     for directory in directories:
         try:
             entries = [

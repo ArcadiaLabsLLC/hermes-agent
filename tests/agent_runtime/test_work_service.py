@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.install_roots import machine_roots_cache_clear
@@ -24,7 +25,7 @@ from tests.agent_runtime.persona_instance_mint import mint_free_floating, mint_p
 def work():
     machine_roots_cache_clear()
     ws = WorkspaceStore().create(name="Desk").id
-    surface = paths.office_surface_path(ws)
+    surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
     ensure_install_identity(paths.store_root())
@@ -334,7 +335,7 @@ def test_git_switched_off_refuses_git_unavailable(work, monkeypatch):
         call(work, "list")
     assert refused.value.reason is Reason.GIT_UNAVAILABLE
     fresh = WorkspaceStore().create(name="Fresh").id
-    surface = paths.office_surface_path(fresh)
+    surface = office_surface_path(fresh)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
     caps = service.work_request("capabilities", {}, STDIO_OWNER)

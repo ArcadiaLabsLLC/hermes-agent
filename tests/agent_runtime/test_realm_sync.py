@@ -11,6 +11,7 @@ from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_shared_skills_dir
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.store import realm_path
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.store import EventLog
@@ -438,7 +439,7 @@ def test_server_pull_preserves_backend_owned_default_pointer(
     realm = RealmStore().save(realm)
 
     stale = {
-        **json.loads(runtime_paths.realm_path(realm.id).read_text(encoding="utf-8")),
+        **json.loads(realm_path(realm.id).read_text(encoding="utf-8")),
         "default_workspace_id": "ws_stale",
         "default_workspace_name": "Stale Office",
         "default_workspace_version": 2,
@@ -866,7 +867,7 @@ def test_selection_travels_on_pull_while_authority_preserved(isolate_agent_runti
     realm = RealmStore().save(realm)
 
     incoming = {
-        **json.loads(runtime_paths.realm_path(realm.id).read_text(encoding="utf-8")),
+        **json.loads(realm_path(realm.id).read_text(encoding="utf-8")),
         # Realm-wide truth authored by another member (travels on pull).
         "agent_publish_mode": "selected",
         "agent_selection": ["qa"],

@@ -11,6 +11,7 @@ from typing import Iterator
 
 from agent_runtime.vocabulary.file_locks import hold_file_lock
 from agent_runtime.install_roots import paths
+from agent_runtime.store.locations import lock_dir
 
 __layer__ = "stores"
 
@@ -50,20 +51,20 @@ def chat_history_mutation_lock(session_scope: str) -> Iterator[None]:
 
 @contextlib.contextmanager
 def task_lock(task_id: str) -> Iterator[None]:
-    with _file_lock(paths.lock_dir() / f"task_{task_id}.lock"):
+    with _file_lock(lock_dir() / f"task_{task_id}.lock"):
         yield
 
 
 @contextlib.contextmanager
 def batch_landing_lock() -> Iterator[None]:
     """One batch landing at a time on this machine (dispatcher plan §3.3): never waits, refuses at once."""
-    with _file_lock(paths.lock_dir() / "batch_landing.lock", timeout_seconds=0.0):
+    with _file_lock(lock_dir() / "batch_landing.lock", timeout_seconds=0.0):
         yield
 
 
 @contextlib.contextmanager
 def board_lock(board_id: str) -> Iterator[None]:
-    with _file_lock(paths.lock_dir() / "boards" / f"{paths.safe_path_token(board_id)}.lock"):
+    with _file_lock(lock_dir() / "boards" / f"{paths.safe_path_token(board_id)}.lock"):
         yield
 
 
@@ -71,13 +72,13 @@ def board_lock(board_id: str) -> Iterator[None]:
 def slot_worktrees_lock(workspace_id: str, slot: str) -> Iterator[None]:
     """One repo slot's worktree ledger (``agent_runtime.workspaces.slots.slot_worktrees``)."""
     token = f"{paths.safe_path_token(workspace_id)}.{paths.safe_path_token(slot)}"
-    with _file_lock(paths.lock_dir() / "slot_worktrees" / f"{token}.lock"):
+    with _file_lock(lock_dir() / "slot_worktrees" / f"{token}.lock"):
         yield
 
 
 @contextlib.contextmanager
 def office_lock(workspace_id: str) -> Iterator[None]:
-    with _file_lock(paths.lock_dir() / "office" / f"{paths.safe_path_token(workspace_id)}.lock"):
+    with _file_lock(lock_dir() / "office" / f"{paths.safe_path_token(workspace_id)}.lock"):
         yield
 
 
@@ -85,7 +86,7 @@ def office_lock(workspace_id: str) -> Iterator[None]:
 def persona_chat_mint_lock(key_digest: str) -> Iterator[None]:
     """Serialize one chat-root mint idempotency key across CLI/serve processes."""
     with _file_lock(
-        paths.lock_dir()
+        lock_dir()
         / "persona_chat_mints"
         / f"{paths.safe_path_token(key_digest)}.lock"
     ):
@@ -96,7 +97,7 @@ def persona_chat_mint_lock(key_digest: str) -> Iterator[None]:
 def persona_chat_instance_lock(persona_instance_id: str) -> Iterator[None]:
     """Serialize chat-root selection changes for one persona instance."""
     with _file_lock(
-        paths.lock_dir()
+        lock_dir()
         / "persona_chat_instances"
         / f"{paths.safe_path_token(persona_instance_id)}.lock"
     ):
@@ -113,7 +114,7 @@ def agent_create_lock(key_digest: str) -> Iterator[None]:
     office one.
     """
     with _file_lock(
-        paths.lock_dir()
+        lock_dir()
         / "agent_creates"
         / f"{paths.safe_path_token(key_digest)}.lock"
     ):
@@ -123,21 +124,21 @@ def agent_create_lock(key_digest: str) -> Iterator[None]:
 @contextlib.contextmanager
 def workspace_create_lock(key_digest: str) -> Iterator[None]:
     """Serialize one non-activating workspace creation gesture."""
-    with _file_lock(paths.lock_dir() / "workspace_creates" / f"{paths.safe_path_token(key_digest)}.lock"):
+    with _file_lock(lock_dir() / "workspace_creates" / f"{paths.safe_path_token(key_digest)}.lock"):
         yield
 
 
 @contextlib.contextmanager
 def workspace_realm_assign_lock() -> Iterator[None]:
     """Serialize ``runtime.workspace.assign_realm``: the realm-ownership read and both writes are one step."""
-    with _file_lock(paths.lock_dir() / "workspace_realm_assign.lock"):
+    with _file_lock(lock_dir() / "workspace_realm_assign.lock"):
         yield
 
 
 @contextlib.contextmanager
 def realm_repo_folders_lock() -> Iterator[None]:
     """The realm id -> ``repos/`` folder mapping (``workspace_slot_clone_home``): read, fix and write in one step."""
-    with _file_lock(paths.lock_dir() / "realm_repo_folders.lock"):
+    with _file_lock(lock_dir() / "realm_repo_folders.lock"):
         yield
 
 
@@ -153,7 +154,7 @@ def chat_turn_reservation_lock(key_digest: str) -> Iterator[None]:
     turn already running, which is the property the RPC lane exists to avoid.
     """
     with _file_lock(
-        paths.lock_dir()
+        lock_dir()
         / "chat_turns"
         / f"{paths.safe_path_token(key_digest)}.lock"
     ):
@@ -164,7 +165,7 @@ def chat_turn_reservation_lock(key_digest: str) -> Iterator[None]:
 def chat_turn_settle_lock(settle_id: str) -> Iterator[None]:
     """Serialize one settle record's read-modify-write (record, push, ack)."""
     with _file_lock(
-        paths.lock_dir() / "chat_turn_settles" / f"{paths.safe_path_token(settle_id)}.lock"
+        lock_dir() / "chat_turn_settles" / f"{paths.safe_path_token(settle_id)}.lock"
     ):
         yield
 
@@ -178,7 +179,7 @@ def chat_root_send_queue_lock(root_session_id: str) -> Iterator[None]:
     then runs the turn.
     """
     with _file_lock(
-        paths.lock_dir()
+        lock_dir()
         / "chat_root_send_queue"
         / f"{paths.safe_path_token(root_session_id)}.lock"
     ):
@@ -187,7 +188,7 @@ def chat_root_send_queue_lock(root_session_id: str) -> Iterator[None]:
 
 @contextlib.contextmanager
 def archive_lock() -> Iterator[None]:
-    with _file_lock(paths.lock_dir() / "archive.lock"):
+    with _file_lock(lock_dir() / "archive.lock"):
         yield
 
 
@@ -198,7 +199,7 @@ def agent_record_write_lock(kind: str, record_id: str) -> Iterator[None]:
     Leaf lock: callers may hold office or chat locks; no code inside this lock
     acquires those locks or emits events. It is distinct from chat-root leases.
     """
-    with _file_lock(paths.lock_dir() / "agent_records" / kind / f"{paths.safe_path_token(record_id)}.lock"):
+    with _file_lock(lock_dir() / "agent_records" / kind / f"{paths.safe_path_token(record_id)}.lock"):
         yield
 
 

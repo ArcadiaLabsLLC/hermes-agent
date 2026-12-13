@@ -49,6 +49,8 @@ from agent_runtime import serve_socket
 from agent_runtime.running_work import dispatch_delivery
 from agent_runtime.store import events
 from agent_runtime.install_roots import paths
+from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, deleted_archive_dir, derived_cache_dir, lock_dir, workspace_path
+from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME, office_archive_dir, office_surface_archive_root
 from agent_runtime.office import OfficeStore
 from agent_runtime.store import WorkspaceStore
 from tests._downstream import _seams
@@ -153,7 +155,7 @@ def _harness_lock() -> Iterator[None]:
     """
 
     with events.events_lock():
-        assert paths.lock_dir().exists()
+        assert lock_dir().exists()
         yield
 
 
@@ -170,7 +172,7 @@ def _derived_cache() -> Iterator[None]:
     parse_cache.clear_parse_cache()
     frontmatter.cached_skill_frontmatter(manifest)
     assert frontmatter.flush_skill_frontmatter_disk_cache() is True
-    assert (paths.derived_cache_dir() / "skill_frontmatter.json").exists()
+    assert (derived_cache_dir() / "skill_frontmatter.json").exists()
     try:
         yield
     finally:
@@ -241,8 +243,8 @@ def test_the_exclusion_set_agrees_with_the_constants_its_writers_own(
         "serve_socket.SOCKET_OWNER_FILENAME": serve_socket.SOCKET_OWNER_FILENAME,
         "paths.SERVE_AUTH_TOKEN_FILENAME": paths.SERVE_AUTH_TOKEN_FILENAME,
         "serve_registry.SERVE_INSTANCES_DIRNAME": serve_registry.SERVE_INSTANCES_DIRNAME,
-        "paths.DELETED_ARCHIVE_DIRNAME": paths.DELETED_ARCHIVE_DIRNAME,
-        "paths.DERIVED_CACHE_DIRNAME": paths.DERIVED_CACHE_DIRNAME,
+        "DELETED_ARCHIVE_DIRNAME": DELETED_ARCHIVE_DIRNAME,
+        "DERIVED_CACHE_DIRNAME": DERIVED_CACHE_DIRNAME,
         "paths.COURSES_DIRNAME": paths.COURSES_DIRNAME,
     }
     missing = sorted(
@@ -416,7 +418,7 @@ def _graveyard_batch(root, *, batches: int = 3, per_batch: int = 4) -> int:
 
     written = 0
     for batch in range(batches):
-        batch_dir = root / paths.DELETED_ARCHIVE_DIRNAME / f"batch_{batch:03d}"
+        batch_dir = root / DELETED_ARCHIVE_DIRNAME / f"batch_{batch:03d}"
         batch_dir.mkdir(parents=True, exist_ok=True)
         (batch_dir / "manifest.json").write_text(
             '{"archived_tasks":[]}', encoding="utf-8"
@@ -458,7 +460,7 @@ def test_the_compaction_graveyard_does_not_enter_the_fingerprint_count(
 
     before = core_cache.build_input_fingerprint()
     assert before is not None, "the fingerprint refused before the graveyard was written"
-    assert not (root / paths.DELETED_ARCHIVE_DIRNAME).exists(), (
+    assert not (root / DELETED_ARCHIVE_DIRNAME).exists(), (
         "the graveyard already existed when the baseline was taken, so a mutant "
         "that keeps the directory entry and skips only its contents would pass"
     )
@@ -470,7 +472,7 @@ def test_the_compaction_graveyard_does_not_enter_the_fingerprint_count(
 
     assert with_graveyard.count == before.count, (
         f"{files} files and 4 directories under "
-        f"{paths.DELETED_ARCHIVE_DIRNAME}/ moved the fingerprint's entry count "
+        f"{DELETED_ARCHIVE_DIRNAME}/ moved the fingerprint's entry count "
         f"({before.count} -> {with_graveyard.count}). On the operator's live root "
         "that tree is 18,804 of 23,107 entries — 81 % of every walk, paid four to "
         "five times per boot and again on every entries.json write-back — for a "
@@ -507,7 +509,7 @@ def test_rewriting_a_graveyard_file_does_not_move_the_digest(
     root = isolate_agent_runtime_root
     (root / "workspaces").mkdir(parents=True, exist_ok=True)
     _graveyard_batch(root, batches=1, per_batch=2)
-    victim = root / paths.DELETED_ARCHIVE_DIRNAME / "batch_000" / "task_0.jsonl"
+    victim = root / DELETED_ARCHIVE_DIRNAME / "batch_000" / "task_0.jsonl"
     assert victim.exists()
 
     before = core_cache.build_input_fingerprint()
@@ -538,7 +540,7 @@ def test_only_the_TOP_LEVEL_graveyard_is_excluded(
     not overclaim.
 
     The argument written at the constant is about the ONE graveyard at the store
-    root — the only place ``paths.deleted_archive_dir()`` can put it. A directory
+    root — the only place ``deleted_archive_dir()`` can put it. A directory
     that merely shares the name, nested inside a real store subtree, is somebody
     else's data and is fingerprinted in full.
 
@@ -553,7 +555,7 @@ def test_only_the_TOP_LEVEL_graveyard_is_excluded(
     (skip any entry whose ``name`` is in the exclusion set, at every depth)
     rather than as ``_walk_tree``'s top-level ``exclude_top``. The nested tree
     then vanishes from the closure too and this reds. *Second kill:* add
-    ``paths.DELETED_ARCHIVE_DIRNAME`` to any value of
+    ``DELETED_ARCHIVE_DIRNAME`` to any value of
     ``_EXCLUDED_NESTED_STORE_NAMES``.
     """
 
@@ -562,7 +564,7 @@ def test_only_the_TOP_LEVEL_graveyard_is_excluded(
     before = core_cache.build_input_fingerprint()
     assert before is not None
 
-    nested = root / "workspaces" / paths.DELETED_ARCHIVE_DIRNAME
+    nested = root / "workspaces" / DELETED_ARCHIVE_DIRNAME
     nested.mkdir(parents=True, exist_ok=True)
     (nested / "kept.json").write_text("{}", encoding="utf-8")
     after = core_cache.build_input_fingerprint()
@@ -570,14 +572,14 @@ def test_only_the_TOP_LEVEL_graveyard_is_excluded(
 
     assert after.count == before.count + 2, (
         "a directory named "
-        f"{paths.DELETED_ARCHIVE_DIRNAME!r} NESTED under another store subtree "
+        f"{DELETED_ARCHIVE_DIRNAME!r} NESTED under another store subtree "
         f"did not contribute its own entry plus its file ({before.count} -> "
         f"{after.count}). The exclusion is keyed to the store root's own top-level "
         "entries; implementing it as a name filter at every depth would silently "
         "drop unrelated data out of the closure, which is a missed input — the "
         "failure direction this module calls the worst one."
     )
-    _assert_not_named_by_any_nested_rule(paths.DELETED_ARCHIVE_DIRNAME)
+    _assert_not_named_by_any_nested_rule(DELETED_ARCHIVE_DIRNAME)
 
 
 def test_the_excluded_name_is_the_one_the_path_helper_actually_produces(
@@ -588,26 +590,26 @@ def test_the_excluded_name_is_the_one_the_path_helper_actually_produces(
     The neighbouring constants case proves the exclusion agrees with the declared
     constant. This one goes one step further out and asks the question that
     actually decides whether the walk skips anything: does the set contain the
-    name of the directory ``paths.deleted_archive_dir()`` RESOLVES TO? A constant
+    name of the directory ``deleted_archive_dir()`` RESOLVES TO? A constant
     nobody's path helper uses would satisfy the other case and skip nothing here.
 
     *Kill:* re-spell the literal ``"deleted_archive"`` in ``core_cache``'s set
     beside the import instead of importing it, then change
-    ``paths.DELETED_ARCHIVE_DIRNAME``'s VALUE. The hand-spelled copy stops
+    ``DELETED_ARCHIVE_DIRNAME``'s VALUE. The hand-spelled copy stops
     tracking its owner and both this case and the constants case red — which is
     the whole reason a name with a cross-module reader is promoted to a constant
     rather than typed twice.
     """
 
-    produced = paths.deleted_archive_dir().name
+    produced = deleted_archive_dir().name
     assert produced in core_cache._EXCLUDED_STORE_ENTRIES, (
-        f"paths.deleted_archive_dir() resolves to a directory named {produced!r} "
+        f"deleted_archive_dir() resolves to a directory named {produced!r} "
         "and core_cache._EXCLUDED_STORE_ENTRIES does not name it, so the walk "
         "still stats the whole compaction graveyard. This is the MCF-2 shape: an "
         "exclusion that agrees with a restated list rather than with the code "
         "that produces the file."
     )
-    assert produced == paths.DELETED_ARCHIVE_DIRNAME, (
+    assert produced == DELETED_ARCHIVE_DIRNAME, (
         "the path helper stopped using its own constant, so the constant and the "
         "directory can now drift apart while both look correct in isolation"
     )
@@ -659,7 +661,7 @@ def test_the_persisted_entries_shrink_with_the_closure(
         "assertion below"
     )
 
-    marker = f"{os.sep}{paths.DELETED_ARCHIVE_DIRNAME}{os.sep}"
+    marker = f"{os.sep}{DELETED_ARCHIVE_DIRNAME}{os.sep}"
     leaked = sorted(path for path in persisted if marker in path)
     assert not leaked, (
         f"{len(leaked)} compaction-graveyard paths reached the persisted stat "
@@ -686,7 +688,7 @@ def test_the_persisted_entries_shrink_with_the_closure(
 # destination helper appends ``-2``, ``-3`` … slots rather than refusing.
 #
 # THE NEAR NAME IS THE WHOLE RISK, so it gets its own case below.
-# ``paths.office_archive_dir(ws)`` is ``office/<ws>/archive/`` — per-workspace,
+# ``office_archive_dir(ws)`` is ``office/<ws>/archive/`` — per-workspace,
 # holding archived ACTOR placements, READ by the store on the actor-listing seam
 # and by every archived-actor lookup. It is a projection INPUT and must stay in
 # the walk. One underscore separates the two names and excluding the wrong one is
@@ -731,7 +733,7 @@ def _orphaned_surface(workspace_id: str = "ws_h2_probe") -> str:
             ],
         },
     )
-    paths.workspace_path(item.id).unlink()
+    workspace_path(item.id).unlink()
     assert not office.workspace_resolves(item.id), (
         "the fixture did not orphan the surface, so the archive verb below would "
         "refuse and this case would drive nothing"
@@ -743,7 +745,7 @@ def _orphaned_surface(workspace_id: str = "ws_h2_probe") -> str:
 def _archived_surface_root():
     """The one archived slot the fixture produced, asserted to be exactly one."""
 
-    root = paths.office_surface_archive_root()
+    root = office_surface_archive_root()
     slots = sorted(entry for entry in root.iterdir() if entry.is_dir())
     assert len(slots) == 1, (
         f"the fixture produced {len(slots)} archived surfaces, not the one it "
@@ -786,7 +788,7 @@ def test_the_real_archive_verbs_output_is_absent_from_the_stat_set(
 
     key = core_cache.build_input_fingerprint()
     assert key is not None, "the fingerprint refused, so nothing here is measurable"
-    graveyard = str(paths.office_surface_archive_root())
+    graveyard = str(office_surface_archive_root())
     offenders = [entry.path for entry in key.entries if entry.path.startswith(graveyard)]
     assert offenders == [], (
         "the orphaned-surface graveyard is inside the read-model cache's input "
@@ -852,14 +854,14 @@ def test_the_per_workspace_actor_archive_is_STILL_in_the_closure(
 ):
     """THE NEAR-NAME TRAP, pinned. One underscore, and the opposite answer.
 
-    ``paths.office_archive_dir(ws)`` — ``office/<ws>/archive/`` — holds archived
+    ``office_archive_dir(ws)`` — ``office/<ws>/archive/`` — holds archived
     ACTOR placements and is READ by ``OfficeStore``: ``read_actor_dir`` on the
     actor-listing seam (``scan_actors(include_archived=True)``), and
     ``office_archived_actor_path`` on the archived-actor lookups that
     ``upsert_actor`` / ``remove_actor`` / ``restore_actor`` and the class-key
     fence ride. It is a projection INPUT and must be fingerprinted.
 
-    *Kill:* collapse the two trees — point ``paths.office_archive_dir`` at
+    *Kill:* collapse the two trees — point ``office_archive_dir`` at
     ``office_surface_archive_root() / ws`` instead of ``office_dir(ws)/archive``.
     That is the exact confusion this case exists for: the archived actor copies
     land inside the excluded tree, they stop being stat'd, and a change to a real
@@ -872,7 +874,7 @@ def test_the_per_workspace_actor_archive_is_STILL_in_the_closure(
     before = core_cache.build_input_fingerprint()
     assert before is not None
 
-    archive = paths.office_archive_dir("ws_near_name")
+    archive = office_archive_dir("ws_near_name")
     assert not archive.exists(), "the fixture's near-name tree already existed"
     archive.mkdir(parents=True, exist_ok=True)
     (archive / "dev.json").write_text("{}", encoding="utf-8")
@@ -888,7 +890,7 @@ def test_the_per_workspace_actor_archive_is_STILL_in_the_closure(
         "archived actor could then be served from a stale core — and it is the "
         "way to get this exclusion exactly backwards."
     )
-    assert paths.office_archive_dir("ws_near_name").name not in (
+    assert office_archive_dir("ws_near_name").name not in (
         core_cache._EXCLUDED_STORE_ENTRIES
     ), (
         "the per-workspace archive directory's own name is in the exclusion set, "
@@ -904,7 +906,7 @@ def test_only_the_TOP_LEVEL_office_archive_is_excluded(
     not overclaim.
 
     The argument written at the constant is about the ONE graveyard at the store
-    root — the only place ``paths.office_surface_archive_root()`` can put it. A
+    root — the only place ``office_surface_archive_root()`` can put it. A
     directory that merely shares the name, nested inside a real store subtree, is
     somebody else's data and is fingerprinted in full.
 
@@ -916,7 +918,7 @@ def test_only_the_TOP_LEVEL_office_archive_is_excluded(
     (skip any entry whose ``name`` is in the exclusion set, at every depth)
     rather than as ``_walk_tree``'s top-level ``exclude_top``. The nested tree
     then vanishes from the closure too and this reds. *Second kill:* add
-    ``paths.OFFICE_ARCHIVE_DIRNAME`` to any value of
+    ``OFFICE_ARCHIVE_DIRNAME`` to any value of
     ``_EXCLUDED_NESTED_STORE_NAMES``.
     """
 
@@ -925,7 +927,7 @@ def test_only_the_TOP_LEVEL_office_archive_is_excluded(
     before = core_cache.build_input_fingerprint()
     assert before is not None
 
-    nested = root / "workspaces" / paths.OFFICE_ARCHIVE_DIRNAME
+    nested = root / "workspaces" / OFFICE_ARCHIVE_DIRNAME
     nested.mkdir(parents=True, exist_ok=True)
     (nested / "kept.json").write_text("{}", encoding="utf-8")
     after = core_cache.build_input_fingerprint()
@@ -933,14 +935,14 @@ def test_only_the_TOP_LEVEL_office_archive_is_excluded(
 
     assert after.count == before.count + 2, (
         "a directory named "
-        f"{paths.OFFICE_ARCHIVE_DIRNAME!r} NESTED under another store subtree "
+        f"{OFFICE_ARCHIVE_DIRNAME!r} NESTED under another store subtree "
         f"did not contribute its own entry plus its file ({before.count} -> "
         f"{after.count}). The exclusion is keyed to the store root's own "
         "top-level entries; implementing it as a name filter at every depth "
         "would silently drop unrelated data out of the closure, which is a "
         "missed input — the failure direction this module calls the worst one."
     )
-    _assert_not_named_by_any_nested_rule(paths.OFFICE_ARCHIVE_DIRNAME)
+    _assert_not_named_by_any_nested_rule(OFFICE_ARCHIVE_DIRNAME)
 
 
 def test_the_excluded_name_is_the_one_the_surface_archive_helper_produces(
@@ -950,7 +952,7 @@ def test_the_excluded_name_is_the_one_the_surface_archive_helper_produces(
 
     Same question the graveyard's constants case asks, aimed at the name that
     actually decides whether this walk skips anything: does the set contain the
-    name ``paths.office_surface_archive_root()`` RESOLVES TO? A constant nobody's
+    name ``office_surface_archive_root()`` RESOLVES TO? A constant nobody's
     path helper uses would look correct and skip nothing.
 
     The third assertion is the near-name separation stated as a fact rather than
@@ -959,25 +961,25 @@ def test_the_excluded_name_is_the_one_the_surface_archive_helper_produces(
 
     *Kill:* re-spell the literal ``"office_archive"`` in ``core_cache``'s set
     beside the import instead of importing it, then change
-    ``paths.OFFICE_ARCHIVE_DIRNAME``'s VALUE. The hand-spelled copy stops
+    ``OFFICE_ARCHIVE_DIRNAME``'s VALUE. The hand-spelled copy stops
     tracking its owner and this reds — which is the whole reason a name with a
     cross-module reader is promoted to a constant rather than typed twice.
     """
 
-    produced = paths.office_surface_archive_root().name
+    produced = office_surface_archive_root().name
     assert produced in core_cache._EXCLUDED_STORE_ENTRIES, (
-        f"paths.office_surface_archive_root() resolves to a directory named "
+        f"office_surface_archive_root() resolves to a directory named "
         f"{produced!r} and core_cache._EXCLUDED_STORE_ENTRIES does not name it, "
         "so the walk still stats every archived office surface. This is the "
         "MCF-2 shape: an exclusion that agrees with a restated list rather than "
         "with the code that produces the directory."
     )
-    assert produced == paths.OFFICE_ARCHIVE_DIRNAME, (
+    assert produced == OFFICE_ARCHIVE_DIRNAME, (
         "the path helper stopped using its own constant, so the constant and the "
         "directory can now drift apart while both look correct in isolation"
     )
-    assert paths.office_archive_dir("ws_near_name") != (
-        paths.office_surface_archive_root()
+    assert office_archive_dir("ws_near_name") != (
+        office_surface_archive_root()
     ), (
         "the per-workspace actor archive and the orphaned-surface graveyard "
         "resolve to the SAME directory, so the exclusion above now covers a tree "

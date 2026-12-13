@@ -14,7 +14,7 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 
 - Waits on: board, chat-turn, install-roots, lens, observability, office, prompt-observability, providers, running-work, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, harness-cli.
-- Uses (links): vocabulary (89), store (56), install-roots (38), chat-turn (10), office (10), running-work (8), board (6), lens (5), serve (4, up), providers (3), skills (3), upstream-doors (3), install-and-update (2, up), prompt-observability (2), observability (1).
+- Uses (links): vocabulary (89), store (62), install-roots (35), office (11), chat-turn (10), running-work (8), board (6), lens (5), serve (4, up), providers (3), skills (3), upstream-doors (3), install-and-update (2, up), prompt-observability (2), observability (1).
 - Used by (links): serve (46, up), harness-cli (27), board (10, up), agents (8, up), office (6, up), chat-turn (1, up), prompt-observability (1).
 
 ### Upward edges it owns
@@ -27,7 +27,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/checkpoint.py` |  | 311 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Each builds, reuses, checkpoints or patches the whole-state frame (frame re-exports, offices frame projection, demote core reuse, per-actor checkpoint bundle, state.patched ops) that per-fact reads replace. | harness-cli |  |
+| `agent_runtime/checkpoint.py` |  | 312 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Each builds, reuses, checkpoints or patches the whole-state frame (frame re-exports, offices frame projection, demote core reuse, per-actor checkpoint bundle, state.patched ops) that per-fact reads replace. | harness-cli |  |
 | `agent_runtime/core_cache/__init__.py` |  | 319 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
 | `agent_runtime/core_cache/convergence.py` |  | 369 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
 | `agent_runtime/core_cache/decision.py` |  | 167 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
@@ -40,7 +40,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/core_cache/read.py` |  | 362 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
 | `agent_runtime/core_cache/restat.py` |  | 345 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
 | `agent_runtime/core_cache/shadow.py` |  | 212 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. | serve |  |
-| `agent_runtime/core_cache/vocabulary.py` |  | 832 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
+| `agent_runtime/core_cache/vocabulary.py` |  | 831 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
 | `agent_runtime/core_cache/walk.py` |  | 445 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. | harness-cli, serve |  |
 | `agent_runtime/core_cache/write_queue.py` |  | 86 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |
 | `agent_runtime/core_cache_census.py` |  | 422 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Caches and holds the whole-state frame core between builds, which has no job once nothing reads the frame. |  |  |

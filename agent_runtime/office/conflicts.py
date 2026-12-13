@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from hermes_time import now
 
 import agent_runtime.office.defaults as office_models
-from agent_runtime.install_roots import paths
+from agent_runtime.office.locations import office_conflict_path, office_conflicts_dir
 from agent_runtime.vocabulary import SyncConflict
 from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeActor
@@ -58,7 +58,7 @@ def scan_conflicts(store: OfficeStore, workspace_id: str) -> ConflictScan:
     record of a conflict that was already dealt with, not a conflict.
     """
 
-    conflicts_dir = paths.office_conflicts_dir(workspace_id)
+    conflicts_dir = office_conflicts_dir(workspace_id)
     if not conflicts_dir.exists():
         return ConflictScan([], [])
     keys: list[str] = []
@@ -151,7 +151,7 @@ def resolve_conflict(
     from agent_runtime.realms import settle_office_actor
 
     with office_lock(wsid):
-        sidecar_path = paths.office_conflict_path(wsid, actor_key)
+        sidecar_path = office_conflict_path(wsid, actor_key)
         if not sidecar_path.exists():
             raise SyncConflict(f"no_conflict:{actor_key}")
         sidecar = read_json(sidecar_path)
@@ -270,10 +270,10 @@ def retire_hold(store: OfficeStore, workspace_id: str, actor_key: str) -> bool:
     """
 
     wsid = safe_id(workspace_id)
-    if not wsid or not paths.office_conflict_path(wsid, actor_key).exists():
+    if not wsid or not office_conflict_path(wsid, actor_key).exists():
         return False
     with office_lock(wsid):
-        if not paths.office_conflict_path(wsid, actor_key).exists():
+        if not office_conflict_path(wsid, actor_key).exists():
             return False
         _archive_actor_conflict_sidecar(wsid, actor_key)
         store._emit_conflict_resolved_patch(wsid, actor_key)
@@ -281,13 +281,13 @@ def retire_hold(store: OfficeStore, workspace_id: str, actor_key: str) -> bool:
 
 
 def _guard_no_conflict(store: OfficeStore, workspace_id: str, actor_key: str) -> None:
-    guard_no_conflict(paths.office_conflict_path(workspace_id, actor_key), f"actor_conflict:{actor_key}")
+    guard_no_conflict(office_conflict_path(workspace_id, actor_key), f"actor_conflict:{actor_key}")
 
 
 def _archive_actor_conflict_sidecar(workspace_id: str, actor_key: str) -> None:
     """Move an actor's resolved sidecar to ``<actor token>.resolved.json``."""
     archive_conflict_sidecar(
-        paths.office_conflict_path(workspace_id, actor_key),
-        paths.office_conflicts_dir(workspace_id) / f"{office_models.actor_file_token(actor_key)}.resolved.json",
+        office_conflict_path(workspace_id, actor_key),
+        office_conflicts_dir(workspace_id) / f"{office_models.actor_file_token(actor_key)}.resolved.json",
         {"actor_key": actor_key},
     )

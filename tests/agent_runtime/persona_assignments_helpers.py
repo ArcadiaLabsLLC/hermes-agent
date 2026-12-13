@@ -8,7 +8,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store import run_path
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.vocabulary import AgentPersona, AgentRun
 from agent_runtime.vocabulary import to_jsonable
@@ -42,7 +42,7 @@ def _seed_run(
         last_heartbeat_at=ts,
         session_id=session_id,
     )
-    atomic_json_write(paths.run_path(run.id), to_jsonable(run), indent=2, sort_keys=True)
+    atomic_json_write(run_path(run.id), to_jsonable(run), indent=2, sort_keys=True)
     return run
 
 

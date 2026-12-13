@@ -52,6 +52,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actors_dir, office_archive_dir
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import PRUNE_REASON_UNPLACED, HELD_REASON_ACTIVE, HELD_REASON_RECENT, classify_unplaced_persona_instances, office_placement_evidence, reconcile_persona_instances
@@ -286,7 +287,7 @@ def test_no_archived_placement_means_no_candidate(seeded_workspaces):
     # Remove the actor WITHOUT leaving an archive copy behind, which is what a
     # store that never held a placement for this instance looks like.
     seeded_workspaces.remove_actor(WORKSPACE, placed["actor_key"])
-    archive_dir = paths.office_archive_dir(WORKSPACE)
+    archive_dir = office_archive_dir(WORKSPACE)
     for path in archive_dir.glob("*.json"):
         path.unlink()
 
@@ -351,7 +352,7 @@ def test_an_unreadable_office_store_classifies_NOTHING_and_says_so(seeded_worksp
     # candidate.
     assert _ids(_classify(seeded_workspaces)["prunable"]) == {instance_id}
 
-    (paths.office_actors_dir(WORKSPACE) / "unreadable.json").write_text(
+    (office_actors_dir(WORKSPACE) / "unreadable.json").write_text(
         "{not json", encoding="utf-8"
     )
 

@@ -46,6 +46,8 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, realm_path
+from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.board import default_board_id
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realms.rekey.realm_rekey_journal import JOURNAL_DIRNAME, RekeyState, read_rekey_journal, rekey_journal_path, rekeyed_from
@@ -105,7 +107,7 @@ class PlaceClass(str, Enum):
 _M, _P, _H, _D, _I = PlaceClass.MOVES, PlaceClass.PARKS, PlaceClass.HISTORY, PlaceClass.DERIVED, PlaceClass.INSTALL
 #: Every top-level entry of the store root that can hold a realm, workspace, board or agent id.
 STORE_PLACES: dict[str, PlaceClass] = {
-    "realms": _M, "workspaces": _M, "workspace_slots": _M, "office": _M, paths.OFFICE_ARCHIVE_DIRNAME: _M,
+    "realms": _M, "workspaces": _M, "workspace_slots": _M, "office": _M, OFFICE_ARCHIVE_DIRNAME: _M,
     "boards": _M, paths.LEVELS_DIRNAME: _M, "slot_worktrees": _M, paths.WORK_DIRNAME: _M, "schedules": _M,
     paths.REALM_SYNC_DIRNAME: _M, "realm_sync_state": _M, "active_workspace.json": _M, "active_realm.json": _M,
     "default_realm.json": _M, "brain_paths.json": _M, "realm_repo_folders.json": _M,
@@ -120,11 +122,11 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "chat_goal_bindings": _P, "chat_goal_parks": _P, "agent_create_reservations": _P, "state.db": _P,
     "persona_instances_archive": _H, "events.jsonl": _H,
     "events_archive": _H, "prompt_observability": _H, "prompt_observability_archive": _H, "patch_diffs": _H,
-    "patch_diffs_archive": _H, paths.DELETED_ARCHIVE_DIRNAME: _H, "runs": _H, "incidents": _H, "agents": _H,
+    "patch_diffs_archive": _H, DELETED_ARCHIVE_DIRNAME: _H, "runs": _H, "incidents": _H, "agents": _H,
     "migration_backups": _H, JOURNAL_DIRNAME: _H, "flow_graphs_stale": _H,
     # A deleted or folded agent's record, filed by when (``agent_copy_delete``, ``bundled_agents.fold_discovered``).
     "agents_archive": _H,
-    "snapshot.json": _D, paths.DERIVED_CACHE_DIRNAME: _D, "locks": _D,
+    "snapshot.json": _D, DERIVED_CACHE_DIRNAME: _D, "locks": _D,
     # Entries no ``paths.py`` function with an id parameter names (the census reads the source for them).
     # Chat bookkeeping is keyed by session and parks with the chats; a messaging binding routes to an agent.
     "mission_chat_turns": _P, "mission_chat_turns_archive": _P, "mission_chat_turns.json": _P,
@@ -419,7 +421,7 @@ def _step_ledgers(root: Path, mapping: RekeyMap) -> None:
     for realm_id in (mapping.realm_old, mapping.realm_new):
         shutil.rmtree(root / "realm_sync_state" / f"{paths.safe_path_token(realm_id)}{LEGACY_TEAM_BASELINES_SUFFIX}",
                       ignore_errors=True)
-    path = paths.realm_path(mapping.realm_new)
+    path = realm_path(mapping.realm_new)
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

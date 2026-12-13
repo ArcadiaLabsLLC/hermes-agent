@@ -4,7 +4,7 @@ import pytest
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store import events_path
 from agent_runtime.vocabulary import EventPayloadTooLarge
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
@@ -185,7 +185,7 @@ def test_cached_event_log_matches_base_and_reads_once(isolate_agent_runtime_root
 
     # An append moves the live slice's size: the next build reads only from the
     # last consumed newline on, and sees the new row.
-    consumed = paths.events_path().stat().st_size
+    consumed = events_path().stat().st_size
     base.append(
         Event(
             ts=now(),
@@ -490,10 +490,10 @@ def test_appended_view_equals_a_fresh_full_read_and_reads_only_the_append(isolat
     _append_rows(log, 0, 6)
     before = CachedEventLog()
     before_view = _view_of(before)
-    consumed = paths.events_path().stat().st_size
+    consumed = events_path().stat().st_size
 
     _append_rows(log, 6, 4)
-    grown = paths.events_path().stat().st_size
+    grown = events_path().stat().st_size
     live_reads.clear()
     after = CachedEventLog()
     after_view = _view_of(after)
@@ -501,7 +501,7 @@ def test_appended_view_equals_a_fresh_full_read_and_reads_only_the_append(isolat
     assert live_reads == [(consumed - 1, grown - consumed + 1)]
     # A second append refreshes from where the FIRST refresh stopped.
     _append_rows(log, 10, 2)
-    final = paths.events_path().stat().st_size
+    final = events_path().stat().st_size
     live_reads.clear()
     again = CachedEventLog()
     again_view = _view_of(again)
@@ -534,7 +534,7 @@ def test_a_torn_final_line_waits_for_its_newline(isolate_agent_runtime_root, liv
          "run_id": "r-torn", "persona_id": "dev", "payload": {"summary": "torn"}},
         separators=(",", ":"),
     )
-    live = paths.events_path()
+    live = events_path()
     consumed = live.stat().st_size
     with open(live, "ab") as handle:
         handle.write(line[:17].encode("utf-8"))
@@ -558,7 +558,7 @@ def test_a_live_slice_that_shrank_or_was_rewritten_rebuilds_the_view(isolate_age
     log = EventLog()
     _append_rows(log, 0, 5)
     CachedEventLog().tail(1)
-    live = paths.events_path()
+    live = events_path()
     rows = live.read_bytes().splitlines(keepends=True)
 
     # Truncated below the consumed size.
@@ -590,7 +590,7 @@ def test_a_live_slice_replaced_by_a_new_file_rebuilds_the_view(isolate_agent_run
     log = EventLog()
     _append_rows(log, 0, 3)
     CachedEventLog().tail(1)
-    live = paths.events_path()
+    live = events_path()
     rows = live.read_bytes().splitlines(keepends=True)
     replacement = live.with_name("events.replacement")
     replacement.write_bytes(rows[0].replace(b'"r0"', b'"rZ"') + b"".join(rows[1:]) + rows[2].replace(b'"r2"', b'"r3"'))

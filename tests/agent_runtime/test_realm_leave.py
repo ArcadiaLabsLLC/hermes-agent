@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.store import realm_path
 from agent_runtime import serve_rpc
 from agent_runtime.realms.membership import realm_leave
 from agent_runtime.chat_turn import turn_activity
@@ -258,7 +259,7 @@ def test_no_address_or_token_stays_behind_and_the_servers_clone_goes_with_its_la
 
     _rpc("runtime.realm.revoked", realm_id=first.id, reason="membership_kicked")
     assert (clone / ".git").exists()  # ``second`` is still bound to the server and still syncs through it
-    assert SECRET not in runtime_paths.realm_path(first.id).read_text(encoding="utf-8")
+    assert SECRET not in realm_path(first.id).read_text(encoding="utf-8")
     _rpc("runtime.realm.revoked", realm_id=second.id, reason="membership_kicked")
     assert not clone.exists()
     assert _leaks() == []

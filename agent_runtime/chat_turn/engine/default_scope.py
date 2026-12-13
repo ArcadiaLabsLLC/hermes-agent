@@ -11,6 +11,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import active_realm_path, active_workspace_path, realm_path, workspace_path
 from agent_runtime.vocabulary import DefaultScopeReconciliationRequired, NotFound, StoreCorrupt
 from agent_runtime.store import archive_lock
 from agent_runtime.vocabulary import Realm, Workspace
@@ -518,12 +519,12 @@ def reconcile_default_scope_to_legacy(
             )
 
         touched = [
-            paths.realm_path(winner_realm.id),
-            paths.workspace_path(winner_workspace.id),
-            paths.realm_path(loser_realm.id),
-            paths.workspace_path(loser_workspace.id),
-            paths.active_realm_path(),
-            paths.active_workspace_path(),
+            realm_path(winner_realm.id),
+            workspace_path(winner_workspace.id),
+            realm_path(loser_realm.id),
+            workspace_path(loser_workspace.id),
+            active_realm_path(),
+            active_workspace_path(),
         ]
         backup_dir = _backup_default_scope_files(touched)
         try:

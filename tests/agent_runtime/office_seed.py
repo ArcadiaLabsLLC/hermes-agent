@@ -26,6 +26,7 @@ would hide the precondition again — the opposite of the point.
 
 from __future__ import annotations
 
+from agent_runtime.store import workspace_path
 from agent_runtime.store import WorkspaceStore
 
 
@@ -84,9 +85,8 @@ def unlink_workspace_record(workspace_id: str) -> None:
     ledger entry itself.
     """
 
-    from agent_runtime.install_roots import paths
 
     wsid = str(workspace_id or "").strip()
     if not wsid:
         raise ValueError("unlink_workspace_record needs a workspace id")
-    paths.workspace_path(wsid).unlink(missing_ok=True)
+    workspace_path(wsid).unlink(missing_ok=True)

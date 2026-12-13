@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 
+from agent_runtime.office import office_actor_path, office_archived_actor_path, office_conflict_path, office_dir
 from agent_runtime import serve_rpc
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.office_seed import seed_workspace_record
@@ -592,12 +593,11 @@ def test_an_unresolved_sync_conflict_is_a_different_reason_from_a_stale_revision
     forever, which is why it gets its own ``data.reason``.
     """
 
-    from agent_runtime.install_roots import paths
     from utils import atomic_json_write
 
     _seed()
     atomic_json_write(
-        paths.office_conflict_path(WORKSPACE, QA_INSTANCE),
+        office_conflict_path(WORKSPACE, QA_INSTANCE),
         {"actor_key": QA_INSTANCE, "remote_actor": {}},
         indent=2,
         sort_keys=True,
@@ -649,14 +649,13 @@ def test_a_re_add_over_an_unreadable_archive_refuses_typed_and_acks_no_revision_
     live wedge D1 exists to prevent.
     """
 
-    from agent_runtime.install_roots import paths
 
     store = _seed()
     for step in range(6):  # each write differs: an equal one is a no-op (RT-OFFICE-NOOP-ACTOR-WRITE)
         store.upsert_actor(WORKSPACE, _actor_payload(1.0 + step, 1.0), updated_by="seed-operator")
     assert store.get_actor(WORKSPACE, QA_INSTANCE).revision == 7
     store.remove_actor(WORKSPACE, QA_INSTANCE)
-    archived_path = paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE)
+    archived_path = office_archived_actor_path(WORKSPACE, QA_INSTANCE)
     archived_path.write_text("{truncated", encoding="utf-8")
 
     reply = _upsert("readd", {"workspace_id": WORKSPACE, "actor": _actor_payload(5.0, 5.0)})
@@ -670,7 +669,7 @@ def test_a_re_add_over_an_unreadable_archive_refuses_typed_and_acks_no_revision_
     }
     # No ack, and no write behind the refusal: no revision-1 actor file, and the
     # archive copy left exactly as found — neither repaired nor unlinked.
-    assert not paths.office_actor_path(WORKSPACE, QA_INSTANCE).exists()
+    assert not office_actor_path(WORKSPACE, QA_INSTANCE).exists()
     assert archived_path.read_text(encoding="utf-8") == "{truncated"
 
 
@@ -681,7 +680,6 @@ def test_an_unknown_workspace_is_refused_and_no_office_is_authored_for_the_typo(
     ``ensure_surface`` and would lazily author a whole office for the typo,
     which no later poll repaints. The existence check runs BEFORE the store."""
 
-    from agent_runtime.install_roots import paths
 
     _seed()
     reply = _upsert("typo", {"workspace_id": "ws_nope", "actor": _actor_payload(1.0, 1.0)})
@@ -704,7 +702,7 @@ def test_an_unknown_workspace_is_refused_and_no_office_is_authored_for_the_typo(
     assert reply["error"] == read_back["error"]
 
     # Nothing was authored on the way out.
-    assert not paths.office_dir("ws_nope").exists()
+    assert not office_dir("ws_nope").exists()
     assert _store().list_workspaces() == [WORKSPACE]
 
 

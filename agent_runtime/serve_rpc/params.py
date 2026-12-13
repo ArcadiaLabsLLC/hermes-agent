@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent_runtime.store import workspace_path
 from agent_runtime.vocabulary import stripped_str
 from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND, err
 from agent_runtime.serve_rpc.reasons import RpcRefusal
@@ -202,9 +203,8 @@ def _level_workspace_missing(rid: Any, workspace_id: str) -> dict | None:
     family over.
     """
 
-    from agent_runtime.install_roots import paths
 
-    if paths.workspace_path(workspace_id).is_file():
+    if workspace_path(workspace_id).is_file():
         return None
     return unknown_workspace(rid, workspace_id)
 

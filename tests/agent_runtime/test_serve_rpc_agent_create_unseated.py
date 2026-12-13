@@ -24,6 +24,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.office import office_root
 from agent_runtime import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import (
     _instances,
@@ -62,9 +63,8 @@ def _receipt(key: str) -> dict:
 def _office_workspaces() -> list:
     """Every file under the office root: a seat would add an actor (and a surface)."""
 
-    from agent_runtime.install_roots import paths
 
-    root = paths.office_root()
+    root = office_root()
     return sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()) if root.exists() else []
 
 

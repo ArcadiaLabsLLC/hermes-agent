@@ -12,7 +12,7 @@ import json as _json
 from utils import atomic_json_write
 
 from agent_runtime.office import defaults as office_models
-from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path, office_actors_dir, office_archived_actor_path, office_conflict_path
 from agent_runtime.vocabulary import OfficeActor, OfficeItem
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import (
@@ -143,7 +143,7 @@ def test_same_actor_divergence_is_loud_conflict(tmp_path):
 
     summary = apply_office_pull(realm_id, subtree)
     assert summary.conflicts == 1
-    sidecar = paths.office_conflict_path(ws, "dev")
+    sidecar = office_conflict_path(ws, "dev")
     assert sidecar.exists()
     # Local kept, never silently overwritten.
     assert store.get_actor(ws, "dev").items[0].position[0] == 7.0
@@ -163,7 +163,7 @@ def test_remote_removed_archives_never_deletes(tmp_path):
     assert summary.archived == 1
     store = OfficeStore()
     assert not store.actor_exists(ws, "dev")
-    assert paths.office_archived_actor_path(ws, "dev").exists()
+    assert office_archived_actor_path(ws, "dev").exists()
     # The REALM removed it, not this machine: no tombstone of this machine's own, so the desk comes back
     # if the realm brings it back (RT-REALM-MEMBER-DESK-ARCHIVED-BY-A-PULL-BLOCKS-THE-AGENT-COMING-BACK).
     assert "dev" not in store.own_archived_actor_keys(ws)
@@ -455,7 +455,7 @@ def test_office_artifacts_join_realm_sync_and_exclusions_hold(tmp_path):
     store.upsert_actor(ws, _payload("dev"))
     store.upsert_actor(ws, _payload("edu_tutor"))
     store.remove_actor(ws, "edu_tutor")  # archive must NOT publish
-    sidecar = paths.office_conflict_path(ws, "dev2")
+    sidecar = office_conflict_path(ws, "dev2")
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     sidecar.write_text("{}", encoding="utf-8")
 
@@ -487,7 +487,7 @@ def test_publish_ships_the_scan_it_gated_on_never_the_directory(tmp_path, monkey
     store = OfficeStore()
     store.upsert_actor(ws, _payload("dev"))
     store.upsert_actor(ws, _payload("latecomer"))
-    assert paths.office_actor_path(ws, "latecomer").exists()
+    assert office_actor_path(ws, "latecomer").exists()
 
     real_scan = OfficeStore.scan_actors
 
@@ -525,7 +525,7 @@ def test_publish_names_exactly_the_scans_rows_and_nothing_else():
     )
     on_disk = sorted(
         f"store/office/{ws}/actors/{path.name}"
-        for path in paths.office_actors_dir(ws).glob("*.json")
+        for path in office_actors_dir(ws).glob("*.json")
     )
     assert office_paths == on_disk == [
         f"store/office/{ws}/actors/dev.json",
@@ -561,7 +561,7 @@ def _blind_one_actor(ws: str, actor_key: str):
     read, which is the state a reader spending only ``scan.actors`` reports as
     "absent"."""
 
-    path = paths.office_actor_path(ws, actor_key)
+    path = office_actor_path(ws, actor_key)
     assert path.exists()
     path.write_text("{truncated", encoding="utf-8")
     return path
@@ -732,8 +732,8 @@ def test_a_workspace_with_an_unreadable_actor_file_converges_nothing_on_pull(tmp
             summary.conflicts,
         ) == (0, 0, 0, 0, 0), summary.as_dict()
         # The unreadable file is left exactly as found, for an operator to repair.
-        assert paths.office_actor_path(ws, "dev").read_text(encoding="utf-8") == "{truncated"
-        assert not paths.office_conflict_path(ws, "dev").exists()
+        assert office_actor_path(ws, "dev").read_text(encoding="utf-8") == "{truncated"
+        assert not office_conflict_path(ws, "dev").exists()
 
 
 # ── ML-8b/2: an unreadable PULLED actor cannot read as a peer delete ───────

@@ -49,6 +49,7 @@ from typing import Any, Callable
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import incidents_dir, realms_dir, runs_dir, workspaces_dir
 from agent_runtime.store import EventLog
 from .parity import events_watermark
 
@@ -90,10 +91,10 @@ class EntityClass:
 # discovery only surfaces the ones whose directory exists on the live root.
 ENTITY_CLASSES: tuple[EntityClass, ...] = (
     EntityClass("persona_instances", paths.persona_instances_dir),
-    EntityClass("runs", paths.runs_dir),
-    EntityClass("incidents", paths.incidents_dir),
-    EntityClass("workspaces", paths.workspaces_dir),
-    EntityClass("realms", paths.realms_dir),
+    EntityClass("runs", runs_dir),
+    EntityClass("incidents", incidents_dir),
+    EntityClass("workspaces", workspaces_dir),
+    EntityClass("realms", realms_dir),
     EntityClass("agents", paths.agents_dir),
     EntityClass("flow_graphs", _flow_graphs_dir),
     EntityClass("boards", paths.boards_root, recursive=True),

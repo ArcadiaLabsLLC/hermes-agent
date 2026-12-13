@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime.realms import realm_held
-from agent_runtime.install_roots import paths
+from agent_runtime.office.locations import office_realm_held_path
 from agent_runtime.office.files import _write_actor, _write_surface
 from agent_runtime.office.models import ARCHIVED_LEDGER_CAP
 from agent_runtime.vocabulary import merge_archived_ledgers_by_origin
@@ -104,11 +104,11 @@ def adopt_remote_surface(
         surface.archived_actor_keys, held = merge_archived_ledgers_by_origin(
             surface.archived_actor_keys,
             store.get_surface(wsid).archived_actor_keys if existed else (),
-            realm_held.read_realm_held(paths.office_realm_held_path(wsid)),
+            realm_held.read_realm_held(office_realm_held_path(wsid)),
             cap=ARCHIVED_LEDGER_CAP,
         )
         _write_surface(surface)
-        realm_held.write_realm_held(paths.office_realm_held_path(wsid), held)
+        realm_held.write_realm_held(office_realm_held_path(wsid), held)
         if existed:
             # INSIDE the lock and BEFORE the domain event, like every other
             # emitter in this class — see ``_emit_surface_patch``.
@@ -136,7 +136,7 @@ def adopt_remote_actor(
 
     The twin of :meth:`adopt_remote_surface`, and the half that actually
     puts a desk on somebody's canvas. Before H1 this was
-    ``atomic_json_write(paths.office_actor_path(...))`` inside
+    ``atomic_json_write(office_actor_path(...))`` inside
     ``apply_office_pull``, so an adopted desk was invisible to the office
     subscribe lane, to the patch fold, and to anything tailing ``office.*``.
 

@@ -45,7 +45,7 @@ The rules the bodies carry are load-bearing, so they live here once:
   the CALLER supplies — one line over ``locks._file_lock`` since R-D27. It is a
   named door rather than a bare import because the ROOT is the thing the
   gateway lane may not re-derive: ``locks``' other helpers resolve their
-  directory through ``paths.lock_dir()``, and this one must not, so the path
+  directory through ``lock_dir()``, and this one must not, so the path
   comes from the caller and the primitive comes from ``locks``.
 - ``iso_stamp`` / ``stamp_passed`` (the UTC stamp and its reader) live in
   :mod:`agent_runtime.vocabulary.clock` since lane L1 (2026-09-26): a pure clock fact a
@@ -66,7 +66,7 @@ from typing import Any
 
 # The lock primitive, imported rather than restated (R-D27). ``_file_lock`` is
 # private to ``locks`` only in the sense that its NAME is: every other door in
-# that module derives a path from ``paths.lock_dir()``, and this lane must not,
+# that module derives a path from ``lock_dir()``, and this lane must not,
 # so the path-taking form is the one door it can use. :func:`store_lock` below
 # is that public name for this package.
 from agent_runtime.vocabulary import HarnessLockUnavailable

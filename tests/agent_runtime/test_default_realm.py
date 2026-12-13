@@ -2,6 +2,7 @@
 the snapshot field and where a no-realm create lands. Killing mutations are named per test."""
 from types import SimpleNamespace
 
+from agent_runtime.store import realm_path
 from agent_runtime import serve_rpc
 from agent_runtime.realms import default_realm_id
 from agent_runtime.chat_turn import DEFAULT_REALM_ID, ensure_default_scope
@@ -77,7 +78,6 @@ def test_a_create_with_no_realm_lands_in_the_default_realm_on_both_doors_and_con
 
 def test_implicit_workspace_create_persists_the_default_returned_by_the_realm_list():
     """Picking the first live realm on list fails unselected. Bypassing resolution on create fails active."""
-    from agent_runtime.install_roots import paths
 
     realms, workspaces = RealmStore(), WorkspaceStore()
 
@@ -100,7 +100,7 @@ def test_implicit_workspace_create_persists_the_default_returned_by_the_realm_li
     check_destination("declared before reserved", chosen.id)
     realms.archive(chosen.id)
     check_destination("archived declaration", reserved.id)
-    paths.realm_path(chosen.id).unlink()
+    realm_path(chosen.id).unlink()
     realms.archive(reserved.id)
     check_destination("missing declaration", active.id)
     realms.archive(active.id)

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import realm_path
 from agent_runtime.vocabulary import Realm
 from agent_runtime.store import RealmStore
 from agent_runtime.realms.sync.realm_sync.models import (
@@ -641,7 +642,7 @@ def _realm_record_waits(realm: Realm, published: Path, desired: bytes | None) ->
     if desired is None or not published.is_file():
         return True
     artifact = RealmSyncArtifact(
-        kind=SyncFamily.REALM, source=published, relative_path=published.name, destination=paths.realm_path(realm.id)
+        kind=SyncFamily.REALM, source=published, relative_path=published.name, destination=realm_path(realm.id)
     )
     try:
         pulled = json.loads(_pulled_artifact_bytes(artifact, realm=realm))

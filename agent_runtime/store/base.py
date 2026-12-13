@@ -15,7 +15,7 @@ from typing import TypeVar
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store.locations import active_realm_path, active_workspace_path, incident_path, incidents_dir, run_path, runs_dir
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store.events import EventLog
 from agent_runtime.vocabulary import AgentRun, Incident
@@ -115,8 +115,8 @@ def _emit_active_scope_patch(event_log: EventLog) -> None:
     try:
         emit_scope_patch(
             event_log,
-            active_workspace_id=read_pointer(paths.active_workspace_path(), "workspace_id"),
-            active_realm_id=read_pointer(paths.active_realm_path(), "realm_id"),
+            active_workspace_id=read_pointer(active_workspace_path(), "workspace_id"),
+            active_realm_id=read_pointer(active_realm_path(), "realm_id"),
         )
     except Exception:
         logging.getLogger(__name__).warning(
@@ -232,15 +232,15 @@ def _list_models(cls: type[T], directory: Path) -> list[T]:
 
 class RunStore:
     def get(self, run_id: str) -> AgentRun:
-        return _read_model(AgentRun, paths.run_path(run_id))
+        return _read_model(AgentRun, run_path(run_id))
 
     def list_all(self) -> list[AgentRun]:
-        return _list_models(AgentRun, paths.runs_dir())
+        return _list_models(AgentRun, runs_dir())
 
 
 class IncidentStore:
     def get(self, incident_id: str) -> Incident:
-        return _read_model(Incident, paths.incident_path(incident_id))
+        return _read_model(Incident, incident_path(incident_id))
 
     def list_all(self) -> list[Incident]:
-        return _list_models(Incident, paths.incidents_dir())
+        return _list_models(Incident, incidents_dir())

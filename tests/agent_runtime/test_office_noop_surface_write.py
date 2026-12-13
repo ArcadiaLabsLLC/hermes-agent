@@ -10,7 +10,7 @@ import hashlib
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import StaleRevision
 from agent_runtime.store import EventLog
 from agent_runtime.office import OfficeStore
@@ -28,7 +28,7 @@ def _events() -> list:
 
 
 def _sha(ws: str) -> str:
-    return hashlib.sha256(paths.office_surface_path(ws).read_bytes()).hexdigest()
+    return hashlib.sha256(office_surface_path(ws).read_bytes()).hexdigest()
 
 
 @pytest.mark.parametrize(

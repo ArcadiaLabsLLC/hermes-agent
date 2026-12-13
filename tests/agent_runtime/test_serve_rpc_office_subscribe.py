@@ -47,6 +47,7 @@ from typing import Any
 
 import pytest
 
+from agent_runtime.office import office_actors_dir
 from agent_runtime import serve_rpc
 from tests.agent_runtime._serve_rpc_manifest import expected_methods
 from agent_runtime.serve_office_subscriptions import (
@@ -1038,10 +1039,9 @@ def test_the_subscribe_baseline_carries_the_unreadable_count_get_reports():
     literals that could drift apart with the code.
     """
 
-    from agent_runtime.install_roots import paths
 
     _seed_office()
-    (paths.office_actors_dir(WORKSPACE) / "broken.json").write_text(
+    (office_actors_dir(WORKSPACE) / "broken.json").write_text(
         "{not json", encoding="utf-8"
     )
     hub = _FakeHub()

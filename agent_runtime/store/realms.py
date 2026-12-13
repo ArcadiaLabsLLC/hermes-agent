@@ -8,7 +8,7 @@ import uuid
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store.locations import active_realm_path, default_realm_path, realm_path, realms_dir
 from agent_runtime.vocabulary import AlreadyExists
 from agent_runtime.store.events import EventLog
 from agent_runtime.vocabulary import (
@@ -63,7 +63,7 @@ class RealmStore:
             created_at=ts,
             updated_at=ts,
         )
-        path = paths.realm_path(item.id)
+        path = realm_path(item.id)
         if path.exists():
             raise AlreadyExists(item.id)
         _write_model(path, item)
@@ -76,10 +76,10 @@ class RealmStore:
         return self.get(item.id)
 
     def get(self, realm_id: str) -> Realm:
-        return _read_model(Realm, paths.realm_path(realm_id))
+        return _read_model(Realm, realm_path(realm_id))
 
     def list_all(self, *, include_archived: bool = False) -> list[Realm]:
-        items = _list_models(Realm, paths.realms_dir())
+        items = _list_models(Realm, realms_dir())
         if not include_archived:
             items = [item for item in items if not item.archived]
         return sorted(items, key=lambda item: (item.name.lower(), item.id))
@@ -88,7 +88,7 @@ class RealmStore:
         """``emit_event=False`` is for callers that append their own, more
         specific event in the same mutation (bind_server, realm adopt)."""
         item.updated_at = now()
-        _write_model(paths.realm_path(item.id), item)
+        _write_model(realm_path(item.id), item)
         if emit_event:
             emit_store_event(
                 self.event_log,
@@ -177,7 +177,7 @@ class RealmStore:
         value = safe_id(realm_id)
         name = self.get(value).name if value else None
         return apply_activation(
-            paths.active_realm_path(),
+            active_realm_path(),
             "realm_id",
             value,
             issued_at,
@@ -187,7 +187,7 @@ class RealmStore:
         )
 
     def active_id(self) -> str | None:
-        return read_pointer(paths.active_realm_path(), "realm_id")
+        return read_pointer(active_realm_path(), "realm_id")
 
     def set_default_pointer(self, realm_id: str) -> bool:
         """Write the account's default-realm pointer; False (no write, no event) when it already names
@@ -196,7 +196,7 @@ class RealmStore:
         item = self.get(realm_id)
         if self.default_pointer_id() == item.id:
             return False
-        _write_model(paths.default_realm_path(), {"realm_id": item.id, "updated_at": now()})
+        _write_model(default_realm_path(), {"realm_id": item.id, "updated_at": now()})
         emit_store_event(
             self.event_log,
             "realm.updated",
@@ -207,4 +207,4 @@ class RealmStore:
 
     def default_pointer_id(self) -> str | None:
         """The stored pointer, unresolved: ``None`` until one was set."""
-        return read_pointer(paths.default_realm_path(), "realm_id")
+        return read_pointer(default_realm_path(), "realm_id")

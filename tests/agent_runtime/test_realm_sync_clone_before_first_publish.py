@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store import realm_path
 from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -26,7 +26,7 @@ def _both_clone_before_any_publish(team: _Team):
     shared = team.found("alice", "Team Realm", "srv_team")
     team.be("bob")
     record = RealmStore().create(name=shared.name, server_id=shared.server_id)
-    paths.realm_path(record.id).unlink()
+    realm_path(record.id).unlink()
     record.id, record.workspace_ids = shared.id, []
     record.sync_manifest_ref = str(team.clone("bob", "srv_team"))
     RealmStore().save(record)

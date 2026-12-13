@@ -23,7 +23,9 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
+from agent_runtime import office
 from agent_runtime.install_roots import paths
+from agent_runtime.store import workspace_path
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, WorkspaceDeleteBlocked
 from agent_runtime.agents import PERSONA_ROWS_UNREADABLE, PersonaInstanceStore
 
@@ -516,7 +518,7 @@ def test_workspace_delete_refuses_when_a_board_cannot_be_attributed(
         board_dir.mkdir(parents=True, exist_ok=True)
         (board_dir / "board.json").write_text("{ not a board", encoding="utf-8")
 
-    office_dir = paths.office_dir(workspace.id)
+    office_dir = office.office_dir(workspace.id)
     office_existed = office_dir.exists()
 
     with pytest.raises(WorkspaceDeleteBlocked) as excinfo:
@@ -528,7 +530,7 @@ def test_workspace_delete_refuses_when_a_board_cannot_be_attributed(
 
     # NOTHING of the cascade ran: the workspace row, its office subtree, and its
     # boards are all exactly as they were.
-    assert paths.workspace_path(workspace.id).exists()
+    assert workspace_path(workspace.id).exists()
     assert office_dir.exists() == office_existed
     assert [b.board_id for b in BoardStore().list_for_workspace(workspace.id)]
 
@@ -545,5 +547,5 @@ def test_workspace_delete_still_cascades_on_a_clean_store(isolate_agent_runtime_
 
     remove_workspace(workspace.id)
 
-    assert not paths.workspace_path(workspace.id).exists()
+    assert not workspace_path(workspace.id).exists()
     assert not paths.board_dir(board.board_id).exists()

@@ -28,6 +28,7 @@ import pytest
 from agent_runtime.chat_turn import idle_turn_keeper
 from agent_runtime.store import parse_cache
 from agent_runtime.install_roots import paths
+from agent_runtime.store import DERIVED_CACHE_DIRNAME, derived_cache_dir
 from agent_runtime.skills import resolution as sr
 from agent_runtime.skills import frontmatter
 from agent_runtime.skills import policy
@@ -74,7 +75,7 @@ print(calls[0])
 
 
 def _cache_file() -> Path:
-    return paths.derived_cache_dir() / "skill_frontmatter.json"
+    return derived_cache_dir() / "skill_frontmatter.json"
 
 
 @pytest.fixture()
@@ -204,5 +205,5 @@ def test_a_value_json_would_change_is_served_but_never_persisted(root, monkeypat
 def test_the_derived_cache_never_syncs(root):
     from agent_runtime.realms.sync import realm_sync
 
-    assert realm_sync._is_hard_excluded_path(f"{paths.DERIVED_CACHE_DIRNAME}/skill_frontmatter.json")
+    assert realm_sync._is_hard_excluded_path(f"{DERIVED_CACHE_DIRNAME}/skill_frontmatter.json")
     assert realm_sync._is_hard_excluded_path("skills/alpha/SKILL.md") is False

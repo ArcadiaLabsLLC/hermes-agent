@@ -31,7 +31,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path, office_archived_actor_path
 from agent_runtime.vocabulary import ActorArchived
 from agent_runtime.office import OfficeStore
 from tests.agent_runtime.office_seed import seed_workspace_record
@@ -71,7 +71,7 @@ def deleted(store):
     store.upsert_actor(WORKSPACE, _payload(), updated_by="seed-operator")
     store.remove_actor(WORKSPACE, QA_INSTANCE)
     assert QA_INSTANCE in store.get_surface(WORKSPACE).archived_actor_keys
-    assert paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
+    assert office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
     return store
 
 
@@ -98,7 +98,7 @@ def test_the_refusal_leaves_the_archive_copy_and_the_ledger_intact(deleted):
     still cleared either witness would leave the wedge exactly where it was.
     """
 
-    archived_path = paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE)
+    archived_path = office_archived_actor_path(WORKSPACE, QA_INSTANCE)
     before = archived_path.read_text(encoding="utf-8")
 
     with pytest.raises(ActorArchived):
@@ -108,7 +108,7 @@ def test_the_refusal_leaves_the_archive_copy_and_the_ledger_intact(deleted):
     assert archived_path.read_text(encoding="utf-8") == before
     assert QA_INSTANCE in deleted.get_surface(WORKSPACE).archived_actor_keys
     # And no live row was authored behind the refusal.
-    assert not paths.office_actor_path(WORKSPACE, QA_INSTANCE).exists()
+    assert not office_actor_path(WORKSPACE, QA_INSTANCE).exists()
     assert deleted.scan_actors(WORKSPACE).actors == []
 
 
@@ -121,7 +121,7 @@ def test_a_ledger_entry_alone_is_enough_to_refuse(deleted):
     the original wedge became unobservable.
     """
 
-    paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE).unlink()
+    office_archived_actor_path(WORKSPACE, QA_INSTANCE).unlink()
 
     with pytest.raises(ActorArchived):
         deleted.upsert_actor(WORKSPACE, _payload(9.0, 9.0))
@@ -134,7 +134,7 @@ def test_an_archive_copy_alone_is_enough_to_refuse(deleted):
     surface.archived_actor_keys = []
     _write_surface(surface)
     assert deleted.get_surface(WORKSPACE).archived_actor_keys == []
-    assert paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
+    assert office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
 
     with pytest.raises(ActorArchived):
         deleted.upsert_actor(WORKSPACE, _payload(9.0, 9.0))
@@ -157,7 +157,7 @@ def test_the_explicit_resurrect_still_re_adds_and_clears_both_witnesses(deleted)
     assert actor.state == "active"
     assert actor.actor_key == QA_INSTANCE
     assert QA_INSTANCE not in deleted.get_surface(WORKSPACE).archived_actor_keys
-    assert not paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
+    assert not office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
     assert [a.actor_key for a in deleted.scan_actors(WORKSPACE).actors] == [QA_INSTANCE]
 
 
@@ -269,7 +269,7 @@ def test_the_wire_lane_has_no_resurrect_parameter(deleted):
     )
 
     assert reply["error"]["data"]["reason"] == "actor_archived"
-    assert paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
+    assert office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
 
 
 # ── the CLI lane: the operator's door ───────────────────────────────────────
@@ -300,11 +300,11 @@ def test_the_cli_refuses_without_the_flag_and_re_adds_with_it(deleted, tmp_path,
     assert code != 0
     assert payload["error"]["code"] == "actor_archived"
     assert "--resurrect" in payload["error"]["message"]
-    assert paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
+    assert office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
 
     code = _run_cli("--resurrect")
     payload = json.loads(capsys.readouterr().out)
     assert code == 0, payload
     # Consent on the record, so a re-add is never an invisible event.
     assert [w["code"] for w in payload["warnings"]] == ["office_actor_resurrect_forced"]
-    assert not paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
+    assert not office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()

@@ -159,6 +159,19 @@ sorts:
       upstream speech/ package (different engines) and no design fault.
     by: full sort
   - paths:
+      - agent_runtime/store/locations.py
+    kind: good
+    why: The runtime stores' own file locations under the store root (records, active pointers, runs, incidents, the
+      event log, locks, the two graveyards), taken out of install_roots/paths.py so they live with the store that
+      writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE).
+    by: w1127m-hmstore1
+  - paths:
+      - agent_runtime/office/locations.py
+    kind: good
+    why: The office store's file locations under the store root, taken out of install_roots/paths.py so they live with
+      the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE).
+    by: w1127m-hmstore1
+  - paths:
       - agent_runtime/office/store.py
     kind: good
     why: The office store's reads, event append and class, with each verb family bound on from its lane module;

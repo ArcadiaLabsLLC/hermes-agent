@@ -45,6 +45,7 @@ import threading
 
 import pytest
 
+from agent_runtime.office import office_actors_dir, office_conflict_path
 from agent_runtime import state_patches as sp
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
@@ -712,11 +713,10 @@ def test_a_conflict_resolution_archive_still_emits_the_remove_even_with_emit_fal
 
     import json as _json
 
-    from agent_runtime.install_roots import paths
 
     set_delta_patches(True)
     actor_key = "personainst_qa_agent_0001"
-    sidecar = paths.office_conflict_path(WORKSPACE, actor_key)
+    sidecar = office_conflict_path(WORKSPACE, actor_key)
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     # A remote REMOVAL tombstone: no ``remote_actor``, so the local copy is
     # archived rather than replaced.
@@ -830,7 +830,6 @@ def test_a_workspace_that_reads_SHORT_keeps_the_honest_refresh_too(
     assertion reds.
     """
 
-    from agent_runtime.install_roots import paths
 
     def _agent_only(x: float) -> dict:
         # DESK-LESS, and it no longer HAS to be. Until 2026-09-18 the deleted
@@ -855,7 +854,7 @@ def test_a_workspace_that_reads_SHORT_keeps_the_honest_refresh_too(
         }
 
     set_delta_patches(True)
-    broken = paths.office_actors_dir(WORKSPACE) / "not-an-actor.json"
+    broken = office_actors_dir(WORKSPACE) / "not-an-actor.json"
     broken.write_text("{truncated", encoding="utf-8")
 
     before = _log_end()
@@ -1817,10 +1816,9 @@ def seeded_conflict(seeded_office):
     a resolve that GIVES you a desk and the ledger row that must ride with it.
     """
 
-    from agent_runtime.install_roots import paths
 
     def _write(actor_key: str, *, remote: bool) -> None:
-        path = paths.office_conflict_path(WORKSPACE, actor_key)
+        path = office_conflict_path(WORKSPACE, actor_key)
         path.parent.mkdir(parents=True, exist_ok=True)
         payload: dict = {"actor_key": actor_key}
         if remote:

@@ -45,7 +45,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path, office_archived_actor_path, office_conflict_path, office_surface_path
 from tests.agent_runtime.office_seed import seed_workspace_record, settle_task_activity
 from tests.agent_runtime.test_serve_rpc_office import (
     SHUTDOWN,
@@ -166,7 +166,7 @@ def _seed_conflict(
             revision=REMOTE_REVISION,
         )
     park_conflict_sidecar(
-        paths.office_conflict_path(workspace_id, sidecar_key),
+        office_conflict_path(workspace_id, sidecar_key),
         ids={"workspace_id": workspace_id, "actor_key": sidecar_key},
         kind="archive_vs_edit",
         remote_field="remote_actor",
@@ -181,16 +181,12 @@ def _live_keys(workspace_id: str = WORKSPACE) -> list[str]:
 
 
 def _actor_bytes(workspace_id: str = WORKSPACE, actor_key: str = QA_INSTANCE):
-    from agent_runtime.install_roots import paths
-
-    path = paths.office_actor_path(workspace_id, actor_key)
+    path = office_actor_path(workspace_id, actor_key)
     return path.read_bytes() if path.exists() else None
 
 
 def _sidecar_exists(workspace_id: str = WORKSPACE, actor_key: str = QA_INSTANCE) -> bool:
-    from agent_runtime.install_roots import paths
-
-    return paths.office_conflict_path(workspace_id, actor_key).exists()
+    return office_conflict_path(workspace_id, actor_key).exists()
 
 
 def _resolve(rid: str, params: dict) -> dict:
@@ -320,7 +316,7 @@ def test_take_remote_on_a_removal_tombstone_acks_archived_with_no_revision():
     assert _live_keys() == []
     # Archived as the pull archives a desk the realm removed: the archive copy, and no tombstone of this
     # machine's (RT-REALM-TAKING-THE-TEAMS-COPY-OF-A-HELD-DESK-LEAVES-UNPUBLISHED-CHANGES).
-    assert paths.office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
+    assert office_archived_actor_path(WORKSPACE, QA_INSTANCE).exists()
     assert QA_INSTANCE not in _store().get_surface(WORKSPACE).archived_actor_keys
     assert not _sidecar_exists()
 
@@ -523,7 +519,6 @@ def test_an_unknown_workspace_is_refused_workspace_not_found_and_authors_nothing
     workspace has no office").
     """
 
-    from agent_runtime.install_roots import paths
 
     _seed()
     _seed_conflict()
@@ -534,7 +529,7 @@ def test_an_unknown_workspace_is_refused_workspace_not_found_and_authors_nothing
 
     assert reply["error"]["code"] == 4001
     assert reply["error"]["data"]["reason"] == "workspace_not_found"
-    assert not paths.office_surface_path("ws_typo").exists()
+    assert not office_surface_path("ws_typo").exists()
     # The real workspace is untouched — the refusal did not land on the wrong
     # place either.
     assert _live_keys() == [QA_INSTANCE]
@@ -998,7 +993,7 @@ def test_the_tombstone_arm_carries_the_token_and_the_store_shows_the_archive():
         }
         assert "revision" not in reply["result"]
         assert _live_keys(workspace) == []
-        assert paths.office_archived_actor_path(workspace, QA_INSTANCE).exists()
+        assert office_archived_actor_path(workspace, QA_INSTANCE).exists()
         assert _conflict_resolved_tokens(workspace) == [token]
 
 

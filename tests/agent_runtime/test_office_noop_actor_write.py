@@ -11,7 +11,7 @@ import hashlib
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path
 from agent_runtime.vocabulary import StaleRevision
 from agent_runtime.store import EventLog
 from agent_runtime.office import OfficeStore
@@ -40,7 +40,7 @@ def _event_count() -> int:
 
 
 def _sha(ws: str, actor_key: str) -> str:
-    return hashlib.sha256(paths.office_actor_path(ws, actor_key).read_bytes()).hexdigest()
+    return hashlib.sha256(office_actor_path(ws, actor_key).read_bytes()).hexdigest()
 
 
 def test_t1_an_identical_upsert_writes_nothing_and_acks_the_live_row():
@@ -146,7 +146,7 @@ def test_an_item_still_carrying_the_retired_minted_kind_reads_without_it():
 
     ws = _workspace()
     actor = OfficeStore().upsert_actor(ws, _payload())
-    path = paths.office_actor_path(ws, actor.actor_key)
+    path = office_actor_path(ws, actor.actor_key)
     row = json.loads(path.read_text(encoding="utf-8"))
     for item in row["items"]:
         item["minted_kind"] = "persona"  # what a pre-H-H12 writer stamped

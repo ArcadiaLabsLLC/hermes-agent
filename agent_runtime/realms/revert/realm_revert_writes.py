@@ -15,6 +15,7 @@ from typing import Any
 from agent_runtime.office import defaults as office_models
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_archived_actor_path
 from agent_runtime.realms.sync.realm_sync import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_FLOW_GRAPH,
@@ -102,7 +103,7 @@ def _restore_from_upstream(
         )
         return
     if item.family == DRIFT_FAMILY_OFFICE_ACTOR:
-        if paths.office_archived_actor_path(item.container, item.item_key).exists():
+        if office_archived_actor_path(item.container, item.item_key).exists():
             restored = office_store.restore_actor(
                 item.container, item.item_key, updated_by=REVERT_ACTOR_REF
             )

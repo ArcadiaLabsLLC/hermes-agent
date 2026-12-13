@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.install_roots import load_machine_roots, write_machine_roots
 from agent_runtime.store import WorkspaceStore
@@ -56,7 +57,7 @@ def commits(origin: Path) -> int:
 
 def test_every_workspace_without_a_repo_brain_gets_one_automatically(work):
     other = WorkspaceStore().create(name="Other").id
-    surface = paths.office_surface_path(other)
+    surface = office_surface_path(other)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
@@ -99,7 +100,7 @@ def test_a_workspace_bound_to_a_repo_brain_first_still_gets_its_own(tmp_path):
 
     machine_roots_cache_clear()
     ws = WorkspaceStore().create(name="Repo first").id
-    surface = paths.office_surface_path(ws)
+    surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
     ensure_install_identity(paths.store_root())

@@ -41,7 +41,7 @@ from typing import Any
 
 
 from agent_runtime.realms import realm_held
-from agent_runtime.install_roots import paths
+from agent_runtime.office.locations import office_actor_path, office_actors_dir, office_archive_dir, office_realm_held_path, office_root, office_surface_path
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
@@ -96,7 +96,7 @@ class OfficeStore:
     # --- surface reads ----------------------------------------------------
 
     def get_surface(self, workspace_id: str) -> OfficeSurface:
-        path = paths.office_surface_path(workspace_id)
+        path = office_surface_path(workspace_id)
         if not path.exists():
             raise NotFound(f"office:{workspace_id}")
         return from_jsonable(OfficeSurface, read_json(path))
@@ -108,14 +108,14 @@ class OfficeStore:
         instance mint door alike; a realm-held key is not ``locally_archived``."""
 
         return realm_held.own_archived(
-            self.get_surface(workspace_id).archived_actor_keys, paths.office_realm_held_path(workspace_id)
+            self.get_surface(workspace_id).archived_actor_keys, office_realm_held_path(workspace_id)
         )
 
     def surface_exists(self, workspace_id: str) -> bool:
-        return paths.office_surface_path(workspace_id).exists()
+        return office_surface_path(workspace_id).exists()
 
     def list_workspaces(self) -> list[str]:
-        root = paths.office_root()
+        root = office_root()
         if not root.exists():
             return []
         return sorted(child.name for child in root.iterdir() if (child / "office.json").exists())
@@ -125,13 +125,13 @@ class OfficeStore:
     # --- actor reads ------------------------------------------------------
 
     def get_actor(self, workspace_id: str, actor_key: str) -> OfficeActor:
-        path = paths.office_actor_path(workspace_id, actor_key)
+        path = office_actor_path(workspace_id, actor_key)
         if not path.exists():
             raise NotFound(f"office_actor:{actor_key}")
         return from_jsonable(OfficeActor, read_json(path))
 
     def actor_exists(self, workspace_id: str, actor_key: str) -> bool:
-        return paths.office_actor_path(workspace_id, actor_key).exists()
+        return office_actor_path(workspace_id, actor_key).exists()
 
     def scan_actors(self, workspace_id: str, *, include_archived: bool = False) -> ActorScan:
         """Every actor this workspace HAS, plus how many files did not decode.
@@ -158,11 +158,11 @@ class OfficeStore:
         extracted to end.
         """
 
-        scan = read_actor_dir(paths.office_actors_dir(workspace_id))
+        scan = read_actor_dir(office_actors_dir(workspace_id))
         actors = scan.actors
         unreadable = scan.unreadable_files
         if include_archived:
-            archived = read_actor_dir(paths.office_archive_dir(workspace_id))
+            archived = read_actor_dir(office_archive_dir(workspace_id))
             actors = [*actors, *archived.actors]
             unreadable = unreadable.merge(archived.unreadable_files)
         return ActorScan(sorted(actors, key=lambda a: a.actor_key), unreadable)

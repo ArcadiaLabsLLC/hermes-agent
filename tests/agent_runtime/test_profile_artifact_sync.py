@@ -21,6 +21,7 @@ import pytest
 
 from agent_runtime.realms.sync import realm_sync
 from agent_runtime.install_roots import paths
+from agent_runtime.store import realms_dir, workspaces_dir
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.realms import (
     ProfileArtifactResolveError,
@@ -640,7 +641,7 @@ def test_baseline_sidecars_can_never_be_published_or_pulled(homes, tmp_path):
 
     # 2. The sidecars live outside every pull destination ROOT, so no published
     #    tail can name one.
-    roots = [paths.workspaces_dir().resolve(), paths.realms_dir().resolve(), (homes / "alice").resolve()]
+    roots = [workspaces_dir().resolve(), realms_dir().resolve(), (homes / "alice").resolve()]
     for path in baseline_paths:
         for root in roots:
             assert root not in path.resolve().parents, f"{path} is inside {root}"
