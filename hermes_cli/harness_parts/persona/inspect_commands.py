@@ -6,7 +6,7 @@ Separate because nothing here writes a chat or starts a turn; the one write
 
 from __future__ import annotations
 
-from agent_runtime.vocabulary import emit_operation_result
+from hermes_cli.harness_parts.operation_result import emit_operation_result
 
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import load_agent_runtime_config

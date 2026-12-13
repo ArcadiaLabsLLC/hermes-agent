@@ -12,7 +12,6 @@ Words
   ``RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES``).
 - ``states``: The task, run, worker-session and lane states, as string enums.
 - ``permission_modes``: The permission-mode vocabulary, as a dependency-free leaf.
-- ``operation_result``: Result delivery shared by local CLI and direct native operation adapters.
 - ``param_readers``: Refusing params readers: one validation body, each lane's own exception (D1.08).
 - ``cli_format``: The JSON a CLI command prints: one-object and list envelopes, sorted rows, one-line JSON.
 - ``yaml_io``: The fork's one YAML door, on ``ruamel.yaml`` — never ``pyyaml``.
@@ -146,7 +145,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "elapsed_ms": "agent_runtime.vocabulary.clock",
     "emit_json": "agent_runtime.vocabulary.cli_format",
     "emit_json_line": "agent_runtime.vocabulary.cli_format",
-    "emit_operation_result": "agent_runtime.vocabulary.operation_result",
     "ENV_SECRET_ASSIGNMENT_RE": "agent_runtime.vocabulary.redaction",
     "EnvelopeCodec": "agent_runtime.vocabulary.row_envelopes",
     "errors": "agent_runtime.vocabulary.errors",
@@ -215,7 +213,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OfficeActor": "agent_runtime.vocabulary.office_records",
     "OfficeItem": "agent_runtime.vocabulary.office_records",
     "OfficeSurface": "agent_runtime.vocabulary.office_records",
-    "operation_result": "agent_runtime.vocabulary.operation_result",
     "optional_str": "agent_runtime.vocabulary.serde",
     "optional_text": "agent_runtime.vocabulary.serde",
     "param_readers": "agent_runtime.vocabulary.param_readers",

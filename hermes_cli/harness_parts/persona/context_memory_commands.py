@@ -13,7 +13,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.vocabulary import emit_operation_result
+from hermes_cli.harness_parts.operation_result import emit_operation_result
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.agents import AgentStore

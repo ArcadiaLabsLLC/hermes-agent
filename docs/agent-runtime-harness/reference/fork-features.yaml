@@ -85,7 +85,6 @@ features:
           - agent_runtime/vocabulary/office_records.py
           - agent_runtime/vocabulary/run_records.py
           - agent_runtime/vocabulary/permission_modes.py
-          - agent_runtime/vocabulary/operation_result.py
           - agent_runtime/vocabulary/param_readers.py
           - agent_runtime/vocabulary/yaml_io.py
           - agent_runtime/vocabulary/cli_format.py

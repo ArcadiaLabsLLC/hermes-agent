@@ -655,7 +655,7 @@ sorts:
       - agent_runtime/vocabulary/file_locks.py
       - agent_runtime/vocabulary/git_cmd.py
       - agent_runtime/vocabulary/host_tools.py
-      - agent_runtime/vocabulary/operation_result.py
+      - hermes_cli/harness_parts/operation_result.py
       - agent_runtime/vocabulary/param_readers.py
       - agent_runtime/vocabulary/permission_modes.py
       - agent_runtime/vocabulary/process_env_defaults.py
