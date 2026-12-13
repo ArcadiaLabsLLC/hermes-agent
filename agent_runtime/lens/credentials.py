@@ -104,7 +104,7 @@ def revision_manifest(monitor: dict[str, Any], revision: SignInRevision) -> dict
     """The manifest of ``monitor`` (a ``LensStore`` summary) a sign-in for ``revision`` reads its
     address off. Refused ``monitor_retired``, and ``not_sealed`` / ``no_draft`` when it holds none."""
 
-    from .store import LensStoreError, MonitorState, StoreRefusal
+    from .store_values import LensStoreError, MonitorState, StoreRefusal
 
     held = {SignInRevision.SEALED: ((monitor["sealed"] or {}).get("manifest"), StoreRefusal.NOT_SEALED),
             SignInRevision.DRAFT: (monitor["draft"], StoreRefusal.NO_DRAFT)}
@@ -130,7 +130,7 @@ def sign_in_host(ref: str, manifests: Iterable[dict[str, Any]]) -> str:
     ``credential_host_ambiguous`` when they read several addresses: a secret is never saved for
     an address nobody chose, and never for a guess between two."""
 
-    from .store import LensStoreError, StoreRefusal
+    from .store_values import LensStoreError, StoreRefusal
 
     hosts = named_hosts(ref, manifests)
     if len(hosts) != 1:
@@ -163,7 +163,7 @@ class LensCredential:
 def _home() -> Path:
     """The home whose ``lens/`` holds the credentials file: the one Lens root's parent."""
 
-    from .store import lens_root
+    from .store_values import lens_root
 
     return lens_root().parent.resolve()
 

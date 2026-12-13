@@ -34,7 +34,8 @@ import sqlite3
 from datetime import UTC, datetime
 
 from agent_runtime.lens.episode import Episode, EpisodeState
-from agent_runtime.lens.store import LensStore, MonitorState
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState
 
 T0 = datetime(2026, 11, 8, 9, tzinfo=UTC)
 
@@ -104,21 +105,6 @@ def test_a_create_without_a_workspace_belongs_to_the_active_one(monkeypatch):
     assert LensStore().get("gamma")["workspace_id"] == "ws_active"
     assert [row["monitor_id"] for row in _rpc("runtime.lens.list", {"workspace_id": "ws_active"})["monitors"]] \
         == ["gamma"]
-
-
-def test_a_store_written_before_the_column_gains_it_and_reads_null():
-    _monitor("legacy", "ws_a")
-    store = LensStore()
-    with store.connection() as conn:
-        db = conn.execute("PRAGMA database_list").fetchone()[2]
-    raw = sqlite3.connect(db)
-    raw.execute("ALTER TABLE monitors DROP COLUMN workspace_id")
-    raw.commit()
-    raw.close()
-
-    assert LensStore().get("legacy")["workspace_id"] is None
-    assert _rpc("runtime.lens.list", {"workspace_id": "ws_a"})["monitors"] == []
-    assert [row["monitor_id"] for row in _rpc("runtime.lens.list", {})["monitors"]] == ["legacy"]
 
 
 def test_an_orphan_is_served_as_one_and_close_orphans_resolves_only_orphans():

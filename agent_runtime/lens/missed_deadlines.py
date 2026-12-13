@@ -28,7 +28,8 @@ from typing import Any
 
 from .episode import Episode, EpisodeState
 from .rules import RuleForm
-from .store import LensStore, from_ms, to_ms
+from .store import LensStore
+from .store_values import from_ms, to_ms
 
 __layer__ = "stores"
 

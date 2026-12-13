@@ -39,7 +39,7 @@ def _owner_clock(monkeypatch):
     """The owner answers an hour after the door's clock (T0): inside the proposal's day."""
 
     from agent_runtime.lens import store_actions
-    from agent_runtime.lens.store import to_ms
+    from agent_runtime.lens.store_values import to_ms
 
     monkeypatch.setattr(store_actions, "wall_ms", lambda: to_ms(T0 + timedelta(hours=1)))
 
@@ -135,7 +135,7 @@ def test_an_unanswered_proposal_expires_after_a_day(door, hooks, monkeypatch, gu
 
     assert _forge(T0 + timedelta(hours=23)).tick() == []
     from agent_runtime.lens import store_actions
-    from agent_runtime.lens.store import to_ms
+    from agent_runtime.lens.store_values import to_ms
 
     monkeypatch.setattr(store_actions, "wall_ms", lambda: to_ms(T0 + timedelta(hours=25)))  # before any tick
     late = _rpc("runtime.lens.proposal.answer", {"action_id": _proposal()["action_id"], "decision": "approve"})

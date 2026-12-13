@@ -41,17 +41,10 @@ class LensOwnerError(LensRefusal):
     summary = "Invalid conversation owner."
 
 
-def add_owner_column(conn: sqlite3.Connection) -> None:
-    """A store written before the owner gains ``monitors.client_scope``; its monitors read NULL."""
-
-    if "client_scope" not in {row[1] for row in conn.execute("PRAGMA table_info(monitors)")}:
-        conn.execute("ALTER TABLE monitors ADD COLUMN client_scope TEXT")
-
-
 def owner_for_seal(row: sqlite3.Row, scope: str | None) -> str | None:
     """The owner the monitor keeps after a seal by ``scope``; refuses taking another account's."""
 
-    from .store import LensStoreError, StoreRefusal
+    from .store_values import LensStoreError, StoreRefusal
 
     recorded = row["client_scope"]
     if scope is None:

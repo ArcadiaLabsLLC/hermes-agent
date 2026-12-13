@@ -22,7 +22,8 @@ import pytest
 from test_lens_exit_door import T0
 
 from agent_runtime.lens.episode import Decision, Episode, EpisodeState
-from agent_runtime.lens.store import LensStore, LensStoreError, MonitorState, StoreRefusal
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import LensStoreError, MonitorState, StoreRefusal
 from agent_runtime.lens.tool import handle_lens_propose_repair, opening_block, propose_repair
 from agent_runtime.lens.wire_value import WireError
 

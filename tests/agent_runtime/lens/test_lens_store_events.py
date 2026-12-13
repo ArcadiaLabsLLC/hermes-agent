@@ -17,7 +17,8 @@ from datetime import UTC, datetime, timedelta
 
 from agent_runtime.store import EventLog
 from agent_runtime.lens.episode import Episode, EpisodeState
-from agent_runtime.lens.store import LensStore, MonitorState, ReceiptOutcome, to_ms
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState, ReceiptOutcome, to_ms
 
 T0 = datetime(2026, 10, 25, 9, tzinfo=UTC)
 

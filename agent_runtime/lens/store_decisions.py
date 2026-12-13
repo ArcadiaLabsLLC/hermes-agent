@@ -27,7 +27,8 @@ from datetime import datetime
 from typing import Any
 
 from .episode import EPISODE_WRITE_ATTEMPTS, SNOOZE, Decision, Episode, EpisodeState
-from .store import LensStore, LensStoreError, StoreRefusal
+from .store import LensStore
+from .store_values import LensStoreError, StoreRefusal
 from .store_scope import is_orphaned
 
 __layer__ = "stores"

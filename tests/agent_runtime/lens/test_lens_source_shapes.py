@@ -18,7 +18,8 @@ from agent_runtime.lens.shapes import (
     prometheus_skeleton, source_broken, sql_skeleton,
 )
 from agent_runtime.lens.sources.transport import ReadReason
-from agent_runtime.lens.store import LensStore, MonitorState
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState
 from agent_runtime.lens.store_shapes import feed_broken, feed_shape
 
 T0 = datetime(2026, 10, 27, 12, tzinfo=UTC)
@@ -169,19 +170,3 @@ def test_observations_carry_the_sealed_revision_that_read_them():
     with store.connection() as conn:
         revisions = [row[0] for row in conn.execute("SELECT revision FROM observations ORDER BY sequence")]
     assert revisions == [1, 1]
-
-
-def test_a_store_written_before_the_revision_column_gains_it(tmp_path):
-    path = tmp_path / "lens.sqlite3"
-    conn = sqlite3.connect(path)
-    conn.execute("CREATE TABLE observations (monitor_id TEXT NOT NULL, feed_id TEXT NOT NULL, sequence INTEGER "
-                 "NOT NULL, observed_ms INTEGER NOT NULL, received_ms INTEGER NOT NULL, value REAL, reason TEXT "
-                 "NOT NULL, http_status INTEGER, PRIMARY KEY (monitor_id, feed_id, sequence))")
-    conn.execute("INSERT INTO observations VALUES ('m', 'f', 7, 0, 0, 1.0, 'ok', NULL)")
-    conn.commit()
-    conn.close()
-
-    store = LensStore(path)
-    store.record("m", "f", observed_at=T0, received_at=T0, value=2.0, reason="ok")
-    assert [row["value"] for row in store.observations("m", "f", start=T0 - timedelta(days=30000),
-                                                        end=T0 + timedelta(days=1))] == [1.0, 2.0]

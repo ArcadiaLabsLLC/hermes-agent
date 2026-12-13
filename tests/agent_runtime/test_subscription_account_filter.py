@@ -63,7 +63,7 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
 
     from agent_runtime.agents import persona_chat_session_id_for
     from agent_runtime.lens.store import LensStore
-    from agent_runtime.lens.store import MonitorState
+    from agent_runtime.lens.store_values import MonitorState
     from agent_runtime.chats import ensure_persona_chat_session
     from hermes_state import SessionDB
 

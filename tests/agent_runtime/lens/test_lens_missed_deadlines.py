@@ -18,7 +18,8 @@ from agent_runtime.lens.episode import Episode, EpisodeState, needs_admission, o
 from agent_runtime.lens.missed_deadlines import record_missed_deadlines
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.rules import Verdict
-from agent_runtime.lens.store import LensStore, MonitorState, to_ms
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState, to_ms
 from agent_runtime.lens.wire_value import WireError
 
 T0 = datetime(2026, 10, 27, 12, tzinfo=UTC)

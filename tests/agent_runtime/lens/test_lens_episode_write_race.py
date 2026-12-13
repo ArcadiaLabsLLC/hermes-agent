@@ -24,7 +24,8 @@ from test_lens_exit_door import T0, _monitor
 
 from agent_runtime.lens.episode import Decision, EpisodeState
 from agent_runtime.lens.poller import LensPoller
-from agent_runtime.lens.store import LensStore, MonitorState, to_ms
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState, to_ms
 from agent_runtime.lens.store_decisions import decide_episode
 
 PUBLIC = ["93.184.216.34"]

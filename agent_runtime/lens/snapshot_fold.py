@@ -26,7 +26,8 @@ from typing import Any
 
 from .missed_deadlines import offline_interval
 from .rules import manifest_rule
-from .store import LensStore, LensStoreError, MonitorState
+from .store import LensStore
+from .store_values import LensStoreError, MonitorState
 from .store_decisions import open_episodes
 from .store_scope import with_scope
 

@@ -20,7 +20,8 @@ from __future__ import annotations
 from agent_runtime import core_cache
 from agent_runtime.lens.poller import WATCHER
 from agent_runtime.lens.snapshot_fold import lens_fold, recorded_watcher
-from agent_runtime.lens.store import LensStore, MonitorState
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState
 from agent_runtime.snapshot import build_snapshot
 
 

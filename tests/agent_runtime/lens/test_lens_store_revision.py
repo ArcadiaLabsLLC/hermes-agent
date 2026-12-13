@@ -35,7 +35,8 @@ from agent_runtime.lens import recipe_shelf
 from agent_runtime.lens.episode import Episode, EpisodeState
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, recipe_document
 from agent_runtime.lens.revision import lens_revision, read_store_revision
-from agent_runtime.lens.store import LensStore, ReceiptOutcome, to_ms
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import ReceiptOutcome, to_ms
 from agent_runtime.lens.store_proposals import record_evidence
 from agent_runtime.realm_sync.document_family import DocumentStore, apply_document_pull
 

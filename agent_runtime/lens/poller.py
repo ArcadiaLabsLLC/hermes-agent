@@ -67,7 +67,8 @@ from .rules import CLOCK_FORMS, DEADLINE_FORMS, RuleForm, Verdict, continuity_li
 from .schedules import record_due_schedule
 from .sources import read_feed_source
 from .sources.transport import ReadReason, ReadResult, Validators
-from .store import LensStore, MonitorState, from_ms, to_ms
+from .store import LensStore
+from .store_values import MonitorState, from_ms, to_ms
 from .store_shapes import drift_verdict, record_shape, repaired_since
 
 __layer__ = "lanes"

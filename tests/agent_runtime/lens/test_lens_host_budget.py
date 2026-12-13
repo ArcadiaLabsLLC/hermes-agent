@@ -26,7 +26,8 @@ import httpx
 from agent_runtime.lens import host_budget
 from agent_runtime.lens.host_budget import HostBudget, host_key
 from agent_runtime.lens.poller import LensPoller
-from agent_runtime.lens.store import LensStore, MonitorState
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState
 
 T0 = datetime(2026, 10, 27, 12, tzinfo=UTC)
 PUBLIC = ["93.184.216.34"]

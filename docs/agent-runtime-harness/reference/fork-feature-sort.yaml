@@ -1877,9 +1877,9 @@ sorts:
   # lens
   - paths:
       - agent_runtime/lens/store.py
-    kind: needs rewrite
-    why: "919 lines in one SQLite store with 30 importers, already split once into store_* files to get under the size ceiling, so it still holds several jobs behind one process-wide RLock."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt: LensStore composes one row class per table job (store_monitors, store_observations, store_episodes, store_receipts, store_routes) over the shared values (store_values) and the one open (store_schema: the full schema, a lock per store file instead of one process-wide RLock); the column upgrades for older stores are deleted, no legacy (w1127m-hmdoors-lens R3)."
+    by: lane w1127m-hmdoors-lens
   - paths:
       - agent_runtime/lens/ingress.py
     kind: good
@@ -1930,11 +1930,18 @@ sorts:
       - agent_runtime/lens/store_decisions.py
       - agent_runtime/lens/store_digests.py
       - agent_runtime/lens/store_episode_rows.py
+      - agent_runtime/lens/store_episodes.py
+      - agent_runtime/lens/store_monitors.py
+      - agent_runtime/lens/store_observations.py
       - agent_runtime/lens/store_owner.py
       - agent_runtime/lens/store_proposals.py
       - agent_runtime/lens/store_receipt_rows.py
+      - agent_runtime/lens/store_receipts.py
+      - agent_runtime/lens/store_routes.py
+      - agent_runtime/lens/store_schema.py
       - agent_runtime/lens/store_scope.py
       - agent_runtime/lens/store_shapes.py
+      - agent_runtime/lens/store_values.py
       - agent_runtime/lens/tool.py
       - agent_runtime/lens/trigger.py
       - agent_runtime/lens/undo.py

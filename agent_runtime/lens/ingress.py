@@ -61,7 +61,8 @@ from .ingress_mappings import IngressError, IngressRefusal, ingest
 from .ingress_routes import (MAXIMUM_PORT, MINIMUM_PORT, ROUTE_PATH_PREFIX, SECRET_PREFIX, IngressAuth,
                              ingress_address, ingress_config_path, is_local_bind, route_url)
 from .sources.transport import ReadReason
-from .store import LensStore, LensStoreError
+from .store import LensStore
+from .store_values import LensStoreError
 from .wire_value import WireError, WireRefusal, bounded_int
 
 __layer__ = "lanes"

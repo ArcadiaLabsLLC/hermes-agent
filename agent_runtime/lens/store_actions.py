@@ -32,7 +32,8 @@ import sqlite3
 from enum import Enum
 from typing import Any
 
-from .store import _IN_WORKSPACE, LensStore
+from .store import LensStore
+from .store_values import IN_WORKSPACE
 from .store_scope import workspace_param
 from .wire_value import bounded_int, canonical_digest, checked_object, digest_value, enum_value, opaque_id, optional
 
@@ -86,11 +87,6 @@ def add_action_tables(conn: sqlite3.Connection) -> None:
     """The action-receipt table, on every store open (``LensStore._db``)."""
 
     conn.executescript(_TABLES)
-    columns = {row[1] for row in conn.execute("PRAGMA table_info(lens_actions)")}
-    for column, kind in (("answered_ms", "INTEGER"), ("follow_up_turn_id", "TEXT"), ("undone_by", "TEXT"),
-                         ("after_digest", "TEXT")):  # a store from before answers
-        if column not in columns:
-            conn.execute(f"ALTER TABLE lens_actions ADD COLUMN {column} {kind}")
     from .undo import add_undo_tables
 
     add_undo_tables(conn)
@@ -179,7 +175,7 @@ def action_page(store: LensStore, params: dict) -> dict[str, Any]:
     where, args = [], []
     for clause, value in (("episode_id = ?", optional(m.get("episode_id"), digest_value)),
                           ("monitor_id = ?", optional(m.get("monitor_id"), opaque_id)),
-                          (_IN_WORKSPACE, workspace_param(m))):
+                          (IN_WORKSPACE, workspace_param(m))):
         if value is not None:
             where.append(clause)
             args.append(value)
@@ -222,7 +218,7 @@ def wall_ms() -> int:
 
     from datetime import UTC, datetime
 
-    from .store import to_ms
+    from .store_values import to_ms
 
     return to_ms(datetime.now(UTC))
 
@@ -230,7 +226,7 @@ def wall_ms() -> int:
 def answer_proposal(store: LensStore, action_id: str, *, approve: bool, now_ms: int) -> dict[str, Any]:
     """The owner's answer: ``approved`` or ``denied``, once, while the proposal is open."""
 
-    from .store import LensStoreError, StoreRefusal
+    from .store_values import LensStoreError, StoreRefusal
 
     found = action(store, action_id)
     if found is None or found["result"] not in PROPOSAL_RESULTS:

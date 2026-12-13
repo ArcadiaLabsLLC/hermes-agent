@@ -21,7 +21,8 @@ from datetime import datetime, timedelta, UTC
 from agent_runtime.lens.artifacts import episode_folder
 from agent_runtime.lens.episode import Episode, EpisodeState
 from agent_runtime.lens.retention import RECEIPT_RETENTION, ReceiptFoldReceipt, fold_receipts
-from agent_runtime.lens.store import LensStore, ReceiptOutcome, to_ms
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import ReceiptOutcome, to_ms
 
 NOW = datetime(2026, 10, 19, 12, tzinfo=UTC)
 OUTCOMES = (ReceiptOutcome.FORGED.value, ReceiptOutcome.NOTIFIED.value, ReceiptOutcome.CAPPED.value)
@@ -126,7 +127,7 @@ def _owed(ordinal: int = 99) -> tuple[Episode, dict]:
 def test_at_the_fence_expired_receipts_make_room(monkeypatch):
     from dataclasses import replace
 
-    from agent_runtime.lens import store as store_module
+    from agent_runtime.lens import store_receipts as store_module
 
     monkeypatch.setattr(store_module, "MAXIMUM_RECEIPTS", 3)
     store = LensStore()
@@ -140,7 +141,7 @@ def test_at_the_fence_expired_receipts_make_room(monkeypatch):
 def test_still_full_settles_the_episode_with_no_receipt(monkeypatch, caplog):
     from dataclasses import replace
 
-    from agent_runtime.lens import store as store_module
+    from agent_runtime.lens import store_receipts as store_module
     from agent_runtime.lens.episode import needs_admission
 
     monkeypatch.setattr(store_module, "MAXIMUM_RECEIPTS", 3)

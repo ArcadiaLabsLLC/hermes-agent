@@ -18,7 +18,8 @@ import pytest
 from test_lens_exit_door import T0, _episode, _monitor, door
 
 from agent_runtime.lens.episode import Decision
-from agent_runtime.lens.store import LensStore, MonitorState, ReceiptOutcome
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState, ReceiptOutcome
 from agent_runtime.lens.store_decisions import decide_episode
 from agent_runtime.lens.trigger import LensForge
 

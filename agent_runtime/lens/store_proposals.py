@@ -24,7 +24,8 @@ from datetime import datetime, UTC
 from typing import Any
 
 from .manifest import read_manifest
-from .store import LensStore, to_ms
+from .store import LensStore
+from .store_values import to_ms
 from .wire_value import (
     WireError,
     WireRefusal,

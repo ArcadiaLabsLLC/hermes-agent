@@ -21,7 +21,8 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.lens.guidance import SHIPPED_GUIDANCE
-from agent_runtime.lens.store import LensStore, MonitorState
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState
 
 
 def _call(method: str, params: dict) -> dict:

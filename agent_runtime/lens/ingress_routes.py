@@ -48,7 +48,8 @@ from pathlib import Path
 from typing import Any
 
 from .feed import extraction_path, is_push_feed
-from .store import LensStore, LensStoreError, StoreRefusal, to_ms
+from .store import LensStore
+from .store_values import LensStoreError, StoreRefusal, to_ms
 from .wire_value import WireError, WireRefusal, bounded_string, checked_object, enum_value, opaque_id
 
 __layer__ = "lanes"
@@ -89,7 +90,7 @@ def secret_ref_for(route_id: str) -> str:
 def ingress_config_path() -> Path:
     """``<head home>/lens/ingress.json`` — resolved at call time."""
 
-    from .store import lens_root
+    from .store_values import lens_root
 
     return lens_root() / "ingress.json"
 

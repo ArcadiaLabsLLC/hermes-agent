@@ -61,7 +61,8 @@ from .episode import Episode, is_open
 from .evidence import EvidenceWindow
 from .manifest import money_best_of_members, read_manifest
 from .rules import is_source_broken, manifest_rule, source_broken_rule_id
-from .store import LensStore, LensStoreError, StoreRefusal, to_ms
+from .store import LensStore
+from .store_values import LensStoreError, StoreRefusal, to_ms
 from .store_proposals import draft_digest, read_equivalence, record_evidence
 from .wire_value import LensRefusal, bounded_int, canonical_json, checked_object, opaque_id, require
 

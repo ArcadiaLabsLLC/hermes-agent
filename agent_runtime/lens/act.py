@@ -50,7 +50,8 @@ from typing import Any, Callable
 
 from agent_runtime.chat_tools import FILE_WRITE_TOOLS
 from .rules_check import DECIDED_BY_RULES, RulesVerdict, check_action
-from .store import LensStore, to_ms
+from .store import LensStore
+from .store_values import to_ms
 from .store_actions import (ActionResult, arguments_digest, finish_action, own_text_digest, record_action,
                             set_after_digest)
 

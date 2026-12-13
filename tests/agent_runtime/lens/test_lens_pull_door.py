@@ -43,7 +43,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.lens.store import LensStore, LensStoreError, MonitorState, to_ms
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import LensStoreError, MonitorState, to_ms
 
 T0 = datetime(2026, 10, 19, 12, tzinfo=UTC)
 PLUGIN = Path(__file__).resolve().parents[3] / "plugins" / "eternia-lens" / "__init__.py"
@@ -208,7 +209,7 @@ def test_lens_propose_stops_at_the_proposal_cap_and_the_operator_still_creates()
 
     import httpx
 
-    from agent_runtime.lens.store import MAXIMUM_PROPOSALS, LensStoreError
+    from agent_runtime.lens.store_values import MAXIMUM_PROPOSALS, LensStoreError
     from agent_runtime.lens.tool import propose_monitor
 
     store = LensStore()
@@ -380,7 +381,7 @@ def _propose_as(persona: str | None, monitor_id: str, store: LensStore) -> dict:
 
 def test_one_persona_cannot_take_every_proposal_slot():
     """RT-LENS-PROPOSAL-CAPACITY, per persona: the calling persona is the live turn's (no wire key)."""
-    from agent_runtime.lens.store import MAXIMUM_PROPOSALS_PER_PERSONA, LensStoreError
+    from agent_runtime.lens.store_values import MAXIMUM_PROPOSALS_PER_PERSONA, LensStoreError
 
     store = LensStore()
     for index in range(MAXIMUM_PROPOSALS_PER_PERSONA):
@@ -396,15 +397,16 @@ def test_an_untouched_proposal_expires_and_an_adopted_one_does_not(monkeypatch, 
     """RT-LENS-PROPOSAL-CAPACITY, expiry: a proposal the operator never sealed nor edited is retired."""
     import logging
 
-    from agent_runtime.lens import store as lens_store
+    from agent_runtime.lens import store_monitors as lens_store
+    from agent_runtime.lens import store_values
 
     store = LensStore()
     _propose_as("inst-a", "stale", store)
     adopted = _propose_as("inst-a", "adopted", store)
     store.create({**store.get("adopted")["draft"]})
     assert adopted["monitor_id"] == "adopted"
-    later = lens_store._now_ms() + lens_store.PROPOSAL_TTL_MS + 1
-    monkeypatch.setattr(lens_store, "_now_ms", lambda: later)
+    later = store_values.now_ms() + store_values.PROPOSAL_TTL_MS + 1
+    monkeypatch.setattr(lens_store, "now_ms", lambda: later)
     with caplog.at_level(logging.INFO, logger=lens_store.__name__):
         _propose_as("inst-a", "fresh", store)
     assert store.get("stale")["state"] == MonitorState.RETIRED.value

@@ -23,7 +23,8 @@ import shutil
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from .store import LensStore, to_ms
+from .store import LensStore
+from .store_values import to_ms
 
 __layer__ = "stores"
 

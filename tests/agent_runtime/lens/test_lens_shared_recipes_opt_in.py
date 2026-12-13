@@ -29,7 +29,8 @@ from pathlib import Path
 import httpx
 
 from agent_runtime.lens.poller import LensPoller
-from agent_runtime.lens.store import LensStore, MonitorState
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState
 
 RUNTIME = Path(__file__).resolve().parents[3] / "agent_runtime"
 T0 = datetime(2026, 11, 10, 12, tzinfo=UTC)
@@ -86,8 +87,8 @@ def test_only_the_operator_rpc_and_the_store_move_a_monitors_state():
         # state and is not one (RT-LENS-GUARD-TEST-RED-SINCE-REALM-REKEY).
         if re.search(r"INSERT\s+INTO\s+monitors\b|UPDATE\s+monitors\s+SET\s[^\"']*\bstate\s*=", text):
             writers.add(name)
-    assert callers <= {"agent_runtime/serve_rpc/lens.py", "agent_runtime/lens/store.py"}, callers
-    assert writers == {"agent_runtime/lens/store.py"}, writers
+    assert callers <= {"agent_runtime/serve_rpc/lens.py", "agent_runtime/lens/store_monitors.py"}, callers
+    assert writers == {"agent_runtime/lens/store_monitors.py"}, writers
 
 
 #: The realm-sync modules that carry the shared recipe SHELF (row RT-LENS-RECIPE-REALM-SYNC-FAMILY):

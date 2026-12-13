@@ -51,7 +51,8 @@ from datetime import datetime, timedelta, UTC
 
 import pytest
 
-from agent_runtime.lens.store import LensStore, ReceiptOutcome, to_ms
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import ReceiptOutcome, to_ms
 
 T0 = datetime(2026, 10, 19, 12, tzinfo=UTC)
 EPISODE_A = "a" * 64
@@ -130,7 +131,7 @@ def test_an_unknown_receipt_is_not_found_and_a_malformed_id_is_refused():
 
 def test_receipts_past_the_budget_are_refused(monkeypatch):
     """The fence holds (RT-LENS-RECEIPT-RETENTION L2): no second row, answered False, never raised."""
-    from agent_runtime.lens import store as store_module
+    from agent_runtime.lens import store_receipts as store_module
 
     monkeypatch.setattr(store_module, "MAXIMUM_RECEIPTS", 1)
     store = LensStore()
@@ -297,7 +298,7 @@ def door():
 
 
 def _armed(manifest: dict, *ordinals: int, state=None) -> LensStore:
-    from agent_runtime.lens.store import MonitorState
+    from agent_runtime.lens.store_values import MonitorState
 
     store = LensStore()
     store.create(manifest)
@@ -463,7 +464,7 @@ def test_notify_forges_no_turn_and_urgent_only_skips_an_attention_rule(door):
 
 
 def test_a_paused_monitors_episode_stays_owed_until_enabled(door):
-    from agent_runtime.lens.store import MonitorState
+    from agent_runtime.lens.store_values import MonitorState
 
     store = _armed(_monitor(), state=MonitorState.PAUSED)
 
@@ -570,7 +571,7 @@ def test_an_investigate_manifest_without_a_persona_refuses_at_seal():
 
 def test_a_revision_sealed_before_the_guard_still_reads_and_its_turn_refuses(door, monkeypatch):
     from agent_runtime.lens import seal as seal_module
-    from agent_runtime.lens.store import MonitorState
+    from agent_runtime.lens.store_values import MonitorState
 
     store = LensStore()
     store.create(_monitor(persona_id=None))

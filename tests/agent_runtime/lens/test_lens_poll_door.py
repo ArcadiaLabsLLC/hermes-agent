@@ -28,7 +28,8 @@ from agent_runtime.lens.feed import Observation
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.retention import apply_retention
 from agent_runtime.lens.sources import read_feed_source
-from agent_runtime.lens.store import LensStore, MonitorState, from_ms
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState, from_ms
 
 CORPUS = Path(__file__).with_name("conformance")
 T0 = datetime(2026, 10, 16, 12, tzinfo=UTC)

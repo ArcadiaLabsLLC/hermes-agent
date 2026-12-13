@@ -27,7 +27,7 @@ from datetime import timedelta
 from test_lens_exit_door import T0, _armed, _episode, _monitor, door
 
 from agent_runtime.lens.seal import seal_manifest
-from agent_runtime.lens.store import to_ms
+from agent_runtime.lens.store_values import to_ms
 from agent_runtime.lens.trigger import LensForge
 
 #: ``_monitor()`` sealed at revision 1 on 5027e700fb, before W6's optional keys existed.
@@ -81,7 +81,8 @@ def _set_budget(turns: int) -> None:
 def _armed_other() -> None:
     """A second enabled monitor, ``other``, owing one Episode (``_armed`` arms ``status`` only)."""
     from agent_runtime.lens.episode import Episode, EpisodeState
-    from agent_runtime.lens.store import LensStore, MonitorState
+    from agent_runtime.lens.store import LensStore
+    from agent_runtime.lens.store_values import MonitorState
 
     manifest = _monitor()
     manifest["monitor_id"] = "other"

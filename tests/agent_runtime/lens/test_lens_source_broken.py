@@ -28,7 +28,8 @@ from agent_runtime.lens.episode import Episode, EpisodeState
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.rules import read_rule
 from agent_runtime.lens.shapes import json_skeleton
-from agent_runtime.lens.store import LensStore, MonitorState
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState
 from agent_runtime.lens.store_shapes import record_shape
 from agent_runtime.lens.trigger import LensForge
 from agent_runtime.lens.wire_value import WireError

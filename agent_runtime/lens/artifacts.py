@@ -64,7 +64,7 @@ class LensArtifactError(LensRefusal):
 
 
 def episodes_root() -> Path:
-    from .store import lens_root
+    from .store_values import lens_root
 
     return lens_root() / "episodes"
 

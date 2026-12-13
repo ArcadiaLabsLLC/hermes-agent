@@ -28,7 +28,8 @@ from datetime import datetime, UTC
 from typing import Any
 
 from .manifest import read_guidance
-from .store import LensStore, to_ms
+from .store import LensStore
+from .store_values import to_ms
 
 __layer__ = "stores"
 

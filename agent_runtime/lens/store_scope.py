@@ -22,14 +22,14 @@ recorded on an Episode that then stays open.
 from __future__ import annotations
 
 import json
-import sqlite3
 from dataclasses import replace
 from datetime import datetime
 from enum import Enum
 from typing import Any, Iterable
 
 from .episode import EPISODE_WRITE_ATTEMPTS, Decision, Episode, EpisodeState
-from .store import LensStore, LensStoreError, MonitorState, StoreRefusal
+from .store import LensStore
+from .store_values import LensStoreError, MonitorState, StoreRefusal
 
 __layer__ = "stores"
 
@@ -48,13 +48,6 @@ class Orphan(str, Enum):
 
 
 _BY_STATE = {MonitorState.RETIRED.value: Orphan.MONITOR_RETIRED, MonitorState.PAUSED.value: Orphan.MONITOR_PAUSED}
-
-
-def add_workspace_column(conn: sqlite3.Connection) -> None:
-    """A store written before workspace scope gains ``monitors.workspace_id``; its monitors read NULL."""
-
-    if "workspace_id" not in {row[1] for row in conn.execute("PRAGMA table_info(monitors)")}:
-        conn.execute("ALTER TABLE monitors ADD COLUMN workspace_id TEXT")
 
 
 def active_workspace_id() -> str | None:

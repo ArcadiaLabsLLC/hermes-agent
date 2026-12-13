@@ -39,7 +39,8 @@ from .feed import is_push_feed
 from .ingress_routes import IngressKind
 from .sources.http_json import number_of, select
 from .sources.transport import ReadReason
-from .store import LensStore, MonitorState, from_ms
+from .store import LensStore
+from .store_values import MonitorState, from_ms
 
 __layer__ = "lanes"
 

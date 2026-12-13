@@ -104,7 +104,8 @@ def test_the_closed_form_refuses_what_absence_does_not_mean(bad):
 
 
 def _enable(manifest: dict):
-    from agent_runtime.lens.store import LensStore, MonitorState
+    from agent_runtime.lens.store import LensStore
+    from agent_runtime.lens.store_values import MonitorState
 
     store = LensStore()
     store.create(manifest)

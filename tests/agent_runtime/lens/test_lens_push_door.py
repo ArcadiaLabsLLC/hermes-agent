@@ -64,7 +64,8 @@ from datetime import datetime, timedelta, UTC
 
 import pytest
 
-from agent_runtime.lens.store import LensStore, MonitorState, to_ms
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState, to_ms
 
 T0 = datetime(2026, 10, 19, 12, tzinfo=UTC)
 
@@ -600,22 +601,6 @@ def test_a_bearer_secret_never_reaches_the_list_the_receipts_or_the_log(door, ca
     assert "auth=bearer reason=replay" in caplog.text
     for text in (repr(listed), repr(revoked), repr(LensStore().routes()), caplog.text):
         assert secret not in text and secret.removeprefix("whsec_") not in text
-
-
-def test_a_store_written_before_auth_reads_its_routes_as_hmac(tmp_path):
-    import sqlite3
-
-    path = tmp_path / "lens.sqlite"
-    conn = sqlite3.connect(path)
-    conn.executescript("""CREATE TABLE ingress_routes (
-      route_id TEXT PRIMARY KEY, monitor_id TEXT NOT NULL, kind TEXT NOT NULL, secret_ref TEXT NOT NULL,
-      mapping TEXT NOT NULL, created_ms INTEGER NOT NULL);
-    INSERT INTO ingress_routes VALUES ('ab' || hex(randomblob(11)), 'pager', 'alertmanager', 'ingress:x', '{}', 1);""")
-    conn.commit()
-    conn.close()
-
-    [route] = LensStore(path).routes()
-    assert route["auth"] == "hmac"
 
 
 def test_a_hand_edited_public_bind_reads_back_as_loopback_with_a_receipt(caplog):

@@ -25,7 +25,8 @@ from typing import Any
 
 from .rules import Verdict
 from .shapes import SHAPE_REASONS, BROKEN_AFTER_READS, Skeleton, canonical_skeleton, fingerprint, source_broken
-from .store import LensStore, to_ms
+from .store import LensStore
+from .store_values import to_ms
 
 __layer__ = "stores"
 

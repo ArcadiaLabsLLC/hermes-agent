@@ -78,15 +78,6 @@ def receipt_row(receipt: dict[str, Any]) -> tuple[Any, ...]:
     return tuple(values[column] for column in RECEIPT_COLUMNS)
 
 
-def add_rules_check_columns(conn: sqlite3.Connection) -> None:
-    """A store written before the rules check gains its receipt columns; its receipts read null."""
-
-    present = {row[1] for row in conn.execute("PRAGMA table_info(receipts)")}
-    for column, kind in RULES_CHECK_COLUMNS:
-        if column not in present:
-            conn.execute(f"ALTER TABLE receipts ADD COLUMN {column} {kind}")
-
-
 def receipt_json(row: tuple[Any, ...]) -> dict[str, Any]:
     """One :data:`RECEIPT_READ` row as the receipt record (``rule_id``, ``None`` for a gone Episode; ``budget``,
     ``None`` when no turn ran)."""

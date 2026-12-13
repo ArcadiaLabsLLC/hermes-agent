@@ -33,7 +33,8 @@ from datetime import datetime, timedelta, UTC
 from typing import Any
 
 from .settings import lens_setting, lens_setting_bounds
-from .store import LensStore, to_ms
+from .store import LensStore
+from .store_values import to_ms
 from .wire_value import WireError, WireRefusal, bounded_int, checked_object, opaque_id
 
 __layer__ = "stores"

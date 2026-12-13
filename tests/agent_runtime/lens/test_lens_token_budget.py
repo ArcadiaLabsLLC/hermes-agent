@@ -31,7 +31,8 @@ from datetime import timedelta
 
 import pytest
 
-from agent_runtime.lens.store import LensStore, MonitorState
+from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_values import MonitorState
 from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
 
 from tests.agent_runtime.lens.test_lens_exit_door import T0, _Door, _OpenChat, _episode, _monitor, _rpc

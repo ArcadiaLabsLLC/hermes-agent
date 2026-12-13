@@ -56,7 +56,7 @@ def read_store_revision(path: Path) -> int:
 
 
 def _default_path() -> Path:
-    from .store import default_path
+    from .store_values import default_path
 
     return default_path()
 

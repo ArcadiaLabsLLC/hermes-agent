@@ -30,7 +30,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
-from .store import LensStore, LensStoreError, StoreRefusal
+from .store import LensStore
+from .store_values import LensStoreError, StoreRefusal
 from .store_actions import ActionResult, action, arguments_digest, new_action_id
 
 __layer__ = "stores"

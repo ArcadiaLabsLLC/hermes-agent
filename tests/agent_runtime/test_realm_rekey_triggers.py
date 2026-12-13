@@ -141,7 +141,8 @@ def test_a_lens_database_held_by_its_poller_holds_the_rekey_and_no_watch_keeps_t
     import sqlite3
 
     from agent_runtime import realm_rekey_outside
-    from agent_runtime.lens.store import LensStore, default_path
+    from agent_runtime.lens.store import LensStore
+    from agent_runtime.lens.store_values import default_path
     from tests.agent_runtime.lens.test_lens_contracts import _manifest
 
     realm, first, _second, _extra, _head = _left_realm(tmp_path)

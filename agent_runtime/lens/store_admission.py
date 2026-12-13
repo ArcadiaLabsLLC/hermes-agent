@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, UTC
 
-from .store import LensStore, ReceiptOutcome, to_ms
+from .store import LensStore
+from .store_values import ReceiptOutcome, to_ms
 
 __layer__ = "stores"
 
