@@ -78,7 +78,7 @@ groups:
     job: Ask whether another serve is live on this store (the registry filtered by its live classification).
     keeps: agent_runtime/serve_registry.py (a live_serves helper beside list_serve_instances)
     goes:
-      - 'agent_runtime/realm_rekey_triggers.py: _another_serve_is_live'
+      - 'agent_runtime/realms/rekey/realm_rekey_triggers.py: _another_serve_is_live'
       - 'hermes_cli/namespace_cmd.py: serve_evidence''s busy_rows filter'
       - 'hermes_cli/harness_parts/observe_commands.py: live_serve_home''s filter'
       - 'hermes_cli/harness_parts/persona/chat_send_queue.py: _live_serve_on_this_store'

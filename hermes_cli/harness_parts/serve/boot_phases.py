@@ -860,7 +860,7 @@ class BootPhases:
         # is running yet, so it runs now — before the socket accepts and before the
         # read model is first built, so no client sees the old ids from this serve. Never raises.
         try:
-            from agent_runtime.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
+            from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
 
             run_owed_rekeys(RekeyTrigger.SERVE_START)
         except Exception as exc:  # fail-open: the idle tick tries again

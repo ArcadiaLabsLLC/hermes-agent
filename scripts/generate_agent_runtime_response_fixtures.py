@@ -119,7 +119,7 @@ def _arrange_denied_credential(root: Path, setenv: Callable[[str, str], None]) -
     """
 
     from agent_runtime import realm_sync
-    from agent_runtime.realm_membership import CREDENTIAL_ENV_VAR, CREDENTIAL_SCHEMA_VERSION
+    from agent_runtime.realms import CREDENTIAL_ENV_VAR, CREDENTIAL_SCHEMA_VERSION
     from agent_runtime.store import RealmStore
 
     store = RealmStore()
@@ -257,7 +257,7 @@ def isolate(root: Path, *, setenv: Callable[[str, str], None] | None = None) -> 
     the committed bytes.
     """
 
-    from agent_runtime.realm_membership import CREDENTIAL_ENV_VAR
+    from agent_runtime.realms import CREDENTIAL_ENV_VAR
 
     write = setenv if setenv is not None else os.environ.__setitem__
     # Cleared, not just unset-by-default: an arrangement points this at a

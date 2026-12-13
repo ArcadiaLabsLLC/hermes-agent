@@ -11,15 +11,16 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime import realm_membership, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.realms import realm_membership
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.persona_instance_sync.sidecars import instance_conflict_path
-from agent_runtime.realm_rekey import OWED_HANDLERS, RekeyState, read_rekey_journal, rekeyed_from
-from agent_runtime.realm_rekey_agents import parked_agents_dir
-from agent_runtime.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
+from agent_runtime.realms import OWED_HANDLERS, RekeyState, read_rekey_journal, rekeyed_from
+from agent_runtime.realms import parked_agents_dir
+from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
 from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.realm_sync.revocation import RealmRevokedReason, read_realm_shared_from, write_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore

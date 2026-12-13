@@ -43,8 +43,8 @@ from utils import rmtree_readonly as _remove_tree
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import workspace_realm_assign_lock
-from .realm_rekey import owe_rekey
-from .realm_sync.revocation import (
+from agent_runtime.realms.rekey.realm_rekey import owe_rekey
+from agent_runtime.realm_sync.revocation import (
     MEMBER_ACCESS_REASONS,
     RealmRevokedReason,
     clear_realm_revocation,
@@ -52,8 +52,8 @@ from .realm_sync.revocation import (
     read_realm_shared_from,
     write_realm_shared_from,
 )
-from .realm_sync.sidecar import realm_sync_sidecar_path
-from .store import RealmStore
+from agent_runtime.realm_sync.sidecar import realm_sync_sidecar_path
+from agent_runtime.store import RealmStore
 from agent_runtime.store import emit_store_event
 
 __layer__ = "lanes"
@@ -124,7 +124,7 @@ def make_marked_realms_local() -> list[str]:
 
 def _detach_brains(realm_id: str) -> None:
     from agent_runtime.vocabulary import now_iso
-    from .store import WorkspaceStore
+    from agent_runtime.store import WorkspaceStore
     from agent_runtime.work import detach_left_remote
 
     realm = RealmStore().get(realm_id)
@@ -150,7 +150,7 @@ def _drop_clone(clone: Path) -> None:
     try:
         _remove_tree(clone)
     except OSError:
-        from .realm_sync.git import sync_git
+        from agent_runtime.realm_sync.git import sync_git
 
         git = sync_git(clone)
         for name in git.remotes():

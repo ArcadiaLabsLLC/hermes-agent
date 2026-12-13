@@ -12,7 +12,7 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime import realm_held
+from agent_runtime.realms import realm_held
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import CardAmbiguous, NotFound
 from agent_runtime.vocabulary import Board, BoardCard

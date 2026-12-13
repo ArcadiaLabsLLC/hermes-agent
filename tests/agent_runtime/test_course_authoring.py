@@ -19,7 +19,7 @@ from agent_runtime.work import course_authoring
 from agent_runtime.install_roots import paths
 from agent_runtime.work import CourseRefusal, CourseRefused
 from agent_runtime.vocabulary import run_git
-from agent_runtime.realm_membership import RealmSyncCredential
+from agent_runtime.realms import RealmSyncCredential
 
 SECRET = "Basic x-access-token:ghs_COURSE_SECRET_7731"
 COURSE = "crs_42"

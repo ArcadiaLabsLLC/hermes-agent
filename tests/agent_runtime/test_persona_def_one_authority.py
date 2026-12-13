@@ -204,7 +204,7 @@ def test_status_counts_the_persona_family_and_lights_unpublished(tmp_path, monke
 
 
 def test_revert_restores_the_record_from_the_last_pulled_body(tmp_path):
-    from agent_runtime.realm_revert import revert_realm_sync
+    from agent_runtime.realms import revert_realm_sync
 
     _member_config()
     _store_dev("sol")
@@ -221,7 +221,7 @@ def test_revert_restores_the_record_from_the_last_pulled_body(tmp_path):
 
 
 def test_revert_never_deletes_a_persona_the_realm_does_not_have(tmp_path):
-    from agent_runtime.realm_revert import revert_realm_sync
+    from agent_runtime.realms import revert_realm_sync
 
     _member_config()
     _store_dev("sol")

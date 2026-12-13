@@ -22,7 +22,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
-    from ..realm_membership import RealmSyncCredential
+    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
     from .path_diff import PathDiff
 
 __layer__ = "stores"

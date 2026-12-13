@@ -52,12 +52,12 @@ from typing import Any
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
-from ..realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
-from ..realm_sync.families import is_secretish_path
-from ..realm_sync.git import _git, _push_was_rejected, _redact_text, _scrub_config_values, run_sync_git
-from ..realm_sync.models import RealmSyncError
-from ..realm_sync.pull import file_contains_secret_assignment
-from ..realm_sync.publish import PUBLISHER_TRAILER
+from agent_runtime.realms.membership.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
+from agent_runtime.realm_sync.families import is_secretish_path
+from agent_runtime.realm_sync.git import _git, _push_was_rejected, _redact_text, _scrub_config_values, run_sync_git
+from agent_runtime.realm_sync.models import RealmSyncError
+from agent_runtime.realm_sync.pull import file_contains_secret_assignment
+from agent_runtime.realm_sync.publish import PUBLISHER_TRAILER
 
 __layer__ = "lanes"
 __all__ = [
@@ -171,7 +171,7 @@ def _require_this_device() -> None:
     folder read — never a sniff of the git program or of the phone's stand-in — so the Launcher can word
     the refusal instead of an internal error (RT-PHONE-REALM-PUBLISHING-SAYS-NOT-ON-THIS-DEVICE)."""
 
-    from ..realm_sync.git import SyncGitBackend, sync_git_backend
+    from agent_runtime.realm_sync.git import SyncGitBackend, sync_git_backend
 
     if sync_git_backend() is SyncGitBackend.DULWICH:
         raise RealmSyncError(

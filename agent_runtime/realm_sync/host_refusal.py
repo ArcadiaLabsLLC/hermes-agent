@@ -39,7 +39,7 @@ from agent_runtime.vocabulary import scrub_secret_values
 from .models import RealmSyncError
 
 if TYPE_CHECKING:
-    from ..realm_membership import RealmSyncCredential
+    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 __layer__ = "stores"
 __all__ = ["host_refusal_reported", "host_refusal_status", "host_refused_auth", "report_host_refusal"]
@@ -102,7 +102,7 @@ def report_host_refusal(realm: Realm, credential: RealmSyncCredential | None, ex
 
     if credential is None or exc.safe_details.get("auth_rejected") or not host_refused_auth(exc):
         return exc
-    from ..realm_membership import report_git_auth_rejected
+    from agent_runtime.realms.membership.realm_membership import report_git_auth_rejected
 
     try:
         status, payload = report_git_auth_rejected(credential, realm)

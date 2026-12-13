@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from ..realm_membership import RealmSyncCredential
+    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Realm, Workspace

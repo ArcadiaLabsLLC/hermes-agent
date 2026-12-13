@@ -13,7 +13,7 @@ import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.level_sync import LevelStore, level_baseline_key, level_document_hash, write_level_baseline
-from agent_runtime.realm_revert import revert_realm_sync
+from agent_runtime.realms import revert_realm_sync
 from agent_runtime.realm_sync import realm_sync_status
 from tests.agent_runtime.test_realm_sync_level_artifact import (
     _document,
@@ -108,7 +108,7 @@ def test_revert_to_a_version_moves_a_level_whose_published_copy_changed(isolate_
     """``revert --to X`` over a level the store still holds at the NEWER published
     copy: no store drift exists, so only the upstream-moved walk can select it."""
 
-    from agent_runtime.realm_revert_version import revert_realm_sync_to_version
+    from agent_runtime.realms import revert_realm_sync_to_version
     from tests.agent_runtime.test_realm_sync_level_artifact import _git_in
 
     old, new = _document(prop_x=1.0), _document(prop_x=5.0)

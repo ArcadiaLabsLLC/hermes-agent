@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
-    from ..realm_membership import RealmSyncCredential
+    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Realm
@@ -514,7 +514,7 @@ def _notify_publish(realm: Realm, *, repo: Path, artifacts: list[RealmSyncArtifa
         return []
     commit = sync_git(repo).resolve("HEAD") or ""
     counts = artifact_kind_counts(artifacts)
-    from ..realm_membership import notify_realm_published
+    from agent_runtime.realms.membership.realm_membership import notify_realm_published
 
     try:
         notify_realm_published(credential, realm.id, commit=commit, artifact_counts=counts)

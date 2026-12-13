@@ -1,4 +1,4 @@
-"""The owned re-key of a realm that turned local (``agent_runtime.realm_rekey``,
+"""The owned re-key of a realm that turned local (``agent_runtime.realms.rekey.realm_rekey``,
 RT-REKEY-ONE-OWNED-OPERATION; plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md``).
 
 The realm is seeded through the real stores, published to a bare team repository, left through
@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime import realm_rekey, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.realms import realm_rekey
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import perform_agent_place
 from agent_runtime.board import default_board_id
@@ -25,8 +26,8 @@ from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
-from agent_runtime.realm_rekey_agents import parked_agents_dir, restore_parked_agents
-from agent_runtime.realm_rekey import PlaceClass, RekeyState, leftover_ids, owe_rekey, place_class, rekey_realm
+from agent_runtime.realms import parked_agents_dir, restore_parked_agents
+from agent_runtime.realms import PlaceClass, RekeyState, leftover_ids, owe_rekey, place_class, rekey_realm
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync.revocation import read_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -214,7 +215,7 @@ def test_a_rekey_killed_part_way_is_finished_by_running_it_again(tmp_path, monke
 
             patched.setattr(Path, "rename", rename_once)
         elif killed_after == "first park":
-            from agent_runtime import realm_rekey_agents
+            from agent_runtime.realms import realm_rekey_agents
 
             real_move = shutil.move
 
@@ -447,7 +448,7 @@ def _store_root_literals() -> set[str]:
     """Every top-level store entry the fork's source builds as ``store_root() / <name>``."""
     import re
 
-    repo = Path(realm_rekey.__file__).resolve().parents[1]
+    repo = Path(__file__).resolve().parents[2]
     joined = re.compile(r"store_root\(\) / (\"([^\"]+)\"|([A-Z_][A-Z0-9_]*)\b)")
     names, constants = set(), {}
     sources = [*(repo / "agent_runtime").rglob("*.py"), *(repo / "hermes_cli" / "harness_parts").rglob("*.py")]

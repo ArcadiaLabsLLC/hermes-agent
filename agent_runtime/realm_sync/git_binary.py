@@ -29,7 +29,7 @@ from .git_port import ChangedPath, FetchOutcome, LogEntry, MergeOutcome, PushOut
 from .path_diff import PathDiff, path_diff, working_bytes
 
 if TYPE_CHECKING:
-    from ..realm_membership import RealmSyncCredential
+    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 __layer__ = "stores"
 __all__ = ["BinarySyncGit"]

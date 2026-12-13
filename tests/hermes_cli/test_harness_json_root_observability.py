@@ -52,7 +52,7 @@ ATTACHING_DELEGATES = {
     "persona_chat_history_page": True,
     "persona_chat_tool_io": True,
     "realm_sync_revert": False,
-    # agent_runtime.realm_verbs: the realm verbs' one implementation, both doors.
+    # agent_runtime.realms.membership.realm_verbs: the realm verbs' one implementation, both doors.
     "realm_sync_status": False,
     "realm_sync_pull": False,
     "realm_sync_publish": False,
@@ -372,8 +372,9 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     claims one. Positive by construction: the stubs below return NO resolution
     block, so the keys can only come from the delegate's own attach."""
 
-    from agent_runtime import realm_revert
-    from agent_runtime import realm_sync, realm_verbs, store
+    from agent_runtime.realms import realm_revert
+    from agent_runtime import realm_sync, store
+    from agent_runtime.realms import realm_verbs
     from tests._downstream.split_package_source import patch_where_bound
     from agent_runtime.chats import persona_chat_history_page, persona_chat_tool_io
 
@@ -392,7 +393,7 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     monkeypatch.setattr("agent_runtime.realm_sync.record_merge.resolve_record_hold", lambda realm_id, key, **kw: {"key": key})
     patch_where_bound(monkeypatch, realm_sync, "realm_agent_selection_state",
                       lambda realm_id: {"required": [], "catalog": []})
-    monkeypatch.setattr("agent_runtime.realm_membership.adopt_realms", lambda credential, **kw: [])
+    monkeypatch.setattr("agent_runtime.realms.membership.realm_membership.adopt_realms", lambda credential, **kw: [])
 
     class _Store:
         def get(self, realm_id):

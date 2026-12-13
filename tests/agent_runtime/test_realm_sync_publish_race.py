@@ -120,7 +120,7 @@ def test_a_race_on_the_very_same_document_ends_where_a_plain_pull_ends(team, mon
     assert pulled["records_held"] == [key]
     assert WorkspaceStore().get(workspace.id).name == "Bob renamed"
     assert publish_realm_sync(shared.id)["state"] == "published"
-    from agent_runtime.realm_verbs import realm_sync_resolve
+    from agent_runtime.realms import realm_sync_resolve
 
     realm_sync_resolve(shared.id, key=key, take="remote")
     assert WorkspaceStore().get(workspace.id).name == "Carol renamed"
@@ -329,7 +329,7 @@ def test_revert_all_frees_a_clone_stuck_in_a_conflict(team, monkeypatch):
     Mutation: skip the reset in ``git._reset_clone_to_team_copy`` -> red at the pull after the revert."""
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.realm_revert import revert_realm_sync
+    from agent_runtime.realms import revert_realm_sync
 
     shared, workspace = _shared_workspace(team, members=("bob", "carol"))
     team.be("bob")

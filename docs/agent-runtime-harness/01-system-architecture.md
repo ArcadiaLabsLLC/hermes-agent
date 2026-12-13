@@ -438,7 +438,7 @@ only door. `_board_store_drift` / `_office_store_drift` now build per-item rows
 the four existing counts are DERIVED from those rows, so the count shapes the
 launcher parses are byte-identical and `store_drift.items` is additive beside
 them. `hermes harness realm sync revert <realm> [--item FAMILY:CONTAINER:KEY]…
-[--all] [--dry-run]` (`hermes_cli/harness_parts/parser/scope.py::_add_realm_sync_verbs`, `agent_runtime/realm_revert.py`)
+[--all] [--dry-run]` (`hermes_cli/harness_parts/parser/scope.py::_add_realm_sync_verbs`, `agent_runtime/realms/revert/realm_revert.py`)
 realigns those exact rows to the last-pulled upstream already on disk:
 `--yes`-gated like publish/resolve because it is destructive of LOCAL state,
 archive-never-delete so it is recoverable, and **local-only** — no git, no
@@ -721,7 +721,7 @@ instance family's pattern rather than beside it:
   workspace would have gone blank on exactly the `removed` rows (the desk is
   gone; its workspace cannot be looked up).
 - **A blank container is a legal selector**, since 2026-09-06
-  (`parse_item_spec`, `agent_runtime/realm_revert.py`). The persona-instance
+  (`parse_item_spec`, `agent_runtime/realms/revert/realm_revert.py`). The persona-instance
   family cannot derive a container the way the canvas family does — an instance
   id says nothing about the workspace that held it — so a baselined agent with
   no live record reports `container=""`, and `FAMILY::KEY` is that row's own

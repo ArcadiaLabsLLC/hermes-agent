@@ -15,7 +15,7 @@ from agent_runtime.chat_turn import preview_default_scope_migration, reconcile_d
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime import realm_verbs
+from agent_runtime.realms import realm_verbs
 from agent_runtime.realm_sync import RealmSyncError
 from agent_runtime.workspaces import activate_realm, realm_row as _scope_realm_row, reconcile_active_workspace_to_realm as _scope_reconcile_active_workspace_to_realm
 from agent_runtime.store import RealmStore
@@ -109,7 +109,7 @@ def _cmd_realm_use(args) -> int:
 
 def _cmd_realm_default(args) -> int:
     """``harness realm default <id>``: the account's default realm (``runtime.realm.set_default``'s twin)."""
-    from agent_runtime.default_realm import DefaultRealmRefused, default_realm_row
+    from agent_runtime.realms import DefaultRealmRefused, default_realm_row
 
     try:
         row = default_realm_row(args.realm_id)
@@ -121,7 +121,7 @@ def _cmd_realm_default(args) -> int:
 
 def _cmd_realm_archive(args) -> int:
     """``harness realm archive <id>``: put an empty realm away (``runtime.realm.archive``'s twin)."""
-    from agent_runtime.realm_manage import RealmManageRefused, archive_realm
+    from agent_runtime.realms import RealmManageRefused, archive_realm
 
     try:
         row, changed = archive_realm(args.realm_id)
@@ -134,7 +134,7 @@ def _cmd_realm_archive(args) -> int:
 
 def _cmd_realm_unarchive(args) -> int:
     """``harness realm unarchive <id>``: archive's reverse (``runtime.realm.unarchive``'s twin)."""
-    from agent_runtime.realm_manage import RealmManageRefused, unarchive_realm
+    from agent_runtime.realms import RealmManageRefused, unarchive_realm
 
     try:
         row, changed = unarchive_realm(args.realm_id)
@@ -191,7 +191,7 @@ _reconcile_active_workspace_to_realm = _scope_reconcile_active_workspace_to_real
 def _realm_sync_credential(args):
     """Parse the launcher-brokered credential from --credential-file or the
     HERMES_REALM_SYNC_CREDENTIAL env fallback; None when neither is set."""
-    from agent_runtime.realm_membership import load_realm_sync_credential
+    from agent_runtime.realms import load_realm_sync_credential
 
     return load_realm_sync_credential(getattr(args, "credential_file", None))
 
@@ -288,7 +288,7 @@ def _cmd_realm_sync_publish(args) -> int:
     return 0
 
 
-#: MOVED to ``agent_runtime.realm_verbs`` with the resolve verb that reads it.
+#: MOVED to ``agent_runtime.realms.membership.realm_verbs`` with the resolve verb that reads it.
 _realm_sync_subtree = realm_verbs.realm_sync_subtree
 
 
@@ -312,7 +312,7 @@ def _cmd_realm_sync_held(args) -> int:
 def _cmd_realm_sync_resolve(args) -> int:
     """Resolve ONE hold — a profile file or a workspace/realm record.
 
-    Dispatched on the KEY inside ``agent_runtime.realm_verbs.realm_sync_resolve``.
+    Dispatched on the KEY inside ``agent_runtime.realms.membership.realm_verbs.realm_sync_resolve``.
     ``--yes``-gated, and ``--dry-run`` writes nothing.
     """
 
@@ -344,7 +344,7 @@ def _realm_revert_coordinator_refusal(args, selection: dict) -> dict | None:
 
     from agent_runtime.chat_tools import OFFICE_ACTOR_REMOVE_ACTION
     from agent_runtime.office import OfficeStore
-    from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY
+    from agent_runtime.realms import OUTCOME_ARCHIVED_LOCAL_ONLY
     from agent_runtime.realm_sync import DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_FAMILY_PERSONA_INSTANCE
     from hermes_cli.harness_parts.persona.chat_coordinator import _coordinator_removal_refusal
 
@@ -400,7 +400,7 @@ def _cmd_realm_sync_revert(args) -> int:
     return 0
 
 
-#: MOVED to ``agent_runtime.realm_verbs`` (lane h-twins): the method twins
+#: MOVED to ``agent_runtime.realms.membership.realm_verbs`` (lane h-twins): the method twins
 #: ``runtime.realm.agents.*`` render the same envelopes, so they are built once
 #: below both doors.
 _realm_agent_selection_envelope = realm_verbs.realm_agent_selection_envelope

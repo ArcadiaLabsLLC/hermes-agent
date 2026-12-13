@@ -93,7 +93,7 @@ def _cloned(dest, url=CLONE_URL):
 
 
 def test_the_clone_spawns_the_machines_git_with_no_credential(workspace, registry, tmp_path, monkeypatch):
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
 
     # The realm's brokered credential seam is NOT the clone's: reaching it reds this test.
     monkeypatch.setattr(RealmSyncCredential, "git_extra_config", lambda self: pytest.fail("realm credential reused"))

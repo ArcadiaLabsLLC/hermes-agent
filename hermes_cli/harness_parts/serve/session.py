@@ -839,7 +839,7 @@ class ServeSession(
             )
         # An owed realm re-key runs the moment the serve is idle (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START).
         try:
-            from agent_runtime.realm_rekey_triggers import start_rekey_ticker
+            from agent_runtime.realms import start_rekey_ticker
 
             start_rekey_ticker(stop_event=self.liveness_stop, home=self.serve_request_home)
         except Exception:

@@ -1,6 +1,6 @@
 """``runtime.realm.*`` — the eight realm verbs the launcher runs, on the method lane (plus ``revoked`` and ``publishing.push``, lane-only).
 
-Each handler validates its params, calls :mod:`agent_runtime.realm_verbs` (the
+Each handler validates its params, calls :mod:`agent_runtime.realms.membership.realm_verbs` (the
 one implementation the argv verbs also call) and returns the argv verb's
 ``--json`` envelope verbatim. Argv census rows 1-10: every one of them was a
 COLD process per call, the 4-minute status poll included.
@@ -99,7 +99,7 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
     from agent_runtime.realm_sync import RealmSyncError
-    from agent_runtime.realm_verbs import RealmSelectionInvalid
+    from agent_runtime.realms import RealmSelectionInvalid
     from agent_runtime.realm_sync.record_merge import RecordHoldResolveError
 
     try:
@@ -135,7 +135,7 @@ _param_strings = partial(read_strings, refuse=_invalid_request)
 
 def _credential(params: dict):
     """The inline credential, parsed by the argv lane's own parser, or None."""
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
 
     raw = params.get("credential")
     return None if raw is None else RealmSyncCredential.parse(raw)
@@ -157,21 +157,21 @@ def _realm(params: dict) -> str:
 
 def _status(p: dict) -> dict:
     """Params: ``realm_id``, ``credential``."""
-    from agent_runtime.realm_verbs import realm_sync_status
+    from agent_runtime.realms import realm_sync_status
 
     return realm_sync_status(_realm(p), credential=_credential(p))
 
 
 def _pull(p: dict) -> dict:
     """Params: ``realm_id``, ``credential``, ``dry_run``."""
-    from agent_runtime.realm_verbs import realm_sync_pull
+    from agent_runtime.realms import realm_sync_pull
 
     return realm_sync_pull(_realm(p), credential=_credential(p), dry_run=_param_flag(p, "dry_run"))
 
 
 def _sync_publish(p: dict) -> dict:
     """Params: ``realm_id``, ``credential``, ``dry_run``, ``yes``."""
-    from agent_runtime.realm_verbs import realm_sync_publish
+    from agent_runtime.realms import realm_sync_publish
 
     realm_id = _realm(p)
     _confirmed(p)
@@ -180,7 +180,7 @@ def _sync_publish(p: dict) -> dict:
 
 def _revert(p: dict) -> dict:
     """Params: ``realm_id``, ``items`` (FAMILY:CONTAINER:KEY strings), ``all``, ``to`` (a published sha), ``dry_run``, ``yes``."""
-    from agent_runtime.realm_verbs import realm_sync_revert
+    from agent_runtime.realms import realm_sync_revert
 
     realm_id, items, to = _realm(p), _param_strings(p, "items"), _param_text(p, "to")
     _confirmed(p)
@@ -189,7 +189,7 @@ def _revert(p: dict) -> dict:
 
 def _sync_resolve(p: dict) -> dict:
     """Params: ``realm_id``, ``key``, ``take`` (local|remote), ``dry_run``, ``yes``."""
-    from agent_runtime.realm_verbs import realm_sync_resolve
+    from agent_runtime.realms import realm_sync_resolve
     from agent_runtime.vocabulary import SyncTake
 
     realm_id, key = _realm(p), _param_text(p, "key", required=True)
@@ -203,14 +203,14 @@ def _sync_resolve(p: dict) -> dict:
 
 def _agents_show(p: dict) -> dict:
     """Params: ``realm_id``."""
-    from agent_runtime.realm_verbs import realm_agents_show
+    from agent_runtime.realms import realm_agents_show
 
     return realm_agents_show(_realm(p))
 
 
 def _agents_set(p: dict) -> dict:
     """Params: ``realm_id``; exactly one of ``workspace`` / ``agents`` (list) / ``none``; ``dry_run``."""
-    from agent_runtime.realm_verbs import realm_agents_set
+    from agent_runtime.realms import realm_agents_set
 
     return realm_agents_set(_realm(p), publish_workspace=_param_flag(p, "workspace"), agents=_param_strings(p, "agents"),
                             publish_none=_param_flag(p, "none"), dry_run=_param_flag(p, "dry_run"))
@@ -218,7 +218,7 @@ def _agents_set(p: dict) -> dict:
 
 def _adopt(p: dict) -> dict:
     """Params: ``credential`` (required by the verb), ``server_id``, ``dry_run``, ``sort``."""
-    from agent_runtime.realm_verbs import realm_adopt
+    from agent_runtime.realms import realm_adopt
 
     return realm_adopt(_credential(p), server_id=_param_text(p, "server_id"), dry_run=_param_flag(p, "dry_run"),
                        sort=_param_text(p, "sort"))
@@ -234,7 +234,7 @@ def _revoked(p: dict) -> dict:
     replayed notice older than this install's binding of the realm is not
     taken for a new leave (RT-REVOKED-REPLAYED-AFTER-A-REJOIN-TURNS-THE-FRESH-REALM-LOCAL)."""
     from agent_runtime.realm_sync.revocation import BACKEND_REFUSAL_REASONS, RealmRevokedReason
-    from agent_runtime.realm_verbs import realm_mark_revoked
+    from agent_runtime.realms import realm_mark_revoked
 
     realm_id, reason = _realm(p), _param_text(p, "reason", required=True)
     try:
@@ -253,7 +253,7 @@ def _publishing_push(p: dict) -> dict:
     inline; absent = ``publishing_not_connected``), ``branch`` (default ``gh-pages``), ``dry_run``, ``yes``,
     ``paths`` (the dry run's ``paths`` the player confirmed; required with ``yes``: absent =
     ``confirmation_required``, a folder whose list differs now = ``publishing_list_changed``)."""
-    from agent_runtime.realm_verbs import realm_publishing_push
+    from agent_runtime.realms import realm_publishing_push
 
     realm_id, folder = _realm(p), _param_text(p, "folder", required=True)
     branch, confirmed_paths = _param_text(p, "branch"), _param_strings(p, "paths")
@@ -319,7 +319,7 @@ def _register(name: str, body: Callable[[dict], dict]) -> None:
         return defer_or_inline(rid, name, context, _answer)
 
     _handler.__name__ = "_runtime_" + name.removeprefix("runtime.").replace(".", "_")
-    _handler.__doc__ = f"``{name}`` — the argv verb's envelope; see :mod:`agent_runtime.realm_verbs`."
+    _handler.__doc__ = f"``{name}`` — the argv verb's envelope; see :mod:`agent_runtime.realms.membership.realm_verbs`."
 
 
 for _name, _body in (*REALM_METHODS.items(), *REALM_LANE_ONLY_METHODS.items()):

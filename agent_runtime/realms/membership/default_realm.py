@@ -18,7 +18,7 @@ from typing import Any
 from agent_runtime.chat_turn import DEFAULT_REALM_ID
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.vocabulary import Realm
-from .store import RealmStore
+from agent_runtime.store import RealmStore
 
 __layer__ = "lanes"
 __all__ = ["DefaultRealmReason", "DefaultRealmRefused", "default_realm_id", "default_realm_row", "set_default_realm"]

@@ -50,7 +50,7 @@ from .path_diff import PathDiff, path_diff, working_bytes
 from .models import RealmSyncError
 
 if TYPE_CHECKING:
-    from ..realm_membership import RealmSyncCredential
+    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 __layer__ = "stores"
 __all__ = ["DulwichSyncGit"]

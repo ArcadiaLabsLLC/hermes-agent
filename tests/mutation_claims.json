@@ -2007,7 +2007,7 @@
     },
     {
       "id": "realm-revert-never-mints-an-office-tombstone",
-      "path": "agent_runtime/realm_revert_writes.py",
+      "path": "agent_runtime/realms/revert/realm_revert_writes.py",
       "symbol": "_archive_local_only",
       "operator": "record-the-realm-visible-tombstone-anyway",
       "find": "            reason=\"revert_local_only\",\n            updated_by=REVERT_ACTOR_REF,\n            record_tombstone=False,\n",
@@ -2442,7 +2442,7 @@
     },
     {
       "id": "ir-h4-the-instance-family-is-not-addressable-by-revert",
-      "path": "agent_runtime/realm_revert.py",
+      "path": "agent_runtime/realms/revert/realm_revert.py",
       "symbol": "_FAMILY_ARMS",
       "operator": "drop-the-family-from-the-revert-selector",
       "find": "    DRIFT_FAMILY_PERSONA_INSTANCE: FamilyArm(\n        0, lambda up, _container, key: up._instance(key), \"instances\", _apply_store_row,\n        _refuse_persona_instance_door, instance_baseline_after_revert,\n    ),\n",
@@ -3615,7 +3615,7 @@
     },
     {
       "id": "sh-revert-card-arm-writes-past-the-store",
-      "path": "agent_runtime/realm_revert_writes.py",
+      "path": "agent_runtime/realms/revert/realm_revert_writes.py",
       "symbol": "_adopt_from_upstream",
       "operator": "restore-the-raw-atomic-write",
       "find": "    board_store.adopt_remote_card(\n        entity, board_id=item.container, updated_by=REVERT_ACTOR_REF\n    )",
@@ -4356,7 +4356,7 @@
     },
     {
       "id": "w18hd-a-blank-container-still-addresses-a-removed-agent",
-      "path": "agent_runtime/realm_revert.py",
+      "path": "agent_runtime/realms/revert/realm_revert.py",
       "symbol": "parse_item_spec",
       "operator": "refuse-a-blank-container-again",
       "find": "    if len(parts) != 3 or not parts[0].strip() or not parts[2].strip():",
@@ -4371,7 +4371,7 @@
     },
     {
       "id": "w18hd-a-blank-container-is-not-a-wildcard",
-      "path": "agent_runtime/realm_revert.py",
+      "path": "agent_runtime/realms/revert/realm_revert.py",
       "symbol": "_select_items",
       "operator": "let-a-blank-container-match-any-container",
       "find": "        item = by_spec.get(f\"{family}:{container}:{item_key}\")",

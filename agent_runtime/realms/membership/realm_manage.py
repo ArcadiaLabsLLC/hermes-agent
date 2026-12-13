@@ -18,12 +18,12 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Any
 
-from .default_realm import default_realm_id
+from agent_runtime.realms.membership.default_realm import default_realm_id
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.vocabulary import Realm
 from agent_runtime.workspaces import realm_row
-from .store import RealmStore, WorkspaceStore
+from agent_runtime.store import RealmStore, WorkspaceStore
 
 __layer__ = "lanes"
 __all__ = ["RealmManageReason", "RealmManageRefused", "archive_realm", "unarchive_realm"]

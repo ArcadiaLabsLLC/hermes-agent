@@ -633,6 +633,7 @@ features:
     home: agent_runtime/realms/
     door: agent_runtime/realms/__init__.py
     truth: backend
+    extraction: RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: realms.membership
@@ -641,12 +642,7 @@ features:
         calls:
           - runtime.realm.*
         paths:
-          - agent_runtime/realm_membership.py
-          - agent_runtime/realm_leave.py
-          - agent_runtime/realm_manage.py
-          - agent_runtime/realm_verbs.py
-          - agent_runtime/realm_held.py
-          - agent_runtime/default_realm.py
+          - agent_runtime/realms/membership/
       - id: realms.sync
         name: Pulling and merging
         does: The three-way pull and merge of each synced family, with loud conflicts.
@@ -666,17 +662,17 @@ features:
         name: Re-keying a realm
         does: Gives a realm that turned local its own new keys, agents and commit.
         paths:
-          - agent_runtime/realm_rekey*.py
+          - agent_runtime/realms/rekey/
       - id: realms.revert
         name: Reverting local changes
         does: Puts unpublished changes back to the realm's version, per item or to a commit.
         paths:
-          - agent_runtime/realm_revert*.py
+          - agent_runtime/realms/revert/
       - id: realms.publishing
         name: Publishing a folder
         does: Puts a realm's ready-made folder on the web.
         paths:
-          - agent_runtime/realm_publishing/
+          - agent_runtime/realms/publishing/
 
   - id: board
     name: The Mission Board and flow charts
@@ -831,10 +827,10 @@ features:
     calls:
       - runtime.lens.*
     paths:
+      # The Lens plugin's wiring (plugins/eternia-lens/, __layer__ wiring) and its door
+      # (agent_runtime/plugin_doors/lens.py) are plugin-doors' (L5): owned here they were an
+      # L2 feature's wiring, and the folder's import of its door an upward edge.
       - agent_runtime/lens/
-      # the lens plugin's published door (plugin_api_fork.json) sits with the feature it serves
-      - agent_runtime/plugin_doors/lens.py
-      - plugins/eternia-lens/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: discussions
@@ -1185,8 +1181,15 @@ features:
     home: agent_runtime/plugin_doors/
     door: agent_runtime/plugin_doors/__init__.py
     truth: none
+    fixed_homes:
+      # The Lens plugin's folder: upstream's plugin loader finds a bundled plugin only under
+      # <repo>/plugins/<name>/ (hermes_cli/plugins.py get_bundled_plugins_dir); moved out, Lens's
+      # pull-door tools would never register.
+      - {path: plugins/eternia-lens/, reason: upstream discovery path}
     paths:
       - agent_runtime/plugin_doors/
+      # the Lens plugin's registration, through its door here (the harness plugin is harness-cli's)
+      - plugins/eternia-lens/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: harness-cli

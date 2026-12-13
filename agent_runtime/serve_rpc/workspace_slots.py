@@ -97,7 +97,7 @@ def _slots_show(params):
 @method("runtime.workspace.slots.declare", tier=TIER_CONSOLE)
 @_guarded
 def _slots_declare(params):
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
     from agent_runtime.workspaces import declare_as_publisher
 
     workspace_id = _workspace(params)
@@ -285,7 +285,7 @@ _REFUSAL_CODES.update({
 
 
 def _inline_credential(params: dict):
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
     from agent_runtime.realm_sync import RealmSyncError
     from agent_runtime.workspaces import SlotRefused
 

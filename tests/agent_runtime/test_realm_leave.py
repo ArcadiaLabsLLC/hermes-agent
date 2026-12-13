@@ -1,5 +1,5 @@
 """A realm whose server you left, or were removed from, becomes a local realm
-(``agent_runtime.realm_leave``, RT-LEFT-SERVER-REALM-STAYS-LISTED). The team's copy is a bare git
+(``agent_runtime.realms.membership.realm_leave``, RT-LEFT-SERVER-REALM-STAYS-LISTED). The team's copy is a bare git
 repository under ``tmp_path`` and another member is a second clone of it; the two-machine read is the
 lane's real-path run. Killing mutations are named per test."""
 import json
@@ -9,10 +9,11 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime import realm_leave, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.realms import realm_leave
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import BoardStore
-from agent_runtime.realm_rekey import read_rekey_journal
+from agent_runtime.realms import read_rekey_journal
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, realm_sync_status
 from agent_runtime.realm_sync.git import _sync_repo_path
 from agent_runtime.realm_sync.revocation import (
@@ -66,8 +67,8 @@ def _team_realm(tmp_path, *, realm_id="realm_team", server_id="srv_team"):
 
 
 def _adopt(monkeypatch, *items):
-    import agent_runtime.realm_membership as membership
-    from agent_runtime.realm_verbs import realm_adopt
+    from agent_runtime.realms import realm_membership as membership
+    from agent_runtime.realms import realm_adopt
 
     monkeypatch.setattr(membership, "_request_json", lambda *a, **k: (200, {"items": list(items)}))
     credential = membership.RealmSyncCredential.parse({

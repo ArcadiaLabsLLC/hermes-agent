@@ -34,7 +34,7 @@ def clone(tmp_path):
 def test_leaving_a_realm_removes_its_clone_with_read_only_objects(clone):
     """Mutation: ``shutil.rmtree`` back in place of ``rmtree_readonly`` in ``realm_leave`` -> the clone stays
     (``_drop_clone`` falls back to dropping its remotes), red."""
-    from agent_runtime import realm_leave
+    from agent_runtime.realms import realm_leave
 
     realm_leave._drop_clone(clone)
 

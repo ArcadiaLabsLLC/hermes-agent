@@ -1,4 +1,4 @@
-"""Putting a realm away and bringing it back (``agent_runtime.realm_manage``, RT-REALM-ARCHIVE-RESTORE), and
+"""Putting a realm away and bringing it back (``agent_runtime.realms.membership.realm_manage``, RT-REALM-ARCHIVE-RESTORE), and
 the archived flag staying on this machine through realm sync. Killing mutations are named per test."""
 import json
 import subprocess

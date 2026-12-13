@@ -70,7 +70,7 @@ def _realm_with_remote(tmp_path: Path, name: str = "Remote Realm"):
 
 
 def _test_credential(realm_id: str = "realm_test", *, expires_at: str = "2999-01-01T00:00:00Z"):
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
 
     return RealmSyncCredential.parse(
         {
@@ -330,7 +330,7 @@ def test_status_carries_the_backends_own_denial_code_not_a_generic_one(
     the operator reads names the thing they can act on.
     """
 
-    import agent_runtime.realm_membership as realm_membership_module
+    from agent_runtime.realms import realm_membership as realm_membership_module
 
     realm = _server_bound_remote_realm()
     _clone_on_disk(realm)
@@ -494,7 +494,7 @@ def test_server_bound_realm_cli_denies_without_credential(isolate_agent_runtime_
 
 
 def test_server_bound_realm_with_credential_maps_backend_denial(isolate_agent_runtime_root, monkeypatch):
-    import agent_runtime.realm_membership as realm_membership_module
+    from agent_runtime.realms import realm_membership as realm_membership_module
 
     realm = _server_bound_remote_realm()
     credential = _test_credential(realm.id)
@@ -780,7 +780,7 @@ def test_workspace_agent_artifacts_prefer_explicit_attribution_over_the_path(
 
 
 def test_publish_notify_failure_is_warning_not_error(isolate_agent_runtime_root, tmp_path, monkeypatch):
-    import agent_runtime.realm_membership as realm_membership_module
+    from agent_runtime.realms import realm_membership as realm_membership_module
 
     get_hermes_home()
     realm, _repo = _realm_with_remote(tmp_path)
@@ -800,7 +800,7 @@ def test_publish_notify_failure_is_warning_not_error(isolate_agent_runtime_root,
 def test_publish_notify_posts_counts_only(isolate_agent_runtime_root, tmp_path, monkeypatch):
     import re
 
-    import agent_runtime.realm_membership as realm_membership_module
+    from agent_runtime.realms import realm_membership as realm_membership_module
 
     get_hermes_home()
     realm, _repo = _realm_with_remote(tmp_path)

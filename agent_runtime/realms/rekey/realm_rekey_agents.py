@@ -5,7 +5,7 @@ identity and its chats are named after it, so the team's agents cannot follow th
 (``persona_instances_parked/<old realm>/``, the row moved whole — never a retire, whose tombstone would stop a
 re-join's pull bringing the agent back) and the local copy gets a new agent of the same persona for each, minted
 through the door a first-time joiner's pull uses (``PersonaInstanceStore.replicate_instance``: the definition
-copied, the runtime state born fresh, an empty chat). ``agent_runtime.realm_rekey`` owns the map, the journal
+copied, the runtime state born fresh, an empty chat). ``agent_runtime.realms.rekey.realm_rekey`` owns the map, the journal
 and the order; this module is its ``agents`` step and the restore a re-join runs before its pull.
 
 What names an agent in the local copy — the desk (``office/<ws>/actors/``: actor key, file name, the agent
@@ -103,8 +103,8 @@ def step_agents(root: Path, mapping: Any) -> None:
     team's rows are out of ``persona_instances/`` the generic steps can treat that folder as the local copy's.
     Re-run after a kill it mints only what is missing and parks only what is still in place."""
     from agent_runtime.agents import PersonaInstanceStore
-    from .persona_instance_sync.projection import project_persona_instance
-    from .state_patches.persona_instance import emit_persona_instance_remove
+    from agent_runtime.persona_instance_sync.projection import project_persona_instance
+    from agent_runtime.state_patches.persona_instance import emit_persona_instance_remove
 
     store = PersonaInstanceStore()
     parked_dir = parked_agents_dir(mapping.realm_old)
@@ -146,13 +146,13 @@ def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> lis
     was away would read as "both sides added it" and be held as a conflict. With it the team's body is adopted.
     Returns the ids restored."""
     from agent_runtime.agents import PersonaInstanceStore
-    from .persona_instance_sync.pull import _local_projection_hash
-    from .persona_instance_sync.sidecars import (
+    from agent_runtime.persona_instance_sync.pull import _local_projection_hash
+    from agent_runtime.persona_instance_sync.sidecars import (
         instance_baseline_key,
         read_persona_instance_baseline,
         write_persona_instance_baseline,
     )
-    from .state_patches.persona_instance import emit_persona_instance_create
+    from agent_runtime.state_patches.persona_instance import emit_persona_instance_create
 
     store = PersonaInstanceStore()
     parked_dir = parked_agents_dir(realm_id)

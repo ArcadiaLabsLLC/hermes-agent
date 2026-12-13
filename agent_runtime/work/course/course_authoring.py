@@ -36,7 +36,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import run_git
 
 if TYPE_CHECKING:  # the realm lane loads on the first verb, not with the method table
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
 
 __layer__ = "stores"
 __all__ = [
@@ -133,7 +133,7 @@ _ADOPT_REASONS: dict[str, CourseRefusal] = {
 def parse_credential(raw: object) -> RealmSyncCredential:
     """The inline credential, by the realm lane's own parser; an expired one is ``course_credential_expired``."""
 
-    from agent_runtime.realm_membership import RealmSyncCredential
+    from agent_runtime.realms import RealmSyncCredential
     from agent_runtime.realm_sync import RealmSyncError
 
     try:
@@ -147,7 +147,7 @@ def parse_credential(raw: object) -> RealmSyncCredential:
 def admit(credential: RealmSyncCredential) -> str:
     """The course id a credential authorizes; refused for any other subject, or once expired."""
 
-    from agent_runtime.realm_membership import CredentialSubject
+    from agent_runtime.realms import CredentialSubject
 
     if credential.subject is not CredentialSubject.COURSE:
         raise CourseRefused(CourseRefusal.SUBJECT_MISMATCH,

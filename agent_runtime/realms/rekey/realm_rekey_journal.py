@@ -1,6 +1,6 @@
 """The realm re-key's journal, read side (``realm_rekey/<old realm id>.json``).
 
-Apart from ``agent_runtime.realm_rekey`` (which writes it) so that the snapshot's realm row can read
+Apart from ``agent_runtime.realms.rekey.realm_rekey`` (which writes it) so that the snapshot's realm row can read
 :func:`rekeyed_from` without importing the operation (RT-REKEY-ID-MAP-FOR-ETERNIA).
 """
 from __future__ import annotations

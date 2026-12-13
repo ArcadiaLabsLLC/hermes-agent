@@ -19,7 +19,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync.record_merge import merge_record
 from agent_runtime.realm_sync.status import realm_sync_status
-from agent_runtime.realm_verbs import realm_sync_resolve
+from agent_runtime.realms import realm_sync_resolve
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace
 

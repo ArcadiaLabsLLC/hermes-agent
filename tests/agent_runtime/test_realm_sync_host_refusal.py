@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-import agent_runtime.realm_membership as membership
-from agent_runtime.realm_membership import RealmSyncCredential
+from agent_runtime.realms import realm_membership as membership
+from agent_runtime.realms import RealmSyncCredential
 from agent_runtime.realm_sync import RealmSyncError, publish_realm_sync, pull_realm_sync, realm_sync_status
 from agent_runtime.realm_sync.git import _sync_repo_path
 from agent_runtime.realm_sync.revocation import read_realm_revocation

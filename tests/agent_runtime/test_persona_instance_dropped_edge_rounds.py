@@ -24,7 +24,7 @@ from agent_runtime.persona_instance_sync import (
     write_dropped_steering_ledger,
     write_persona_instance_baseline,
 )
-from agent_runtime.realm_revert import revert_realm_sync
+from agent_runtime.realms import revert_realm_sync
 from agent_runtime.realm_sync import DRIFT_FAMILY_PERSONA_INSTANCE, DRIFT_KIND_CHANGED
 from tests.agent_runtime.test_persona_instance_drift import (
     INSTANCE_ID,

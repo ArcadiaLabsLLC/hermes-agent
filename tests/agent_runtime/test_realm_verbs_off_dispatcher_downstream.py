@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import threading
 
-from agent_runtime import realm_verbs, serve_rpc
+from agent_runtime import serve_rpc
+from agent_runtime.realms import realm_verbs
 from agent_runtime.serve_rpc.protocol import RpcContext, is_deferred
 
 

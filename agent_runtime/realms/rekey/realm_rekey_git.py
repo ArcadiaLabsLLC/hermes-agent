@@ -60,7 +60,7 @@ def _rewrite_in_place(marker: Path, text: str) -> None:
 
 def _linked_worktrees(base: Path, forms: dict[str, str]) -> dict[Path, list[Path]]:
     """``{repository: [worktree, ...]}`` for every linked worktree under ``base``, its ``.git`` file re-pointed."""
-    from .realm_rekey import rewrite_text
+    from agent_runtime.realms.rekey.realm_rekey import rewrite_text
 
     by_repo: dict[Path, list[Path]] = {}
     for marker in sorted(base.rglob(".git")):
@@ -89,7 +89,7 @@ def _repair_worktrees(workspace_id: str, base: Path, forms: dict[str, str]) -> N
 
 
 def _commit_new_ids(workspace_id: str, tokens: dict[str, str]) -> None:
-    from .realm_rekey import token_pattern
+    from agent_runtime.realms.rekey.realm_rekey import token_pattern
     from agent_runtime.work import read_binding
     from agent_runtime.work import IDENTITY_PAIRS
 
