@@ -24,7 +24,7 @@ import pytest
 
 pytestmark = pytest.mark.gate
 
-_ROOT = Path(__file__).resolve().parents[2] / "agent_runtime" / "realm_sync"
+_ROOT = Path(__file__).resolve().parents[2] / "agent_runtime" / "realms" / "sync" / "realm_sync"
 _WALKED = ("git_dulwich.py", "merge_theirs.py")
 
 #: Names whose mere mention in the backend's source is refused (``re`` over the text, comments included).
