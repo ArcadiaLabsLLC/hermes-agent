@@ -155,7 +155,7 @@ def prompt_observability_agent(rid, params, context=None):
     Owner ruling 2026-11-22: the section leaves the agent-list frame and is built for one agent, on open. TIER_READ: the same
     exposure the frame section had. A miss is ``{"found": false, "instance_id": …}``."""
     def read(p):
-        from agent_runtime.snapshot.details import prompt_observability_for_instance
+        from agent_runtime.prompt_observability import prompt_observability_for_instance
         _console_text(p, "instance_id", required=True)
         result = prompt_observability_for_instance(p["instance_id"])
         if result is None:
@@ -167,8 +167,7 @@ def prompt_observability_agent(rid, params, context=None):
 @method("runtime.skills.catalog", tier=TIER_READ)
 def skills_catalog(rid, params, context=None):
     def read(p):
-        from agent_runtime.prompt_observability import skills_catalog_by_hash
-        from agent_runtime.snapshot.details import materialize_prompt_skills_catalogs
+        from agent_runtime.prompt_observability import materialize_prompt_skills_catalogs, skills_catalog_by_hash
         _console_text(p, "content_hash", required=True)
         result = skills_catalog_by_hash(p["content_hash"], materialize=materialize_prompt_skills_catalogs)
         return {"hash": p["content_hash"], "found": result is not None, "skills": result or []}

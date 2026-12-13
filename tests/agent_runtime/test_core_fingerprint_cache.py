@@ -221,8 +221,7 @@ class _CountingStores:
         monkeypatch.setattr(AgentStore, "list_all", counted_list_all)
         monkeypatch.setattr(office_mod.OfficeStore, "scan_actors", counted_scan)
         monkeypatch.setattr(events_mod.CachedEventLog, "tail", counted_tail)
-        # The snapshot module holds its own bindings for two of the three.
-        monkeypatch.setattr(snapshot_mod.details, "AgentStore", AgentStore)
+        # The snapshot module holds its own bindings for two of the three (sections).
         monkeypatch.setattr(snapshot_mod.sections, "AgentStore", AgentStore)
         monkeypatch.setattr(snapshot_mod.sections, "OfficeStore", office_mod.OfficeStore)
 

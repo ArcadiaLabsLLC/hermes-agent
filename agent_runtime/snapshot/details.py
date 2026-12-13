@@ -1,15 +1,11 @@
-"""Per-instance detail reads: the persona session DB scope and one agent's
-``prompt_observability`` section. (An agent's tool detail, ``persona_instance_detail_for_id``,
-lives in ``persona_assignments/detail.py``.)
+"""The persona session DB scope the frame's builds read through. (An agent's tool detail,
+``persona_instance_detail_for_id``, lives in ``persona_assignments/detail.py``; one agent's
+``prompt_observability`` section in ``prompt_observability/agent_section.py``.)
 """
 
 from __future__ import annotations
 
 from contextlib import contextmanager
-
-from agent_runtime.store import CachedEventLog
-from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents import AgentStore
 
 from agent_runtime.snapshot.context import logger
 
@@ -17,9 +13,7 @@ __layer__ = "lanes"
 
 __all__ = [
     "_default_persona_session_db",
-    "materialize_prompt_skills_catalogs",
     "persona_session_db_scope",
-    "prompt_observability_for_instance",
 ]
 
 
@@ -105,75 +99,3 @@ def persona_session_db_scope():
                 session_db.close()
             except Exception:  # a build must not fail on release
                 logger.debug("closing the projection chat SessionDB failed", exc_info=True)
-
-
-def _prompt_observability_section(*, roster, only_instance_id=None, catalog_sink=None) -> dict:
-    """The ``prompt_observability`` section over *roster*, from the frame's own inputs.
-
-    The runtime personas, the active realm and workspace names and the projection's
-    chat store, under one runtime resolution, so a row is the row the frame built
-    before the section left it (owner ruling 2026-11-22)."""
-
-    from agent_runtime.agents import is_runtime_persona
-    from agent_runtime.prompt_observability import snapshot_prompt_observability
-    from agent_runtime.install_roots import runtime_resolution_scope
-    from agent_runtime.store import RealmStore, WorkspaceStore
-
-    agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]
-    workspace_store, realm_store = WorkspaceStore(), RealmStore()
-    active_workspace_id, active_realm_id = workspace_store.active_id(), realm_store.active_id()
-    workspace = next((getattr(w, "name", None) for w in workspace_store.list_all(include_archived=True)
-                      if getattr(w, "id", None) == active_workspace_id), None)
-    realm = next((getattr(r, "name", None) for r in realm_store.list_all(include_archived=True)
-                  if getattr(r, "id", None) == active_realm_id), None)
-    with runtime_resolution_scope(), persona_session_db_scope() as session_db:
-        return snapshot_prompt_observability(
-            personas=agents,
-            persona_instances=roster,
-            session_db=session_db,
-            realm=realm,
-            workspace=workspace,
-            active_workspace_id=active_workspace_id,
-            catalog_sink=catalog_sink,
-            only_instance_id=only_instance_id,
-        )
-
-
-def _offered_roster(event_log=None) -> list:
-    from agent_runtime.agents import offered
-
-    return offered(PersonaInstanceStore(event_log=event_log or CachedEventLog()).list_all())
-
-
-def prompt_observability_for_instance(instance_id: str, *, event_log=None) -> dict | None:
-    """The ``prompt_observability`` section, built for ONE live instance.
-
-    Served on demand by ``runtime.prompt_observability.agent`` when one of the
-    agent's inspection panels opens (owner ruling 2026-11-22: the section left
-    the agent-list frame and is built for one agent, on open). Read-only.
-    ``None`` when no offered instance has that id (an honest ``not_found``,
-    never an empty section)."""
-
-    token = str(instance_id or "").strip()
-    if not token:
-        return None
-    roster = _offered_roster(event_log)
-    # MUTATION: drop this miss and test_the_read_verb_builds_a_placed_agent_and_misses_honestly
-    # reddens (an unknown id answers ``found: true`` with an empty section).
-    if not any(str(getattr(instance, "id", "") or "") == token for instance in roster):
-        return None
-    section = _prompt_observability_section(roster=roster, only_instance_id=token)
-    return {"found": True, "instance_id": token, **section}
-
-
-def materialize_prompt_skills_catalogs(*, prompt_skills_catalogs: dict) -> None:
-    """Fill *prompt_skills_catalogs* with every live agent's skills-catalog bodies, by hash.
-
-    ``runtime.skills.catalog``'s last-chance fallback (``catalog_store.skills_catalog_by_hash``'s
-    ``materialize``): a hash an agent's read on open advertised before its first persisted chat
-    row. It used to run a whole ``build_snapshot`` for this; the section left the frame, so it
-    builds only the section, with the sink. Explicit and on demand: ordinary reads stay write-free."""
-
-    # MUTATION: drop ``catalog_sink`` and test_the_catalog_fallback_builds_the_hash_an_agents_read_advertised
-    # reddens (the advertised hash resolves to nothing).
-    _prompt_observability_section(roster=_offered_roster(), catalog_sink=prompt_skills_catalogs)

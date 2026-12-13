@@ -518,7 +518,7 @@ def precomputed_running_work(recorded: dict | None):
 
 #: ``prompt_observability`` is no phase: it left the frame (owner ruling 2026-11-22) and is
 #: built for ONE agent when one of its panels opens (``runtime.prompt_observability.agent``,
-#: ``snapshot.details.prompt_observability_for_instance``).
+#: ``prompt_observability.prompt_observability_for_instance``).
 #:
 #: The frame's phases, IN ORDER (each reads what the ones before it set). The
 #: ``sections_ms`` keys a consumer can rely on are :data:`REPORTED_SECTIONS` —
