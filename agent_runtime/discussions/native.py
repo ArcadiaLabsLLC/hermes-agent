@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import contextvars
 import logging
+import re
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from typing import Any, Mapping
@@ -19,6 +21,24 @@ from .run_values import DiscussionError
 __layer__ = "lanes"  # runs instance-bound turns on its worker pool
 
 log = logging.getLogger(__name__)
+
+#: QA only (RT-FU-A-QA-RUN-CAN-HOLD-A-DISCUSSION-TURN-BEFORE-IT-STARTS-SO-A-SERVE-DEATH-LEAVES-IT-UNRESOLVED):
+#: ``[[qa:hold_before_turn <seconds>]]`` in a discussion message holds each member's claimed attempt
+#: before its native turn writes its first journal record, the one window a serve death leaves an
+#: attempt unresolved (the boot sweep settles every journalled turn interrupted). Honoured only where
+#: QA turn overrides are; a Stop or shutdown ends the hold.
+_QA_HOLD = re.compile(r"\[\[qa:hold_before_turn (\d+(?:\.\d+)?)\]\]")
+_QA_HOLD_CAP_SECONDS = 600.0
+
+
+def _qa_hold_seconds(prompt: str) -> float:
+    from agent_runtime.chat_turn import qa_turn_overrides_admitted
+
+    found = _QA_HOLD.search(prompt)
+    # MUTATION: drop the admission check and the off-QA case of test_discussion_qa_hold reddens.
+    if found is None or not qa_turn_overrides_admitted():
+        return 0.0
+    return min(float(found.group(1)), _QA_HOLD_CAP_SECONDS)
 
 
 class NativeTurns:
@@ -152,6 +172,9 @@ class NativeTurns:
                 return  # Another owner already accepted this exact native identity.
             if self._activity_changed is not None:
                 self._activity_changed(run["run_id"])
+            release = time.monotonic() + _qa_hold_seconds(row["prompt"])
+            while scope.reason is None and time.monotonic() < release:
+                time.sleep(min(0.05, max(0.0, release - time.monotonic())))
             payloads: list[dict[str, Any]] = []
             from .app_functions import discussion_launcher
             request = self.context.launcher.request_for(run["run_id"], row["task_id"])

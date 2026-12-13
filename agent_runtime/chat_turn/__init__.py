@@ -347,6 +347,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "QA_POOL_ENV": "agent_runtime.chat_turn.engine.qa_turn_overrides",
     "QA_PREFIX": "agent_runtime.chat_turn.engine.qa_turn_overrides",
     "qa_turn_overrides": "agent_runtime.chat_turn.engine.qa_turn_overrides:qa_turn_overrides",
+    "qa_turn_overrides_admitted": "agent_runtime.chat_turn.engine.qa_turn_overrides",
     "QaTurnOverrides": "agent_runtime.chat_turn.engine.qa_turn_overrides",
     "QaTurnOverridesRefused": "agent_runtime.chat_turn.engine.qa_turn_overrides",
     "queued_request_id": "agent_runtime.chat_turn.engine.chat_root_send_runner",
