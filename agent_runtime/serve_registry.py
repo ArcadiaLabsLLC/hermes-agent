@@ -201,7 +201,6 @@ __all__ = [
     "SERVE_STDERR_SUFFIX",
     "ProcessProbe",
     "ServeInstanceRegistration",
-    "another_serve_is_live",
     "default_process_probe",
     "list_serve_ended",
     "list_serve_instances",
@@ -520,14 +519,11 @@ def list_serve_instances(
     return rows
 
 
+# Whether a serve other than this process holds the store: a row read live or unknown counts (an unclassifiable
+# row is the safe answer for a caller about to rename the store). One helper (fork-same-jobs live-serve-check).
 def another_serve_is_live(store_root: Path | str) -> bool:
-    """Whether a serve other than this process holds *store_root*: a row read ``live`` or ``unknown`` (a
-    row that cannot be classified is counted, the safe answer for a caller about to rename the store)."""
-
-    return any(
-        row.get("classification") in (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN) and row.get("pid") != os.getpid()
-        for row in list_serve_instances(store_root)
-    )
+    held = (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN)
+    return any(r.get("classification") in held and r.get("pid") != os.getpid() for r in list_serve_instances(store_root))
 
 
 def classify_serve_instance(
