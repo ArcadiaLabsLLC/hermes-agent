@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_actor_path, office_surface_path
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
@@ -193,7 +194,7 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
             refused.append(refusal.as_dict())
             continue
         ws_token = paths.safe_path_token(workspace_token)
-        surface_path = paths.office_surface_path(workspace_token)
+        surface_path = office_surface_path(workspace_token)
         if surface_path.exists():
             artifacts.append(
                 RealmSyncArtifact(
@@ -214,7 +215,7 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
             # MUTATION: drop this skip and test_an_adopted_agents_desk_is_not_published reddens.
             if actor.persona_instance_id and actor.persona_instance_id in local_only:
                 continue
-            actor_path = paths.office_actor_path(workspace_token, actor.actor_key)
+            actor_path = office_actor_path(workspace_token, actor.actor_key)
             artifacts.append(
                 RealmSyncArtifact(
                     kind=SyncFamily.OFFICE_ACTOR,

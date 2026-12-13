@@ -20,10 +20,6 @@ def store_root() -> Path:
     return resolution.store_root
 
 
-def runs_dir() -> Path:
-    return store_root() / "runs"
-
-
 def persona_instances_dir() -> Path:
     return store_root() / "persona_instances"
 
@@ -163,14 +159,6 @@ def chat_folder(instance_id: str, session_id: str, *, root: Path | None = None) 
 
 def native_route_chat_folder_owner(profile: str) -> str:
     return NATIVE_ROUTE_CHAT_FOLDER_PREFIX + safe_path_token(profile)
-
-
-def workspaces_dir() -> Path:
-    return store_root() / "workspaces"
-
-
-def realms_dir() -> Path:
-    return store_root() / "realms"
 
 
 def boards_root() -> Path:
@@ -321,92 +309,6 @@ def course_worktrees_dir(course_public_id: str) -> Path:
 def board_baseline_path(realm_id: str) -> Path:
     # realm-sync baseline sidecar; NEVER synced, NEVER published
     return realm_sync_root() / safe_path_token(realm_id) / "board_baseline.json"
-
-
-def office_root() -> Path:
-    return store_root() / "office"
-
-
-def office_dir(workspace_id: str) -> Path:
-    return office_root() / safe_path_token(workspace_id)
-
-
-def office_surface_path(workspace_id: str) -> Path:
-    return office_dir(workspace_id) / "office.json"
-
-
-def office_realm_held_path(workspace_id: str) -> Path:
-    # which ``archived_actor_keys`` the REALM put here, not this machine's own
-    # deletes; never published (publish walks ``office.json`` and ``actors/``)
-    return office_dir(workspace_id) / "realm_archived.json"
-
-
-def office_actors_dir(workspace_id: str) -> Path:
-    return office_dir(workspace_id) / "actors"
-
-
-def office_actor_path(workspace_id: str, actor_key: str) -> Path:
-    from agent_runtime.office import actor_file_token  # filename authority (plan §4.3)
-
-    return office_actors_dir(workspace_id) / f"{actor_file_token(actor_key)}.json"
-
-
-def office_archive_dir(workspace_id: str) -> Path:
-    # archive-never-delete; NOT published to realms
-    return office_dir(workspace_id) / "archive"
-
-
-def office_archived_actor_path(workspace_id: str, actor_key: str) -> Path:
-    from agent_runtime.office import actor_file_token
-
-    return office_archive_dir(workspace_id) / f"{actor_file_token(actor_key)}.json"
-
-
-def office_conflicts_dir(workspace_id: str) -> Path:
-    # per-actor sync conflict sidecars; NOT published to realms
-    return office_dir(workspace_id) / "conflicts"
-
-
-def office_conflict_path(workspace_id: str, actor_key: str) -> Path:
-    from agent_runtime.office import actor_file_token
-
-    return office_conflicts_dir(workspace_id) / f"{actor_file_token(actor_key)}.json"
-
-
-#: The ORPHANED-SURFACE graveyard's top-level directory name.
-#:
-#: Promoted out of :func:`office_surface_archive_root`'s body for exactly the
-#: reason :data:`DELETED_ARCHIVE_DIRNAME` was, and under the same rule: the
-#: read-model cache's fingerprint denylist
-#: (``core_cache._EXCLUDED_STORE_ENTRIES``) excludes this tree from the store-root
-#: walk, so a second module's correctness now depends on agreeing with this one,
-#: and a name in that position is IMPORTED there rather than re-typed.
-#:
-#: **Do not confuse it with :func:`office_archive_dir`**, whose name is one
-#: underscore away and whose tree is a different thing entirely: that one is
-#: ``office/<ws>/archive/``, per-workspace, holding archived ACTOR placements,
-#: and it is READ by ``OfficeStore`` (``read_actor_dir`` on the actor-listing
-#: seam, ``office_archived_actor_path`` on the archived-actor lookups). It is a
-#: projection INPUT and stays inside the fingerprint. This constant names only the
-#: store-root sibling below.
-OFFICE_ARCHIVE_DIRNAME = "office_archive"
-
-
-def office_surface_archive_root() -> Path:
-    """Archive-never-delete for a whole ORPHANED office surface.
-
-    A SIBLING of :func:`office_root`, not a child, and that is load-bearing:
-    ``OfficeStore.list_workspaces()`` enumerates ``office_root()``'s children by
-    the presence of ``office.json``, so an archive nested under it would still be
-    projected and still raise its ``orphaned_office`` parity warning — i.e.
-    archiving would clear nothing. NOT published to realms.
-    """
-
-    return store_root() / OFFICE_ARCHIVE_DIRNAME
-
-
-def office_archived_surface_dir(workspace_id: str) -> Path:
-    return office_surface_archive_root() / safe_path_token(workspace_id)
 
 
 def office_baseline_path(realm_id: str) -> Path:
@@ -669,41 +571,9 @@ def agents_dir() -> Path:
     return store_root() / "agents"
 
 
-def incidents_dir() -> Path:
-    return store_root() / "incidents"
-
-
 # S54 removed ``stagec_artifacts_dir``. S43 KEPT it (its ``_task_dir`` leaf went
 # then); by S54 the directory helper itself had no production reader. See the
 # inverted S43/S23 pins.
-
-def events_path() -> Path:
-    """The pristine/base live event-log file.
-
-    Semantics (C6a event-log rotation): before any rotation this IS the live
-    file the log appends to; after the first rotation it becomes the sealed
-    base-offset (``[0, …)``) slice while appends move to a fresh live file under
-    :func:`events_archive_dir`. The current live file and the ordered slice set
-    are resolved through ``agent_runtime.store.event_rotation`` (manifest-backed), so
-    prefer those helpers over reading this path directly when you need the whole
-    log. This path stays the manifest's canonical base-0 slice name.
-    """
-    return store_root() / "events.jsonl"
-
-
-def events_manifest_path() -> Path:
-    """Slice manifest for the rotated event log (C6a).
-
-    Absent until the first rotation — its absence is the "pristine, single live
-    file" state, in which ``events_path()`` is the whole log at logical offset 0.
-    """
-    return store_root() / "events_manifest.json"
-
-
-def events_journal_path() -> Path:
-    """This store's journal id (``agent_runtime/store/event_cursor.py``): minted once, so a
-    ``runtime.events.after`` cursor from another store is never read as an offset into this one."""
-    return store_root() / "events_journal.json"
 
 
 def launcher_supervision_state_path() -> Path:
@@ -718,62 +588,8 @@ def launcher_supervision_games_dir() -> Path:
     return store_root() / "launcher_supervision" / "games"
 
 
-def events_archive_dir() -> Path:
-    """Rotated event-log slices (C6a): archive-never-delete, offset-load-bearing.
-
-    Distinct from :func:`deleted_archive_dir` (per-task compaction batches).
-    """
-    return store_root() / "events_archive"
-
-
-def lock_dir() -> Path:
-    return store_root() / "locks"
-
-
 def snapshot_path() -> Path:
     return store_root() / "snapshot.json"
-
-
-#: The per-task compaction graveyard's top-level directory name.
-#:
-#: Promoted out of :func:`deleted_archive_dir`'s body because another module has
-#: to NAME it: the read-model cache's fingerprint denylist
-#: (``core_cache._EXCLUDED_STORE_ENTRIES``) excludes this tree from the store-root
-#: walk, and that set's governing rule is that a name its owner spells as a
-#: constant is IMPORTED there, never re-typed. That rule is not style: the set
-#: shipped with a hand-typed ``"drain_state.json"`` against a writer that said
-#: ``dispatch_delivery_drain.json``, so the exclusion named a file that had never
-#: existed while the real one sat inside the key.
-#:
-#: It was the FIRST of this module's inline names to be promoted and was for one
-#: stage the only one; :data:`OFFICE_ARCHIVE_DIRNAME` followed it out for the same
-#: reason and by this same rule, so the criterion below is what to read, not the
-#: count.
-#:
-#: The siblings here (``locks``, ``snapshot.json``, …) stay inline deliberately:
-#: promoting a constant is worth it when a second module's correctness depends on
-#: agreeing with this one, and is otherwise noise. Anything that gains a
-#: cross-module reader should follow this one out.
-DELETED_ARCHIVE_DIRNAME = "deleted_archive"
-
-
-def deleted_archive_dir() -> Path:
-    return store_root() / DELETED_ARCHIVE_DIRNAME
-
-
-#: Derived, machine-local caches that let a NEW process skip work an earlier
-#: process already did (D1.05 CF-2: ``skill_frontmatter.json``, the parsed
-#: SKILL.md frontmatter keyed by file signature). Beside the core cache
-#: (owner ruling 2026-10-10), and imported by name -- never re-typed -- by the
-#: two denylists that must agree with it: the core cache's store-root
-#: fingerprint (``core_cache._EXCLUDED_STORE_ENTRIES``; the idle flush would
-#: otherwise flip the key every boot) and realm sync's
-#: ``HARD_EXCLUDED_PATH_PARTS`` (a derived cache never travels).
-DERIVED_CACHE_DIRNAME = "derived_cache"
-
-
-def derived_cache_dir() -> Path:
-    return store_root() / DERIVED_CACHE_DIRNAME
 
 
 def prompt_observability_dir() -> Path:
@@ -831,8 +647,6 @@ def persona_instance_path(persona_instance_id: str) -> Path:
     return persona_instances_dir() / f"{safe_path_token(persona_instance_id)}.json"
 
 
-
-
 # S57 removed ``repo_bundle_path`` with ``RepoBundleStore.get``. Round 2 then
 # removed the caller-less historical promotion-record reader and the two
 # directory helpers that survived solely to address its retired tree.
@@ -840,10 +654,6 @@ def persona_instance_path(persona_instance_id: str) -> Path:
 
 # DC-RUNTIME-INSTANCES-DIR-RESIDUE removed ``runtime_instances_dir`` / ``runtime_instance_path``:
 # the directory has had no writer since S53 and no reader since its store module went.
-
-
-def workspace_path(workspace_id: str) -> Path:
-    return workspaces_dir() / f"{safe_path_token(workspace_id)}.json"
 
 
 def workspace_slots_dir() -> Path:
@@ -939,33 +749,8 @@ def schedules_dir() -> Path:
     return store_root() / "schedules"
 
 
-def realm_path(realm_id: str) -> Path:
-    return realms_dir() / f"{safe_path_token(realm_id)}.json"
-
-
-def active_workspace_path() -> Path:
-    return store_root() / "active_workspace.json"
-
-
-def active_realm_path() -> Path:
-    return store_root() / "active_realm.json"
-
-
-def default_realm_path() -> Path:
-    """The account's default-realm pointer (RT-ACCOUNT-DEFAULT-REALM)."""
-    return store_root() / "default_realm.json"
-
-
-def run_path(run_id: str) -> Path:
-    return runs_dir() / f"{run_id}.json"
-
-
 def agent_path(persona_id: str) -> Path:
     return agents_dir() / f"{persona_id}.json"
-
-
-def incident_path(incident_id: str) -> Path:
-    return incidents_dir() / f"{incident_id}.json"
 
 
 @overload

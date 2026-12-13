@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 from agent_runtime.vocabulary import SyncTake
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
@@ -348,7 +349,7 @@ def record_baselines_after_publish(realm_id: str, published: Iterable[RealmSyncA
 
 
 def _destination(kind: str, record_id: str) -> Path:
-    return paths.workspace_path(record_id) if kind == str(SyncFamily.WORKSPACE) else paths.realm_path(record_id)
+    return workspace_path(record_id) if kind == str(SyncFamily.WORKSPACE) else realm_path(record_id)
 
 
 def resolve_record_hold(realm_id: str, key: str, *, take: str, dry_run: bool = False) -> dict[str, Any]:

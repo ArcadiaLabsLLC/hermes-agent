@@ -21,7 +21,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store import realms_dir, workspaces_dir
 from agent_runtime.realms.sync.realm_sync.models import HARD_EXCLUDED_PATH_PARTS, SECRET_PATH_MARKERS
 
 __layer__ = "policy"
@@ -274,13 +274,13 @@ SYNC_PATH_FAMILIES: Final[tuple[SyncPathFamily, ...]] = (
         SyncFamily.WORKSPACE,
         _prefix("store/workspaces/"),
         owner=GENERIC_PULL,
-        destination=_store_record(paths.workspaces_dir, "workspaces"),
+        destination=_store_record(workspaces_dir, "workspaces"),
     ),
     SyncPathFamily(
         SyncFamily.REALM,
         _prefix("store/realms/"),
         owner=GENERIC_PULL,
-        destination=_store_record(paths.realms_dir, "realms"),
+        destination=_store_record(realms_dir, "realms"),
     ),
     # store/office/* and store/boards/* are 3-way baseline merges; the generic
     # loop never touches them. (Boards have no kind row: a board path's kind was

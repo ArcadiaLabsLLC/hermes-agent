@@ -40,7 +40,7 @@ _HOLDING_FAMILIES = (("office", "actors", SyncFamily.OFFICE_ACTOR), ("boards", "
 def held_document_paths() -> frozenset[str]:
     """Subtree-relative paths (``store/office/<ws>/actors/<file>``, ``store/boards/<board>/cards/<file>``) of
     every desk and card a pull HELD here: an unresolved conflict sidecar sits beside it, under the same file
-    name (``paths.office_conflict_path`` / ``paths.board_conflict_path``)."""
+    name (``office.office_conflict_path`` / ``paths.board_conflict_path``)."""
 
     held: set[str] = set()
     for family, rows, _kind in _HOLDING_FAMILIES:

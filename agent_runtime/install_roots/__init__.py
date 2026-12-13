@@ -69,8 +69,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "COURSES_DIRNAME": "agent_runtime.install_roots.paths",
     "CodeTree": "agent_runtime.install_roots.build_identity",
     "DEFAULT_WORKTREE_MIN_AGE_SECONDS": "agent_runtime.install_roots.worktree_age",
-    "DELETED_ARCHIVE_DIRNAME": "agent_runtime.install_roots.paths",
-    "DERIVED_CACHE_DIRNAME": "agent_runtime.install_roots.paths",
     "DESKTOP_PROFILE": "agent_runtime.install_roots.installed_profile",
     "FEATURE": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "FORCED_TREE_DIR": "agent_runtime.install_roots.bundle_profiles.forced_tree",

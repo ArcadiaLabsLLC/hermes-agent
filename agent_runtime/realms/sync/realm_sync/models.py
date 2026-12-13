@@ -15,6 +15,7 @@ from typing import Any
 from hermes_constants import get_hermes_home
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import DERIVED_CACHE_DIRNAME
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
 from agent_runtime.vocabulary import Realm
 from agent_runtime.vocabulary import canonicalize_text_bytes
@@ -71,7 +72,7 @@ HARD_EXCLUDED_PATH_PARTS = {
     "machine_slot_runs.json",
     # Derived per-machine caches (D1.05 CF-2): parsed frontmatter keyed by THIS
     # box's file signatures; meaningless anywhere else (owner ruling 2026-10-10).
-    paths.DERIVED_CACHE_DIRNAME,
+    DERIVED_CACHE_DIRNAME,
     "proofs",
     "runs",
     "state.db",

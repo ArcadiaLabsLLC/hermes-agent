@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.store import RealmStore
 from agent_runtime.vocabulary import Realm
 from agent_runtime.realms.sync.realm_sync.artifacts import team_held_workspace_ids
@@ -117,7 +117,7 @@ def _workspaces_moved_out(artifacts: list[RealmSyncArtifact], *, realm: Realm) -
     clears the boards and office the family appliers adopt in between.
     """
     ledger = set(realm.deleted_workspace_ids or [])
-    realm_file = paths.realm_path(realm.id)
+    realm_file = realm_path(realm.id)
     for artifact in artifacts:
         if artifact.kind == SyncFamily.REALM and artifact.destination == realm_file:
             try:
@@ -129,7 +129,7 @@ def _workspaces_moved_out(artifacts: list[RealmSyncArtifact], *, realm: Realm) -
             break
     skipped: set[Path] = set()
     for workspace_id in ledger:
-        destination = paths.workspace_path(workspace_id)
+        destination = workspace_path(workspace_id)
         if _local_workspace_realm_id(destination) not in (None, realm.id):
             skipped.add(destination)
     return {artifact.destination for artifact in artifacts

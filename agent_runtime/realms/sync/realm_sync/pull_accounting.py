@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from agent_runtime.realms.sync.realm_sync.pull import _PullRun
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store import workspace_path
 from agent_runtime.store import RealmStore
 from agent_runtime.realms.sync.realm_sync.pull_overwrite import _local_workspace_realm_id
 
@@ -105,9 +105,9 @@ def _apply_workspace_tombstones(realm_id: str) -> dict[str, list]:
 
     store = _WorkspaceStore()
     for workspace_id in ledger:
-        if not paths.workspace_path(workspace_id).exists():
+        if not workspace_path(workspace_id).exists():
             continue
-        if _local_workspace_realm_id(paths.workspace_path(workspace_id)) not in (None, realm_id):
+        if _local_workspace_realm_id(workspace_path(workspace_id)) not in (None, realm_id):
             # It left this realm for another one (``move_workspace_realm``): the ledger entry says
             # "gone from THIS realm", and the workspace this machine holds belongs to the other.
             continue

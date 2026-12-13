@@ -23,6 +23,7 @@ from typing import Any, Callable, Mapping, NamedTuple
 
 from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import paths
+from agent_runtime.office import office_conflict_path
 from agent_runtime.store import EventLog, park_conflict_sidecar, read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime.office import ActorScan, OfficeStore
@@ -224,7 +225,7 @@ def update_office_baseline_after_sync(realm_id: str, workspace_ids: list[str]) -
 
     def _held(key: str) -> bool:
         workspace_id, _, actor_key = key.partition(":actor:")
-        return bool(actor_key) and workspace_id in recorded and paths.office_conflict_path(workspace_id, actor_key).exists()
+        return bool(actor_key) and workspace_id in recorded and office_conflict_path(workspace_id, actor_key).exists()
 
     baseline = held_baseline_entries(sorted(set(before) | set(baseline)), _held, before, baseline)
     write_office_baseline(realm_id, baseline)
@@ -548,7 +549,7 @@ def _actor_archive_local(row: _ActorRow) -> None:
 
 def _actor_conflict(row: _ActorRow) -> None:
     park_conflict_sidecar(
-        paths.office_conflict_path(row.workspace_id, row.actor_key),
+        office_conflict_path(row.workspace_id, row.actor_key),
         ids={"workspace_id": row.workspace_id, "actor_key": row.actor_key},
         kind=row.decision.reason,
         remote_field="remote_actor",
