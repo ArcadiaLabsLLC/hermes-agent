@@ -501,7 +501,6 @@ sorts:
   - paths:
       - agent_runtime/discussions/definition_store.py
       - agent_runtime/discussions/run_store.py
-      - agent_runtime/realms/revert/realm_revert.py
     kind: needs rewrite
     why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
       vocabulary members instead of a table over the shared vocabulary.
@@ -530,7 +529,6 @@ sorts:
   - paths:
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
-      - agent_runtime/realms/rekey/realm_rekey_triggers.py
     kind: needs rewrite
     why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
       transport and discovery layer.
@@ -1635,11 +1633,6 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # realms
   - paths:
-      - agent_runtime/realms/rekey/realm_rekey_agents.py
-    kind: needs rewrite
-    why: A low-layer re-key module imports upward from agent_runtime.state_patches, and import_layers_grandfathered.json lists it as a known offender.
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/realms/membership/default_realm.py
       - agent_runtime/realms/membership/realm_held.py
       - agent_runtime/realms/membership/realm_leave.py
@@ -2448,7 +2441,6 @@ sorts:
       closes (office subscribe moves off the hub first; fork-same-jobs.yaml frame-feeders).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/realms/rekey/realm_rekey_triggers.py
       - agent_runtime/serve_socket/target.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
       - hermes_cli/namespace_cmd.py
@@ -2563,4 +2555,11 @@ sorts:
       - agent_runtime/realms/sync/__init__.py
     kind: good
     why: "Each realms part's package: a docstring naming its modules, no behaviour."
+    by: lane w1127m-hmdoors-realms
+  - paths:
+      - agent_runtime/realms/rekey/realm_rekey_agents.py
+      - agent_runtime/realms/rekey/realm_rekey_triggers.py
+      - agent_runtime/realms/revert/realm_revert.py
+    kind: good
+    why: "Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): realm_revert classifies through one (family, kind) table over the shared vocabulary; the re-key triggers ask the serve's liveness through a probe the serve and the argv adopt bind (serve_registry.another_serve_is_live), so realms imports no serve module; the re-key's agent step parks and restores rows through the agents store (park_replica / unpark_replica), which emits the patches."
     by: lane w1127m-hmdoors-realms
