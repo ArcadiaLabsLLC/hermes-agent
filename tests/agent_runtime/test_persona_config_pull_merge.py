@@ -7,9 +7,8 @@ and skills got the guarded inbox door.
 
 These tests pin the replacement decision table (SHARED
 ``sync_merge.classify_three_way_pull`` — no second merge engine), the key-wise
-write that leaves the member's machine sections alone, and the bidirectional
-version tolerance: an OLD publisher's raw ``profiles/<name>/config.yaml`` is
-projected on ingest instead of being written verbatim.
+write that leaves the member's machine sections alone, and that a realm in the
+pre-projection ``profiles/<name>/config.yaml`` layout is ignored, never written.
 
 Sabotage guards for the merge tests are called out inline: breaking the
 classifier wiring, the hold branch, or the key-wise write must turn a named
@@ -24,7 +23,7 @@ from pathlib import Path
 import pytest
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.realms import apply_persona_config_pull, persona_def_hash, read_persona_config_baseline, read_remote_persona_defs, write_persona_config_baseline
+from agent_runtime.realms import apply_persona_config_pull, persona_def_hash, read_persona_config_baseline, write_persona_config_baseline
 from agent_runtime.realms.sync.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.realms import pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -79,16 +78,6 @@ def _remote_projection(tmp_path: Path, personas: dict) -> Path:
         ),
         encoding="utf-8",
     )
-    return subtree
-
-
-def _legacy_subtree(tmp_path: Path, profile: str, config: dict) -> Path:
-    """An OLD publisher's realm subtree: raw ``profiles/<name>/config.yaml``."""
-
-    subtree = tmp_path / "legacy-subtree"
-    target = subtree / "profiles" / profile / "config.yaml"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(yaml_io.dump(config, sort_keys=True), encoding="utf-8")
     return subtree
 
 
@@ -332,53 +321,6 @@ def test_incoming_definitions_are_reprojected_not_trusted(tmp_path):
 # ── version tolerance ──────────────────────────────────────────────────────
 
 
-def test_legacy_raw_publisher_config_is_projected_never_written_wholesale(tmp_path):
-    """NEW hermes ← OLD publisher. The old artifact is
-    ``profiles/<name>/config.yaml`` carrying the publisher's whole machine. Its
-    persona definitions still travel; nothing else does, and the member's config
-    is never replaced."""
-
-    _member_config()
-    subtree = _legacy_subtree(
-        tmp_path,
-        "base",
-        {
-            "model": {"default": "publisher-model"},
-            "mcp_servers": {"launcher_qa": {"command": "X:\\Publisher\\qa.exe"}},
-            "agent_runtime": {
-                "redaction_mode": "enforce",
-                "personas": {"dev": {**DEV_V1, "repo_scope": "X:/Publisher/Launcher"}},
-            },
-        },
-    )
-
-    summary = apply_persona_config_pull(REALM, subtree)
-    after = _read_member_config()
-
-    assert summary.source == "legacy_config"
-    assert summary.adopted == ["dev"]
-    assert after["agent_runtime"]["personas"]["dev"] == DEV_V1
-    # The publisher's machine/account content never lands.
-    assert after["mcp_servers"]["launcher_qa"]["command"].startswith("D:")
-    assert after["model"]["default"] == "member-model"
-    assert after["agent_runtime"]["redaction_mode"] == "observe"
-
-
-def test_new_projection_wins_over_a_legacy_config_in_the_same_subtree(tmp_path):
-    _member_config()
-    subtree = _remote_projection(tmp_path, {"dev": DEV_V2})
-    legacy = subtree / "profiles" / "base" / "config.yaml"
-    legacy.parent.mkdir(parents=True, exist_ok=True)
-    legacy.write_text(
-        yaml_io.dump({"agent_runtime": {"personas": {"dev": DEV_V1}}}, sort_keys=True), encoding="utf-8"
-    )
-
-    defs, _dropped, source = read_remote_persona_defs(subtree)
-
-    assert source == "projection"
-    assert defs["dev"] == DEV_V2
-
-
 def test_a_realm_carrying_no_persona_definitions_touches_nothing(tmp_path):
     """Absence is 'not published', never 'removed' — an older or unrelated realm
     must not retire a member's definitions or their baseline."""
@@ -448,7 +390,8 @@ def test_pull_realm_sync_merges_persona_definitions_and_reports_them(tmp_path):
 
 def test_pull_realm_sync_never_writes_a_raw_legacy_config_over_the_member(tmp_path):
     """SABOTAGE GUARD: restore ``profiles/<name>/config.yaml`` as a generic pull
-    destination and this goes red — it is the base-seed clobber."""
+    destination and this goes red — it is the base-seed clobber. The pre-projection
+    layout is ignored whole: not written, and its persona definitions not read."""
 
     from agent_runtime.install_roots import active_profile_name
 
@@ -475,4 +418,4 @@ def test_pull_realm_sync_never_writes_a_raw_legacy_config_over_the_member(tmp_pa
 
     assert after["mcp_servers"]["launcher_qa"]["command"].startswith("D:")
     assert after["display"] == {"skin": "mono"}
-    assert after["agent_runtime"]["personas"]["dev"] == DEV_V1
+    assert "dev" not in after["agent_runtime"]["personas"]

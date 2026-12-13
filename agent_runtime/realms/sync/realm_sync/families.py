@@ -36,10 +36,8 @@ __all__ = [
     "PROFILE_FILES_ROOT",
     "REALM_MANIFEST_FILENAME",
     "SYNC_PATH_FAMILIES",
-    "_LEGACY_PROFILE_FILE_KINDS",
     "SyncFamily",
     "SyncPathFamily",
-    "_contains",
     "_destination_for_sync_path",
     "_exactly",
     "_is_hard_excluded_path",
@@ -136,10 +134,6 @@ def _prefix(prefix: str) -> Callable[[str], bool]:
 
 def _exactly(path: str) -> Callable[[str], bool]:
     return lambda rel: rel == path
-
-
-def _contains(needle: str) -> Callable[[str], bool]:
-    return lambda rel: needle in rel
 
 
 def _store_record(directory: Callable[[], Path], name: str) -> Callable[[tuple[str, ...]], Path | None]:
@@ -265,16 +259,6 @@ def _profile_file_kind(rel: str) -> str:
     return (classify_destination(tail[3]) if len(tail) > 3 else None) or SyncFamily.ARTIFACT
 
 
-#: The pre-2026-07-25 ``profiles/<profile>/…`` layout's per-file kinds, matched
-#: by path segment in this order. These are profile-FILE kinds, not families:
-#: the family is ``PROFILE_FILE`` and its applier owns every one of them.
-_LEGACY_PROFILE_FILE_KINDS = (
-    ("/memories/", "profile_memory"),
-    ("/context/", "core_context"),
-    ("/system_prompt/", "system_prompt"),
-    ("/soul_overlay/", "soul_overlay"),
-)
-
 #: Every published path's family, in match order. Rule 12's table for the two
 #: ladders that used to answer this (``_destination_for_sync_path``,
 #: ``_kind_for_sync_path``): the ownership comments those ladders carried are
@@ -358,24 +342,6 @@ SYNC_PATH_FAMILIES: Final[tuple[SyncPathFamily, ...]] = (
         _prefix("store/profile_files/"),
         owner="profile_artifact_sync.apply_profile_artifact_pull",
         derive_kind=_profile_file_kind,
-    ),
-    # EVERY legacy ``profiles/…`` artifact is owned by an applier. Before
-    # 2026-07-25 the generic loop wrote them wholesale, which DESTROYED a member's
-    # accumulated ``MEMORY.md`` on every pull and keyed prompts by filename only
-    # (two personas on one profile clobbered each other — Office plan §5.1).
-    SyncPathFamily(
-        SyncFamily.PERSONA_CONFIG,
-        lambda rel: rel.endswith("config.yaml"),
-        owner="persona_config_sync.apply_persona_config_pull",
-    ),
-    *(
-        SyncPathFamily(
-            SyncFamily.PROFILE_FILE,
-            _contains(needle),
-            owner="profile_artifact_sync.apply_profile_artifact_pull",
-            kind=kind,
-        )
-        for needle, kind in _LEGACY_PROFILE_FILE_KINDS
     ),
 )
 

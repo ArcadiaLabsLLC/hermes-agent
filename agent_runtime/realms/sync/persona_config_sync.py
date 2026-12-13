@@ -766,58 +766,26 @@ def _projection_from_document(data: Any) -> tuple[dict[str, Any], list[str]] | N
 
 
 def read_remote_persona_defs(subtree: Path) -> tuple[dict[str, Any], list[str], str | None]:
-    """Persona definitions carried by a pulled realm subtree.
+    """Persona definitions carried by a pulled realm subtree's ``store/personas.yaml`` (the projection),
+    re-projected through the same allowlist on ingest — a publisher is not trusted to have filtered correctly.
 
-    Bidirectional version tolerance lives here:
-
-    - **New publisher** → ``store/personas.yaml`` (the projection). Re-projected
-      through the same allowlist on ingest — a publisher is not trusted to have
-      filtered correctly.
-    - **Older publisher** → legacy raw ``profiles/<name>/config.yaml``. Their
-      ``agent_runtime.personas`` map is projected on READ, so an old realm's
-      persona definitions still travel while its ``mcp_servers`` / machine paths
-      / venv pointers are dropped at the door and the member's own config is
-      never overwritten wholesale.
-
-    Returns ``(defs, dropped_keys, source)``; ``source`` is ``None`` when the
-    subtree carries no persona definitions at all (nothing to reconcile).
+    Returns ``(defs, dropped_keys, source)``; ``source`` is ``None`` when the subtree carries no readable
+    projection (nothing to reconcile). A realm still in the pre-projection ``profiles/<name>/config.yaml``
+    layout carries none: those files are ignored.
     """
 
     projection_path = subtree.joinpath(*PROJECTION_RELATIVE_PATH.split("/"))
-    if projection_path.is_file():
-        try:
-            data = yaml_io.load(projection_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, yaml_io.YAMLError):
-            data = None
-        parsed = _projection_from_document(data)
-        if parsed is not None:
-            defs, dropped = parsed
-            return defs, dropped, "projection"
-
-    profiles_root = subtree / "profiles"
-    if not profiles_root.is_dir():
+    if not projection_path.is_file():
         return {}, [], None
-    defs: dict[str, Any] = {}
-    dropped: list[str] = []
-    found = False
-    for profile_dir in sorted(p for p in profiles_root.iterdir() if p.is_dir()):
-        legacy = profile_dir / "config.yaml"
-        if not legacy.is_file():
-            continue
-        found = True
-        try:
-            data = yaml_io.load(legacy.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, yaml_io.YAMLError):
-            continue
-        for persona_id, raw in sorted(raw_persona_overrides(data).items(), key=lambda kv: str(kv[0])):
-            body = _allowlist_persona_def(str(persona_id), raw, dropped)
-            if body:
-                # A legacy realm can publish the same persona from several profile
-                # configs; first (sorted) wins deterministically.
-                defs.setdefault(str(persona_id), body)
-    if not found:
+    try:
+        data = yaml_io.load(projection_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml_io.YAMLError):
+        data = None
+    parsed = _projection_from_document(data)
+    if parsed is None:
         return {}, [], None
-    return defs, dropped, "legacy_config"
+    defs, dropped = parsed
+    return defs, dropped, "projection"
 
 
 def _refusal(persona_id: str, code: str, message: str) -> dict[str, str]:
