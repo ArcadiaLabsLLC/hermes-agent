@@ -78,8 +78,8 @@ def test_namespace_admin_imports_and_deletes_without_the_switched_off_modules(tm
         importlib.import_module("agent_runtime.serve_socket.owner_lock")
     fresh = importlib.import_module("agent_runtime.install_roots.namespace_admin")
     env = {"HERMES_HOME": str(app / "hermes"), ns.DEPENDENCY_ENV: str(app / "hermes"), ns.LAUNCHER_ENV: "1"}
-    assert fresh.list_namespaces(env)["namespaces"][0]["busy"] is None
-    assert fresh.delete(B, env)["ok"] is True
+    assert fresh.list_namespaces(env, serve=fresh.NO_SEPARATE_SERVE)["namespaces"][0]["busy"] is None
+    assert fresh.delete(B, env, serve=fresh.NO_SEPARATE_SERVE)["ok"] is True
     assert not root.exists()
 
 

@@ -101,14 +101,34 @@ def _admin():
     return namespace_admin
 
 
+def serve_evidence():
+    """Where a separate serve leaves its marks in a store root: its socket lock and owner file, and the
+    registry rows that count as busy (live or unclassifiable). The CLI hands this to the namespace verbs,
+    which never import the serve themselves; the desktop always ships both modules."""
+    from agent_runtime.install_roots import ServeEvidence
+    from agent_runtime.serve_registry import (
+        CLASSIFICATION_LIVE,
+        CLASSIFICATION_UNKNOWN,
+        list_serve_instances,
+        serve_instances_dir,
+    )
+    from agent_runtime.serve_socket import socket_lock_path, socket_owner_path
+
+    def busy_rows(store_root: Path) -> list[dict]:
+        return [row for row in list_serve_instances(store_root)
+                if row.get("classification") in (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN)]
+
+    return ServeEvidence(socket_lock_path, socket_owner_path, busy_rows, serve_instances_dir)
+
+
 #: verb -> its runner (argparse's ``set_defaults(run=…)``: a table, not a ladder).
 _RUNNERS = {
     "probe": lambda args: ns.probe(os.environ, args.id),
-    "list": lambda args: _admin().list_namespaces(os.environ),
-    "seed": lambda args: _seeding().seed(args.id, args.source, os.environ, dry_run=args.dry_run,
-                                         with_memories=args.with_memories),
-    "reset": lambda args: _admin().reset(args.id, os.environ),
-    "delete": lambda args: _admin().delete(args.id, os.environ),
+    "list": lambda args: _admin().list_namespaces(os.environ, serve=serve_evidence()),
+    "seed": lambda args: _seeding().seed(args.id, args.source, os.environ, serve=serve_evidence(),
+                                         dry_run=args.dry_run, with_memories=args.with_memories),
+    "reset": lambda args: _admin().reset(args.id, os.environ, serve=serve_evidence()),
+    "delete": lambda args: _admin().delete(args.id, os.environ, serve=serve_evidence()),
 }
 
 
