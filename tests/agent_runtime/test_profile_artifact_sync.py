@@ -21,13 +21,12 @@ import pytest
 
 from agent_runtime.realms import realm_sync
 from agent_runtime.install_roots import paths
+from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.realms import (
     ProfileArtifactResolveError,
     apply_profile_artifact_pull,
-    read_profile_artifact_baseline,
     read_remote_profile_files,
     resolve_profile_artifact,
-    write_profile_artifact_baseline,
 )
 from agent_runtime.realms import (
     CORE_CONTEXT_FILENAMES,
@@ -79,12 +78,6 @@ def homes(monkeypatch, tmp_path):
 
 def _publish(subtree: Path, profile: str, dest_rel: str, body: str) -> None:
     path = subtree.joinpath(*PROFILE_FILES_ROOT.split("/"), profile, *dest_rel.split("/"))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(body.encode("utf-8"))
-
-
-def _publish_legacy(subtree: Path, profile: str, persona: str, segment: str, name: str, body: str) -> None:
-    path = subtree / "profiles" / profile / "personas" / persona / segment / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(body.encode("utf-8"))
 
@@ -206,7 +199,7 @@ def test_adopts_when_the_member_has_nothing(homes, tmp_path, dest_rel):
     assert summary.adopted == [key]
     assert summary.held == []
     assert homes.joinpath("alice", *dest_rel.split("/")).read_bytes() == b"realm content\n"
-    assert read_profile_artifact_baseline(REALM)[key] == content_hash(b"realm content\n")
+    assert read_sync_baseline(paths.profile_artifact_baseline_path(REALM))[key] == content_hash(b"realm content\n")
 
 
 def test_converges_when_identical_without_rewriting(homes, tmp_path):
@@ -254,7 +247,7 @@ def test_diverged_member_memory_is_never_overwritten(homes, tmp_path):
     local = _local(homes, "alice", MEMORY_DESTINATION, "the member's accumulated memories\n")
     key = entity_key("alice", MEMORY_DESTINATION)
     # A baseline that matches NEITHER side: both have moved since the last sync.
-    write_profile_artifact_baseline(REALM, {key: content_hash(b"what the last sync saw\n")})
+    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {key: content_hash(b"what the last sync saw\n")})
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
@@ -282,7 +275,7 @@ def test_member_edit_against_unchanged_remote_keeps_local(homes, tmp_path):
     _publish(subtree, "alice", MEMORY_DESTINATION, "realm memories\n")
     local = _local(homes, "alice", MEMORY_DESTINATION, "mine\n")
     key = entity_key("alice", MEMORY_DESTINATION)
-    write_profile_artifact_baseline(REALM, {key: content_hash(b"realm memories\n")})
+    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {key: content_hash(b"realm memories\n")})
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
@@ -299,7 +292,7 @@ def test_untouched_member_copy_takes_the_realms_update(homes, tmp_path):
     _publish(subtree, "alice", "AGENTS.md", "v2\n")
     local = _local(homes, "alice", "AGENTS.md", "v1\n")
     key = entity_key("alice", "AGENTS.md")
-    write_profile_artifact_baseline(REALM, {key: content_hash(b"v1\n")})
+    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {key: content_hash(b"v1\n")})
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
@@ -315,26 +308,26 @@ def test_remote_removal_retains_the_member_file(homes, tmp_path):
     _publish(subtree, "alice", "AGENTS.md", "still published\n")  # keeps source != None
     local = _local(homes, "alice", MEMORY_DESTINATION, "mine\n")
     key = entity_key("alice", MEMORY_DESTINATION)
-    write_profile_artifact_baseline(REALM, {key: content_hash(b"mine\n")})
+    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {key: content_hash(b"mine\n")})
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
     assert summary.retained == [key]
     assert local.exists()
-    assert key not in read_profile_artifact_baseline(REALM)
+    assert key not in read_sync_baseline(paths.profile_artifact_baseline_path(REALM))
 
 
 def test_a_realm_with_no_profile_files_never_touches_the_baseline(homes, tmp_path):
     subtree = tmp_path / "subtree"
     subtree.mkdir()
     baseline = {entity_key("alice", MEMORY_DESTINATION): "deadbeef"}
-    write_profile_artifact_baseline(REALM, baseline)
+    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), baseline)
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
     assert summary.source is None
     assert summary.as_dict()["retained"] == []
-    assert read_profile_artifact_baseline(REALM) == baseline
+    assert read_sync_baseline(paths.profile_artifact_baseline_path(REALM)) == baseline
 
 
 def test_dry_run_classifies_without_writing_anything(homes, tmp_path):
@@ -393,24 +386,6 @@ def test_materialized_profile_homes_are_reported(homes, tmp_path):
     # alice is the ACTIVE profile (never "created"); rook is materialized here. (Not ``neko``:
     # a shipped agent's profile home is never written by a pull, RT-REALM-SHARES-A-SHIPPED-AGENT-BY-REFERENCE.)
     assert summary.created_profiles == ["rook"]
-
-
-def test_two_publishers_claiming_one_destination_are_refused(homes, tmp_path):
-    """Different content for one destination is a collision, not a last-writer
-    -wins. Both are refused and neither is written."""
-
-    subtree = tmp_path / "subtree"
-    _publish(subtree, "alice", "personas/dev/prompt.md", "from the new layout\n")
-    _publish_legacy(subtree, "alice", "dev", "system_prompt", "prompt.md", "from the legacy layout\n")
-    # The legacy tail maps to ``personas/prompt.md`` — a DIFFERENT destination, so
-    # force the collision explicitly on one key instead.
-    _publish_legacy(subtree, "alice", "qa", "system_prompt", "prompt.md", "yet another\n")
-
-    summary = apply_profile_artifact_pull(REALM, subtree)
-
-    refused = {row["key"]: row["code"] for row in summary.refused}
-    assert refused.get(entity_key("alice", "personas/prompt.md")) == "destination_collision"
-    assert not (homes / "alice" / "personas" / "prompt.md").exists()
 
 
 def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path, monkeypatch):
@@ -513,27 +488,6 @@ def test_hostile_profile_token_is_refused(homes, tmp_path):
 # ── version tolerance, both directions ─────────────────────────────────────
 
 
-def test_new_member_pulling_an_old_publisher_merges_the_legacy_layout(homes, tmp_path):
-    """OLD publisher → NEW member. The legacy per-persona paths are read and
-    merged through the SAME decision table, landing at the SAME destination the
-    old write-loop used — so nothing moves, and the member's copy is held rather
-    than clobbered."""
-
-    subtree = tmp_path / "subtree"
-    _publish_legacy(subtree, "alice", "dev", "memories", "MEMORY.md", "realm memories\n")
-    _publish_legacy(subtree, "alice", "dev", "context", "AGENTS.md", "realm agents\n")
-    _publish_legacy(subtree, "alice", "dev", "system_prompt", "dev.md", "realm prompt\n")
-    local = _local(homes, "alice", MEMORY_DESTINATION, "mine\n")
-
-    summary = apply_profile_artifact_pull(REALM, subtree)
-
-    assert summary.source == "legacy_profiles"
-    assert summary.held == [entity_key("alice", MEMORY_DESTINATION)]
-    assert local.read_bytes() == b"mine\n"
-    assert (homes / "alice" / "AGENTS.md").read_bytes() == b"realm agents\n"
-    assert (homes / "alice" / "personas" / "dev.md").read_bytes() == b"realm prompt\n"
-
-
 def _pre_2026_07_25_destination(rel: str, profile_home: Path) -> Path | None:
     """The mapper an OLDER hermes runs, replicated verbatim from
     ``_destination_for_sync_path`` before this change.
@@ -586,34 +540,6 @@ def test_old_member_pulling_a_new_publisher_skips_the_family(homes, tmp_path):
         assert _pre_2026_07_25_destination(rel, home) is None, rel
         # …and the CURRENT mapper agrees: the family belongs to this applier.
         assert realm_sync._destination_for_sync_path(rel) is None, rel
-
-
-def test_new_layout_wins_over_a_legacy_twin_without_double_writing(homes, tmp_path):
-    subtree = tmp_path / "subtree"
-    _publish(subtree, "alice", MEMORY_DESTINATION, "new layout\n")
-    _publish_legacy(subtree, "alice", "dev", "memories", "MEMORY.md", "legacy layout\n")
-
-    entries, refusals, source, _profiles = read_remote_profile_files(subtree)
-
-    key = entity_key("alice", MEMORY_DESTINATION)
-    assert source == "profile_files"
-    assert entries[key].data == b"new layout\n"
-    assert refusals == []
-
-
-# ── the superseded legacy flat prompt ──────────────────────────────────────
-
-
-def test_legacy_flat_prompt_is_reported_not_deleted(homes, tmp_path):
-    subtree = tmp_path / "subtree"
-    _publish(subtree, "alice", "personas/dev/prompt.md", "scoped\n")
-    flat = _local(homes, "alice", "personas/prompt.md", "left over from the old layout\n")
-
-    summary = apply_profile_artifact_pull(REALM, subtree)
-
-    assert [row["reason"] for row in summary.superseded] == ["legacy_flat_layout"]
-    assert summary.superseded[0]["key"] == entity_key("alice", "personas/prompt.md")
-    assert flat.exists()  # never deleted by a sync
 
 
 # ── operator resolution ────────────────────────────────────────────────────
@@ -728,7 +654,7 @@ def test_baseline_is_not_a_published_artifact(homes, tmp_path, isolate_agent_run
     """End-to-end: write every baseline sidecar, then resolve what a publish would
     ship. None of them is in it."""
 
-    write_profile_artifact_baseline(REALM, {entity_key("alice", MEMORY_DESTINATION): "abc"})
+    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {entity_key("alice", MEMORY_DESTINATION): "abc"})
     from agent_runtime.realms import write_board_baseline
     from agent_runtime.realms import write_office_baseline
     from agent_runtime.realms import write_persona_config_baseline

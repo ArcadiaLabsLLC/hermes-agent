@@ -17,11 +17,6 @@
   },
   {
    "depth": 5,
-   "lines": 112,
-   "unit": "agent_runtime/realms/sync/profile_artifact_sync.py|read_remote_profile_files"
-  },
-  {
-   "depth": 5,
    "lines": 32,
    "unit": "agent_runtime/skills/queued.py|_queue_lock"
   },
