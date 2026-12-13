@@ -859,13 +859,16 @@ class BootPhases:
         # A realm whose server the member left owes a re-key (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START): nothing
         # is running yet, so it runs now — before the socket accepts and before the
         # read model is first built, so no client sees the old ids from this serve. Never raises.
-        try:
-            from agent_runtime.install_roots import paths
-            from agent_runtime.realms import RekeyTrigger, run_owed_rekeys, set_serve_liveness
-            from agent_runtime.serve_registry import another_serve_is_live
+        # This serve answers the re-key's ``serve`` fact for every trigger it runs from here on. Unguarded on
+        # purpose: a bundle's import walk skips a guarded import, and the phone must ship the registry it asks.
+        from agent_runtime.install_roots import paths
+        from agent_runtime.realms import set_serve_liveness
+        from agent_runtime.serve_registry import another_serve_is_live
 
-            # This serve answers the re-key's ``serve`` fact for every trigger it runs from here on.
-            set_serve_liveness(lambda: another_serve_is_live(paths.store_root()))
+        set_serve_liveness(lambda: another_serve_is_live(paths.store_root()))
+        try:
+            from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
+
             run_owed_rekeys(RekeyTrigger.SERVE_START)
         except Exception as exc:  # fail-open: the idle tick tries again
             import logging
