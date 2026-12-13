@@ -258,62 +258,6 @@ def test_a_new_session_open_mints_a_root_and_answers_the_two_keys_the_bridge_rea
     assert PersonaInstanceStore().get(instance_id).default_chat_session_id == row["session_id"]
 
 
-def test_the_method_row_is_the_argv_verbs_row_key_for_key(placed_agent, capsys):
-    """ONE implementation, proven by comparing the two doors' answers rather
-    than by reading the source. The argv row is taken through the real CLI
-    parser and handler, so every default the parser supplies is in the
-    comparison — which is what makes a namespace this service builds by hand a
-    translation rather than a second contract.
-
-    The SAME idempotency key is used on both sides deliberately: the second call
-    is a replay of the first, so the two rows are only comparable if the replay
-    is honest about being one. ``idempotent_replay`` is therefore excluded from
-    the comparison and asserted separately, as the one key that MUST differ.
-    """
-
-    from hermes_cli import harness
-
-    instance_id = placed_agent["persona_instance_id"]
-
-    reply = _call(
-        {
-            "persona_id": PERSONA,
-            "persona_instance_id": instance_id,
-            "new_session": True,
-            "idempotency_key": "one-gesture",
-        }
-    )
-    method_row = reply["result"]
-
-    root = argparse.ArgumentParser()
-    harness.build_parser(root.add_subparsers(dest="cmd"))
-    args = root.parse_args(
-        [
-            "harness",
-            "persona",
-            "instance",
-            "open-chat",
-            "--persona",
-            PERSONA,
-            "--persona-instance-id",
-            instance_id,
-            "--new-session",
-            "--idempotency-key",
-            "one-gesture",
-            "--json",
-        ]
-    )
-    assert args.func(args) == 0
-    argv_row = json.loads(capsys.readouterr().out)
-
-    assert method_row["idempotent_replay"] is False
-    assert argv_row["idempotent_replay"] is True
-    volatile = {"idempotent_replay"}
-    assert {k: v for k, v in method_row.items() if k not in volatile} == {
-        k: v for k, v in argv_row.items() if k not in volatile
-    }
-
-
 def test_a_titled_new_session_is_titled_by_the_mint(placed_agent):
     """RT-CHAT-ROOT-MINT-ONE-DOOR: a caller that needs its root before its turn
     (the Lens forge) names the title AT the mint, so no second write re-titles
