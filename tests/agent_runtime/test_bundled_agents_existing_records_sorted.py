@@ -15,6 +15,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import agent_path
 from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.chat_turn import mission_chat_soul_overlay
 from agent_runtime.vocabulary import AgentPersona
@@ -146,11 +147,11 @@ def test_a_second_run_changes_nothing(owner_shaped_root, capsys):
 
 def test_a_taken_copy_name_refuses_that_record_and_writes_nothing_for_it(owner_shaped_root, capsys):
     AgentStore().save(AgentPersona("someone", "Neko Mission Lead Beta", "agent", None, None, None))
-    neko_before = paths.agent_path(NEKO).read_bytes()
+    neko_before = agent_path(NEKO).read_bytes()
 
     code, out = _sort(capsys)
 
     assert code == 1
     entry = next(e for e in out["plan"] if e["persona_id"] == NEKO)
     assert entry["refused"] == "agent_name_taken" and entry["applied"] is False
-    assert paths.agent_path(NEKO).read_bytes() == neko_before
+    assert agent_path(NEKO).read_bytes() == neko_before

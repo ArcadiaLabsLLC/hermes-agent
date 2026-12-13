@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.prompt_observability import prompt_observability_dir
 from agent_runtime.chat_tools import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from agent_runtime.prompt_observability.context_store import persist_context_row
@@ -54,7 +54,7 @@ def test_a_chat_with_no_context_of_its_own_answers_not_found(two_chats, params, 
 
 
 def test_a_pointer_at_a_vanished_row_answers_the_lanes_older_row(two_chats):
-    (paths.prompt_observability_dir() / "ctx-a-new.json").unlink()
+    (prompt_observability_dir() / "ctx-a-new.json").unlink()
     assert _call({"persona_instance_id": "inst-a", "session_id": "chat-1"})["result"]["context_id"] == "ctx-a-old"
 
 

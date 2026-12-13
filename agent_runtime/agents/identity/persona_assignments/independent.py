@@ -13,7 +13,7 @@ from hermes_cli.profiles import get_profile_dir
 from hermes_constants import get_hermes_home
 
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.install_roots import paths
+from agent_runtime.agents.locations import agent_path
 from agent_runtime.agents.create.agent_profile_create import OWNER_FILE, create_agent_profile
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound
@@ -238,7 +238,7 @@ def _archive_unbound_identity(store: PersonaInstanceStore, persona_id: str, prof
         personas = ensure_persisted_personas()
         if any(p.id != persona_id and p.hermes_profile == profile for p in personas):
             raise ValueError("The backing profile is referenced by another persona.")
-        persona_file = paths.agent_path(persona_id)
+        persona_file = agent_path(persona_id)
         if persona_file.exists() and AgentStore().get(persona_id).hermes_profile != profile:
             raise ValueError("The agent persona has a different backing profile.")
         # Preserve evidence (and any files written between phases) outside the

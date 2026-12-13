@@ -12,7 +12,7 @@ nothing written. Driven through ``runtime.agent.create``, the door Eternia uses.
 from __future__ import annotations
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.agents import AgentStore
@@ -40,7 +40,7 @@ def _create(key: str, **params) -> dict:
 def _written() -> tuple:
     """The personas and roster rows on disk: what a refused create must not grow."""
 
-    instances = paths.persona_instances_dir()
+    instances = persona_instances_dir()
     return (
         sorted(p.id for p in AgentStore().list_all()),
         sorted(p.name for p in instances.glob("*")) if instances.exists() else [],

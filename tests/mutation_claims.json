@@ -3559,7 +3559,7 @@
       "symbol": "_card_write_remote",
       "operator": "restore-the-raw-atomic-write",
       "find": "    row.store.adopt_remote_card(remote_card, board_id=row.board_id)",
-      "replace": "    from utils import atomic_json_write; atomic_json_write(paths.board_card_path(row.board_id, row.card_id), to_jsonable(remote_card), indent=2, sort_keys=True)",
+      "replace": "    from utils import atomic_json_write; from agent_runtime.board import board_card_path; atomic_json_write(board_card_path(row.board_id, row.card_id), to_jsonable(remote_card), indent=2, sort_keys=True)",
       "test": [
         "{python}",
         "-m",
@@ -3574,7 +3574,7 @@
       "symbol": "apply_board_pull",
       "operator": "restore-the-raw-atomic-write",
       "find": "            store.adopt_remote_board(remote_board)",
-      "replace": "            from utils import atomic_json_write; atomic_json_write(paths.board_def_path(board_id), to_jsonable(remote_board), indent=2, sort_keys=True)",
+      "replace": "            from utils import atomic_json_write; from agent_runtime.board import board_def_path; atomic_json_write(board_def_path(board_id), to_jsonable(remote_board), indent=2, sort_keys=True)",
       "test": [
         "{python}",
         "-m",
@@ -3619,7 +3619,7 @@
       "symbol": "_adopt_from_upstream",
       "operator": "restore-the-raw-atomic-write",
       "find": "    board_store.adopt_remote_card(\n        entity, board_id=item.container, updated_by=REVERT_ACTOR_REF\n    )",
-      "replace": "    from utils import atomic_json_write\n\n    entity.board_id = item.container\n    atomic_json_write(paths.board_card_path(item.container, item.item_key), to_jsonable(entity), indent=2, sort_keys=True)",
+      "replace": "    from utils import atomic_json_write\n    from agent_runtime.board import board_card_path\n\n    entity.board_id = item.container\n    atomic_json_write(board_card_path(item.container, item.item_key), to_jsonable(entity), indent=2, sort_keys=True)",
       "test": [
         "{python}",
         "-m",

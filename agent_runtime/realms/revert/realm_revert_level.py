@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import realm_sync_root
 
 __layer__ = "lanes"
 
@@ -45,7 +46,7 @@ def refuse_level_door(_item_key: str, _entity: Any) -> None:
 def level_archive_path(realm_id: str, workspace_token: str) -> Path:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     return (
-        paths.realm_sync_root()
+        realm_sync_root()
         / paths.safe_path_token(realm_id)
         / "level_conflicts"
         / "archive"

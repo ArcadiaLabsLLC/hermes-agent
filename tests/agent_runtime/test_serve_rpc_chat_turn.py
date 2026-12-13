@@ -29,6 +29,7 @@ import threading
 
 import pytest
 
+from agent_runtime.chat_turn import chat_turn_reservations_dir, chat_turn_reservation_path
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
@@ -340,7 +341,6 @@ def test_a_refused_spawn_leaves_no_receipt_behind():
     retry — against the replacement runtime — with ``idempotent_replay`` for a
     turn that never ran."""
 
-    from agent_runtime.install_roots import paths
 
     def _refuse(request_id, argv, turn_request_id):
         raise ChatTurnSpawnRefused("draining", "serve is draining")
@@ -352,7 +352,7 @@ def test_a_refused_spawn_leaves_no_receipt_behind():
     )
     assert outcome.result is None
     assert outcome.refusal.data["reason"] == "draining"
-    assert not paths.chat_turn_reservation_path(
+    assert not chat_turn_reservation_path(
         turn_request_digest("drained")
     ).exists()
 
@@ -616,9 +616,8 @@ def test_a_draining_serve_refuses_a_new_chat_turn_and_accounts_for_it():
 
     # And no receipt survives the refusal, so the retry against the replacement
     # runtime is a fresh accept rather than a replay of a turn that never ran.
-    from agent_runtime.install_roots import paths
 
-    assert not paths.chat_turn_reservation_path(
+    assert not chat_turn_reservation_path(
         turn_request_digest("too-late")
     ).exists()
 
@@ -651,7 +650,6 @@ def test_the_receipt_is_KEYED_by_digest_and_the_ack_it_replays_is_verbatim():
 
     import json
 
-    from agent_runtime.install_roots import paths
 
     hostile = "../../escape me"
     with reserve_chat_turn(
@@ -664,10 +662,10 @@ def test_the_receipt_is_KEYED_by_digest_and_the_ack_it_replays_is_verbatim():
         )
 
     digest = turn_request_digest(hostile)
-    path = paths.chat_turn_reservation_path(digest)
+    path = chat_turn_reservation_path(digest)
     # The id reached no path component: the file sits in the receipts directory
     # under its digest, and nothing walked out of it.
-    assert path.parent == paths.chat_turn_reservations_dir()
+    assert path.parent == chat_turn_reservations_dir()
     assert path.name == f"{digest}.json"
 
     raw = json.loads(path.read_text(encoding="utf-8"))

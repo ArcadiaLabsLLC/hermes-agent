@@ -19,7 +19,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.messaging.locations import messaging_bindings_dir
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
 
@@ -78,7 +78,7 @@ class BindingStore:
     """The bindings on disk. The files ARE the state; nothing is cached between calls."""
 
     def _dir(self, platform: Platform) -> Path:
-        return paths.messaging_bindings_dir() / platform.value
+        return messaging_bindings_dir() / platform.value
 
     def _path(self, platform: Platform, chat_id: str, thread_id: str | None) -> Path:
         return self._dir(platform) / f"{_digest(chat_id, thread_id)}.json"

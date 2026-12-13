@@ -90,9 +90,9 @@ def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
         name = WorkspaceStore().get(workspace_id).name or workspace_id
     except NotFound:
         name = workspace_id
-    from agent_runtime.install_roots import paths
+    from agent_runtime.chats.locations import workspace_chat_store_path
 
-    return [SharedStore(workspace_id, str(name), db, paths.workspace_chat_store_path(workspace_id), closer)]
+    return [SharedStore(workspace_id, str(name), db, workspace_chat_store_path(workspace_id), closer)]
 
 
 def shared_stores_for_current_turn() -> list[SharedStore]:

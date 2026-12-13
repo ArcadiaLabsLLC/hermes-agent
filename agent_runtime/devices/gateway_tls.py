@@ -95,7 +95,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import gateway_dir
+from agent_runtime.devices.locations import gateway_dir
 from agent_runtime.store import narrow_windows_acl as _narrow_windows_acl
 from agent_runtime.store import os_error_reason as _os_reason
 from agent_runtime.store import prepare_windows_replace as _prepare_windows_replace

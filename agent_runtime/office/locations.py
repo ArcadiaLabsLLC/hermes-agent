@@ -1,5 +1,6 @@
 """Where the office store keeps its files under the store root: each workspace's surface, its live, archived and
-conflicted actor files, the realm's held archive ledger, and the store-root graveyard for orphaned surfaces.
+conflicted actor files, the realm's held archive ledger, the store-root graveyard for orphaned surfaces, and each
+profile's user prefab shelf.
 
 Layout (``<root>`` is ``install_roots.store_root()``)::
 
@@ -9,6 +10,7 @@ Layout (``<root>`` is ``install_roots.store_root()``)::
     <root>/office/<ws>/archive/<token>.json    one archived actor (archive-never-delete; not published)
     <root>/office/<ws>/conflicts/<token>.json  one actor's sync conflict sidecar (not published)
     <root>/office_archive/<ws>/                a whole orphaned surface, archived
+    <root>/prefabs/<profile>/<prefab>.json     one user prefab
 
 ``<token>`` is :func:`~agent_runtime.office.defaults.actor_file_token`, the one filename authority for an actor key.
 """
@@ -17,13 +19,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import safe_path_token, store_root
+from agent_runtime import install_roots
 from agent_runtime.office.defaults import actor_file_token
 
 __layer__ = "models"
 
 __all__ = [
     "OFFICE_ARCHIVE_DIRNAME",
+    "PREFABS_DIRNAME",
     "office_actor_path",
     "office_actors_dir",
     "office_archive_dir",
@@ -36,6 +39,9 @@ __all__ = [
     "office_root",
     "office_surface_archive_root",
     "office_surface_path",
+    "prefab_path",
+    "prefab_shelves_root",
+    "prefabs_root",
 ]
 
 #: The orphaned-surface graveyard's directory under the store root. The read-model cache's fingerprint denylist
@@ -45,11 +51,11 @@ OFFICE_ARCHIVE_DIRNAME = "office_archive"
 
 
 def office_root() -> Path:
-    return store_root() / "office"
+    return install_roots.store_root() / "office"
 
 
 def office_dir(workspace_id: str) -> Path:
-    return office_root() / safe_path_token(workspace_id)
+    return office_root() / install_roots.safe_path_token(workspace_id)
 
 
 def office_surface_path(workspace_id: str) -> Path:
@@ -89,8 +95,33 @@ def office_surface_archive_root() -> Path:
     ``OfficeStore.list_workspaces()`` lists ``office_root()``'s children that hold ``office.json``, so an archive
     nested under it would still be projected and still warn ``orphaned_office``."""
 
-    return store_root() / OFFICE_ARCHIVE_DIRNAME
+    return install_roots.store_root() / OFFICE_ARCHIVE_DIRNAME
 
 
 def office_archived_surface_dir(workspace_id: str) -> Path:
-    return office_surface_archive_root() / safe_path_token(workspace_id)
+    return office_surface_archive_root() / install_roots.safe_path_token(workspace_id)
+
+
+#: A profile's USER PREFAB shelf -- saved group fragments, beside the map
+#: catalogue (owner ruling 2026-09-30, ``EterniaLauncher/docs/spatial/planned/
+#: SPATIAL_QUEUE_RULINGS_2026-09-30.md``). One directory per launcher profile key,
+#: because the launcher's shelf is per signed-in profile and two accounts on one
+#: machine keep separate shelves.
+PREFABS_DIRNAME = "prefabs"
+
+
+def prefab_shelves_root() -> Path:
+    """Every profile's shelf: ``store/prefabs/<profile>/`` — the prefab realm-sync
+    family's store root (its token is ``<profile>/<prefab>``)."""
+
+    return install_roots.store_root() / PREFABS_DIRNAME
+
+
+def prefabs_root(profile: str) -> Path:
+    return prefab_shelves_root() / install_roots.safe_path_token(profile)
+
+
+def prefab_path(profile: str, prefab_id: str) -> Path:
+    """One user prefab's document, keyed by the launcher-minted id's path token."""
+
+    return prefabs_root(profile) / f"{install_roots.safe_path_token(prefab_id)}.json"

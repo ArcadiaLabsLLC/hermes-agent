@@ -61,6 +61,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import board_baseline_path
 from agent_runtime.realms.sync.realm_sync import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_BOARD_CARD,
@@ -455,7 +456,7 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
 
     return {
         "office": (read_office_baseline, write_office_baseline),
-        "board": (read_board_baseline, lambda realm_id, entries: write_sync_baseline(paths.board_baseline_path(realm_id), entries)),
+        "board": (read_board_baseline, lambda realm_id, entries: write_sync_baseline(board_baseline_path(realm_id), entries)),
         "instances": (read_persona_instance_baseline, write_persona_instance_baseline),
         "flow_graphs": (read_flow_graph_baseline, write_flow_graph_baseline),
         "persona_defs": (read_persona_config_baseline, write_persona_config_baseline),

@@ -99,7 +99,7 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import install_record_path
+from agent_runtime.devices.locations import install_record_path
 from agent_runtime.store import os_error_reason as _error_reason
 from agent_runtime.store import read_raw_text as _read_raw
 

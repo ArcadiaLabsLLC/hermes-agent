@@ -50,9 +50,9 @@ class _ServeEffects:
 
 
 def _games_on_disk() -> bool:
-    from agent_runtime.install_roots import paths
+    from agent_runtime.console import launcher_supervision_games_dir
 
-    directory = paths.launcher_supervision_games_dir()
+    directory = launcher_supervision_games_dir()
     return directory.is_dir() and any(directory.glob("*.json"))
 
 

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import pytest
 
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -208,14 +209,13 @@ def test_the_placement_is_gone_from_both_stores_after_one_call(
     call now, and BOTH halves are read back.
     """
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.office import OfficeStore
 
     placed = _place(placement_id="qa_rpc_retire_2_agent_2")
     reply = _call({"persona_instance_id": placed["persona_instance_id"]})
 
     assert "error" not in reply, reply
-    assert not paths.persona_instance_path(placed["persona_instance_id"]).exists()
+    assert not persona_instance_path(placed["persona_instance_id"]).exists()
     assert placed["actor_key"] not in {
         actor.actor_key for actor in OfficeStore().scan_actors(WORKSPACE).actors
     }

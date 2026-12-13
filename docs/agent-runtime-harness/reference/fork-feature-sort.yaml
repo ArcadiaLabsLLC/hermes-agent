@@ -159,6 +159,23 @@ sorts:
       upstream speech/ package (different engines) and no design fault.
     by: full sort
   - paths:
+      - agent_runtime/agents/locations.py
+      - agent_runtime/board/locations.py
+      - agent_runtime/lens/locations.py
+      - agent_runtime/work/locations.py
+      - agent_runtime/workspaces/locations.py
+      - agent_runtime/chat_turn/locations.py
+      - agent_runtime/chats/locations.py
+      - agent_runtime/console/locations.py
+      - agent_runtime/devices/locations.py
+      - agent_runtime/messaging/locations.py
+      - agent_runtime/prompt_observability/locations.py
+      - agent_runtime/realms/locations.py
+    kind: good
+    why: Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with
+      the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE).
+    by: w1127m-hmstore1
+  - paths:
       - agent_runtime/store/locations.py
     kind: good
     why: The runtime stores' own file locations under the store root (records, active pointers, runs, incidents, the

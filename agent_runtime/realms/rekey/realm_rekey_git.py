@@ -25,7 +25,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.work import work_workspace_dir, default_brain_dir, work_worktrees_dir
 from agent_runtime.vocabulary import run_git
 from agent_runtime.install_roots import git_runs
 
@@ -78,7 +78,7 @@ def _linked_worktrees(base: Path, forms: dict[str, str]) -> dict[Path, list[Path
 
 
 def _repair_worktrees(workspace_id: str, base: Path, forms: dict[str, str]) -> None:
-    writer_trees = paths.work_worktrees_dir(workspace_id)
+    writer_trees = work_worktrees_dir(workspace_id)
     for repo, trees in _linked_worktrees(base, forms).items():
         for tree in trees:
             _git(tree, "worktree", "repair")  # its ``.git`` file is right again: write the repository's back link
@@ -93,7 +93,7 @@ def _commit_new_ids(workspace_id: str, tokens: dict[str, str]) -> None:
     from agent_runtime.work import read_binding
     from agent_runtime.work import IDENTITY_PAIRS
 
-    brain = paths.default_brain_dir(workspace_id)
+    brain = default_brain_dir(workspace_id)
     record = read_binding(workspace_id) or {}
     if not (brain / ".git").is_dir() or record.get("remote_url") or not tokens:
         return
@@ -123,7 +123,7 @@ def step_git(root: Path, mapping: Any) -> None:
     forms = mapping.forms()
     tokens = {**mapping.workspaces, **mapping.agents}
     for workspace_id in mapping.workspaces.values():
-        base = paths.work_workspace_dir(workspace_id)
+        base = work_workspace_dir(workspace_id)
         if base.is_dir():
             _repair_worktrees(workspace_id, base, forms)
             _commit_new_ids(workspace_id, tokens)

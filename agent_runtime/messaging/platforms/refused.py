@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.messaging.locations import messaging_refused_dir
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.messaging.platforms.models import Platform
 
@@ -32,7 +32,7 @@ RECENT_MAX = 10
 
 class RefusedSenders:
     def _path(self, platform: Platform) -> Path:
-        return paths.messaging_refused_dir() / f"{platform.value}.json"
+        return messaging_refused_dir() / f"{platform.value}.json"
 
     def record(self, platform: Platform, *, user_id: Any, display: Any, chat_id: Any) -> None:
         """Put this sender first; never raises (the drop already happened, this is the console's hint)."""

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import pytest
 
+from agent_runtime.agents import persona_instances_dir
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_history_summary
 from tests.agent_runtime.test_persona_chat_move import OPEN_CHAT_METHOD, _db, _place, _rpc, _save_persona
@@ -134,12 +135,11 @@ def test_a_holder_gone_without_a_retire_is_not_flagged(qa_workspace):
     """A holder whose row vanished without the retire verb (no tombstone) is unavailable, never
     ``holder_retired``: only the archive says an instance was retired. Kill-mutation: answer
     ``holder_retired=instance is None`` -> red."""
-    from agent_runtime.install_roots import paths
 
     placed = _place("qa", "dir-c")
     chat = placed["default_chat_session_id"]
     _db(chat).append_message(chat, "user", "written before the row vanished")
-    (paths.persona_instances_dir() / (placed["persona_instance_id"] + ".json")).unlink()
+    (persona_instances_dir() / (placed["persona_instance_id"] + ".json")).unlink()
     row = _directory_row(chat)
     assert row is not None and (row["available"], row["holder_retired"]) == (False, False)
 

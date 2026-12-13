@@ -2,7 +2,7 @@
 
 Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` §2 and §3 decisions
 16–18 (slice P1, row ``RT-PLAY-SESSION-HANDBACK``). The records are the game watch's own files
-(``game_watch.GameRecord`` in ``paths.launcher_supervision_games_dir()``); this module only reads them out
+(``game_watch.GameRecord`` in ``launcher_supervision_games_dir()``); this module only reads them out
 in §2's wire shape and deletes the ones the launcher acknowledged.
 
 * **Pending** (:func:`pending`) — every record, oldest receipt first, as ``{session_id, game_id, ended_at,
@@ -24,7 +24,7 @@ import time
 from collections.abc import Iterable
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.console.locations import launcher_supervision_games_dir
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.console.supervision.game_watch import GameRecord, load_records
 
@@ -58,7 +58,7 @@ def wire_record(record: GameRecord) -> dict[str, Any]:
 
 def _delete(record: GameRecord) -> bool:
     try:
-        (paths.launcher_supervision_games_dir() / f"{record.session_id}.json").unlink()
+        (launcher_supervision_games_dir() / f"{record.session_id}.json").unlink()
     except FileNotFoundError:
         return False
     except OSError as exc:

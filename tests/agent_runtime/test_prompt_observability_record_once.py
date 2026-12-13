@@ -24,7 +24,7 @@ import copy
 import json
 import os
 
-from agent_runtime.install_roots import paths
+from agent_runtime.prompt_observability import prompt_observability_dir, prompt_observability_catalogs_dir, prompt_observability_archive_dir, prompt_observability_index_path
 from agent_runtime import prompt_observability as po
 
 
@@ -141,7 +141,7 @@ def _write_legacy_file(row: dict, mtime: float) -> None:
     """Persist a row the way the PRE-C1 chokepoint did: inline lists, alias
     keys, ``indent=2`` — bypassing the new chokepoint entirely."""
 
-    root = paths.prompt_observability_dir()
+    root = prompt_observability_dir()
     root.mkdir(parents=True, exist_ok=True)
     path = root / f"{row['context_id']}.json"
     path.write_text(
@@ -153,7 +153,7 @@ def _write_legacy_file(row: dict, mtime: float) -> None:
 
 def _persist_new(row: dict, mtime: float) -> None:
     po.persist_prompt_observability_context(row)
-    path = paths.prompt_observability_dir() / f"{row['context_id']}.json"
+    path = prompt_observability_dir() / f"{row['context_id']}.json"
     os.utime(path, (mtime, mtime))
 
 
@@ -188,7 +188,7 @@ def test_persist_writes_ref_shaped_compact_row(isolate_agent_runtime_root):
     row = _canonical_row("ctx_refshape", instance_id="personainst_a", session_id="sess_a")
     po.persist_prompt_observability_context(row)
 
-    raw = (paths.prompt_observability_dir() / "ctx_refshape.json").read_text(encoding="utf-8")
+    raw = (prompt_observability_dir() / "ctx_refshape.json").read_text(encoding="utf-8")
     persisted = json.loads(raw)
 
     # One copy of each fact: refs instead of inline lists, aliases gone.
@@ -203,7 +203,7 @@ def test_persist_writes_ref_shaped_compact_row(isolate_agent_runtime_root):
     assert "\n" not in raw.strip()
     # The catalog store holds the bodies, content-addressed and compact.
     catalog_path = (
-        paths.prompt_observability_catalogs_dir()
+        prompt_observability_catalogs_dir()
         / f"{persisted['available_skills_ref']}.json"
     )
     catalog_raw = catalog_path.read_text(encoding="utf-8")
@@ -236,7 +236,7 @@ def test_persist_normalizes_alias_only_legacy_input(isolate_agent_runtime_root):
         }
     )
     persisted = json.loads(
-        (paths.prompt_observability_dir() / "ctx_alias_only.json").read_text(encoding="utf-8")
+        (prompt_observability_dir() / "ctx_alias_only.json").read_text(encoding="utf-8")
     )
     assert persisted["accessible_skills_ref"] == po.hoist._skills_list_content_hash(accessible)
     assert persisted["available_skills_ref"] == po.hoist._skills_list_content_hash(catalog)
@@ -251,7 +251,7 @@ def test_skills_catalog_by_hash_is_an_o1_store_read(isolate_agent_runtime_root):
 
     # Remove every persisted ctx row: the legacy walk has NOTHING to find, so a
     # successful resolve proves the content-addressed store lane, not the walk.
-    for path in paths.prompt_observability_dir().glob("*.json"):
+    for path in prompt_observability_dir().glob("*.json"):
         path.unlink()
     assert po.skills_catalog_by_hash(ref) == row["available_skills"]
 
@@ -297,7 +297,7 @@ def test_corrupt_catalog_store_file_is_a_typed_miss(isolate_agent_runtime_root):
     row = _canonical_row("ctx_corrupt", instance_id="personainst_a", session_id="sess_a")
     po.persist_prompt_observability_context(row)
     ref = po.hoist._skills_list_content_hash(row["available_skills"])
-    catalog_path = paths.prompt_observability_catalogs_dir() / f"{ref}.json"
+    catalog_path = prompt_observability_catalogs_dir() / f"{ref}.json"
 
     # Tamper 1: valid JSON, wrong content — the integrity re-hash catches it.
     catalog_path.write_text(json.dumps([{"name": "tampered"}]), encoding="utf-8")
@@ -328,7 +328,7 @@ def test_legacy_inline_rows_still_resolve_via_walk(isolate_agent_runtime_root):
     )
     _write_legacy_file(legacy, mtime=1_700_000_100.0)
     ref = po.hoist._skills_list_content_hash(catalog)
-    assert (paths.prompt_observability_catalogs_dir() / f"{ref}.json").exists() is False
+    assert (prompt_observability_catalogs_dir() / f"{ref}.json").exists() is False
     assert po.skills_catalog_by_hash(ref) == catalog
 
 
@@ -421,10 +421,10 @@ def test_persisted_row_size_shrinks(isolate_agent_runtime_root):
     _write_legacy_file(legacy, mtime=1_700_000_000.0)
     po.persist_prompt_observability_context(row)
 
-    old_bytes = (paths.prompt_observability_dir() / "ctx_size_old.json").stat().st_size
-    new_bytes = (paths.prompt_observability_dir() / "ctx_size_new.json").stat().st_size
+    old_bytes = (prompt_observability_dir() / "ctx_size_old.json").stat().st_size
+    new_bytes = (prompt_observability_dir() / "ctx_size_new.json").stat().st_size
     catalog_store_bytes = sum(
-        path.stat().st_size for path in paths.prompt_observability_catalogs_dir().glob("*.json")
+        path.stat().st_size for path in prompt_observability_catalogs_dir().glob("*.json")
     )
     # Printed for the stage report (pytest -s); the assertion is the ratio.
     print(
@@ -524,8 +524,8 @@ def test_retention_keeps_newest_k_live_and_archives_older(isolate_agent_runtime_
             mtime=1_700_000_000.0 + index,
         )
 
-    live = {path.name for path in paths.prompt_observability_dir().glob("*.json")}
-    archived = {path.name for path in paths.prompt_observability_archive_dir().glob("*.json")}
+    live = {path.name for path in prompt_observability_dir().glob("*.json")}
+    archived = {path.name for path in prompt_observability_archive_dir().glob("*.json")}
     assert live == {"ctx_lane_3.json", "ctx_lane_2.json"}, live
     assert archived == {"ctx_lane_0.json", "ctx_lane_1.json"}, archived
 
@@ -573,8 +573,8 @@ def test_first_indexed_persist_sweeps_legacy_lanes(isolate_agent_runtime_root):
         mtime=1_700_000_100.0,
     )
 
-    live = {path.stem for path in paths.prompt_observability_dir().glob("*.json")}
-    archived = {path.stem for path in paths.prompt_observability_archive_dir().glob("*.json")}
+    live = {path.stem for path in prompt_observability_dir().glob("*.json")}
+    archived = {path.stem for path in prompt_observability_archive_dir().glob("*.json")}
     # Lane a keeps its 2 newest; the oldest moved. Lanes b/c are under K.
     assert live == {"ctx_old_a1", "ctx_old_a2", "ctx_old_b0", "ctx_new_c0"}, live
     assert archived == {"ctx_old_a0"}, archived
@@ -599,7 +599,7 @@ def _seed_many_lanes(lane_count: int = 6, rows_per_lane: int = 2) -> None:
 
 def test_frame_read_is_roster_sized(isolate_agent_runtime_root):
     _seed_many_lanes(lane_count=6, rows_per_lane=2)
-    total_live_files = len(list(paths.prompt_observability_dir().glob("*.json")))
+    total_live_files = len(list(prompt_observability_dir().glob("*.json")))
     assert total_live_files == 12
 
     section = po.snapshot_prompt_observability(
@@ -661,7 +661,7 @@ def test_frame_read_excludes_old_sessions_for_live_instance(isolate_agent_runtim
 def test_deleted_indexed_file_typed_miss_fallback_then_heal(isolate_agent_runtime_root):
     _seed_many_lanes(lane_count=2, rows_per_lane=2)
     # Sabotage: delete lane 0's newest row OUTSIDE the chokepoint.
-    (paths.prompt_observability_dir() / "ctx_l0_r1.json").unlink()
+    (prompt_observability_dir() / "ctx_l0_r1.json").unlink()
 
     # Phase 1 — typed miss, correct output via the glob fallback (read-only).
     section = po.snapshot_prompt_observability(
@@ -702,7 +702,7 @@ def test_deleted_indexed_file_typed_miss_fallback_then_heal(isolate_agent_runtim
 
 def test_corrupt_index_falls_back_then_heals_at_next_persist(isolate_agent_runtime_root):
     _seed_many_lanes(lane_count=1, rows_per_lane=1)
-    paths.prompt_observability_index_path().write_text("{corrupt", encoding="utf-8")
+    prompt_observability_index_path().write_text("{corrupt", encoding="utf-8")
 
     # Read: typed fallback, correct output, NO write (the read path never heals).
     section = po.snapshot_prompt_observability(
@@ -713,7 +713,7 @@ def test_corrupt_index_falls_back_then_heals_at_next_persist(isolate_agent_runti
     assert read["source"] == "glob_fallback"
     assert read["index_status"] == "absent_or_corrupt"
     assert {row["context_id"] for row in section["chat_contexts"]} >= {"ctx_l0_r0"}
-    assert paths.prompt_observability_index_path().read_text(encoding="utf-8") == "{corrupt"
+    assert prompt_observability_index_path().read_text(encoding="utf-8") == "{corrupt"
 
     # Persist: the chokepoint rebuilds (heals) the index from the live dir.
     _persist_new(
@@ -742,7 +742,7 @@ def test_archived_rows_resolve_through_prompt_context_fetch_lane(isolate_agent_r
             ),
             mtime=1_700_000_000.0 + index,
         )
-    assert not (paths.prompt_observability_dir() / "ctx_fetch_0.json").exists()
+    assert not (prompt_observability_dir() / "ctx_fetch_0.json").exists()
     row = po.load_persisted_context_row("ctx_fetch_0")
     assert row is not None and row["context_id"] == "ctx_fetch_0"
     # final_model_input survives on the archived row as well (asserted off the

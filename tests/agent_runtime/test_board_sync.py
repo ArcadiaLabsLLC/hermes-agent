@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.board import defaults as board_models
-from agent_runtime.install_roots import paths
+from agent_runtime.board import board_archived_card_path, board_conflict_path
 from agent_runtime.board import BoardStore
 from agent_runtime.realms import apply_board_pull, read_board_baseline, update_board_baseline_after_sync
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
@@ -74,7 +74,7 @@ def test_board_artifacts_included_archive_and_conflicts_excluded():
     store.archive_card(archived.card_id)
     board_id = board_models.default_board_id(ws)
     # a conflict sidecar must never be published
-    conflict = paths.board_conflict_path(board_id, card.card_id)
+    conflict = board_conflict_path(board_id, card.card_id)
     conflict.parent.mkdir(parents=True, exist_ok=True)
     conflict.write_text("{}", encoding="utf-8")
 
@@ -176,7 +176,7 @@ def test_apply_pull_conflict_keeps_local_and_writes_sidecar(tmp_path):
     # local copy is untouched (kept)
     assert store.get_card(card.card_id).title == "Local edit"
     # a loud conflict sidecar exists
-    assert paths.board_conflict_path(board_id, card.card_id).exists()
+    assert board_conflict_path(board_id, card.card_id).exists()
 
 
 def test_apply_pull_resurrection_guard_blocks_archived_card(tmp_path):
@@ -214,7 +214,7 @@ def test_apply_pull_remote_removal_archives_local(tmp_path):
     assert gone.card_id not in active_ids
     assert keep.card_id in active_ids
     # archived, never deleted
-    assert paths.board_archived_card_path(board_id, gone.card_id).exists()
+    assert board_archived_card_path(board_id, gone.card_id).exists()
 
 
 # ── the adopt arm reaches the live lane (2026-09-02) ──────────────────────

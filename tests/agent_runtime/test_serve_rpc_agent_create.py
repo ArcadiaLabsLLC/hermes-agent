@@ -30,6 +30,7 @@ import json
 
 import pytest
 
+from agent_runtime.agents import persona_instances_dir, persona_instance_path, agent_create_reservations_dir, agent_create_reservation_path
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import (
@@ -435,11 +436,10 @@ def test_a_refused_placement_retires_the_instance_and_says_so(qa_persona, monkey
     # Independent witness for the rollback: the row is GONE from the live
     # directory and a retirement tombstone exists. `rolled_back: true` is the
     # handler's own claim about itself and proves nothing on its own.
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import PersonaInstanceStore
 
     assert "personainst_qa_rollback_agent_2" not in _instances()
-    assert not paths.persona_instance_path("personainst_qa_rollback_agent_2").exists()
+    assert not persona_instance_path("personainst_qa_rollback_agent_2").exists()
     assert (
         PersonaInstanceStore().retired_instance_archive_path("personainst_qa_rollback_agent_2")
         is not None
@@ -631,7 +631,6 @@ def test_an_unknown_bare_persona_is_refused_and_provably_wrote_nothing(qa_person
 
     import hashlib
 
-    from agent_runtime.install_roots import paths
 
     _seed_workspace()
     before_instances = set(_instances())
@@ -645,9 +644,9 @@ def test_an_unknown_bare_persona_is_refused_and_provably_wrote_nothing(qa_person
     assert "harness agent list" in reply["error"]["message"]
 
     assert set(_instances()) == before_instances
-    assert not paths.persona_instance_path("personainst_qa_agent_probe_agent_2").exists()
+    assert not persona_instance_path("personainst_qa_agent_probe_agent_2").exists()
     digest = hashlib.sha256(b"gesture-1").hexdigest()
-    assert not paths.agent_create_reservation_path(digest).exists()
+    assert not agent_create_reservation_path(digest).exists()
     assert _event_count() == before_events
     assert _actors() == {}
 
@@ -678,7 +677,6 @@ def test_a_profile_id_for_a_profile_that_owns_nothing_still_creates(qa_persona):
     the mutant, since ``qa`` is seeded, and would prove nothing.
     """
 
-    from agent_runtime.install_roots import paths
 
     _seed_workspace()
     reply = _call(
@@ -688,7 +686,7 @@ def test_a_profile_id_for_a_profile_that_owns_nothing_still_creates(qa_persona):
     result = reply["result"]
     assert result["persona_id"] != "profile_nosuchprofile"
     assert result["profile_id"] != "nosuchprofile"
-    assert paths.persona_instance_path("personainst_profile_lane_agent_2").exists()
+    assert persona_instance_path("personainst_profile_lane_agent_2").exists()
     assert result["actor_key"] in _actors()
 
 
@@ -984,7 +982,6 @@ def test_the_chat_store_refusal_leaves_no_durable_trace_at_all(
     next false sentence the operator reads.
     """
 
-    from agent_runtime.install_roots import paths
 
     _refuse_the_chat_store(monkeypatch)
     _seed_workspace()
@@ -997,8 +994,8 @@ def test_the_chat_store_refusal_leaves_no_durable_trace_at_all(
     # Not merely "no receipt for this key": the reservation module's first
     # durable write is ``mark_instance_minted``, which this arm is reached
     # before, so the directory itself is never authored.
-    assert not paths.agent_create_reservations_dir().exists()
-    assert not paths.persona_instances_dir().exists()
+    assert not agent_create_reservations_dir().exists()
+    assert not persona_instances_dir().exists()
 
 
 def test_the_chat_store_refusal_asks_for_a_retry_the_client_can_make(
@@ -1169,7 +1166,6 @@ def test_the_retired_placement_refusal_leaves_only_the_lock_it_took(qa_persona):
     excluded by construction — the snapshot is taken after them.
     """
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
@@ -1178,7 +1174,7 @@ def test_the_retired_placement_refusal_leaves_only_the_lock_it_took(qa_persona):
         "personainst_qa_ret_agent_2", reason="test", requested_by="test"
     )
     before = _store_paths()
-    receipts_before = set(paths.agent_create_reservations_dir().glob("*"))
+    receipts_before = set(agent_create_reservations_dir().glob("*"))
 
     reply = _call(
         _params(placement_id="qa_ret_agent_2", idempotency_key="gesture-after-retire"),
@@ -1190,7 +1186,7 @@ def test_the_retired_placement_refusal_leaves_only_the_lock_it_took(qa_persona):
     assert _only_the_create_lock(added), added
     # And no receipt for the refused key: this arm runs before
     # ``mark_instance_minted``, the module's own "first durable write".
-    assert set(paths.agent_create_reservations_dir().glob("*")) == receipts_before
+    assert set(agent_create_reservations_dir().glob("*")) == receipts_before
 
 
 def test_the_invalid_placement_refusal_says_nothing_survives_it(
@@ -1219,12 +1215,10 @@ def test_the_invalid_placement_refusal_says_nothing_survives_it(
 def test_the_invalid_placement_refusal_leaves_only_the_lock_it_took(
     qa_persona, dev_persona
 ):
-    from agent_runtime.install_roots import paths
-
     _seed_workspace()
     _call(_params(placement_id="qa_taken_agent_2"))
     before = _store_paths()
-    receipts_before = set(paths.agent_create_reservations_dir().glob("*"))
+    receipts_before = set(agent_create_reservations_dir().glob("*"))
 
     reply = _call(
         _params(
@@ -1236,7 +1230,7 @@ def test_the_invalid_placement_refusal_leaves_only_the_lock_it_took(
     assert reply["error"]["data"]["reason"] == "instance_invalid"
     added = _store_paths() - before
     assert _only_the_create_lock(added), added
-    assert set(paths.agent_create_reservations_dir().glob("*")) == receipts_before
+    assert set(agent_create_reservations_dir().glob("*")) == receipts_before
     # The colliding placement still belongs to ``qa`` — the refusal did not
     # half-rewrite the row it refused to take.
     stored = _instances()["personainst_qa_taken_agent_2"]
@@ -1310,13 +1304,12 @@ def test_the_missing_reserved_instance_refusal_really_does_leave_a_receipt(
 
     import json as _json
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import PersonaInstanceStore
 
     _seed_workspace()
     _minted_but_unplaceable("qa_resv_agent_2", "gesture-resv")
 
-    receipts = sorted(paths.agent_create_reservations_dir().glob("*.json"))
+    receipts = sorted(agent_create_reservations_dir().glob("*.json"))
     assert len(receipts) == 1
     before = _store_paths()
 
@@ -1416,11 +1409,10 @@ def test_an_unreadable_receipt_is_the_one_arm_that_means_check_the_runtime(
 
     import hashlib
 
-    from agent_runtime.install_roots import paths
 
     _seed_workspace()
     digest = hashlib.sha256(b"gesture-1").hexdigest()
-    receipt = paths.agent_create_reservation_path(digest)
+    receipt = agent_create_reservation_path(digest)
     receipt.parent.mkdir(parents=True, exist_ok=True)
     receipt.write_text("{not json", encoding="utf-8")
 

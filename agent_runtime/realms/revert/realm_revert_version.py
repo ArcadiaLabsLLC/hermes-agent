@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import level_conflict_path
 from agent_runtime.realms.revert.realm_revert import (
     CONTAINER_FAMILIES,
     OUTCOME_RESTORED,
@@ -240,7 +241,7 @@ def _level_moved_rows(realm_id: str, current_subtree: Path, version_subtree: Pat
         return hashes
 
     cur, ver = _hashes(current_subtree), _hashes(version_subtree)
-    held = {token for token in set(cur) | set(ver) if paths.level_conflict_path(realm_id, token).is_file()}
+    held = {token for token in set(cur) | set(ver) if level_conflict_path(realm_id, token).is_file()}
     return _pair_rows(SyncFamily.LEVEL, lambda token: token,
                       {k: v for k, v in cur.items() if k not in held},
                       {k: v for k, v in ver.items() if k not in held})

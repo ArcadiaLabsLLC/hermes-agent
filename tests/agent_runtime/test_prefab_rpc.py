@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from agent_runtime.install_roots import paths
+from agent_runtime.office import prefab_path
 from agent_runtime.office import PrefabStore
 from tests.agent_runtime.test_serve_rpc_office import SHUTDOWN, _reply, _rpc, _run
 
@@ -37,7 +37,7 @@ def test_set_get_list_clear_round_trip_verbatim_per_profile():
                                                 "expect_sha256": None})
     sha = hashlib.sha256(DOCUMENT.encode("utf-8")).hexdigest()
     assert reply["result"]["changed"] is True and reply["result"]["sha256"] == sha
-    assert paths.prefab_path(PROFILE, "up1").read_bytes() == DOCUMENT.encode("utf-8")
+    assert prefab_path(PROFILE, "up1").read_bytes() == DOCUMENT.encode("utf-8")
 
     listed = _call("p-2", "runtime.prefab.list", {"profile": PROFILE})["result"]
     assert listed["count"] == 1
@@ -78,7 +78,7 @@ def test_a_document_without_a_label_or_fragment_is_refused_by_code():
         reply = _call("p-9", "runtime.prefab.set", {"profile": PROFILE, "prefab_id": "up9",
                                                      "document": json.dumps(body)})
         assert reply["error"]["data"]["reason"] == reason
-    assert not paths.prefab_path(PROFILE, "up9").exists()
+    assert not prefab_path(PROFILE, "up9").exists()
 
 
 def test_a_label_another_prefab_on_the_shelf_holds_is_taken_but_not_across_profiles():

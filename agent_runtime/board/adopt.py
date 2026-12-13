@@ -11,6 +11,7 @@ from hermes_time import now
 
 from agent_runtime.realms import realm_held
 from agent_runtime.install_roots import paths
+from agent_runtime.board.locations import board_realm_held_path, board_conflicts_dir, board_conflict_path
 from agent_runtime.vocabulary import NotFound, SyncConflict
 from agent_runtime.store import board_lock
 from agent_runtime.vocabulary import Board, BoardCard
@@ -91,7 +92,7 @@ def adopt_remote_board(store: BoardStore, board: Board, *, updated_by: str = "re
         # the peer's list; one the realm put here leaves with it.
         # MUTATION: go back to the plain ``merge_archived_ledgers`` and
         # test_realm_board_card_archived_by_a_pull reddens (the card never comes back).
-        held_path = paths.board_realm_held_path(bid)
+        held_path = board_realm_held_path(bid)
         board.archived_card_ids, held = merge_archived_ledgers_by_origin(
             board.archived_card_ids,
             store.get(bid).archived_card_ids if existed else (),
@@ -198,7 +199,7 @@ def resolve_conflict(store: BoardStore, card_id: str, *, take: str, board_id: st
     if not board_id:
         raise NotFound(f"card:{card_id}")
     with board_lock(board_id):
-        sidecar_path = paths.board_conflict_path(board_id, card_id)
+        sidecar_path = board_conflict_path(board_id, card_id)
         if not sidecar_path.exists():
             raise SyncConflict(f"no_conflict:{card_id}")
         sidecar = read_json(sidecar_path)
@@ -226,7 +227,7 @@ def resolve_conflict(store: BoardStore, card_id: str, *, take: str, board_id: st
                     archive_card_locked(board, card, reason="remote_removed", updated_by=updated_by, emit=None)
         archive_conflict_sidecar(
             sidecar_path,
-            paths.board_conflicts_dir(board_id) / f"{paths.safe_path_token(card_id)}.resolved.json",
+            board_conflicts_dir(board_id) / f"{paths.safe_path_token(card_id)}.resolved.json",
             fallback={"card_id": card_id},
         )
         store._emit(

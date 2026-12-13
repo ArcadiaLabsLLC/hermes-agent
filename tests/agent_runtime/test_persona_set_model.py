@@ -31,6 +31,7 @@ from hermes_cli.harness_parts.persona import (
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, apply_instance_model_overrides
@@ -223,7 +224,7 @@ def test_update_profile_persists_model_override_and_emits_event():
     assert updated.api_mode == "anthropic_messages"
     assert updated.model_override_issued_at is not None
 
-    raw = json.loads(paths.persona_instance_path(instance.id).read_text(encoding="utf-8"))
+    raw = json.loads(persona_instance_path(instance.id).read_text(encoding="utf-8"))
     assert raw["provider"] == "anthropic"
     assert raw["model"] == "claude-x"
 
@@ -653,7 +654,7 @@ def test_update_profile_persists_and_clears_reasoning_effort():
     updated = store.update_profile(a.id, reasoning_effort="high")
     assert updated.reasoning_effort == "high"
     assert updated.model_override_issued_at is not None
-    raw = json.loads(paths.persona_instance_path(a.id).read_text(encoding="utf-8"))
+    raw = json.loads(persona_instance_path(a.id).read_text(encoding="utf-8"))
     assert raw["reasoning_effort"] == "high"
 
     # Empty string clears back to the runtime default (None).

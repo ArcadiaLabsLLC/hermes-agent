@@ -15,6 +15,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import agents_dir, agent_path
 from agent_runtime.agents import sync_shipped_agents
 from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.store import load_agent_runtime_config
@@ -29,11 +30,11 @@ NEKO = "neko_supervisor"
 
 
 def _raw(persona_id: str) -> dict:
-    return json.loads(paths.agent_path(persona_id).read_text(encoding="utf-8"))
+    return json.loads(agent_path(persona_id).read_text(encoding="utf-8"))
 
 
 def _store_bytes() -> dict[str, bytes]:
-    return {p.name: p.read_bytes() for p in paths.agents_dir().glob("*.json")}
+    return {p.name: p.read_bytes() for p in agents_dir().glob("*.json")}
 
 
 def _ship_update(monkeypatch, tmp_path, *, soul: str | None = None, **definition) -> catalog.ShippedAgent:

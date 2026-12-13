@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.work import default_brain_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
@@ -58,7 +59,7 @@ def test_capabilities_lists_one_owner_per_workspace_and_creates_the_default_brai
                                     "done", "close", "create_brain", "lend_skills"]}
     assert len({row["owner"] for row in caps["owners"]}) == len(caps["owners"])
     assert caps["default_brain"][work.ws] == {"state": "created", "reason": "needs_git_account"}
-    assert (paths.default_brain_dir(work.ws) / ".git").is_dir()
+    assert (default_brain_dir(work.ws) / ".git").is_dir()
     again = service.work_request("capabilities", {}, STDIO_OWNER)
     assert again["default_brain"][work.ws] == {"state": "present", "reason": "needs_git_account"}
 
@@ -340,7 +341,7 @@ def test_git_switched_off_refuses_git_unavailable(work, monkeypatch):
     surface.write_text("{}", encoding="utf-8")
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
     assert caps["default_brain"][fresh] == {"state": "unavailable", "reason": "git_unavailable"}
-    assert not paths.default_brain_dir(fresh).exists()
+    assert not default_brain_dir(fresh).exists()
 
 
 def test_list_groups_rows_per_brain_then_per_domain(work):
@@ -357,7 +358,7 @@ def test_list_groups_rows_per_brain_then_per_domain(work):
 def test_engine_rows_on_the_default_board_land_in_its_work_queue(work):
     import subprocess
 
-    root = paths.default_brain_dir(work.ws)
+    root = default_brain_dir(work.ws)
     other = root / "Work_Brain" / "20 — Active Initiatives" / "alpha-queue.md"
     other.write_text("---\ntype: queue\nprogram: alpha\n---\n\n# Alpha\n", encoding="utf-8", newline="\n")
     for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-q", "-m", "alpha"]):
@@ -412,7 +413,7 @@ def test_the_personal_board_is_one_more_owner_with_its_own_machine_local_brain(w
     assert personal.owner["workspace_id"] == "personal" and personal.owner["label"] == "Personal"
     assert personal.owner["owner"] not in {row["owner"] for row in caps["owners"] if row["kind"] == "workspace"}
     assert caps["personal_board"] == {"state": "created", "reason": "needs_git_account"}
-    assert (paths.default_brain_dir("personal") / ".git").is_dir()
+    assert (default_brain_dir("personal") / ".git").is_dir()
     assert service.work_request("capabilities", {}, STDIO_OWNER)["personal_board"] == {
         "state": "present", "reason": "needs_git_account"}
     task = service.work_request("start", {**personal.scope, "request_id": "p1", "title": "Call the dentist"},
@@ -468,7 +469,7 @@ def test_the_personal_board_gets_its_fixed_remote_only_when_the_person_asks(work
     url = "https://github.example/octo/eternia-work-personal.git"
     assert created == ["eternia-work-personal"] and made["promotion"]["url"] == url
     assert service.work_request("capabilities", {}, STDIO_OWNER)["personal_board"] == {"state": "remote", "clone_url": url}
-    root = paths.default_brain_dir("personal")
+    root = default_brain_dir("personal")
     head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout
     pushed = subprocess.run(["git", "-C", str(bare_root / "eternia-work-personal.git"), "rev-parse", "main"],
                             capture_output=True, text=True, check=False).stdout
@@ -539,7 +540,7 @@ def _commit_row(work, line):
     """Append ``line`` to the default brain's work queue as one commit in the brain itself (a teammate's push)."""
     import subprocess
 
-    root = paths.default_brain_dir(work.ws)
+    root = default_brain_dir(work.ws)
     subprocess.run(["git", "-C", str(root), "checkout", "-q", "--", "."], check=True, capture_output=True)
     note = root / "Work_Brain" / "20 — Active Initiatives" / "work-queue.md"
     note.write_text(note.read_text(encoding="utf-8").rstrip("\n") + "\n" + line + "\n", encoding="utf-8", newline="\n")
@@ -671,7 +672,7 @@ def test_domain_notes_claim_and_close_on_one_board(work):
     from agent_runtime.work import DEFAULT_BRAIN_QUEUE_DIR
     from agent_runtime.work import QUEUE_NOTE
 
-    checkout = paths.default_brain_dir(work.ws)
+    checkout = default_brain_dir(work.ws)
     live = checkout / DEFAULT_BRAIN_QUEUE_DIR
     visible = {
         QUEUE_NOTE: ("TASK-SLICES", "task: slices"),

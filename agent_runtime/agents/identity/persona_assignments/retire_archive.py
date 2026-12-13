@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.agents.locations import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
 
@@ -32,7 +32,7 @@ _RETIRE_BATCH_SUFFIX = "_retire"
 
 def new_retire_batch_dir() -> Path:
     """The batch directory THIS retire archives into: ``<archive>/<utc ts>_retire``."""
-    return paths.persona_instances_archive_dir() / f"{now().strftime('%Y%m%dT%H%M%SZ')}{_RETIRE_BATCH_SUFFIX}"
+    return persona_instances_archive_dir() / f"{now().strftime('%Y%m%dT%H%M%SZ')}{_RETIRE_BATCH_SUFFIX}"
 
 
 def _retire_archive_batches() -> list[Path]:
@@ -46,7 +46,7 @@ def _retire_archive_batches() -> list[Path]:
     archive through this, so a second, subtly different notion of "retired" cannot
     be born by one of them widening its glob.
     """
-    archive_root = paths.persona_instances_archive_dir()
+    archive_root = persona_instances_archive_dir()
     if not archive_root.exists():
         return []
     return sorted(
@@ -77,7 +77,7 @@ def _retired_persona_instance_archive_path(
 def _archive_instance_row(store: PersonaInstanceStore, instance: PersonaInstance, archive_dir: Path) -> Path | None:
     """Move the instance's row file into ``archive_dir`` (archive-never-delete).
     Returns the archived path, or ``None`` when the live row is already gone."""
-    source = paths.persona_instance_path(instance.id)
+    source = persona_instance_path(instance.id)
     if not source.exists():
         return None
     store._release_parent_references(instance.id)

@@ -24,6 +24,7 @@ import pytest
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
@@ -78,7 +79,7 @@ def _bind(instance_id: str, *, persona_id: str, session_id: str):
         updated_at=now(),
     )
     instance.default_chat_session_id = session_id
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(to_jsonable(instance), indent=2, sort_keys=True), encoding="utf-8"
@@ -88,7 +89,7 @@ def _bind(instance_id: str, *, persona_id: str, session_id: str):
 def _store_fingerprint() -> dict[str, tuple[int, int]]:
     """Every persona-instance row's size and mtime — the "mutated nothing" pin."""
 
-    root = paths.persona_instances_dir()
+    root = persona_instances_dir()
     return {
         path.name: (path.stat().st_size, path.stat().st_mtime_ns)
         for path in sorted(root.glob("*.json"))

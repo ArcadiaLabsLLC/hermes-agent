@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
@@ -117,7 +117,7 @@ def test_repair_dry_run_is_byte_identical_and_eventless():
     store = PersonaInstanceStore()
     iid = "personainst_neko_supervisor_agent_2"
     _write_corrupt_row(store, iid, steered_by=["operator"], spawned_by="operator")
-    path = paths.persona_instance_path(iid)
+    path = persona_instance_path(iid)
     before_bytes = path.read_bytes()
     before_events = _event_count()
 

@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.work.locations import schedules_dir
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work.boards.work_store.executor import Assignment, Brief, GoalMode
 from agent_runtime.work.boards.work_store.grammar import RowRef
@@ -233,7 +234,7 @@ def _path(key: str) -> Path:
 
     if not KEY.match(str(key or "")):
         raise WorkRefused(Reason.SCHEDULE_INVALID, f"schedule key {key!r}")
-    return paths.schedules_dir() / f"{paths.safe_path_token(key)}.json"
+    return schedules_dir() / f"{paths.safe_path_token(key)}.json"
 
 
 def save(record: ScheduleRecord) -> None:
@@ -264,7 +265,7 @@ def load_one(key: str) -> ScheduleRecord | None:
 def load_all() -> list[ScheduleRecord]:
     """Every readable record, by key."""
 
-    base = paths.schedules_dir()
+    base = schedules_dir()
     if not base.is_dir():
         return []
     records = [record for record in map(_read_record, sorted(base.glob("*.json"))) if record is not None]

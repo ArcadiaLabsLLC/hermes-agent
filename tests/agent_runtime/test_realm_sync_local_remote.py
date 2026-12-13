@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.realms import realm_sync_clone_dir
 from agent_runtime.realms import RealmSyncCredential
 from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
@@ -82,7 +83,7 @@ def _local_realm(name: str = "Personal Realm"):
 
 def _own_repo(realm) -> Path:
     """The realm's own sync clone (RT-REALM-SYNC-ONE-CLONE-PER-REALM; it was one shared ``local`` repo)."""
-    return runtime_paths.realm_sync_clone_dir(realm.id)
+    return realm_sync_clone_dir(realm.id)
 
 
 def _other_machine_pushes(tmp_path: Path, bare: Path, files: dict[str, str]) -> None:

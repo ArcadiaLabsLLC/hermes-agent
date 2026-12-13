@@ -51,7 +51,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.office import office_actors_dir, office_archive_dir
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
@@ -177,7 +177,7 @@ def _age_row(instance_id: str, *, days: float) -> None:
     field under test.
     """
 
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     payload = json.loads(path.read_text(encoding="utf-8"))
     payload["updated_at"] = (now() - timedelta(days=days)).isoformat()
     path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
@@ -320,7 +320,7 @@ def test_an_instance_bound_to_live_work_is_HELD(seeded_workspaces):
     seeded_workspaces.remove_actor(WORKSPACE, placed["actor_key"])
     _age_row(instance_id, days=5)
 
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     payload = json.loads(path.read_text(encoding="utf-8"))
     payload["active_run_id"] = "run_still_going"
     path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
@@ -382,7 +382,7 @@ def test_reconcile_dry_run_reports_the_ghost_and_writes_nothing(seeded_workspace
     assert report["unplaced_pruned_count"] == 1
     assert report["unplaced_skipped"] == []
     assert report["unplaced_archive_dir"] is None
-    assert paths.persona_instance_path(instance_id).exists(), (
+    assert persona_instance_path(instance_id).exists(), (
         "a dry run must not move the row"
     )
 
@@ -395,11 +395,11 @@ def test_reconcile_apply_archives_the_ghost_and_never_deletes_it(seeded_workspac
 
     report = reconcile_persona_instances(apply=True)
     assert _ids(report["unplaced_pruned"]) == {instance_id}
-    assert not paths.persona_instance_path(instance_id).exists()
+    assert not persona_instance_path(instance_id).exists()
 
     archive_dir = report["unplaced_archive_dir"]
     assert archive_dir is not None
-    archived_copies = list((paths.persona_instances_archive_dir()).rglob(f"{instance_id}.json"))
+    archived_copies = list((persona_instances_archive_dir()).rglob(f"{instance_id}.json"))
     assert archived_copies, "archive-never-delete: the row must still exist somewhere"
 
     # And the count the launcher prints is now honest.

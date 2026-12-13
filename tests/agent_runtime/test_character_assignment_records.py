@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from agent_runtime.agents import agent_path, persona_instance_path
 from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentRefused, resolve_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
@@ -105,7 +106,6 @@ def test_invalid_changes_do_not_activate_or_modify_records(character_records, mo
 def test_config_persona_keeps_other_defaults_live(isolate_agent_runtime_root):
     from hermes_constants import get_config_path
     from utils import atomic_roundtrip_yaml_update
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import ensure_persisted_personas
 
     config = get_config_path()
@@ -114,7 +114,7 @@ def test_config_persona_keeps_other_defaults_live(isolate_agent_runtime_root):
     })
     persona = next(p for p in ensure_persisted_personas() if p.id == "character_config")
     AgentStore().save(persona, character_change=CharacterAssignmentChange(0, "assigned", "amelia", "config-choice"))
-    assert not paths.agent_path(persona.id).exists()
+    assert not agent_path(persona.id).exists()
     atomic_roundtrip_yaml_update(config, "agent_runtime.personas.character_config.model", "new-model")
     reloaded = next(p for p in ensure_persisted_personas() if p.id == persona.id)
     assert reloaded.model == "new-model"
@@ -130,10 +130,9 @@ def test_config_persona_keeps_other_defaults_live(isolate_agent_runtime_root):
 
 def test_unknown_future_record_is_unavailable_and_survives_unrelated_save(character_records):
     import json
-    from agent_runtime.install_roots import paths
 
     persona, instance = character_records
-    path = paths.persona_instance_path(instance.id)
+    path = persona_instance_path(instance.id)
     raw = json.loads(path.read_text(encoding="utf-8"))
     raw["character_assignment"] = {"version": 99, "future": "keep"}
     path.write_text(json.dumps(raw), encoding="utf-8")

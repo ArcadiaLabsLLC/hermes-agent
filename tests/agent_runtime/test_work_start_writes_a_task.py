@@ -29,6 +29,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.work import default_brain_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
@@ -82,14 +83,14 @@ def listed(desk) -> list[dict]:
 def brain_note(desk) -> str:
     """The queue note as the writer left it, read from the brain's own tip (not a working tree)."""
 
-    return subprocess.run(["git", "-C", str(paths.default_brain_dir(desk.ws)), "show", f"HEAD:{NOTE}"], check=True,
+    return subprocess.run(["git", "-C", str(default_brain_dir(desk.ws)), "show", f"HEAD:{NOTE}"], check=True,
                           capture_output=True, text=True, encoding="utf-8").stdout
 
 
 def commit_row(desk, line: str) -> None:
     """Append ``line`` to the Work brain's queue as one commit in the brain itself (a row from an older build)."""
 
-    root = paths.default_brain_dir(desk.ws)
+    root = default_brain_dir(desk.ws)
     subprocess.run(["git", "-C", str(root), "checkout", "-q", "--", "."], check=True, capture_output=True)
     note = root / NOTE
     note.write_text(note.read_text(encoding="utf-8").rstrip("\n") + "\n" + line + "\n", encoding="utf-8", newline="\n")

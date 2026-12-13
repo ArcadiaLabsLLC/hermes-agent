@@ -3,6 +3,7 @@ from contextlib import closing
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.upstream_doors import session_db_execute_write
@@ -63,7 +64,7 @@ def test_filter_precedes_page_bound_and_cursor_survives_new_conversations(placed
     assert next(row for row in refreshed if row["session_id"] == first["session_id"])["message_count"] == 1
     assert all("messages" not in row for row in refreshed)
     # A removed agent leaves readable history, never a replacement attachment.
-    instance_path = paths.persona_instances_dir() / (placed_agent["persona_instance_id"] + ".json")
+    instance_path = persona_instances_dir() / (placed_agent["persona_instance_id"] + ".json")
     instance_path.unlink()
     retired = read_history()["result"]["conversations"]
     assert {row["session_id"] for row in retired} == own | {newest}

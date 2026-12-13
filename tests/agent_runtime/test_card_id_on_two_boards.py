@@ -21,7 +21,7 @@ import json
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.board import board_card_path, board_archived_card_path, board_conflict_path
 from agent_runtime.board import BoardStore
 from agent_runtime.vocabulary import CardAmbiguous
 from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND
@@ -58,8 +58,8 @@ def _state(boards: tuple[str, str]) -> list:
     """Every copy of the card on both boards: active, archived, conflict sidecar."""
 
     return [
-        [_file(folder, board) for folder in (paths.board_card_path, paths.board_archived_card_path,
-                                              paths.board_conflict_path)]
+        [_file(folder, board) for folder in (board_card_path, board_archived_card_path,
+                                              board_conflict_path)]
         for board in boards
     ]
 
@@ -71,7 +71,7 @@ def _archive_both(boards: tuple[str, str]) -> None:
 
 def _conflict_both(boards: tuple[str, str]) -> None:
     for board in boards:
-        path = paths.board_conflict_path(board, CARD_ID)
+        path = board_conflict_path(board, CARD_ID)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"card_id": CARD_ID, "kind": "both_changed"}), encoding="utf-8")
 

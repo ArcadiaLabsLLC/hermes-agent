@@ -12,6 +12,8 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.workspaces import workspace_slots_path
+from agent_runtime.chats import workspace_chat_store_path
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.chats import ChatHome, share_workspace_chat
 from agent_runtime.chats import shared_store_reader
@@ -51,7 +53,7 @@ def test_the_slot_document_round_trips_categories_and_guidance_through_the_verbs
     shown = _rpc("runtime.workspace.slots.show", workspace_id=ws)["result"]
     assert shown["document"]["categories"]["documents"]["shared"] is True
     assert shown["document"]["guidance"]["instructions"] == "Be kind." and shown["shared_chats"] == []
-    assert json.loads(paths.workspace_slots_path(ws).read_text(encoding="utf-8"))["guidance"] == guidance
+    assert json.loads(workspace_slots_path(ws).read_text(encoding="utf-8"))["guidance"] == guidance
     # Turning the guidance share off takes the text out of the document: unshared guidance never syncs.
     _rpc("runtime.workspace.category.set", workspace_id=ws, category="guidance", shared=False, issued_at=NEW)
     assert "guidance" not in load_document(ws)
@@ -114,7 +116,7 @@ def test_a_peers_categories_and_guidance_merge_key_by_key_and_a_bad_entry_drops_
                   "chats": {"slot": "launcher", "subpath": "../out", "shared": True, "issued_at": NEW, "revision": 1},
                   "bogus": {"slot": None}},
                  guidance={"description": "", "instructions": "x" * 32001, "issued_at": NEW, "revision": 1})
-    (published / paths.workspace_slots_path(ws).name).write_text(json.dumps(peer), encoding="utf-8")
+    (published / workspace_slots_path(ws).name).write_text(json.dumps(peer), encoding="utf-8")
     summary = apply_workspace_slots_pull("realm", tmp_path)
     refused = sorted((row.get("category") or row.get("field"), row["reason"]) for row in summary.refused)
     assert refused == [("chats", "invalid_category"), ("guidance", "invalid_guidance"), ("unknown", "invalid_category")]
@@ -200,7 +202,7 @@ def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(sh
     assert _rpc("runtime.workspace.slots.show", workspace_id=ws)["result"]["shared_chats"] == ["chat_1"]
     folded = _rpc("runtime.workspace.chat.fold", workspace_id=ws)["result"]
     assert folded["workspace_id"] == ws and folded["inserted"] == 1 and folded["sessions"] == ["chat_1"]
-    assert paths.workspace_chat_store_path(ws).is_file() and not (paths.store_root() / "project_chats").exists()
+    assert workspace_chat_store_path(ws).is_file() and not (paths.store_root() / "project_chats").exists()
     with shared_store_reader(home) as db:
         assert [row.content for row in db.messages.read_transcript("chat_1")] == ["hello there"]
     stopped = _rpc("runtime.workspace.chat.share", workspace_id=ws, session_id="chat_1", shared=False)["result"]
@@ -209,7 +211,7 @@ def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(sh
     # Unsharing the category drops the workspace's store and nothing else.
     _rpc("runtime.workspace.category.set", workspace_id=ws, category="chats", slot="launcher", shared=False,
          issued_at=NEW)
-    assert not paths.workspace_chat_store_path(ws).exists()
+    assert not workspace_chat_store_path(ws).exists()
 
 
 def test_a_workspace_whose_chats_are_not_shared_refuses_the_share_and_the_fold(chat):

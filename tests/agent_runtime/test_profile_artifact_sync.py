@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.realms.sync import realm_sync
-from agent_runtime.install_roots import paths
+from agent_runtime.realms import board_baseline_path, office_baseline_path, persona_config_baseline_path, profile_artifact_baseline_path
 from agent_runtime.store import realms_dir, workspaces_dir
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.realms import (
@@ -200,7 +200,7 @@ def test_adopts_when_the_member_has_nothing(homes, tmp_path, dest_rel):
     assert summary.adopted == [key]
     assert summary.held == []
     assert homes.joinpath("alice", *dest_rel.split("/")).read_bytes() == b"realm content\n"
-    assert read_sync_baseline(paths.profile_artifact_baseline_path(REALM))[key] == content_hash(b"realm content\n")
+    assert read_sync_baseline(profile_artifact_baseline_path(REALM))[key] == content_hash(b"realm content\n")
 
 
 def test_converges_when_identical_without_rewriting(homes, tmp_path):
@@ -248,7 +248,7 @@ def test_diverged_member_memory_is_never_overwritten(homes, tmp_path):
     local = _local(homes, "alice", MEMORY_DESTINATION, "the member's accumulated memories\n")
     key = entity_key("alice", MEMORY_DESTINATION)
     # A baseline that matches NEITHER side: both have moved since the last sync.
-    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {key: content_hash(b"what the last sync saw\n")})
+    write_sync_baseline(profile_artifact_baseline_path(REALM), {key: content_hash(b"what the last sync saw\n")})
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
@@ -276,7 +276,7 @@ def test_member_edit_against_unchanged_remote_keeps_local(homes, tmp_path):
     _publish(subtree, "alice", MEMORY_DESTINATION, "realm memories\n")
     local = _local(homes, "alice", MEMORY_DESTINATION, "mine\n")
     key = entity_key("alice", MEMORY_DESTINATION)
-    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {key: content_hash(b"realm memories\n")})
+    write_sync_baseline(profile_artifact_baseline_path(REALM), {key: content_hash(b"realm memories\n")})
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
@@ -293,7 +293,7 @@ def test_untouched_member_copy_takes_the_realms_update(homes, tmp_path):
     _publish(subtree, "alice", "AGENTS.md", "v2\n")
     local = _local(homes, "alice", "AGENTS.md", "v1\n")
     key = entity_key("alice", "AGENTS.md")
-    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {key: content_hash(b"v1\n")})
+    write_sync_baseline(profile_artifact_baseline_path(REALM), {key: content_hash(b"v1\n")})
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
@@ -309,32 +309,32 @@ def test_remote_removal_retains_the_member_file(homes, tmp_path):
     _publish(subtree, "alice", "AGENTS.md", "still published\n")  # keeps source != None
     local = _local(homes, "alice", MEMORY_DESTINATION, "mine\n")
     key = entity_key("alice", MEMORY_DESTINATION)
-    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {key: content_hash(b"mine\n")})
+    write_sync_baseline(profile_artifact_baseline_path(REALM), {key: content_hash(b"mine\n")})
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
     assert summary.retained == [key]
     assert local.exists()
-    assert key not in read_sync_baseline(paths.profile_artifact_baseline_path(REALM))
+    assert key not in read_sync_baseline(profile_artifact_baseline_path(REALM))
 
 
 def test_a_realm_with_no_profile_files_never_touches_the_baseline(homes, tmp_path):
     subtree = tmp_path / "subtree"
     subtree.mkdir()
     baseline = {entity_key("alice", MEMORY_DESTINATION): "deadbeef"}
-    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), baseline)
+    write_sync_baseline(profile_artifact_baseline_path(REALM), baseline)
 
     summary = apply_profile_artifact_pull(REALM, subtree)
 
     assert summary.source is None
     assert summary.as_dict()["retained"] == []
-    assert read_sync_baseline(paths.profile_artifact_baseline_path(REALM)) == baseline
+    assert read_sync_baseline(profile_artifact_baseline_path(REALM)) == baseline
 
 
 def test_dry_run_classifies_without_writing_anything(homes, tmp_path):
     subtree = tmp_path / "subtree"
     _publish(subtree, "alice", MEMORY_DESTINATION, "realm\n")
-    before = paths.profile_artifact_baseline_path(REALM)
+    before = profile_artifact_baseline_path(REALM)
 
     summary = apply_profile_artifact_pull(REALM, subtree, dry_run=True)
 
@@ -591,7 +591,7 @@ def test_resolve_dry_run_leaves_the_store_byte_identical(homes, tmp_path):
     local = _local(homes, "alice", MEMORY_DESTINATION, "mine\n")
     key = entity_key("alice", MEMORY_DESTINATION)
     apply_profile_artifact_pull(REALM, subtree)
-    baseline_path = paths.profile_artifact_baseline_path(REALM)
+    baseline_path = profile_artifact_baseline_path(REALM)
     before_file = local.read_bytes()
     before_baseline = baseline_path.read_bytes()
 
@@ -622,10 +622,10 @@ def test_baseline_sidecars_can_never_be_published_or_pulled(homes, tmp_path):
     directions."""
 
     baseline_paths = [
-        paths.profile_artifact_baseline_path(REALM),
-        paths.persona_config_baseline_path(REALM),
-        paths.board_baseline_path(REALM),
-        paths.office_baseline_path(REALM),
+        profile_artifact_baseline_path(REALM),
+        persona_config_baseline_path(REALM),
+        board_baseline_path(REALM),
+        office_baseline_path(REALM),
     ]
     # 1. No pulled relative path resolves ONTO a baseline sidecar. The generic
     #    loop only maps store/workspaces + store/realms; nothing else has a
@@ -655,11 +655,11 @@ def test_baseline_is_not_a_published_artifact(homes, tmp_path, isolate_agent_run
     """End-to-end: write every baseline sidecar, then resolve what a publish would
     ship. None of them is in it."""
 
-    write_sync_baseline(paths.profile_artifact_baseline_path(REALM), {entity_key("alice", MEMORY_DESTINATION): "abc"})
+    write_sync_baseline(profile_artifact_baseline_path(REALM), {entity_key("alice", MEMORY_DESTINATION): "abc"})
     from agent_runtime.realms import write_office_baseline
     from agent_runtime.realms import write_persona_config_baseline
 
-    write_sync_baseline(paths.board_baseline_path(REALM), {"b:board": "abc"})
+    write_sync_baseline(board_baseline_path(REALM), {"b:board": "abc"})
     write_office_baseline(REALM, {"w:office": "abc"})
     write_persona_config_baseline(REALM, {"dev": "abc"})
 

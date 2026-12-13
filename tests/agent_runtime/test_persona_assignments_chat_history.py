@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.agents import persona_instances_archive_dir
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for, persona_instance_summary
@@ -311,7 +312,6 @@ def test_retired_persona_instance_ids_lists_only_retirement_tombstones(
     # are tombstones. A reconcile/prune archive row means something else entirely,
     # and reading it as "retired" would classify a live-lineage id's orphaned
     # session as by-design lifecycle.
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import retired_persona_instance_ids
 
     store = PersonaInstanceStore()
@@ -321,7 +321,7 @@ def test_retired_persona_instance_ids_lists_only_retirement_tombstones(
         display_name="Dev (11)",
     )
     store.retire(retiring.id, reason="placement deleted")
-    reconcile_dir = paths.persona_instances_archive_dir() / "20260809T183345Z_reconcile"
+    reconcile_dir = persona_instances_archive_dir() / "20260809T183345Z_reconcile"
     reconcile_dir.mkdir(parents=True, exist_ok=True)
     (reconcile_dir / "personainst_reconciled_only.json").write_text("{}", encoding="utf-8")
 

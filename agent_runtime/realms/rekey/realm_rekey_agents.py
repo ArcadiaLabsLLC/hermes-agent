@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.vocabulary import DELIBERATE_PLACEMENT_SUFFIX, PERSONA_INSTANCE_ID_PREFIX
 from agent_runtime.office import actor_file_token
 from agent_runtime.vocabulary import safe_assignment_token
@@ -108,7 +109,7 @@ def step_agents(root: Path, mapping: Any) -> None:
     parked_dir = parked_agents_dir(mapping.realm_old)
     parents: dict[str, list[str]] = {}
     for old, new in mapping.agents.items():
-        live, parked = paths.persona_instance_path(old), parked_dir / paths.persona_instance_path(old).name
+        live, parked = persona_instance_path(old), parked_dir / persona_instance_path(old).name
         source = live if live.exists() else parked
         if not source.exists():
             continue  # retired while the realm was local: nothing to park, no desk to re-seat
@@ -119,7 +120,7 @@ def step_agents(root: Path, mapping: Any) -> None:
             except PersonaInstanceRetireError as exc:
                 raise RekeyAgentBusy(f"realm re-key: {old} has a live run binding; the re-key runs only when idle") from exc
         parents[new] = [mapping.agents.get(parent, parent) for parent in team.steered_by]
-        if not paths.persona_instance_path(new).exists():
+        if not persona_instance_path(new).exists():
             body = project_persona_instance(team)
             body.pop("steered_by", None)  # edges are applied below, once every new agent exists
             body["id"] = new  # its realm and workspace are re-pointed with every other row, by the content step
@@ -154,7 +155,7 @@ def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> lis
     parked_dir = parked_agents_dir(realm_id)
     restored = []
     for parked in sorted(parked_dir.glob("*.json")) if parked_dir.is_dir() else []:
-        live = paths.persona_instances_dir() / parked.name
+        live = persona_instances_dir() / parked.name
         if live.exists() or (only is not None and parked.stem not in only):
             continue
         restored.append(store.unpark_replica(parked).id)

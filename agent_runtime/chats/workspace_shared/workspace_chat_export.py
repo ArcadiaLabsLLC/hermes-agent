@@ -14,7 +14,7 @@ workspace's realm.
   ``redaction.scrub_secret_values`` / ``scrub_secret_value_tree``, and an attachment declaration
   (``MEDIA:`` / ``FILE:`` path line) leaves only as its ``media_handles`` handle
   (:func:`shared_attachments`). A line is never rewritten.
-* **Cursor.** ``paths.workspace_chat_export_path(workspace, session)``: the last exported message id and uid,
+* **Cursor.** ``workspace_chat_export_path(workspace, session)``: the last exported message id and uid,
   advanced only after the lines are PUBLISHED, so a failed push re-exports from the old cursor and the
   Work writer's ``request_id`` replay keeps the retry from doubling a line.
 * **Publication.** The Work writer's ``chat_turns_appended`` operation in Hermes's own worktree of the
@@ -39,6 +39,7 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.chats.locations import workspace_chat_exports_dir, workspace_chat_export_path, workspace_chat_fold_path
 
 __layer__ = "stores"
 
@@ -93,13 +94,13 @@ class ChatHome:
         return bound_path(slot, workspace_id=self.id)
 
     def exports_dir(self) -> Path:
-        return paths.workspace_chat_exports_dir() / paths.safe_path_token(self.id)
+        return workspace_chat_exports_dir() / paths.safe_path_token(self.id)
 
     def export_path(self, session_id: str) -> Path:
-        return paths.workspace_chat_export_path(self.id, session_id)
+        return workspace_chat_export_path(self.id, session_id)
 
     def fold_path(self) -> Path:
-        return paths.workspace_chat_fold_path(self.id)
+        return workspace_chat_fold_path(self.id)
 
     def writer_workspace(self) -> str:
         """The Work writer's pseudo-workspace: its own worktree and sparse root, never a board's."""
@@ -135,7 +136,7 @@ def _write_cursor(home: ChatHome, session_id: str, record: dict[str, Any]) -> No
 def shared_homes_of(session_id: str) -> list[ChatHome]:
     """Every workspace this machine exports ``session_id`` into (a cursor with ``shared: true``)."""
 
-    root = paths.workspace_chat_exports_dir()
+    root = workspace_chat_exports_dir()
     name = f"{paths.safe_path_token(session_id)}.json"
     return [ChatHome(path.parent.name) for path in sorted(root.glob(f"*/{name}"))
             if _shared_record(path) is not None] if root.is_dir() else []

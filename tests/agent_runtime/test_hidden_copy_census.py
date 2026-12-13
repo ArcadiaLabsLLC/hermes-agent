@@ -15,6 +15,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
@@ -35,13 +36,13 @@ def _seed(instance_id: str = COPY, *, persona_id: str = PERSONA, **fields) -> No
         id=instance_id, persona_id=persona_id, role=persona_id, display_name="Neko", profile_id=None,
         runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode="configured", **fields,
     )
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(to_jsonable(row), indent=2, sort_keys=True), encoding="utf-8")
 
 
 def _raw(instance_id: str = COPY) -> dict:
-    return json.loads(paths.persona_instance_path(instance_id).read_text(encoding="utf-8"))
+    return json.loads(persona_instance_path(instance_id).read_text(encoding="utf-8"))
 
 
 def _fates(report: list[dict]) -> dict[str, tuple]:
@@ -90,7 +91,7 @@ def test_a_copy_holding_only_transcript_chats_is_archived_and_its_chats_stay_lis
     census = reconcile_persona_instances(apply=False)
     entry = next(item for item in census["adoption"] if item["persona_instance_id"] == COPY)
     assert (entry["fate"], entry["holds"], entry["saved_chats"]) == ("would_archive", [], 2)
-    assert paths.persona_instance_path(COPY).exists()  # the census wrote nothing
+    assert persona_instance_path(COPY).exists()  # the census wrote nothing
     applied = reconcile_persona_instances(apply=True)
     assert _fates(applied["adoption"])[COPY] == ("archived", None)
     assert applied["unstamped_hidden_copies"] == []
@@ -120,7 +121,7 @@ def test_a_profile_channel_is_held_never_archived(work_assignees):
     channel = persona_instance_id_for("profile_alice")
     _seed(channel, persona_id="profile_alice")
     assert _fates(adopt_global_rows(apply=True)) == {channel: ("held_local", "profile_channel")}
-    assert paths.persona_instance_path(channel).exists()
+    assert persona_instance_path(channel).exists()
 
 
 def test_a_row_the_adoption_cannot_place_is_held_machine_local(work_assignees):

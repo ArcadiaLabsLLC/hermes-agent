@@ -14,7 +14,7 @@ Extraction: done (`RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 
 - Waits on: install-roots, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, observability, office, peer-calls, prompt-observability, providers, realms, running-work, serve, skills, snapshot, work, workspaces.
-- Uses (links): vocabulary (69), install-roots (13).
+- Uses (links): vocabulary (69), install-roots (12).
 - Used by (links): realms (93), snapshot (62), agents (61), harness-cli (48), workspaces (32), serve (28), chat-turn (25), devices (23), chats (22), running-work (15), office (14), console (13), work (11), board (10), lens (10), providers (10), skills (10), chat-tools (9), peer-calls (6), install-and-update (5), messaging (4), discussions (3), mcp (3), prompt-observability (2), install-roots (1), observability (1).
 
 ### Upward edges it owns

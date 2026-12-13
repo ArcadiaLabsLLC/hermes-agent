@@ -65,6 +65,7 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import Any
 
+from agent_runtime.realms.locations import persona_config_baseline_path
 from agent_runtime.vocabulary import yaml_io
 
 from hermes_constants import get_config_path
@@ -657,15 +658,13 @@ def stored_persona_ids() -> set[str]:
 
 
 def read_persona_config_baseline(realm_id: str) -> dict[str, str]:
-    from agent_runtime.install_roots import paths
 
-    return read_sync_baseline(paths.persona_config_baseline_path(realm_id))
+    return read_sync_baseline(persona_config_baseline_path(realm_id))
 
 
 def write_persona_config_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    from agent_runtime.install_roots import paths
 
-    write_sync_baseline(paths.persona_config_baseline_path(realm_id), entries)
+    write_sync_baseline(persona_config_baseline_path(realm_id), entries)
 
 
 def update_persona_config_baseline_after_publish(realm_id: str, projection: PersonaConfigProjection) -> None:

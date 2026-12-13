@@ -15,7 +15,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 import agent_runtime.board.order as board_order
-from agent_runtime.install_roots import paths
+from agent_runtime.board.locations import board_archived_card_path, board_idempotency_path
 from agent_runtime.vocabulary import (
     CardsUnreadable,
     IdempotencyKeyVerbMismatch,
@@ -174,7 +174,7 @@ class IdempotencyReceipts:
         safe = _safe_idempotency_key(key)
         if not safe:
             return None
-        path = paths.board_idempotency_path(board_id, safe)
+        path = board_idempotency_path(board_id, safe)
         if not path.exists():
             return None
         try:
@@ -204,7 +204,7 @@ class IdempotencyReceipts:
         except NotFound:
             pass
         # Card archived since; surface the archived copy so replay is stable.
-        archive_path = paths.board_archived_card_path(board_id, card_id)
+        archive_path = board_archived_card_path(board_id, card_id)
         if not archive_path.exists():
             raise IdempotentReplayUnresolved(
                 f"idempotency receipt for {safe!r} on board {board_id} names card "
@@ -237,7 +237,7 @@ class IdempotencyReceipts:
         if not safe:
             return
         atomic_json_write(
-            paths.board_idempotency_path(board_id, safe),
+            board_idempotency_path(board_id, safe),
             {
                 "idempotency_key": safe,
                 "card_id": card_id,

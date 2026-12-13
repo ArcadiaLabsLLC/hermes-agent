@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.realms import level_path
 from agent_runtime.realms import LevelStore
 from agent_runtime.store import WorkspaceStore
 
@@ -99,7 +99,7 @@ def test_a_stored_document_that_stops_reading_is_still_handed_back(
     — so the row stays, ``version`` goes null, and ``--full`` still carries the
     bytes."""
 
-    path = runtime_paths.level_path(WS)
+    path = level_path(WS)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"{half a document")
 

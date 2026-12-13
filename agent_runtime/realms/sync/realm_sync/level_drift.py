@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import level_conflict_path
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 
@@ -71,7 +71,7 @@ def level_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[
     baselined = {key[len(prefix):] for key in baseline if key.startswith(prefix)}
     refused = {str(row.get("workspace_token")) for row in scan.refused}
     held = {token for token in baselined | set(scan.hashes)
-            if paths.level_conflict_path(realm_id, token).is_file()}
+            if level_conflict_path(realm_id, token).is_file()}
 
     def _row(token: str, kind: str) -> StoreDriftItem:
         return StoreDriftItem(family=SyncFamily.LEVEL, container=token, item_key=token, kind=kind)

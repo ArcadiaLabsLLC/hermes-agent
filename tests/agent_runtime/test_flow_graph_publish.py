@@ -16,6 +16,7 @@ from __future__ import annotations
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import realm_sync_root, flow_graph_baseline_path
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.realms import FLOW_GRAPH_PROJECTION_RELATIVE_PATH, flow_graph_baseline_key, flow_graph_def_hash, read_flow_graph_baseline, update_flow_graph_baseline_after_publish
 from agent_runtime.realms.sync.flow_graph_sync import PROJECTION_KIND
@@ -163,7 +164,7 @@ def test_the_publish_baseline_leaves_the_publisher_with_nothing_to_hold():
 
 def test_the_baseline_sidecar_lives_outside_the_store_the_publish_walks():
     realm_id, _ = _make_realm_workspace()
-    path = paths.flow_graph_baseline_path(realm_id)
+    path = flow_graph_baseline_path(realm_id)
 
-    assert paths.realm_sync_root() in path.parents
+    assert realm_sync_root() in path.parents
     assert paths.store_root() / "flow_graphs" not in path.parents

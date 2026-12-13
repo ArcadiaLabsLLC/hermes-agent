@@ -13,7 +13,7 @@ classifier ``sync_merge.classify_three_way_pull``:
 * a field changed only here is KEPT, and the next publish ships it;
 * a field changed only by the team is TAKEN;
 * a field both changed, to different values, is HELD: the local value stays, the team's is parked in a
-  conflict sidecar (``paths.record_conflict_path``), the publish ships the team's value for it
+  conflict sidecar (``record_conflict_path``), the publish ships the team's value for it
   (:func:`keep_team_fields`), and the baseline keeps its old value so the next pull still sees the
   two-sided change — until ``realm sync resolve record::<family>:<id> --take local|remote``.
 
@@ -38,7 +38,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
-from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import record_baseline_path, record_conflicts_root, record_conflict_path
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 from agent_runtime.vocabulary import SyncTake
@@ -184,7 +184,7 @@ def _record_key(kind: str, record_id: str) -> str:
 
 
 def _read_baseline(realm_id: str) -> dict[str, dict[str, Any]]:
-    path = paths.record_baseline_path(realm_id)
+    path = record_baseline_path(realm_id)
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -197,7 +197,7 @@ def _write_baseline(realm_id: str, entries: dict[str, dict[str, Any]]) -> None:
     from utils import atomic_json_write
 
     atomic_json_write(
-        paths.record_baseline_path(realm_id),
+        record_baseline_path(realm_id),
         {"schema_version": 1, "entries": entries},
         indent=2,
         sort_keys=True,
@@ -208,7 +208,7 @@ def _write_baseline(realm_id: str, entries: dict[str, dict[str, Any]]) -> None:
 def _write_hold(realm_id: str, kind: str, record_id: str, held: dict[str, dict[str, Any]]) -> None:
     from utils import atomic_json_write
 
-    path = paths.record_conflict_path(realm_id, kind, record_id)
+    path = record_conflict_path(realm_id, kind, record_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(path, {"schema_version": 1, "family": kind, "id": record_id, "fields": held},
                       indent=2, sort_keys=True, default=str)
@@ -216,7 +216,7 @@ def _write_hold(realm_id: str, kind: str, record_id: str, held: dict[str, dict[s
 
 def _read_hold(realm_id: str, kind: str, record_id: str) -> dict[str, dict[str, Any]]:
     try:
-        raw = json.loads(paths.record_conflict_path(realm_id, kind, record_id).read_text(encoding="utf-8"))
+        raw = json.loads(record_conflict_path(realm_id, kind, record_id).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     held = raw.get("fields") if isinstance(raw, dict) else None
@@ -225,7 +225,7 @@ def _read_hold(realm_id: str, kind: str, record_id: str) -> dict[str, dict[str, 
 
 def _clear_hold(realm_id: str, kind: str, record_id: str) -> None:
     try:
-        paths.record_conflict_path(realm_id, kind, record_id).unlink()
+        record_conflict_path(realm_id, kind, record_id).unlink()
     except FileNotFoundError:
         pass
 
@@ -234,7 +234,7 @@ def held_record_keys(realm_id: str) -> list[str]:
     """Every record a pull HELD in this realm, as resolve keys (``record::workspace:<id>``)."""
 
     keys: list[str] = []
-    root = paths.record_conflicts_root(realm_id)
+    root = record_conflicts_root(realm_id)
     if not root.is_dir():
         return keys
     for path in sorted(root.glob("*.json")):

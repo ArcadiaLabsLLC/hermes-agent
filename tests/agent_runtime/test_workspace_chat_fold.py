@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chats import workspace_chat_store_path, workspace_chat_fold_path
 from agent_runtime.chats import is_canonical_session_persistence
 from agent_runtime.chats import (
     LEGACY_SHARED_SOURCE, LEGACY_UNIQUE_UID_INDEX, SHARED_SOURCE, UNIQUE_UID_INDEX, drop_chats, fold_shared_chat_folder,
@@ -66,7 +66,7 @@ def test_a_refold_inserts_nothing_even_when_the_offsets_are_lost(tmp_path):
     ws = _team()
     fold_shared_chat_folder(ws, folder)
     assert fold_shared_chat_folder(ws, folder)["inserted"] == 0
-    paths.workspace_chat_fold_path(ws).unlink()  # a re-pull that rewrote the files: every line read again
+    workspace_chat_fold_path(ws).unlink()  # a re-pull that rewrote the files: every line read again
     again = fold_shared_chat_folder(ws, folder)
     assert again["inserted"] == 0 and again["skipped"] == 1
     assert len(_messages(ws, "chat_1")) == 1
@@ -101,11 +101,11 @@ def test_unsharing_the_chats_drops_the_store_and_nothing_else(tmp_path):
     set_category(ws, "chats", slot="launcher", subpath=None, shared=True, issued_at=T0)
     fold_shared_chat_folder(ws, tmp_path)
     fold_shared_chat_folder(other, tmp_path)
-    assert paths.workspace_chat_store_path(ws).is_file()
+    assert workspace_chat_store_path(ws).is_file()
     set_category(ws, "chats", slot="launcher", subpath=None, shared=False, issued_at="2026-10-29T11:00:00+00:00")
-    assert not paths.workspace_chat_store_path(ws).exists()
-    assert not paths.workspace_chat_fold_path(ws).exists()
-    assert paths.workspace_chat_store_path(other).is_file()
+    assert not workspace_chat_store_path(ws).exists()
+    assert not workspace_chat_fold_path(ws).exists()
+    assert workspace_chat_store_path(other).is_file()
     assert own_path.read_bytes() == before
     assert drop_chats(ws, reason="again")["removed"] == []
 
@@ -222,7 +222,7 @@ def test_the_serve_starts_a_realmless_fold_ticker_that_folds(tmp_path):
 def _store_names(workspace_id):
     import sqlite3
 
-    conn = sqlite3.connect(paths.workspace_chat_store_path(workspace_id))
+    conn = sqlite3.connect(workspace_chat_store_path(workspace_id))
     try:
         sources = sorted({row[0] for row in conn.execute("SELECT source FROM sessions")})
         indexes = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
@@ -240,7 +240,7 @@ def test_a_project_edition_store_is_migrated_in_place_on_its_next_writable_open(
     ws = _team()
     assert fold_shared_chat_folder(ws, folder)["inserted"] == 1
     # Rewind the store to what a Project-edition fold left on disk.
-    conn = sqlite3.connect(paths.workspace_chat_store_path(ws))
+    conn = sqlite3.connect(workspace_chat_store_path(ws))
     conn.execute("UPDATE sessions SET source = ?", (LEGACY_SHARED_SOURCE,))
     conn.execute(f"DROP INDEX {UNIQUE_UID_INDEX}")
     conn.execute(f"CREATE UNIQUE INDEX {LEGACY_UNIQUE_UID_INDEX} ON messages(message_uid)")
@@ -256,6 +256,6 @@ def test_a_project_edition_store_is_migrated_in_place_on_its_next_writable_open(
     assert fold_shared_chat_folder(ws, folder)["inserted"] == 1
     assert _store_names(ws) == ([SHARED_SOURCE], {UNIQUE_UID_INDEX})
     assert _messages(ws, "chat_1") == [("u1", "a1")]
-    paths.workspace_chat_fold_path(ws).unlink()  # every line read again: the new UNIQUE index holds
+    workspace_chat_fold_path(ws).unlink()  # every line read again: the new UNIQUE index holds
     again = fold_shared_chat_folder(ws, folder)
     assert again["inserted"] == 0 and again["skipped"] == 2

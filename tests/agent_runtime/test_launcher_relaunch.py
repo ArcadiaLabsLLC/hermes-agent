@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.console import launcher_supervision_state_path
 from agent_runtime.console import LauncherBeat, LauncherState, LauncherWatchdog, policy, relaunch
 from agent_runtime.console import RelaunchReason, Record, SupervisionState
 
@@ -249,7 +249,7 @@ def test_the_budget_survives_a_harness_restart(monkeypatch):
         first._pid_gone(os.getpid())
     finally:
         first.stop()
-    stored = json.loads(paths.launcher_supervision_state_path().read_text(encoding="utf-8"))
+    stored = json.loads(launcher_supervision_state_path().read_text(encoding="utf-8"))
     assert stored["relaunches"] == [1000.0]
     second = _watchdog(_Relauncher(), _Effects())
     try:

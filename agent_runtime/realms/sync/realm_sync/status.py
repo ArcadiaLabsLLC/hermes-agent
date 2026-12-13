@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import realm_sync_root
 from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.store import RealmStore
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path, _kind_for_sync_path, is_realm_bookkeeping_path, is_secretish_path
@@ -514,7 +515,7 @@ def _flow_graph_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[s
         for graph_id, body_hash in projection.hashes().items()
         if baseline.get(flow_graph_baseline_key(graph_id)) != body_hash
     )
-    conflicts = paths.realm_sync_root() / paths.safe_path_token(realm_id) / "flow_graph_conflicts"
+    conflicts = realm_sync_root() / paths.safe_path_token(realm_id) / "flow_graph_conflicts"
     held = sorted(path.stem for path in conflicts.glob("*.json")) if conflicts.is_dir() else []
     return {
         "publishable": len(projection.graphs),

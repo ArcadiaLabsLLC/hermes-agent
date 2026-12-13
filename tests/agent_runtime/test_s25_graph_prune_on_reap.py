@@ -28,6 +28,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
 from agent_runtime.board import GRAPH_HELD_REASON_OWNER_ALIASED, GRAPH_HELD_REASON_OWNER_LIVE, GRAPH_PRUNE_REASON_OWNER_NOT_LIVE, FlowGraphStore, classify_graph_owner_liveness, parse_flow_graph_doc
@@ -71,7 +72,7 @@ def _seed_row(
         mode=mode,
         updated_at=updated_at or now(),
     )
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(to_jsonable(instance), indent=2, sort_keys=True), encoding="utf-8")
     return instance

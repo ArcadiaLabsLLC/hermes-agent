@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 119 / 24,732; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 119 / 24,734; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -92,17 +92,16 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: chat-turn, install-roots, observability, providers, running-work, serve, skills, store, upstream-doors, vocabulary, work.
+- Waits on: chat-turn, install-roots, observability, providers, running-work, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (284), chat-turn (106), upstream-doors (69), install-roots (38), store (22), running-work (17), providers (16), work (12), skills (8), observability (1), serve (1, up).
+- Uses (links): vocabulary (293), chat-turn (106), upstream-doors (69), install-roots (34), store (22), running-work (17), providers (16), work (12), skills (8), observability (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns
 
-Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 1): `agent_runtime/chats/sessions/conversations/in_process_peer.py` 157
+None.
 
 ## Files
 
@@ -189,7 +188,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/sessions/persona_chat_continuity/clarify_index.py` | sessions | 442 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py` | sessions | 462 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_continuity/content.py` | sessions | 116 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
-| `agent_runtime/chats/sessions/persona_chat_continuity/lease.py` | sessions | 384 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
+| `agent_runtime/chats/sessions/persona_chat_continuity/lease.py` | sessions | 385 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py` | sessions | 431 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_continuity/runtime_registry.py` | sessions | 553 | good | move whole | The resident-chat registry lives in one _RegistrySlot owner; per-root actors are keyed inside it. | other |  |
 | `agent_runtime/chats/sessions/persona_chat_continuity/wire.py` | sessions | 365 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
@@ -225,6 +224,6 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/sessions/session_model_catalog.py` | sessions | 87 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/transcript_order.py` | sessions | 138 | good | move whole | Orders a turn's transcript rows and words the pre-trace acknowledgement from one tool table; one job, no ladder. | other |  |
 | `agent_runtime/chats/workspace_shared/__init__.py` | workspace-shared | 10 | good | move whole | The workspace-shared part's package: a docstring naming its modules, no behaviour. |  |  |
-| `agent_runtime/chats/workspace_shared/workspace_chat_export.py` | workspace-shared | 440 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
+| `agent_runtime/chats/workspace_shared/workspace_chat_export.py` | workspace-shared | 441 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/workspace_shared/workspace_chat_fold.py` | workspace-shared | 330 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | harness-cli, other |  |
 | `agent_runtime/chats/workspace_shared/workspace_chat_recall.py` | workspace-shared | 252 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |

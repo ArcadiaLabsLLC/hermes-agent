@@ -13,7 +13,7 @@ records ``created_by_turn: null``. A recorded worktree that is gone records ``re
 saw it gone. Two turns running at once on one slot share the window, so ``created_by_turn`` names the turn
 whose end FIRST saw the worktree — the honest bound of what one observation can say.
 
-The ledger is ``paths.slot_worktrees_path(owner, slot)``: machine-local like the slot fill, never synced. The
+The ledger is ``slot_worktrees_path(owner, slot)``: machine-local like the slot fill, never synced. The
 owner is the workspace whose slot document declares the slot. No command text is read and nothing is ever written
 into the slot's repository.
 """
@@ -29,7 +29,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.workspaces.locations import slot_worktrees_path
 from agent_runtime.store import slot_worktrees_lock
 
 __layer__ = "stores"
@@ -71,7 +71,7 @@ def parse_porcelain(text: str) -> dict[str, dict[str, Any]]:
 
 def load_ledger(workspace_id: str, slot: str) -> dict[str, Any]:
     try:
-        record = json.loads(paths.slot_worktrees_path(workspace_id, slot).read_text(encoding="utf-8"))
+        record = json.loads(slot_worktrees_path(workspace_id, slot).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         record = None
     if not isinstance(record, dict) or record.get("schema") != LEDGER_SCHEMA:
@@ -89,7 +89,7 @@ def observe(workspace_id: str, slot: str, repo: Path, *, phase: str, turn: str |
         return {"created": [], "removed": []}  # unreadable now: nothing is inferred from silence
     seen = parse_porcelain(listing)
     stamp = now or _now()
-    target = paths.slot_worktrees_path(workspace_id, slot)
+    target = slot_worktrees_path(workspace_id, slot)
     target.parent.mkdir(parents=True, exist_ok=True)
     with slot_worktrees_lock(workspace_id, slot):
         ledger = load_ledger(workspace_id, slot)

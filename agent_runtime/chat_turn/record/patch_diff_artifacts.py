@@ -35,7 +35,7 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn.locations import patch_diffs_dir, patch_diffs_archive_dir
 
 __layer__ = "stores"
 
@@ -46,7 +46,7 @@ __layer__ = "stores"
 #: so the numbers on the tile stay honest about what actually changed.
 PATCH_DIFF_MAX_BYTES = 256 * 1024
 
-#: Live-dir bound. Older artifacts move to :func:`paths.patch_diffs_archive_dir`.
+#: Live-dir bound. Older artifacts move to :func:`patch_diffs_archive_dir`.
 PATCH_DIFF_RETAIN = 400
 
 #: Appended as its own final line to a truncated artifact. The viewer renders it
@@ -153,7 +153,7 @@ def _retain_after_write(root: Path) -> None:
         )
     except OSError:
         return
-    archive_dir = paths.patch_diffs_archive_dir()
+    archive_dir = patch_diffs_archive_dir()
     for stale in names[PATCH_DIFF_RETAIN:]:
         source = root / stale
         try:
@@ -181,7 +181,7 @@ def record_patch_diff(result: Any) -> dict[str, Any] | None:
         if diff is None:
             return None
         adds, dels = diff_counts(diff)
-        root = paths.patch_diffs_dir()
+        root = patch_diffs_dir()
         root.mkdir(parents=True, exist_ok=True)
         target = root / _artifact_name(diff)
         from utils import atomic_write_bytes

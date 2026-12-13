@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from agent_runtime.install_roots import paths
+from agent_runtime.board.locations import board_conflicts_dir
 from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE, mask_known_key_shapes
 from agent_runtime.vocabulary import to_jsonable
 
@@ -98,7 +98,7 @@ def board_card_row(card, *, unpublished: bool | None = None) -> dict:
 def _board_conflict_card_ids(board_id: str) -> list[str]:
     """Card ids with an OPEN conflict sidecar. Local file reads only — no git."""
 
-    conflicts_dir = paths.board_conflicts_dir(board_id)
+    conflicts_dir = board_conflicts_dir(board_id)
     if not conflicts_dir.exists():
         return []
     ids = [path.stem for path in conflicts_dir.glob("*.json") if not path.name.endswith(".resolved.json")]

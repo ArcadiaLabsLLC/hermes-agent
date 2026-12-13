@@ -16,6 +16,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import agents_dir
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import seed_fresh_install_persona
@@ -76,7 +77,7 @@ def _listed(persona_id: str) -> dict:
 def _disk() -> tuple:
     profiles = get_profile_dir("qa").parent
     return (
-        sorted(p.name for p in paths.agents_dir().glob("*.json")),
+        sorted(p.name for p in agents_dir().glob("*.json")),
         sorted(p.name for p in profiles.iterdir()) if profiles.is_dir() else [],
         sorted(_instances()),
     )

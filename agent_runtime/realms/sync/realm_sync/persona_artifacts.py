@@ -15,6 +15,7 @@ from agent_runtime.vocabulary import yaml_io
 from hermes_constants import get_config_path, get_hermes_home
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir
 from agent_runtime.vocabulary import AgentPersona, Workspace
 from agent_runtime.agents import resolve_persona_profile
 from agent_runtime.install_roots import active_profile_name
@@ -318,7 +319,7 @@ def _persona_instance_artifact(projection) -> RealmSyncArtifact:
 
     from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_RELATIVE_PATH
 
-    root = paths.persona_instances_dir()
+    root = persona_instances_dir()
     return RealmSyncArtifact(
         kind=SyncFamily.PERSONA_INSTANCE_CONFIG,
         source=root,

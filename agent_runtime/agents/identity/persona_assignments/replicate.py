@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentReplication
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import PersonaInstance
@@ -221,7 +222,7 @@ def retire_replica(
         )
 
     archive_dir = (
-        paths.persona_instances_archive_dir()
+        persona_instances_archive_dir()
         / f"{now().strftime('%Y%m%dT%H%M%SZ')}_replica_retire"
     )
     archived_path = store._archive_instance_row(instance, archive_dir)
@@ -269,7 +270,7 @@ def park_replica(store: PersonaInstanceStore, persona_instance_id: str, parked_d
             persona_instance_id=instance.id,
             detail={"active_run_id": safe_optional_token(instance.active_run_id)},
         )
-    live = paths.persona_instance_path(persona_instance_id)
+    live = persona_instance_path(persona_instance_id)
     parked_dir.mkdir(parents=True, exist_ok=True)
     shutil.move(str(live), str(parked_dir / live.name))
     emit_persona_instance_remove(store.event_log, instance)
@@ -281,7 +282,7 @@ def unpark_replica(store: PersonaInstanceStore, parked_path: Path) -> PersonaIns
 
     from agent_runtime.agents.identity.persona_assignments.store import decode_stored_instance
 
-    live = paths.persona_instances_dir() / parked_path.name
+    live = persona_instances_dir() / parked_path.name
     live.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(parked_path), str(live))
     instance = decode_stored_instance(json.loads(live.read_text(encoding="utf-8")))
@@ -308,7 +309,7 @@ def apply_replicated_steering(
         if parent == persona_instance_id:
             dropped.append({"parent": parent, "reason": "self_edge"})
             continue
-        if not paths.persona_instance_path(parent).exists():
+        if not persona_instance_path(parent).exists():
             dropped.append({"parent": parent, "reason": "parent_absent"})
             continue
         try:

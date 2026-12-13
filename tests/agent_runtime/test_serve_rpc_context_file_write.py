@@ -33,7 +33,7 @@ import pytest
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import chat_live_log
 from agent_runtime.agents import agent_file_handles
-from agent_runtime.install_roots import paths
+from agent_runtime.prompt_observability import prompt_observability_dir
 
 from agent_runtime.devices.media_handles import digests, grammar
 from agent_runtime.chat_tools import REASON_SCOPE_DENIED
@@ -97,7 +97,7 @@ def loaded(tmp_path):
     linked.parent.mkdir()
     linked.symlink_to(elsewhere)
     listed = [path for path, _ in files.values()] + [linked]
-    frames = paths.prompt_observability_dir()
+    frames = prompt_observability_dir()
     frames.mkdir(parents=True, exist_ok=True)
     (frames / "ctx_one.json").write_text(json.dumps({
         "context_id": "ctx_one",

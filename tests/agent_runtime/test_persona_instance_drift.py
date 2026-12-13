@@ -20,6 +20,7 @@ from __future__ import annotations
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office import OfficeStore
@@ -178,7 +179,7 @@ def test_a_baselined_agent_that_is_gone_locally_is_removed_drift(tmp_path):
     realm_id, ws = _realm_workspace()
     _write_remote(tmp_path, _body(ws))
     apply_persona_instance_pull(realm_id, tmp_path)
-    paths.persona_instance_path(INSTANCE_ID).unlink()
+    persona_instance_path(INSTANCE_ID).unlink()
 
     items = _drift(realm_id, ws)
     assert [(i.kind, i.item_key) for i in items] == [(DRIFT_KIND_REMOVED, INSTANCE_ID)]
@@ -208,7 +209,7 @@ def test_an_unreadable_store_contributes_no_accounting_rather_than_removals():
     realm_id, ws = _realm_workspace()
     _local(ws)
     assert len(_drift(realm_id, ws)) == 1
-    paths.persona_instance_path("personainst_broken_agent_1").write_text("{oops", encoding="utf-8")
+    persona_instance_path("personainst_broken_agent_1").write_text("{oops", encoding="utf-8")
     assert _drift(realm_id, ws) == []
 
 
@@ -275,7 +276,7 @@ def test_a_stale_instance_baseline_entry_is_dropped_from_the_instance_baseline(t
     _write_remote(subtree, _body(ws))
     apply_persona_instance_pull(realm_id, subtree)
     assert instance_baseline_key(INSTANCE_ID) in read_persona_instance_baseline(realm_id)
-    paths.persona_instance_path(INSTANCE_ID).unlink()
+    persona_instance_path(INSTANCE_ID).unlink()
     _write_remote(subtree)
 
     # A vanished row carries a blank container (drift.py): address it by id.
@@ -306,9 +307,9 @@ def test_reverting_a_local_only_agent_archives_it_and_mints_no_tombstone(tmp_pat
 
     result = revert_realm_sync(realm_id, item_specs=[f"{DRIFT_FAMILY_PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"])
     assert [row["outcome"] for row in result["items"]] == [OUTCOME_ARCHIVED_LOCAL_ONLY]
-    assert not paths.persona_instance_path(INSTANCE_ID).exists()
+    assert not persona_instance_path(INSTANCE_ID).exists()
     # Archive-never-delete: the row MOVED.
-    assert list(paths.persona_instances_archive_dir().rglob(f"{INSTANCE_ID}.json"))
+    assert list(persona_instances_archive_dir().rglob(f"{INSTANCE_ID}.json"))
     # No realm-visible ledger entry: the only place this lane could have minted
     # one is the office half, and ``retire_replica`` does not run it.
     assert OfficeStore().get_surface(ws).archived_actor_keys == surface_before
@@ -330,7 +331,7 @@ def test_a_removed_agent_is_addressable_by_item_and_restored(tmp_path):
     subtree = _subtree(realm_id, tmp_path)
     _write_remote(subtree, _body(ws))
     apply_persona_instance_pull(realm_id, subtree)
-    paths.persona_instance_path(INSTANCE_ID).unlink()
+    persona_instance_path(INSTANCE_ID).unlink()
 
     (item,) = _drift(realm_id, ws)
     assert (item.kind, item.container) == (DRIFT_KIND_REMOVED, "")
@@ -372,13 +373,13 @@ def test_the_replica_follows_the_desk(tmp_path):
     realm_id, ws = _realm_workspace()
     _write_remote(tmp_path, _body(ws))
     apply_persona_instance_pull(realm_id, tmp_path)
-    assert paths.persona_instance_path(INSTANCE_ID).exists()
+    assert persona_instance_path(INSTANCE_ID).exists()
 
     # The office lane archived the actor as ``remote_removed`` in this pull.
     summary = apply_persona_instance_pull(realm_id, tmp_path, desks_removed=[INSTANCE_ID])
     assert summary.retired == [INSTANCE_ID]
-    assert not paths.persona_instance_path(INSTANCE_ID).exists()
-    assert list(paths.persona_instances_archive_dir().rglob(f"{INSTANCE_ID}.json"))
+    assert not persona_instance_path(INSTANCE_ID).exists()
+    assert list(persona_instances_archive_dir().rglob(f"{INSTANCE_ID}.json"))
     assert instance_baseline_key(INSTANCE_ID) not in read_persona_instance_baseline(realm_id)
     # Archived, never tombstoned — nothing in this lane ever mints one.
     retired = _events("persona_instance.retired")
@@ -399,7 +400,7 @@ def test_an_instance_missing_while_its_desk_stands_is_upstream_absent_not_a_dele
     summary = apply_persona_instance_pull(realm_id, tmp_path, desks_removed=[])
     assert summary.upstream_absent == [INSTANCE_ID]
     assert summary.retired == []
-    assert paths.persona_instance_path(INSTANCE_ID).exists()
+    assert persona_instance_path(INSTANCE_ID).exists()
 
 
 def test_a_live_replica_is_never_archived_and_says_so(tmp_path, monkeypatch):
@@ -415,7 +416,7 @@ def test_a_live_replica_is_never_archived_and_says_so(tmp_path, monkeypatch):
 
     assert summary.retired == []
     assert summary.retire_held == [{"key": INSTANCE_ID, "code": "instance_active"}]
-    assert paths.persona_instance_path(INSTANCE_ID).exists()
+    assert persona_instance_path(INSTANCE_ID).exists()
     assert instance_baseline_key(INSTANCE_ID) in read_persona_instance_baseline(realm_id)
 
     # The baseline entry STAYS, and the witness has to be the case where phase
@@ -506,13 +507,13 @@ def test_an_archived_desk_blocks_the_next_pull_from_reviving_its_agent(tmp_path)
     assert INSTANCE_ID in store.get_surface(ws).archived_actor_keys
 
     apply_persona_instance_pull(realm_id, tmp_path, desks_removed=[INSTANCE_ID])
-    assert not paths.persona_instance_path(INSTANCE_ID).exists()
+    assert not persona_instance_path(INSTANCE_ID).exists()
 
     # The realm STILL publishes the agent. The next pull must not bring it back.
     again = apply_persona_instance_pull(realm_id, tmp_path)
     assert again.replicated == []
     assert again.desk_archived == [INSTANCE_ID]
-    assert not paths.persona_instance_path(INSTANCE_ID).exists()
+    assert not persona_instance_path(INSTANCE_ID).exists()
 
 
 def test_a_desk_removal_for_a_persona_keyed_actor_retires_nothing(tmp_path):
@@ -526,4 +527,4 @@ def test_a_desk_removal_for_a_persona_keyed_actor_retires_nothing(tmp_path):
     summary = apply_persona_instance_pull(realm_id, tmp_path, desks_removed=["dev"])
     assert summary.retired == []
     assert summary.retire_held == []
-    assert paths.persona_instance_path(INSTANCE_ID).exists()
+    assert persona_instance_path(INSTANCE_ID).exists()

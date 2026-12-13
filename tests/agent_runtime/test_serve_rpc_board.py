@@ -21,7 +21,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.board import defaults as board_models
-from agent_runtime.install_roots import paths
+from agent_runtime.board import board_archived_card_path, board_conflict_path
 from agent_runtime.board import BoardStore
 from agent_runtime.board.rows import card_row
 from agent_runtime.vocabulary import TIER_CONSOLE
@@ -86,7 +86,7 @@ def test_edit_move_archive_restore_each_ack_the_store_row():
 
     archived = _rpc("runtime.board.card.archive", {"card_id": card.card_id})["result"]["card"]
     board_id = board_models.default_board_id(ws)
-    stored = json.loads(paths.board_archived_card_path(board_id, card.card_id).read_text(encoding="utf-8"))
+    stored = json.loads(board_archived_card_path(board_id, card.card_id).read_text(encoding="utf-8"))
     assert archived["state"] == stored["state"] == "archived"
     assert archived["revision"] == stored["revision"]
 
@@ -167,7 +167,7 @@ def test_an_unknown_column_is_invalid_and_writes_nothing():
 
 
 def _conflict(ws: str, card_id: str, body: dict) -> None:
-    path = paths.board_conflict_path(board_models.default_board_id(ws), card_id)
+    path = board_conflict_path(board_models.default_board_id(ws), card_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"card_id": card_id, **body}), encoding="utf-8")
 

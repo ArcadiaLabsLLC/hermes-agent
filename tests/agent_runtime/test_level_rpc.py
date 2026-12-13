@@ -36,6 +36,7 @@ import json
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import level_path
 from agent_runtime.store import workspace_path
 from agent_runtime.realms import LevelStore
 from tests.agent_runtime.office_seed import seed_workspace_record
@@ -126,7 +127,7 @@ def test_an_unknown_workspace_is_refused_by_every_verb_rather_than_answered():
         assert reply["error"]["code"] == serve_rpc.ERR_NOT_FOUND, method
         assert reply["error"]["data"]["reason"] == "workspace_not_found", method
 
-    assert not paths.level_path(missing).exists()
+    assert not level_path(missing).exists()
 
 
 # ── write ───────────────────────────────────────────────────────────────────
@@ -329,7 +330,7 @@ def test_clear_removes_a_present_level():
 
     assert reply["result"] == {"workspace_id": WORKSPACE, "cleared": True}
     assert LevelStore().read(WORKSPACE) is None
-    assert not paths.level_path(WORKSPACE).exists()
+    assert not level_path(WORKSPACE).exists()
 
 
 def test_clear_over_an_absent_level_is_an_accepted_no_op():

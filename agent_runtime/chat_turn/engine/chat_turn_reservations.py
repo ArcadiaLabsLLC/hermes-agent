@@ -76,7 +76,7 @@ from typing import Any, Iterator
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn.locations import chat_turn_reservations_dir, chat_turn_reservation_path
 from agent_runtime.vocabulary import read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_turn_reservation_lock
@@ -250,14 +250,14 @@ def turn_request_digest(turn_request_id: str) -> str:
 def read_chat_turn_receipt(turn_request_id: str) -> ChatTurnRecord | None:
     """Read an atomic receipt without accepting or replaying work."""
     digest = turn_request_digest(turn_request_id)
-    path = paths.chat_turn_reservation_path(digest)
+    path = chat_turn_reservation_path(digest)
     return _read_turn_record(path, digest=digest) if path.is_file() else None
 
 
 def unsettled_chat_receipts(session_scope: str | set[str], *, peer_prefix: str | None = None) -> list[ChatTurnRecord]:
     """Recover the pre-journal admission window from its existing authority."""
     records = (_read_turn_record(path, digest=path.stem)
-               for path in paths.chat_turn_reservations_dir().glob("*.json"))
+               for path in chat_turn_reservations_dir().glob("*.json"))
     scopes = {session_scope} if isinstance(session_scope, str) else session_scope
     return [record for record in records
             if record.state == STATE_ACCEPTED and (record.session_scope in scopes or
@@ -303,7 +303,7 @@ def repair_orphaned_chat_receipts() -> list[str]:
     conservative and remain available to the existing turn-resolution flow.
     """
     repaired = []
-    for path in paths.chat_turn_reservations_dir().glob("*.json"):
+    for path in chat_turn_reservations_dir().glob("*.json"):
         try:
             with chat_turn_reservation_lock(path.stem):
                 record = _read_turn_record(path, digest=path.stem)
@@ -362,7 +362,7 @@ def reserve_chat_turn(
         except HarnessLockUnavailable as exc:
             raise ChatTurnReservationError("chat_turn_lock_unavailable",
                 "another accept for this turn_request_id is still in progress; retry with the same id") from exc
-        path = paths.chat_turn_reservation_path(digest)
+        path = chat_turn_reservation_path(digest)
         if path.exists():
             record = _read_turn_record(path, digest=digest)
             _validate_scope(record, verb=verb, session_scope=session_scope)
@@ -397,7 +397,7 @@ def settle_chat_turn(*, turn_request_id: str, exit_code: int) -> bool:
 
     try:
         digest = turn_request_digest(str(turn_request_id or "").strip())
-        path = paths.chat_turn_reservation_path(digest)
+        path = chat_turn_reservation_path(digest)
         if not path.exists():
             return False
         with chat_turn_reservation_lock(digest):
@@ -435,7 +435,7 @@ def forget_chat_turn(turn_request_id: str) -> bool:
 
     try:
         digest = turn_request_digest(str(turn_request_id or "").strip())
-        paths.chat_turn_reservation_path(digest).unlink(missing_ok=True)
+        chat_turn_reservation_path(digest).unlink(missing_ok=True)
         return True
     except Exception:
         return False
@@ -488,7 +488,7 @@ def _read_turn_record(path, *, digest: str) -> ChatTurnRecord:
 
 def _write(record: ChatTurnRecord) -> None:
     atomic_json_write(
-        paths.chat_turn_reservation_path(record.key_digest),
+        chat_turn_reservation_path(record.key_digest),
         {
             "schema_version": _SCHEMA_VERSION,
             # The KEY is a digest — the filename and this field both — because

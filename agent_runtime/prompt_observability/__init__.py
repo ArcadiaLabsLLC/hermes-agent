@@ -11,6 +11,7 @@ snapshot's section).
 
 Modules, by layer (lowest first; a module imports only its own layer or lower):
 
+* models — ``locations`` (where its files live under the store root).
 * policy — ``spans`` (the row's thread-local sub-span timings), ``hoist`` (the S3
   read model: hoisted skill refs, evicted debug stubs), ``context_budget`` (the
   context-window budget and its bases), ``context_files`` (the profile's context
@@ -27,9 +28,9 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
 * lanes — ``mission_chat``, ``turn_results``, ``snapshot_frame``, ``revision`` (one agent's prompt
   revision token, ``runtime.prompt_observability.revision``).
 
-Stores written: ``paths.prompt_observability_dir`` / ``_index_path`` /
-``_archive_dir`` (``context_store``), ``paths.prompt_observability_catalogs_dir``
-(``catalog_store``). Never imported from here: ``hermes_cli.harness``, and no
+Stores written: ``prompt_observability_dir`` / ``_index_path`` /
+``_archive_dir`` (``context_store``), ``prompt_observability_catalogs_dir``
+(``catalog_store``), all named in ``locations``. Never imported from here: ``hermes_cli.harness``, and no
 module here imports a layer above its own (W0-G6).
 """
 
@@ -41,6 +42,12 @@ from .context_store import (
     load_chat_latest_context_row,
     load_latest_prompt_observability_contexts,
     load_persisted_context_row,
+)
+from .locations import (
+    prompt_observability_archive_dir,
+    prompt_observability_catalogs_dir,
+    prompt_observability_dir,
+    prompt_observability_index_path,
 )
 from .mission_chat import mission_chat_prompt_observability
 from .revision import read_prompt_revision
@@ -63,6 +70,10 @@ __all__ = [
     "load_workspace_agents_context",
     "mission_chat_prompt_observability",
     "persist_prompt_observability_context",
+    "prompt_observability_archive_dir",
+    "prompt_observability_catalogs_dir",
+    "prompt_observability_dir",
+    "prompt_observability_index_path",
     "read_prompt_revision",
     "skills_catalog_by_hash",
     "slim_chat_final_observability",

@@ -42,7 +42,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import core_cache
-from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir
 from tests._downstream import _seams
 from utils import atomic_json_write
 
@@ -152,7 +152,7 @@ def test_an_instance_row_that_appears_during_a_build_is_a_foreign_write(
     row that appears between the key and the write-back is somebody else's write: it is NOT adopted
     into the persisted key, and the next consult demotes on it.
 
-    *Kill:* put ``paths.persona_instances_dir()`` back in the self-perturbed trees
+    *Kill:* put ``persona_instances_dir()`` back in the self-perturbed trees
     (``restat._self_perturbed_inputs``) → the row is adopted, red.
     """
 
@@ -161,7 +161,7 @@ def test_an_instance_row_that_appears_during_a_build_is_a_foreign_write(
     key = core_cache.build_input_fingerprint()
     assert key is not None
 
-    minted = paths.persona_instances_dir() / "inst_minted.json"
+    minted = persona_instances_dir() / "inst_minted.json"
     assert str(minted) not in {entry.path for entry in key.entries}
     atomic_json_write(minted, {"id": "inst_minted"})
 
@@ -316,7 +316,7 @@ def test_the_self_perturbation_set_resolves_through_the_builds_own_authorities(
         "the live events slice is not in the set, though a DB opened during the "
         "build appends state.reconciled to it"
     )
-    assert not perturbed.under_tree(str(paths.persona_instances_dir() / "any_row.json")), (
+    assert not perturbed.under_tree(str(persona_instances_dir() / "any_row.json")), (
         "the persona-instances tree is in the set, though the build no longer writes "
         "a row in it (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT)"
     )

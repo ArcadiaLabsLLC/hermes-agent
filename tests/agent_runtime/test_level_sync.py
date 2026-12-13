@@ -21,7 +21,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.realms import level_path, level_conflict_path
 from agent_runtime.realms import MAX_LEVEL_DOCUMENT_BYTES, REFUSAL_MISSING_VERSION, REFUSAL_NOT_AN_OBJECT, REFUSAL_TOO_LARGE, REFUSAL_UNREADABLE_DOCUMENT, LevelDocumentError, LevelStore, apply_level_pull, level_baseline_key, level_document_hash, read_level_baseline, write_level_baseline
 from agent_runtime.realms.sync.level_sync import published_relative_path
 
@@ -108,7 +108,7 @@ def test_the_store_hands_back_the_exact_bytes_it_was_given(isolate_agent_runtime
     assert store.write(WS, raw)["changed"] is True
     assert store.read(WS) == raw
     assert b"\r\n" not in store.read(WS)
-    assert paths.level_path(WS).read_bytes() == raw
+    assert level_path(WS).read_bytes() == raw
 
 
 def test_rewriting_the_identical_document_reports_no_change(isolate_agent_runtime_root):
@@ -202,7 +202,7 @@ def test_both_sides_edited_is_a_loud_hold_with_the_remote_parked(
     assert LevelStore().read(WS) == mine
     # ...and leaves a copy of what it refused, or the operator's only exit is
     # "pull again and hope".
-    sidecar = json.loads(paths.level_conflict_path("realm_a", WS).read_text(encoding="utf-8"))
+    sidecar = json.loads(level_conflict_path("realm_a", WS).read_text(encoding="utf-8"))
     assert sidecar["remote_document"].encode("utf-8") == theirs
     assert sidecar["remote_hash"] == level_document_hash(theirs)
 
@@ -224,7 +224,7 @@ def test_two_publishers_who_only_disagree_about_whitespace_converge(
 
     assert summary.held == []
     assert summary.adopted == [WS]
-    assert not paths.level_conflict_path("realm_a", WS).exists()
+    assert not level_conflict_path("realm_a", WS).exists()
 
 
 def test_a_realm_that_stopped_publishing_a_level_never_deletes_it(
@@ -268,14 +268,14 @@ def test_an_unreadable_local_level_is_refused_rather_than_adopted_over(
     overwrite an environment nobody on this machine could read — the one case
     where the operator most needs the file left alone."""
 
-    paths.level_path(WS).parent.mkdir(parents=True, exist_ok=True)
-    paths.level_path(WS).write_bytes(b"{half a document")
+    level_path(WS).parent.mkdir(parents=True, exist_ok=True)
+    level_path(WS).write_bytes(b"{half a document")
 
     summary = apply_level_pull("realm_a", _publish(tmp_path, **{WS: _document()}), [WS])
 
     assert [row["code"] for row in summary.refused] == ["unreadable_local_level"]
     assert summary.adopted == []
-    assert paths.level_path(WS).read_bytes() == b"{half a document"
+    assert level_path(WS).read_bytes() == b"{half a document"
 
 
 def test_a_subtree_with_no_level_directory_touches_nothing_and_says_so(

@@ -17,6 +17,7 @@ import pytest
 
 from agent_runtime.work import course_authoring
 from agent_runtime.install_roots import paths
+from agent_runtime.work import COURSES_DIRNAME, course_checkout_dir, course_worktrees_dir
 from agent_runtime.work import CourseRefusal, CourseRefused
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realms import RealmSyncCredential
@@ -91,7 +92,7 @@ def test_a_course_credential_clones_into_the_course_dir_with_the_header_on_the_n
     assert receipt.course == COURSE
     assert receipt.outcome == "added_fetched"
     assert receipt.branch == "main"
-    assert receipt.path == paths.course_checkout_dir(COURSE)
+    assert receipt.path == course_checkout_dir(COURSE)
     assert receipt.path == paths.store_root() / "courses" / COURSE / "repo"
     assert (receipt.path / "lessons" / "01.md").read_text(encoding="utf-8") == "one\n"
     header = f"http.extraHeader=Authorization: {SECRET}"
@@ -161,7 +162,7 @@ def test_a_clone_of_another_repo_refuses_url_mismatch(remote, tmp_path):
 def test_the_course_tree_is_outside_the_read_model_fingerprint():
     from agent_runtime import core_cache
 
-    assert paths.COURSES_DIRNAME in core_cache._EXCLUDED_STORE_ENTRIES
+    assert COURSES_DIRNAME in core_cache._EXCLUDED_STORE_ENTRIES
 
 
 # ── the method lane ──────────────────────────────────────────────────────────
@@ -237,7 +238,7 @@ def test_a_commit_lands_on_the_persona_branch_authored_by_the_persona_and_pushed
     branch = "agent/p_ada/intro"
     assert receipt.branch == branch
     assert receipt.files == ("lessons/01.md", "lessons/deep/x.md", "lessons/intro.md")
-    worktree = paths.course_worktrees_dir(COURSE) / paths.safe_path_token(branch)
+    worktree = course_worktrees_dir(COURSE) / paths.safe_path_token(branch)
     assert (worktree / "lessons" / "intro.md").read_text(encoding="utf-8") == "hello\n"
     assert not (worktree / "lessons" / "01.md").exists()
     assert _git("rev-list", "--count", f"main..{branch}", cwd=remote) == "1"
@@ -266,7 +267,7 @@ def test_a_path_leaving_the_repo_refuses(remote, bad):
     with pytest.raises(CourseRefused) as caught:
         _commit(credential, files={bad: "x"})
     assert caught.value.reason is CourseRefusal.PATH_INVALID
-    assert not (paths.course_worktrees_dir(COURSE).parent / "x.md").exists()
+    assert not (course_worktrees_dir(COURSE).parent / "x.md").exists()
 
 
 def test_a_diverged_pushed_branch_refuses_and_never_forces(remote, tmp_path):
@@ -421,12 +422,12 @@ def test_runtime_course_pull_request_answers_the_receipt_and_refuses_by_reason(m
 
     github = FakeGitHub()
     monkeypatch.setattr(git_host_account, "github_request", github)
-    course_authoring.paths.course_checkout_dir(COURSE)  # no clone: base must come from a checkout
+    course_authoring.course_checkout_dir(COURSE)  # no clone: base must come from a checkout
     params = {"credential": _raw(GITHUB_URL), "persona_id": "p_ada", "branch": "intro", "title": "Add the intro"}
     refused = _rpc("runtime.course.pull_request", params)
     assert refused["error"]["data"]["reason"] == "course_not_checked_out"
     monkeypatch.setattr(course_authoring, "_origin_head", lambda _git, _repo: "main")
-    (course_authoring.paths.course_checkout_dir(COURSE) / ".git").mkdir(parents=True)
+    (course_authoring.course_checkout_dir(COURSE) / ".git").mkdir(parents=True)
     reply = _rpc("runtime.course.pull_request", params)
     assert reply["result"] == {"course": COURSE, "branch": "agent/p_ada/intro", "number": 7,
                                "html_url": "https://github.com/eternia-courses/crs-42/pull/7", "existing": False}

@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.prompt_observability.locations import prompt_observability_catalogs_dir
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
 from .context_store import load_latest_prompt_observability_contexts, persist_context_row
@@ -40,7 +40,7 @@ def load_skills_catalog_from_store(content_hash: str) -> list[dict[str, Any]] | 
     token = safe_assignment_token(content_hash)
     if not token:
         return None
-    path = paths.prompt_observability_catalogs_dir() / f"{token}.json"
+    path = prompt_observability_catalogs_dir() / f"{token}.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -56,7 +56,7 @@ def _store_skills_catalog(ref: str, rows: list) -> None:
     """Write one content-addressed catalog iff absent (a content hash is
     immutable, so an existing file is already the right bytes). Compact."""
 
-    path = paths.prompt_observability_catalogs_dir() / f"{ref}.json"
+    path = prompt_observability_catalogs_dir() / f"{ref}.json"
     if path.exists():
         return
     atomic_json_write(

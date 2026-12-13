@@ -22,6 +22,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path
 from tests.agent_runtime.office_seed import seed_workspace_record
 from hermes_cli.harness_parts.persona import lifecycle_commands
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -140,7 +141,7 @@ def test_the_verb_archives_both_halves_and_names_the_actors(
     assert data["office_archive_failures"] == []
     assert data["already_retired"] is False
     assert placed["actor_key"] not in _live_actor_keys()
-    assert not paths.persona_instance_path(placed["persona_instance_id"]).exists()
+    assert not persona_instance_path(placed["persona_instance_id"]).exists()
 
 
 def test_a_second_retire_is_answered_not_refused(qa_persona, seeded_workspace, capsys):
@@ -170,7 +171,7 @@ def test_an_old_hidden_copy_retires_through_the_verb(qa_persona, capsys):
     code, _data = _retire(capsys, canonical.id)
 
     assert code == 0
-    assert not paths.persona_instance_path(canonical.id).exists()
+    assert not persona_instance_path(canonical.id).exists()
 
 
 # ── the two doors are one function ───────────────────────────────────────────

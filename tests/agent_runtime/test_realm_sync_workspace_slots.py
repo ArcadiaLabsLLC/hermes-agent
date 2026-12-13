@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone, UTC
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.workspaces import workspace_slots_path
 from agent_runtime.realms import SyncFamily
 from agent_runtime.realms.sync.realm_sync.families import _destination_for_sync_path, _kind_for_sync_path
 from agent_runtime.store import WorkspaceStore
@@ -69,7 +69,7 @@ def test_the_pull_applier_merges_into_the_local_document(tmp_path):
     published = tmp_path / "subtree" / "store" / "workspace_slots"
     published.mkdir(parents=True)
     remote = {**_doc({"backend": _slot(OLD)}, {"mach_b": {"reported_at": OLD, "slots": {}}}), "workspace_id": workspace}
-    (published / paths.workspace_slots_path(workspace).name).write_text(json.dumps(remote), encoding="utf-8")
+    (published / workspace_slots_path(workspace).name).write_text(json.dumps(remote), encoding="utf-8")
     summary = apply_workspace_slots_pull("realm", tmp_path / "subtree")
     assert summary.as_dict()["source"] == 1 and summary.changed
     local = load_document(workspace)
@@ -87,7 +87,7 @@ def test_the_family_owns_its_paths_and_publishes_one_document_per_workspace():
     write_document(with_doc.id, {**_doc({"launcher": _slot(OLD)}), "workspace_id": with_doc.id})
     [artifact] = publish_artifacts([with_doc, without_doc])
     assert artifact.kind == SyncFamily.WORKSPACE_SLOTS
-    assert artifact.relative_path == f"store/workspace_slots/{paths.workspace_slots_path(with_doc.id).name}"
+    assert artifact.relative_path == f"store/workspace_slots/{workspace_slots_path(with_doc.id).name}"
 
 
 # ── a peer's document runs the local validators, entry by entry (row h-peerval) ──
@@ -99,7 +99,7 @@ def _publish(tmp_path, workspace: str, slots: dict, *, workspace_id: str | None 
     published = tmp_path / "subtree" / "store" / "workspace_slots"
     published.mkdir(parents=True, exist_ok=True)
     remote = {**_doc(slots, issued_at=NEW), "workspace_id": workspace_id or workspace}
-    (published / paths.workspace_slots_path(workspace).name).write_text(json.dumps(remote), encoding="utf-8")
+    (published / workspace_slots_path(workspace).name).write_text(json.dumps(remote), encoding="utf-8")
 
 
 def _pull_into(tmp_path, slots: dict, *, local: dict | None = None) -> tuple[str, dict, dict]:
@@ -138,7 +138,7 @@ def test_a_peer_clone_url_carrying_userinfo_never_replaces_the_local_slot(tmp_pa
     poisoned = _slot(NEW, revision=5, url=f"https://{SECRET}@github.com/x/launcher.git")
     workspace, local, summary = _pull_into(tmp_path, {"launcher": poisoned}, local={"launcher": _slot(OLD)})
     assert local["slots"]["launcher"]["repo"]["clone_url"] == "https://x/launcher.git"  # the local record stands
-    assert summary["refused"] == [{"document": paths.workspace_slots_path(workspace).name, "slot": "launcher",
+    assert summary["refused"] == [{"document": workspace_slots_path(workspace).name, "slot": "launcher",
                                    "reason": "clone_url_carries_credential"}]
     assert SECRET not in json.dumps(summary) and SECRET not in _local_bytes(workspace)  # nothing to re-publish
     # Positive control: the same record with a credential-free URL wins on its higher revision.
@@ -178,7 +178,7 @@ def test_a_peer_document_filed_under_another_workspace_is_refused_whole(tmp_path
     write_document(victim, {**_doc({"launcher": _slot(OLD)}), "workspace_id": victim})
     _publish(tmp_path, carrier, {"hijack": _slot(NEW)}, workspace_id=victim)
     summary = apply_workspace_slots_pull("realm", tmp_path / "subtree").as_dict()
-    assert summary["refused"] == [{"document": paths.workspace_slots_path(carrier).name, "reason": "slot_document_misfiled"}]
+    assert summary["refused"] == [{"document": workspace_slots_path(carrier).name, "reason": "slot_document_misfiled"}]
     assert sorted(load_document(victim)["slots"]) == ["launcher"]
 
 
@@ -210,7 +210,7 @@ def _pull_doc(tmp_path, remote: dict, *, local: dict | None = None) -> tuple[str
         write_document(workspace, {**local, "workspace_id": workspace})
     published = tmp_path / "subtree" / "store" / "workspace_slots"
     published.mkdir(parents=True, exist_ok=True)
-    (published / paths.workspace_slots_path(workspace).name).write_text(
+    (published / workspace_slots_path(workspace).name).write_text(
         json.dumps({**remote, "workspace_id": workspace}), encoding="utf-8")
     summary = apply_workspace_slots_pull("realm", tmp_path / "subtree", now=NOW.timestamp()).as_dict()
     return workspace, load_document(workspace), summary

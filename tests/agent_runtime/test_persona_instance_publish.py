@@ -17,6 +17,8 @@ from __future__ import annotations
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import persona_instance_baseline_path
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.office import office_actor_path
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import instance_baseline_key, persona_instance_def_hash, read_persona_instance_baseline, update_persona_instance_baseline_after_publish
@@ -279,7 +281,7 @@ def test_the_publish_row_carries_the_projections_accounting_and_the_store_shortf
     _mint_instance()
     # A row that will not decode: the store's shortfall, reported beside the
     # projection's own accounting rather than folded into it.
-    paths.persona_instance_path("personainst_broken_agent_1").write_text("{oops", encoding="utf-8")
+    persona_instance_path("personainst_broken_agent_1").write_text("{oops", encoding="utf-8")
 
     resolved = _resolve_artifacts_with_projection(realm_id)
     from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_instance_row
@@ -330,7 +332,7 @@ def test_the_baseline_sidecar_is_never_itself_published():
     update_persona_instance_baseline_after_publish(
         realm_id, _resolve_artifacts_with_projection(realm_id).instance_projection
     )
-    assert paths.persona_instance_baseline_path(realm_id).exists()
+    assert persona_instance_baseline_path(realm_id).exists()
     published = [a.relative_path for a in resolve_realm_sync_artifacts(realm_id)]
     assert not any("persona_instance_baseline" in path for path in published)
 

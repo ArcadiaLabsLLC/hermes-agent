@@ -6,6 +6,7 @@ The realm is seeded through the real stores, published to a bare team repository
 proved nothing for lane hm-leftrealm), then re-keyed. The census reads every file name and every file's content
 under the store root. Killing mutations are named per test."""
 from agent_runtime.upstream_doors import session_db_read_all
+import importlib
 import inspect
 import json
 import shutil
@@ -15,6 +16,9 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.realms import realm_sync_clone_dir, level_path
+from agent_runtime.board import boards_root, board_cards_dir, board_card_path
+from agent_runtime.work import work_workspace_dir, default_brain_dir, work_worktrees_dir, work_worktree_dir
 from agent_runtime.office import office_dir
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realms.rekey import realm_rekey
@@ -71,7 +75,7 @@ def _left_realm(tmp_path):
     extra = boards.create(workspace_id=second.id, title="Extra board")
     boards.add_card(workspace_id=second.id, title="On the extra board", board_id=extra.board_id)
     _seat_two_agents(first.id, realm.id)
-    level = runtime_paths.level_path(first.id)
+    level = level_path(first.id)
     level.parent.mkdir(parents=True, exist_ok=True)
     level.write_text(LEVEL % (first.id, first.id), encoding="utf-8")
     WorkspaceStore().set_active(first.id)
@@ -127,7 +131,7 @@ def _session_ids() -> set[str]:
 def _titles(workspace_id: str) -> dict[str, list[str]]:
     boards = BoardStore()
     found = {}
-    for definition in sorted(runtime_paths.boards_root().glob("*/board.json")):
+    for definition in sorted(boards_root().glob("*/board.json")):
         board = json.loads(definition.read_text(encoding="utf-8"))
         if board["workspace_id"] == workspace_id:
             found[board["board_id"]] = sorted(card.title for card in boards.list_cards(board["board_id"]))
@@ -147,8 +151,8 @@ def _assert_local_copy_is_whole(journal, first, second, extra) -> None:
     assert not _titles(first.id) and not _titles(second.id)
     assert WorkspaceStore().active_id() == new_first
     assert read_realm_shared_from(realm.id)["server_id"] == "srv_team"
-    assert runtime_paths.level_path(new_first).read_text(encoding="utf-8") == LEVEL % (new_first, first.id)
-    assert not runtime_paths.level_path(first.id).exists()
+    assert level_path(new_first).read_text(encoding="utf-8") == LEVEL % (new_first, first.id)
+    assert not level_path(first.id).exists()
     # The neighbour whose ids start with ours is exactly as it was.
     assert WorkspaceStore().get("ws_shared_2").realm_id == "realm_team_2"
     assert _titles("ws_shared_2") == {default_board_id("ws_shared_2"): ["Neighbour card"]}
@@ -240,9 +244,9 @@ def test_a_rekey_killed_part_way_is_finished_by_running_it_again(tmp_path, monke
     minted = {item.id: item.default_chat_session_id for item in PersonaInstanceStore().list_all()
               if item.id in owed["map"]["agents"].values()}
     if killed_after == "rename":  # a writer that still held the old id re-made the old board folder
-        late = runtime_paths.board_card_path(default_board_id(first.id), "card_late")
+        late = board_card_path(default_board_id(first.id), "card_late")
         late.parent.mkdir(parents=True)
-        moved = runtime_paths.board_cards_dir(owed["map"]["boards"][default_board_id(first.id)])
+        moved = board_cards_dir(owed["map"]["boards"][default_board_id(first.id)])
         new_board = moved.parent.name
         late.write_text(next(moved.glob("*.json")).read_text(encoding="utf-8").replace(
             new_board, default_board_id(first.id)), encoding="utf-8")
@@ -277,16 +281,22 @@ def test_the_local_copy_starts_with_a_clean_delete_ledger(tmp_path):
 
 
 def test_every_id_keyed_path_of_the_store_is_in_exactly_one_class():
-    """A new ``paths.py`` function that takes a realm, workspace, board or agent id must land in a classified
+    """A new location function (``paths.py`` or a feature's ``locations.py``) that takes a realm, workspace, board or agent id must land in a classified
     top-level entry. Mutation: drop ``"levels"`` (or any entry) from STORE_PLACES -> named here, red."""
     keyed = {"workspace_id", "realm_id", "board_id", "persona_instance_id", "instance_id"}
     root = runtime_paths.store_root()
     unclassified, seen = [], 0
-    for name, function in inspect.getmembers(runtime_paths, inspect.isfunction):
+    # Each store's file locations live with its feature (``agent_runtime/<feature>/locations.py``) or in paths.py.
+    repo = Path(__file__).resolve().parents[2]
+    modules = [runtime_paths, *(importlib.import_module(f"agent_runtime.{path.parent.name}.locations")
+                                for path in sorted((repo / "agent_runtime").glob("*/locations.py")))]
+    members = [(name, function, module) for module in modules
+               for name, function in inspect.getmembers(module, inspect.isfunction)]
+    for name, function, module in members:
         parameters = inspect.signature(function).parameters
         required = [p for p in parameters.values() if p.default is inspect.Parameter.empty
                     and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)]
-        if function.__module__ != runtime_paths.__name__ or not keyed & set(parameters):
+        if function.__module__ != module.__name__ or not keyed & set(parameters):
             continue
         result = function(**{p.name: f"probe_{p.name}" for p in required})
         try:
@@ -388,7 +398,7 @@ def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewr
     issued = "2026-11-12T12:00:00+00:00"
     default_brain.ensure_default_brain(first.id, issued_at=issued)
     default_brain.ensure_default_brain(second.id, issued_at=issued)
-    brain, shared = runtime_paths.default_brain_dir(first.id), runtime_paths.default_brain_dir(second.id)
+    brain, shared = default_brain_dir(first.id), default_brain_dir(second.id)
     note = brain / "Work_Brain" / "50 — Agent Handoffs" / "batches" / "BATCH-1.md"
     note.parent.mkdir(parents=True)
     body = (f"---\ntype: batch\nbatch: BATCH-1\nworkspace_id: {first.id}\n---\n\n- **`WORK-AAAAAA` — a row** · "
@@ -404,15 +414,15 @@ def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewr
     binding = json.loads(board.binding_path(second.id).read_text(encoding="utf-8"))
     board.binding_path(second.id).write_text(json.dumps({**binding, "remote_url": "https://host.invalid/team/brain.git"}),
                                              encoding="utf-8")
-    lane = runtime_paths.work_workspace_dir(first.id) / ".worktrees" / "brain-BATCH-1-l1"
-    writer = runtime_paths.work_worktree_dir(first.id, "brain", "abc123")
+    lane = work_workspace_dir(first.id) / ".worktrees" / "brain-BATCH-1-l1"
+    writer = work_worktree_dir(first.id, "brain", "abc123")
     _git(brain, "worktree", "add", "-q", "-b", "batch/BATCH-1/l1", str(lane))
     _git(brain, "worktree", "add", "-q", "-b", f"work/m.{first.id}.brain-abc123", str(writer))
     (lane / "in-flight.txt").write_text("lane work, not committed", encoding="utf-8")
     clone = tmp_path / "member-clone"
     subprocess.run(["git", "init", "-q", "-b", "main", str(clone)], check=True, capture_output=True)
     _git(clone, "-c", "user.name=t", "-c", "user.email=t@localhost", "commit", "-q", "--allow-empty", "-m", "init")
-    code_writer = runtime_paths.work_worktree_dir(first.id, "code", "def456")
+    code_writer = work_worktree_dir(first.id, "code", "def456")
     _git(clone, "worktree", "add", "-q", "-b", f"work/m.{first.id}.code-def456", str(code_writer))
     commits, shared_head = _git(brain, "rev-list", "--count", "HEAD"), _git(shared, "rev-parse", "HEAD")
 
@@ -420,7 +430,7 @@ def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewr
 
     new_first, new_second = (journal["map"]["workspaces"][item.id] for item in (first, second))
     new_lead = journal["map"]["agents"][LEAD]
-    moved = runtime_paths.default_brain_dir(new_first)
+    moved = default_brain_dir(new_first)
     assert board.read_binding(new_first)["path"] == str(moved) and not brain.exists()
     now_reads = (moved / note.relative_to(brain)).read_bytes().decode("utf-8")
     assert now_reads == body.replace(f"workspace_id: {first.id}", f"workspace_id: {new_first}").replace(LEAD, new_lead)
@@ -430,16 +440,16 @@ def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewr
     assert f"workspace_id: {first.id}" in was and f"persona:{LEAD}" in was  # the past still says what it said
     assert _git(moved, "log", "-1", "--format=%an") == "Eternia Harness"
     # A lane's worktree is found again with its work; hermes's own Writer worktrees are gone, to be recut.
-    moved_lane = runtime_paths.work_workspace_dir(new_first) / ".worktrees" / "brain-BATCH-1-l1"
+    moved_lane = work_workspace_dir(new_first) / ".worktrees" / "brain-BATCH-1-l1"
     assert "in-flight.txt" in _git(moved_lane, "status", "--porcelain")
     listed = _git(moved, "worktree", "list", "--porcelain")
     assert moved_lane.as_posix() in listed and f"/{first.id}/" not in listed and listed.count("worktree ") == 2
-    assert not runtime_paths.work_worktrees_dir(new_first).exists() or not any(
-        runtime_paths.work_worktrees_dir(new_first).iterdir())
+    assert not work_worktrees_dir(new_first).exists() or not any(
+        work_worktrees_dir(new_first).iterdir())
     assert _git(clone, "worktree", "list", "--porcelain").count("worktree ") == 1
     assert f"work/m.{first.id}.code-def456" in _git(clone, "branch", "--list")  # a member's branch names stay
     # The promoted brain is the team's: moved with its workspace, not committed to.
-    assert _git(runtime_paths.default_brain_dir(new_second), "rev-parse", "HEAD") == shared_head
+    assert _git(default_brain_dir(new_second), "rev-parse", "HEAD") == shared_head
     census = _census(journal)
     ours = [row for row in census.get("moves", []) if not row["path"].startswith(f"work/{new_second}/brain/")]
     assert ours == [] and census.get("unclassified", []) == []
@@ -493,7 +503,7 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"version": 1, "workspaces": {first.id: {"code": {"note": "x"}}}}), encoding="utf-8")
     LensStore().create(_manifest(), workspace_id=first.id)
-    local_repo = runtime_paths.realm_sync_clone_dir(realm.id)  # the realm's own clone (RT-REALM-SYNC-ONE-CLONE-PER-REALM)
+    local_repo = realm_sync_clone_dir(realm.id)  # the realm's own clone (RT-REALM-SYNC-ONE-CLONE-PER-REALM)
     assert (local_repo / "realms" / realm.id / "store" / "workspaces" / f"{first.id}.json").is_file(), (
         "the seed's local-era publish wrote the local copy's history")
     history = _git(local_repo, "rev-list", "--count", "HEAD")
@@ -515,7 +525,7 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     # The local copy's version history moved with it -- its clone to the new id's folder, the subtree in one
     # more commit -- and its next sync changes nothing.
     assert not local_repo.exists()
-    local_repo = runtime_paths.realm_sync_clone_dir(new_realm)
+    local_repo = realm_sync_clone_dir(new_realm)
     assert not (local_repo / "realms" / realm.id).exists()
     assert (local_repo / "realms" / new_realm / "store" / "workspaces" / f"{new_first}.json").is_file()
     assert _git(local_repo, "rev-list", "--count", "HEAD") == str(int(history) + 1)

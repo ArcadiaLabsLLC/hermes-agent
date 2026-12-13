@@ -18,7 +18,7 @@ import pytest
 # whole claim under test is that the sequence needs no RPC surface; a module
 # level import would make every test below pass even if the shim were the only
 # real implementation and the service a dead copy.
-from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir, persona_instance_path, agent_create_reservation_path
 from agent_runtime.agents import perform_agent_create
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests._downstream.split_package_source import patch_where_bound
@@ -67,7 +67,7 @@ def _reservation_record(key: str) -> dict:
     import hashlib
     import json
 
-    path = paths.agent_create_reservation_path(
+    path = agent_create_reservation_path(
         hashlib.sha256(key.encode("utf-8")).hexdigest()
     )
     return json.loads(path.read_text(encoding="utf-8"))
@@ -102,7 +102,7 @@ def test_the_service_places_an_agent_with_no_rpc_layer_involved(qa_persona):
     ANTI-VACUITY. The kill-mutation is "the shim keeps its own inline copy and
     ``perform_agent_create`` is dead code". Under that mutant this call writes
     NOTHING, so the probes below — the instance FILE on disk under
-    ``paths.persona_instances_dir()`` and the office actor's ``revision`` — are
+    ``persona_instances_dir()`` and the office actor's ``revision`` — are
     unreachable, not merely different: the mutated path never executes, so it
     cannot also set them. Both probes are read back off the STORES rather than
     off the returned dict, so a service that fabricated a plausible reply
@@ -120,10 +120,10 @@ def test_the_service_places_an_agent_with_no_rpc_layer_involved(qa_persona):
     assert result["idempotent_replay"] is False
 
     # Witness 1 — the roster row is a FILE, not a reply field.
-    assert paths.persona_instance_path("personainst_qa_service_agent_2").exists()
+    assert persona_instance_path("personainst_qa_service_agent_2").exists()
     assert (
-        paths.persona_instance_path("personainst_qa_service_agent_2").parent
-        == paths.persona_instances_dir()
+        persona_instance_path("personainst_qa_service_agent_2").parent
+        == persona_instances_dir()
     )
 
     # Witness 2 — the placement landed, at its first revision.
@@ -148,7 +148,7 @@ def test_the_service_refuses_a_bad_position_without_a_reply_envelope(qa_persona)
     assert outcome.refusal is not None
     assert outcome.result is None
     assert outcome.refusal.data["reason"] == "position_invalid"
-    assert not paths.persona_instance_path("personainst_qa_badpos_agent_2").exists()
+    assert not persona_instance_path("personainst_qa_badpos_agent_2").exists()
     assert set(_actors()) == before
 
 
@@ -190,7 +190,7 @@ def test_the_service_itself_refuses_an_unknown_bare_persona(qa_persona):
 
     assert outcome.refusal is not None
     assert outcome.refusal.data["reason"] == "persona_not_found"
-    assert not paths.persona_instance_path("personainst_qa_agent_svc_agent_2").exists()
+    assert not persona_instance_path("personainst_qa_agent_svc_agent_2").exists()
     assert _actors() == {}
 
 
@@ -545,7 +545,7 @@ def test_invalid_arms_stamp_rolled_back(reason, qa_persona):
     assert outcome.refusal.data["reason"] == reason
     assert outcome.refusal.data["rolled_back"] is True
     # The claim, not just the key.
-    assert not paths.persona_instance_path("personainst_qa_stamp_agent_2").exists()
+    assert not persona_instance_path("personainst_qa_stamp_agent_2").exists()
     assert set(_actors()) == before
 
 
@@ -1186,7 +1186,7 @@ def test_skill_refusal_keeps_placement_and_resumes(
     assert "SAME idempotency_key" in data["next_expected"]
 
     # The agent is STANDING. Both stores, not the reply.
-    assert paths.persona_instance_path("personainst_qa_skills_resume_agent_2").exists()
+    assert persona_instance_path("personainst_qa_skills_resume_agent_2").exists()
     actors = _actors()
     placed = [
         actor
@@ -1264,7 +1264,7 @@ def test_a_retry_that_is_still_wrong_refuses_again_and_still_keeps_the_agent(
     assert again.refusal.data["phase"] == "skills"
     assert again.refusal.data["rolled_back"] is False
     # Still standing, still resumable.
-    assert paths.persona_instance_path("personainst_qa_retry_wrong_agent_2").exists()
+    assert persona_instance_path("personainst_qa_retry_wrong_agent_2").exists()
     assert any(
         actor.persona_instance_id == "personainst_qa_retry_wrong_agent_2"
         for actor in _actors().values()

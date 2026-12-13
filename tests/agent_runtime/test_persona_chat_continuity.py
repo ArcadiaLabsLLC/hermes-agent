@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from agent_runtime.chats import persona_chat_mint_receipt_path
 from agent_runtime.upstream_doors import session_store
 import json
 import time
@@ -89,9 +90,8 @@ def test_05_mint_different_keys_create_different_roots(isolate_agent_runtime_roo
 def _mint_receipt_path(key):
     import hashlib
 
-    from agent_runtime.install_roots import paths
 
-    return paths.persona_chat_mint_receipt_path(hashlib.sha256(key.encode("utf-8")).hexdigest())
+    return persona_chat_mint_receipt_path(hashlib.sha256(key.encode("utf-8")).hexdigest())
 
 
 def test_06_a_legacy_reserved_receipt_seeds_the_retry(isolate_agent_runtime_root, tmp_path):

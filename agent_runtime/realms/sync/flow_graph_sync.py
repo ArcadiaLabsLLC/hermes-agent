@@ -45,6 +45,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
+from agent_runtime.realms.locations import flow_graph_baseline_path, flow_graph_conflict_path
 from agent_runtime.vocabulary import PullAction, yaml_io
 
 from agent_runtime.board import owner_instance_id_of
@@ -328,17 +329,15 @@ def flow_graph_baseline_key(graph_id: str) -> str:
 
 
 def read_flow_graph_baseline(realm_id: str) -> dict[str, str]:
-    from agent_runtime.install_roots import paths
     from agent_runtime.store import read_sync_baseline
 
-    return read_sync_baseline(paths.flow_graph_baseline_path(realm_id))
+    return read_sync_baseline(flow_graph_baseline_path(realm_id))
 
 
 def write_flow_graph_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    from agent_runtime.install_roots import paths
     from agent_runtime.store import write_sync_baseline
 
-    write_sync_baseline(paths.flow_graph_baseline_path(realm_id), entries)
+    write_sync_baseline(flow_graph_baseline_path(realm_id), entries)
 
 
 def update_flow_graph_baseline_after_publish(realm_id: str, projection: FlowGraphProjection) -> None:
@@ -631,12 +630,11 @@ def _canvas_keep_local(row: _CanvasRow) -> None:
 
 
 def _canvas_hold(row: _CanvasRow) -> None:
-    from agent_runtime.install_roots import paths
     from agent_runtime.store import park_conflict_sidecar
 
     row.summary.held.append(row.graph_id)
     park_conflict_sidecar(
-        paths.flow_graph_conflict_path(row.realm_id, row.graph_id),
+        flow_graph_conflict_path(row.realm_id, row.graph_id),
         ids={"realm_id": row.realm_id, "graph_id": row.graph_id},
         remote_body=row.remote_body,
         local_hash=row.local_hash,

@@ -40,7 +40,7 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.agents.locations import persona_instance_path, persona_instances_archive_dir, persona_instance_aliases_path
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore, canonical_persona_instance_id, persona_instance_id_for, safe_assignment_token
@@ -66,7 +66,7 @@ _MOVED = frozenset({"merged", "renamed"})
 
 
 def load_persona_instance_aliases() -> dict[str, str]:
-    path = paths.persona_instance_aliases_path()
+    path = persona_instance_aliases_path()
     if not path.exists():
         return {}
     try:
@@ -86,7 +86,7 @@ def load_persona_instance_aliases() -> dict[str, str]:
 
 def _save_persona_instance_aliases(aliases: dict[str, str]) -> None:
     atomic_json_write(
-        paths.persona_instance_aliases_path(),
+        persona_instance_aliases_path(),
         dict(sorted(aliases.items())),
         indent=2,
         sort_keys=True,
@@ -165,11 +165,11 @@ def _profile_template_names() -> list[str]:
 
 
 def _archive_dir(suffix: str) -> Path:
-    return paths.persona_instances_archive_dir() / now().strftime(f"%Y%m%dT%H%M%SZ_{suffix}")
+    return persona_instances_archive_dir() / now().strftime(f"%Y%m%dT%H%M%SZ_{suffix}")
 
 
 def _archive_row(instance_id: str, archive_dir) -> None:
-    source = paths.persona_instance_path(instance_id)
+    source = persona_instance_path(instance_id)
     if not source.exists():
         return
     archive_dir.mkdir(parents=True, exist_ok=True)

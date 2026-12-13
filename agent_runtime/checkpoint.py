@@ -6,7 +6,7 @@
 
 Typed entity CLASSES define the schema; the CANONICAL persisted form is one
 file per actor — which is exactly the fork's existing on-disk store layout
-(``agent_runtime/install_roots/paths.py``: ``persona_instances/``, ``flow_graphs/``,
+(each store's ``locations.py``: ``persona_instances/``, ``flow_graphs/``,
 ``flow_graphs/``, ``boards/`` …). So no second checkpoint format is invented:
 this module is a READ-ONLY bundler that reads those per-actor files verbatim
 into one keyed transport envelope. It never re-projects a row and it writes
@@ -49,6 +49,8 @@ from typing import Any, Callable
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.board import boards_root
+from agent_runtime.agents import agents_dir, persona_instances_dir
 from agent_runtime.store import incidents_dir, realms_dir, runs_dir, workspaces_dir
 from agent_runtime.store import EventLog
 from .parity import events_watermark
@@ -90,14 +92,14 @@ class EntityClass:
 # `checkpoint classes` dump reads top-down. Adding a store here is additive;
 # discovery only surfaces the ones whose directory exists on the live root.
 ENTITY_CLASSES: tuple[EntityClass, ...] = (
-    EntityClass("persona_instances", paths.persona_instances_dir),
+    EntityClass("persona_instances", persona_instances_dir),
     EntityClass("runs", runs_dir),
     EntityClass("incidents", incidents_dir),
     EntityClass("workspaces", workspaces_dir),
     EntityClass("realms", realms_dir),
-    EntityClass("agents", paths.agents_dir),
+    EntityClass("agents", agents_dir),
     EntityClass("flow_graphs", _flow_graphs_dir),
-    EntityClass("boards", paths.boards_root, recursive=True),
+    EntityClass("boards", boards_root, recursive=True),
     # S44 retired the role_envelopes / role_checklists classes with their stores.
     # Both directories were archived aside as writer-less on 2026-07-30 and no
     # surviving code can fill them again, so the rows described a shape

@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import threading
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chats import persona_chat_mint_receipts_dir
 from agent_runtime.chats import reserve_persona_chat_mint
 
 
@@ -17,7 +17,7 @@ def test_persona_chat_mint_receipt_hashes_client_key(isolate_agent_runtime_root)
     ) as mint:
         mint.mark_bound()
 
-    receipts = list(paths.persona_chat_mint_receipts_dir().glob("*.json"))
+    receipts = list(persona_chat_mint_receipts_dir().glob("*.json"))
     assert len(receipts) == 1
     persisted = receipts[0].read_text(encoding="utf-8")
     assert raw_key not in persisted

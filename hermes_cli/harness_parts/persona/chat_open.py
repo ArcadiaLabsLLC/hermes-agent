@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from contextlib import closing
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.chats import ConversationOwnerError, require_session_owner
 from agent_runtime.chats import is_canonical_session_persistence
 from agent_runtime.chats import resolve_conversation_chat_scope
@@ -423,14 +424,13 @@ def _unplaced_hidden_copy_persona(instance_id: str, persona_id: str) -> str | No
     2026-11-26: "persona instance not found: personainst_profile_base"). A profile the roster does not
     hold (a synthesised one) is not placeable and stays not found."""
 
-    from agent_runtime.install_roots import paths
 
     named = {persona_id}
     if instance_id.startswith("personainst_"):
         named.add(instance_id[len("personainst_"):])
     for candidate in sorted(p for p in named if p):
         if instance_id == persona_instance_id_for(candidate):
-            if paths.persona_instance_path(instance_id).exists():
+            if persona_instance_path(instance_id).exists():
                 return None
             # MUTATION: return None here for every profile_ candidate and
             # test_a_new_chat_on_a_profile_agent_with_no_channel_places_it reddens (persona_instance_not_found).

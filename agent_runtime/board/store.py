@@ -15,7 +15,7 @@ from hermes_time import now
 
 from agent_runtime.realms import realm_held
 import agent_runtime.board.defaults as board_models
-from agent_runtime.install_roots import paths
+from agent_runtime.board.locations import boards_root, board_def_path, board_realm_held_path, board_archived_card_path
 from agent_runtime.vocabulary import AlreadyExists, NotFound
 from agent_runtime.store import EventLog
 from agent_runtime.store import board_lock
@@ -54,7 +54,7 @@ class BoardStore:
     # --- board-level reads ------------------------------------------------
 
     def get(self, board_id: str) -> Board:
-        path = paths.board_def_path(board_id)
+        path = board_def_path(board_id)
         if not path.exists():
             raise NotFound(f"board:{board_id}")
         return from_jsonable(Board, read_json(path))
@@ -65,10 +65,10 @@ class BoardStore:
         this card", read by the board pull's classifier; a realm-held id is not
         ``locally_archived``."""
 
-        return realm_held.own_archived(self.get(board_id).archived_card_ids, paths.board_realm_held_path(board_id))
+        return realm_held.own_archived(self.get(board_id).archived_card_ids, board_realm_held_path(board_id))
 
     def exists(self, board_id: str) -> bool:
-        return paths.board_def_path(board_id).exists()
+        return board_def_path(board_id).exists()
 
     def scan_all(self, *, include_archived: bool = True) -> BoardScan:
         """Every board this root HAS, plus how many board files did not decode.
@@ -79,7 +79,7 @@ class BoardStore:
         and the realm-publish artifact set — can ask the fuller question.
         """
 
-        root = paths.boards_root()
+        root = boards_root()
         boards: list[Board] = []
         unreadable = 0
         if not root.exists():
@@ -435,7 +435,7 @@ class BoardStore:
                     board_flag_before=flag_before,
                 ),
             )
-            archived = from_jsonable(BoardCard, read_json(paths.board_archived_card_path(board_id, card_id)))
+            archived = from_jsonable(BoardCard, read_json(board_archived_card_path(board_id, card_id)))
         return archived
 
     def restore_card(self, card_id: str, *, board_id: str | None = None, updated_by: str = "operator") -> BoardCard:
@@ -443,7 +443,7 @@ class BoardStore:
         if not board_id:
             raise NotFound(f"card:{card_id}")
         with board_lock(board_id):
-            archive_path = paths.board_archived_card_path(board_id, card_id)
+            archive_path = board_archived_card_path(board_id, card_id)
             if not archive_path.exists():
                 raise NotFound(f"card:{card_id}")
             card = from_jsonable(BoardCard, read_json(archive_path))

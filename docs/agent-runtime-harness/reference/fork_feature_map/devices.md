@@ -38,7 +38,7 @@ Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`
 
 - Waits on: chat-turn, install-and-update, install-roots, running-work, store, vocabulary.
 - Waited on by: nothing.
-- Uses (links): vocabulary (53), store (23), install-roots (12), chat-turn (6), running-work (6), install-and-update (2, up).
+- Uses (links): vocabulary (57), store (23), install-roots (8), chat-turn (6), running-work (6), install-and-update (2, up).
 - Used by (links): nothing.
 
 ### Upward edges it owns

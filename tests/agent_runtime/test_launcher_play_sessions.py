@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from types import SimpleNamespace
 
-from agent_runtime.install_roots import paths
+from agent_runtime.console import launcher_supervision_games_dir
 from agent_runtime.console import play_sessions
 from agent_runtime.console import GameRecord, Outcome, _write_game_record
 from hermes_cli.harness_parts.serve import handle_message
@@ -31,7 +31,7 @@ def _record(session_id: str, *, received: float, outcome: str = Outcome.EXITED) 
 
 
 def _on_disk() -> list[str]:
-    return sorted(path.stem for path in paths.launcher_supervision_games_dir().glob("*.json"))
+    return sorted(path.stem for path in launcher_supervision_games_dir().glob("*.json"))
 
 
 def _op(op: str, message: dict, *, transport: str = "stdio") -> list[dict]:

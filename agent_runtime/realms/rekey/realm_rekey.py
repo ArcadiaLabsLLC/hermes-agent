@@ -46,6 +46,11 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import REALM_SYNC_DIRNAME, realm_sync_root, LEVELS_DIRNAME
+from agent_runtime.lens import LENS_RECIPES_DIRNAME
+from agent_runtime.board import boards_root, board_cards_dir, board_archive_dir
+from agent_runtime.work import WORK_DIRNAME
+from agent_runtime.chat_turn import CHAT_FOLDERS_DIRNAME
 from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, realm_path
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.board import default_board_id
@@ -108,16 +113,16 @@ _M, _P, _H, _D, _I = PlaceClass.MOVES, PlaceClass.PARKS, PlaceClass.HISTORY, Pla
 #: Every top-level entry of the store root that can hold a realm, workspace, board or agent id.
 STORE_PLACES: dict[str, PlaceClass] = {
     "realms": _M, "workspaces": _M, "workspace_slots": _M, "office": _M, OFFICE_ARCHIVE_DIRNAME: _M,
-    "boards": _M, paths.LEVELS_DIRNAME: _M, "slot_worktrees": _M, paths.WORK_DIRNAME: _M, "schedules": _M,
-    paths.REALM_SYNC_DIRNAME: _M, "realm_sync_state": _M, "active_workspace.json": _M, "active_realm.json": _M,
+    "boards": _M, LEVELS_DIRNAME: _M, "slot_worktrees": _M, WORK_DIRNAME: _M, "schedules": _M,
+    REALM_SYNC_DIRNAME: _M, "realm_sync_state": _M, "active_workspace.json": _M, "active_realm.json": _M,
     "default_realm.json": _M, "brain_paths.json": _M, "realm_repo_folders.json": _M,
     # Once the ``agents`` step has parked the team's rows, what is left in ``persona_instances`` is this
     # install's own and the local copy's new agents; a flow graph is its owner's canvas and follows the desk.
     "persona_instances": _M, "flow_graphs": _M,
     # A workspace's shared Lens recipes (``lens/recipe_shelf.py``): the folder is the workspace's token and
     # each document names its workspace, so the content and rename steps carry it like any MOVES place.
-    paths.LENS_RECIPES_DIRNAME: _M,
-    PARKED_DIRNAME: _P, paths.CHAT_FOLDERS_DIRNAME: _P, "workspace_chats": _P,
+    LENS_RECIPES_DIRNAME: _M,
+    PARKED_DIRNAME: _P, CHAT_FOLDERS_DIRNAME: _P, "workspace_chats": _P,
     "workspace_chat_fold": _P, "workspace_chat_exports": _P, "persona_chat_mint_receipts": _P,
     "chat_goal_bindings": _P, "chat_goal_parks": _P, "agent_create_reservations": _P, "state.db": _P,
     "persona_instances_archive": _H, "events.jsonl": _H,
@@ -141,6 +146,8 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "prompt_observability_index.json": _H, "worktree_events.jsonl": _H, "wt_reaped_patches": _H,
     "workspace_creates": _H, "projects": _H, "migrations": _H,
     "serve_read_model": _D, "workspace_write_locks": _D, "chat_history_locks": _D,
+    # A chat root's lease (``persona_chat_continuity.lease``): a lock rewritten on every turn, never a record.
+    "persona_chat_leases": _D,
     "mission_chat_turns.migrate.lock": _D, "mission_chat_turns.gc.lock": _D,
     "maps": _I, "prefabs": _I, "courses": _I, "queued_skills": _I, "skill_lends": _I, "tool_permissions.json": _I,
     "launcher_supervision": _I, "operator_files": _I, "persona_instance_aliases.json": _I, "wt": _I,
@@ -151,7 +158,7 @@ OWED_HANDLERS: dict[str, str] = {}
 
 
 def _under_work(parts: tuple[str, ...]) -> tuple[str, ...]:
-    return parts[1:] if parts[0] == paths.WORK_DIRNAME else ()
+    return parts[1:] if parts[0] == WORK_DIRNAME else ()
 
 
 #: Places INSIDE a top-level entry that are not their entry's class; the first rule that holds wins.
@@ -163,8 +170,8 @@ _SUB_PLACES: tuple[tuple[Any, PlaceClass], ...] = (
     # a batch lane's checkout is its branch's: it reaches the brain by a merge
     (lambda parts: LANE_WORKTREES_DIRNAME in _under_work(parts)[1:2], PlaceClass.HISTORY),
     # a server's sync clone is the team's projection; the ``local`` one is the local copy's (the outside step)
-    (lambda parts: parts[0] == paths.REALM_SYNC_DIRNAME and parts[1:2] not in ((), (LOCAL_SYNC_REPO,))
-     and (paths.realm_sync_root() / parts[1] / ".git").exists(), PlaceClass.HISTORY),
+    (lambda parts: parts[0] == REALM_SYNC_DIRNAME and parts[1:2] not in ((), (LOCAL_SYNC_REPO,))
+     and (realm_sync_root() / parts[1] / ".git").exists(), PlaceClass.HISTORY),
 )
 
 
@@ -212,7 +219,7 @@ def _fresh_id(old: str) -> str:
 
 def _boards_of(workspace_ids: set[str]) -> list[str]:
     found = []
-    for definition in sorted(paths.boards_root().glob("*/board.json")):
+    for definition in sorted(boards_root().glob("*/board.json")):
         try:
             board = json.loads(definition.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -227,7 +234,7 @@ def _minted_cards_of(board_ids: Any) -> list[str]:
     from a Work row carries that row's id and keeps it: the id is the row's, in the brain's own text."""
     found = []
     for board_id in board_ids:
-        for folder in (paths.board_cards_dir(board_id), paths.board_archive_dir(board_id)):
+        for folder in (board_cards_dir(board_id), board_archive_dir(board_id)):
             found.extend(path.stem for path in sorted(folder.glob("*.json")) if _MINTED_CARD.match(path.stem))
     return found
 
@@ -247,7 +254,7 @@ def team_catalogues_dir(realm_id: str) -> Path:
 def _keep_team_catalogues(realm_id: str) -> None:
     """At the moment a re-key is owed — the leave, before any sync of the now-local realm moves them. A realm
     left under the older build has that moment's set in its ``team_baselines`` folder: that one is read."""
-    live = paths.realm_sync_root() / paths.safe_path_token(realm_id)
+    live = realm_sync_root() / paths.safe_path_token(realm_id)
     legacy = paths.store_root() / "realm_sync_state" / f"{paths.safe_path_token(realm_id)}{LEGACY_TEAM_BASELINES_SUFFIX}"
     source, kept = (legacy if legacy.is_dir() else live), team_catalogues_dir(realm_id)
     shutil.rmtree(kept, ignore_errors=True)
@@ -262,7 +269,7 @@ def restore_team_catalogues(realm_id: str) -> list[str]:
     fresh pull then takes what the TEAM changed while the member was away, keeps what the MEMBER changed as an
     unpublished change, and holds only what both changed — instead of holding every difference as "both
     added". Never over a baseline that is already there. Returns the file names restored."""
-    kept, live = team_catalogues_dir(realm_id), paths.realm_sync_root() / paths.safe_path_token(realm_id)
+    kept, live = team_catalogues_dir(realm_id), realm_sync_root() / paths.safe_path_token(realm_id)
     restored = []
     for source in sorted(kept.glob("*.json")) if kept.is_dir() else []:
         if not (live / source.name).exists():
@@ -320,7 +327,7 @@ _JSON_REWRITERS = {
 
 def _git_tree_roots(root: Path) -> set[Path]:
     """Every git working tree under the store root (a default brain, a lane worktree, a sync clone)."""
-    return {marker.parent for top in (paths.WORK_DIRNAME, paths.REALM_SYNC_DIRNAME) for marker in (root / top).rglob(".git")}
+    return {marker.parent for top in (WORK_DIRNAME, REALM_SYNC_DIRNAME) for marker in (root / top).rglob(".git")}
 
 
 def _moves_files(root: Path) -> list[Path]:
@@ -356,7 +363,7 @@ def _step_content(root: Path, mapping: RekeyMap) -> None:
         if relative.parts[0] == "realms" and path.name not in own_realm:
             _rewrite_membership(path, forms)
             continue
-        if relative.parts[0] == paths.LEVELS_DIRNAME:
+        if relative.parts[0] == LEVELS_DIRNAME:
             _rewrite_level(path, forms)
             continue
         try:

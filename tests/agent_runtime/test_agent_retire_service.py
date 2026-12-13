@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import pytest
 
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.agents import perform_agent_retire
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -100,7 +101,6 @@ def test_retiring_a_placed_agent_archives_the_row_and_names_every_actor(
     verb exists to abolish.
     """
 
-    from agent_runtime.install_roots import paths
 
     placed = _place()
     actor_key = placed["actor_key"]
@@ -122,7 +122,7 @@ def test_retiring_a_placed_agent_archives_the_row_and_names_every_actor(
     assert actor_key not in _live_actor_keys()
 
     # And the roster half is durable where the ack says it is.
-    assert not paths.persona_instance_path(placed["persona_instance_id"]).exists()
+    assert not persona_instance_path(placed["persona_instance_id"]).exists()
     from pathlib import Path
 
     assert Path(ack["archive_path"]).is_file()
@@ -310,7 +310,6 @@ def test_an_old_hidden_copy_retires_like_any_instance(qa_persona):
     (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): nothing mints a hidden copy, so
     an old one retires like any instance, and the archive keeps it retired."""
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import PersonaInstanceStore
 
     canonical = mint_hidden_copy(store=PersonaInstanceStore(), persona=qa_persona)
@@ -319,7 +318,7 @@ def test_an_old_hidden_copy_retires_like_any_instance(qa_persona):
 
     assert outcome.refusal is None
     assert outcome.result["persona_instance_id"] == canonical.id
-    assert not paths.persona_instance_path(canonical.id).exists()
+    assert not persona_instance_path(canonical.id).exists()
 
 
 def test_a_request_with_no_target_refuses_before_the_store():

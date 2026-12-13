@@ -109,9 +109,9 @@ def _row_on_disk(persona_id: str = "qa") -> dict:
     actually read.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.agents import agent_path
 
-    return json.loads(paths.agent_path(persona_id).read_text(encoding="utf-8"))
+    return json.loads(agent_path(persona_id).read_text(encoding="utf-8"))
 
 
 def _events(event_type: str) -> list[dict]:
@@ -223,9 +223,9 @@ def test_a_config_only_persona_is_refused_not_promoted(monkeypatch, capsys):
 
     assert code == 2
     assert data["error_code"] == "persona_not_persisted"
-    from agent_runtime.install_roots import paths
+    from agent_runtime.agents import agent_path
 
-    assert not paths.agent_path("catalog_only").exists(), (
+    assert not agent_path("catalog_only").exists(), (
         "the refusal must not have minted the row it refused to write to"
     )
 

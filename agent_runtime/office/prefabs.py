@@ -28,6 +28,8 @@ import hashlib
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import prefab_baseline_path, prefab_conflicts_root, prefab_conflict_path
+from agent_runtime.office.locations import prefab_shelves_root, prefabs_root, prefab_path
 from agent_runtime.realms import (
     DocumentError,
     DocumentFamily,
@@ -112,11 +114,11 @@ PREFAB_FAMILY = DocumentFamily(
     refusal_unreadable_local=REFUSAL_UNREADABLE_LOCAL,
     refusal_unreadable_remote=REFUSAL_UNREADABLE_REMOTE,
     token_field="prefab_token",
-    document_path=lambda token: paths.prefab_path(*_split_token(token)),
-    store_root=lambda: paths.prefab_shelves_root(),
-    baseline_path=lambda realm_id: paths.prefab_baseline_path(realm_id),
-    conflict_path=lambda realm_id, token: paths.prefab_conflict_path(realm_id, *_split_token(token)),
-    conflict_dir=lambda realm_id: paths.prefab_conflicts_root(realm_id),
+    document_path=lambda token: prefab_path(*_split_token(token)),
+    store_root=lambda: prefab_shelves_root(),
+    baseline_path=lambda realm_id: prefab_baseline_path(realm_id),
+    conflict_path=lambda realm_id, token: prefab_conflict_path(realm_id, *_split_token(token)),
+    conflict_dir=lambda realm_id: prefab_conflicts_root(realm_id),
     summary_type=PrefabPullSummary,
     sync_kind=SyncFamily.PREFAB,
     unreadable_reason="prefab_unreadable",
@@ -227,7 +229,7 @@ class PrefabStore:
         self.profile = profile
 
     def read(self, prefab_id: str) -> bytes | None:
-        path = paths.prefab_path(self.profile, prefab_id)
+        path = prefab_path(self.profile, prefab_id)
         try:
             return path.read_bytes() if path.is_file() else None
         except OSError:
@@ -239,7 +241,7 @@ class PrefabStore:
         from utils import atomic_write_bytes
 
         validate_prefab_document(raw)
-        path = paths.prefab_path(self.profile, prefab_id)
+        path = prefab_path(self.profile, prefab_id)
         if self.read(prefab_id) == raw:
             return {"path": path, "changed": False}
         atomic_write_bytes(path, raw)
@@ -248,7 +250,7 @@ class PrefabStore:
     def clear(self, prefab_id: str) -> dict[str, Any]:
         """Delete one prefab; ``changed: False`` when none was there (idempotent for a retry)."""
 
-        path = paths.prefab_path(self.profile, prefab_id)
+        path = prefab_path(self.profile, prefab_id)
         existed = path.is_file()
         try:
             path.unlink(missing_ok=True)
@@ -287,7 +289,7 @@ class PrefabStore:
         return self.clear(prefab_id)
 
     def list_prefab_tokens(self) -> list[str]:
-        root = paths.prefabs_root(self.profile)
+        root = prefabs_root(self.profile)
         if not root.is_dir():
             return []
         return sorted(path.stem for path in root.glob("*.json") if path.is_file())

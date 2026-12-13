@@ -16,7 +16,7 @@ from typing import Any, Callable
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.prompt_observability.locations import prompt_observability_dir, prompt_observability_archive_dir, prompt_observability_index_path
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
 from .context_budget import (
@@ -121,7 +121,7 @@ def persist_context_row(
         ref = _skills_list_content_hash(value)
         store_catalog(ref, value)
         row[ref_field] = ref
-    root = paths.prompt_observability_dir()
+    root = prompt_observability_dir()
     root.mkdir(parents=True, exist_ok=True)
     atomic_json_write(
         root / f"{context_id}.json",
@@ -148,7 +148,7 @@ def _load_prompt_observability_index() -> dict[str, Any] | None:
     ``None`` is the typed fallback signal: readers glob instead, and the next
     persist rebuilds the index (its one owner). Never raises."""
 
-    path = paths.prompt_observability_index_path()
+    path = prompt_observability_index_path()
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -159,7 +159,7 @@ def _load_prompt_observability_index() -> dict[str, Any] | None:
 
 
 def _archived_context_count() -> int:
-    archive = paths.prompt_observability_archive_dir()
+    archive = prompt_observability_archive_dir()
     if not archive.exists():
         return 0
     return sum(1 for _ in archive.glob("*.json"))
@@ -173,7 +173,7 @@ def _rebuild_prompt_observability_index() -> dict[str, Any]:
     mtime, and recounts the archive. Unreadable/mis-named files are counted
     (typed, never silent) and left alone: nothing here deletes."""
 
-    root = paths.prompt_observability_dir()
+    root = prompt_observability_dir()
     unreadable = 0
     files: list[tuple[float, str, dict[str, Any]]] = []
     if root.exists():
@@ -249,8 +249,8 @@ def _index_and_retain_after_persist(row: dict[str, Any], *, context_id: str) -> 
         safe_assignment_token(row.get("persona_id")) or str(entry.get("persona_id") or "")
     )
     archived = int(index.get("archived_count") or 0)
-    root = paths.prompt_observability_dir()
-    archive_dir = paths.prompt_observability_archive_dir()
+    root = prompt_observability_dir()
+    archive_dir = prompt_observability_archive_dir()
     for candidate in entries:
         ids = [str(item) for item in candidate.get("context_ids", []) if str(item or "").strip()]
         keep = ids[:PROMPT_OBSERVABILITY_RETAIN_PER_LANE]
@@ -277,7 +277,7 @@ def _index_and_retain_after_persist(row: dict[str, Any], *, context_id: str) -> 
     index["entries"] = [entry for entry in entries if entry.get("context_ids")]
     index["archived_count"] = archived
     atomic_json_write(
-        paths.prompt_observability_index_path(),
+        prompt_observability_index_path(),
         index,
         indent=None,
         sort_keys=True,
@@ -322,7 +322,7 @@ def load_live_prompt_observability_contexts(
         receipt["archived_count"] = _archived_context_count()
         return rows, receipt
     receipt["archived_count"] = int(index.get("archived_count") or 0)
-    root = paths.prompt_observability_dir()
+    root = prompt_observability_dir()
     targets: list[Path] = []
     for entry in index.get("entries", []):
         if not isinstance(entry, dict):
@@ -389,7 +389,7 @@ def load_persisted_context_row(context_id: str) -> dict[str, Any] | None:
     token = safe_assignment_token(context_id)
     if not token:
         return None
-    for root in (paths.prompt_observability_dir(), paths.prompt_observability_archive_dir()):
+    for root in (prompt_observability_dir(), prompt_observability_archive_dir()):
         path = root / f"{token}.json"
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -445,7 +445,7 @@ def chat_context_fill(persona_instance_id: str, session_id: str) -> dict[str, in
 
 
 def load_latest_prompt_observability_contexts() -> list[dict[str, Any]]:
-    root = paths.prompt_observability_dir()
+    root = prompt_observability_dir()
     if not root.exists():
         return []
     rows: list[dict[str, Any]] = []

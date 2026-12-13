@@ -35,7 +35,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.work.locations import work_workspace_dir
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import read_json, write_json_atomic
 from agent_runtime.store import emit_store_event
@@ -54,7 +54,7 @@ _UNKNOWN: dict[str, Any] = dict.fromkeys(ACTIVITY_FIELDS)
 
 
 def _path(workspace_id: str) -> Path:
-    return paths.work_workspace_dir(workspace_id) / "activity.json"
+    return work_workspace_dir(workspace_id) / "activity.json"
 
 
 def count_tasks(rows: Iterable[Row]) -> dict[str, int]:
@@ -69,7 +69,7 @@ def count_tasks(rows: Iterable[Row]) -> dict[str, int]:
 
 
 def _chat_path(workspace_id: str) -> Path:
-    return paths.work_workspace_dir(workspace_id) / "chat_activity.json"
+    return work_workspace_dir(workspace_id) / "chat_activity.json"
 
 
 def _stamp(when: datetime) -> str:

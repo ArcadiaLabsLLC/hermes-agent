@@ -6,16 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn import chat_folder
 
 pytestmark = pytest.mark.timeout(45)
 
 
 def test_chat_folder_is_instance_then_session_under_the_store_root(tmp_path):
-    folder = paths.chat_folder("personainst_qa", "chat_1", root=tmp_path)
+    folder = chat_folder("personainst_qa", "chat_1", root=tmp_path)
     assert folder == tmp_path / "chat_folders" / "personainst_qa" / "chat_1"
     assert not folder.exists(), "the helper names a path; it never creates one"
-    assert paths.native_route_chat_folder_owner("alice") == "profile-alice"
 
 
 def test_the_chat_folder_rung_outranks_home_and_is_created_when_reached(tmp_path):
@@ -46,6 +45,6 @@ def test_a_turn_with_no_grounding_runs_in_its_chat_folder(tmp_path, monkeypatch)
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     context = _build(resolvers=_resolvers(mission_chat_workdir=_default_mission_chat_workdir))
-    expected = paths.chat_folder("personainst_dev", "chat-root-1")
+    expected = chat_folder("personainst_dev", "chat-root-1")
     assert context.workdir.source == WORKDIR_SOURCE_CHAT_FOLDER
     assert Path(context.workdir.path) == expected.resolve()

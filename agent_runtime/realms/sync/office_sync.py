@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, NamedTuple
 
 from agent_runtime.office import defaults as office_models
-from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import office_baseline_path
 from agent_runtime.office import office_conflict_path
 from agent_runtime.store import EventLog, park_conflict_sidecar, read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
@@ -161,11 +161,11 @@ class OfficeBaselineSummary:
 
 
 def read_office_baseline(realm_id: str) -> dict[str, str]:
-    return read_sync_baseline(paths.office_baseline_path(realm_id))
+    return read_sync_baseline(office_baseline_path(realm_id))
 
 
 def write_office_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    write_sync_baseline(paths.office_baseline_path(realm_id), entries)
+    write_sync_baseline(office_baseline_path(realm_id), entries)
 
 
 def _actor_key(workspace_id: str, actor_key: str) -> str:

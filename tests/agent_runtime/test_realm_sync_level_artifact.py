@@ -28,6 +28,7 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.realms import level_path
 from agent_runtime.realms import (
     LevelStore,
     level_baseline_key,
@@ -140,7 +141,7 @@ def test_a_level_that_will_not_read_publishes_nothing_and_is_refused_typed(
     fix it the only one not told."""
 
     realm, _repo, workspace = _realm_with_workspace_and_level(tmp_path)
-    runtime_paths.level_path(workspace.id).write_bytes(b"{half a document")
+    level_path(workspace.id).write_bytes(b"{half a document")
 
     result = publish_realm_sync(realm.id, dry_run=True)
 

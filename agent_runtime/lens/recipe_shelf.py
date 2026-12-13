@@ -6,7 +6,7 @@ should be only the recipe gets shared and you choose to enable it".
 
 Two facts, two stores. The Lens store (``lens/store.py``) holds what this PC runs. The shelf holds
 what a workspace shares: one document per shared monitor at
-``store/lens_recipes/<workspace token>/<recipe id>.json`` (``paths.lens_recipe_path``),
+``store/lens_recipes/<workspace token>/<recipe id>.json`` (``lens_recipe_path``),
 
     {"version": 1, "workspace_id": "ws_…", "monitor_id": "site-health", "withdrawn": false,
      "manifest": { …the sealed manifest… }}
@@ -52,6 +52,8 @@ from enum import Enum
 from typing import Any, NamedTuple
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import lens_recipe_baseline_path, lens_recipe_conflicts_root, lens_recipe_conflict_path
+from agent_runtime.lens.locations import LENS_RECIPES_DIRNAME, lens_recipes_root, lens_recipe_path
 from agent_runtime.realms import (
     REFUSAL_MISSING_VERSION,
     REFUSAL_NOT_AN_OBJECT,
@@ -195,18 +197,18 @@ def filed_token(parsed: dict[str, Any]) -> str:
 #: The recipe family: one document per ``(workspace, shared monitor)``.
 LENS_RECIPE_FAMILY = DocumentFamily(
     noun="lens_recipe",
-    published_prefix=f"store/{paths.LENS_RECIPES_DIRNAME}/",
+    published_prefix=f"store/{LENS_RECIPES_DIRNAME}/",
     max_bytes=MAX_RECIPE_DOCUMENT_BYTES,
     error=RecipeDocumentError,
     messages=_MESSAGES,
     refusal_unreadable_local="unreadable_local_lens_recipe",
     refusal_unreadable_remote="unreadable_remote_lens_recipe",
     token_field="recipe_token",
-    document_path=lambda token: paths.lens_recipe_path(*token.split("/", 1)),
-    store_root=lambda: paths.lens_recipes_root(),
-    baseline_path=lambda realm_id: paths.lens_recipe_baseline_path(realm_id),
-    conflict_path=lambda realm_id, token: paths.lens_recipe_conflict_path(realm_id, *token.split("/", 1)),
-    conflict_dir=lambda realm_id: paths.lens_recipe_conflicts_root(realm_id),
+    document_path=lambda token: lens_recipe_path(*token.split("/", 1)),
+    store_root=lambda: lens_recipes_root(),
+    baseline_path=lambda realm_id: lens_recipe_baseline_path(realm_id),
+    conflict_path=lambda realm_id, token: lens_recipe_conflict_path(realm_id, *token.split("/", 1)),
+    conflict_dir=lambda realm_id: lens_recipe_conflicts_root(realm_id),
     summary_type=LensRecipePullSummary,
     sync_kind=SyncFamily.LENS_RECIPE,
     unreadable_reason=RecipeRefusal.UNREADABLE.value,
@@ -380,7 +382,7 @@ def lens_recipe_status_row(realm_id: str, workspace_ids) -> dict[str, Any]:
 def held_recipe_ids(realm_id: str, workspace_id: str) -> list[str]:
     """The recipe ids of ``workspace_id`` a pull of ``realm_id`` parked (both sides changed them)."""
 
-    root = paths.lens_recipe_conflicts_root(realm_id) / paths.safe_path_token(workspace_id)
+    root = lens_recipe_conflicts_root(realm_id) / paths.safe_path_token(workspace_id)
     return sorted(path.stem for path in root.glob("*.json") if path.is_file()) if root.is_dir() else []
 
 

@@ -23,6 +23,7 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
 from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
@@ -103,7 +104,7 @@ def _events(event_type: str | None = None) -> list[dict]:
 
 
 def _row_mtimes() -> dict[str, float]:
-    directory = paths.persona_instances_dir()
+    directory = persona_instances_dir()
     if not directory.exists():
         return {}
     return {p.name: p.stat().st_mtime_ns for p in directory.glob("*.json")}
@@ -269,7 +270,7 @@ def test_a_row_the_realm_stopped_publishing_is_not_a_delete(tmp_path):
     summary = apply_persona_instance_pull(realm_id, tmp_path)
 
     assert summary.upstream_absent == [INSTANCE_ID]
-    assert paths.persona_instance_path(INSTANCE_ID).exists()
+    assert persona_instance_path(INSTANCE_ID).exists()
     # The baseline is KEPT, so a repaired publish still converges instead of
     # re-reading the surviving replica as a brand-new local addition.
     assert instance_baseline_key(INSTANCE_ID) in read_persona_instance_baseline(realm_id)
@@ -289,7 +290,7 @@ def test_a_refused_row_leaves_the_store_untouched_and_the_pull_continues(tmp_pat
     assert summary.replicated == ["personainst_qa_agent_11112222"]
     assert [row["key"] for row in summary.refused] == [INSTANCE_ID]
     assert summary.refused[0]["code"] == "nonportable_path"
-    assert not paths.persona_instance_path(INSTANCE_ID).exists()
+    assert not persona_instance_path(INSTANCE_ID).exists()
     assert instance_baseline_key(INSTANCE_ID) not in read_persona_instance_baseline(realm_id)
 
 
@@ -394,7 +395,7 @@ def test_replication_never_mints_a_tombstone(tmp_path):
     types = [row["type"] for row in _events()]
     assert "persona_instance.retired" not in types
     assert "persona_instance.pruned" not in types
-    assert not list(paths.persona_instances_archive_dir().glob("*")) if paths.persona_instances_archive_dir().exists() else True
+    assert not list(persona_instances_archive_dir().glob("*")) if persona_instances_archive_dir().exists() else True
 
 
 def test_the_mint_writes_no_office_row(tmp_path):
@@ -770,7 +771,7 @@ def test_an_older_publisher_reports_a_null_source_and_touches_nothing(tmp_path):
     assert summary.upstream_absent == []
     assert summary.as_dict()["source"] is None
     assert read_persona_instance_baseline(realm_id) == before
-    assert paths.persona_instance_path(INSTANCE_ID).exists()
+    assert persona_instance_path(INSTANCE_ID).exists()
 
 
 def test_a_projection_that_will_not_decode_is_refused_never_read_as_absence(tmp_path):
@@ -796,13 +797,13 @@ def test_a_local_row_that_will_not_decode_is_refused_never_minted_over(tmp_path)
 
     realm_id, _ = _realm_workspace()
     _local()
-    paths.persona_instance_path(INSTANCE_ID).write_text("{truncated", encoding="utf-8")
+    persona_instance_path(INSTANCE_ID).write_text("{truncated", encoding="utf-8")
     _write_remote(tmp_path, _body())
 
     summary = apply_persona_instance_pull(realm_id, tmp_path)
     assert [row["code"] for row in summary.refused] == ["local_row_unreadable"]
     assert summary.replicated == []
-    assert paths.persona_instance_path(INSTANCE_ID).read_text(encoding="utf-8") == "{truncated"
+    assert persona_instance_path(INSTANCE_ID).read_text(encoding="utf-8") == "{truncated"
 
 
 def test_the_pull_ack_carries_the_summary_under_the_contract_key():
@@ -893,14 +894,13 @@ def test_the_projection_publishes_the_workspace_key_and_an_s1_reader_hashes_it_u
     import hashlib
     import json
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.realms import project_persona_instances
     from agent_runtime.realms import PERSONA_INSTANCE_ALLOWED_KEYS
 
     realm_id, ws = _realm_workspace()
     _write_remote(tmp_path, _body(workspace_id=ws, recall_shared_projects=True))
     assert apply_persona_instance_pull(realm_id, tmp_path).replicated == [INSTANCE_ID]
-    stored = json.loads(paths.persona_instance_path(INSTANCE_ID).read_text(encoding="utf-8"))
+    stored = json.loads(persona_instance_path(INSTANCE_ID).read_text(encoding="utf-8"))
     assert stored["recall_shared_workspaces"] is True and "recall_shared_projects" not in stored
 
     record = PersonaInstanceStore().get(INSTANCE_ID)

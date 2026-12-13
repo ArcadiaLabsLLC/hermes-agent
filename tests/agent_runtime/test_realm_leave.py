@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.realms import realm_sync_root, realm_sync_clone_dir, board_baseline_path
 from agent_runtime.store import realm_path
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realms.membership import realm_leave
@@ -181,7 +182,7 @@ def test_nothing_reaches_the_team_after_leaving_and_the_teams_copy_is_untouched(
     # Leaving sent nothing, and the member's realm no longer points at the team's repository.
     assert (_git(bare, "rev-parse", "main"), _git(bare, "ls-tree", "-r", "main")) == (team_head, team_tree)
     local = RealmStore().get(realm.id)
-    assert sync_repo_path(local) == runtime_paths.realm_sync_clone_dir(local.id)
+    assert sync_repo_path(local) == realm_sync_clone_dir(local.id)
     assert realm_summary(local, workspaces=[])["sync"] is None
     # A local edit, then a publish: it is a local realm's publish and never reaches the team.
     BoardStore().add_card(workspace_id=workspace.id, title="Added after leaving")
@@ -199,7 +200,7 @@ def test_nothing_reaches_the_team_after_leaving_and_the_teams_copy_is_untouched(
     assert moved != team_head
     pull_realm_sync(realm.id)
     assert _git(clone, "rev-parse", "HEAD") == team_head
-    assert moved not in _git(runtime_paths.realm_sync_clone_dir(local.id), "rev-list", "--all")
+    assert moved not in _git(realm_sync_clone_dir(local.id), "rev-list", "--all")
     # Another member still reads exactly what was published before the leave.
     assert _git(peer, "ls-tree", "-r", "HEAD") == team_tree
 
@@ -239,7 +240,7 @@ def test_no_address_or_token_stays_behind_and_the_servers_clone_goes_with_its_la
         return realms.save(realm)
 
     def _clone_for(server_id):
-        clone = runtime_paths.realm_sync_root() / server_id
+        clone = realm_sync_root() / server_id
         clone.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "init", "-q", "-b", "main", str(clone)], check=True, capture_output=True)
         _git(clone, "remote", "add", "origin", url)
@@ -252,7 +253,7 @@ def test_no_address_or_token_stays_behind_and_the_servers_clone_goes_with_its_la
 
     first, second = _bound("realm_first", "srv_team"), _bound("realm_second", "srv_team")
     clone = _clone_for("srv_team")
-    baseline = runtime_paths.board_baseline_path(first.id)
+    baseline = board_baseline_path(first.id)
     baseline.parent.mkdir(parents=True, exist_ok=True)
     baseline.write_text("{}", encoding="utf-8")
     assert _leaks()

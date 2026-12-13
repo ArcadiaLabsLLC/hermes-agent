@@ -13,6 +13,8 @@ import pytest
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.realms import realm_sync_root
+from agent_runtime.board import boards_root
 from agent_runtime.store import workspace_path
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realms.membership import realm_membership
@@ -50,8 +52,8 @@ def _join(monkeypatch, tmp_path, realm_id="realm_team", default_workspace_id="ws
 
 def _every_id() -> list[str]:
     """Every realm, workspace, board, card and agent id the stores hold, archived ones too."""
-    cards = [path.stem for path in runtime_paths.boards_root().glob("*/*/*.json")]
-    boards = [path.parent.name for path in runtime_paths.boards_root().glob("*/board.json")]
+    cards = [path.stem for path in boards_root().glob("*/*/*.json")]
+    boards = [path.parent.name for path in boards_root().glob("*/board.json")]
     return [*(item.id for item in RealmStore().list_all(include_archived=True)),
             *(item.id for item in WorkspaceStore().list_all(include_archived=True)),
             *boards, *cards, *(item.id for item in PersonaInstanceStore().list_all())]
@@ -277,7 +279,7 @@ def test_the_fresh_pull_takes_what_the_team_changed_in_a_shared_catalogue_and_ke
     assert "map_team" in maps["adopted"]
     names = {token: json.loads(MapStore().read(token))["name"] for token in ("map_same", "map_mine", "map_team")}
     assert names == {"map_same": "Same", "map_mine": "Mine v2, edited while local", "map_team": "Team v2, edited by the team"}
-    assert not (runtime_paths.realm_sync_root() / realm.id / "map_conflicts").exists()
+    assert not (realm_sync_root() / realm.id / "map_conflicts").exists()
 
 
 def test_a_leave_notice_replayed_after_a_rejoin_leaves_the_fresh_realm_bound(tmp_path, monkeypatch):

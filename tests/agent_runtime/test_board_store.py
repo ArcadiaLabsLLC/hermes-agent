@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime.board import defaults as board_models
 from agent_runtime.board import order as board_order
-from agent_runtime.install_roots import paths
+from agent_runtime.board import board_def_path, board_cards_dir, board_card_path, board_archived_card_path, board_conflict_path, board_idempotency_path
 from agent_runtime.board import BoardStore
 from agent_runtime.vocabulary import NotFound, StaleRevision, SyncConflict
 from agent_runtime.store import EventLog
@@ -159,8 +159,8 @@ def test_archive_records_ledger_and_restore_clears_it():
     store.archive_card(card.card_id)
     board = store.get(board_id)
     assert card.card_id in board.archived_card_ids
-    assert not paths.board_card_path(board_id, card.card_id).exists()
-    assert paths.board_archived_card_path(board_id, card.card_id).exists()
+    assert not board_card_path(board_id, card.card_id).exists()
+    assert board_archived_card_path(board_id, card.card_id).exists()
 
     restored = store.restore_card(card.card_id)
     assert restored.state == "active"
@@ -179,7 +179,7 @@ def test_legacy_linked_goal_id_is_ignored_when_loading_a_card():
     ws = _make_workspace()
     store = BoardStore()
     card = store.add_card(workspace_id=ws, title="Legacy")
-    path = paths.board_card_path(card.board_id, card.card_id)
+    path = board_card_path(card.board_id, card.card_id)
     raw = json.loads(path.read_text(encoding="utf-8"))
     raw["linked_goal_id"] = "goal_retired"
     path.write_text(json.dumps(raw), encoding="utf-8")
@@ -215,7 +215,7 @@ def test_projection_parity_warnings_orphan_and_conflict():
     store.create(workspace_id="ws_ghost", title="Ghost")
     # conflict sidecar
     board_id = board_models.default_board_id(ws)
-    conflict = paths.board_conflict_path(board_id, card.card_id)
+    conflict = board_conflict_path(board_id, card.card_id)
     conflict.parent.mkdir(parents=True, exist_ok=True)
     conflict.write_text("{}", encoding="utf-8")
 
@@ -251,7 +251,7 @@ def test_resolve_conflict_take_local_clears_sidecar():
     store = BoardStore()
     card = store.add_card(workspace_id=ws, title="Contested")
     board_id = board_models.default_board_id(ws)
-    conflict = paths.board_conflict_path(board_id, card.card_id)
+    conflict = board_conflict_path(board_id, card.card_id)
     conflict.parent.mkdir(parents=True, exist_ok=True)
     conflict.write_text(f'{{"card_id": "{card.card_id}", "kind": "both_changed"}}', encoding="utf-8")
     # a mutation is blocked while the conflict is open
@@ -277,9 +277,9 @@ def test_resolve_conflict_take_remote_adopts_the_sidecar_card():
     store = BoardStore()
     card = store.add_card(workspace_id=ws, title="Contested")
     board_id = board_models.default_board_id(ws)
-    remote = json.loads(paths.board_card_path(board_id, card.card_id).read_text(encoding="utf-8"))
+    remote = json.loads(board_card_path(board_id, card.card_id).read_text(encoding="utf-8"))
     remote.update(title="Remote title", revision=4)
-    conflict = paths.board_conflict_path(board_id, card.card_id)
+    conflict = board_conflict_path(board_id, card.card_id)
     conflict.parent.mkdir(parents=True, exist_ok=True)
     conflict.write_text(json.dumps({"card_id": card.card_id, "remote_card": remote}), encoding="utf-8")
 
@@ -300,14 +300,14 @@ def test_resolve_conflict_take_remote_without_a_card_archives_local_silently():
     store = BoardStore()
     card = store.add_card(workspace_id=ws, title="Removed remotely")
     board_id = board_models.default_board_id(ws)
-    conflict = paths.board_conflict_path(board_id, card.card_id)
+    conflict = board_conflict_path(board_id, card.card_id)
     conflict.parent.mkdir(parents=True, exist_ok=True)
     conflict.write_text(json.dumps({"card_id": card.card_id, "kind": "edit_vs_remove"}), encoding="utf-8")
 
     assert store.resolve_conflict(card.card_id, take="remote") is None
 
-    assert not paths.board_card_path(board_id, card.card_id).exists()
-    archived = json.loads(paths.board_archived_card_path(board_id, card.card_id).read_text(encoding="utf-8"))
+    assert not board_card_path(board_id, card.card_id).exists()
+    archived = json.loads(board_archived_card_path(board_id, card.card_id).read_text(encoding="utf-8"))
     assert archived["state"] == "archived"
     assert _event_rows("board.card.archived") == []
     assert len(_event_rows("board.card.conflict_resolved")) == 1
@@ -347,7 +347,7 @@ def test_a_move_between_colliding_keys_rebalances_the_column():
     mover = store.add_card(workspace_id=ws, title="Mover")
     board_id = board_models.default_board_id(ws)
     for card in (first, second):
-        path = paths.board_card_path(board_id, card.card_id)
+        path = board_card_path(board_id, card.card_id)
         row = json.loads(path.read_text(encoding="utf-8"))
         row["order_key"] = "m"
         path.write_text(json.dumps(row), encoding="utf-8")
@@ -375,7 +375,7 @@ def test_a_move_between_colliding_keys_rebalances_the_column():
 
 
 def _blind_card(board_id: str, card_id: str):
-    path = paths.board_card_path(board_id, card_id)
+    path = board_card_path(board_id, card_id)
     assert path.exists(), path
     path.write_text("{truncated", encoding="utf-8")
     return path
@@ -413,7 +413,7 @@ def test_an_unreadable_card_file_refuses_order_key_allocation_typed():
     from agent_runtime.vocabulary import CardsUnreadable
 
     store, board_id, cards = _seeded_board(3)
-    cards_dir = paths.board_cards_dir(board_id)
+    cards_dir = board_cards_dir(board_id)
 
     for driven in (1, 2):
         _blind_card(board_id, cards[driven - 1].card_id)
@@ -433,7 +433,7 @@ def test_an_unreadable_card_file_refuses_order_key_allocation_typed():
         )
         # The unreadable file is left exactly as found, for an operator to repair.
         assert _blind_card.__name__  # helper kept honest
-        assert paths.board_card_path(board_id, cards[0].card_id).read_text(
+        assert board_card_path(board_id, cards[0].card_id).read_text(
             encoding="utf-8"
         ) == "{truncated"
 
@@ -486,7 +486,7 @@ def test_the_board_projection_states_how_many_rows_it_could_not_read():
     for driven, extra_ws in ((1, "Extra One"), (2, "Extra Two")):
         ws = _make_workspace(extra_ws)
         extra = store.ensure_default_board(ws)
-        paths.board_def_path(extra.board_id).write_text("{truncated", encoding="utf-8")
+        board_def_path(extra.board_id).write_text("{truncated", encoding="utf-8")
         snapshot = build_snapshot()
         assert snapshot["boards_unreadable"] == driven, snapshot["boards_unreadable"]
         assert board_id in snapshot["boards"]
@@ -555,7 +555,7 @@ def test_a_receipt_that_cannot_be_decoded_refuses_instead_of_minting_a_twin():
 
     ws, store, card = _one_card_board()
     board_id = store.get_card(card.card_id).board_id
-    paths.board_idempotency_path(board_id, "k-dup").write_text("{truncated", encoding="utf-8")
+    board_idempotency_path(board_id, "k-dup").write_text("{truncated", encoding="utf-8")
 
     before = len(store.list_cards(board_id=board_id))
     with pytest.raises(IdempotentReplayUnresolved):
@@ -570,7 +570,7 @@ def test_a_receipt_naming_no_card_refuses_instead_of_minting_a_twin():
 
     ws, store, card = _one_card_board()
     board_id = store.get_card(card.card_id).board_id
-    paths.board_idempotency_path(board_id, "k-dup").write_text(
+    board_idempotency_path(board_id, "k-dup").write_text(
         json.dumps({"idempotency_key": "k-dup"}), encoding="utf-8"
     )
 
@@ -593,7 +593,7 @@ def test_a_receipt_naming_a_card_that_is_neither_live_nor_archived_refuses():
 
     ws, store, card = _one_card_board()
     board_id = store.get_card(card.card_id).board_id
-    paths.board_card_path(board_id, card.card_id).unlink()
+    board_card_path(board_id, card.card_id).unlink()
 
     with pytest.raises(IdempotentReplayUnresolved):
         store.add_card(workspace_id=ws, title="Idem", idempotency_key="k-dup")
@@ -693,7 +693,7 @@ def test_a_receipt_written_before_the_verb_field_is_still_honoured():
 
     _ws, store, card = _one_card_board(title="Legacy", key="k-legacy")
     board_id = store.get_card(card.card_id).board_id
-    receipt = paths.board_idempotency_path(board_id, "k-legacy")
+    receipt = board_idempotency_path(board_id, "k-legacy")
     payload = json.loads(receipt.read_text(encoding="utf-8"))
     payload.pop("verb")
     receipt.write_text(json.dumps(payload), encoding="utf-8")
@@ -714,14 +714,14 @@ def test_the_receipt_records_the_verb_that_wrote_it():
     _ws, store, card = _one_card_board(title="Recorded", key="k-recorded")
     board_id = store.get_card(card.card_id).board_id
     payload = json.loads(
-        paths.board_idempotency_path(board_id, "k-recorded").read_text(encoding="utf-8")
+        board_idempotency_path(board_id, "k-recorded").read_text(encoding="utf-8")
     )
 
     assert payload["verb"] == "add_card"
 
     store.edit_card(card.card_id, board_id=board_id, title="e", idempotency_key="k-edit")
     edited = json.loads(
-        paths.board_idempotency_path(board_id, "k-edit").read_text(encoding="utf-8")
+        board_idempotency_path(board_id, "k-edit").read_text(encoding="utf-8")
     )
     assert edited["verb"] == "edit_card"
 

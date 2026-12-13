@@ -11,6 +11,7 @@ from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_shared_skills_dir
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.realms import realm_sync_root, realm_sync_clone_dir
 from agent_runtime.store import realm_path
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
@@ -279,7 +280,7 @@ def _clone_on_disk(realm) -> Path:
     the local state without ever passing the door that is about to say no.
     """
 
-    repo = runtime_paths.realm_sync_clone_dir(realm.id)
+    repo = realm_sync_clone_dir(realm.id)
     repo.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, text=True)
     return repo
@@ -365,7 +366,7 @@ def test_status_still_refuses_when_the_denial_leaves_no_local_facts(
         realm_sync_status(realm.id)
 
     assert excinfo.value.code == "sync_auth_failed"
-    assert not (runtime_paths.realm_sync_root() / runtime_paths.safe_path_token(realm.server_id)).exists()
+    assert not (realm_sync_root() / runtime_paths.safe_path_token(realm.server_id)).exists()
 
 
 def test_local_workspace_status_is_local(isolate_agent_runtime_root, tmp_path):

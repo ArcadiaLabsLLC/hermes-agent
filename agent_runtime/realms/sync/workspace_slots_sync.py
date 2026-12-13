@@ -61,7 +61,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.workspaces import workspace_slots_dir, workspace_slots_path
 from agent_runtime.running_work import UnknownsIndex
 from agent_runtime.install_roots import ROOT_NAME_RE
 from agent_runtime.workspaces import REASON_INVALID_DECLARATION, REASON_INVALID_SLOT_NAME, SlotRefused, _inside_checkout, known_machine_id, load_document_from, normalize_declaration, slot_revision, stamp_epoch, stamp_horizon, stamp_in_future, write_document
@@ -475,12 +475,12 @@ def apply_workspace_slots_pull(realm_id: str, subtree: Path, *, now: float | Non
             summary.refused.append({"document": path.name, "reason": REASON_DOCUMENT_MALFORMED})
             continue
         owner = remote.get("workspace_id")
-        if not isinstance(owner, str) or not owner or paths.workspace_slots_path(owner).name != path.name:
+        if not isinstance(owner, str) or not owner or workspace_slots_path(owner).name != path.name:
             summary.refused.append({"document": path.name, "reason": REASON_DOCUMENT_MISFILED})
             continue
         remote, refused = held_document(remote, me=me, now=now)
         summary.refused.extend({"document": path.name, **row} for row in refused)
-        local_path = paths.workspace_slots_dir() / path.name
+        local_path = workspace_slots_dir() / path.name
         local = load_document_from(local_path) if local_path.is_file() else {}
         merged = merge_documents(local, remote)
         if json.dumps(merged, sort_keys=True) == json.dumps(local, sort_keys=True):
@@ -533,7 +533,7 @@ def publish_artifacts(workspaces: list[Any]) -> list[Any]:
 
     artifacts = []
     for workspace in workspaces:
-        source = paths.workspace_slots_path(workspace.id)
+        source = workspace_slots_path(workspace.id)
         if source.is_file():
             artifacts.append(RealmSyncArtifact(kind=SyncFamily.WORKSPACE_SLOTS, source=source,
                                                relative_path=f"{PUBLISHED_ROOT}/{source.name}", destination=source))

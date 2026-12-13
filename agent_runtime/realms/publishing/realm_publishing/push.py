@@ -11,7 +11,7 @@ RT-REALM-PUBLISHING-PUSHES-A-FOLDER (slice S3). The order is the argument:
 3. the backend is asked, right before the push, whether this member may publish the realm
    (``realm_membership.ask_backend_permission`` -> ``sync_permission(…, "publish")``, the one authority —
    never re-derived here; a member whose role went away since the mint is refused);
-4. the publishing clone (``paths.realm_publishing_clone_dir``, never the sync clone) is pointed at the
+4. the publishing clone (``realm_publishing_clone_dir``, never the sync clone) is pointed at the
    repository, its branch tip fetched, its working tree replaced by the folder plus ``.nojekyll`` (Pages then
    serves the files without a Jekyll build, plan §3), committed when anything differs, and pushed as a
    fast-forward of the branch.
@@ -49,7 +49,7 @@ import shutil
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import realm_publishing_clone_dir
 from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realms.membership.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
@@ -358,7 +358,7 @@ def _publishing_clone(realm_id: str, credential: RealmSyncCredential) -> Path:
     """The realm's own publishing clone, its ``origin`` the credential's repository (the URL carries no
     secret; the Authorization is a per-call ``-c`` pair)."""
 
-    repo = paths.realm_publishing_clone_dir(realm_id)
+    repo = realm_publishing_clone_dir(realm_id)
     if not (repo / ".git").is_dir():
         repo.mkdir(parents=True, exist_ok=True)
         _sync_git_stdout(repo, "init", "-q")
