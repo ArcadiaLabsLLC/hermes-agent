@@ -14,7 +14,7 @@ import socket
 import time
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.serve_socket.vocabulary import (
+from agent_runtime.serve.socket.serve_socket.vocabulary import (
     AUTH_FAILURE_REJECT_REASONS,
     HELLO_PROOF_ALGORITHM,
     NONCE_BYTES,
@@ -25,21 +25,21 @@ from agent_runtime.serve_socket.vocabulary import (
     REJECT_HELLO_TOO_LONG,
     _REJECT_LINGER_SECONDS,
 )
-from agent_runtime.serve_socket.hello import (
+from agent_runtime.serve.socket.serve_socket.hello import (
     HELLO_CONTRACT_VERSION,
     HelloAuthOutcome,
     verify_hello_proof,
 )
-from agent_runtime.serve_socket.connection import SocketConnection
-from agent_runtime.serve_socket.wire import _LineReader, _LineTooLong, _client_text, _parse_object
+from agent_runtime.serve.socket.serve_socket.connection import SocketConnection
+from agent_runtime.serve.socket.serve_socket.wire import _LineReader, _LineTooLong, _client_text, _parse_object
 
 __layer__ = "lanes"
 
 __all__ = ["authenticate_hello", "handshake", "read_loop", "reject", "wrap_tls"]
 
 if TYPE_CHECKING:
-    from agent_runtime.serve_socket.chat_frames import AuthenticatedRequestReader
-    from agent_runtime.serve_socket.admit import ConnectionAdmitter as ServeSocketServer
+    from agent_runtime.serve.socket.serve_socket.chat_frames import AuthenticatedRequestReader
+    from agent_runtime.serve.socket.serve_socket.admit import ConnectionAdmitter as ServeSocketServer
 
 
 def handshake(
@@ -273,7 +273,7 @@ server: ServeSocketServer, sock: socket.socket) -> Any | None:
 
 def read_loop(
 server: ServeSocketServer, connection: SocketConnection, reader: AuthenticatedRequestReader) -> None:
-    from agent_runtime.serve_socket.chat_frames import AttachmentReadTimeout
+    from agent_runtime.serve.socket.serve_socket.chat_frames import AttachmentReadTimeout
 
     reason = "client_disconnect"
     try:

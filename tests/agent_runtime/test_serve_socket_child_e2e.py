@@ -207,7 +207,7 @@ def _argv_over_socket(
     """
 
     from agent_runtime.serve import serve_auth_token_path
-    from agent_runtime.serve_socket import ServeSocketClient
+    from agent_runtime.serve import ServeSocketClient
 
     root = Path(env["HERMES_AGENT_RUNTIME_ROOT"])
     token = serve_auth_token_path(root).read_bytes().decode().strip()
@@ -371,7 +371,7 @@ def test_probe_then_drain_over_the_socket_against_a_real_serve_child(tmp_path):
         assert probe["version"]["transport"] == "socket"
         # The challenge it answered, carried on the report, so "which
         # contract did the thing that worked use" is never archaeology.
-        from agent_runtime.serve_socket import HELLO_CONTRACT_VERSION, NONCE_BYTES
+        from agent_runtime.serve import HELLO_CONTRACT_VERSION, NONCE_BYTES
 
         assert probe["hello_contract"] == HELLO_CONTRACT_VERSION
         assert probe["server_hello"]["hello_contract"] == HELLO_CONTRACT_VERSION
@@ -402,7 +402,7 @@ def test_probe_then_drain_over_the_socket_against_a_real_serve_child(tmp_path):
         # 3. The service really went: the child exits, and the lane it owned is
         # released — registry entry, socket lock, and owner sidecar all gone.
         assert process.wait(timeout=60) == 0
-        from agent_runtime.serve_socket import socket_lock_path, socket_owner_path
+        from agent_runtime.serve import socket_lock_path, socket_owner_path
 
         runtime = tmp_path / "runtime"
         # The ROW, not the directory: the RL-16 end-reason sidecar lives here
@@ -415,7 +415,7 @@ def test_probe_then_drain_over_the_socket_against_a_real_serve_child(tmp_path):
         # an open description rather than on a path. What must be gone is the
         # LOCK, and the proof of that is that it is immediately re-takeable.
         assert socket_lock_path(runtime).exists()
-        from agent_runtime.serve_socket import SocketOwnerLock
+        from agent_runtime.serve import SocketOwnerLock
 
         successor = SocketOwnerLock(runtime)
         assert successor.acquire().acquired is True
@@ -503,7 +503,7 @@ def test_the_challenge_response_handshake_against_a_real_serve_child(tmp_path):
         port = int(ready["socket"]["port"])
 
         from agent_runtime.serve import serve_auth_token_path
-        from agent_runtime.serve_socket import (
+        from agent_runtime.serve import (
             HELLO_CONTRACT_VERSION,
             NONCE_BYTES,
             hello_proof,

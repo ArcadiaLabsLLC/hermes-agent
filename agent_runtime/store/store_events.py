@@ -14,7 +14,7 @@ nullable keys in ``keep_none``). ``serve``'s ``_emit`` is a FRAME
 writer, not this — it is named here so nobody folds it.
 
 A store event is also told to the listeners registered with :func:`add_store_event_listener`
-(``agent_runtime.serve.list_changes``: the push that says a workspace or realm list moved, row
+(``agent_runtime.serve.socket.list_changes``: the push that says a workspace or realm list moved, row
 RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME). The stores call DOWN
 into the list; a listener's failure is logged and never the write's.
 """

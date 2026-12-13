@@ -330,7 +330,7 @@ def test_the_stream_hydrate_joins_the_running_build(monkeypatch):
 
 
 def test_cancelled_rider_leaves_park_without_waiting_for_build(monkeypatch):
-    from agent_runtime.request_control import request_cancel_scope, RequestCancelled
+    from agent_runtime.serve import request_cancel_scope, RequestCancelled
     entered = threading.Event(); release = threading.Event(); cancelled = threading.Event()
     def fake_build(**kwargs):
         entered.set(); assert release.wait(5); return {"n":1}

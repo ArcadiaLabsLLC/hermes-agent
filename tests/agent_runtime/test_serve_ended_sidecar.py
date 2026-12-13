@@ -228,7 +228,7 @@ def test_socket_target_resolution_ignores_the_sidecar(tmp_path: Path) -> None:
     it is refusing) is exactly where a portless ghost would surface.
     """
 
-    from agent_runtime.serve_socket import resolve_socket_target
+    from agent_runtime.serve import resolve_socket_target
 
     for pid in (11, 22):
         _sidecar(tmp_path, pid)

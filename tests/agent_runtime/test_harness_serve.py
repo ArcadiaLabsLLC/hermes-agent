@@ -597,7 +597,7 @@ def test_cancel_of_running_runtime_stream_is_cooperative_and_frees_worker():
     the production pool permanently.
     """
 
-    from agent_runtime.request_control import request_cancelled
+    from agent_runtime.serve import request_cancelled
 
     started = threading.Event()
     status_ran = threading.Event()

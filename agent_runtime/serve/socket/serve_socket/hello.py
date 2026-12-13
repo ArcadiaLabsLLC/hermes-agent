@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from agent_runtime.serve_socket.vocabulary import (
+from agent_runtime.serve.socket.serve_socket.vocabulary import (
     HELLO_FAILURE_LIMIT,
     HELLO_FAILURE_WINDOW_SECONDS,
     REJECT_BAD_PROOF,

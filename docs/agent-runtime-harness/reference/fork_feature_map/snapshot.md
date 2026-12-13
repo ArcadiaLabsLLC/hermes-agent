@@ -14,14 +14,14 @@ Extraction: not started; wave 9 of the [extraction order](../fork-feature-map.md
 
 - Waits on: board, chat-turn, install-roots, lens, observability, office, prompt-observability, providers, running-work, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, harness-cli.
-- Uses (links): vocabulary (89), store (62), install-roots (35), office (11), chat-turn (10), running-work (8), board (6), lens (5), serve (4, up), providers (3), skills (3), upstream-doors (3), install-and-update (2, up), prompt-observability (2), observability (1).
+- Uses (links): vocabulary (92), store (62), install-roots (35), office (11), chat-turn (10), running-work (8), board (6), lens (5), providers (3), skills (3), upstream-doors (3), install-and-update (2, up), prompt-observability (2), observability (1), serve (1, up).
 - Used by (links): serve (46, up), harness-cli (27), board (10, up), agents (8, up), office (6, up), chat-turn (1, up), prompt-observability (1).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 4): `agent_runtime/core_cache/fingerprint.py` 473; `agent_runtime/core_cache_census.py` 91; `agent_runtime/snapshot/build.py` 209
 - to **install-and-update** (L5, 2): `agent_runtime/resident_core/holder.py` 61; `agent_runtime/snapshot_worker/worker.py` 55
+- to **serve** (L4, 1): `agent_runtime/core_cache/fingerprint.py` 473
 
 ## Files
 

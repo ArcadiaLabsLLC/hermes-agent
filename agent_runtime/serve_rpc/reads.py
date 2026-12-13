@@ -233,7 +233,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     """Watch one workspace's agents: its list now, then ``runtime.persona.instance.changed`` per move.
 
     The answer is ``runtime.persona.instance.list``'s for the workspace plus ``subscribed``; each later
-    notification is ``{workspace_id, persona_instance_id, state, working}`` (``agent_runtime/serve/instance_push.py``),
+    notification is ``{workspace_id, persona_instance_id, state, working}`` (``agent_runtime/serve/socket/instance_push.py``),
     sent when an agent's turn starts or ends or a write moves its state. A caller with no push channel
     is refused (``no_push_channel``): the list call is its read."""
 
@@ -244,8 +244,8 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     good, workspace_id = _id_param(params, "workspace_id", required=True)
     if not good:
         return _bad_param(rid, "workspace_id")
-    from agent_runtime.serve.instance_push import publish_instance_change  # noqa: F401 — loading the serve registers the push
-    from agent_runtime.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
+    from agent_runtime.serve.socket.instance_push import publish_instance_change  # noqa: F401 — loading the serve registers the push
+    from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
     if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,
                                                                       workspace_id):
@@ -678,7 +678,7 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     connection hears only of the chats its account (``client_scope``, a paired device's bound one) may read."""
 
     import agent_runtime.serve  # registers the push on the stores' listener lists
-    from agent_runtime.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, watch_as_account
+    from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, watch_as_account
 
     method_name = "runtime.lists.subscribe"
     refused = _params_refused(rid, method_name, params)
@@ -697,7 +697,7 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     if context is None or not watch_as_account(LIST_SUBSCRIPTIONS, key, context.emit, LIST_WATCH_KEY, asker):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "the lists by call instead.", {"reason": "no_push_channel"})
-    from agent_runtime.serve.list_changes import follow_chat_moves
+    from agent_runtime.serve.socket.list_changes import follow_chat_moves
 
     follow_chat_moves()
     return ok(rid, {"subscribed": True})

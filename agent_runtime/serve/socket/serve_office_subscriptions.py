@@ -128,9 +128,9 @@ import threading
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from .patch_coverage import HISTORICAL_FOLD_ENTITIES
-from .serve_rpc import notification
-from .state_patches import OFFICE_ACTOR_ENTITY, office_patch_scope
+from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES
+from agent_runtime.serve_rpc import notification
+from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY, office_patch_scope
 from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 
 __layer__ = "lanes"
@@ -953,7 +953,7 @@ class OfficeSubscriptions:
         # serve-child log with ZERO office lines, which leaves "is the push lane
         # even attached?" unanswerable from the log the operator actually has —
         # and left the boot's third stream rider unidentifiable (EG-2.1).
-        from .stream import log_stream_attach
+        from agent_runtime.stream import log_stream_attach
 
         log_stream_attach(
             op=OFFICE_SUBSCRIBE_METHOD,

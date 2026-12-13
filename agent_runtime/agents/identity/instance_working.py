@@ -5,7 +5,7 @@ Row RT-FU-HERMES-SAYS-WHETHER-EACH-AGENT-IS-WORKING-AND-READY-AND-PUSHES-THE-CHA
 * ``summary.persona_instance_working`` is the ONE verdict (an active lane, or a chat turn of the
   agent's in flight); ``runtime.persona.instance.list`` rows carry it as ``working``.
 * :func:`instance_change` is the fact the serve pushes as ``runtime.persona.instance.changed``
-  (``agent_runtime/serve/instance_push.py``) when :func:`persona_instance_changes.instance_may_have_changed`
+  (``agent_runtime/serve/socket/instance_push.py``) when :func:`persona_instance_changes.instance_may_have_changed`
   fires.
 """
 

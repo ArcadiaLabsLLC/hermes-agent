@@ -1106,14 +1106,10 @@ features:
         name: The socket and its stream
         does: One durable socket per runtime root, its stream hub and resume, and its pushes.
         paths:
-          - agent_runtime/serve_socket/
+          - agent_runtime/serve/socket/
           - agent_runtime/serve_stream_hub.py
-          - agent_runtime/serve_office_subscriptions.py
-          - agent_runtime/serve_peer_directory_subscriptions.py
-          - agent_runtime/serve_workspace_subscriptions.py
           - agent_runtime/stream/
           - agent_runtime/stream_resume.py
-          - agent_runtime/request_control.py
       - id: serve.registry
         name: Which serves run
         does: Which serves run on this root, who started them, their secret and boot timeline.

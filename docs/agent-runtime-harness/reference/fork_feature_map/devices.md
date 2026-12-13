@@ -36,16 +36,15 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: chat-turn, install-and-update, install-roots, running-work, serve, store, vocabulary.
+- Waits on: chat-turn, install-and-update, install-roots, running-work, store, vocabulary.
 - Waited on by: nothing.
-- Uses (links): vocabulary (51), store (23), install-roots (12), chat-turn (6), running-work (6), install-and-update (2, up), serve (2, up).
+- Uses (links): vocabulary (53), store (23), install-roots (12), chat-turn (6), running-work (6), install-and-update (2, up).
 - Used by (links): nothing.
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
 - to **install-and-update** (L5, 2): `agent_runtime/devices/hello_address.py` 72
-- to **serve** (L4, 2): `agent_runtime/devices/gateway_endpoints/candidates.py` 121
 
 ## Files
 

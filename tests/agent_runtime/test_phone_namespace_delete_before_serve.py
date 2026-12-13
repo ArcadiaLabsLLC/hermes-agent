@@ -29,7 +29,7 @@ from hermes_cli.harness_parts.serve.in_memory import EmbeddedServe, configure_ap
 
 A = "acct-00000000000000aa"
 B = "acct-00000000000000bb"
-SWITCHED_OFF = ("agent_runtime.serve.registry.serve_registry", "agent_runtime.serve_socket")
+SWITCHED_OFF = ("agent_runtime.serve.registry.serve_registry", "agent_runtime.serve.socket.serve_socket")
 #: Every variable a namespace configure exports into ``os.environ`` (restored after each test).
 _EXPORTED = ("HERMES_HOME", "HERMES_AGENT_RUNTIME_ROOT", "HERMES_HEAD_HOME", ns.ENV, ns.SOURCE_ENV, ns.DIR_ENV,
              ns.DEPENDENCY_ENV, ns.LAUNCHER_ENV, ns.ORIGIN_ENV, ns.AUTH_HOME_ENV, *ns.FENCE_DEFAULTS)
@@ -75,7 +75,7 @@ def test_namespace_admin_imports_and_deletes_without_the_switched_off_modules(tm
     monkeypatch.setattr(agent_runtime.install_roots, "namespace_admin", agent_runtime.install_roots.namespace_admin)
     monkeypatch.delitem(sys.modules, "agent_runtime.install_roots.namespace_admin")
     with pytest.raises(ImportError):  # positive control: the modules really are blocked
-        importlib.import_module("agent_runtime.serve_socket.owner_lock")
+        importlib.import_module("agent_runtime.serve.socket.serve_socket.owner_lock")
     fresh = importlib.import_module("agent_runtime.install_roots.namespace_admin")
     env = {"HERMES_HOME": str(app / "hermes"), ns.DEPENDENCY_ENV: str(app / "hermes"), ns.LAUNCHER_ENV: "1"}
     assert fresh.list_namespaces(env, serve=fresh.NO_SEPARATE_SERVE)["namespaces"][0]["busy"] is None

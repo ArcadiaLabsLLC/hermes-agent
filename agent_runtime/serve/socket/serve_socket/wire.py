@@ -12,7 +12,7 @@ import socket
 import time
 from typing import Any
 
-from agent_runtime.serve_socket.vocabulary import MAX_LINE_BYTES
+from agent_runtime.serve.socket.serve_socket.vocabulary import MAX_LINE_BYTES
 
 __layer__ = "models"
 

@@ -27,9 +27,9 @@ from typing import Any
 
 from agent_runtime.devices import answer_address_refusal
 from ..pair_call.dialer import CallDialer
-from agent_runtime.serve_socket.client import ServeSocketClient
-from agent_runtime.serve_socket.hello import ServeCertificatePinMismatch, ServeHelloProtocolError
-from agent_runtime.serve_socket.vocabulary import REJECT_BAD_PROOF
+from agent_runtime.serve import ServeSocketClient
+from agent_runtime.serve import ServeCertificatePinMismatch, ServeHelloProtocolError
+from agent_runtime.serve import REJECT_BAD_PROOF
 from . import grants as _grants
 from .lanes import _close_quietly as _close
 

@@ -60,7 +60,7 @@ from agent_runtime.devices.serve_gateway_auth import (
     mint_pairing_code,
     redeem_pairing_code,
 )
-from agent_runtime.serve_socket import ServeSocketClient
+from agent_runtime.serve import ServeSocketClient
 from hermes_cli.harness_parts import serve as serve_module
 from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
 from hermes_cli.harness_parts.serve import serve_loop
@@ -646,7 +646,7 @@ def test_the_root_token_is_not_a_credential_on_the_peer_field_either():
         connection = _client(handle)
         try:
             greeting = connection.read_frame()
-            from agent_runtime.serve_socket import hello_proof
+            from agent_runtime.serve import hello_proof
 
             connection.send(
                 {

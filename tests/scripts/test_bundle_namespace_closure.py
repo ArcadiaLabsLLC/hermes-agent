@@ -65,7 +65,7 @@ PHONE_NAMESPACE_MODULES = {
     "agent_runtime.install_roots.namespace_manifest",
     "agent_runtime.vocabulary.file_locks",
 }
-PHONE_SWITCHED_OFF = ("agent_runtime.serve.registry.serve_registry", "agent_runtime.serve_socket")
+PHONE_SWITCHED_OFF = ("agent_runtime.serve.registry.serve_registry", "agent_runtime.serve.socket.serve_socket")
 
 
 @pytest.mark.timeout(300)

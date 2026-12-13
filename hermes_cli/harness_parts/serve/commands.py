@@ -365,7 +365,7 @@ def _drain_over(connection: Any, deadline: Any) -> dict[str, Any]:
 def _handshake(connection: Any, report: dict[str, Any], token: str, client_build: Any) -> int | None:
     """The hello; the refusal's exit code, or ``None`` once ``hello_ok`` is in the report."""
 
-    from agent_runtime.serve_socket.hello import ServeHelloProtocolError
+    from agent_runtime.serve import ServeHelloProtocolError
 
     try:
         hello = connection.hello(
@@ -406,9 +406,9 @@ def _cmd_serve_connect(args) -> int:
     from agent_runtime.install_roots import paths
     from agent_runtime.install_roots import build_stamp
     from agent_runtime.serve import read_token
-    from agent_runtime.serve_socket.hello import HELLO_CONTRACT_VERSION, ServeHelloProtocolError
-    from agent_runtime.serve_socket.client import ServeSocketClient
-    from agent_runtime.serve_socket.target import resolve_socket_target
+    from agent_runtime.serve import HELLO_CONTRACT_VERSION, ServeHelloProtocolError
+    from agent_runtime.serve import ServeSocketClient
+    from agent_runtime.serve import resolve_socket_target
 
     store_root = paths.store_root()
     # ``allow_stale`` is asked for so the REFUSAL can name what it refused —

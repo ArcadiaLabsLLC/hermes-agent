@@ -112,7 +112,7 @@ def serve_evidence():
         list_serve_instances,
         serve_instances_dir,
     )
-    from agent_runtime.serve_socket import socket_lock_path, socket_owner_path
+    from agent_runtime.serve import socket_lock_path, socket_owner_path
 
     def busy_rows(store_root: Path) -> list[dict]:
         return [row for row in list_serve_instances(store_root)

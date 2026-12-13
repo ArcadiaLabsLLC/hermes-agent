@@ -184,7 +184,7 @@ def test_join_hands_the_verb_its_flags(monkeypatch):
 
 
 def test_a_join_payload_that_is_not_json_is_the_verbs_refusal_and_dials_nothing(monkeypatch):
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
 
     def explode(*args, **kwargs):
         raise AssertionError("a refused payload opened a connection")

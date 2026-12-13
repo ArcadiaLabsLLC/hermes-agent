@@ -28,11 +28,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, running-work, serve, store, vocabulary.
-- Waited on by: harness-cli.
-- Uses (links): vocabulary (76), serve (38), store (6), install-roots (2), running-work (1).
+- Waits on: install-roots, running-work, store, vocabulary.
+- Waited on by: harness-cli, serve.
+- Uses (links): vocabulary (114), store (6), install-roots (2), running-work (1).
 - Used by (links): serve (12), harness-cli (6).
 
 ### Upward edges it owns

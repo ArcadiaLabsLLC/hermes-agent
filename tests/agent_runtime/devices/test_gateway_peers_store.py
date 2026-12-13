@@ -961,7 +961,7 @@ def test_dial_peer_refuses_an_expired_row_before_it_opens_a_socket(tmp_path, mon
     it is constructed, so the assertion reads the ORDERING rather than trusting a
     comment."""
 
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
 
     from agent_runtime.devices import gateway_peers
 
@@ -1098,7 +1098,7 @@ def test_dial_order_is_cache_endpoints_then_trust_and_the_pin_is_always_trust(
     certificate it is checked against.
     """
 
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
 
     from agent_runtime.devices import gateway_peers
     from agent_runtime.devices.gateway_identity import set_display_name
@@ -1166,7 +1166,7 @@ def test_the_chat_dial_names_a_local_network_permission_rather_than_an_oserror(
     subscriber can branch on it without parsing an address list.
     """
 
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
 
     from agent_runtime.devices import gateway_peers
     from agent_runtime.devices.gateway_identity import set_display_name
@@ -1214,7 +1214,7 @@ def test_a_chat_dial_that_is_merely_refused_keeps_the_word_it_had(
     with a reset has proved packets leave this machine, so nothing about a local
     network permission is involved."""
 
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
 
     from agent_runtime.devices import gateway_peers
     from agent_runtime.devices.gateway_identity import set_display_name

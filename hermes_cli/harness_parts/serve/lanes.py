@@ -315,7 +315,7 @@ class ArgvLanes:
 
     def _dispatch_guarded(self, request: _ArgvRequest, state: _RunState) -> None:
         from agent_runtime.install_roots import process_home_scope
-        from agent_runtime.request_control import request_cancel_scope, RequestCancelled
+        from agent_runtime.serve import request_cancel_scope, RequestCancelled
         from gateway.session_context import scoped_current_session_id
         from hermes_cli.harness_parts.serve.operator_interrupt import operator_interrupt_scope
 

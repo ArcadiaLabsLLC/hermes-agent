@@ -67,7 +67,7 @@ def test_the_machine_owner_parks_the_pointer_over_the_loopback_socket(scope):
 
     from agent_runtime.install_roots import paths
     from agent_runtime.serve import read_token
-    from agent_runtime.serve_socket import ServeSocketClient
+    from agent_runtime.serve import ServeSocketClient
 
     stamp = "2026-09-01T09:00:00+00:00"
     with running_serve() as handle:

@@ -53,7 +53,7 @@ from enum import StrEnum
 from typing import Any
 
 from agent_runtime.agents import add_listing_listener
-from agent_runtime.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT
+from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT
 from agent_runtime.store import add_store_event_listener
 
 __layer__ = "lanes"

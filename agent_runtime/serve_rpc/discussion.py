@@ -27,7 +27,7 @@ from agent_runtime.discussions import (
     execute_discussion,
     requesting_launcher,
 )
-from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
+from agent_runtime.serve.socket.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 __layer__ = "lanes"

@@ -16,8 +16,8 @@ import io
 
 import pytest
 
-from agent_runtime.serve_socket import cli_route
-from agent_runtime.serve_socket.cli_route import FallbackPolicy, RelayKind, relay_argv
+from agent_runtime.serve.socket.serve_socket import cli_route
+from agent_runtime.serve import FallbackPolicy, RelayKind, relay_argv
 from tests.agent_runtime.test_serve_socket_lane import running_serve
 
 
@@ -89,7 +89,7 @@ def test_a_rejected_hello_is_unreached_and_a_write_still_refuses(not_the_serve, 
     dispatch, calls = _spy()
     # The serve reads the same token module, so a wrong token would be wrong on both
     # sides; refuse at the client's hello instead.
-    monkeypatch.setattr("agent_runtime.serve_socket.client.ServeSocketClient.hello",
+    monkeypatch.setattr("agent_runtime.serve.socket.serve_socket.client.ServeSocketClient.hello",
                         lambda self, **kwargs: {"event": "hello_rejected", "reason": "bad_proof"})
     with running_serve(dispatch=dispatch):
         outcome = relay_argv(["harness", "serve", "settles"], client="test-route")

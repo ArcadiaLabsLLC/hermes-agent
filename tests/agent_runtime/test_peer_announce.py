@@ -301,7 +301,7 @@ def test_revoked_you_makes_the_next_send_refuse_deterministically_before_any_dia
     a socket exists — proved with a client that raises if it is constructed.
     """
 
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
     from agent_runtime.devices.gateway_peers.models import REASON_PEER_REVOKED_YOU
     from agent_runtime.devices.gateway_targets import TargetRefusal, resolve_install_ref
 

@@ -387,7 +387,7 @@ def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None =
     from agent_runtime.serve_rpc.channel import caller_client_scope
     from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED
     from agent_runtime.lens import add_lens_change_listener
-    from agent_runtime.serve_workspace_subscriptions import (
+    from agent_runtime.serve.socket.serve_workspace_subscriptions import (
         LENS_SUBSCRIPTIONS, LENS_WATCH_KEY, publish_lens_change, watch_as_account,
     )
 

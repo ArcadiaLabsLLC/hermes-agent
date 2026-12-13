@@ -403,7 +403,7 @@ def test_installs_hud_block_reads_two_files_and_dials_nothing(tmp_path, monkeypa
     """A prompt block whose assembly depended on a machine that might be asleep
     would make every turn's opening as slow as the slowest peer."""
 
-    from agent_runtime import serve_socket
+    from agent_runtime.serve import serve_socket
     from agent_runtime.devices.gateway_peers import (
         apply_peer_announce,
         cache_peer_roster,

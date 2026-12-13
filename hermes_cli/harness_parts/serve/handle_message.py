@@ -21,7 +21,7 @@ from functools import partial
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
 
-from agent_runtime.serve_socket.wire import parse_request_line
+from agent_runtime.serve import parse_request_line
 from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
 from hermes_cli.harness_parts.serve.lanes import accept_chat_turn, submit_accepted
 from hermes_cli.harness_parts.serve.request_pool import StreamLaneFull
@@ -1045,7 +1045,7 @@ class MessageHandling:
         """The version handshake, enforced end to end at the door."""
         from agent_runtime.serve_rpc import registry as serve_rpc
 
-        from agent_runtime.serve_socket.hello import HELLO_CONTRACT_VERSION
+        from agent_runtime.serve import HELLO_CONTRACT_VERSION
 
         return {
             "event": "hello_ok",

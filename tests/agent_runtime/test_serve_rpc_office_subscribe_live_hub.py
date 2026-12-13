@@ -35,7 +35,7 @@ turned red before its fix and green after, by construction:
    ``{persona_instance, incident}`` — and every office write for the whole
    production life of this lane demoted to a full core. Fixed by having the
    office registry declare
-   :data:`~agent_runtime.serve_office_subscriptions.OFFICE_FOLD_ENTITIES` per
+   :data:`~agent_runtime.serve.socket.serve_office_subscriptions.OFFICE_FOLD_ENTITIES` per
    live subscription and ``_accepted_fold_entities`` intersect over BOTH lanes;
    see
    :func:`test_a_real_office_write_reaches_a_default_wired_subscriber_as_a_patch`.
@@ -70,7 +70,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, accepted_fold_entities
-from agent_runtime.serve_office_subscriptions import (
+from agent_runtime.serve import (
     OFFICE_FOLD_ENTITIES,
     OFFICE_PATCH_METHOD,
     OFFICE_RESYNC_METHOD,

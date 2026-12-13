@@ -125,7 +125,7 @@ FACADE_TABLES = {
     "tools.connectors": "_LAZY_EXPORTS",
     "gateway": "_EXPORTS",
     "hermes_cli.local_runtime": "_SOURCE",
-    "agent_runtime.serve_socket": "_EXPORTS",
+    "agent_runtime.serve.socket.serve_socket": "_EXPORTS",
     "agent_runtime.serve": "_LAZY_EXPORTS",
     "agent_runtime.serve.lifecycle.serve_lifecycle": "_LAZY_EXPORTS",
     "agent_runtime.plugin_doors.harness": "DOOR",

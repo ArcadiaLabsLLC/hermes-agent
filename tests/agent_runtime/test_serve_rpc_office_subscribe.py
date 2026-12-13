@@ -50,7 +50,7 @@ import pytest
 from agent_runtime.office import office_actors_dir
 from agent_runtime import serve_rpc
 from tests.agent_runtime._serve_rpc_manifest import expected_methods
-from agent_runtime.serve_office_subscriptions import (
+from agent_runtime.serve import (
     OFFICE_FOLD_ENTITIES,
     OFFICE_PATCH_METHOD,
     OFFICE_RESYNC_METHOD,
@@ -927,7 +927,7 @@ def _record_baselines(monkeypatch) -> list[int]:
     call it to register anything at all.
     """
 
-    from agent_runtime import serve_office_subscriptions as subs
+    from agent_runtime.serve import serve_office_subscriptions as subs
 
     seen: list[int] = []
     real = subs.office_patch_sink
@@ -1209,7 +1209,7 @@ def test_a_refused_outcome_is_falsy_so_the_natural_guard_cannot_invert():
     coverage: an untested safety rail is one that quietly stops being a rail.
     """
 
-    from agent_runtime.serve_office_subscriptions import (
+    from agent_runtime.serve import (
         NO_PUSH_LANE,
         PUSH_LANE_DRAINING,
         SubscribeOutcome,
@@ -2318,7 +2318,7 @@ def test_the_cause_is_accepted_at_exactly_the_limit_and_kept_verbatim():
     verbatim rule exists to prevent.
     """
 
-    from agent_runtime.serve_office_subscriptions import (
+    from agent_runtime.serve import (
         SUBSCRIBE_REASON_MAX_CHARS,
         normalize_office_subscribe_reason,
     )

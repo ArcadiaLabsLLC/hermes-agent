@@ -516,7 +516,7 @@ def test_the_office_lane_skips_the_overlay_without_a_resync():
     already skipped as touching no workspace; an unknown-type resync here would
     restart the shared producer once per turn."""
 
-    from agent_runtime.serve_office_subscriptions import office_patch_sink
+    from agent_runtime.serve import office_patch_sink
 
     sent: list[dict] = []
     sink = office_patch_sink(workspace_id="ws_main", baseline_offset=10, emit=sent.append)

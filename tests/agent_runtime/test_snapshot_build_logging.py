@@ -576,7 +576,7 @@ def test_the_office_subscribe_logs_its_attachment(build_log):
     serve-child log with zero ``office`` entries made "is the push lane
     attached?" unanswerable from the log the operator has."""
 
-    from agent_runtime.serve_office_subscriptions import (
+    from agent_runtime.serve import (
         OFFICE_SUBSCRIBE_METHOD,
         OFFICE_SUBSCRIPTIONS,
     )
@@ -634,7 +634,7 @@ def test_the_office_attach_line_names_the_method_clients_actually_call():
     a log line is how a rename ships a log naming a method nobody can call."""
 
     from agent_runtime import serve_rpc
-    from agent_runtime.serve_office_subscriptions import OFFICE_SUBSCRIBE_METHOD
+    from agent_runtime.serve import OFFICE_SUBSCRIBE_METHOD
 
     assert OFFICE_SUBSCRIBE_METHOD in set(serve_rpc.manifest()["methods"])
 
@@ -677,7 +677,7 @@ def test_a_serve_side_argv_reader_names_its_request_and_logs_its_end(monkeypatch
 
     from types import SimpleNamespace
 
-    from agent_runtime.request_control import request_cancel_scope
+    from agent_runtime.serve import request_cancel_scope
     from hermes_cli.harness_parts import runtime_commands
     from hermes_cli.harness_parts.serve import frames as serve_frames
 

@@ -43,7 +43,7 @@ from agent_runtime.devices.serve_gateway_peers_rpc import (
     PEER_DIRECTORY_CONTRACT,
     peer_directory_rows,
 )
-from agent_runtime.serve_peer_directory_subscriptions import (
+from agent_runtime.serve import (
     PEER_DIRECTORY_SUBSCRIPTIONS,
     subscribe_peer_directory,
 )
@@ -330,7 +330,7 @@ def test_a_runtime_with_no_subscriber_pays_nothing(store, monkeypatch):
     """Checked before any store read, so a serve with no launcher attached does
     not open two files on every peer write."""
 
-    from agent_runtime import serve_peer_directory_subscriptions
+    from agent_runtime.serve import serve_peer_directory_subscriptions
     from agent_runtime.devices import gateway_peers
 
     reads: list = []

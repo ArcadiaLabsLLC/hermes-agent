@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.serve_socket.vocabulary import SOCKET_HOST
-from agent_runtime.serve_socket.owner_lock import read_socket_owner
+from agent_runtime.serve.socket.serve_socket.vocabulary import SOCKET_HOST
+from agent_runtime.serve.socket.serve_socket.owner_lock import read_socket_owner
 from agent_runtime.vocabulary import safe_int
 
 __layer__ = "stores"

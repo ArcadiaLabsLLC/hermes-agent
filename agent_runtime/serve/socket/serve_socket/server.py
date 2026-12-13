@@ -24,13 +24,13 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.vocabulary import now_iso
-from agent_runtime.serve_socket.vocabulary import (
+from agent_runtime.serve.socket.serve_socket.vocabulary import (
     CALL_DOOR_CALLS_ONLY,
     CALL_DOOR_FILENAME,
     SOCKET_HOST,
 )
-from agent_runtime.serve_socket.admit import ConnectionAdmitter, _disable_nagle
-from agent_runtime.serve_socket.wire import _is_fatal_accept_error, parse_request_line
+from agent_runtime.serve.socket.serve_socket.admit import ConnectionAdmitter, _disable_nagle
+from agent_runtime.serve.socket.serve_socket.wire import _is_fatal_accept_error, parse_request_line
 
 __layer__ = "lanes"
 

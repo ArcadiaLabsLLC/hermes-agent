@@ -33,7 +33,7 @@ the address that just worked.
 
 ## 2. The hermes half, as built
 
-One source, `agent_runtime/serve_socket.py::_reached_at(sock)`, read **once at
+One source, `agent_runtime/serve/socket/serve_socket.py::_reached_at(sock)`, read **once at
 accept** (not lazily at greeting time — a TLS wrap or an admission refusal can
 close the socket before the frame is built) and parked on
 `SocketConnection.reached_at`. It never raises, and it refuses to answer rather

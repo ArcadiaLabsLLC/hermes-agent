@@ -12,8 +12,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_runtime.serve_socket.owner_lock import SocketOwnerLock, read_socket_owner, socket_owner_path
-from agent_runtime.serve_socket.vocabulary import (
+from agent_runtime.serve import SocketOwnerLock, read_socket_owner, socket_owner_path
+from agent_runtime.serve import (
     SOCKET_OWNER_SPAWN_TOKEN_ENV,
     SOCKET_OWNER_SPAWN_TOKEN_KEY,
 )

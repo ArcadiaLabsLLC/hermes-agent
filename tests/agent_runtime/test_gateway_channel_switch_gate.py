@@ -33,7 +33,7 @@ from agent_runtime.devices.serve_gateway_auth import (
     mint_pairing_code,
     redeem_pairing_code,
 )
-from agent_runtime.serve_socket import ServeSocketClient
+from agent_runtime.serve import ServeSocketClient
 from tests.agent_runtime.test_serve_gateway_lane import (
     WAIT,
     _store_root,

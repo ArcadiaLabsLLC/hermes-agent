@@ -28,7 +28,7 @@ from agent_runtime.peer_calls.pair_call.listener import grant_listener_authentic
 from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.devices.serve_gateway_auth import DeviceCredential, mint_pairing_code, redeem_pairing_code
 from agent_runtime.devices.serve_gateway_auth.proof import device_proof, grant_dial_proof
-from agent_runtime.serve_socket import ServeSocketClient
+from agent_runtime.serve import ServeSocketClient
 
 from tests.agent_runtime.peer_calls.test_pair_call import ROOT_TOKEN, WAIT, _Engine, _rpc, _until
 from tests.agent_runtime.peer_calls.test_reverse_lane import _phone_root, phone

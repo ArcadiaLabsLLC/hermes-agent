@@ -12,7 +12,7 @@ the machine owner's own process, not by cryptography (review w1118a.79).
 **Phone role.** :meth:`ReverseLanes.dial` starts a :class:`~.dialer.ReverseDialer` per
 granted computer: the phone opens the connection (D3: it never listens), parks it on the
 computer, and when the computer attaches, hands the socket to a listener-less
-:class:`~agent_runtime.serve_socket.admit.ConnectionAdmitter`. That runs the ordinary hello
+:class:`~agent_runtime.serve.socket.serve_socket.admit.ConnectionAdmitter`. That runs the ordinary hello
 over the lane, verified by :func:`lane_authenticator` against the phone's grant, with the
 proof bound to the lane id, and mints a ``computer`` caller whose grant
 ``call_authorization`` answers from an allowlist.
@@ -31,8 +31,8 @@ from typing import Any, Callable
 from agent_runtime.devices import hello_address_refusal, install_address
 from ..pair_call.call import _close_quietly
 from ..pair_call.calls import PairCalls
-from agent_runtime.serve_socket.hello import HelloAuthOutcome
-from agent_runtime.serve_socket.vocabulary import (
+from agent_runtime.serve import HelloAuthOutcome
+from agent_runtime.serve import (
     REJECT_BAD_PROOF,
     REJECT_REVERSE_LANE_ABSENT,
     REJECT_REVERSE_LANE_REFUSED,
@@ -444,7 +444,7 @@ def handoff(lanes: ReverseLanes | None, admitter: Any, connection: Any, reader: 
         elif attach is not None and lane_id is None and _is_machine_owner(connection):
             refusal = lanes.attach(connection, reader, str(attach))
     if refusal is not None:
-        from agent_runtime.serve_socket.handshake import reject
+        from agent_runtime.serve import reject
 
         reject(admitter, connection, refusal)
     return True
@@ -463,7 +463,7 @@ def _call_handoff(lanes: ReverseLanes | None, admitter: Any, connection: Any, re
         elif call_attach is not None and offer is None and _is_machine_owner(connection):
             refusal = lanes.calls.attach(connection, reader, call_attach)
     if refusal is not None:
-        from agent_runtime.serve_socket.handshake import reject
+        from agent_runtime.serve import reject
 
         reject(admitter, connection, refusal)
     return True

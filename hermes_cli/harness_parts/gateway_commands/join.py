@@ -244,8 +244,8 @@ class Join:
           same refusal.
         """
 
-        from agent_runtime.serve_socket.client import ServeSocketClient
-        from agent_runtime.serve_socket.hello import ServeCertificatePinMismatch
+        from agent_runtime.serve import ServeSocketClient
+        from agent_runtime.serve import ServeCertificatePinMismatch
 
         connection = ServeSocketClient(
             candidate["host"],

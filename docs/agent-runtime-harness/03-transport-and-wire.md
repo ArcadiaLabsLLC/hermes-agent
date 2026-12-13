@@ -346,7 +346,7 @@ does its own exclusion. Pinned in
 
 **Two transports, one dispatcher.** `serve_loop` is transport-agnostic. One
 serve per root owns a localhost socket, decided by an OS-held exclusive lock
-(`agent_runtime/serve_socket/`); the loser runs stdio-only and says so on
+(`agent_runtime/serve/socket/serve_socket/`); the loser runs stdio-only and says so on
 `ready`. **A DEAD owner is not an owner** (R-L2, 2026-09-04). The identity
 sidecar `serve_socket.owner.json` outlives its process — a killed serve never
 gets to unlink it — so `SocketOwnerLock.acquire` proves the pid with
@@ -370,7 +370,7 @@ socket lock and only then unregisters its row — but the release is the last ac
 of a shutdown that first waits out every in-flight request, so for that whole
 window the holder is alive, holding, and finished. Two facts now let a contender
 read that from outside the process. First, the drain ANNOUNCES itself:
-`SocketOwnerLock.mark_draining` (`agent_runtime/serve_socket/`) stamps
+`SocketOwnerLock.mark_draining` (`agent_runtime/serve/socket/serve_socket/`) stamps
 `draining_at` on the owner sidecar as the first act of the drain, before the
 listener closes, additively — the port an already-attached client is using stays
 on the record. Second, the moment the registry stops advertising the runtime is
@@ -811,7 +811,7 @@ chain root on B and **A→B→A across two installs is not detected as a cycle**
 
 ### 1.4 The socket lane — the protocol, as `serve_socket.py`'s module docstring stated it
 
-Relocated verbatim by lane R3's MOVE (the single-file module became the `agent_runtime/serve_socket/` package; ruling Q3: prose relocates, it is never a reason to split). The package map is `agent_runtime/serve_socket/__init__.py`; `hello_proof` in `agent_runtime/serve_socket/hello.py` stays the authority for the proof this prose describes.
+Relocated verbatim by lane R3's MOVE (the single-file module became the `agent_runtime/serve/socket/serve_socket/` package; ruling Q3: prose relocates, it is never a reason to split). The package map is `agent_runtime/serve/socket/serve_socket/__init__.py`; `hello_proof` in `agent_runtime/serve/socket/serve_socket/hello.py` stays the authority for the proof this prose describes.
 
 The socket lane: one durable, multi-client serve per runtime root.
 
@@ -1925,7 +1925,7 @@ the stale paint to that sink (`agent_runtime/stream/build.py::_build_with_livene
 
 ## 6. The office push lane is a re-envelope, not a second derivation
 
-`agent_runtime/serve_office_subscriptions.py` registers with the SAME
+`agent_runtime/serve/socket/serve_office_subscriptions.py` registers with the SAME
 `StreamHub` every stream client uses, under a sink re-wrapping the frames it
 cares about as JSON-RPC notifications. It adds no derivation, and three
 consequences followed: one producer, so a patch cannot exist on one lane and not
@@ -1953,7 +1953,7 @@ only when it names `jsonrpc` or `method`, neither of which an argv request has
 ever carried (`serve.py`).
 
 **A CLI verb reaches the live serve through ONE route** (cli-serve-route plan,
-2026-10-16): `agent_runtime/serve_socket/cli_route.py::relay_argv` dials the
+2026-10-16): `agent_runtime/serve/socket/serve_socket/cli_route.py::relay_argv` dials the
 root's socket target, says hello with the root token, sends `{id, argv}` and
 reads that request to its end, returning a typed `RelayOutcome` (`served`,
 `no_serve`, `unreached`, `refused`). Whether a failure may run the verb in the

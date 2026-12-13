@@ -9,7 +9,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from ..request_control import request_cancelled
+from agent_runtime.serve.socket.request_control import request_cancelled
 from ..snapshot.receipts import BUILD_CALLER_UNKNOWN, BUILD_SECTIONS_WAIT_THRESHOLD_MS, build_receipt_facts
 
 from .vocabulary import BATCH_REASON_DEMOTE, SNAPSHOT_DEMOTE_DEFERRAL_MAX_MS, _SNAPSHOT_DEMOTE_DEFERRAL_POLL_SECONDS, logger

@@ -220,7 +220,7 @@ def test_socket_target_resolution_ignores_the_stderr_log(tmp_path: Path) -> None
     and the launcher's attach both go through. A log read as a row is a row with
     no port, surfacing exactly where ``allow_stale=True`` names its refusal."""
 
-    from agent_runtime.serve_socket import resolve_socket_target
+    from agent_runtime.serve import resolve_socket_target
 
     for pid in (11, 22):
         _log(tmp_path, pid, started="2026-09-06T09:00:00.000Z")

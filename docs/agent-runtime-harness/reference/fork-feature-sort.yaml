@@ -463,7 +463,7 @@ sorts:
       profiles in one process share state.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/serve_office_subscriptions.py
+      - agent_runtime/serve/socket/serve_office_subscriptions.py
     kind: needs rewrite
     why: A 261-line subscription class that reaches up into serve_rpc, state_patches and the stream, mixing 
       transport envelope, hub registration and office derivation in one file.
@@ -2124,7 +2124,7 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/serve/registry/boot_timeline.py
-      - agent_runtime/request_control.py
+      - agent_runtime/serve/socket/request_control.py
       - agent_runtime/serve_rpc/__init__.py
       - agent_runtime/serve_rpc/admission.py
       - agent_runtime/serve_rpc/agent.py
@@ -2187,22 +2187,22 @@ sorts:
       - agent_runtime/serve_rpc/work.py
       - agent_runtime/serve_rpc/workspace.py
       - agent_runtime/serve_rpc/workspace_slots.py
-      - agent_runtime/serve_socket/__init__.py
-      - agent_runtime/serve_socket/admit.py
-      - agent_runtime/serve_socket/chat_frames.py
-      - agent_runtime/serve_socket/cli_route.py
-      - agent_runtime/serve_socket/client.py
-      - agent_runtime/serve_socket/connection.py
-      - agent_runtime/serve_socket/handshake.py
-      - agent_runtime/serve_socket/hello.py
-      - agent_runtime/serve_socket/owner_lock.py
-      - agent_runtime/serve_socket/server.py
-      - agent_runtime/serve_socket/target.py
-      - agent_runtime/serve_socket/vocabulary.py
-      - agent_runtime/serve_socket/wire.py
-      - agent_runtime/serve_peer_directory_subscriptions.py
+      - agent_runtime/serve/socket/serve_socket/__init__.py
+      - agent_runtime/serve/socket/serve_socket/admit.py
+      - agent_runtime/serve/socket/serve_socket/chat_frames.py
+      - agent_runtime/serve/socket/serve_socket/cli_route.py
+      - agent_runtime/serve/socket/serve_socket/client.py
+      - agent_runtime/serve/socket/serve_socket/connection.py
+      - agent_runtime/serve/socket/serve_socket/handshake.py
+      - agent_runtime/serve/socket/serve_socket/hello.py
+      - agent_runtime/serve/socket/serve_socket/owner_lock.py
+      - agent_runtime/serve/socket/serve_socket/server.py
+      - agent_runtime/serve/socket/serve_socket/target.py
+      - agent_runtime/serve/socket/serve_socket/vocabulary.py
+      - agent_runtime/serve/socket/serve_socket/wire.py
+      - agent_runtime/serve/socket/serve_peer_directory_subscriptions.py
       - agent_runtime/serve/registry/serve_starter.py
-      - agent_runtime/serve_workspace_subscriptions.py
+      - agent_runtime/serve/socket/serve_workspace_subscriptions.py
       - agent_runtime/vocabulary/client_requests.py
       - agent_runtime/vocabulary/parent_watch.py
     kind: good
@@ -2454,7 +2454,7 @@ sorts:
       closes (office subscribe moves off the hub first; fork-same-jobs.yaml frame-feeders).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/serve_socket/target.py
+      - agent_runtime/serve/socket/serve_socket/target.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
       - hermes_cli/namespace_cmd.py
     kind: needs rewrite

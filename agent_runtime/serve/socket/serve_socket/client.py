@@ -10,14 +10,14 @@ import json
 import socket
 from typing import Any
 
-from agent_runtime.serve_socket.vocabulary import MAX_SERVE_FRAME_BYTES, NONCE_BYTES
-from agent_runtime.serve_socket.hello import (
+from agent_runtime.serve.socket.serve_socket.vocabulary import MAX_SERVE_FRAME_BYTES, NONCE_BYTES
+from agent_runtime.serve.socket.serve_socket.hello import (
     HELLO_CONTRACT_VERSION,
     ServeCertificatePinMismatch,
     ServeHelloProtocolError,
     hello_proof,
 )
-from agent_runtime.serve_socket.wire import _LineReader, _parse_object
+from agent_runtime.serve.socket.serve_socket.wire import _LineReader, _parse_object
 from agent_runtime.devices import hello_fields
 
 __layer__ = "lanes"

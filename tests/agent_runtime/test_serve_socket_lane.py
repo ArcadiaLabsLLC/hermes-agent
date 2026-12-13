@@ -25,9 +25,9 @@ from contextlib import contextmanager
 
 import pytest
 
-from agent_runtime import serve_socket
+from agent_runtime.serve import serve_socket
 from agent_runtime.serve import read_token
-from agent_runtime.serve_socket import (
+from agent_runtime.serve import (
     HELLO_CONTRACT_VERSION,
     MAX_LINE_BYTES,
     NONCE_BYTES,
@@ -588,7 +588,7 @@ def test_a_lock_file_the_os_refuses_is_a_typed_error_outcome(monkeypatch):
     ``lock_held_by`` a retrying caller would treat as contention.
     """
 
-    from agent_runtime.serve_socket import owner_lock
+    from agent_runtime.serve.socket.serve_socket import owner_lock
 
     def _refuse(*_args, **_kwargs):
         raise PermissionError(13, "Permission denied")
@@ -2078,7 +2078,7 @@ def _rpc_office_subscription(workspace_id: str, *, connection_key: str):
     window and fails on scheduling.
     """
 
-    from agent_runtime.serve_office_subscriptions import OFFICE_SUBSCRIPTIONS
+    from agent_runtime.serve import OFFICE_SUBSCRIPTIONS
 
     deadline = time.monotonic() + WAIT
     while not OFFICE_SUBSCRIPTIONS.bound() and time.monotonic() < deadline:
@@ -2118,7 +2118,7 @@ def test_an_rpc_office_subscriber_declares_into_the_shared_producer():
     is the only observable that means the promotion can actually happen.
     """
 
-    from agent_runtime.serve_office_subscriptions import OFFICE_FOLD_ENTITIES
+    from agent_runtime.serve import OFFICE_FOLD_ENTITIES
 
     gate = threading.Event()
     handed: list[frozenset] = []
@@ -2159,7 +2159,7 @@ def test_a_legacy_stream_client_beside_an_office_subscriber_does_not_zero_the_ro
     """
 
     from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES
-    from agent_runtime.serve_office_subscriptions import OFFICE_FOLD_ENTITIES
+    from agent_runtime.serve import OFFICE_FOLD_ENTITIES
 
     gate = threading.Event()
     handed: list[frozenset] = []
@@ -2622,7 +2622,7 @@ def test_a_forced_drain_reclaims_the_askers_standing_streams_and_ends_at_once():
     pid. The monitor waited for those streams, which never return, so the serve
     left only when the launcher gave up (``serve_drain proven=no``, 20 s)."""
 
-    from agent_runtime.request_control import request_cancelled
+    from agent_runtime.serve import request_cancelled
 
     exits: list[int] = []
     started = threading.Semaphore(0)
@@ -3491,7 +3491,7 @@ def test_every_accepted_connection_has_nagle_disabled():
 
 
 def test_a_transport_that_refuses_nodelay_is_tolerated():
-    from agent_runtime.serve_socket.server import _disable_nagle
+    from agent_runtime.serve import _disable_nagle
 
     class _NotTcp:
         def setsockopt(self, *_args):
@@ -3516,7 +3516,7 @@ def short_door():
     import tempfile
     from pathlib import Path
 
-    from agent_runtime.serve_socket.vocabulary import CALL_DOOR_FILENAME
+    from agent_runtime.serve import CALL_DOOR_FILENAME
 
     folder = Path(tempfile.mkdtemp(prefix="hd-", dir="/tmp"))
     try:
@@ -3531,8 +3531,8 @@ def test_the_call_door_is_a_file_only_the_apps_own_user_can_open_inside_the_stor
     # umask's mode (0o755 under 0o022): red.
     import stat
 
-    from agent_runtime.serve_socket.server import call_door_path
-    from agent_runtime.serve_socket.vocabulary import CALL_DOOR_FILENAME
+    from agent_runtime.serve import call_door_path
+    from agent_runtime.serve import CALL_DOOR_FILENAME
 
     # The door is a file in the store root. Bound below in a short folder: a bundled run's temp
     # root alone passes AF_UNIX's 108-byte path limit (the same limit is an owed phone read).

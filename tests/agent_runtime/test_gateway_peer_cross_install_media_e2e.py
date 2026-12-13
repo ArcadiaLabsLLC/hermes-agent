@@ -143,7 +143,7 @@ _DEVICE_ON_A = """
 import base64, hashlib, json, sys
 from agent_runtime.install_roots import paths
 from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
-from agent_runtime.serve_socket import ServeSocketClient
+from agent_runtime.serve.socket.serve_socket import ServeSocketClient
 
 port, fingerprint = int(sys.argv[1]), sys.argv[2]
 handles = sys.argv[3:]

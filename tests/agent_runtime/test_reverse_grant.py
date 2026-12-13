@@ -52,8 +52,8 @@ from agent_runtime.devices.serve_gateway_auth import (
 )
 from agent_runtime.serve_rpc.dispatch import handle_request
 from agent_runtime.serve_rpc.protocol import RpcContext
-from agent_runtime.serve_socket import ServeSocketClient
-from agent_runtime.serve_socket.server import ServeSocketServer
+from agent_runtime.serve import ServeSocketClient
+from agent_runtime.serve import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener
 from tests.agent_runtime.peer_calls.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
 

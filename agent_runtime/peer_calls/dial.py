@@ -225,7 +225,7 @@ class Dial:
     ) -> tuple[Any, dict[str, Any]] | None:
         """One candidate: connect with the trust row's pin, say hello, check it."""
 
-        from agent_runtime.serve_socket.client import ServeSocketClient
+        from agent_runtime.serve import ServeSocketClient
 
         address = f"{endpoint['host']}:{endpoint['port']}"
         connection = ServeSocketClient(

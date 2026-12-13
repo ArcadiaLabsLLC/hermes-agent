@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import now_iso
-from agent_runtime.serve_socket.vocabulary import (
+from agent_runtime.serve.socket.serve_socket.vocabulary import (
     BROADCAST_BUDGET_SECONDS,
     DEFAULT_MAX_CONNECTIONS,
     DEFAULT_MAX_PENDING_CONNECTIONS,
@@ -39,14 +39,14 @@ from agent_runtime.serve_socket.vocabulary import (
     REJECT_TOO_MANY_CONNECTIONS,
     REJECT_TOO_MANY_PENDING,
 )
-from agent_runtime.serve_socket.hello import (
+from agent_runtime.serve.socket.serve_socket.hello import (
     HELLO_CONTRACT_VERSION,
     HelloAuthOutcome,
     HelloRateLimiter,
 )
-from agent_runtime.serve_socket.connection import SocketConnection
-from agent_runtime.serve_socket.handshake import handshake, read_loop, reject, wrap_tls
-from agent_runtime.serve_socket.wire import _LineReader, _peer_text, _reached_at
+from agent_runtime.serve.socket.serve_socket.connection import SocketConnection
+from agent_runtime.serve.socket.serve_socket.handshake import handshake, read_loop, reject, wrap_tls
+from agent_runtime.serve.socket.serve_socket.wire import _LineReader, _peer_text, _reached_at
 
 __layer__ = "lanes"
 
@@ -422,7 +422,7 @@ class ConnectionAdmitter:
                     self._pending = max(0, self._pending - 1)
         if reader is None:
             return
-        from agent_runtime.serve_socket.chat_frames import AuthenticatedRequestReader
+        from agent_runtime.serve.socket.serve_socket.chat_frames import AuthenticatedRequestReader
 
         requests = AuthenticatedRequestReader(sock, connection=connection, initial=reader.take_buffered())
         read_loop(self, connection, requests)

@@ -619,7 +619,7 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
 
     # ── the device half redeems against B, as a phone would ─────────────────
     scanned = json.loads(envelope["grant_payload"]["device_pair_payload"])
-    from agent_runtime.serve_socket import ServeSocketClient
+    from agent_runtime.serve import ServeSocketClient
 
     connection = ServeSocketClient(
         scanned["host"],

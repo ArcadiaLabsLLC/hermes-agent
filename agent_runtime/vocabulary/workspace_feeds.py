@@ -4,7 +4,7 @@ One :class:`WorkspaceSubscriptions` is one notification method's feed: a connect
 workspaces it watches, a store change fans one JSON-RPC notification out to every sink watching that workspace, a
 failed sink is dropped, and the serve's connection teardown releases the connection. The feed is stdlib only, so the
 feature that writes a change owns its feed and publishes into it, and the serve (above) subscribes connections to it
-(``agent_runtime.serve_workspace_subscriptions``).
+(``agent_runtime.serve.socket.serve_workspace_subscriptions``).
 """
 
 from __future__ import annotations

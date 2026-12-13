@@ -166,7 +166,7 @@ LANE_CONTRACT_ALLOWLIST = {
         "reads it. Lives in hermes_cli/harness_parts/serve/constants.py, "
         "beside the op vocabulary the dispatcher reads."
     ),
-    ("agent_runtime/serve_socket/hello.py", "HELLO_CONTRACT_VERSION"): (
+    ("agent_runtime/serve/socket/serve_socket/hello.py", "HELLO_CONTRACT_VERSION"): (
         "the socket HELLO HANDSHAKE contract, declared in serve_socket/hello.py, "
         "stamped on every `server_hello` by serve_socket/server.py and folded into "
         "the HMAC proof preimage by hello_proof "

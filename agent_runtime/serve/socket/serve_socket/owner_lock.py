@@ -21,7 +21,7 @@ from agent_runtime.install_roots import store_identity
 from agent_runtime.vocabulary import safe_int, write_json_atomic
 from agent_runtime.store import os_error_reason
 
-from agent_runtime.serve_socket.vocabulary import (
+from agent_runtime.serve.socket.serve_socket.vocabulary import (
     LOCK_OUTCOME_ACQUIRED,
     LOCK_OUTCOME_HELD,
     OWNER_STATE_ABSENT,

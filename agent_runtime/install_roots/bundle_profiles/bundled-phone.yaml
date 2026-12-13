@@ -271,16 +271,16 @@ packaging:
     - video_gen
   switched_off_modules:
     # The desktop serve's daemon shell: pid registry (psutil), sidecars, git stamp, socket lane.
-    # The socket lane's loopback families only. ``agent_runtime.serve_socket.server`` ships: the phone
+    # The socket lane's loopback families only. ``agent_runtime.serve.socket.serve_socket.server`` ships: the phone
     # listens for the call while its Eternia is in front and signed in, admitting only a computer holding
     # a grant this phone minted (agent_runtime/peer_calls/pair_call/listener.py; the no-listener premise cited as D3
     # is superseded by the owner's 2026-11-23 ruling, hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
     - hermes_cli.harness_parts.serve.daemon_shell
     - agent_runtime.serve.registry.serve_registry
-    - agent_runtime.serve_socket.owner_lock
-    - agent_runtime.serve_socket.target
-    - agent_runtime.serve_socket.cli_route
+    - agent_runtime.serve.socket.serve_socket.owner_lock
+    - agent_runtime.serve.socket.serve_socket.target
+    - agent_runtime.serve.socket.serve_socket.cli_route
     - agent_runtime.vocabulary.parent_watch
     # Launcher supervision (beats, the relaunch, the game watch): the phone has no desktop launcher
     # to watch, and its watchdog imports parent_watch at module level (FH-PHONE-GATE-SPAWN-PROBE-CRASH).

@@ -42,11 +42,11 @@ def query_via_serve(
     """``(payload, answered_by)`` from the live serve, or ``(None, why_not)``.
 
     The dial, hello and frame loop are the shared CLI route's
-    (``agent_runtime.serve_socket.cli_route.relay_argv``); a query is a READ, so every
+    (``agent_runtime.serve.socket.serve_socket.cli_route.relay_argv``); a query is a READ, so every
     outcome but a served exit 0 with a JSON body falls back to the direct read, by name.
     """
 
-    from agent_runtime.serve_socket.cli_route import FallbackPolicy, relay_argv
+    from agent_runtime.serve import FallbackPolicy, relay_argv
 
     outcome = relay_argv(query_argv(question, target, limit), client=CLIENT_NAME,
                          dial_seconds=timeout_seconds, request_prefix="query",

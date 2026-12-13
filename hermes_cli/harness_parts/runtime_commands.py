@@ -666,7 +666,7 @@ def _cmd_stream(args) -> int:
         end = f"raised:{type(exc).__name__}"
         raise
     finally:
-        from agent_runtime.request_control import request_cancelled
+        from agent_runtime.serve import request_cancelled
 
         if end == "returned" and request_cancelled():
             end = "cancelled"

@@ -49,7 +49,7 @@ from agent_runtime.devices.serve_gateway_auth import (
     redeem_pairing_code,
     revoke_device,
 )
-from agent_runtime.serve_socket import (
+from agent_runtime.serve import (
     HELLO_CONTRACT_VERSION,
     ServeHelloProtocolError,
     ServeSocketClient,
@@ -704,7 +704,7 @@ def test_a_boot_whose_gateway_bind_fails_publishes_the_outcome_so_pairing_refuse
     import socket as _socket
 
     from agent_runtime.devices.gateway_endpoints import SOURCE_NOT_LISTENING, listener_endpoint
-    from agent_runtime.serve_socket import read_socket_owner
+    from agent_runtime.serve import read_socket_owner
 
     holder = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
     holder.bind(("127.0.0.1", 0))
@@ -1265,7 +1265,7 @@ def test_a_paired_device_never_shows_its_credential_on_the_connections_block(
 
 
 def _replay_connection_keys(monkeypatch, *keys: str) -> None:
-    from agent_runtime.serve_socket import admit
+    from agent_runtime.serve.socket.serve_socket import admit
 
     script = list(keys)
     spare = iter(range(100, 10_000))
@@ -1339,7 +1339,7 @@ def test_the_local_app_leaving_its_connection_number_keeps_the_devices_stream(ga
     ``getattr(connection, "key", None)`` -> the leaver's peer-directory subscription is filed
     under the bare key and outlives it, red (both recorded in the landing commit)."""
 
-    from agent_runtime.serve_peer_directory_subscriptions import PEER_DIRECTORY_SUBSCRIPTIONS
+    from agent_runtime.serve import PEER_DIRECTORY_SUBSCRIPTIONS
 
     _replay_connection_keys(monkeypatch, "conn-1", "conn-1", "conn-2")
     credential = pair_device()

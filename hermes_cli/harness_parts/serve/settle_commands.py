@@ -77,7 +77,7 @@ def _relay_rearm(args) -> int | None:
 
     import sys
 
-    from agent_runtime.serve_socket.cli_route import FallbackPolicy, RelayKind, relay_argv
+    from agent_runtime.serve import FallbackPolicy, RelayKind, relay_argv
 
     outcome = relay_argv(
         rearm_argv(args),

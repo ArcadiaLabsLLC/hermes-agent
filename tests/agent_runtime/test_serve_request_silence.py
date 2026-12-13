@@ -336,7 +336,7 @@ def test_a_dropped_connection_releases_the_worker_its_stream_was_holding():
 
     from tests.agent_runtime.test_serve_socket_lane import client, running_serve
 
-    from agent_runtime.request_control import request_cancelled
+    from agent_runtime.serve import request_cancelled
 
     entered = threading.Semaphore(0)
 

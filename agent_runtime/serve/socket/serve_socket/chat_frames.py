@@ -7,8 +7,8 @@ import time
 
 from agent_runtime.chat_turn import MAX_FILE_COUNT, MAX_FILES_TOTAL_BYTES
 from agent_runtime.chat_turn import MAX_IMAGE_BYTES, MAX_IMAGES
-from agent_runtime.serve_socket.vocabulary import MAX_LINE_BYTES
-from agent_runtime.serve_socket.wire import ParsedRequestLine, _LineReader, _LineTooLong
+from agent_runtime.serve.socket.serve_socket.vocabulary import MAX_LINE_BYTES
+from agent_runtime.serve.socket.serve_socket.wire import ParsedRequestLine, _LineReader, _LineTooLong
 
 __layer__ = "lanes"
 

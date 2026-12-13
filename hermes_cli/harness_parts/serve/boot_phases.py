@@ -158,7 +158,7 @@ class BootPhases:
         if not (self.socket_lane and self.store_root_path is not None):
             return None
         try:
-            from agent_runtime.serve_socket.owner_lock import SocketOwnerLock
+            from agent_runtime.serve import SocketOwnerLock
 
             # ``log`` is what makes R-L2's takeover an OPERATOR-visible
             # event rather than a field on a frame nobody kept: the
@@ -212,7 +212,7 @@ class BootPhases:
             from agent_runtime.discussions import bind_discussions
             from agent_runtime.install_roots import get_hermes_head_home
             from agent_runtime.prompt_observability import chat_context_fill
-            from agent_runtime.serve_workspace_subscriptions import DISCUSSION_SUBSCRIPTIONS
+            from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
             self.discussion_owner = bind_discussions(
                 self.store_root_path, get_hermes_head_home(), self.install_block["install_id"],
                 feed=DISCUSSION_SUBSCRIPTIONS, context_fill=chat_context_fill)
@@ -225,8 +225,8 @@ class BootPhases:
 
         from agent_runtime.install_roots import runs_here
         from agent_runtime.serve import read_token as _read_serve_token
-        from agent_runtime.serve_socket.vocabulary import SOCKET_HOST
-        from agent_runtime.serve_socket.server import ServeSocketServer
+        from agent_runtime.serve import SOCKET_HOST
+        from agent_runtime.serve import ServeSocketServer
 
         from hermes_cli.harness_parts.serve.reverse_lanes import reverse_handoff
 
@@ -319,7 +319,7 @@ class BootPhases:
         """
 
         from agent_runtime.serve import read_token as _read_serve_token
-        from agent_runtime.serve_socket.server import (
+        from agent_runtime.serve import (
             ServeSocketServer,
             call_door_path,
             refuse_door_line,
@@ -373,7 +373,7 @@ class BootPhases:
         DETACHED (which is the normal case — RL-2) has no stdout to read at all.
         """
 
-        from agent_runtime.serve_socket.owner_lock import read_socket_owner
+        from agent_runtime.serve import read_socket_owner
 
         try:
             owner_record = read_socket_owner(self.store_root_path)
@@ -458,7 +458,7 @@ class BootPhases:
             if gateway_entry is not None and self.socket_lock is not None:
                 # Imported here: only a serve that owns the loopback lane gets this far; the
                 # embedded (phone) serve's one socket is its call door, which opens no gateway.
-                from agent_runtime.serve_socket.vocabulary import SOCKET_HOST
+                from agent_runtime.serve import SOCKET_HOST
 
                 # RE-PUBLISH the ownership sidecar, now that the second door has
                 # a real port. The first publish happens before this block on

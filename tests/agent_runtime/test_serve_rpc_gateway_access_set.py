@@ -143,7 +143,7 @@ def test_turning_access_off_closes_an_open_device_subscription(tmp_path):
 
     from agent_runtime.devices.hello_address import hello_fields
     from agent_runtime.devices.serve_gateway_auth import device_proof
-    from agent_runtime.serve_socket import ServeSocketClient
+    from agent_runtime.serve import ServeSocketClient
 
     computer = _Computer(tmp_path / "computer-root")
     try:

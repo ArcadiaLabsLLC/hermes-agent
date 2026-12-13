@@ -261,7 +261,7 @@ def test_an_unreadable_section_ships_nothing_and_the_core_still_follows(
 def test_the_office_lane_does_not_resync_on_a_section_frame():
     """One resync per finished turn would restart the shared producer each time."""
 
-    from agent_runtime.serve_office_subscriptions import office_patch_sink
+    from agent_runtime.serve import office_patch_sink
 
     sent: list[dict] = []
     sink = office_patch_sink(workspace_id="ws_main", baseline_offset=10, emit=sent.append)

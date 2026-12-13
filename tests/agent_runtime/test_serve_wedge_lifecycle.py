@@ -27,8 +27,8 @@ import time
 
 import pytest
 
-from agent_runtime.request_control import request_cancelled
-from agent_runtime.serve_socket import SocketOwnerLock, read_socket_owner
+from agent_runtime.serve import request_cancelled
+from agent_runtime.serve import SocketOwnerLock, read_socket_owner
 from hermes_cli.harness_parts import serve as serve_module
 from tests.agent_runtime.test_serve_socket_lane import (  # type: ignore
     WAIT,
