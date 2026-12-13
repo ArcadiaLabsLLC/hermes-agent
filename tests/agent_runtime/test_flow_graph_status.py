@@ -24,7 +24,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.realms import flow_graph_conflict_path
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.realms import update_flow_graph_baseline_after_publish
 from agent_runtime.office import OfficeStore
@@ -113,7 +113,7 @@ def test_a_published_canvas_stops_reading_as_unpublished(tmp_path):
 def test_a_held_canvas_is_named_by_its_conflict_sidecar(tmp_path):
     realm, _ = _realm_with_desk(tmp_path)
     _store_canvas()
-    sidecar = paths.flow_graph_conflict_path(realm.id, GRAPH_ID)
+    sidecar = flow_graph_conflict_path(realm.id, GRAPH_ID)
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     sidecar.write_text("{}", encoding="utf-8")
 

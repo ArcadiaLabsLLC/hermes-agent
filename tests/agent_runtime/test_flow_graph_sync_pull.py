@@ -17,7 +17,7 @@ import json
 
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.install_roots import paths
+from agent_runtime.realms import flow_graph_conflict_path
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.realms import FLOW_GRAPH_PROJECTION_RELATIVE_PATH, PROJECTION_SCHEMA_VERSION, apply_flow_graph_pull, flow_graph_baseline_key, flow_graph_def_hash, read_flow_graph_baseline, write_flow_graph_baseline
 from agent_runtime.realms.sync.flow_graph_sync import PROJECTION_KIND
@@ -115,7 +115,7 @@ def test_two_diverged_canvases_hold_rather_than_merge(tmp_path):
     assert summary.held == [GRAPH_ID]
     assert summary.adopted == []
     assert _local_doc()["nodes"][0]["x"] == 77
-    sidecar = json.loads(paths.flow_graph_conflict_path("realm_a", GRAPH_ID).read_text("utf-8"))
+    sidecar = json.loads(flow_graph_conflict_path("realm_a", GRAPH_ID).read_text("utf-8"))
     assert sidecar["remote_body"]["nodes"][0]["x"] == 999
     assert sidecar["graph_id"] == GRAPH_ID
 

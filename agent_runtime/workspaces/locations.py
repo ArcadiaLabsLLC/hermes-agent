@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import safe_path_token, store_root
+from agent_runtime import install_roots
 
 __layer__ = "models"
 
@@ -20,13 +20,13 @@ __all__ = [
 def workspace_slots_dir() -> Path:
     """The repo-slot documents (build plan §3.1): beside the workspace records, never inside them."""
 
-    return store_root() / "workspace_slots"
+    return install_roots.store_root() / "workspace_slots"
 
 
 def workspace_slots_path(workspace_id: str) -> Path:
     """One workspace's slot document, keyed by the workspace's path token (the WORKSPACE_SLOTS family)."""
 
-    return workspace_slots_dir() / f"{safe_path_token(workspace_id)}.json"
+    return workspace_slots_dir() / f"{install_roots.safe_path_token(workspace_id)}.json"
 
 
 def slot_worktrees_path(workspace_id: str, slot: str) -> Path:
@@ -36,4 +36,4 @@ def slot_worktrees_path(workspace_id: str, slot: str) -> Path:
     describes: never synced.
     """
 
-    return store_root() / "slot_worktrees" / safe_path_token(workspace_id) / f"{safe_path_token(slot)}.json"
+    return install_roots.store_root() / "slot_worktrees" / install_roots.safe_path_token(workspace_id) / f"{install_roots.safe_path_token(slot)}.json"

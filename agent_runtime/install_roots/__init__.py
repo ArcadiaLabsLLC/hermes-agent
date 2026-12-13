@@ -103,7 +103,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PoolScope": "agent_runtime.install_roots.bundle_profiles.manifest",
     "ProfileManifestError": "agent_runtime.install_roots.bundle_profiles.manifest",
     "QA_ONLY_PHONE_TARGETS": "agent_runtime.install_roots.bundle_profiles.manifest",
-    "REALM_SYNC_DIRNAME": "agent_runtime.install_roots.paths",
     "ROOT_NAME_RE": "agent_runtime.install_roots.machine_roots",
     "RootAnchorOutcome": "agent_runtime.install_roots.root_anchor",
     "RootAnchorReport": "agent_runtime.install_roots.root_anchor",

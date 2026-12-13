@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import safe_path_token, store_root
+from agent_runtime import install_roots
 from agent_runtime.office.defaults import actor_file_token
 
 __layer__ = "models"
@@ -51,11 +51,11 @@ OFFICE_ARCHIVE_DIRNAME = "office_archive"
 
 
 def office_root() -> Path:
-    return store_root() / "office"
+    return install_roots.store_root() / "office"
 
 
 def office_dir(workspace_id: str) -> Path:
-    return office_root() / safe_path_token(workspace_id)
+    return office_root() / install_roots.safe_path_token(workspace_id)
 
 
 def office_surface_path(workspace_id: str) -> Path:
@@ -95,11 +95,11 @@ def office_surface_archive_root() -> Path:
     ``OfficeStore.list_workspaces()`` lists ``office_root()``'s children that hold ``office.json``, so an archive
     nested under it would still be projected and still warn ``orphaned_office``."""
 
-    return store_root() / OFFICE_ARCHIVE_DIRNAME
+    return install_roots.store_root() / OFFICE_ARCHIVE_DIRNAME
 
 
 def office_archived_surface_dir(workspace_id: str) -> Path:
-    return office_surface_archive_root() / safe_path_token(workspace_id)
+    return office_surface_archive_root() / install_roots.safe_path_token(workspace_id)
 
 
 #: A profile's USER PREFAB shelf -- saved group fragments, beside the map
@@ -114,14 +114,14 @@ def prefab_shelves_root() -> Path:
     """Every profile's shelf: ``store/prefabs/<profile>/`` — the prefab realm-sync
     family's store root (its token is ``<profile>/<prefab>``)."""
 
-    return store_root() / PREFABS_DIRNAME
+    return install_roots.store_root() / PREFABS_DIRNAME
 
 
 def prefabs_root(profile: str) -> Path:
-    return prefab_shelves_root() / safe_path_token(profile)
+    return prefab_shelves_root() / install_roots.safe_path_token(profile)
 
 
 def prefab_path(profile: str, prefab_id: str) -> Path:
     """One user prefab's document, keyed by the launcher-minted id's path token."""
 
-    return prefabs_root(profile) / f"{safe_path_token(prefab_id)}.json"
+    return prefabs_root(profile) / f"{install_roots.safe_path_token(prefab_id)}.json"

@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.realms.membership import realm_membership
-from agent_runtime.install_roots import paths
+from agent_runtime.realms import realm_publishing_clone_dir
 from agent_runtime.realms import RealmSyncCredential
 from agent_runtime.realms import publish_folder
 from agent_runtime.realms import RealmSyncError
@@ -85,7 +85,7 @@ def test_a_folder_is_published_as_it_is_and_republished_on_top(tmp_path, remote,
     assert _git(remote, "log", "-1", "--format=%an|%(trailers:key=Eternia-Member,valueonly)", "gh-pages") \
         == f"Hermes Realm Publishing|{MEMBER}"
     assert asks == [f"https://api.test.invalid/api/realms/{REALM}/sync/permission?action=publish"]
-    assert paths.realm_publishing_clone_dir(REALM).is_dir()
+    assert realm_publishing_clone_dir(REALM).is_dir()
 
     (folder / "css/a.css").unlink()
     second = publish_folder(REALM, str(folder), credential=credential, confirmed_paths=["index.html"])
@@ -212,7 +212,7 @@ def test_a_secret_left_in_the_folder_refuses_the_publish_naming_it(tmp_path, rem
         assert refused.value.safe_details["paths"] == named
         assert all(name in str(refused.value) for name in named)
     assert _git(remote, "for-each-ref") == ""
-    assert not paths.realm_publishing_clone_dir(REALM).exists()
+    assert not realm_publishing_clone_dir(REALM).exists()
 
 
 @pytest.mark.parametrize("rel", ["id_rsa.pub", "id_ed25519", "a/server.PEM", "cert.p12", "credentials.json"])
@@ -281,7 +281,7 @@ def test_a_file_added_after_the_check_is_refused_by_name(tmp_path, remote, asks)
     assert refused.value.safe_details == {"added": ["late.html"], "removed": ["a.css"]}
     assert "added late.html" in str(refused.value) and "removed a.css" in str(refused.value)
     assert _git(remote, "for-each-ref") == ""
-    assert not paths.realm_publishing_clone_dir(REALM).exists()
+    assert not realm_publishing_clone_dir(REALM).exists()
 
     again = publish_folder(REALM, str(folder), credential=credential, dry_run=True)["paths"]
     assert publish_folder(REALM, str(folder), credential=credential, confirmed_paths=again)["changed"] is True

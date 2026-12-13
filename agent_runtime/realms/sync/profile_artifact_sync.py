@@ -85,6 +85,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.realms.locations import profile_artifact_baseline_path
 from agent_runtime.agents import shipped_profile_tokens
 from agent_runtime.realms.sync.realm_sync.families import (
     PROFILE_FILES_ROOT,
@@ -104,9 +105,8 @@ __layer__ = "stores"
 
 
 def _baseline_path(realm_id: str) -> Path:
-    from agent_runtime.install_roots import paths
 
-    return paths.profile_artifact_baseline_path(realm_id)
+    return profile_artifact_baseline_path(realm_id)
 
 
 def update_profile_artifact_baseline_after_publish(realm_id: str, published: dict[str, str]) -> None:

@@ -46,6 +46,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import REALM_SYNC_DIRNAME, realm_sync_root, LEVELS_DIRNAME
 from agent_runtime.lens import LENS_RECIPES_DIRNAME
 from agent_runtime.board import boards_root, board_cards_dir, board_archive_dir
 from agent_runtime.work import WORK_DIRNAME
@@ -112,8 +113,8 @@ _M, _P, _H, _D, _I = PlaceClass.MOVES, PlaceClass.PARKS, PlaceClass.HISTORY, Pla
 #: Every top-level entry of the store root that can hold a realm, workspace, board or agent id.
 STORE_PLACES: dict[str, PlaceClass] = {
     "realms": _M, "workspaces": _M, "workspace_slots": _M, "office": _M, OFFICE_ARCHIVE_DIRNAME: _M,
-    "boards": _M, paths.LEVELS_DIRNAME: _M, "slot_worktrees": _M, WORK_DIRNAME: _M, "schedules": _M,
-    paths.REALM_SYNC_DIRNAME: _M, "realm_sync_state": _M, "active_workspace.json": _M, "active_realm.json": _M,
+    "boards": _M, LEVELS_DIRNAME: _M, "slot_worktrees": _M, WORK_DIRNAME: _M, "schedules": _M,
+    REALM_SYNC_DIRNAME: _M, "realm_sync_state": _M, "active_workspace.json": _M, "active_realm.json": _M,
     "default_realm.json": _M, "brain_paths.json": _M, "realm_repo_folders.json": _M,
     # Once the ``agents`` step has parked the team's rows, what is left in ``persona_instances`` is this
     # install's own and the local copy's new agents; a flow graph is its owner's canvas and follows the desk.
@@ -169,8 +170,8 @@ _SUB_PLACES: tuple[tuple[Any, PlaceClass], ...] = (
     # a batch lane's checkout is its branch's: it reaches the brain by a merge
     (lambda parts: LANE_WORKTREES_DIRNAME in _under_work(parts)[1:2], PlaceClass.HISTORY),
     # a server's sync clone is the team's projection; the ``local`` one is the local copy's (the outside step)
-    (lambda parts: parts[0] == paths.REALM_SYNC_DIRNAME and parts[1:2] not in ((), (LOCAL_SYNC_REPO,))
-     and (paths.realm_sync_root() / parts[1] / ".git").exists(), PlaceClass.HISTORY),
+    (lambda parts: parts[0] == REALM_SYNC_DIRNAME and parts[1:2] not in ((), (LOCAL_SYNC_REPO,))
+     and (realm_sync_root() / parts[1] / ".git").exists(), PlaceClass.HISTORY),
 )
 
 
@@ -253,7 +254,7 @@ def team_catalogues_dir(realm_id: str) -> Path:
 def _keep_team_catalogues(realm_id: str) -> None:
     """At the moment a re-key is owed — the leave, before any sync of the now-local realm moves them. A realm
     left under the older build has that moment's set in its ``team_baselines`` folder: that one is read."""
-    live = paths.realm_sync_root() / paths.safe_path_token(realm_id)
+    live = realm_sync_root() / paths.safe_path_token(realm_id)
     legacy = paths.store_root() / "realm_sync_state" / f"{paths.safe_path_token(realm_id)}{LEGACY_TEAM_BASELINES_SUFFIX}"
     source, kept = (legacy if legacy.is_dir() else live), team_catalogues_dir(realm_id)
     shutil.rmtree(kept, ignore_errors=True)
@@ -268,7 +269,7 @@ def restore_team_catalogues(realm_id: str) -> list[str]:
     fresh pull then takes what the TEAM changed while the member was away, keeps what the MEMBER changed as an
     unpublished change, and holds only what both changed — instead of holding every difference as "both
     added". Never over a baseline that is already there. Returns the file names restored."""
-    kept, live = team_catalogues_dir(realm_id), paths.realm_sync_root() / paths.safe_path_token(realm_id)
+    kept, live = team_catalogues_dir(realm_id), realm_sync_root() / paths.safe_path_token(realm_id)
     restored = []
     for source in sorted(kept.glob("*.json")) if kept.is_dir() else []:
         if not (live / source.name).exists():
@@ -326,7 +327,7 @@ _JSON_REWRITERS = {
 
 def _git_tree_roots(root: Path) -> set[Path]:
     """Every git working tree under the store root (a default brain, a lane worktree, a sync clone)."""
-    return {marker.parent for top in (WORK_DIRNAME, paths.REALM_SYNC_DIRNAME) for marker in (root / top).rglob(".git")}
+    return {marker.parent for top in (WORK_DIRNAME, REALM_SYNC_DIRNAME) for marker in (root / top).rglob(".git")}
 
 
 def _moves_files(root: Path) -> list[Path]:
@@ -362,7 +363,7 @@ def _step_content(root: Path, mapping: RekeyMap) -> None:
         if relative.parts[0] == "realms" and path.name not in own_realm:
             _rewrite_membership(path, forms)
             continue
-        if relative.parts[0] == paths.LEVELS_DIRNAME:
+        if relative.parts[0] == LEVELS_DIRNAME:
             _rewrite_level(path, forms)
             continue
         try:

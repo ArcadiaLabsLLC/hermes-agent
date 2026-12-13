@@ -170,6 +170,7 @@ sorts:
       - agent_runtime/devices/locations.py
       - agent_runtime/messaging/locations.py
       - agent_runtime/prompt_observability/locations.py
+      - agent_runtime/realms/locations.py
     kind: good
     why: Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with
       the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE).

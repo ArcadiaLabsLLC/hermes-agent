@@ -16,12 +16,12 @@ from agent_runtime.running_work import DRAIN_STATE_FILENAME
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME
 from agent_runtime.install_roots import (
-    REALM_SYNC_DIRNAME,
     SERVE_AUTH_TOKEN_FILENAME,
     SERVE_INSTANCES_DIRNAME,
     SOCKET_LOCK_FILENAME,
     SOCKET_OWNER_FILENAME,
 )
+from agent_runtime.realms import REALM_SYNC_DIRNAME
 from agent_runtime.work import COURSES_DIRNAME, WORK_DIRNAME
 from agent_runtime.chat_turn import CHAT_TURN_RESERVATIONS_DIRNAME, CHAT_TURN_SETTLES_DIRNAME, MISSION_CHAT_STEER_DIRNAME
 from agent_runtime.chats import PERSONA_CHAT_LEASES_DIRNAME
@@ -692,9 +692,9 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #: **WHAT STAYS IN, AND WHY THE KEY IS THE LITERAL NAME ``.git``.** The build DOES
 #: read two files one directory up from the worktree's ``.git``:
 #: ``realm_sync/<realm>/board_baseline.json`` (``snapshot.py`` ->
-#: ``board_sync.read_board_baseline`` -> ``paths.board_baseline_path``) and
+#: ``board_sync.read_board_baseline`` -> ``board_baseline_path``) and
 #: ``realm_sync/<realm>/office_baseline.json`` (``snapshot.py`` ->
-#: ``office_sync.read_office_baseline`` -> ``paths.office_baseline_path``), plus
+#: ``office_sync.read_office_baseline`` -> ``office_baseline_path``), plus
 #: their two siblings ``persona_config_baseline.json`` and
 #: ``profile_artifact_baseline.json``. Those ARE projection inputs and a
 #: fingerprint that ignored a baseline change would serve a stale publication

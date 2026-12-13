@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.realms import realm_sync_root, level_conflict_path
 from agent_runtime.realms import LevelStore, level_baseline_key, level_document_hash, write_level_baseline
 from agent_runtime.realms import revert_realm_sync
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
@@ -81,7 +82,7 @@ def test_a_local_only_level_is_archived_never_deleted(isolate_agent_runtime_root
 
     assert [row["outcome"] for row in result["items"]] == ["archived_local_only"]
     assert LevelStore().read(workspace.id) is None
-    archive = runtime_paths.realm_sync_root() / runtime_paths.safe_path_token(realm.id) / "level_conflicts" / "archive"
+    archive = realm_sync_root() / runtime_paths.safe_path_token(realm.id) / "level_conflicts" / "archive"
     assert [path.read_bytes() for path in archive.glob(f"{token}.*.json")] == [mine]
     status = realm_sync_status(realm.id)
     assert status["levels"]["held"] == []  # an archive is not a hold
@@ -96,7 +97,7 @@ def test_a_held_level_offers_no_revert_row(isolate_agent_runtime_root, tmp_path)
     write_level_baseline(realm.id, {level_baseline_key(token): level_document_hash(_document(prop_x=9.0))})
     assert len(_level_rows(realm.id)) == 1
 
-    conflict = runtime_paths.level_conflict_path(realm.id, token)
+    conflict = level_conflict_path(realm.id, token)
     conflict.parent.mkdir(parents=True, exist_ok=True)
     conflict.write_text("{}", encoding="utf-8")
 

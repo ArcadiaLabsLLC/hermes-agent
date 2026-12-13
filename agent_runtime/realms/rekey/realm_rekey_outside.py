@@ -23,12 +23,13 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import realm_sync_root, REALM_SYNC_LEGACY_LOCAL_CLONE, realm_sync_clone_dir
 
 __layer__ = "lanes"
 __all__ = ["LOCAL_SYNC_REPO", "step_outside"]
 
-#: The shared clone server-less realms used before each realm had its own (``paths.realm_sync_clone_dir``).
-LOCAL_SYNC_REPO = paths.REALM_SYNC_LEGACY_LOCAL_CLONE
+#: The shared clone server-less realms used before each realm had its own (``realm_sync_clone_dir``).
+LOCAL_SYNC_REPO = REALM_SYNC_LEGACY_LOCAL_CLONE
 #: How long the re-key waits for the Lens poller to let go of its database.
 LENS_WAIT_SECONDS = 10.0
 _SQLITE_IN_USE = frozenset({sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED})
@@ -89,7 +90,7 @@ def _rekey_local_history(mapping: Any) -> None:
     """The realm's own clone (moved to its new id's folder by the ``rename`` step) and, on an install from
     before clones were per realm, the old shared ``local`` one."""
 
-    for repo in (paths.realm_sync_clone_dir(mapping.realm_new), paths.realm_sync_root() / LOCAL_SYNC_REPO):
+    for repo in (realm_sync_clone_dir(mapping.realm_new), realm_sync_root() / LOCAL_SYNC_REPO):
         _rekey_history_in(repo, mapping)
 
 

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import store_root
+from agent_runtime import install_roots
 
 __layer__ = "models"
 
@@ -21,7 +21,7 @@ __all__ = [
 def messaging_dir() -> Path:
     """Messaging platforms' machine-local state (p10-messaging §2.3): bindings and operators, never a session."""
 
-    return store_root() / "messaging"
+    return install_roots.store_root() / "messaging"
 
 
 def messaging_bindings_dir() -> Path:

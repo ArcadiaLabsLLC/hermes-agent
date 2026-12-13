@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import store_root
+from agent_runtime import install_roots
 
 __layer__ = "models"
 
@@ -19,10 +19,10 @@ __all__ = [
 def launcher_supervision_state_path() -> Path:
     """The harness's supervision record of its launcher (``agent_runtime/console/supervision/``):
     the relaunch budget, so a harness restart does not reset it, and the last beat it acted on."""
-    return store_root() / "launcher_supervision" / "state.json"
+    return install_roots.store_root() / "launcher_supervision" / "state.json"
 
 
 def launcher_supervision_games_dir() -> Path:
     """One record per game the harness watched for its launcher
     (``agent_runtime/console/supervision/game_watch.py``), kept until the play-session handback."""
-    return store_root() / "launcher_supervision" / "games"
+    return install_roots.store_root() / "launcher_supervision" / "games"

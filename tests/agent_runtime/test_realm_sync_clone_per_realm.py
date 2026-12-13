@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import realm_sync_root, realm_sync_clone_dir
 from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
 from agent_runtime.realms import sync_repo_path
 from agent_runtime.realms import RealmMembershipProvider
@@ -84,17 +85,17 @@ def test_a_server_less_realm_no_longer_shares_a_tree_with_the_players_other_loca
         assert publish_realm_sync(realm.id)["changed"] is True
 
     one_clone, two_clone = sync_repo_path(one), sync_repo_path(two)
-    assert one_clone == paths.realm_sync_clone_dir(one.id) and two_clone == paths.realm_sync_clone_dir(two.id)
+    assert one_clone == realm_sync_clone_dir(one.id) and two_clone == realm_sync_clone_dir(two.id)
     assert not (one_clone / "realms" / paths.safe_path_token(two.id)).exists()
     assert not (two_clone / "realms" / paths.safe_path_token(one.id)).exists()
     # The clone never lands in the realm's baseline folder, which already holds files.
-    assert paths.realm_sync_clone_dir(one.id) not in (paths.realm_sync_root() / paths.safe_path_token(one.id)).parents
-    assert not (paths.realm_sync_root() / paths.safe_path_token(one.id) / ".git").exists()
+    assert realm_sync_clone_dir(one.id) not in (realm_sync_root() / paths.safe_path_token(one.id)).parents
+    assert not (realm_sync_root() / paths.safe_path_token(one.id) / ".git").exists()
 
 
 def test_after_leaving_a_server_the_realms_publish_never_reaches_the_teams_repository(isolate_agent_runtime_root, tmp_path):
     """The realm's own clone carries the team's ``origin``: the leave drops it, so the now-local realm's next
-    publish commits into a clone of its own. KILLING MUTATION: drop ``_drop_clone(paths.realm_sync_clone_dir(
+    publish commits into a clone of its own. KILLING MUTATION: drop ``_drop_clone(realm_sync_clone_dir(
     realm.id))`` in ``make_realm_local`` -> the publish pushes the member's local work to the team, red."""
     from agent_runtime.realms import make_realm_local
     from agent_runtime.realms import RealmRevokedReason

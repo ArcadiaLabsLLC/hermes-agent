@@ -42,6 +42,7 @@ from typing import Any
 from utils import rmtree_readonly as _remove_tree
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import realm_sync_root, realm_sync_clone_dir
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realms.rekey.realm_rekey import owe_rekey
 from agent_runtime.realms.sync.realm_sync.revocation import (
@@ -86,7 +87,7 @@ def make_realm_local(
         # The realm's own clone is the team repository's projection too (its ``origin`` is the team's):
         # kept, the local realm's next publish would push the member's local work to the team
         # (RT-REALM-SYNC-ONE-CLONE-PER-REALM). The local realm starts a clone of its own.
-        _drop_clone(paths.realm_sync_clone_dir(realm.id))
+        _drop_clone(realm_sync_clone_dir(realm.id))
         _drop_server_clone(server_id, realms)
         realm_sync_sidecar_path(realm.id).unlink(missing_ok=True)
         clear_realm_revocation(realm)
@@ -141,7 +142,7 @@ def _drop_server_clone(server_id: str, realms: RealmStore) -> None:
     loses its remotes instead, so no address stays configured in it."""
     if any(item.server_id == server_id for item in realms.list_all(include_archived=True)):
         return
-    _drop_clone(paths.realm_sync_root() / paths.safe_path_token(server_id))
+    _drop_clone(realm_sync_root() / paths.safe_path_token(server_id))
 
 
 def _drop_clone(clone: Path) -> None:

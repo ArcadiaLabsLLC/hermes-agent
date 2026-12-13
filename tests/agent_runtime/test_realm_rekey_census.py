@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.realms import realm_sync_clone_dir, level_path
 from agent_runtime.board import boards_root, board_cards_dir, board_card_path
 from agent_runtime.work import work_workspace_dir, default_brain_dir, work_worktrees_dir, work_worktree_dir
 from agent_runtime.office import office_dir
@@ -74,7 +75,7 @@ def _left_realm(tmp_path):
     extra = boards.create(workspace_id=second.id, title="Extra board")
     boards.add_card(workspace_id=second.id, title="On the extra board", board_id=extra.board_id)
     _seat_two_agents(first.id, realm.id)
-    level = runtime_paths.level_path(first.id)
+    level = level_path(first.id)
     level.parent.mkdir(parents=True, exist_ok=True)
     level.write_text(LEVEL % (first.id, first.id), encoding="utf-8")
     WorkspaceStore().set_active(first.id)
@@ -150,8 +151,8 @@ def _assert_local_copy_is_whole(journal, first, second, extra) -> None:
     assert not _titles(first.id) and not _titles(second.id)
     assert WorkspaceStore().active_id() == new_first
     assert read_realm_shared_from(realm.id)["server_id"] == "srv_team"
-    assert runtime_paths.level_path(new_first).read_text(encoding="utf-8") == LEVEL % (new_first, first.id)
-    assert not runtime_paths.level_path(first.id).exists()
+    assert level_path(new_first).read_text(encoding="utf-8") == LEVEL % (new_first, first.id)
+    assert not level_path(first.id).exists()
     # The neighbour whose ids start with ours is exactly as it was.
     assert WorkspaceStore().get("ws_shared_2").realm_id == "realm_team_2"
     assert _titles("ws_shared_2") == {default_board_id("ws_shared_2"): ["Neighbour card"]}
@@ -502,7 +503,7 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"version": 1, "workspaces": {first.id: {"code": {"note": "x"}}}}), encoding="utf-8")
     LensStore().create(_manifest(), workspace_id=first.id)
-    local_repo = runtime_paths.realm_sync_clone_dir(realm.id)  # the realm's own clone (RT-REALM-SYNC-ONE-CLONE-PER-REALM)
+    local_repo = realm_sync_clone_dir(realm.id)  # the realm's own clone (RT-REALM-SYNC-ONE-CLONE-PER-REALM)
     assert (local_repo / "realms" / realm.id / "store" / "workspaces" / f"{first.id}.json").is_file(), (
         "the seed's local-era publish wrote the local copy's history")
     history = _git(local_repo, "rev-list", "--count", "HEAD")
@@ -524,7 +525,7 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     # The local copy's version history moved with it -- its clone to the new id's folder, the subtree in one
     # more commit -- and its next sync changes nothing.
     assert not local_repo.exists()
-    local_repo = runtime_paths.realm_sync_clone_dir(new_realm)
+    local_repo = realm_sync_clone_dir(new_realm)
     assert not (local_repo / "realms" / realm.id).exists()
     assert (local_repo / "realms" / new_realm / "store" / "workspaces" / f"{new_first}.json").is_file()
     assert _git(local_repo, "rev-list", "--count", "HEAD") == str(int(history) + 1)

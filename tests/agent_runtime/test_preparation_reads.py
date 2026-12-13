@@ -26,11 +26,11 @@ def seed(root, name, **fields):
 
 @pytest.fixture
 def instances(tmp_path, monkeypatch):
-    from agent_runtime.install_roots import paths
     root = tmp_path / "instances"
     for n in range(256): seed(root, f"i{n}")
-    monkeypatch.setattr(paths, "persona_instances_dir", lambda: root)
-    monkeypatch.setattr(paths, "persona_instance_path", lambda name: root / f"{name}.json")
+    for module in ("agent_runtime.agents.locations", "agent_runtime.agents.identity.persona_assignments.store"):
+        monkeypatch.setattr(f"{module}.persona_instances_dir", lambda: root)
+        monkeypatch.setattr(f"{module}.persona_instance_path", lambda name: root / f"{name}.json")
     return root
 
 
@@ -96,9 +96,9 @@ def test_store_write_invalidates_epoch_even_without_stamp_change(instances, monk
 
 
 def test_concurrent_instance_requests_keep_root_and_values_separate(tmp_path, monkeypatch):
-    from agent_runtime.install_roots import paths
     root_scope = ContextVar("test_instance_root")
-    monkeypatch.setattr(paths, "persona_instances_dir", root_scope.get)
+    for module in ("agent_runtime.agents.locations", "agent_runtime.agents.identity.persona_assignments.store"):
+        monkeypatch.setattr(f"{module}.persona_instances_dir", root_scope.get)
     roots = [tmp_path / "a", tmp_path / "b"]
     for root in roots: seed(root, root.name)
     barrier = threading.Barrier(2); results = []; errors = []

@@ -41,6 +41,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import realm_sync_root, levels_root, level_path, level_baseline_path, level_conflict_path
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 from agent_runtime.realms.sync.realm_sync.document_family import (
     REFUSAL_MISSING_VERSION,
@@ -149,11 +150,11 @@ LEVEL_FAMILY = DocumentFamily(
     refusal_unreadable_local=REFUSAL_UNREADABLE_LOCAL,
     refusal_unreadable_remote=REFUSAL_UNREADABLE_REMOTE,
     token_field="workspace_token",
-    document_path=lambda token: paths.level_path(token),
-    store_root=lambda: paths.levels_root(),
-    baseline_path=lambda realm_id: paths.level_baseline_path(realm_id),
-    conflict_path=lambda realm_id, token: paths.level_conflict_path(realm_id, token),
-    conflict_dir=lambda realm_id: paths.realm_sync_root() / paths.safe_path_token(realm_id) / "level_conflicts",
+    document_path=lambda token: level_path(token),
+    store_root=lambda: levels_root(),
+    baseline_path=lambda realm_id: level_baseline_path(realm_id),
+    conflict_path=lambda realm_id, token: level_conflict_path(realm_id, token),
+    conflict_dir=lambda realm_id: realm_sync_root() / paths.safe_path_token(realm_id) / "level_conflicts",
     sync_kind=SyncFamily.LEVEL,
     unreadable_reason="level_unreadable",
     summary_type=LevelPullSummary,

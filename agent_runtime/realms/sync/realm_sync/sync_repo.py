@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import realm_sync_clone_dir
 from agent_runtime.vocabulary import Realm
 from agent_runtime.realms.sync.realm_sync.git_plumbing import _credential_git_config, _git_state, _merge_remote, sync_git
 from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
@@ -298,7 +299,7 @@ def sync_repo_path(realm: Realm) -> Path:
     ref = str(realm.sync_manifest_ref or "").strip()
     if ref and not _looks_like_remote(ref):
         return Path(ref).expanduser()
-    return paths.realm_sync_clone_dir(realm.id)
+    return realm_sync_clone_dir(realm.id)
 
 
 def _realm_subtree(repo: Path, realm_id: str) -> Path:

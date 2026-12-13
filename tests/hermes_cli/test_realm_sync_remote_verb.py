@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import realm_sync_clone_dir
 from agent_runtime.realms import publish_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -62,7 +63,7 @@ def _origin(repo: Path) -> str:
 
 
 def _own_repo(realm_id: str) -> Path:
-    return paths.realm_sync_clone_dir(realm_id)
+    return realm_sync_clone_dir(realm_id)
 
 
 def test_set_adopts_a_file_url_and_a_publish_backs_up_into_it(bare, capsys):

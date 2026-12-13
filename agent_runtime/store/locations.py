@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import safe_path_token, store_root
+from agent_runtime import install_roots
 
 __layer__ = "models"
 
@@ -53,36 +53,36 @@ DERIVED_CACHE_DIRNAME = "derived_cache"
 
 
 def workspaces_dir() -> Path:
-    return store_root() / "workspaces"
+    return install_roots.store_root() / "workspaces"
 
 
 def workspace_path(workspace_id: str) -> Path:
-    return workspaces_dir() / f"{safe_path_token(workspace_id)}.json"
+    return workspaces_dir() / f"{install_roots.safe_path_token(workspace_id)}.json"
 
 
 def active_workspace_path() -> Path:
-    return store_root() / "active_workspace.json"
+    return install_roots.store_root() / "active_workspace.json"
 
 
 def realms_dir() -> Path:
-    return store_root() / "realms"
+    return install_roots.store_root() / "realms"
 
 
 def realm_path(realm_id: str) -> Path:
-    return realms_dir() / f"{safe_path_token(realm_id)}.json"
+    return realms_dir() / f"{install_roots.safe_path_token(realm_id)}.json"
 
 
 def active_realm_path() -> Path:
-    return store_root() / "active_realm.json"
+    return install_roots.store_root() / "active_realm.json"
 
 
 def default_realm_path() -> Path:
     """The account's default-realm pointer (RT-ACCOUNT-DEFAULT-REALM)."""
-    return store_root() / "default_realm.json"
+    return install_roots.store_root() / "default_realm.json"
 
 
 def runs_dir() -> Path:
-    return store_root() / "runs"
+    return install_roots.store_root() / "runs"
 
 
 def run_path(run_id: str) -> Path:
@@ -90,7 +90,7 @@ def run_path(run_id: str) -> Path:
 
 
 def incidents_dir() -> Path:
-    return store_root() / "incidents"
+    return install_roots.store_root() / "incidents"
 
 
 def incident_path(incident_id: str) -> Path:
@@ -101,32 +101,32 @@ def events_path() -> Path:
     """The base live event-log file: before any rotation the whole log; after the first, the sealed base-offset slice
     while appends move to a fresh live file under :func:`events_archive_dir`. Read the whole log through
     ``store.event_rotation`` (manifest-backed); this path stays the manifest's base-0 slice name."""
-    return store_root() / "events.jsonl"
+    return install_roots.store_root() / "events.jsonl"
 
 
 def events_manifest_path() -> Path:
     """The rotated log's slice manifest; absent until the first rotation, when :func:`events_path` is the whole log."""
-    return store_root() / "events_manifest.json"
+    return install_roots.store_root() / "events_manifest.json"
 
 
 def events_journal_path() -> Path:
     """This store's journal id (``store/event_cursor.py``): minted once, so a ``runtime.events.after`` cursor from
     another store is never read as an offset into this one."""
-    return store_root() / "events_journal.json"
+    return install_roots.store_root() / "events_journal.json"
 
 
 def events_archive_dir() -> Path:
     """Rotated event-log slices: archive-never-delete, offset-load-bearing (not :func:`deleted_archive_dir`)."""
-    return store_root() / "events_archive"
+    return install_roots.store_root() / "events_archive"
 
 
 def lock_dir() -> Path:
-    return store_root() / "locks"
+    return install_roots.store_root() / "locks"
 
 
 def deleted_archive_dir() -> Path:
-    return store_root() / DELETED_ARCHIVE_DIRNAME
+    return install_roots.store_root() / DELETED_ARCHIVE_DIRNAME
 
 
 def derived_cache_dir() -> Path:
-    return store_root() / DERIVED_CACHE_DIRNAME
+    return install_roots.store_root() / DERIVED_CACHE_DIRNAME

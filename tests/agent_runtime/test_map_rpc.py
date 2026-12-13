@@ -45,7 +45,7 @@ import hashlib
 import json
 
 from agent_runtime import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.realms import map_path
 from agent_runtime.realms import MapStore
 from tests.agent_runtime.test_serve_rpc_office import (
     SHUTDOWN,
@@ -125,7 +125,7 @@ def test_get_refuses_a_map_the_catalogue_does_not_hold():
     so an honest empty here would be a nameless row for the launcher to render —
     the ``unnamed`` caption itself, now produced by hermes."""
 
-    assert not paths.map_path("map_never_saved").exists()
+    assert not map_path("map_never_saved").exists()
 
     reply = _call("map-3", "runtime.map.get", {"map_id": "map_never_saved"})
 
@@ -147,7 +147,7 @@ def test_an_unknown_map_id_is_refused_by_get_and_never_authored_by_it():
     reply = _call("map-4", "runtime.map.get", {"map_id": "map_typo_zzz"})
 
     assert reply["error"]["code"] == serve_rpc.ERR_NOT_FOUND
-    assert not paths.map_path("map_typo_zzz").exists()
+    assert not map_path("map_typo_zzz").exists()
     assert MapStore().list_map_tokens() == []
 
 

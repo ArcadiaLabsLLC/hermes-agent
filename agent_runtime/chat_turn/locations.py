@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import safe_path_token, store_root
+from agent_runtime import install_roots
 
 __layer__ = "models"
 
@@ -62,11 +62,11 @@ def chat_turn_reservations_dir() -> Path:
     cannot answer because the journal's first write happens inside the chat-root
     lease, after the worker is already running.
     """
-    return store_root() / CHAT_TURN_RESERVATIONS_DIRNAME
+    return install_roots.store_root() / CHAT_TURN_RESERVATIONS_DIRNAME
 
 
 def chat_turn_reservation_path(key_digest: str) -> Path:
-    return chat_turn_reservations_dir() / f"{safe_path_token(key_digest)}.json"
+    return chat_turn_reservations_dir() / f"{install_roots.safe_path_token(key_digest)}.json"
 
 
 def chat_turn_settles_dir() -> Path:
@@ -75,11 +75,11 @@ def chat_turn_settles_dir() -> Path:
     Not a turn-outcome authority (the journal is): a delivery outbox for the
     serve's ``turn_settled`` push (``chat_turn_settles``).
     """
-    return store_root() / CHAT_TURN_SETTLES_DIRNAME
+    return install_roots.store_root() / CHAT_TURN_SETTLES_DIRNAME
 
 
 def chat_turn_settle_path(settle_id: str) -> Path:
-    return chat_turn_settles_dir() / f"{safe_path_token(settle_id)}.json"
+    return chat_turn_settles_dir() / f"{install_roots.safe_path_token(settle_id)}.json"
 
 
 def chat_root_send_queue_dir() -> Path:
@@ -89,7 +89,7 @@ def chat_root_send_queue_dir() -> Path:
     (``chat_root_send_queue``). Not a turn-outcome authority (the journal is):
     the entry is deleted once its turn has run and its settle is recorded.
     """
-    return store_root() / "chat_root_send_queue"
+    return install_roots.store_root() / "chat_root_send_queue"
 
 
 def chat_goal_bindings_dir() -> Path:
@@ -98,11 +98,11 @@ def chat_goal_bindings_dir() -> Path:
     The goal itself lives in upstream's SessionDB (``hermes_cli.goals.save_goal``); this records only
     the run it belongs to, so the after-turn hook can continue or settle it after a restart.
     """
-    return store_root() / "chat_goal_bindings"
+    return install_roots.store_root() / "chat_goal_bindings"
 
 
 def chat_goal_binding_path(root_session_id: str) -> Path:
-    return chat_goal_bindings_dir() / f"{safe_path_token(root_session_id)}.json"
+    return chat_goal_bindings_dir() / f"{install_roots.safe_path_token(root_session_id)}.json"
 
 
 def chat_goal_parks_dir() -> Path:
@@ -110,11 +110,11 @@ def chat_goal_parks_dir() -> Path:
 
     One JSON file per root: the settled turn's arguments the serve's waker forges the continuation from.
     """
-    return store_root() / "chat_goal_parks"
+    return install_roots.store_root() / "chat_goal_parks"
 
 
 def chat_goal_park_path(root_session_id: str) -> Path:
-    return chat_goal_parks_dir() / f"{safe_path_token(root_session_id)}.json"
+    return chat_goal_parks_dir() / f"{install_roots.safe_path_token(root_session_id)}.json"
 
 
 def chat_folder(instance_id: str, session_id: str, *, root: Path | None = None) -> Path:
@@ -123,8 +123,8 @@ def chat_folder(instance_id: str, session_id: str, *, root: Path | None = None) 
     ``root`` is a store root the caller already holds (the conversation service's); ``None`` resolves it.
     """
 
-    base = store_root() if root is None else Path(root)
-    return base / CHAT_FOLDERS_DIRNAME / safe_path_token(instance_id) / safe_path_token(session_id)
+    base = install_roots.store_root() if root is None else Path(root)
+    return base / CHAT_FOLDERS_DIRNAME / install_roots.safe_path_token(instance_id) / install_roots.safe_path_token(session_id)
 
 
 def patch_diffs_dir() -> Path:
@@ -134,7 +134,7 @@ def patch_diffs_dir() -> Path:
     is upstream-shared and runs in contexts with no store). The TRACE carries
     only this file's PATH — the diff body never rides a frame, so the operator's
     viewer reads it locally at view time and nothing is shipped anywhere."""
-    return store_root() / "patch_diffs"
+    return install_roots.store_root() / "patch_diffs"
 
 
 def patch_diffs_archive_dir() -> Path:
@@ -143,4 +143,4 @@ def patch_diffs_archive_dir() -> Path:
     :func:`prompt_observability_archive_dir` and with the same unbounded archive
     side. A trace row whose diff was archived renders its viewer affordance
     disabled (the path no longer resolves) — honest by construction."""
-    return store_root() / "patch_diffs_archive"
+    return install_roots.store_root() / "patch_diffs_archive"

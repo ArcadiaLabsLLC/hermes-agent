@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import safe_path_token, store_root
+from agent_runtime import install_roots
 
 __layer__ = "models"
 
@@ -28,10 +28,10 @@ def lens_recipes_root() -> Path:
     """Every workspace's shelf: ``store/lens_recipes/<workspace>/`` — the recipe family's store
     root (its token is ``<workspace>/<recipe>``)."""
 
-    return store_root() / LENS_RECIPES_DIRNAME
+    return install_roots.store_root() / LENS_RECIPES_DIRNAME
 
 
 def lens_recipe_path(workspace_id: str, recipe_id: str) -> Path:
     """One shared recipe's document, keyed by the workspace's and the monitor id's path tokens."""
 
-    return lens_recipes_root() / safe_path_token(workspace_id) / f"{safe_path_token(recipe_id)}.json"
+    return lens_recipes_root() / install_roots.safe_path_token(workspace_id) / f"{install_roots.safe_path_token(recipe_id)}.json"

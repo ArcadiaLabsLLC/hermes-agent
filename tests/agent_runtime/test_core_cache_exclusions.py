@@ -42,10 +42,11 @@ from typing import Iterator
 
 import pytest
 
-from agent_runtime import core_cache, serve_auth, serve_registry, serve_socket
+from agent_runtime import core_cache, realms, serve_auth, serve_registry, serve_socket
 from agent_runtime.running_work import dispatch_delivery
 from agent_runtime.store import events
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import REALM_SYNC_DIRNAME, realm_sync_root, board_baseline_path
 from agent_runtime.work import COURSES_DIRNAME
 from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, deleted_archive_dir, derived_cache_dir, lock_dir, workspace_path
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME, office_archive_dir, office_surface_archive_root
@@ -1032,7 +1033,7 @@ def _realm_sync_worktree(root, *, realm_id: str = "realm_alpha"):
     fixture that built only the first could not tell the two mutants apart.
     """
 
-    realm_dir = root / paths.REALM_SYNC_DIRNAME / realm_id
+    realm_dir = root / REALM_SYNC_DIRNAME / realm_id
     (realm_dir / ".git" / "objects" / "pack").mkdir(parents=True, exist_ok=True)
     (realm_dir / ".git" / "logs").mkdir(parents=True, exist_ok=True)
     (realm_dir / "realms").mkdir(parents=True, exist_ok=True)
@@ -1119,7 +1120,7 @@ def test_a_realm_sync_baseline_stays_inside_the_closure(
 
     root = isolate_agent_runtime_root
     _realm_sync_worktree(root)
-    path = getattr(paths, helper)("realm_alpha")
+    path = getattr(realms, helper)("realm_alpha")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('{"card_a": "sha_one"}', encoding="utf-8")
 
@@ -1204,7 +1205,7 @@ def test_a_nested_rule_is_not_activated_by_a_deep_directory_of_the_same_name(
     before = core_cache.build_input_fingerprint()
     assert before is not None
 
-    impostor = root / "workspaces" / paths.REALM_SYNC_DIRNAME / "child"
+    impostor = root / "workspaces" / REALM_SYNC_DIRNAME / "child"
     impostor.mkdir(parents=True, exist_ok=True)
     (impostor / ".git").mkdir(parents=True, exist_ok=True)
     (impostor / ".git" / "index").write_text("a", encoding="utf-8")
@@ -1213,7 +1214,7 @@ def test_a_nested_rule_is_not_activated_by_a_deep_directory_of_the_same_name(
 
     assert after.count == before.count + 4, (
         "a directory named "
-        f"{paths.REALM_SYNC_DIRNAME!r} NESTED under another store subtree "
+        f"{REALM_SYNC_DIRNAME!r} NESTED under another store subtree "
         f"activated the nested rule ({before.count} -> {after.count}; expected "
         "+4 for the impostor, its child, the .git directory and its file). The "
         "rule is declared for the STORE ROOT's own entry of that name."
@@ -1229,27 +1230,27 @@ def test_the_nested_rule_names_the_directory_the_path_helpers_produce(
     and the whole reason the rule skips the literal name ``.git`` is that neither
     keying is usable as a skip: ``realm_sync.sync_repo_path`` keys a worktree
     under ``_clones/`` (an older install's by the SERVER token),
-    ``paths.board_baseline_path`` keys a sidecar by the REALM ID, and both land
+    ``board_baseline_path`` keys a sidecar by the REALM ID, and both land
     under the same top-level directory.
 
     *Kill:* re-spell the literal ``"realm_sync"`` in ``core_cache``'s mapping
-    instead of importing ``paths.REALM_SYNC_DIRNAME``, then change the
+    instead of importing ``REALM_SYNC_DIRNAME``, then change the
     constant's VALUE.
     """
 
     from agent_runtime.realms.sync import realm_sync
 
-    produced = paths.realm_sync_root().name
+    produced = realm_sync_root().name
     assert produced in core_cache._EXCLUDED_NESTED_STORE_NAMES, (
-        f"paths.realm_sync_root() resolves to a directory named {produced!r} and "
+        f"realm_sync_root() resolves to a directory named {produced!r} and "
         "core_cache._EXCLUDED_NESTED_STORE_NAMES does not key on it, so the walk "
         "still stats every synced worktree's git internals. This is the MCF-2 "
         "shape: an exclusion that agrees with a restated list rather than with "
         "the code that produces the directory."
     )
-    assert produced == paths.REALM_SYNC_DIRNAME
-    assert paths.board_baseline_path("realm_alpha").parent.parent == (
-        paths.realm_sync_root()
+    assert produced == REALM_SYNC_DIRNAME
+    assert board_baseline_path("realm_alpha").parent.parent == (
+        realm_sync_root()
     ), (
         "the baseline sidecars no longer live under the directory the nested "
         "rule is keyed on, so the over-exclusion gate above is testing a tree "
@@ -1261,7 +1262,7 @@ def test_the_nested_rule_names_the_directory_the_path_helpers_produce(
         sync_manifest_ref = ""
         server_id = "srv_token"
 
-    assert paths.realm_sync_root() in realm_sync.sync_repo_path(_Realm()).parents, (
+    assert realm_sync_root() in realm_sync.sync_repo_path(_Realm()).parents, (
         "the synced worktree no longer lands under the directory the nested rule "
         "is keyed on, so the exclusion skips nothing on a live store"
     )

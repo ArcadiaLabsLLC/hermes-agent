@@ -28,6 +28,7 @@ import hashlib
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import prefab_baseline_path, prefab_conflicts_root, prefab_conflict_path
 from agent_runtime.office.locations import prefab_shelves_root, prefabs_root, prefab_path
 from agent_runtime.realms import (
     DocumentError,
@@ -115,9 +116,9 @@ PREFAB_FAMILY = DocumentFamily(
     token_field="prefab_token",
     document_path=lambda token: prefab_path(*_split_token(token)),
     store_root=lambda: prefab_shelves_root(),
-    baseline_path=lambda realm_id: paths.prefab_baseline_path(realm_id),
-    conflict_path=lambda realm_id, token: paths.prefab_conflict_path(realm_id, *_split_token(token)),
-    conflict_dir=lambda realm_id: paths.prefab_conflicts_root(realm_id),
+    baseline_path=lambda realm_id: prefab_baseline_path(realm_id),
+    conflict_path=lambda realm_id, token: prefab_conflict_path(realm_id, *_split_token(token)),
+    conflict_dir=lambda realm_id: prefab_conflicts_root(realm_id),
     summary_type=PrefabPullSummary,
     sync_kind=SyncFamily.PREFAB,
     unreadable_reason="prefab_unreadable",

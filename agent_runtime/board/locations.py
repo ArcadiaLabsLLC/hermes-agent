@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import safe_path_token, store_root
+from agent_runtime import install_roots
 
 __layer__ = "models"
 
@@ -27,11 +27,11 @@ __all__ = [
 
 
 def boards_root() -> Path:
-    return store_root() / "boards"
+    return install_roots.store_root() / "boards"
 
 
 def board_dir(board_id: str) -> Path:
-    return boards_root() / safe_path_token(board_id)
+    return boards_root() / install_roots.safe_path_token(board_id)
 
 
 def board_def_path(board_id: str) -> Path:
@@ -50,7 +50,7 @@ def board_cards_dir(board_id: str) -> Path:
 
 
 def board_card_path(board_id: str, card_id: str) -> Path:
-    return board_cards_dir(board_id) / f"{safe_path_token(card_id)}.json"
+    return board_cards_dir(board_id) / f"{install_roots.safe_path_token(card_id)}.json"
 
 
 def board_archive_dir(board_id: str) -> Path:
@@ -59,7 +59,7 @@ def board_archive_dir(board_id: str) -> Path:
 
 
 def board_archived_card_path(board_id: str, card_id: str) -> Path:
-    return board_archive_dir(board_id) / f"{safe_path_token(card_id)}.json"
+    return board_archive_dir(board_id) / f"{install_roots.safe_path_token(card_id)}.json"
 
 
 def board_conflicts_dir(board_id: str) -> Path:
@@ -68,7 +68,7 @@ def board_conflicts_dir(board_id: str) -> Path:
 
 
 def board_conflict_path(board_id: str, card_id: str) -> Path:
-    return board_conflicts_dir(board_id) / f"{safe_path_token(card_id)}.json"
+    return board_conflicts_dir(board_id) / f"{install_roots.safe_path_token(card_id)}.json"
 
 
 def board_idempotency_dir(board_id: str) -> Path:
@@ -76,4 +76,4 @@ def board_idempotency_dir(board_id: str) -> Path:
 
 
 def board_idempotency_path(board_id: str, key: str) -> Path:
-    return board_idempotency_dir(board_id) / f"{safe_path_token(key)}.json"
+    return board_idempotency_dir(board_id) / f"{install_roots.safe_path_token(key)}.json"

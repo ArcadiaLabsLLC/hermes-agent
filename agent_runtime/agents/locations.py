@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import safe_path_token, store_root
+from agent_runtime import install_roots
 
 __layer__ = "models"
 
@@ -24,7 +24,7 @@ __all__ = [
 
 
 def agents_dir() -> Path:
-    return store_root() / "agents"
+    return install_roots.store_root() / "agents"
 
 
 def agent_path(persona_id: str) -> Path:
@@ -32,15 +32,15 @@ def agent_path(persona_id: str) -> Path:
 
 
 def persona_instances_dir() -> Path:
-    return store_root() / "persona_instances"
+    return install_roots.store_root() / "persona_instances"
 
 
 def persona_instance_path(persona_instance_id: str) -> Path:
-    return persona_instances_dir() / f"{safe_path_token(persona_instance_id)}.json"
+    return persona_instances_dir() / f"{install_roots.safe_path_token(persona_instance_id)}.json"
 
 
 def persona_instances_archive_dir() -> Path:
-    return store_root() / "persona_instances_archive"
+    return install_roots.store_root() / "persona_instances_archive"
 
 
 def persona_instance_aliases_path() -> Path:
@@ -49,7 +49,7 @@ def persona_instance_aliases_path() -> Path:
     Emitted as ``identity_map`` on the snapshot/stream so consumers can
     collapse rows persisted under retired id schemes without heuristics.
     """
-    return store_root() / "persona_instance_aliases.json"
+    return install_roots.store_root() / "persona_instance_aliases.json"
 
 
 def persona_chat_moves_path() -> Path:
@@ -57,7 +57,7 @@ def persona_chat_moves_path() -> Path:
 
     Written only by ``persona_assignments.chat_moves.record_chat_move``.
     """
-    return store_root() / "persona_chat_moves.json"
+    return install_roots.store_root() / "persona_chat_moves.json"
 
 
 def agent_create_reservations_dir() -> Path:
@@ -68,8 +68,8 @@ def agent_create_reservations_dir() -> Path:
     sequence) and share no reader, and nesting them would make a sweep of one
     silently sweep the other.
     """
-    return store_root() / "agent_create_reservations"
+    return install_roots.store_root() / "agent_create_reservations"
 
 
 def agent_create_reservation_path(key_digest: str) -> Path:
-    return agent_create_reservations_dir() / f"{safe_path_token(key_digest)}.json"
+    return agent_create_reservations_dir() / f"{install_roots.safe_path_token(key_digest)}.json"

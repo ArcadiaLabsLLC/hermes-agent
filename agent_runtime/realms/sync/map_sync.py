@@ -53,6 +53,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms.locations import realm_sync_root, maps_root, map_path, map_baseline_path, map_conflict_path
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 from agent_runtime.realms.sync.realm_sync.document_family import (
     REFUSAL_MISSING_VERSION,
@@ -186,11 +187,11 @@ MAP_FAMILY = DocumentFamily(
     refusal_unreadable_local=REFUSAL_UNREADABLE_LOCAL,
     refusal_unreadable_remote=REFUSAL_UNREADABLE_REMOTE,
     token_field="map_token",
-    document_path=lambda token: paths.map_path(token),
-    store_root=lambda: paths.maps_root(),
-    baseline_path=lambda realm_id: paths.map_baseline_path(realm_id),
-    conflict_path=lambda realm_id, token: paths.map_conflict_path(realm_id, token),
-    conflict_dir=lambda realm_id: paths.realm_sync_root() / paths.safe_path_token(realm_id) / "map_conflicts",
+    document_path=lambda token: map_path(token),
+    store_root=lambda: maps_root(),
+    baseline_path=lambda realm_id: map_baseline_path(realm_id),
+    conflict_path=lambda realm_id, token: map_conflict_path(realm_id, token),
+    conflict_dir=lambda realm_id: realm_sync_root() / paths.safe_path_token(realm_id) / "map_conflicts",
     sync_kind=SyncFamily.MAP,
     unreadable_reason="map_unreadable",
     summary_type=MapPullSummary,

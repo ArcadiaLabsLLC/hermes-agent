@@ -12,6 +12,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.realms import prefab_conflict_path
 from agent_runtime.office import prefab_path
 from agent_runtime.office import PrefabStore, apply_prefab_pull, prefab_document_hash, prefab_token, read_prefab_baseline, update_prefab_baseline_after_publish
 from agent_runtime.realms.sync.realm_sync.publish_scans import _prefab_publish_scan
@@ -78,7 +79,7 @@ def test_both_sides_changed_is_a_hold_with_a_parked_copy(subtree):
     summary = apply_prefab_pull(REALM, subtree)
     assert summary.held == ["alice/p1"]
     assert PrefabStore("alice").read("p1") == mine  # a locally changed prefab is never overwritten
-    parked = json.loads(paths.prefab_conflict_path(REALM, "alice", "p1").read_text(encoding="utf-8"))
+    parked = json.loads(prefab_conflict_path(REALM, "alice", "p1").read_text(encoding="utf-8"))
     assert parked["prefab_token"] == "alice/p1"
     assert parked["remote_document"] == theirs.decode("utf-8")
 
@@ -130,7 +131,7 @@ def test_the_status_row_counts_unpublished_and_held(isolate_agent_runtime_root):
     PrefabStore("alice").write("p1", raw)
     PrefabStore("alice").write("p2", _doc("B"))
     update_prefab_baseline_after_publish(REALM, {"alice/p1": prefab_document_hash(raw)})
-    held = paths.prefab_conflict_path(REALM, "bob", "p9")
+    held = prefab_conflict_path(REALM, "bob", "p9")
     held.parent.mkdir(parents=True, exist_ok=True)
     held.write_text("{}", encoding="utf-8")
     row = _prefab_status_row(REALM)
