@@ -2,7 +2,8 @@
 (RT-REALM-ARCHIVE-RESTORE).
 
 ``harness realm archive`` / ``runtime.realm.archive`` call :func:`archive_realm`; ``harness realm
-unarchive`` / ``runtime.realm.unarchive`` call :func:`unarchive_realm`. Each decides, writes through
+unarchive`` / ``runtime.realm.unarchive`` call :func:`unarchive_realm`; ``runtime.realm.create`` calls
+:func:`create_realm`. Each decides, writes through
 ``RealmStore`` and RAISES :class:`RealmManageRefused` with a typed reason for its door to render; a
 client draws the refusal, it never pre-judges one.
 
@@ -26,7 +27,7 @@ from agent_runtime.workspaces import realm_row
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 __layer__ = "lanes"
-__all__ = ["RealmManageReason", "RealmManageRefused", "archive_realm", "unarchive_realm"]
+__all__ = ["RealmManageReason", "RealmManageRefused", "archive_realm", "create_realm", "unarchive_realm"]
 
 
 class RealmManageReason(StrEnum):
@@ -69,6 +70,19 @@ def _live_workspace_ids(realm: Realm) -> list[str]:
         item.id for item in WorkspaceStore().list_all()
         if item.realm_id == realm.id or (item.realm_id is None and item.id in listed)
     )
+
+
+def create_realm(name: Any) -> dict:
+    """Create a local realm: no server bound, no active pointer moved. Returns its ``realm_row``; refuses
+    ``invalid_request`` for a missing or blank name."""
+    if not isinstance(name, str) or not name.strip():
+        raise RealmManageRefused(RealmManageReason.INVALID)
+    try:
+        # MUTATION: pass ``server_id=name`` and test_realm_create_answers_a_local_realm reddens.
+        realm = RealmStore().create(name=name)
+    except ValueError:
+        raise RealmManageRefused(RealmManageReason.INVALID) from None
+    return realm_row(realm)
 
 
 def archive_realm(realm_id: Any) -> tuple[dict, bool]:

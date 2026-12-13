@@ -233,17 +233,10 @@ def _revoked(p: dict) -> dict:
     ``occurred_at`` (optional, ISO 8601): when the backend event happened, so a
     replayed notice older than this install's binding of the realm is not
     taken for a new leave (RT-REVOKED-REPLAYED-AFTER-A-REJOIN-TURNS-THE-FRESH-REALM-LOCAL)."""
-    from agent_runtime.realms import BACKEND_REFUSAL_REASONS, RealmRevokedReason
     from agent_runtime.realms import realm_mark_revoked
 
     realm_id, reason = _realm(p), _param_text(p, "reason", required=True)
-    try:
-        typed = BACKEND_REFUSAL_REASONS.get(reason) or RealmRevokedReason(reason)
-    except ValueError:
-        raise _Refused(
-            "invalid_request", "reason must be one of " + ", ".join(item.value for item in RealmRevokedReason)
-        ) from None
-    return realm_mark_revoked(realm_id, reason=typed, server_name=_param_text(p, "server_name"),
+    return realm_mark_revoked(realm_id, reason=reason, server_name=_param_text(p, "server_name"),
                               occurred_at=_occurred_at(p))
 
 

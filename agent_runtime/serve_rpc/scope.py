@@ -187,17 +187,17 @@ def _runtime_realm_set_default(
 _REALM_MANAGE_CODES = {"invalid_request": ERR_INVALID_PARAMS, "realm_not_found": ERR_NOT_FOUND}
 
 
-def _realm_manage(rid: Any, params: dict, verb: str) -> dict:
-    """One ``agent_runtime.realms.membership.realm_manage`` verb: exactly ``realm_id``; the full realm row plus ``changed``,
-    or the typed refusal on ``error.data`` (``reason`` and the refusal's details)."""
-    from agent_runtime.realms import realm_manage
+def _realm_manage(rid: Any, params: dict, verb: Any) -> dict:
+    """One realms manage verb (``archive_realm`` / ``unarchive_realm``): exactly ``realm_id``; the full realm row
+    plus ``changed``, or the typed refusal on ``error.data`` (``reason`` and the refusal's details)."""
+    from agent_runtime.realms import RealmManageRefused
     from agent_runtime.vocabulary import to_jsonable
 
     if not isinstance(params, dict) or set(params) != {"realm_id"}:
         return err(rid, ERR_INVALID_PARAMS, "realm_id is required.", {"reason": "invalid_request"})
     try:
-        row, changed = getattr(realm_manage, verb)(params["realm_id"])
-    except realm_manage.RealmManageRefused as exc:
+        row, changed = verb(params["realm_id"])
+    except RealmManageRefused as exc:
         code = _REALM_MANAGE_CODES.get(exc.reason.value, ERR_CONFLICT)
         return err(rid, code, "The realm was not changed.", {"reason": exc.reason.value, **exc.details})
     return ok(rid, dict(to_jsonable({**row, "changed": changed})))
@@ -211,23 +211,21 @@ def _runtime_realm_create(
     CALL-ON-THE-RUNNING-HERMES).
 
     Params: exactly ``name``. Result: the realm row (``scope_activation.realm_row``), as the argv verb prints
-    it. It moves no active pointer and binds no server. Refusal: ``invalid_request`` (-32602) for a missing or
+    it; the rules are ``agent_runtime.realms.membership.realm_manage.create_realm``'s. It moves no active
+    pointer and binds no server. Refusal: ``invalid_request`` (-32602) for a missing or
     blank name. Not replay-fenced, like the argv verb: a client sends it once (``neverAfterDispatch``).
     """
 
-    from agent_runtime.workspaces import realm_row
+    from agent_runtime.realms import RealmManageRefused, create_realm
     from agent_runtime.vocabulary import to_jsonable
-    from agent_runtime.store import RealmStore
 
-    name = params.get("name") if isinstance(params, dict) else None
-    if set(params or {}) != {"name"} or not isinstance(name, str) or not name.strip():
+    if not isinstance(params, dict) or set(params) != {"name"}:
         return err(rid, ERR_INVALID_PARAMS, "A realm name is required.", {"reason": "invalid_request"})
     try:
-        # MUTATION: pass ``server_id=name`` and test_realm_create_answers_a_local_realm reddens.
-        item = RealmStore().create(name=name)
-    except ValueError:
+        row = create_realm(params["name"])
+    except RealmManageRefused:
         return err(rid, ERR_INVALID_PARAMS, "A realm name is required.", {"reason": "invalid_request"})
-    return ok(rid, dict(to_jsonable(realm_row(item))))
+    return ok(rid, dict(to_jsonable(row)))
 
 
 @method("runtime.realm.archive", tier=TIER_CONSOLE, takes_client_scope=False)
@@ -244,7 +242,9 @@ def _runtime_realm_archive(
     rules are ``agent_runtime.realms.membership.realm_manage.archive_realm``'s. It moves no pointer.
     """
 
-    return _realm_manage(rid, params, "archive_realm")
+    from agent_runtime.realms import archive_realm
+
+    return _realm_manage(rid, params, archive_realm)
 
 
 @method("runtime.realm.unarchive", tier=TIER_CONSOLE, takes_client_scope=False)
@@ -258,4 +258,6 @@ def _runtime_realm_unarchive(
     (4001). Its archived workspaces stay archived until each is restored.
     """
 
-    return _realm_manage(rid, params, "unarchive_realm")
+    from agent_runtime.realms import unarchive_realm
+
+    return _realm_manage(rid, params, unarchive_realm)

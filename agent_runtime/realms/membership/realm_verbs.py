@@ -255,7 +255,9 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
     A repeat answers the first record, ``became_local`` false — also once the realm id asked for is
     the local copy's old one. A git-HOST reason keeps the realm
     bound and writes the mark (``realm_sync.revocation``): its credentialed sync verbs refuse
-    ``realm_revoked`` until an admitted credential lifts it. ``reason`` is a ``RealmRevokedReason``.
+    ``realm_revoked`` until an admitted credential lifts it. ``reason`` is a ``RealmRevokedReason`` value (the
+    ``realm.revoked`` event's) or a credential-mint refusal ``error.code`` (``BACKEND_REFUSAL_REASONS``);
+    anything else refuses ``invalid_request``.
 
     ``occurred_at`` (an aware datetime, optional) is when the backend event happened. A notice older than this
     install's binding of a still-bound realm (its ``created_at``: the adopt that made it, a re-join's fresh
@@ -266,6 +268,7 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
     from agent_runtime.realms.sync.realm_sync.revocation import MEMBER_ACCESS_REASONS, mark_realm_revoked
     from agent_runtime.store import RealmStore
 
+    reason = _revoked_reason(reason)
     stale = _older_than_binding(realm_id, reason, occurred_at)
     if stale is not None:
         return attach_root_observability(object_envelope("realm_revocation", stale))
@@ -275,6 +278,19 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
     return attach_root_observability(object_envelope(
         "realm_revocation", {"realm_id": realm_id, **mark, "became_local": False, "shared_from": None, "stale": False}
     ))
+
+
+def _revoked_reason(raw: Any):
+    """``raw`` as a ``RealmRevokedReason``: an event reason, or a credential-mint refusal code."""
+    from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+    from agent_runtime.realms.sync.realm_sync.revocation import BACKEND_REFUSAL_REASONS, RealmRevokedReason
+
+    try:
+        return BACKEND_REFUSAL_REASONS.get(raw) or RealmRevokedReason(raw)
+    except ValueError:
+        raise RealmSyncError(
+            "invalid_request", "reason must be one of " + ", ".join(item.value for item in RealmRevokedReason)
+        ) from None
 
 
 def _leave(realm_id: str, reason: Any, server_name: str | None) -> dict:
