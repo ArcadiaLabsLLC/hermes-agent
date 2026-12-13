@@ -175,7 +175,7 @@ def test_a_realm_rekey_of_the_lens_store_moves_the_revision(isolate_agent_runtim
 
 def _names_lens_store_path(tree: ast.AST) -> bool:
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and (node.module or "").endswith("lens.store"):
+        if isinstance(node, ast.ImportFrom) and (node.module or "").endswith(("lens.store", "agent_runtime.lens")):
             if any(alias.name in {"default_path", "lens_root"} for alias in node.names):
                 return True
     return False

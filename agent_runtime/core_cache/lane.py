@@ -423,7 +423,7 @@ def served_cached_core(core: dict, *, stale: bool) -> dict:
     label_core(core, source=CORE_SOURCE_CACHE, stale=stale)
     lens = core.get("lens")
     if isinstance(lens, dict):
-        from agent_runtime.lens.snapshot_fold import watcher_state
+        from agent_runtime.lens import watcher_state
 
         # Key-sorted like the rest of the persisted core it joins, so a watcher that did not move
         # serves the persisted bytes (the stream goldens pin them).

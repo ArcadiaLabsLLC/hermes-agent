@@ -175,8 +175,7 @@ def _lens_call(rid: Any, body: Callable[[], dict]) -> dict:
     (``RT-LENS-STORE-HAS-ONE-REVISION``): what the answer shows is at least that fresh, so a reader
     comparing it with an event's revision may re-read once too often, never too seldom."""
 
-    from agent_runtime.lens.revision import read_store_revision
-    from agent_runtime.lens.wire_value import LensRefusal
+    from agent_runtime.lens import LensRefusal, read_store_revision
 
     revision = read_store_revision(_store().path)
     try:
@@ -190,19 +189,19 @@ def _lens_call(rid: Any, body: Callable[[], dict]) -> dict:
 
 
 def _monitor_id(params: dict) -> str:
-    from agent_runtime.lens.wire_value import opaque_id
+    from agent_runtime.lens import opaque_id
 
     return opaque_id((params or {}).get("monitor_id"))
 
 
 def _store():
-    from agent_runtime.lens.store import LensStore
+    from agent_runtime.lens import LensStore
 
     return LensStore()
 
 
 def _feed_kinds() -> dict[str, str]:
-    from agent_runtime.lens.feed import AVAILABLE_FEED_KINDS, FeedKind
+    from agent_runtime.lens import AVAILABLE_FEED_KINDS, FeedKind
 
     return {kind.value: ("available" if kind in AVAILABLE_FEED_KINDS else "unavailable") for kind in FeedKind}
 
@@ -210,7 +209,7 @@ def _feed_kinds() -> dict[str, str]:
 @method("runtime.lens.list", tier=TIER_CONSOLE)
 def _runtime_lens_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.store_scope import workspace_param
+        from agent_runtime.lens import workspace_param
 
         workspace_id = workspace_param(params)
         monitors = [{key: row[key] for key in ("monitor_id", "state", "updated_at_ms", "workspace_id")}
@@ -226,7 +225,7 @@ def _runtime_lens_list(rid: Any, params: dict, context: RpcContext | None = None
 @method("runtime.lens.create", tier=TIER_CONSOLE)
 def _runtime_lens_create(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.store_scope import active_workspace_id, workspace_param
+        from agent_runtime.lens import active_workspace_id, workspace_param
 
         workspace_id = workspace_param(params) or active_workspace_id()
         return _store().create((params or {}).get("manifest"), workspace_id=workspace_id)
@@ -239,8 +238,9 @@ def _seal_scope(params: dict, context: RpcContext | None) -> str | None:
     (``serve_rpc.channel.caller_client_scope``; a paired device is held to the scope its pairing
     bound, read off the device store, never the request), a refusal as a :class:`LensOwnerError`."""
 
+    import agent_runtime.lens_push  # registers the push on the store's listener list
     from agent_runtime.chats import ConversationOwnerError
-    from agent_runtime.lens.store_owner import LensOwnerError, OwnerRefusal
+    from agent_runtime.lens import LensOwnerError, OwnerRefusal
     from agent_runtime.serve_rpc.channel import caller_client_scope
 
     try:
@@ -264,7 +264,7 @@ def _runtime_lens_draft_drop(rid: Any, params: dict, context: RpcContext | None 
 
 def _state_verb(state_name: str) -> Callable[..., dict]:
     def handler(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-        from agent_runtime.lens.store import MonitorState
+        from agent_runtime.lens import MonitorState
 
         return _lens_call(rid, lambda: _store().set_state(_monitor_id(params), MonitorState(state_name)))
 
@@ -279,7 +279,7 @@ _runtime_lens_retire = method("runtime.lens.retire", tier=TIER_CONSOLE)(_state_v
 def _credentials_of(manifest: dict) -> list[dict]:
     """One row per feed of ``manifest`` that names a credential: would it be sent to that feed's address."""
 
-    from agent_runtime.lens.credentials import credential_status, feed_host
+    from agent_runtime.lens import credential_status, feed_host
 
     return [{"feed_id": feed["id"], **credential_status(feed["credential_ref"], host=feed_host(feed))}
             for feed in manifest["feeds"] if feed.get("credential_ref")]
@@ -288,9 +288,7 @@ def _credentials_of(manifest: dict) -> list[dict]:
 def _monitor_answer(monitor_id: str) -> dict:
     """``runtime.lens.get``'s answer for one monitor (also what ``runtime.lens.recipe.add`` returns)."""
 
-    from agent_runtime.lens.act_tools import act_tools
-    from agent_runtime.lens.guidance import monitor_guidance
-    from agent_runtime.lens.store_proposals import equivalence_evidence
+    from agent_runtime.lens import equivalence_evidence, missing_act_tools, monitor_guidance
 
     store = _store()
     monitor = store.get(monitor_id)
@@ -299,7 +297,7 @@ def _monitor_answer(monitor_id: str) -> dict:
     return {**monitor, "credentials": _credentials_of(manifest or {"feeds": []}),
             "draft_credentials": None if sealed is None or draft is None else _credentials_of(draft),
             "equivalence_evidence": equivalence_evidence(store, monitor),
-            "guidance": monitor_guidance(store, monitor), "act_tools": act_tools(manifest)}
+            "guidance": monitor_guidance(store, monitor), "act_tools": missing_act_tools(manifest)}
 
 
 @method("runtime.lens.get", tier=TIER_CONSOLE)
@@ -308,14 +306,14 @@ def _runtime_lens_get(rid: Any, params: dict, context: RpcContext | None = None)
 
 
 def _default_workspace(params: dict) -> str | None:
-    from agent_runtime.lens.store_scope import active_workspace_id, workspace_param
+    from agent_runtime.lens import active_workspace_id, workspace_param
 
     return workspace_param(params) or active_workspace_id()
 
 
 @method("runtime.lens.guidance.default.get", tier=TIER_CONSOLE)
 def _runtime_lens_guidance_default_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.lens.guidance import workspace_guidance
+    from agent_runtime.lens import workspace_guidance
 
     return _lens_call(rid, lambda: workspace_guidance(_store(), _default_workspace(params)))
 
@@ -323,8 +321,7 @@ def _runtime_lens_guidance_default_get(rid: Any, params: dict, context: RpcConte
 @method("runtime.lens.guidance.default.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_guidance_default_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.guidance import set_workspace_guidance
-        from agent_runtime.lens.wire_value import checked_object
+        from agent_runtime.lens import checked_object, set_workspace_guidance
 
         m = checked_object(params if params is not None else {}, {"text"}, {"workspace_id"})
         return set_workspace_guidance(_store(), _default_workspace(m), m["text"])
@@ -335,8 +332,7 @@ def _runtime_lens_guidance_default_set(rid: Any, params: dict, context: RpcConte
 @method("runtime.lens.preview", tier=TIER_CONSOLE)
 def _runtime_lens_preview(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.manifest import read_manifest
-        from agent_runtime.lens.sources import preview_reads
+        from agent_runtime.lens import preview_reads, read_manifest
 
         manifest = read_manifest((params or {}).get("manifest"))
         # The value the poller would store, not the raw read (W2: a refused read is a gap; W5: a total).
@@ -357,7 +353,7 @@ def _runtime_lens_range(rid: Any, params: dict, context: RpcContext | None = Non
     """A bounded series with EXPLICIT gaps (the Generative UI chart's one read, plan §6a)."""
 
     def body() -> dict:
-        from agent_runtime.lens.wire_value import bounded_int, opaque_id
+        from agent_runtime.lens import bounded_int, opaque_id
 
         params_ = params or {}
         return _store().series(_monitor_id(params_), opaque_id(params_.get("feed_id")),
@@ -369,13 +365,12 @@ def _runtime_lens_range(rid: Any, params: dict, context: RpcContext | None = Non
 @method("runtime.lens.episodes", tier=TIER_CONSOLE)
 def _runtime_lens_episodes(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.episode import EpisodeState
-        from agent_runtime.lens.wire_value import enum_value
+        from agent_runtime.lens import enum_value, EpisodeState
 
         params_ = params or {}
         monitor_id = None if params_.get("monitor_id") is None else _monitor_id(params_)
         states = None if params_.get("state") is None else (enum_value(params_["state"], EpisodeState).value,)
-        from agent_runtime.lens.store_scope import with_scope, workspace_param
+        from agent_runtime.lens import with_scope, workspace_param
 
         workspace_id = workspace_param(params_)
         store = _store()
@@ -390,7 +385,7 @@ def _runtime_lens_episodes_close_orphans(rid: Any, params: dict, context: RpcCon
     def body() -> dict:
         from datetime import UTC, datetime
 
-        from agent_runtime.lens.store_scope import close_orphans, workspace_param
+        from agent_runtime.lens import close_orphans, workspace_param
 
         return {"closed": close_orphans(_store(), datetime.now(UTC), workspace_id=workspace_param(params))}
 
@@ -402,8 +397,7 @@ def _runtime_lens_episode_close(rid: Any, params: dict, context: RpcContext | No
     def body() -> dict:
         from datetime import UTC, datetime
 
-        from agent_runtime.lens.store_scope import close_orphan, workspace_param
-        from agent_runtime.lens.wire_value import checked_object, digest_value
+        from agent_runtime.lens import checked_object, close_orphan, digest_value, workspace_param
 
         m = checked_object(params or {}, {"episode_id"}, {"workspace_id"})
         return {"closed": close_orphan(_store(), digest_value(m["episode_id"]), datetime.now(UTC),
@@ -417,9 +411,7 @@ def _runtime_lens_episode_decide(rid: Any, params: dict, context: RpcContext | N
     def body() -> dict:
         from datetime import UTC, datetime
 
-        from agent_runtime.lens.episode import Decision
-        from agent_runtime.lens.store_decisions import decide_episode
-        from agent_runtime.lens.wire_value import checked_object, digest_value, enum_value
+        from agent_runtime.lens import checked_object, decide_episode, Decision, digest_value, enum_value
 
         m = checked_object(params or {}, {"episode_id", "decision"})
         return decide_episode(_store(), digest_value(m["episode_id"]), enum_value(m["decision"], Decision),
@@ -430,8 +422,7 @@ def _runtime_lens_episode_decide(rid: Any, params: dict, context: RpcContext | N
 
 @method("runtime.lens.fold", tier=TIER_CONSOLE)
 def _runtime_lens_fold(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.lens.snapshot_fold import lens_fold
-    from agent_runtime.lens.store_scope import workspace_param
+    from agent_runtime.lens import lens_fold, workspace_param
 
     return _lens_call(rid, lambda: lens_fold(workspace_id=workspace_param(params)))
 
@@ -442,7 +433,6 @@ def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None =
     ``{watch?, client_scope?}``: the connection hears only of the monitors its checked account may read
     (``serve_workspace_subscriptions.watch_as_account``)."""
 
-    import agent_runtime.lens_push  # registers the push on the store's listener list
     from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.serve_rpc.channel import caller_client_scope
     from agent_runtime.serve_rpc.protocol import ERR_HANDLER_FAILED
@@ -471,11 +461,10 @@ def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None =
 @method("runtime.lens.credential.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_credential_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.credentials import (
+        from agent_runtime.lens import (
             CredentialScheme, SignInRevision, named_hosts, revision_manifest, set_credential, sign_in_host,
         )
-        from agent_runtime.lens.store import MonitorState
-        from agent_runtime.lens.wire_value import checked_object, enum_value, opaque_id
+        from agent_runtime.lens import checked_object, enum_value, MonitorState, opaque_id
 
         m = checked_object(params or {}, {"ref", "scheme", "secret"}, {"username", "monitor_id", "revision"})
         ref = opaque_id(m["ref"])
@@ -500,7 +489,7 @@ MAXIMUM_RECEIPTS_PAGE = 256
 @method("runtime.lens.receipt", tier=TIER_CONSOLE)
 def _runtime_lens_receipt(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.wire_value import digest_value
+        from agent_runtime.lens import digest_value
 
         return _store().receipt(digest_value((params or {}).get("episode_id")))
 
@@ -510,13 +499,13 @@ def _runtime_lens_receipt(rid: Any, params: dict, context: RpcContext | None = N
 @method("runtime.lens.receipts", tier=TIER_CONSOLE)
 def _runtime_lens_receipts(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.wire_value import bounded_int
+        from agent_runtime.lens import bounded_int
 
         params_ = params or {}
         monitor_id = None if params_.get("monitor_id") is None else _monitor_id(params_)
         limit = bounded_int(params_.get("limit", 32), minimum=1, maximum=MAXIMUM_RECEIPTS_PAGE)
         store = _store()
-        from agent_runtime.lens.store_scope import with_scope, workspace_param
+        from agent_runtime.lens import with_scope, workspace_param
 
         rows = store.receipts(monitor_id=monitor_id, limit=limit, workspace_id=workspace_param(params_))
         reply: dict = {"receipts": with_scope(store, rows, episodes=False)}
@@ -537,10 +526,8 @@ def _runtime_lens_actions(rid: Any, params: dict, context: RpcContext | None = N
 @method("runtime.lens.proposal.answer", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_proposal_answer(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens import store_actions
-        from agent_runtime.lens.store import LensStoreError, StoreRefusal
-        from agent_runtime.lens.store_actions import action, answer_proposal
-        from agent_runtime.lens.wire_value import checked_object, opaque_id, require
+        from agent_runtime.lens import action, answer_proposal, LensStoreError, store_actions, StoreRefusal
+        from agent_runtime.lens import checked_object, opaque_id, require
 
         m = checked_object(params or {}, {"action_id", "decision"})
         action_id = opaque_id(m["action_id"])
@@ -563,12 +550,10 @@ def _runtime_lens_proposal_answer(rid: Any, params: dict, context: RpcContext | 
 @method("runtime.lens.undo", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_undo(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens import store_actions
-        from agent_runtime.lens.undo import undo
-        from agent_runtime.lens.wire_value import checked_object, opaque_id
+        from agent_runtime.lens import checked_object, opaque_id, store_actions, undo_action
 
         m = checked_object(params or {}, {"action_id"})
-        return undo(_store(), opaque_id(m["action_id"]), now_ms=store_actions.wall_ms())
+        return undo_action(_store(), opaque_id(m["action_id"]), now_ms=store_actions.wall_ms())
 
     return _lens_call(rid, body)
 
@@ -576,8 +561,7 @@ def _runtime_lens_undo(rid: Any, params: dict, context: RpcContext | None = None
 @method("runtime.lens.artifact", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_artifact(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.artifacts import read_artifact
-        from agent_runtime.lens.wire_value import checked_object, digest_value
+        from agent_runtime.lens import checked_object, digest_value, read_artifact
 
         m = checked_object(params or {}, {"episode_id", "name"})
         return read_artifact(digest_value(m["episode_id"]), m["name"])
@@ -588,8 +572,7 @@ def _runtime_lens_artifact(rid: Any, params: dict, context: RpcContext | None = 
 @method("runtime.lens.ingress.register", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_ingress_register(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.ingress_routes import register_route
-        from agent_runtime.lens.wire_value import checked_object
+        from agent_runtime.lens import checked_object, register_route
 
         m = checked_object(params or {}, {"monitor_id", "kind"}, {"mapping", "auth"})
         return register_route(m["monitor_id"], m["kind"], m.get("mapping"), auth=m.get("auth"))
@@ -607,8 +590,7 @@ def _runtime_lens_ingress_list(rid: Any, params: dict, context: RpcContext | Non
 @method("runtime.lens.ingress.revoke", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_ingress_revoke(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.ingress_routes import revoke_route
-        from agent_runtime.lens.wire_value import checked_object
+        from agent_runtime.lens import checked_object, revoke_route
 
         return revoke_route(checked_object(params or {}, {"route_id"})["route_id"])
 
@@ -618,8 +600,7 @@ def _runtime_lens_ingress_revoke(rid: Any, params: dict, context: RpcContext | N
 @method("runtime.lens.ingress.bind", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_ingress_bind(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.ingress import bind_ingress
-        from agent_runtime.lens.wire_value import checked_object
+        from agent_runtime.lens import bind_ingress, checked_object
 
         m = checked_object(params or {}, {"host", "port"})
         return bind_ingress(m["host"], m["port"])
@@ -632,7 +613,7 @@ def _runtime_lens_budget_get(rid: Any, params: dict, context: RpcContext | None 
     def body() -> dict:
         from datetime import UTC, datetime
 
-        from agent_runtime.lens.budget import budget_view
+        from agent_runtime.lens import budget_view
 
         return budget_view(_store(), params or {}, datetime.now(UTC))
 
@@ -642,7 +623,7 @@ def _runtime_lens_budget_get(rid: Any, params: dict, context: RpcContext | None 
 @method("runtime.lens.budget.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_lens_budget_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     def body() -> dict:
-        from agent_runtime.lens.budget import set_limits
+        from agent_runtime.lens import set_limits
 
         return set_limits(_store(), params or {})
 

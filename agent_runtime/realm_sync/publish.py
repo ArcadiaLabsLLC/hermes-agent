@@ -466,7 +466,7 @@ def _record_prefab_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
 
 def _record_lens_recipe_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
     # The prefab family's discipline: a held recipe over the bytes just shipped.
-    from ..lens.recipe_shelf import update_lens_recipe_baseline_after_publish
+    from agent_runtime.lens import update_lens_recipe_baseline_after_publish
 
     if resolved.lens_recipe_hashes:
         update_lens_recipe_baseline_after_publish(realm.id, dict(resolved.lens_recipe_hashes))

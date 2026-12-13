@@ -299,7 +299,7 @@ def _lens_recipe_publish_scan(workspaces: list[Workspace]) -> DocumentPublishSca
     """SHARED LENS RECIPES: the shelf documents of this realm's workspaces only — the level scan's
     scope rule, by the token's workspace part (``lens.recipe_shelf.lens_recipe_publish_scan``)."""
 
-    from ..lens.recipe_shelf import lens_recipe_publish_scan
+    from agent_runtime.lens import lens_recipe_publish_scan
 
     return lens_recipe_publish_scan(ws.id for ws in workspaces)
 

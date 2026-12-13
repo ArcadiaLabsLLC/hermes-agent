@@ -237,7 +237,7 @@ def _resolve_relay_sender_marker(
             delivery.target_session_id,
             delivery.target_name,
         )
-    from agent_runtime.lens.provenance import parse_lens_requested_by
+    from agent_runtime.lens import parse_lens_requested_by
 
     lens = parse_lens_requested_by(requested_by)
     if lens is not None:

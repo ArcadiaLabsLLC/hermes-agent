@@ -12,7 +12,7 @@ ticks still send nothing. The kinds are listed once, in ``lens.changes``.
 
 from __future__ import annotations
 
-from agent_runtime.lens.changes import add_lens_change_listener
+from agent_runtime.lens import add_lens_change_listener
 from agent_runtime.serve_workspace_subscriptions import LENS_SUBSCRIPTIONS, publish_lens_notice
 
 __layer__ = "lanes"
