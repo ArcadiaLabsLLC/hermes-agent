@@ -52,7 +52,7 @@ Extraction: held: row closed, 3 files outside its home (`RT-PKG-THE-LENS-LIVES-I
 
 - Waits on: chat-turn, install-roots, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, realms, serve, snapshot.
-- Uses (links): vocabulary (21), realms (16), store (10), chat-turn (6), upstream-doors (2), install-roots (1).
+- Uses (links): vocabulary (37), store (10), chat-turn (6), upstream-doors (2), install-roots (1).
 - Used by (links): serve (80), realms (19), snapshot (5), harness-cli (4).
 
 ### Upward edges it owns

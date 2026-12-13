@@ -18,10 +18,10 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import AgentPersona, Workspace
 from agent_runtime.agents import resolve_persona_profile
 from agent_runtime.install_roots import active_profile_name
-from .models import BASE_PROFILE_NAME, RealmSyncArtifact, RealmSyncError
-from .families import SyncFamily, _destination_for_sync_path, _kind_for_sync_path, is_realm_bookkeeping_path
-from .git import _redact_text
-from .publish_scans import _office_publish_scan
+from agent_runtime.realms.sync.realm_sync.models import BASE_PROFILE_NAME, RealmSyncArtifact, RealmSyncError
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _destination_for_sync_path, _kind_for_sync_path, is_realm_bookkeeping_path
+from agent_runtime.realms.sync.realm_sync.git import _redact_text
+from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
 
 __layer__ = "stores"
 __all__ = [
@@ -63,7 +63,7 @@ def _published_profile_file_hashes(artifacts: list[RealmSyncArtifact]) -> dict[s
     Feeds the publish-side baseline update so a member who publishes then pulls
     sees local == baseline (no self-inflicted hold)."""
 
-    from .families import (
+    from agent_runtime.realms.sync.realm_sync.families import (
         PROFILE_FILES_ROOT,
         classify_destination,
         content_hash,
@@ -97,7 +97,7 @@ def _profile_files_row(
     repository-bundled prompts, which already ship with every member's hermes.
     """
 
-    from .families import PROFILE_FILES_ROOT
+    from agent_runtime.realms.sync.realm_sync.families import PROFILE_FILES_ROOT
 
     prefix = f"{PROFILE_FILES_ROOT}/"
     published = sorted(
@@ -139,7 +139,7 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
     profile home that no persona definition addresses.
     """
 
-    from .families import (
+    from agent_runtime.realms.sync.realm_sync.families import (
         CORE_CONTEXT_FILENAMES,
         MEMORY_DESTINATION,
         classify_destination,
@@ -242,7 +242,7 @@ def _raw_active_config() -> dict[str, Any]:
     the runtime resolves definitions out of, so publish and pull are symmetric.
     """
 
-    from ..persona_config_sync import load_raw_config
+    from agent_runtime.persona_config_sync import load_raw_config
 
     return load_raw_config()
 
@@ -251,7 +251,7 @@ def _instance_portrait_artifacts(projection) -> tuple[list[RealmSyncArtifact], l
     """Bytes for exactly the admitted realm instances, never a second census."""
     from agent_runtime.agents import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, agent_portrait_asset_path
     from agent_runtime.devices import handle_for_bytes
-    from .families import KIND_PROFILE_PORTRAIT, published_relative_path
+    from agent_runtime.realms.sync.realm_sync.families import KIND_PROFILE_PORTRAIT, published_relative_path
 
     artifacts: list[RealmSyncArtifact] = []
     withheld: list[dict[str, str]] = []
@@ -289,7 +289,7 @@ def _persona_config_artifact(projection) -> RealmSyncArtifact:
     instead of losing their configuration.
     """
 
-    from ..persona_config_sync import PROJECTION_RELATIVE_PATH
+    from agent_runtime.persona_config_sync import PROJECTION_RELATIVE_PATH
 
     config = get_config_path()
     return RealmSyncArtifact(
@@ -316,7 +316,7 @@ def _persona_instance_artifact(projection) -> RealmSyncArtifact:
     them.
     """
 
-    from ..persona_instance_sync import PROJECTION_RELATIVE_PATH
+    from agent_runtime.persona_instance_sync import PROJECTION_RELATIVE_PATH
 
     root = paths.persona_instances_dir()
     return RealmSyncArtifact(
@@ -355,7 +355,7 @@ def _flow_graph_artifact(projection) -> RealmSyncArtifact:
     lane reads ``content`` through ``read_bytes`` and never touches them.
     """
 
-    from ..flow_graph_sync import FLOW_GRAPH_PROJECTION_RELATIVE_PATH
+    from agent_runtime.flow_graph_sync import FLOW_GRAPH_PROJECTION_RELATIVE_PATH
 
     root = paths.store_root() / "flow_graphs"
     return RealmSyncArtifact(
@@ -471,8 +471,8 @@ def _assert_portable_artifacts(artifacts: list[RealmSyncArtifact]) -> None:
     named in one typed error so an operator fixes them in a single pass.
     """
 
-    from ..persona_config_sync import raw_persona_overrides
-    from ..sync_admission import NONPORTABLE_HINT, find_nonportable_values
+    from agent_runtime.persona_config_sync import raw_persona_overrides
+    from agent_runtime.sync_admission import NONPORTABLE_HINT, find_nonportable_values
 
     offenders: list[dict[str, str]] = []
     for artifact in artifacts:

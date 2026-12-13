@@ -373,7 +373,8 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     block, so the keys can only come from the delegate's own attach."""
 
     from agent_runtime.realms import realm_revert
-    from agent_runtime import realm_sync, store
+    from agent_runtime import store
+    from agent_runtime.realms import realm_sync
     from agent_runtime.realms import realm_verbs
     from tests._downstream.split_package_source import patch_where_bound
     from agent_runtime.chats import persona_chat_history_page, persona_chat_tool_io
@@ -387,10 +388,10 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
         lambda params: {"ok": False, "error_kind": "content_unavailable"},
     )
     monkeypatch.setattr(realm_revert, "revert_realm_sync", lambda realm_id, **kw: {"reverted": []})
-    monkeypatch.setattr("agent_runtime.realm_sync.realm_sync_status", lambda realm_id, **kw: {"id": realm_id})
-    monkeypatch.setattr("agent_runtime.realm_sync.pull_realm_sync", lambda realm_id, **kw: {"id": realm_id})
-    monkeypatch.setattr("agent_runtime.realm_sync.publish_realm_sync", lambda realm_id, **kw: {"id": realm_id})
-    monkeypatch.setattr("agent_runtime.realm_sync.record_merge.resolve_record_hold", lambda realm_id, key, **kw: {"key": key})
+    monkeypatch.setattr("agent_runtime.realms.sync.realm_sync.realm_sync_status", lambda realm_id, **kw: {"id": realm_id})
+    monkeypatch.setattr("agent_runtime.realms.sync.realm_sync.pull_realm_sync", lambda realm_id, **kw: {"id": realm_id})
+    monkeypatch.setattr("agent_runtime.realms.sync.realm_sync.publish_realm_sync", lambda realm_id, **kw: {"id": realm_id})
+    monkeypatch.setattr("agent_runtime.realms.sync.realm_sync.record_merge.resolve_record_hold", lambda realm_id, key, **kw: {"key": key})
     patch_where_bound(monkeypatch, realm_sync, "realm_agent_selection_state",
                       lambda realm_id: {"required": [], "catalog": []})
     monkeypatch.setattr("agent_runtime.realms.membership.realm_membership.adopt_realms", lambda credential, **kw: [])

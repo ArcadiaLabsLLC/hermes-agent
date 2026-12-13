@@ -40,7 +40,7 @@ from agent_runtime.realms import (
     parse_item_spec,
     revert_realm_sync,
 )
-from agent_runtime.realm_sync import (
+from agent_runtime.realms import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_BOARD_CARD,
     DRIFT_FAMILY_FLOW_GRAPH,
@@ -562,7 +562,7 @@ def test_status_carries_the_items_beside_the_unchanged_counts(tmp_path, monkeypa
     """The wire contract the launcher parses: ``store_drift.items`` is ADDITIVE
     and the four-key count shapes are untouched."""
 
-    from agent_runtime.realm_sync import status as realm_sync
+    from agent_runtime.realms.sync.realm_sync import status as realm_sync
 
     realm_id, ws, _ = _synced_office(tmp_path)
     OfficeStore().remove_actor(ws, "dev")
@@ -655,7 +655,7 @@ def _publish_canvas(realm_id: str, subtree):
     zero the way it does after one."""
 
     from agent_runtime.flow_graph_sync import update_flow_graph_baseline_after_publish
-    from agent_runtime.realm_sync import _resolve_artifacts_with_projection
+    from agent_runtime.realms import _resolve_artifacts_with_projection
 
     projection = _resolve_artifacts_with_projection(realm_id).flow_graph_projection
     path = subtree / "store" / "flow_graphs.yaml"
@@ -692,8 +692,8 @@ def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
     """
 
     from agent_runtime.realms import _FAMILY_ARMS, _PROCESS_ORDER
-    from agent_runtime.realm_sync.drift import _BASELINE_KEY_OF
-    from agent_runtime.realm_sync.families import SyncFamily
+    from agent_runtime.realms import _BASELINE_KEY_OF
+    from agent_runtime.realms import SyncFamily
 
     for family in SyncFamily:
         assert (family in _FAMILY_ARMS) == (family in _BASELINE_KEY_OF), family

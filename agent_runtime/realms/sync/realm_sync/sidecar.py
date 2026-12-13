@@ -18,17 +18,17 @@ from utils import atomic_json_write
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
-from .families import REALM_MANIFEST_FILENAME
-from .models import RealmSyncArtifact, _canonicalize_text_bytes, _safe_display_path
-from .git import _realm_subtree, _sync_state
-from .artifacts import (
+from agent_runtime.realms.sync.realm_sync.families import REALM_MANIFEST_FILENAME
+from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact, _canonicalize_text_bytes, _safe_display_path
+from agent_runtime.realms.sync.realm_sync.git import _realm_subtree, _sync_state
+from agent_runtime.realms.sync.realm_sync.artifacts import (
     _distinct_skill_package_count,
     realm_agent_selection_state,
     realm_workspace_ids,
     skill_folder_artifacts,
     tombstoned_workspace_ids,
 )
-from .workspace_changes import workspace_file_published
+from agent_runtime.realms.sync.realm_sync.workspace_changes import workspace_file_published
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +84,7 @@ def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
     touch (Decision 7: zero git calls / artifact resolution in the snapshot).
     Returns ``None`` when no sidecar exists (launcher renders "not checked").
     """
-    from .revocation import read_realm_revocation
+    from agent_runtime.realms.sync.realm_sync.revocation import read_realm_revocation
 
     revoked = read_realm_revocation(realm_id)
     try:
@@ -157,7 +157,7 @@ def _held_profile_artifacts(realm: Realm, repo: Path) -> list[str]:
     decision table, and never a write from the status path.
     """
 
-    from ..profile_artifact_sync import apply_profile_artifact_pull
+    from agent_runtime.profile_artifact_sync import apply_profile_artifact_pull
 
     try:
         summary = apply_profile_artifact_pull(realm.id, _realm_subtree(repo, realm.id), dry_run=True)

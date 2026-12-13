@@ -12,8 +12,8 @@ import subprocess
 from pathlib import Path
 
 from agent_runtime.board import BoardStore
-from agent_runtime.realm_sync import SyncFamily, publish_realm_sync
-from agent_runtime.realm_sync import publish as publish_module
+from agent_runtime.realms import SyncFamily, publish_realm_sync
+from agent_runtime.realms.sync.realm_sync import publish as publish_module
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

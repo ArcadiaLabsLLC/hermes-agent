@@ -13,7 +13,7 @@ is never a second source of truth. Specifically it reuses:
 * :func:`agent_runtime.agents.identity.roster.ensure_persisted_personas` for the persona grant
   matrix (``persona.skills`` is the same declared set Mission Control renders
   per agent);
-* :func:`agent_runtime.realm_sync.read_realm_sync_sidecar` for per-realm publish
+* :func:`agent_runtime.realms.sync.realm_sync.read_realm_sync_sidecar` for per-realm publish
   / drift state — a pure file read, the same cheap surface the snapshot uses
   (zero git calls here).
 

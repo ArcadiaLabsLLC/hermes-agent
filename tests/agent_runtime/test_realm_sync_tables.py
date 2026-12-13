@@ -22,7 +22,7 @@ from agent_runtime.board_sync import _board_key, _card_key, read_board_baseline
 from agent_runtime.flow_graph_sync import flow_graph_baseline_key
 from agent_runtime.office_sync import _actor_key, _surface_key
 from agent_runtime.persona_instance_sync import instance_baseline_key
-from agent_runtime.realm_sync import StoreDriftItem, SyncFamily, publish_realm_sync
+from agent_runtime.realms import StoreDriftItem, SyncFamily, publish_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 _OWNER_KEYS = [

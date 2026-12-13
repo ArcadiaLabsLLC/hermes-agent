@@ -17,7 +17,7 @@ from agent_runtime.chat_turn import turn_activity
 from agent_runtime.chat_turn import workdir
 from agent_runtime.realms import RekeyState, owe_rekey, read_rekey_journal
 from agent_runtime.realms import RekeyBusy, RekeyTrigger
-from agent_runtime.realm_sync import RealmSyncError
+from agent_runtime.realms import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.work import engine
 from agent_runtime.work import RowRef

@@ -47,7 +47,7 @@ from agent_runtime.vocabulary import (
     WorkspaceUnresolved,
 )
 from agent_runtime.realms import RealmManageRefused
-from agent_runtime.realm_sync import RealmSyncError
+from agent_runtime.realms import RealmSyncError
 from agent_runtime.workspaces import WorkspaceManageRefused
 
 __all__ = [

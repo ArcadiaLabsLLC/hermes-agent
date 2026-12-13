@@ -43,11 +43,11 @@ from dulwich.objects import Commit, Tree
 from dulwich.objectspec import parse_commit
 from dulwich.repo import Repo
 
-from .git import MERGE_REMOTE_THEIRS_STEP, _push_was_rejected, push_step
-from .git_port import ChangedPath, FetchOutcome, LogEntry, MergeOutcome, PushOutcome, PushReport, RepoState
-from .merge_theirs import Favour, FavouringMerger
-from .path_diff import PathDiff, path_diff, working_bytes
-from .models import RealmSyncError
+from agent_runtime.realms.sync.realm_sync.git import MERGE_REMOTE_THEIRS_STEP, _push_was_rejected, push_step
+from agent_runtime.realms.sync.realm_sync.git_port import ChangedPath, FetchOutcome, LogEntry, MergeOutcome, PushOutcome, PushReport, RepoState
+from agent_runtime.realms.sync.realm_sync.merge_theirs import Favour, FavouringMerger
+from agent_runtime.realms.sync.realm_sync.path_diff import PathDiff, path_diff, working_bytes
+from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
@@ -94,7 +94,7 @@ class _Diverged(Exception):
 
 
 def _identity() -> bytes:
-    from .git import SYNC_IDENTITY
+    from agent_runtime.realms.sync.realm_sync.git import SYNC_IDENTITY
 
     pairs = dict(pair.split("=", 1) for pair in SYNC_IDENTITY)
     return _b(f"{pairs['user.name']} <{pairs['user.email']}>")
@@ -573,7 +573,7 @@ class DulwichSyncGit:
         except (HangupException, OSError, KeyError, ValueError) as exc:
             detail = f"fatal: unable to access '{url}': {exc}"
             cause = exc
-        from .git import _redact_text, _scrub_config_values
+        from agent_runtime.realms.sync.realm_sync.git import _redact_text, _scrub_config_values
 
         secrets = auth.git_extra_config() + [f"x={auth.git_authorization}"] if auth is not None else []
         text = _redact_text(_scrub_config_values(detail, secrets))

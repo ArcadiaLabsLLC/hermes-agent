@@ -38,7 +38,7 @@ from agent_runtime.lens.revision import lens_revision, read_store_revision
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import ReceiptOutcome, to_ms
 from agent_runtime.lens.store_proposals import record_evidence
-from agent_runtime.realm_sync.document_family import DocumentStore, apply_document_pull
+from agent_runtime.realms import DocumentStore, apply_document_pull
 
 RUNTIME = Path(__file__).resolve().parents[3] / "agent_runtime"
 T0 = datetime(2026, 11, 15, 12, tzinfo=UTC)

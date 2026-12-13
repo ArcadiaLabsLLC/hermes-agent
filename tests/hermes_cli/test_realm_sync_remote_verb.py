@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.realm_sync import publish_realm_sync
+from agent_runtime.realms import publish_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 HOST = "https://git.example.invalid/player/"

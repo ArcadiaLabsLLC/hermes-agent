@@ -28,8 +28,8 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.realms import parked_agents_dir, restore_parked_agents
 from agent_runtime.realms import PlaceClass, RekeyState, leftover_ids, owe_rekey, place_class, rekey_realm
-from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
-from agent_runtime.realm_sync.revocation import read_realm_shared_from
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realms import read_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

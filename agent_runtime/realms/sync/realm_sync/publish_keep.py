@@ -27,8 +27,8 @@ from pathlib import Path
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Workspace
-from .families import SyncFamily
-from .models import RealmSyncArtifact
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
 
 __layer__ = "stores"
 __all__ = ["held_baseline_entries", "held_document_paths", "keep_team_copies"]
@@ -74,7 +74,7 @@ def held_baseline_entries(keys: Iterable[str], is_held, old: dict[str, str], new
 def _drift_key(artifact: RealmSyncArtifact) -> tuple[str, str, str] | None:
     """The status's row key for a board or office document, read from the store file it publishes."""
 
-    from .drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
+    from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
 
     try:
         data = json.loads(artifact.source.read_bytes())
@@ -104,7 +104,7 @@ def keep_team_copies(
     """``artifacts`` as the publish writes them: a held desk or card as the team copy has it, and a board or
     office document the content compare does not name as changed with the team copy's bytes."""
 
-    from .drift import _board_store_drift_items, _office_store_drift_items
+    from agent_runtime.realms.sync.realm_sync.drift import _board_store_drift_items, _office_store_drift_items
 
     held = held_document_paths()
     drifted = {

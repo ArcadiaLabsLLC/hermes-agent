@@ -18,10 +18,10 @@ from typing import TYPE_CHECKING
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Workspace
-from .families import SyncFamily
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 
 if TYPE_CHECKING:
-    from .drift import StoreDriftItem
+    from agent_runtime.realms.sync.realm_sync.drift import StoreDriftItem
 
 __layer__ = "stores"
 
@@ -36,7 +36,7 @@ LEVEL_DRIFT_COUNTS = (
 
 
 def level_drift_key(item: StoreDriftItem) -> str:
-    from ..level_sync import level_baseline_key
+    from agent_runtime.level_sync import level_baseline_key
 
     return level_baseline_key(item.item_key)
 
@@ -61,9 +61,9 @@ def level_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[
       adopt the realm's copy around the hold — the skill family's rule.
     """
 
-    from ..level_sync import LevelStore, level_baseline_key, read_level_baseline
-    from .drift import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
-    from .publish_scans import _level_publish_scan
+    from agent_runtime.level_sync import LevelStore, level_baseline_key, read_level_baseline
+    from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
+    from agent_runtime.realms.sync.realm_sync.publish_scans import _level_publish_scan
 
     scan = _level_publish_scan(workspaces)
     baseline = read_level_baseline(realm_id)

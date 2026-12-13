@@ -18,10 +18,11 @@ import pytest
 
 from agent_runtime.realms import realm_membership as membership
 from agent_runtime.realms import RealmSyncCredential
-from agent_runtime.realm_sync import RealmSyncError, publish_realm_sync, pull_realm_sync, realm_sync_status
-from agent_runtime.realm_sync.git import _sync_repo_path
-from agent_runtime.realm_sync.revocation import read_realm_revocation
-from agent_runtime.realm_sync.sidecar import read_realm_sync_sidecar
+from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
+from agent_runtime.realms.sync.realm_sync import realm_sync_status
+from agent_runtime.realms import _sync_repo_path
+from agent_runtime.realms import read_realm_revocation
+from agent_runtime.realms import read_realm_sync_sidecar
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -215,7 +216,7 @@ def test_a_realm_sync_git_call_never_waits_on_a_username_prompt(monkeypatch):
     terminal would hang there instead of reporting).
 
     KILLING MUTATION: drop ``GIT_TERMINAL_PROMPT=0`` in ``run_sync_git`` -> red."""
-    from agent_runtime.realm_sync import git as realm_git
+    from agent_runtime.realms.sync.realm_sync import git as realm_git
 
     seen: dict[str, str] = {}
     monkeypatch.setattr(realm_git, "run_git", lambda args, **kw: seen.update(kw["env"]))
@@ -239,7 +240,7 @@ def test_a_refusal_is_decided_by_the_hosts_status_not_a_word(stderr, status):
     """RT-REALM-SYNC-HOST-REFUSAL-DECIDES-BY-A-SECRET-WORD: the host's status (printed by git, or
     implied by git's own error type) decides; a 5xx or an unreachable host is not an auth refusal."""
 
-    from agent_runtime.realm_sync.host_refusal import host_refusal_status, host_refused_auth
+    from agent_runtime.realms import host_refusal_status, host_refused_auth
 
     exc = RealmSyncError("sync_remote_unreachable", "git command failed for realm sync.", safe_details={"stderr": stderr})
     assert host_refusal_status(exc) == status
@@ -247,7 +248,7 @@ def test_a_refusal_is_decided_by_the_hosts_status_not_a_word(stderr, status):
 
 
 def test_an_unreported_refusal_carries_gits_report_value_scrubbed(isolate_agent_runtime_root, monkeypatch):
-    from agent_runtime.realm_sync.host_refusal import report_host_refusal
+    from agent_runtime.realms import report_host_refusal
 
     leaked = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
     monkeypatch.setattr(membership, "_request_json", lambda *a, **k: (503, None))

@@ -25,8 +25,8 @@ from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import run_git
 from agent_runtime.vocabulary import Realm
 from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
-from .git_port import SyncGit
-from .models import (
+from agent_runtime.realms.sync.realm_sync.git_port import SyncGit
+from agent_runtime.realms.sync.realm_sync.models import (
     RealmMembershipProvider,
     RealmSyncError,
     _REALM_SYNC_GITATTRIBUTES,
@@ -114,12 +114,12 @@ def sync_git(repo: Path) -> SyncGit:
 
     backend = sync_git_backend()
     if backend is SyncGitBackend.BINARY:
-        from .git_binary import BinarySyncGit
+        from agent_runtime.realms.sync.realm_sync.git_binary import BinarySyncGit
 
         return BinarySyncGit(repo)
     if backend is SyncGitBackend.DULWICH:
         try:
-            from .git_dulwich import DulwichSyncGit
+            from agent_runtime.realms.sync.realm_sync.git_dulwich import DulwichSyncGit
         except ImportError:  # a build that does not ship it (the desktop profile switches it off)
             raise RealmSyncError(
                 "sync_backend_unavailable",
@@ -146,7 +146,7 @@ def _authorize(realm: Realm, action: str, membership: RealmMembershipProvider | 
     error's code. See that function for the floor — no local repo, no degrade.
     """
 
-    from .revocation import refuse_if_revoked
+    from agent_runtime.realms.sync.realm_sync.revocation import refuse_if_revoked
 
     if credential is not None:
         from agent_runtime.realms.membership.realm_membership import require_credential_admits
@@ -213,7 +213,7 @@ def _take_server_credential_url(realm: Realm, credential: RealmSyncCredential | 
     if not _looks_like_remote(url) or ref == url or (ref and not _looks_like_remote(ref)):
         return
     realm.sync_manifest_ref = url
-    from ..store import RealmStore
+    from agent_runtime.store import RealmStore
 
     RealmStore().save(realm, emit_event=False)
 
@@ -329,7 +329,7 @@ def _adopt_local_remote(realm: Realm, repo: Path, url: str, *, credential: Realm
         previous = realm.sync_manifest_ref
         realm.sync_manifest_ref = url
         if _sync_repo_path(realm) == repo:
-            from ..store import RealmStore
+            from agent_runtime.store import RealmStore
 
             RealmStore().save(realm, emit_event=False)
         else:

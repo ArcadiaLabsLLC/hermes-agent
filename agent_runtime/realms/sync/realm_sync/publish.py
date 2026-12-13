@@ -14,15 +14,15 @@ if TYPE_CHECKING:
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Realm
-from ..store import RealmStore
-from .models import (
+from agent_runtime.store import RealmStore
+from agent_runtime.realms.sync.realm_sync.models import (
     RealmMembershipProvider,
     RealmSyncArtifact,
     RealmSyncError,
     _canonicalize_text_bytes,
 )
-from .host_refusal import host_refusal_reported
-from .git import (
+from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
+from agent_runtime.realms.sync.realm_sync.git import (
     _authorize,
     _ensure_sync_repo,
     _git_state,
@@ -31,8 +31,8 @@ from .git import (
     _refresh_remote_tracking,
     sync_git,
 )
-from .git_port import PushOutcome
-from .persona_artifacts import (
+from agent_runtime.realms.sync.realm_sync.git_port import PushOutcome
+from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _assert_no_raw_profile_config,
     _assert_portable_artifacts,
     _flow_graph_row,
@@ -41,25 +41,25 @@ from .persona_artifacts import (
     _profile_files_row,
     _published_profile_file_hashes,
 )
-from .families import SyncFamily, is_realm_bookkeeping_path
-from .artifacts import (
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily, is_realm_bookkeeping_path
+from agent_runtime.realms.sync.realm_sync.artifacts import (
     _ResolvedPublish,
     _resolve_artifacts_with_projection,
     _workspaces_for_realm,
     artifact_kind_counts,
     skill_folder_artifacts,
 )
-from .drift import store_drift_items
-from .sidecar import (
+from agent_runtime.realms.sync.realm_sync.drift import store_drift_items
+from agent_runtime.realms.sync.realm_sync.sidecar import (
     _append_realm_sync_event,
     _sync_result,
     _write_sync_metadata,
     _write_sync_sidecar,
     _write_timestamp,
 )
-from .pull import _assert_no_secret_artifacts, _pulled_artifact_bytes
-from .record_merge import STAMP_FIELDS
-from .workspace_changes import realm_published_in_clone
+from agent_runtime.realms.sync.realm_sync.pull import _assert_no_secret_artifacts, _pulled_artifact_bytes
+from agent_runtime.realms.sync.realm_sync.record_merge import STAMP_FIELDS
+from agent_runtime.realms.sync.realm_sync.workspace_changes import realm_published_in_clone
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +126,7 @@ def _publish_realm_sync(
         raise RealmSyncError("sync_conflict", "Realm sync repo has unresolved git conflicts.", safe_details={"conflicts": git["conflicts"]})
     if git["behind"] > 0:
         raise RealmSyncError("sync_behind", "Realm sync repo is behind its upstream; pull before publishing.", retryable=True, safe_details={"behind": git["behind"]})
-    from .adoption import store_adopted
+    from agent_runtime.realms.sync.realm_sync.adoption import store_adopted
 
     if not store_adopted(repo, realm.id):
         # The clone holds a commit the store has not adopted (a pull that did not finish, or a clone
@@ -152,11 +152,11 @@ def _publish_realm_sync(
     # A board or office document the member did not change, or one a pull HELD for them to choose, is written
     # as the team copy has it (``publish_keep``; RT-REALM-PUBLISH-RESTAMPS-UNCHANGED-FILES and
     # TASK-REALM-DELETE-MEETS-AN-EDIT). The baselines below still read the store.
-    from .publish_keep import keep_team_copies
+    from agent_runtime.realms.sync.realm_sync.publish_keep import keep_team_copies
 
     written = keep_team_copies(realm.id, _workspaces_for_realm(realm), subtree, artifacts)
     # A workspace or realm field a pull HELD ships as the team has it until the member resolves it.
-    from .record_merge import keep_team_fields, record_baselines_after_publish
+    from agent_runtime.realms.sync.realm_sync.record_merge import keep_team_fields, record_baselines_after_publish
 
     written = keep_team_fields(realm.id, written)
     changed, changed_paths = _stage_commit_and_push(
@@ -257,7 +257,7 @@ def _stage_commit_and_push(
         git.commit(f"Publish realm sync {realm.id}", trailer)
         # The commit's subtree is the store's export: adopted by construction (``adoption``), and
         # recorded before the push, so a push that fails leaves the member's own commit adopted.
-        from .adoption import record_adopted_head
+        from agent_runtime.realms.sync.realm_sync.adoption import record_adopted_head
 
         record_adopted_head(repo)
         if not realm.server_id and not _has_remote(repo):
@@ -379,7 +379,7 @@ def _published_row(hashes: Any, refused: Any, *, published: bool) -> dict[str, A
 def _record_board_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
     # Board ids are resolved from the local boards that contributed artifacts
     # (not the tokenized subtree dir names).
-    from ..board_sync import update_board_baseline_after_sync
+    from agent_runtime.board_sync import update_board_baseline_after_sync
 
     published_board_ids = sorted({
         artifact.source.parent.parent.name if artifact.kind == SyncFamily.BOARD_CARD else artifact.source.parent.name
@@ -393,7 +393,7 @@ def _record_board_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
 def _record_office_baseline(realm: Realm, resolved: _ResolvedPublish) -> dict[str, Any] | None:
     # Per workspace (tokens resolved from the local office dirs that contributed
     # artifacts). Its receipt is the only one the publish envelope carries.
-    from ..office_sync import update_office_baseline_after_sync
+    from agent_runtime.office_sync import update_office_baseline_after_sync
 
     published_office_workspaces = sorted({
         artifact.source.parent.parent.name if artifact.kind == SyncFamily.OFFICE_ACTOR else artifact.source.parent.name
@@ -406,7 +406,7 @@ def _record_office_baseline(realm: Realm, resolved: _ResolvedPublish) -> dict[st
 
 
 def _record_persona_config_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
-    from ..persona_config_sync import update_persona_config_baseline_after_publish
+    from agent_runtime.persona_config_sync import update_persona_config_baseline_after_publish
 
     update_persona_config_baseline_after_publish(realm.id, resolved.projection)
 
@@ -414,7 +414,7 @@ def _record_persona_config_baseline(realm: Realm, resolved: _ResolvedPublish) ->
 def _record_profile_files_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
     # MEMORY.md / core context / persona prompts: my own publish never comes back
     # as a pull hold.
-    from ..profile_artifact_sync import update_profile_artifact_baseline_after_publish
+    from agent_runtime.profile_artifact_sync import update_profile_artifact_baseline_after_publish
 
     update_profile_artifact_baseline_after_publish(realm.id, _published_profile_file_hashes(resolved.artifacts))
 
@@ -422,7 +422,7 @@ def _record_profile_files_baseline(realm: Realm, resolved: _ResolvedPublish) -> 
 def _record_persona_instance_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
     # Without it a publisher who then pulls sees every row they just shipped as
     # locally-edited-and-remotely-changed, i.e. a HOLD on their own publish.
-    from ..persona_instance_sync import update_persona_instance_baseline_after_publish
+    from agent_runtime.persona_instance_sync import update_persona_instance_baseline_after_publish
 
     if resolved.instance_projection is not None:
         update_persona_instance_baseline_after_publish(realm.id, resolved.instance_projection)
@@ -431,7 +431,7 @@ def _record_persona_instance_baseline(realm: Realm, resolved: _ResolvedPublish) 
 def _record_flow_graph_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
     # It matters more for the CANVAS: a held record is an absence; a held DRAWING
     # is a conflict sidecar over content nobody disagreed about.
-    from ..flow_graph_sync import update_flow_graph_baseline_after_publish
+    from agent_runtime.flow_graph_sync import update_flow_graph_baseline_after_publish
 
     if resolved.flow_graph_projection is not None:
         update_flow_graph_baseline_after_publish(realm.id, resolved.flow_graph_projection)
@@ -441,7 +441,7 @@ def _record_level_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
     # A level merges at WHOLE-DOCUMENT granularity, so a two-sided divergence is
     # a HOLD with a conflict sidecar — without this the publisher's very next
     # pull hands them a held environment over the bytes they just shipped.
-    from ..level_sync import update_level_baseline_after_publish
+    from agent_runtime.level_sync import update_level_baseline_after_publish
 
     if resolved.level_hashes:
         update_level_baseline_after_publish(realm.id, dict(resolved.level_hashes))
@@ -450,7 +450,7 @@ def _record_level_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
 def _record_map_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
     # The level family's discipline for the level family's reason: a held
     # catalogue over the bytes the publisher just shipped.
-    from ..map_sync import update_map_baseline_after_publish
+    from agent_runtime.map_sync import update_map_baseline_after_publish
 
     if resolved.map_hashes:
         update_map_baseline_after_publish(realm.id, dict(resolved.map_hashes))
@@ -586,7 +586,7 @@ def publish_set_changes(
 
     if not realm_published_in_clone(repo, realm.id):
         return []
-    from ..workspace_slots_sync import PUBLISHED_ROOT as SLOTS_ROOT, without_machine_reports
+    from agent_runtime.workspace_slots_sync import PUBLISHED_ROOT as SLOTS_ROOT, without_machine_reports
     from agent_runtime.agents import is_shipped_profile_path
 
     subtree = _realm_subtree(repo, realm.id)

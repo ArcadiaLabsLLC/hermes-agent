@@ -34,7 +34,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: chat-turn, install-and-update, install-roots, running-work, serve, store, vocabulary.
 - Waited on by: nothing.

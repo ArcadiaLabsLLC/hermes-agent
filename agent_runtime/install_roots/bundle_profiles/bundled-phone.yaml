@@ -86,7 +86,7 @@ config:
   # plaintext chat on disk, so its file log starts at WARNING.
   logging.level: WARNING
   # Realm sync runs the pure-Python git (dulwich): no git program on a phone (plan
-  # phone-realm-sync-dulwich-2026-11-16; agent_runtime/realm_sync/git.py::sync_git_backend).
+  # phone-realm-sync-dulwich-2026-11-16; agent_runtime/realms/sync/realm_sync/git.py::sync_git_backend).
   realm_sync.git_backend: dulwich
 
 environment:

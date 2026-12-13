@@ -19,7 +19,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
-from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspaces import remove_workspace
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _shared_workspace, _Team
@@ -105,7 +105,7 @@ def test_the_team_held_every_workspace_its_record_names_or_its_files_publish():
 
     Mutations, each red here: in ``ledgers.team_workspace_ids`` drop the ``workspace_ids``, the
     ``deleted_workspace_ids`` or the ``workspace_lifts`` term -> that workspace's leave is forgotten."""
-    from agent_runtime.realm_sync.ledgers import forget_leaves_the_team_never_held, team_workspace_ids
+    from agent_runtime.realms import forget_leaves_the_team_never_held, team_workspace_ids
 
     team = {"workspace_ids": ["ws_member"], "deleted_workspace_ids": ["ws_deleted"],
             "workspace_lifts": [{"workspace_id": "ws_lifted", "restored_at": "2026-11-20T00:00:00Z"}]}

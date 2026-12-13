@@ -98,9 +98,9 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
     """Run one verb and render its typed refusal; anything untyped propagates."""
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
-    from agent_runtime.realm_sync import RealmSyncError
+    from agent_runtime.realms import RealmSyncError
     from agent_runtime.realms import RealmSelectionInvalid
-    from agent_runtime.realm_sync.record_merge import RecordHoldResolveError
+    from agent_runtime.realms import RecordHoldResolveError
 
     try:
         return ok(rid, call())
@@ -233,7 +233,7 @@ def _revoked(p: dict) -> dict:
     ``occurred_at`` (optional, ISO 8601): when the backend event happened, so a
     replayed notice older than this install's binding of the realm is not
     taken for a new leave (RT-REVOKED-REPLAYED-AFTER-A-REJOIN-TURNS-THE-FRESH-REALM-LOCAL)."""
-    from agent_runtime.realm_sync.revocation import BACKEND_REFUSAL_REASONS, RealmRevokedReason
+    from agent_runtime.realms import BACKEND_REFUSAL_REASONS, RealmRevokedReason
     from agent_runtime.realms import realm_mark_revoked
 
     realm_id, reason = _realm(p), _param_text(p, "reason", required=True)

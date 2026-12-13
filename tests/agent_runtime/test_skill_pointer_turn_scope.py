@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import get_shared_skills_dir
-from agent_runtime.realm_sync import realm_skills_dir
+from agent_runtime.realms import realm_skills_dir
 from agent_runtime.skills import resolve_skill, skill_pointer_scope, skill_pointers, skill_search_roots
 from agent_runtime.store import RealmStore
 
@@ -145,7 +145,7 @@ def test_a_realm_pull_changes_what_a_pointing_agent_loads(tmp_path):
     ``pull_realm_sync`` -> the realm folder keeps v1 and the turn loads it, red."""
     import subprocess
 
-    from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+    from agent_runtime.realms import publish_realm_sync, pull_realm_sync
     from agent_runtime.store import WorkspaceStore
 
     def git(repo: Path, *args: str) -> None:

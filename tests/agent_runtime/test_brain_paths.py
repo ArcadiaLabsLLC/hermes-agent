@@ -251,7 +251,7 @@ def test_creating_a_slot_brain_rewrites_the_list(monkeypatch):
 def test_a_realm_pull_that_changed_the_store_rewrites_the_list(tmp_path):
     """Mutation: drop ``changed`` from ``realm_sync.pull.pull_realm_sync`` -> red."""
     from agent_runtime.install_roots import paths
-    from agent_runtime.realm_sync.pull import pull_realm_sync
+    from agent_runtime.realms import pull_realm_sync
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().create(name="Pull Realm")

@@ -39,7 +39,7 @@ Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLD
 
 - Waits on: chat-turn, install-roots, office, skills, store, vocabulary.
 - Waited on by: agents, chats, harness-cli, messaging, realms, serve, workspaces.
-- Uses (links): vocabulary (97), install-roots (27), chat-turn (26), store (9), realms (2), office (1), skills (1).
+- Uses (links): vocabulary (99), install-roots (27), chat-turn (26), store (9), office (1), skills (1).
 - Used by (links): serve (23), harness-cli (13), messaging (13), chats (12), chat-turn (7), realms (5), workspaces (5), install-roots (4, up), agents (3).
 
 ### Upward edges it owns

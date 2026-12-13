@@ -57,7 +57,7 @@ def skill_pointer_folder(pointer: SkillPointer) -> Path | None:
 
         return install_roots.get_shared_skills_dir()
     # Imported here: a stored list's pointers are read (``skill_pointers``) on paths that never open a realm.
-    from agent_runtime.realm_sync import realm_skills_dir
+    from agent_runtime.realms import realm_skills_dir
     from agent_runtime.store import RealmStore
 
     try:

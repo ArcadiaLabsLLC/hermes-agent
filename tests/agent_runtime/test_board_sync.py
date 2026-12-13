@@ -21,7 +21,7 @@ from agent_runtime.board_sync import (
     update_board_baseline_after_sync,
     write_board_baseline,
 )
-from agent_runtime.realm_sync import (
+from agent_runtime.realms import (
     RealmSyncError,
     _any_store_drift,
     _assert_no_secret_artifacts,

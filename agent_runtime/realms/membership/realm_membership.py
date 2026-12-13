@@ -30,7 +30,7 @@ from hermes_time import now
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
-from agent_runtime.realm_sync.models import MembershipDecision, RealmMembershipProvider, RealmSyncError
+from agent_runtime.realms.sync.realm_sync.models import MembershipDecision, RealmMembershipProvider, RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 __layer__ = "stores"
@@ -330,7 +330,7 @@ def adopt_realms(
             )
         )
     if not dry_run:
-        from agent_runtime.realm_sync.revocation import clear_realm_revocation
+        from agent_runtime.realms.sync.realm_sync.revocation import clear_realm_revocation
 
         for realm in adopted:
             _append_realm_adopted_event(realm)

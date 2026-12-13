@@ -16,7 +16,7 @@ the one state the poller reads (``LensPoller._enabled``) — is the operator's
   realm sync's five shelf carriers, through ``lens.recipe_shelf`` alone (row
   ``RT-LENS-RECIPE-REALM-SYNC-FAMILY``) — killed by adding
   ``from agent_runtime.lens.store import LensStore`` to ``agent_runtime/office_sync.py`` or to
-  ``agent_runtime/realm_sync/pull.py``.
+  ``agent_runtime/realms/sync/realm_sync/pull.py``.
 """
 
 from __future__ import annotations
@@ -95,11 +95,11 @@ def test_only_the_operator_rpc_and_the_store_move_a_monitors_state():
 #: each reaches Lens through ``lens.recipe_shelf`` and nothing else, and the shelf never imports
 #: ``lens.store`` (``test_lens_recipe_shelf.py``), so nothing synced can create, seal or enable.
 SHELF_CARRIERS = {
-    "agent_runtime/realm_sync/lens_recipe_drift.py",
-    "agent_runtime/realm_sync/publish.py",
-    "agent_runtime/realm_sync/publish_scans.py",
-    "agent_runtime/realm_sync/pull.py",
-    "agent_runtime/realm_sync/status.py",
+    "agent_runtime/realms/sync/realm_sync/lens_recipe_drift.py",
+    "agent_runtime/realms/sync/realm_sync/publish.py",
+    "agent_runtime/realms/sync/realm_sync/publish_scans.py",
+    "agent_runtime/realms/sync/realm_sync/pull.py",
+    "agent_runtime/realms/sync/realm_sync/status.py",
 }
 RECIPE_SHELF = "agent_runtime.lens.recipe_shelf"
 

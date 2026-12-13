@@ -122,7 +122,7 @@ def test_older_peer_cannot_drop_portrait_ownership(appearance):
 
 
 def test_realm_asset_roundtrip_uses_existing_file_owner_and_refuses_tampering(appearance, tmp_path):
-    from agent_runtime.realm_sync.persona_artifacts import _instance_portrait_artifacts
+    from agent_runtime.realms import _instance_portrait_artifacts
     from agent_runtime.persona_instance_sync import project_persona_instances
     from agent_runtime.profile_artifact_sync import read_remote_profile_files
     subject, _ = appearance

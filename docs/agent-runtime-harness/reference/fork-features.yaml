@@ -647,16 +647,16 @@ features:
         name: Pulling and merging
         does: The three-way pull and merge of each synced family, with loud conflicts.
         paths:
-          - agent_runtime/realm_sync/
-          - agent_runtime/sync_*.py
           - agent_runtime/board_sync.py
-          - agent_runtime/office_sync.py
+          - agent_runtime/flow_graph_sync.py
           - agent_runtime/level_sync.py
           - agent_runtime/map_sync.py
-          - agent_runtime/flow_graph_sync.py
+          - agent_runtime/office_sync.py
           - agent_runtime/persona_config_sync.py
           - agent_runtime/persona_instance_sync/
           - agent_runtime/profile_artifact_sync.py
+          - agent_runtime/realms/sync/realm_sync/
+          - agent_runtime/sync_*.py
           - agent_runtime/workspace_slots_sync.py
       - id: realms.rekey
         name: Re-keying a realm

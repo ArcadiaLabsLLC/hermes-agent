@@ -84,7 +84,7 @@ def test_the_realm_sync_git_backend_is_a_switch_a_profile_may_set():
 
     assert parse_manifest(_raw(config={"realm_sync.git_backend": "dulwich"})).config["realm_sync.git_backend"] == "dulwich"
     reader = KEYS_READ_OUTSIDE_DEFAULTS["realm_sync.git_backend"]
-    assert reader == "agent_runtime/realm_sync/git.py::sync_git_backend"
+    assert reader == "agent_runtime/realms/sync/realm_sync/git.py::sync_git_backend"
     with pytest.raises(ProfileManifestError, match="config keys"):  # positive control: a neighbour is refused
         parse_manifest(_raw(config={"realm_sync.git_backend_typo": "dulwich"}))
 
@@ -103,21 +103,21 @@ def test_only_the_phone_bundle_ships_the_pure_python_git():
     """Desktop runs the git program, so its closure leaves ``git_dulwich`` (and dulwich) out; the
     phone's keeps it (RT-DESKTOP-BUNDLE-VERIFY-REFUSES-THE-DULWICH-REALM-SYNC). Walked over the
     realm_sync package only, with each profile's own switched-off list.
-    Mutation: drop ``agent_runtime.realm_sync.git_dulwich`` from bundled-desktop.yaml -> red."""
+    Mutation: drop ``agent_runtime.realms.sync.realm_sync.git_dulwich`` from bundled-desktop.yaml -> red."""
 
     from scripts.bundle_profile_closure import Walk, module_index
 
-    index = {m: p for m, p in module_index().items() if m.startswith("agent_runtime.realm_sync")}
-    assert "agent_runtime.realm_sync.git_dulwich" in index  # positive control: the module exists
+    index = {m: p for m, p in module_index().items() if m.startswith("agent_runtime.realms.sync.realm_sync")}
+    assert "agent_runtime.realms.sync.realm_sync.git_dulwich" in index  # positive control: the module exists
 
     def kept(profile: str) -> set[str]:
         manifest = load_profile(profile, validate=False)
-        return Walk(("agent_runtime.realm_sync",), manifest.switched_off_modules, index, {"agent_runtime"}).kept
+        return Walk(("agent_runtime.realms.sync.realm_sync",), manifest.switched_off_modules, index, {"agent_runtime"}).kept
 
     desktop = kept("bundled-desktop")
-    assert "agent_runtime.realm_sync.git_binary" in desktop  # positive control: the walk reached the backends
-    assert "agent_runtime.realm_sync.git_dulwich" not in desktop
-    assert "agent_runtime.realm_sync.git_dulwich" in kept("bundled-phone")
+    assert "agent_runtime.realms.sync.realm_sync.git_binary" in desktop  # positive control: the walk reached the backends
+    assert "agent_runtime.realms.sync.realm_sync.git_dulwich" not in desktop
+    assert "agent_runtime.realms.sync.realm_sync.git_dulwich" in kept("bundled-phone")
     assert "realm-sync-pure" not in load_profile("bundled-desktop", validate=False).packaging_extras
 
 

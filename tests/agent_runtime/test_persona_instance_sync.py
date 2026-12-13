@@ -316,7 +316,7 @@ def test_the_published_path_is_unknown_to_older_hermes():
     ``_destination_for_sync_path`` to ``None`` so an old member SKIPS the
     artifact instead of writing it somewhere wrong."""
 
-    from agent_runtime.realm_sync import _destination_for_sync_path
+    from agent_runtime.realms import _destination_for_sync_path
 
     assert PROJECTION_RELATIVE_PATH == "store/persona_instances.yaml"
     assert _destination_for_sync_path(PROJECTION_RELATIVE_PATH) is None

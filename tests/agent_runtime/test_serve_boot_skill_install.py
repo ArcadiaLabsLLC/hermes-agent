@@ -130,7 +130,7 @@ def test_a_failed_boot_install_is_loud_but_never_fatal(capsys):
 def test_boot_install_runs_exactly_what_a_realm_pull_runs(monkeypatch):
     """Both installers, with realm-sync's own arguments — not a second spelling.
 
-    ``agent_runtime/realm_sync.py:509-511`` is the reference implementation;
+    ``agent_runtime/realms/sync/realm_sync.py:509-511`` is the reference implementation;
     this must not drift into a variant of it.
     """
 

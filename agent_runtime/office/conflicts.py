@@ -148,7 +148,7 @@ def resolve_conflict(
     if not wsid:
         raise ValueError("invalid_request")
     # Deferred: ``office_sync`` imports this package.
-    from agent_runtime.realm_sync.settle import settle_office_actor
+    from agent_runtime.realms import settle_office_actor
 
     with office_lock(wsid):
         sidecar_path = paths.office_conflict_path(wsid, actor_key)
@@ -228,7 +228,7 @@ def _take_remote_removal(store: OfficeStore, wsid: str, actor_key: str, *, updat
     desk, so the local one is archived as the pull's archive arm would (nothing on a dry run)."""
 
     # Deferred: ``office_sync`` imports this package.
-    from agent_runtime.realm_sync.settle import settle_flow_graph_scope_for_workspace, settle_office_actor
+    from agent_runtime.realms import settle_flow_graph_scope_for_workspace, settle_office_actor
 
     actor = store.get_actor(wsid, actor_key)
     if dry_run:

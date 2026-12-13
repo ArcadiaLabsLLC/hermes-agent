@@ -1323,7 +1323,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "SYNC_STATES",
-        scope=("agent_runtime.realm_sync",),
+        scope=("agent_runtime.realms.sync.realm_sync",),
     ),
     *rows(
         "s43",
@@ -3083,7 +3083,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "would reinstate the two-walks-disagree defect",
         "_board_artifacts",
         "_office_artifacts",
-        scope=("agent_runtime.realm_sync",),
+        scope=("agent_runtime.realms.sync.realm_sync",),
     ),
     # -- S72 stage HB-2 — vocabularies that enforced nothing. -------------
     # Four roll-up constants (a frozenset / a tuple over constants that are

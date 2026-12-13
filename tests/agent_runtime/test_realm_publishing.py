@@ -20,7 +20,7 @@ from agent_runtime.realms import realm_membership
 from agent_runtime.install_roots import paths
 from agent_runtime.realms import RealmSyncCredential
 from agent_runtime.realms import publish_folder
-from agent_runtime.realm_sync import RealmSyncError
+from agent_runtime.realms import RealmSyncError
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT
 
 REALM = "rlm_site"

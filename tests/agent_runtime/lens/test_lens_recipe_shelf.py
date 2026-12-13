@@ -10,7 +10,7 @@ second home (the shelf file carried over by hand, as realm sync will carry it). 
 names the mutation that kills it; the reds are recorded in the commit that landed this file.
 
 * only the operator's RPC and the persona tool call ``LensStore.create`` — killed by calling
-  ``create`` from ``agent_runtime/realm_sync/pull.py`` (§7 row 3);
+  ``create`` from ``agent_runtime/realms/sync/realm_sync/pull.py`` (§7 row 3);
 * the shelf cannot reach the Lens store — killed by ``from .store import LensStore`` in
   ``lens/recipe_shelf.py``;
 * an added recipe cannot read a credential this PC already holds — killed by ``localize``
@@ -66,7 +66,7 @@ from agent_runtime.lens.recipe_shelf import (
 )
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.wire_value import WireError
-from agent_runtime.realm_sync.document_family import DocumentStore, validate_document
+from agent_runtime.realms import DocumentStore, validate_document
 
 RUNTIME = Path(__file__).resolve().parents[3] / "agent_runtime"
 T0 = datetime(2026, 11, 15, 12, tzinfo=UTC)

@@ -1452,7 +1452,7 @@ inline lane used to give them for free.
 **`runtime.realm.revoked` records backend `realm.revoked` (2026-10-18, lane w2-realm).** Hermes
 holds no realtime subscription and no credential between calls, so the launcher, which receives
 the durable `personal:` event, forwards `{realm_id, reason}` (the backend's `RealmRevokedReason`).
-`agent_runtime/realm_sync/revocation.py` writes `realm_sync_state/<realm>.revoked.json`: the realm
+`agent_runtime/realms/sync/realm_sync/revocation.py` writes `realm_sync_state/<realm>.revoked.json`: the realm
 and its local data stay, the snapshot's realm `sync.revoked` carries `{reason, revoked_at,
 host_state}` (`host_state` true for `git_host_unbound`), and every credentialed sync verb refuses
 `realm_revoked` (not retryable) before any network call — `status` degrades to its local half. A
@@ -1858,7 +1858,7 @@ realm_id, realm_name, to_realm_id, to_realm_name}`, `change` one of `added` (new
 the team loses it at the publish) and `deleted` (the two `to_*` keys are null except on `left`). A row lights
 `unpublished_changes`. A realm this machine has never published has no rows. The rows are the
 publish's own set (`artifacts._workspaces_for_realm`, the delete ledger already subtracted) compared file by file
-with the clone's realm subtree — `agent_runtime/realm_sync/workspace_changes.py`; both keys are additive and
+with the clone's realm subtree — `agent_runtime/realms/sync/realm_sync/workspace_changes.py`; both keys are additive and
 absent-tolerant.
 
 **What a pull would change is on the status read too** (RT-FU-A-REALM-STATUS-SAYS-WHAT-A-PULL-WOULD-CHANGE).
@@ -1868,7 +1868,7 @@ by the one path table (`families._kind_for_sync_path`), the paths the pull refus
 `_is_hard_excluded_path`) left out and a skill counted once per package. Counts only, never a remote path.
 `artifact_counts` stays the whole realm, for the sheet. No upstream or no merge base answers `{}`; a clone holding an
 unadopted team commit (`behind` 0) answers `{}` too. Additive and absent-tolerant
-(`agent_runtime/realm_sync/status.py::_incoming_artifact_counts`, the git port's `changed_between`).
+(`agent_runtime/realms/sync/realm_sync/status.py::_incoming_artifact_counts`, the git port's `changed_between`).
 
 `store_adopted` (RT-REALM-STATUS-READS-AN-UNADOPTED-PULL-AS-UNPUBLISHED) says whether this machine's store has adopted every commit its sync clone holds for the realm (`realm_sync/adoption.py`: the clone commit the last finished pull or the last publish's own commit recorded, against the newest commit touching the realm's subtree). False means the clone moved ahead of the store — a pull whose appliers did not finish, or a clone a read made before any pull — so `state` reads `behind` even when git's `behind` is 0, `unpublished_changes` is false, a workspace row that would read `unpublished` reads `behind`, and `publish` refuses `sync_not_adopted` until a pull adopts it.
 

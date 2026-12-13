@@ -16,9 +16,9 @@ import subprocess
 
 import pytest
 
-from agent_runtime.realm_sync import RealmSyncError, publish_realm_sync, pull_realm_sync
-from agent_runtime.realm_sync import git as realm_git
-from agent_runtime.realm_sync import publish as realm_publish
+from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
+from agent_runtime.realms.sync.realm_sync import git as realm_git
+from agent_runtime.realms.sync.realm_sync import publish as realm_publish
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace
 
@@ -252,7 +252,7 @@ def test_a_push_refused_with_cannot_lock_ref_tells_the_member_to_pull(team, monk
     if realm_sync_arm == "dulwich":
         from dulwich.client import SendPackResult
 
-        from agent_runtime.realm_sync import git_dulwich
+        from agent_runtime.realms.sync.realm_sync import git_dulwich
 
         class _GitHub:
             def send_pack(self, path, update_refs, generate_pack_data):
@@ -296,7 +296,7 @@ def test_a_committed_edit_meeting_a_teammates_delete_takes_the_team_copy(team, m
     ``DROPPED_LOCAL_CHANGES_KEY`` in ``pull._pull_realm_sync`` -> red at the dropped list."""
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.realm_sync.pull import DROPPED_LOCAL_CHANGES_KEY
+    from agent_runtime.realms import DROPPED_LOCAL_CHANGES_KEY
 
     shared, workspace = _shared_workspace(team, members=("bob", "carol"))
     team.be("bob")

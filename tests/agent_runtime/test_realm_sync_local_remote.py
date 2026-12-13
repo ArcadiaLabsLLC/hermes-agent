@@ -19,7 +19,8 @@ import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.realms import RealmSyncCredential
-from agent_runtime.realm_sync import RealmSyncError, publish_realm_sync, pull_realm_sync, realm_sync_status
+from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
+from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 HOST = "https://github.example/player/"
@@ -53,7 +54,7 @@ def personal(tmp_path, monkeypatch) -> Path:
     # The phone's arm: dulwich's one transport choice maps the test host to the bare repo's directory.
     from dulwich.client import LocalGitClient
 
-    from agent_runtime.realm_sync.git_dulwich import DulwichSyncGit
+    from agent_runtime.realms import DulwichSyncGit
 
     real_transport = DulwichSyncGit._transport
 
@@ -189,7 +190,7 @@ def test_the_authorization_header_never_lands_in_git_config(
     """The credential rides each network step and never the repo's config. Each arm is read at its own
     network door: the git program's argv (``git_cmd``), dulwich's client choice (``DulwichSyncGit._client``)."""
     from agent_runtime.vocabulary import git_cmd
-    from agent_runtime.realm_sync.git_dulwich import DulwichSyncGit
+    from agent_runtime.realms import DulwichSyncGit
 
     realm, credential = _local_realm()
     WorkspaceStore().create(name="Launcher", realm_id=realm.id, agent_ids=["dev"])
@@ -230,7 +231,7 @@ def test_a_status_answer_carries_the_check_time_its_sidecar_holds(isolate_agent_
     """RT-REALM-SYNC-STATUS-CARRIES-CHECKED-AT (seen live, w1112b-realmbak: Eternia's sheet
     read "Not checked yet" right after Check now). *Killing mutation:* drop the answer's
     ``"checked_at": checked_at`` in ``realm_sync/status.py`` — the answer carries none."""
-    from agent_runtime.realm_sync import read_realm_sync_sidecar
+    from agent_runtime.realms import read_realm_sync_sidecar
 
     realm, credential = _local_realm()
 
@@ -256,8 +257,8 @@ def test_no_read_pull_or_remote_set_of_a_local_realm_fills_its_empty_backup_repo
     Red on the old code: every verb left the personal repo holding this machine's commit (``ADDED_PUSHED``).
     KILLING MUTATION: drop ``push_into_empty=False`` from ``_adopt_local_remote`` -> a ``push`` is recorded and
     the personal repo is filled by the read, red."""
-    from agent_runtime.realm_sync import git as sync_git
-    from agent_runtime.realm_sync.remote import set_realm_backup_remote
+    from agent_runtime.realms.sync.realm_sync import git as sync_git
+    from agent_runtime.realms import set_realm_backup_remote
 
     realm, credential = _local_realm()
     repo = _own_repo(realm)  # this machine's history, never published

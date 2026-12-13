@@ -90,7 +90,7 @@ def _arrange_unreachable_remote(root: Path, setenv: Callable[[str, str], None]) 
     was never created.
     """
 
-    from agent_runtime import realm_sync
+    from agent_runtime.realms import realm_sync
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().create(
@@ -118,7 +118,7 @@ def _arrange_denied_credential(root: Path, setenv: Callable[[str, str], None]) -
     a machine path in there would make the committed bytes machine-specific.
     """
 
-    from agent_runtime import realm_sync
+    from agent_runtime.realms import realm_sync
     from agent_runtime.realms import CREDENTIAL_ENV_VAR, CREDENTIAL_SCHEMA_VERSION
     from agent_runtime.store import RealmStore
 

@@ -21,7 +21,7 @@ from agent_runtime.office_sync import (
     update_office_baseline_after_sync,
     write_office_baseline,
 )
-from agent_runtime.realm_sync import (
+from agent_runtime.realms import (
     _assert_no_secret_artifacts,
     _destination_for_sync_path,
     _office_wanted_persona_ids,
@@ -585,7 +585,7 @@ def _office_relative_paths(realm_id: str) -> list[str]:
 
 
 def _resolve_office_refusals(realm_id: str) -> list[dict]:
-    from agent_runtime.realm_sync import _resolve_artifacts_with_projection
+    from agent_runtime.realms import _resolve_artifacts_with_projection
 
     return list(_resolve_artifacts_with_projection(realm_id).office_refused)
 

@@ -111,7 +111,7 @@ def _cmd_skills_link_external(args) -> int:
 
 
 def _cmd_skills_inventory(args) -> int:
-    from agent_runtime.realm_sync import build_realm_publish_states
+    from agent_runtime.realms import build_realm_publish_states
     from agent_runtime.skills import build_skills_inventory
 
     payload = build_skills_inventory(realms=build_realm_publish_states())

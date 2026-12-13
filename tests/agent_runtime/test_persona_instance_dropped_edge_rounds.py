@@ -25,7 +25,7 @@ from agent_runtime.persona_instance_sync import (
     write_persona_instance_baseline,
 )
 from agent_runtime.realms import revert_realm_sync
-from agent_runtime.realm_sync import DRIFT_FAMILY_PERSONA_INSTANCE, DRIFT_KIND_CHANGED
+from agent_runtime.realms import DRIFT_FAMILY_PERSONA_INSTANCE, DRIFT_KIND_CHANGED
 from tests.agent_runtime.test_persona_instance_drift import (
     INSTANCE_ID,
     _body,
@@ -149,7 +149,7 @@ def test_the_members_publish_carries_the_realms_steering_back_out(tmp_path):
 
     Mutation: in ``artifacts._with_pulled_steering`` drop the ``body_as_pulled`` read -> the projected
     body is the edge-less one, red."""
-    from agent_runtime.realm_sync.artifacts import _persona_instance_projection, _with_pulled_steering
+    from agent_runtime.realms import _persona_instance_projection, _with_pulled_steering
 
     realm_id, _ws, subtree, remote = _member_with_a_steered_replica(tmp_path)
     apply_persona_instance_pull(realm_id, subtree)

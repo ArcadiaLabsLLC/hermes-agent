@@ -438,7 +438,7 @@ def require_publish_right(workspace_id: str, credential: Any = None) -> None:
     this machine's own.
     """
 
-    from agent_runtime.realm_sync import RealmSyncError, may_publish
+    from agent_runtime.realms import RealmSyncError, may_publish
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     workspace = WorkspaceStore().get(workspace_id)

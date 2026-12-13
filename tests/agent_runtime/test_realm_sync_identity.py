@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.realm_sync import publish_realm_sync
+from agent_runtime.realms import publish_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -101,7 +101,7 @@ def test_a_publish_names_the_member_by_eternia_public_id_in_a_trailer_only(
     """RT-REALM-SYNC-COMMITS-NAME-NOBODY (owner RULED 2026-11-14): the robot authors the commit and an
     ``Eternia-Member: <public id>`` trailer says who published -- never an email or a real name.
     KILLING MUTATION: drop ``*trailer`` from the publish commit -> no trailer, red."""
-    from agent_runtime.realm_sync import publish as realm_publish
+    from agent_runtime.realms.sync.realm_sync import publish as realm_publish
 
     realm = RealmStore().create(name="Trailer Realm")
     repo = tmp_path / "realm-sync-repo"

@@ -36,7 +36,7 @@ from typing import TYPE_CHECKING
 
 from agent_runtime.vocabulary import Realm
 from agent_runtime.vocabulary import scrub_secret_values
-from .models import RealmSyncError
+from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
@@ -117,7 +117,7 @@ def report_host_refusal(realm: Realm, credential: RealmSyncCredential | None, ex
             safe_details={**_scrubbed(exc.safe_details), "auth_rejected": "rebroker"},
         )
     if status == 409 and code in _REPORT_MARKS:
-        from .revocation import BACKEND_REFUSAL_REASONS, REALM_REVOKED_CODE, mark_realm_revoked
+        from agent_runtime.realms.sync.realm_sync.revocation import BACKEND_REFUSAL_REASONS, REALM_REVOKED_CODE, mark_realm_revoked
 
         mark = mark_realm_revoked(realm, BACKEND_REFUSAL_REASONS[code])
         return RealmSyncError(

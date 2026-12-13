@@ -3,7 +3,7 @@
 A realm pull already delivers the desk (``office_sync``), the persona definition
 (``persona_config_sync``), the profile home and its files
 (``profile_artifact_sync``) and the skills the persona names. It does not
-deliver the **agent**: ``grep persona_instance agent_runtime/realm_sync.py``
+deliver the **agent**: ``grep persona_instance agent_runtime/realms/sync/realm_sync.py``
 returned nothing before this module existed, so a pulled placement landed on a
 receiving machine with no runtime instance behind it and the launcher badged the
 desk "Not linked here — this machine has no runtime instance for it".

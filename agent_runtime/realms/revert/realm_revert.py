@@ -61,7 +61,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
-from agent_runtime.realm_sync import (
+from agent_runtime.realms.sync.realm_sync import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_BOARD_CARD,
     DRIFT_FAMILY_FLOW_GRAPH,
@@ -83,15 +83,15 @@ from agent_runtime.realm_sync import (
     store_drift_items,
 )
 from agent_runtime.realms.revert.realm_revert_level import apply_level, level_content_hash, read_level_upstream, refuse_level_door
-from agent_runtime.realm_sync.lens_recipe_drift import (
+from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import (
     apply_lens_recipe,
     lens_recipe_content_hash,
     read_lens_recipe_upstream,
     refuse_lens_recipe_door,
 )
-from agent_runtime.realm_sync.families import SyncFamily
-from agent_runtime.realm_sync.git import _reset_clone_to_team_copy, sync_git
-from agent_runtime.realm_sync.status import store_drift_family_counts
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realms.sync.realm_sync.git import _reset_clone_to_team_copy, sync_git
+from agent_runtime.realms.sync.realm_sync.status import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.realms.revert.realm_revert_writes import (  # REVERT_ACTOR_REF is re-exported
     REVERT_ACTOR_REF,
@@ -474,7 +474,7 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
     )
     from agent_runtime.level_sync import read_level_baseline, write_level_baseline
     from agent_runtime.lens import LENS_RECIPE_FAMILY
-    from agent_runtime.realm_sync.document_family import read_document_baseline, write_document_baseline
+    from agent_runtime.realms.sync.realm_sync.document_family import read_document_baseline, write_document_baseline
 
     return {
         "office": (read_office_baseline, write_office_baseline),
@@ -650,7 +650,7 @@ def revert_realm_sync(
         # (RT-REALM-ADOPTING-THE-TEAMS-COPY-SETTLES-EVERY-BASELINE) — a drawing whose desk left this realm's
         # shipped desks stops reading "no longer published" the moment Revert says it restored it.
         # MUTATION: drop this call and test_reverting_a_drawing_whose_desk_left_leaves_nothing_to_publish reddens.
-        from agent_runtime.realm_sync.settle import settle_flow_graph_scope_for_realm
+        from agent_runtime.realms.sync.realm_sync.settle import settle_flow_graph_scope_for_realm
 
         settle_flow_graph_scope_for_realm(realm)
         if applied or clone_reset:

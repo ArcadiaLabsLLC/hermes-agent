@@ -1234,7 +1234,7 @@ def test_the_nested_rule_names_the_directory_the_path_helpers_produce(
     constant's VALUE.
     """
 
-    from agent_runtime import realm_sync
+    from agent_runtime.realms import realm_sync
 
     produced = paths.realm_sync_root().name
     assert produced in core_cache._EXCLUDED_NESTED_STORE_NAMES, (

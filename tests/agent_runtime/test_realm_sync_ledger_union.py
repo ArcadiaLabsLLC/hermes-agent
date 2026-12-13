@@ -25,12 +25,12 @@ from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime.realm_sync import (
+from agent_runtime.realms import (
     merge_deleted_workspace_ledgers,
     merge_workspace_lift_ledgers,
     pull_realm_sync,
 )
-from agent_runtime.realm_sync.ledgers import _ledger_time, _merge_state_register
+from agent_runtime.realms import _ledger_time, _merge_state_register
 from agent_runtime.store import (
     RealmStore,
     lift_deleted_workspace,

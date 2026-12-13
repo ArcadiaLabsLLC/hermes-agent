@@ -3,7 +3,7 @@
 RT-A-TEAM-PULL-PUTS-BACK-A-WORKSPACE-OR-REALM-CHANGED-HERE (review w1118a.50 D7). Seen in Eternia 2026-11-19: a
 workspace renamed here after its publish read the team's older name again after Sync's pull. The WORKSPACE and
 REALM records now merge field-wise against the copy last published or adopted here
-(``agent_runtime.realm_sync.record_merge``): changed only here is kept and published next, changed only by the
+(``agent_runtime.realms.sync.realm_sync.record_merge``): changed only here is kept and published next, changed only by the
 team is taken, changed on both sides is held — the team's value is published until the member resolves it.
 
 Two members, one bare remote, the ``_Team`` harness. Killing mutations are named per test.
@@ -16,9 +16,9 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
-from agent_runtime.realm_sync.record_merge import merge_record
-from agent_runtime.realm_sync.status import realm_sync_status
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realms import merge_record
+from agent_runtime.realms.sync.realm_sync.status import realm_sync_status
 from agent_runtime.realms import realm_sync_resolve
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace

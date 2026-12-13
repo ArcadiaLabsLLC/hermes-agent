@@ -1,6 +1,6 @@
 """A publish writes the board and office documents the member changed, and the team's copy of the rest.
 
-Two rules, one module (``agent_runtime.realm_sync.publish_keep``), both gits (``REALM_SYNC_BOTH_ARMS``), one
+Two rules, one module (``agent_runtime.realms.sync.realm_sync.publish_keep``), both gits (``REALM_SYNC_BOTH_ARMS``), one
 bare remote on disk per the ``_Team`` harness:
 
 * a document the status's content compare does not name as changed keeps the team's bytes, so a publish after
@@ -19,8 +19,8 @@ from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.board import BoardStore
 from agent_runtime.office import OfficeStore
-from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
-from agent_runtime.realm_sync.status import realm_sync_status
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realms.sync.realm_sync.status import realm_sync_status
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace
 

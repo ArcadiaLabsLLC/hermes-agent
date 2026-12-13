@@ -34,7 +34,7 @@ from typing import Any, NamedTuple
 
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 
-from .models import RealmSyncArtifact
+from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
 
 __layer__ = "stores"
 

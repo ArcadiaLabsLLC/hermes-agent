@@ -79,7 +79,7 @@ this package imports today, so no importer's path changed with the split.
 
 from __future__ import annotations
 
-from agent_runtime.realm_sync.models import (
+from agent_runtime.realms.sync.realm_sync.models import (
     BASE_PROFILE_NAME,
     HARD_EXCLUDED_PATH_PARTS,
     MembershipDecision,
@@ -90,7 +90,7 @@ from agent_runtime.realm_sync.models import (
     _canonicalize_text_bytes,
     _safe_display_path,
 )
-from agent_runtime.realm_sync.families import (
+from agent_runtime.realms.sync.realm_sync.families import (
     GENERIC_PULL,
     SYNC_PATH_FAMILIES,
     SyncFamily,
@@ -100,16 +100,16 @@ from agent_runtime.realm_sync.families import (
     is_secretish_path,
     _kind_for_sync_path,
 )
-from agent_runtime.realm_sync.ledgers import (
+from agent_runtime.realms.sync.realm_sync.ledgers import (
     merge_deleted_workspace_ledgers,
     merge_workspace_lift_ledgers,
 )
-from agent_runtime.realm_sync.git_port import (
+from agent_runtime.realms.sync.realm_sync.git_port import (
     FetchOutcome,
     PushOutcome,
     SyncGit,
 )
-from agent_runtime.realm_sync.git import (
+from agent_runtime.realms.sync.realm_sync.git import (
     SyncGitBackend,
     _git,
     _git_clone,
@@ -123,15 +123,15 @@ from agent_runtime.realm_sync.git import (
     sync_git,
     sync_git_backend,
 )
-from agent_runtime.realm_sync.git_binary import BinarySyncGit
-from agent_runtime.realm_sync.publish_scans import (
+from agent_runtime.realms.sync.realm_sync.git_binary import BinarySyncGit
+from agent_runtime.realms.sync.realm_sync.publish_scans import (
     BoardPublishScan,
     LevelPublishScan,
     MapPublishScan,
     OfficePublishScan,
     _office_publish_scan,
 )
-from agent_runtime.realm_sync.persona_artifacts import (
+from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _assert_no_raw_profile_config,
     _assert_portable_artifacts,
     _flow_graph_row,
@@ -139,14 +139,14 @@ from agent_runtime.realm_sync.persona_artifacts import (
     _persona_artifacts,
     _persona_instance_row,
 )
-from agent_runtime.realm_sync.artifacts import (
+from agent_runtime.realms.sync.realm_sync.artifacts import (
     _resolve_artifacts_with_projection,
     _workspaces_for_realm,
     realm_agent_selection_state,
     resolve_realm_sync_artifacts,
     sync_artifacts_for_workspace_agent,
 )
-from agent_runtime.realm_sync.drift import (
+from agent_runtime.realms.sync.realm_sync.drift import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_BOARD_CARD,
     DRIFT_FAMILY_FLOW_GRAPH,
@@ -171,25 +171,25 @@ from agent_runtime.realm_sync.drift import (
     skill_store_drift_items,
     store_drift_items,
 )
-from agent_runtime.realm_sync.sidecar import (
+from agent_runtime.realms.sync.realm_sync.sidecar import (
     _append_realm_sync_event,
     build_realm_publish_states,
     read_realm_sync_sidecar,
     realm_sync_sidecar_path,
 )
-from agent_runtime.realm_sync.revocation import read_realm_shared_from
-from agent_runtime.realm_sync.pull import (
+from agent_runtime.realms.sync.realm_sync.revocation import read_realm_shared_from
+from agent_runtime.realms.sync.realm_sync.pull import (
     PULL_APPLIERS,
     PullApplier,
     _apply_workspace_tombstones,
     _assert_no_secret_artifacts,
     pull_realm_sync,
 )
-from agent_runtime.realm_sync.publish import (
+from agent_runtime.realms.sync.realm_sync.publish import (
     BASELINE_FAMILIES,
     publish_realm_sync,
 )
-from agent_runtime.realm_sync.status import (
+from agent_runtime.realms.sync.realm_sync.status import (
     _flow_graph_status_row,
     realm_sync_status,
 )

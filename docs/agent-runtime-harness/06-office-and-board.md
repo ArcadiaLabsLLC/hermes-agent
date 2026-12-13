@@ -1185,7 +1185,7 @@ make silently.
 RT-REALM-ADOPTING-THE-TEAMS-COPY-SETTLES-EVERY-BASELINE, review w1118a.40 D11). A pull
 applier, a take-remote resolve and a revert record, for each key they adopted, the
 hash the drift walk computes for the body as written, and drop a baseline entry whose
-owner left the walk's scope — one module, `agent_runtime/realm_sync/settle.py`, with
+owner left the walk's scope — one module, `agent_runtime/realms/sync/realm_sync/settle.py`, with
 an arm per family: the office actor (take-remote), the office surface (the pull writes
 its tombstone union, so it stamps that, not the remote hash), the drawing (the walk's
 scope, `drift.flow_graph_walk_scope`, at the pull, take-remote and revert). The

@@ -64,7 +64,7 @@ def realm_folder_skills(realm_id: str) -> list[dict[str, Any]]:
     ``changed`` (the realm's clone holds an uncommitted change to it, which the next publish commits). An unknown
     realm is ``realm_not_found``; a realm this machine holds no clone of has no folder skills."""
     # Realm sync's door, read at call time: realm sync imports this feature, so never at import.
-    from agent_runtime.realm_sync import (
+    from agent_runtime.realms import (
         skill_store_drift_items, is_skill_folder_junk, realm_has_clone, realm_skills_dir,
     )
 
@@ -120,7 +120,7 @@ def share_skill_into_realm(
     code in ``detail``), a name the realm's folder already holds (``skill_name_taken``)."""
     if pointer.realm_id is not None:
         raise SkillGrantRefused(SkillGrantReason.INVALID, f"only a local skill can be shared: {str(pointer)!r}")
-    from agent_runtime.realm_sync import realm_has_clone
+    from agent_runtime.realms import realm_has_clone
 
     realm = _realm_or_refused(realm_id)
     if not realm_has_clone(realm):

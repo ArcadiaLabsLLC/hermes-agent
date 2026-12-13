@@ -1,6 +1,6 @@
 """The phone's git starts no process and ships nothing GPL-only (plan phone-realm-sync-dulwich-2026-11-16 §2, §5).
 
-``agent_runtime/realm_sync/git_dulwich.py`` and ``agent_runtime/realm_sync/merge_theirs.py`` (once it exists)
+``agent_runtime/realms/sync/realm_sync/git_dulwich.py`` and ``agent_runtime/realms/sync/realm_sync/merge_theirs.py`` (once it exists)
 are walked as source, a NEGATIVE proof, where over-approximating is the safe direction: they never name
 ``subprocess``, a process spawner, dulwich's URL-guessing ``get_transport_and_path`` (it may build a
 ``SubprocessGitClient`` or ``SSHGitClient``), a ``porcelain`` network verb, ``porcelain.diff`` (the

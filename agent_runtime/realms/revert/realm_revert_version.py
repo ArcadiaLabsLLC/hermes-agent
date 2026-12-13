@@ -55,7 +55,7 @@ from agent_runtime.realms.revert.realm_revert import (
     _require_pulled_subtree,
     _select_items,
 )
-from agent_runtime.realm_sync import (
+from agent_runtime.realms.sync.realm_sync import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_BOARD_CARD,
     DRIFT_FAMILY_FLOW_GRAPH,
@@ -74,10 +74,10 @@ from agent_runtime.realm_sync import (
     _workspaces_for_realm,
     store_drift_items,
 )
-from agent_runtime.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
-from agent_runtime.realm_sync.families import SyncFamily
-from agent_runtime.realm_sync.git import sync_git
-from agent_runtime.realm_sync.status import store_drift_family_counts
+from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realms.sync.realm_sync.git import sync_git
+from agent_runtime.realms.sync.realm_sync.status import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore
 

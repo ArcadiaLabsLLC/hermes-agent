@@ -66,7 +66,7 @@ def _scoped(home: Path):
 def _reads() -> dict:
     """Every reader family's answer, read in the current scope."""
     from agent.credential_sources import adopt_external_logins_enabled
-    from agent_runtime.realm_sync.git import sync_git_backend
+    from agent_runtime.realms import sync_git_backend
     from hermes_cli.fork_install import config_switch
     from agent_runtime.providers.login_catalog import provider_disabled
 

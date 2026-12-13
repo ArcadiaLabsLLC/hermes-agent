@@ -20,13 +20,13 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import git as _sync
-from .git import (
+from agent_runtime.realms.sync.realm_sync import git as _sync
+from agent_runtime.realms.sync.realm_sync.git import (
     MERGE_REMOTE_THEIRS_STEP, _credential_git_config, _git_clone, _git_failure, _push_was_rejected, _redact_text,
     _scrub_config_values, push_step,
 )
-from .git_port import ChangedPath, FetchOutcome, LogEntry, MergeOutcome, PushOutcome, PushReport, RepoState
-from .path_diff import PathDiff, path_diff, working_bytes
+from agent_runtime.realms.sync.realm_sync.git_port import ChangedPath, FetchOutcome, LogEntry, MergeOutcome, PushOutcome, PushReport, RepoState
+from agent_runtime.realms.sync.realm_sync.path_diff import PathDiff, path_diff, working_bytes
 
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential

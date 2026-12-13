@@ -16,7 +16,7 @@ from agent_runtime.realms import (
     notify_realm_published,
     select_membership_provider,
 )
-from agent_runtime.realm_sync import RealmMembershipProvider, RealmSyncError
+from agent_runtime.realms import RealmMembershipProvider, RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

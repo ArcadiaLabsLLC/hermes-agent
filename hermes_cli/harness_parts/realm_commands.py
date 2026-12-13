@@ -1,6 +1,6 @@
 """``hermes harness realm``: realm rows, activation, and the realm-sync verbs.
 
-Separate because realm sync (``agent_runtime.realm_sync``) is its own lane with
+Separate because realm sync (``agent_runtime.realms.sync.realm_sync``) is its own lane with
 its own credential and selection envelopes.
 """
 
@@ -16,7 +16,7 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.realms import realm_verbs
-from agent_runtime.realm_sync import RealmSyncError
+from agent_runtime.realms import RealmSyncError
 from agent_runtime.workspaces import activate_realm, realm_row as _scope_realm_row, reconcile_active_workspace_to_realm as _scope_reconcile_active_workspace_to_realm
 from agent_runtime.store import RealmStore
 from hermes_cli.harness_support import (
@@ -226,13 +226,13 @@ def _cmd_realm_sync_status(args) -> int:
 
 def _cmd_realm_sync_remote_set(args) -> int:
     """RT-HARNESS-REALM-SET-BACKUP-REMOTE: the same adoption a ``local:`` credential's git_url takes."""
-    from agent_runtime.realm_sync.remote import set_realm_backup_remote
+    from agent_runtime.realms import set_realm_backup_remote
 
     return _emit_realm_remote(args, lambda: set_realm_backup_remote(args.realm_id, args.git_url))
 
 
 def _cmd_realm_sync_remote_clear(args) -> int:
-    from agent_runtime.realm_sync.remote import clear_realm_backup_remote
+    from agent_runtime.realms import clear_realm_backup_remote
 
     return _emit_realm_remote(args, lambda: clear_realm_backup_remote(args.realm_id))
 
@@ -250,7 +250,7 @@ def _emit_realm_remote(args, verb) -> int:
 
 def _cmd_realm_sync_history(args) -> int:
     """H1: the realm's published versions from the local clone — read-only, no fetch, no credential."""
-    from agent_runtime.realm_sync.history import realm_sync_history
+    from agent_runtime.realms import realm_sync_history
 
     try:
         data = realm_sync_history(args.realm_id, limit=getattr(args, "limit", 50))
@@ -317,7 +317,7 @@ def _cmd_realm_sync_resolve(args) -> int:
     """
 
     from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
-    from agent_runtime.realm_sync.record_merge import RecordHoldResolveError
+    from agent_runtime.realms import RecordHoldResolveError
 
     if not _require_yes(args):
         return 8
@@ -345,7 +345,7 @@ def _realm_revert_coordinator_refusal(args, selection: dict) -> dict | None:
     from agent_runtime.chat_tools import OFFICE_ACTOR_REMOVE_ACTION
     from agent_runtime.office import OfficeStore
     from agent_runtime.realms import OUTCOME_ARCHIVED_LOCAL_ONLY
-    from agent_runtime.realm_sync import DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_FAMILY_PERSONA_INSTANCE
+    from agent_runtime.realms import DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_FAMILY_PERSONA_INSTANCE
     from hermes_cli.harness_parts.persona.chat_coordinator import _coordinator_removal_refusal
 
     def _desk_seat(workspace: str, actor_key: str) -> str | None:

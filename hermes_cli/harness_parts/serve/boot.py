@@ -518,7 +518,7 @@ def install_harness_skills_at_boot() -> str:
     because a hook inherits an arbitrary pushing shell, while this process was
     spawned with its home explicitly pinned and has already resolved it.
 
-    EXACTLY what a realm-sync pull runs (``agent_runtime/realm_sync.py:509-511``),
+    EXACTLY what a realm-sync pull runs (``agent_runtime/realms/sync/realm_sync.py:509-511``),
     deliberately, rather than a second spelling of the same repair.
 
     FAILURE POSTURE: loud, never fatal. The push gate blocked, because a push is

@@ -17,12 +17,12 @@ from agent_runtime.agents import reference_body, withheld_row as shipped_withhel
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm, Workspace
-from ..store import RealmStore, WorkspaceStore
-from .models import RealmSyncArtifact
-from .families import SyncFamily, _is_hard_excluded_path
-from .git import is_skill_folder_junk
-from .ledgers import drop_left_workspace_ids, forget_leaves_the_team_never_held, team_workspace_ids
-from .publish_scans import (
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path
+from agent_runtime.realms.sync.realm_sync.git import is_skill_folder_junk
+from agent_runtime.realms.sync.realm_sync.ledgers import drop_left_workspace_ids, forget_leaves_the_team_never_held, team_workspace_ids
+from agent_runtime.realms.sync.realm_sync.publish_scans import (
     _board_publish_scan,
     _level_publish_scan,
     _map_publish_scan,
@@ -30,7 +30,7 @@ from .publish_scans import (
     _prefab_publish_scan,
     _office_publish_scan,
 )
-from .persona_artifacts import (
+from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _bound_profile_name,
     _flow_graph_artifact,
     _office_wanted_persona_ids,
@@ -188,7 +188,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     artifacts.extend(lens_recipe_scan.artifacts)
     # The repo-slot documents (build plan §3.1), one per workspace of this realm,
     # copied verbatim; the pull side merges them key-wise.
-    from ..workspace_slots_sync import publish_artifacts as _workspace_slot_artifacts
+    from agent_runtime.workspace_slots_sync import publish_artifacts as _workspace_slot_artifacts
 
     artifacts.extend(_workspace_slot_artifacts(workspaces))
     # Personas referenced by synced office placements travel with the office
@@ -215,7 +215,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     # pruned to exactly the personas above. Replaces the per-profile raw
     # ``config.yaml`` artifact that used to leak the base seed and every
     # machine-shaped MCP/env/path value on it.
-    from ..persona_config_sync import project_persona_definitions, stored_persona_ids
+    from agent_runtime.persona_config_sync import project_persona_definitions, stored_persona_ids
 
     projection = project_persona_definitions(
         published_persona_ids,
@@ -282,7 +282,7 @@ def _flow_graph_projection(instance_ids: list[str]):
     """
 
     from agent_runtime.board import FlowGraphStore
-    from ..flow_graph_sync import graph_id_for_owner, project_flow_graphs
+    from agent_runtime.flow_graph_sync import graph_id_for_owner, project_flow_graphs
 
     wanted = [str(item) for item in (instance_ids or [])]
     try:
@@ -306,7 +306,7 @@ def _persona_instance_projection(instance_ids: list[str]):
     """
 
     from agent_runtime.agents import PersonaInstanceStore
-    from ..persona_instance_sync import project_persona_instances
+    from agent_runtime.persona_instance_sync import project_persona_instances
 
     wanted = [str(item) for item in (instance_ids or [])]
     try:
@@ -324,8 +324,8 @@ def _with_pulled_steering(projection, realm_id: str):
     never strips a steering edge from the team's copy, and the publish compare the status flag asks sees
     nothing waiting for an agent nobody touched (RT-REALM-PULL-SHOWS-AN-UNTOUCHED-AGENT-AS-CHANGED)."""
 
-    from ..persona_instance_sync import read_dropped_steering_ledger, read_persona_instance_baseline
-    from ..persona_instance_sync.pull import body_as_pulled
+    from agent_runtime.persona_instance_sync import read_dropped_steering_ledger, read_persona_instance_baseline
+    from agent_runtime.persona_instance_sync.pull import body_as_pulled
 
     ledger = read_dropped_steering_ledger(realm_id)
     if not ledger:
@@ -505,7 +505,7 @@ def team_held_workspace_ids(team_record: Path) -> set[str] | None:
 def _team_held_workspace_ids(realm: Realm) -> set[str] | None:
     """:func:`team_held_workspace_ids` of this machine's sync clone (as last pulled or published)."""
 
-    from .git import _realm_subtree, _sync_repo_location
+    from agent_runtime.realms.sync.realm_sync.git import _realm_subtree, _sync_repo_location
 
     subtree = _realm_subtree(_sync_repo_location(realm), realm.id)
     return team_held_workspace_ids(subtree / "store" / "realms" / f"{paths.safe_path_token(realm.id)}.json")

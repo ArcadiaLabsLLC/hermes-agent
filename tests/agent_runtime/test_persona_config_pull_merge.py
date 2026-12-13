@@ -33,7 +33,7 @@ from agent_runtime.persona_config_sync import (
     read_remote_persona_defs,
     write_persona_config_baseline,
 )
-from agent_runtime.realm_sync import pull_realm_sync
+from agent_runtime.realms import pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 from hermes_constants import get_config_path
 

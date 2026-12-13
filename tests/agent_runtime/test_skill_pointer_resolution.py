@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import get_shared_skills_dir
-from agent_runtime.realm_sync import realm_skills_dir
+from agent_runtime.realms import realm_skills_dir
 from agent_runtime.skills import resolve_skill_pointer
 from agent_runtime.store import RealmStore
 from agent_runtime.vocabulary import parse_skill_pointer

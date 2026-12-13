@@ -517,8 +517,8 @@ sorts:
     why: "Its config walk is one typed dispatch now (lane w1127m-hmdoors-install-roots-2), but it still reads three registry schemas and writes a roots mirror for older builds (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS)."
     by: lane w1127m-hmdoors-install-roots-2
   - paths:
-      - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
+      - agent_runtime/discussions/run_store.py
       - agent_runtime/realms/revert/realm_revert.py
     kind: needs rewrite
     why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
@@ -1658,17 +1658,16 @@ sorts:
     why: A low-layer re-key module imports upward from agent_runtime.state_patches, and import_layers_grandfathered.json lists it as a known offender.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/realm_sync/git.py
+      - agent_runtime/realms/sync/realm_sync/git.py
     kind: needs rewrite
     why: 757 lines holding authorization, clone/init, git plumbing, redaction and a retired shared-clone migration, with a _git body duplicated in build_stamp.py (duplicate_bodies_grandfathered.json).
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/realm_sync/pull.py
+      - agent_runtime/realms/sync/realm_sync/pull.py
     kind: needs rewrite
     why: 871 lines holding the generic overwrite, the applier ordering, the secret scan and the ledger reconciliation, which are several jobs in one file.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/realms/membership/default_realm.py
       - agent_runtime/flow_graph_sync.py
       - agent_runtime/level_sync.py
       - agent_runtime/map_sync.py
@@ -1677,10 +1676,12 @@ sorts:
       - agent_runtime/persona_instance_sync/projection.py
       - agent_runtime/persona_instance_sync/pull.py
       - agent_runtime/persona_instance_sync/sidecars.py
+      - agent_runtime/realms/membership/default_realm.py
       - agent_runtime/realms/membership/realm_held.py
       - agent_runtime/realms/membership/realm_leave.py
       - agent_runtime/realms/membership/realm_manage.py
       - agent_runtime/realms/membership/realm_membership.py
+      - agent_runtime/realms/membership/realm_verbs.py
       - agent_runtime/realms/publishing/realm_publishing/__init__.py
       - agent_runtime/realms/publishing/realm_publishing/push.py
       - agent_runtime/realms/rekey/realm_rekey.py
@@ -1690,35 +1691,34 @@ sorts:
       - agent_runtime/realms/revert/realm_revert_level.py
       - agent_runtime/realms/revert/realm_revert_version.py
       - agent_runtime/realms/revert/realm_revert_writes.py
-      - agent_runtime/realm_sync/__init__.py
-      - agent_runtime/realm_sync/adoption.py
-      - agent_runtime/realm_sync/artifacts.py
-      - agent_runtime/realm_sync/document_family.py
-      - agent_runtime/realm_sync/drift.py
-      - agent_runtime/realm_sync/families.py
-      - agent_runtime/realm_sync/git_binary.py
-      - agent_runtime/realm_sync/git_dulwich.py
-      - agent_runtime/realm_sync/git_port.py
-      - agent_runtime/realm_sync/history.py
-      - agent_runtime/realm_sync/host_refusal.py
-      - agent_runtime/realm_sync/ledgers.py
-      - agent_runtime/realm_sync/lens_recipe_drift.py
-      - agent_runtime/realm_sync/level_drift.py
-      - agent_runtime/realm_sync/merge_theirs.py
-      - agent_runtime/realm_sync/models.py
-      - agent_runtime/realm_sync/path_diff.py
-      - agent_runtime/realm_sync/persona_artifacts.py
-      - agent_runtime/realm_sync/publish.py
-      - agent_runtime/realm_sync/publish_keep.py
-      - agent_runtime/realm_sync/publish_scans.py
-      - agent_runtime/realm_sync/record_merge.py
-      - agent_runtime/realm_sync/remote.py
-      - agent_runtime/realm_sync/revocation.py
-      - agent_runtime/realm_sync/settle.py
-      - agent_runtime/realm_sync/sidecar.py
-      - agent_runtime/realm_sync/status.py
-      - agent_runtime/realm_sync/workspace_changes.py
-      - agent_runtime/realms/membership/realm_verbs.py
+      - agent_runtime/realms/sync/realm_sync/__init__.py
+      - agent_runtime/realms/sync/realm_sync/adoption.py
+      - agent_runtime/realms/sync/realm_sync/artifacts.py
+      - agent_runtime/realms/sync/realm_sync/document_family.py
+      - agent_runtime/realms/sync/realm_sync/drift.py
+      - agent_runtime/realms/sync/realm_sync/families.py
+      - agent_runtime/realms/sync/realm_sync/git_binary.py
+      - agent_runtime/realms/sync/realm_sync/git_dulwich.py
+      - agent_runtime/realms/sync/realm_sync/git_port.py
+      - agent_runtime/realms/sync/realm_sync/history.py
+      - agent_runtime/realms/sync/realm_sync/host_refusal.py
+      - agent_runtime/realms/sync/realm_sync/ledgers.py
+      - agent_runtime/realms/sync/realm_sync/lens_recipe_drift.py
+      - agent_runtime/realms/sync/realm_sync/level_drift.py
+      - agent_runtime/realms/sync/realm_sync/merge_theirs.py
+      - agent_runtime/realms/sync/realm_sync/models.py
+      - agent_runtime/realms/sync/realm_sync/path_diff.py
+      - agent_runtime/realms/sync/realm_sync/persona_artifacts.py
+      - agent_runtime/realms/sync/realm_sync/publish.py
+      - agent_runtime/realms/sync/realm_sync/publish_keep.py
+      - agent_runtime/realms/sync/realm_sync/publish_scans.py
+      - agent_runtime/realms/sync/realm_sync/record_merge.py
+      - agent_runtime/realms/sync/realm_sync/remote.py
+      - agent_runtime/realms/sync/realm_sync/revocation.py
+      - agent_runtime/realms/sync/realm_sync/settle.py
+      - agent_runtime/realms/sync/realm_sync/sidecar.py
+      - agent_runtime/realms/sync/realm_sync/status.py
+      - agent_runtime/realms/sync/realm_sync/workspace_changes.py
       - agent_runtime/sync_admission.py
       - agent_runtime/vocabulary/sync_take.py
       - agent_runtime/vocabulary/sync_text.py
@@ -2493,9 +2493,9 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/realms/rekey/realm_rekey_triggers.py
-      - hermes_cli/namespace_cmd.py
-      - hermes_cli/harness_parts/persona/chat_send_queue.py
       - agent_runtime/serve_socket/target.py
+      - hermes_cli/harness_parts/persona/chat_send_queue.py
+      - hermes_cli/namespace_cmd.py
     kind: needs rewrite
     why: Each filters the serve registry inline to ask whether another serve is live on this store, with a different
       answer on a read fault; one serve_registry helper serves all (fork-same-jobs.yaml live-serve-check).

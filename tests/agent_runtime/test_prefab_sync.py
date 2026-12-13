@@ -13,8 +13,8 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.office import PrefabStore, apply_prefab_pull, prefab_document_hash, prefab_token, read_prefab_baseline, update_prefab_baseline_after_publish
-from agent_runtime.realm_sync.publish_scans import _prefab_publish_scan
-from agent_runtime.realm_sync.status import _prefab_status_row
+from agent_runtime.realms import _prefab_publish_scan
+from agent_runtime.realms import _prefab_status_row
 
 REALM = "realm_pf"
 
@@ -148,7 +148,7 @@ def test_publish_carries_the_shelf_and_a_pull_after_it_is_not_a_hold(
 ):
     import subprocess
 
-    from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+    from agent_runtime.realms import publish_realm_sync, pull_realm_sync
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     def git(*args):

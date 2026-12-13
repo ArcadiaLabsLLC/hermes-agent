@@ -15,7 +15,7 @@ from typing import Any
 from agent_runtime.office import defaults as office_models
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
-from agent_runtime.realm_sync import (
+from agent_runtime.realms.sync.realm_sync import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_FLOW_GRAPH,
     DRIFT_FAMILY_OFFICE_ACTOR,
@@ -253,7 +253,7 @@ def _apply_skill(
     # ONE write for every action: the skill's folder in the realm's skills folder becomes what the upstream
     # commit holds (``realm_revert.SkillAtCommit``) — RESTORE and ADOPT alike. ARCHIVE_LOCAL is a skill
     # folder that commit never held (``entity`` None): its untracked files are removed, as git's clean would.
-    from agent_runtime.realm_sync.git import realm_skills_dir, restore_folder_from_commit
+    from agent_runtime.realms.sync.realm_sync.git import realm_skills_dir, restore_folder_from_commit
 
     if entity is not None:
         restore_folder_from_commit(entity.repo, entity.sha, entity.rel)

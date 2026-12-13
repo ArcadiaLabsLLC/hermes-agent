@@ -497,7 +497,7 @@ def test_a_board_with_an_unreadable_card_file_refuses_realm_publish_typed():
     verbatim and absences ARE removals, so a card that merely would not decode
     here becomes a card archived on every peer."""
 
-    from agent_runtime.realm_sync import _resolve_artifacts_with_projection
+    from agent_runtime.realms import _resolve_artifacts_with_projection
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().create(name="Realm")

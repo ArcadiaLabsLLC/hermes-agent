@@ -83,7 +83,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.agents import shipped_profile_tokens
-from .realm_sync.families import (
+from agent_runtime.realms.sync.realm_sync.families import (
     CORE_CONTEXT_FILENAMES,
     KIND_PERSONA_PROMPT,
     LEGACY_PROFILES_ROOT,

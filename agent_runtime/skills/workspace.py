@@ -73,7 +73,7 @@ def _require_publish_right(workspace: Workspace, credential: RealmSyncCredential
     its realm. Otherwise ``publish_right_required`` (``realm_not_found`` for a realm this machine lost)."""
     if not workspace.realm_id:
         return
-    from agent_runtime.realm_sync import RealmSyncError, may_publish
+    from agent_runtime.realms import RealmSyncError, may_publish
     from agent_runtime.store import RealmStore
 
     try:

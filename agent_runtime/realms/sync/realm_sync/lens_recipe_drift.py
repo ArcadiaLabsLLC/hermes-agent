@@ -17,10 +17,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.vocabulary import Workspace
-from .families import SyncFamily
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 
 if TYPE_CHECKING:
-    from .drift import StoreDriftItem
+    from agent_runtime.realms.sync.realm_sync.drift import StoreDriftItem
 
 __layer__ = "stores"
 
@@ -39,8 +39,8 @@ def lens_recipe_store_drift_items(realm_id: str, workspaces: list[Workspace]) ->
     one a pull HELD (a conflict is parked for it), gives no row — the level family's two guards."""
 
     from agent_runtime.lens import LENS_RECIPE_FAMILY, lens_recipe_publish_scan
-    from .document_family import DocumentStore, read_document_baseline
-    from .drift import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
+    from agent_runtime.realms.sync.realm_sync.document_family import DocumentStore, read_document_baseline
+    from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
 
     family = LENS_RECIPE_FAMILY
     scan = lens_recipe_publish_scan(workspace.id for workspace in workspaces)
@@ -76,7 +76,7 @@ def read_lens_recipe_upstream(subtree: Path) -> tuple[dict[str, bytes], set[str]
     """``(recipe bytes by token, tokens whose published file will not read)`` — the pull's reader."""
 
     from agent_runtime.lens import LENS_RECIPE_FAMILY
-    from .document_family import read_remote_documents
+    from agent_runtime.realms.sync.realm_sync.document_family import read_remote_documents
 
     recipes, refused = read_remote_documents(LENS_RECIPE_FAMILY, subtree)
     return recipes, {str(row.get("key")) for row in refused}
@@ -99,7 +99,7 @@ def apply_lens_recipe(item: Any, entity: bytes, _action: Any, **_stores: Any) ->
     """RESTORE / ADOPT: the last-pulled bytes, VERBATIM, through the shelf's door."""
 
     from agent_runtime.lens import LENS_RECIPE_FAMILY
-    from .document_family import DocumentStore
+    from agent_runtime.realms.sync.realm_sync.document_family import DocumentStore
 
     DocumentStore(LENS_RECIPE_FAMILY).write(item.item_key, entity)
 
@@ -108,7 +108,7 @@ def lens_recipe_content_hash(item: Any) -> str:
     """The shelf's post-write bytes, hashed as the drift walk and the publish hash them."""
 
     from agent_runtime.lens import LENS_RECIPE_FAMILY
-    from .document_family import DocumentStore, document_hash
+    from agent_runtime.realms.sync.realm_sync.document_family import DocumentStore, document_hash
 
     raw = DocumentStore(LENS_RECIPE_FAMILY).read(item.item_key)
     if raw is None:

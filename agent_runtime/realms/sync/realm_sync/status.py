@@ -10,11 +10,11 @@ if TYPE_CHECKING:
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Realm, Workspace
-from ..store import RealmStore
-from .families import SyncFamily, _is_hard_excluded_path, _kind_for_sync_path, is_realm_bookkeeping_path, is_secretish_path
-from .models import RealmMembershipProvider, RealmSyncError, _safe_display_path
-from .host_refusal import host_refusal_reported, report_host_refusal
-from .git import (
+from agent_runtime.store import RealmStore
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path, _kind_for_sync_path, is_realm_bookkeeping_path, is_secretish_path
+from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError, _safe_display_path
+from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported, report_host_refusal
+from agent_runtime.realms.sync.realm_sync.git import (
     _authorize,
     _ensure_repo_gitattributes,
     _ensure_sync_repo,
@@ -25,8 +25,8 @@ from .git import (
     _sync_state,
     sync_git,
 )
-from .publish_scans import _level_publish_scan, _map_publish_scan, _office_publish_scan, _prefab_publish_scan
-from .artifacts import (
+from agent_runtime.realms.sync.realm_sync.publish_scans import _level_publish_scan, _map_publish_scan, _office_publish_scan, _prefab_publish_scan
+from agent_runtime.realms.sync.realm_sync.artifacts import (
     _distinct_skill_package_count,
     _flow_graph_projection,
     skill_folder_artifacts,
@@ -35,7 +35,7 @@ from .artifacts import (
     realm_agent_selection_state,
     resolve_realm_sync_artifacts,
 )
-from .drift import (
+from agent_runtime.realms.sync.realm_sync.drift import (
     _BOARD_DRIFT_COUNTS,
     _FLOW_GRAPH_DRIFT_COUNTS,
     _PERSONA_DEFINITION_DRIFT_COUNTS,
@@ -46,18 +46,18 @@ from .drift import (
     _drift_counts,
     store_drift_items,
 )
-from .level_drift import LEVEL_DRIFT_COUNTS
-from .sidecar import (
+from agent_runtime.realms.sync.realm_sync.level_drift import LEVEL_DRIFT_COUNTS
+from agent_runtime.realms.sync.realm_sync.sidecar import (
     _held_profile_artifacts,
     _timestamp_file,
     _skipped_workspaces,
     _workspace_sync_statuses,
     _write_sync_sidecar,
 )
-from .record_merge import held_record_keys
-from .adoption import store_adopted
-from .workspace_changes import workspace_publish_changes
-from .publish import publish_set_changes
+from agent_runtime.realms.sync.realm_sync.record_merge import held_record_keys
+from agent_runtime.realms.sync.realm_sync.adoption import store_adopted
+from agent_runtime.realms.sync.realm_sync.workspace_changes import workspace_publish_changes
+from agent_runtime.realms.sync.realm_sync.publish import publish_set_changes
 
 __layer__ = "lanes"
 __all__ = [
@@ -431,8 +431,8 @@ def _map_status_row(realm_id: str) -> dict[str, Any]:
     follow-up with its own row, exactly as the level family's is.
     """
 
-    from ..map_sync import MAP_FAMILY
-    from .document_family import document_status_row
+    from agent_runtime.map_sync import MAP_FAMILY
+    from agent_runtime.realms.sync.realm_sync.document_family import document_status_row
 
     return document_status_row(MAP_FAMILY, realm_id, _map_publish_scan())
 
@@ -442,7 +442,7 @@ def _prefab_status_row(realm_id: str) -> dict[str, Any]:
     A top-level key, not a ``store_drift`` family: no revert arm (D2.12)."""
 
     from agent_runtime.office import PREFAB_FAMILY
-    from .document_family import document_status_row
+    from agent_runtime.realms.sync.realm_sync.document_family import document_status_row
 
     return document_status_row(PREFAB_FAMILY, realm_id, _prefab_publish_scan())
 
@@ -475,8 +475,8 @@ def _level_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[str, A
     two walks.
     """
 
-    from ..level_sync import LEVEL_FAMILY
-    from .document_family import document_status_row
+    from agent_runtime.level_sync import LEVEL_FAMILY
+    from agent_runtime.realms.sync.realm_sync.document_family import document_status_row
 
     return document_status_row(LEVEL_FAMILY, realm_id, _level_publish_scan(workspaces))
 
@@ -502,7 +502,7 @@ def _flow_graph_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[s
     arithmetic in two shapes, never two walks.
     """
 
-    from ..flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
+    from agent_runtime.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
 
     scan = _office_publish_scan(workspaces)
     projection = _flow_graph_projection(scan.instance_ids)

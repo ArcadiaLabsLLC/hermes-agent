@@ -130,7 +130,7 @@ def test_malformed_manifest_degrades_to_slug_title(tmp_path, monkeypatch):
 def test_build_skills_inventory_shape_is_stable():
     """Runs against the live machine — pins the assembled payload contract the
     same way test_build_provider_visibility_shape does for providers."""
-    from agent_runtime.realm_sync import build_realm_publish_states
+    from agent_runtime.realms import build_realm_publish_states
 
     payload = si.build_skills_inventory(realms=build_realm_publish_states())
 
@@ -165,7 +165,7 @@ def test_realm_publish_states_carry_selection_read_from_store():
     """build_realm_publish_states reads the agent mode + selection STRAIGHT from the
     RealmStore realm (design §4) — fresher than the sidecar, present even when
     the realm has never been sync-checked (no sidecar on disk)."""
-    from agent_runtime.realm_sync import build_realm_publish_states
+    from agent_runtime.realms import build_realm_publish_states
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().create(name="Inventory Realm")

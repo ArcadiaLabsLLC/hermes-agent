@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
-    from .path_diff import PathDiff
+    from agent_runtime.realms.sync.realm_sync.path_diff import PathDiff
 
 __layer__ = "stores"
 __all__ = [

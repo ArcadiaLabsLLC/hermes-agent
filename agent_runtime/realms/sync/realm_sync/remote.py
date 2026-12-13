@@ -12,15 +12,15 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import redact_url
-from ..store import RealmStore
-from .git import (
+from agent_runtime.store import RealmStore
+from agent_runtime.realms.sync.realm_sync.git import (
     _adopt_local_remote,
     _ensure_sync_repo,
     _looks_like_remote,
     _sync_repo_path,
     sync_git,
 )
-from .models import RealmSyncError
+from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 
 __layer__ = "lanes"
 __all__ = ["clear_realm_backup_remote", "set_realm_backup_remote"]

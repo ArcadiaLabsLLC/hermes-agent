@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Final
 
 from agent_runtime.install_roots import paths
-from .models import HARD_EXCLUDED_PATH_PARTS, SECRET_PATH_MARKERS
+from agent_runtime.realms.sync.realm_sync.models import HARD_EXCLUDED_PATH_PARTS, SECRET_PATH_MARKERS
 
 __layer__ = "policy"
 __all__ = [
@@ -256,7 +256,7 @@ def content_hash(data: bytes) -> str:
     """Semantic content hash: EOL-canonical so a member's CRLF file and a
     publisher's LF artifact converge instead of conflicting forever."""
 
-    from agent_runtime.realm_sync.models import _canonicalize_text_bytes
+    from agent_runtime.realms.sync.realm_sync.models import _canonicalize_text_bytes
 
     return hashlib.sha256(_canonicalize_text_bytes(data)).hexdigest()
 

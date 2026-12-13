@@ -28,11 +28,8 @@ from agent_runtime.install_roots import paths
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.flow_graph_sync import update_flow_graph_baseline_after_publish
 from agent_runtime.office import OfficeStore
-from agent_runtime.realm_sync import (
-    _flow_graph_status_row,
-    _resolve_artifacts_with_projection,
-    realm_sync_status,
-)
+from agent_runtime.realms import _flow_graph_status_row, _resolve_artifacts_with_projection
+from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 INSTANCE_ID = "personainst_dev_agent_9682caf4"

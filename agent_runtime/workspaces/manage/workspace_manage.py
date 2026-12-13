@@ -380,7 +380,7 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
 def _admit_leaving_shared_realms(shared: list, from_realm_id: str | None, confirm: Any, credential: Any,
                                  membership: Any) -> None:
     """The two gates of a move out of server-bound realm(s) — see :func:`move_workspace_realm`."""
-    from agent_runtime.realm_sync import may_publish
+    from agent_runtime.realms import may_publish
 
     def authorize() -> None:
         for source in shared:

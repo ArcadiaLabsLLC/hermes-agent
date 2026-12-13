@@ -43,7 +43,7 @@ def _level(x: float) -> bytes:
 def test_a_realm_pull_refuses_a_level_for_another_realms_workspace(
     isolate_agent_runtime_root, persisted_persona_samples, monkeypatch, tmp_path
 ):
-    from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+    from agent_runtime.realms import publish_realm_sync, pull_realm_sync
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     bare = tmp_path / "origin.git"

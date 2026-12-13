@@ -14,17 +14,8 @@ from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.store import EventLog
-from agent_runtime.realm_sync import (
-    RealmSyncError,
-    _git,
-    _git_clone,
-    publish_realm_sync,
-    pull_realm_sync,
-    read_realm_sync_sidecar,
-    realm_sync_sidecar_path,
-    realm_sync_status,
-    resolve_realm_sync_artifacts,
-)
+from agent_runtime.realms import RealmSyncError, _git, _git_clone, publish_realm_sync, pull_realm_sync, read_realm_sync_sidecar, realm_sync_sidecar_path, resolve_realm_sync_artifacts
+from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches, install_harness_skills
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -186,7 +177,7 @@ def test_pull_reconciles_harness_skill_hash(isolate_agent_runtime_root, tmp_path
 
 
 def test_sync_destination_gives_skills_no_destination(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.realm_sync import _destination_for_sync_path
+    from agent_runtime.realms import _destination_for_sync_path
 
     # Skills never pull through the generic overwrite loop: the realm's skills folder in the clone is their
     # home, so every skills/* path has no destination and the merge updates the folder in place.
@@ -569,7 +560,7 @@ def test_git_extra_config_threads_and_never_leaks(isolate_agent_runtime_root, tm
     monkeypatch.setattr(realm_sync_module.subprocess, "run", _recording_run)
     header = "http.extraHeader=Authorization: Bearer sekret_value_1234567890"
 
-    from agent_runtime.realm_sync.git import _REPO_CONFIG
+    from agent_runtime.realms import _REPO_CONFIG
 
     repo_config = [part for pair in _REPO_CONFIG for part in ("-c", pair)]
     assert repo_config[:2] == ["-c", "core.longpaths=true"]  # every realm-sync call: MAX_PATH
@@ -605,7 +596,7 @@ def test_git_clone_renders_extra_config(tmp_path, monkeypatch):
     monkeypatch.setattr(realm_sync_module.subprocess, "run", _stub_run)
     header = "http.extraHeader=Authorization: Bearer sekret_value_1234567890"
 
-    from agent_runtime.realm_sync.git import _REPO_CONFIG
+    from agent_runtime.realms import _REPO_CONFIG
 
     repo_config = [part for pair in _REPO_CONFIG for part in ("-c", pair)]
     _git_clone("https://git.test.invalid/x.git", tmp_path / "clone-target", extra_config=[header])
@@ -669,7 +660,7 @@ def test_sidecar_written_by_each_verb(isolate_agent_runtime_root, tmp_path):
 
 
 def test_snapshot_reads_sidecar_and_never_calls_git(isolate_agent_runtime_root, tmp_path, monkeypatch):
-    import agent_runtime.realm_sync as realm_sync_module
+    from agent_runtime.realms import realm_sync as realm_sync_module
     from agent_runtime.snapshot import build_snapshot
 
     realm, _repo = _realm_with_remote(tmp_path)
@@ -687,7 +678,7 @@ def test_snapshot_reads_sidecar_and_never_calls_git(isolate_agent_runtime_root, 
     for module in (
         realm_sync_module,
         *(
-            importlib.import_module(f"agent_runtime.realm_sync.{info.name}")
+            importlib.import_module(f"agent_runtime.realms.sync.realm_sync.{info.name}")
             for info in pkgutil.iter_modules(realm_sync_module.__path__)
         ),
     ):
@@ -714,7 +705,8 @@ def test_workspace_add_agent_names_the_agents_realm_sync_artifacts(isolate_agent
     and a workspace bound to no realm answers with none.
     """
 
-    from agent_runtime.realm_sync import RealmSyncArtifact, artifacts as realm_sync_artifacts
+    from agent_runtime.realms import RealmSyncArtifact
+    from agent_runtime.realms.sync.realm_sync import artifacts as realm_sync_artifacts
 
     source = tmp_path / "doc.json"
     source.write_text("{}", encoding="utf-8")
@@ -745,11 +737,8 @@ def test_workspace_agent_artifacts_prefer_explicit_attribution_over_the_path(
     destination-shaped path where the persona token never appears, so only its
     ``persona_id`` can name it. Another persona's attributed file stays out."""
 
-    from agent_runtime.realm_sync import (
-        RealmSyncArtifact,
-        artifacts as realm_sync_artifacts,
-        sync_artifacts_for_workspace_agent,
-    )
+    from agent_runtime.realms import RealmSyncArtifact, sync_artifacts_for_workspace_agent
+    from agent_runtime.realms.sync.realm_sync import artifacts as realm_sync_artifacts
 
     realm, _repo = _realm_with_repo(tmp_path)
     workspace = WorkspaceStore().create(name="Bound", realm_id=realm.id)
@@ -835,7 +824,7 @@ def _resolved_persona_packages(realm_id: str) -> set[str]:
     and quietly turn these assertions vacuous.
     """
 
-    from agent_runtime.realm_sync import _resolve_artifacts_with_projection
+    from agent_runtime.realms import _resolve_artifacts_with_projection
 
     resolved = _resolve_artifacts_with_projection(realm_id)
     return set(resolved.projection.personas) | {
@@ -1225,7 +1214,7 @@ def test_junk_in_a_realm_skills_folder_is_never_published_nor_drift(isolate_agen
     """A realm skill folder's dot-prefixed and excluded names (``__pycache__``, ``node_modules``, ``.DS_Store`` …)
     stay out of the publish's commit and out of git's status. KILLING MUTATION: skip
     ``_ensure_skill_folder_excludes`` in ``_ensure_sync_repo`` -> the junk is committed and the drift lists it, red."""
-    from agent_runtime.realm_sync.drift import skill_store_drift_items
+    from agent_runtime.realms import skill_store_drift_items
 
     realm, repo = _realm_with_remote(tmp_path)
     WorkspaceStore().create(name="WS", realm_id=realm.id)
@@ -1271,8 +1260,8 @@ def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pul
 
 
 def _publish_profile_file(repo: Path, realm_id: str, profile: str, dest_rel: str, body: str) -> None:
-    from agent_runtime.realm_sync.families import PROFILE_FILES_ROOT
-    from agent_runtime.realm_sync import _realm_subtree
+    from agent_runtime.realms import PROFILE_FILES_ROOT
+    from agent_runtime.realms import _realm_subtree
 
     path = _realm_subtree(repo, realm_id).joinpath(*PROFILE_FILES_ROOT.split("/"), profile, *dest_rel.split("/"))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1291,7 +1280,7 @@ def test_held_profile_file_is_listed_and_resolvable_and_honors_dry_run(
     (the store-level chokepoint is pinned in ``test_profile_artifact_sync.py``).
     """
 
-    from agent_runtime.realm_sync.families import entity_key
+    from agent_runtime.realms import entity_key
     from agent_runtime.install_roots import safe_path_token
     from agent_runtime.install_roots import active_profile_name
 

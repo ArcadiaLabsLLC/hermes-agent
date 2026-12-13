@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 
 from agent_runtime.install_roots import paths as runtime_paths
-from agent_runtime.realm_sync.history import realm_sync_history
+from agent_runtime.realms import realm_sync_history
 from agent_runtime.store import RealmStore
 from tests.agent_runtime._harness_cli import run_harness_in_process
 

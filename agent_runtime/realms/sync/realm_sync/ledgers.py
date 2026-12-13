@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterable
 from datetime import datetime, timezone, UTC
 from typing import Any
 
-from ..store.ledgers import (
+from agent_runtime.store.ledgers import (
     DELETED_WORKSPACE_LEDGER_CAP,
     # One body, this lane's spelling. The definition lives in `store` (its
     # docstring says why); the local name stays because every call site below

@@ -28,7 +28,7 @@ from agent_runtime.realms import (
     revert_realm_sync_to_version,
 )
 from agent_runtime.realms import OUTCOME_RESTORED, OUTCOME_REVERTED, RevertAction
-from agent_runtime.realm_sync import (
+from agent_runtime.realms import (
     DRIFT_FAMILY_OFFICE_ACTOR,
     DRIFT_FAMILY_OFFICE_SURFACE,
     DRIFT_KIND_ADDED,

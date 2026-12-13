@@ -21,15 +21,15 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm
 from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
-from ..store import RealmStore
-from .models import (
+from agent_runtime.store import RealmStore
+from agent_runtime.realms.sync.realm_sync.models import (
     RealmMembershipProvider,
     RealmSyncArtifact,
     RealmSyncError,
     _canonicalize_text_bytes,
 )
-from .families import SyncFamily, _is_hard_excluded_path, is_secretish_path
-from .ledgers import (
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path, is_secretish_path
+from agent_runtime.realms.sync.realm_sync.ledgers import (
     _REALM_AUTHORITY_FIELDS,
     _UNIONED_REALM_LEDGERS,
     drop_left_workspace_ids,
@@ -37,8 +37,8 @@ from .ledgers import (
     merge_deleted_workspace_ledgers,
     merge_workspace_lift_ledgers,
 )
-from .host_refusal import host_refusal_reported
-from .git import (
+from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
+from agent_runtime.realms.sync.realm_sync.git import (
     _authorize,
     _ensure_sync_repo,
     _git_state,
@@ -47,10 +47,10 @@ from .git import (
     _realm_subtree,
     sync_git,
 )
-from .persona_artifacts import _artifacts_from_subtree
-from .artifacts import skill_folder_artifacts, team_held_workspace_ids
-from .sidecar import _append_realm_sync_event, _sync_result, _write_sync_sidecar, _write_timestamp
-from .record_merge import held_record_keys, merge_record_pull
+from agent_runtime.realms.sync.realm_sync.persona_artifacts import _artifacts_from_subtree
+from agent_runtime.realms.sync.realm_sync.artifacts import skill_folder_artifacts, team_held_workspace_ids
+from agent_runtime.realms.sync.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _write_sync_sidecar, _write_timestamp
+from agent_runtime.realms.sync.realm_sync.record_merge import held_record_keys, merge_record_pull
 
 __layer__ = "lanes"
 __all__ = [
@@ -147,7 +147,7 @@ def _pull_realm_sync(
     # raised above leaves the marker where it was, so status reads "pull", and publish refuses.
     # MUTATION: record before the appliers and
     # test_a_pull_merged_but_not_adopted_reads_pull_and_publish_refuses_until_the_pull_finishes reddens.
-    from .adoption import record_adopted_head
+    from agent_runtime.realms.sync.realm_sync.adoption import record_adopted_head
 
     record_adopted_head(repo)
     if run.changed:
@@ -234,7 +234,7 @@ def _leave_realms_a_pull_rehomed_from(rehomed: list[tuple[str, str]]) -> bool:
         return False
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.store import workspace_realm_assign_lock
-    from ..store import record_deleted_workspace
+    from agent_runtime.store import record_deleted_workspace
 
     store = RealmStore()
     wrote = False
@@ -331,7 +331,7 @@ def _pull_boards(run: _PullRun) -> bool:
     # Mission Board: board card files are excluded from the generic overwrite
     # loop (_destination_for_sync_path returns None for store/boards/*); apply
     # the per-card LWW decision table + baseline + conflict sidecars here.
-    from ..board_sync import apply_board_pull
+    from agent_runtime.board_sync import apply_board_pull
 
     run.board = apply_board_pull(run.realm.id, run.subtree)
     return bool(run.board.adopted or run.board.converged or run.board.archived)
@@ -340,7 +340,7 @@ def _pull_boards(run: _PullRun) -> bool:
 def _pull_office(run: _PullRun) -> bool:
     # Mission Office: same exclusion (store/office/*), same shape — the
     # per-actor 3-way baseline merge owns the office pull (plan §5).
-    from ..office_sync import apply_office_pull
+    from agent_runtime.office_sync import apply_office_pull
 
     run.office = apply_office_pull(run.realm.id, run.subtree)
     return bool(run.office.adopted or run.office.converged or run.office.archived)
@@ -356,8 +356,8 @@ def _pull_level(run: _PullRun) -> bool:
     # neither applier reads the other's files and there is no order between them
     # to get wrong. What there IS an order against is the workspace records
     # above: a level is addressed BY a workspace.
-    from ..level_sync import apply_level_pull
-    from .artifacts import _workspaces_for_realm
+    from agent_runtime.level_sync import apply_level_pull
+    from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
 
     workspace_ids = [workspace.id for workspace in _workspaces_for_realm(run.realm)]
     run.level = apply_level_pull(run.realm.id, run.subtree, workspace_ids)
@@ -372,7 +372,7 @@ def _pull_map(run: _PullRun) -> bool:
     # neither applier reads the other's files. The level's sidecar names a map
     # id and resolving that id to a display name is the LAUNCHER's step, after
     # both families have landed.
-    from ..map_sync import apply_map_pull
+    from agent_runtime.map_sync import apply_map_pull
 
     run.map = apply_map_pull(run.realm.id, run.subtree)
     return bool(run.map.changed)
@@ -396,7 +396,7 @@ def _pull_lens_recipes(run: _PullRun) -> bool:
     # materialized store/workspaces/*: a recipe is addressed BY a workspace, and one for a
     # workspace outside this realm is refused (``recipe_outside_realm``).
     from agent_runtime.lens import apply_lens_recipe_pull
-    from .artifacts import _workspaces_for_realm
+    from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
 
     workspace_ids = [workspace.id for workspace in _workspaces_for_realm(run.realm)]
     run.lens_recipe = apply_lens_recipe_pull(run.realm.id, run.subtree, workspace_ids)
@@ -408,7 +408,7 @@ def _pull_workspace_slots(run: _PullRun) -> bool:
     # _destination_for_sync_path None); a key-wise merge, never an overwrite, so one
     # machine's pull cannot drop another machine's accounting. After the generic loop
     # that materialized store/workspaces/*: a slot document is addressed BY a workspace.
-    from ..workspace_slots_sync import apply_workspace_slots_pull
+    from agent_runtime.workspace_slots_sync import apply_workspace_slots_pull
 
     run.workspace_slots = apply_workspace_slots_pull(run.realm.id, run.subtree)
     return bool(run.workspace_slots.changed)
@@ -431,7 +431,7 @@ def _pull_persona_config(run: _PullRun) -> bool:
     # config is merged key-wise against a never-synced baseline — the realm owns
     # the shared persona surface, the member keeps every machine section they
     # authored, and divergent definitions are HELD, never clobbered.
-    from ..persona_config_sync import apply_persona_config_pull
+    from agent_runtime.persona_config_sync import apply_persona_config_pull
 
     # Re-read first: the overwrite loop above may have replaced the realm record
     # with the publisher's snapshot, so the appliers from here on decide against
@@ -451,7 +451,7 @@ def _pull_profile_files(run: _PullRun) -> bool:
     # merges per DESTINATION against a never-synced baseline: adopt when the
     # member has nothing (or an untouched copy), converge when identical, HOLD
     # whenever their content diverged, and never delete.
-    from ..profile_artifact_sync import apply_profile_artifact_pull
+    from agent_runtime.profile_artifact_sync import apply_profile_artifact_pull
 
     run.profile_files = apply_profile_artifact_pull(run.realm.id, run.subtree)
     return bool(run.profile_files.changed)
@@ -464,7 +464,7 @@ def _pull_persona_instances(run: _PullRun) -> bool:
     # other family here (``store/persona_instances.yaml`` →
     # ``_destination_for_sync_path`` None), because the write is a STORE door —
     # a raw file write would produce a replica no live consumer ever hears about.
-    from ..persona_instance_sync import apply_persona_instance_pull
+    from agent_runtime.persona_instance_sync import apply_persona_instance_pull
 
     # §5.2 retire-follows-the-DESK: the actor keys the OFFICE lane archived in
     # THIS pull. Taken from the office summary's own outcomes rather than
@@ -480,7 +480,7 @@ def _pull_persona_instances(run: _PullRun) -> bool:
     ]
     # A re-join's first pull: the team's agents this install parked when the realm turned local come back
     # before the mint door looks, so each is found present — its chats re-attach by id — and not minted anew.
-    from ..persona_instance_sync import read_remote_persona_instances
+    from agent_runtime.persona_instance_sync import read_remote_persona_instances
     from agent_runtime.realms.rekey.realm_rekey_agents import restore_parked_agents
 
     published, _source = read_remote_persona_instances(run.subtree)
@@ -498,8 +498,8 @@ def _pull_flow_graphs(run: _PullRun) -> bool:
     # lands before its owner is minted is indistinguishable from garbage — and
     # the pull's own ``unbound_node_agents`` accounting would name every binding
     # this same pass was about to satisfy. The ordering is pinned by a test.
-    from ..flow_graph_sync import apply_flow_graph_pull
-    from .artifacts import _office_publish_scan, _workspaces_for_realm
+    from agent_runtime.flow_graph_sync import apply_flow_graph_pull
+    from agent_runtime.realms.sync.realm_sync.artifacts import _office_publish_scan, _workspaces_for_realm
 
     # The desks the next publish ships, read by the publish's own scan AFTER the
     # office lane ran: a canvas whose desk this pull archived is no longer one.
@@ -624,7 +624,7 @@ def _apply_workspace_tombstones(realm_id: str) -> dict[str, list]:
     if not ledger:
         return summary
     from agent_runtime.vocabulary import WorkspaceDeleteBlocked
-    from ..store import WorkspaceStore as _WorkspaceStore
+    from agent_runtime.store import WorkspaceStore as _WorkspaceStore
     from agent_runtime.workspaces import remove_workspace
 
     store = _WorkspaceStore()

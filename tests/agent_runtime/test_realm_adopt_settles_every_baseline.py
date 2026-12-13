@@ -2,7 +2,7 @@
 
 RT-REALM-ADOPTING-THE-TEAMS-COPY-SETTLES-EVERY-BASELINE (review w1118a.40 D11): every adopt — a pull applier, a
 take-remote resolve, a revert — records the hash the drift walk computes for the body as written and drops a
-baseline entry outside the walk's scope (``agent_runtime.realm_sync.settle``). Two simulated computers
+baseline entry outside the walk's scope (``agent_runtime.realms.sync.realm_sync.settle``). Two simulated computers
 (``_Team``), one local bare remote, both gits. The persona-instance arm is 308a54da63's
 (``test_persona_instance_dropped_edge_rounds.py``); the office-actor arm keeps its tests in
 ``test_realm_sync_publish_keeps_team_copies.py``. Killing mutations are named per test.
@@ -15,8 +15,8 @@ import pytest
 from agent_runtime.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline, write_flow_graph_baseline
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import revert_realm_sync
-from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
-from agent_runtime.realm_sync.status import realm_sync_status
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realms.sync.realm_sync.status import realm_sync_status
 from tests.agent_runtime.test_realm_member_desk_archived_by_a_pull import AGENT, _git, _shared_agent
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _shared_workspace
 

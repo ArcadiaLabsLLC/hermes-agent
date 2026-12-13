@@ -92,7 +92,7 @@ def is_shipped_profile_path(rel: str) -> bool:
     ``profiles/<home>/…``.
     """
 
-    from agent_runtime.realm_sync.families import PROFILE_FILES_ROOT
+    from agent_runtime.realms import PROFILE_FILES_ROOT
 
     parts = str(rel).replace("\\", "/").split("/")
     root = PROFILE_FILES_ROOT.split("/")

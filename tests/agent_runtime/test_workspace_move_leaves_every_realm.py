@@ -23,7 +23,7 @@ from agent_runtime import serve_rpc
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.install_roots import paths
 from agent_runtime.realms import read_rekey_journal
-from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_realm_leave import _adopt, _team_realm
 from tests.agent_runtime.test_realm_leave import _git as _git_out

@@ -52,7 +52,7 @@ from enum import Enum
 from typing import Any, NamedTuple
 
 from agent_runtime.install_roots import paths
-from ..realm_sync.document_family import (
+from agent_runtime.realms import (
     REFUSAL_MISSING_VERSION,
     REFUSAL_NOT_AN_OBJECT,
     REFUSAL_TOO_LARGE,
@@ -69,7 +69,7 @@ from ..realm_sync.document_family import (
     update_document_baseline_after_publish,
     validate_document,
 )
-from ..realm_sync.families import SyncFamily
+from agent_runtime.realms import SyncFamily
 from .changes import lens_changed
 from .feed import FeedKind, address_parts, feed_address
 from .host_budget import is_private_reader

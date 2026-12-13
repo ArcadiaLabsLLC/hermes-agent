@@ -37,7 +37,7 @@ from agent_runtime.vocabulary import run_git
 
 if TYPE_CHECKING:
     from agent_runtime.realms import RealmSyncCredential
-    from agent_runtime.realm_sync import SyncGit
+    from agent_runtime.realms import SyncGit
 
 __layer__ = "stores"
 __all__ = ["AdoptReceipt", "AdoptRefused", "Adoption", "adopt_remote"]
@@ -87,7 +87,7 @@ class _StepFailed(Exception):
 
 
 def _must(reason: str, step: str, call: Callable[[], object]) -> object:
-    from agent_runtime.realm_sync import RealmSyncError
+    from agent_runtime.realms import RealmSyncError
 
     try:
         return call()
@@ -96,7 +96,7 @@ def _must(reason: str, step: str, call: Callable[[], object]) -> object:
 
 
 def _ensure_upstream(git: SyncGit, branch: str) -> None:
-    from agent_runtime.realm_sync import RealmSyncError
+    from agent_runtime.realms import RealmSyncError
 
     if git.upstream() is None:
         try:
@@ -123,7 +123,7 @@ def adopt_remote(
     port in (``git``, with the brokered ``auth`` per network step), so a phone's git answers too; any
     other caller gets the git program's half, built from ``run`` and the ``config`` pairs."""
 
-    from agent_runtime.realm_sync import BinarySyncGit, FetchOutcome
+    from agent_runtime.realms import BinarySyncGit, FetchOutcome
 
     if git is None:
         git = BinarySyncGit(Path(repo), run=run, config=config, run_kwargs=_RUN_KWARGS)
@@ -154,7 +154,7 @@ def adopt_remote(
 
 def _reconcile_tips(git: SyncGit, branch: str, auth: RealmSyncCredential | None, *, local_has: bool,
                     remote_has: bool, merge_unrelated_if_disjoint: bool, push_into_empty: bool) -> tuple[Adoption, str]:
-    from agent_runtime.realm_sync import PushOutcome
+    from agent_runtime.realms import PushOutcome
 
     tip = f"origin/{branch}"
     if not local_has and not remote_has:

@@ -605,7 +605,7 @@ def _release_out_of_scope_baselines(realm_id: str, remote, published_owner_ids) 
 
     if published_owner_ids is None:
         return []
-    from .realm_sync.settle import settle_flow_graph_scope
+    from agent_runtime.realms.sync.realm_sync.settle import settle_flow_graph_scope
 
     return [graph_id for graph_id in settle_flow_graph_scope(realm_id, published_owner_ids) if graph_id not in remote]
 

@@ -234,7 +234,7 @@ def update_office_baseline_after_sync(realm_id: str, workspace_ids: list[str]) -
         summary.recorded.append(workspace_id)
     # A desk a pull HELD keeps the entry it had: the publish carried the team's copy of it, not this store's
     # (``realm_sync.publish_keep``, TASK-REALM-DELETE-MEETS-AN-EDIT).
-    from .realm_sync.publish_keep import held_baseline_entries
+    from agent_runtime.realms.sync.realm_sync.publish_keep import held_baseline_entries
 
     recorded = set(summary.recorded)
 
@@ -442,7 +442,7 @@ def _reconcile_surface(
     # that union as an "office layout changed" nobody made.
     # MUTATION: stamp ``remote_hash`` again and test_a_pull_that_keeps_my_own_tombstone_leaves_no_office_layout_change
     # reddens.
-    from .realm_sync.settle import settle_office_surface
+    from agent_runtime.realms.sync.realm_sync.settle import settle_office_surface
 
     settle_office_surface(baseline, written)
 

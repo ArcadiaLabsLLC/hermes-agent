@@ -41,7 +41,7 @@ from agent_runtime.realms import (
     classify_revert,
     revert_realm_sync,
 )
-from agent_runtime.realm_sync import (
+from agent_runtime.realms import (
     DRIFT_FAMILY_PERSONA_INSTANCE,
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
@@ -218,7 +218,7 @@ def test_an_unreadable_store_contributes_no_accounting_rather_than_removals():
 
 
 def test_the_counts_are_derived_from_the_rows(tmp_path):
-    from agent_runtime.realm_sync import _PERSONA_INSTANCE_DRIFT_COUNTS, _drift_counts
+    from agent_runtime.realms import _PERSONA_INSTANCE_DRIFT_COUNTS, _drift_counts
 
     realm_id, ws = _realm_workspace()
     _local(ws)

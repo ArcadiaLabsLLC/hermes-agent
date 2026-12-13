@@ -14,9 +14,10 @@ from agent_runtime.realms import realm_leave
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import BoardStore
 from agent_runtime.realms import read_rekey_journal
-from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, realm_sync_status
-from agent_runtime.realm_sync.git import _sync_repo_path
-from agent_runtime.realm_sync.revocation import (
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realms.sync.realm_sync import realm_sync_status
+from agent_runtime.realms import _sync_repo_path
+from agent_runtime.realms import (
     HOST_STATE_REASONS,
     MEMBER_ACCESS_REASONS,
     RealmRevokedReason,
@@ -26,7 +27,7 @@ from agent_runtime.realm_sync.revocation import (
     realm_shared_from_path,
     write_realm_shared_from,
 )
-from agent_runtime.realm_sync.sidecar import realm_sync_sidecar_path
+from agent_runtime.realms import realm_sync_sidecar_path
 from agent_runtime.workspaces import realm_summary
 from agent_runtime.store import RealmStore, WorkspaceStore
 

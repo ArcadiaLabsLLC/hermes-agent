@@ -16,8 +16,8 @@ from agent_runtime.install_roots import paths
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, recipe_document
 from agent_runtime.lens.store import LensStore
 from agent_runtime.realms import revert_realm_sync
-from agent_runtime.realm_sync import realm_sync_status
-from agent_runtime.realm_sync.document_family import DocumentStore
+from agent_runtime.realms.sync.realm_sync import realm_sync_status
+from agent_runtime.realms import DocumentStore
 from tests.agent_runtime.lens.test_lens_recipe_realm_sync import _manifest, team
 
 

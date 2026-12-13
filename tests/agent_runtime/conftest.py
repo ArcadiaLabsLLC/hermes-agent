@@ -581,7 +581,7 @@ def _use_realm_sync_backend(monkeypatch, backend: str) -> None:
 def sync_git_backend(request, monkeypatch):
     """Each realm-sync port test once per git backend (plan phone-realm-sync-dulwich-2026-11-16 §5)."""
 
-    from agent_runtime.realm_sync import git as realm_git
+    from agent_runtime.realms.sync.realm_sync import git as realm_git
 
     _use_realm_sync_backend(monkeypatch, request.param)
     backend = realm_git.SyncGitBackend(request.param)

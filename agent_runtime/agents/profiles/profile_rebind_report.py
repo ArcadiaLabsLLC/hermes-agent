@@ -60,7 +60,7 @@ def persona_realm_artifacts(persona_id: str) -> list[dict[str, Any]]:
     match turned this confirmation blank on both the dry run and the apply.
     """
 
-    from agent_runtime.realm_sync import resolve_realm_sync_artifacts
+    from agent_runtime.realms import resolve_realm_sync_artifacts
     from agent_runtime.store import RealmStore
 
     try:
@@ -136,7 +136,7 @@ def projected_artifact_delta(
     repo-bundled role prompt) always reappear.
     """
 
-    from agent_runtime.realm_sync.families import published_relative_path
+    from agent_runtime.realms import published_relative_path
 
     old_prefix = published_relative_path(paths.safe_path_token(old_profile), "") if old_profile else None
     new_prefix = published_relative_path(paths.safe_path_token(new_profile), "")

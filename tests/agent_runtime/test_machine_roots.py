@@ -390,7 +390,7 @@ def test_unreadable_registry_is_reported_not_swallowed(tmp_path, monkeypatch):
 
 
 def test_machine_roots_registry_is_hard_excluded_from_realm_sync():
-    from agent_runtime import realm_sync
+    from agent_runtime.realms import realm_sync
 
     assert MACHINE_ROOTS_FILENAME in realm_sync.HARD_EXCLUDED_PATH_PARTS
     assert realm_sync._is_hard_excluded_path(f"profiles/qa/{MACHINE_ROOTS_FILENAME}") is True
@@ -399,7 +399,7 @@ def test_machine_roots_registry_is_hard_excluded_from_realm_sync():
 
 
 def test_realm_sync_refuses_a_publish_that_would_include_the_registry(tmp_path):
-    from agent_runtime import realm_sync
+    from agent_runtime.realms import realm_sync
 
     source = tmp_path / MACHINE_ROOTS_FILENAME
     source.write_text(json.dumps({"roots": {}}), encoding="utf-8")

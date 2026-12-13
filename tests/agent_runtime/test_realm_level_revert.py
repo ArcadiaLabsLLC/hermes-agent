@@ -14,7 +14,7 @@ import pytest
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.level_sync import LevelStore, level_baseline_key, level_document_hash, write_level_baseline
 from agent_runtime.realms import revert_realm_sync
-from agent_runtime.realm_sync import realm_sync_status
+from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from tests.agent_runtime.test_realm_sync_level_artifact import (
     _document,
     _realm_with_workspace_and_level,

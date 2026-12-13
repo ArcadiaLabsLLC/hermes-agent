@@ -26,7 +26,7 @@ from agent_runtime.persona_instance_sync import (
     read_persona_instance_baseline,
     update_persona_instance_baseline_after_publish,
 )
-from agent_runtime.realm_sync import (
+from agent_runtime.realms import (
     _kind_for_sync_path,
     _office_publish_scan,
     _resolve_artifacts_with_projection,
@@ -289,7 +289,7 @@ def test_the_publish_row_carries_the_projections_accounting_and_the_store_shortf
     paths.persona_instance_path("personainst_broken_agent_1").write_text("{oops", encoding="utf-8")
 
     resolved = _resolve_artifacts_with_projection(realm_id)
-    from agent_runtime.realm_sync import _persona_instance_row
+    from agent_runtime.realms import _persona_instance_row
 
     row = _persona_instance_row(resolved.instance_projection, resolved.instance_rows_unreadable)
     assert row["instances"] == [INSTANCE_ID]
@@ -354,7 +354,8 @@ def test_a_publish_that_removes_an_agent_drops_it_from_the_baseline():
     — the removed agent's key survives and ``instances_removed`` stays 1."""
 
     from agent_runtime.persona_instance_sync import write_persona_instance_baseline
-    from agent_runtime.realm_sync import publish_realm_sync, realm_sync_status
+    from agent_runtime.realms import publish_realm_sync
+    from agent_runtime.realms.sync.realm_sync import realm_sync_status
 
     other_id = "personainst_qa_agent_1b2c3d4e"
     realm_id, ws = _make_realm_workspace()

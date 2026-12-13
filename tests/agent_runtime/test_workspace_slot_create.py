@@ -62,8 +62,8 @@ def _remote(name: str, url: str = APP_URL) -> dict:
 def phone(monkeypatch):
     """A device that starts no process: the pure-Python git, and a ``git`` program that cannot run."""
 
-    import agent_runtime.realm_sync.git
-    import agent_runtime.realm_sync.git_binary
+    import agent_runtime.realms.sync.realm_sync.git
+    import agent_runtime.realms.sync.realm_sync.git_binary
     from tests.agent_runtime.conftest import _use_realm_sync_backend
 
     _use_realm_sync_backend(monkeypatch, "dulwich")

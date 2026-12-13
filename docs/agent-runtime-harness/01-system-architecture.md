@@ -892,7 +892,7 @@ HOW MANY, and `None` (never `0`) when the skill did not resolve.
 | Trigger | Where | Covers |
 |---|---|---|
 | explicit CLI | `harness install-harness-skills` | manual only |
-| realm-sync pull | `agent_runtime/realm_sync/pull.py` `pull_realm_sync` (`install_results`) | realm members, on realm pull |
+| realm-sync pull | `agent_runtime/realms/sync/realm_sync/pull.py` `pull_realm_sync` (`install_results`) | realm members, on realm pull |
 | `git pull` | `.githooks/post-merge` → the verify script | a consumer's merge pull |
 | `harness serve` boot | `harness_parts/serve.py` `install_harness_skills_at_boot` | every boot, every pull shape |
 

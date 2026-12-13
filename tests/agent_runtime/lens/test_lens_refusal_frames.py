@@ -32,7 +32,7 @@ import agent_runtime.lens
 from agent_runtime.install_roots import paths
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, RecipeRefusal
 from agent_runtime.lens.wire_value import LensRefusal, RefusalKind
-from agent_runtime.realm_sync import document_family
+from agent_runtime.realms.sync.realm_sync import document_family
 from agent_runtime.serve_rpc.lens import _REFUSAL_CODES, _lens_call
 from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 

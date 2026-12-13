@@ -77,7 +77,7 @@ def test_a_realm_workspace_skill_change_needs_the_publish_right(monkeypatch):
 
     KILLING MUTATION (run 2026-12-12): drop the ``_require_publish_right`` call in ``add_workspace_skill`` (and,
     separately, in ``remove_workspace_skill``) -> the change lands without the right, red."""
-    from agent_runtime.realm_sync.models import MembershipDecision, RealmMembershipProvider
+    from agent_runtime.realms import MembershipDecision, RealmMembershipProvider
 
     _realm, workspace = _realm_workspace()
     allowed = _rpc("runtime.workspace.skills.add", workspace_id=workspace.id, skill="local/research")

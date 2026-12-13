@@ -44,7 +44,7 @@ from utils import rmtree_readonly as _remove_tree
 from agent_runtime.install_roots import paths
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realms.rekey.realm_rekey import owe_rekey
-from agent_runtime.realm_sync.revocation import (
+from agent_runtime.realms.sync.realm_sync.revocation import (
     MEMBER_ACCESS_REASONS,
     RealmRevokedReason,
     clear_realm_revocation,
@@ -52,7 +52,7 @@ from agent_runtime.realm_sync.revocation import (
     read_realm_shared_from,
     write_realm_shared_from,
 )
-from agent_runtime.realm_sync.sidecar import realm_sync_sidecar_path
+from agent_runtime.realms.sync.realm_sync.sidecar import realm_sync_sidecar_path
 from agent_runtime.store import RealmStore
 from agent_runtime.store import emit_store_event
 
@@ -150,7 +150,7 @@ def _drop_clone(clone: Path) -> None:
     try:
         _remove_tree(clone)
     except OSError:
-        from agent_runtime.realm_sync.git import sync_git
+        from agent_runtime.realms.sync.realm_sync.git import sync_git
 
         git = sync_git(clone)
         for name in git.remotes():

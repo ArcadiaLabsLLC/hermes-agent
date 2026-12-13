@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.realm_sync import RealmSyncError, publish_realm_sync, pull_realm_sync
-from agent_runtime.realm_sync.git import _sync_repo_path
-from agent_runtime.realm_sync.models import RealmMembershipProvider
+from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
+from agent_runtime.realms import _sync_repo_path
+from agent_runtime.realms import RealmMembershipProvider
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -147,7 +147,7 @@ def test_after_leaving_a_server_the_realms_publish_never_reaches_the_teams_repos
     publish commits into a clone of its own. KILLING MUTATION: drop ``_drop_clone(paths.realm_sync_clone_dir(
     realm.id))`` in ``make_realm_local`` -> the publish pushes the member's local work to the team, red."""
     from agent_runtime.realms import make_realm_local
-    from agent_runtime.realm_sync.revocation import RealmRevokedReason
+    from agent_runtime.realms import RealmRevokedReason
 
     bare = _bare(tmp_path, "team")
     realm = _server_realm("Team", bare)
@@ -319,9 +319,9 @@ def test_no_read_or_pull_of_a_moved_realm_shares_the_members_unpublished_work(
     ``new`` is seeded by the read, red.
     KILLING MUTATION: drop the no-upstream arm of ``_git_state`` -> the moved clone reads ``in_sync`` and the
     unchanged Publish below pushes nothing, red."""
-    from agent_runtime.realm_sync import realm_sync_status
+    from agent_runtime.realms.sync.realm_sync import realm_sync_status
 
-    from agent_runtime.realm_sync import git as sync_git
+    from agent_runtime.realms.sync.realm_sync import git as sync_git
 
     realm, clone, new_bare, unpublished = _moved_with_unpublished_work(tmp_path)
     credential = _credential_for(realm, new_bare.as_uri())

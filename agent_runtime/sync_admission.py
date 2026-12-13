@@ -170,7 +170,7 @@ def path_refusal(rel: str) -> tuple[str, str] | None:
     and the shared secret-ish / hard-excluded path markers.
     """
 
-    from .realm_sync.families import _is_hard_excluded_path, is_secretish_path
+    from agent_runtime.realms.sync.realm_sync.families import _is_hard_excluded_path, is_secretish_path
     from agent_runtime.install_roots import is_windows_reserved_component
 
     text = str(rel or "").replace("\\", "/")

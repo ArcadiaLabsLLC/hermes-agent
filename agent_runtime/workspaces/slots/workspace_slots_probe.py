@@ -87,7 +87,7 @@ def _origin_url(path: Path) -> str | None:
     ``MC-PHONE-FILES-A-PHONE-KEEPS-PROJECT-FOLDERS-IN-ITS-NAMESPACE``). None when it names no ``origin``;
     raises :class:`_NotARepository` when ``path`` is no repository the port can open."""
 
-    from agent_runtime.realm_sync import sync_git
+    from agent_runtime.realms import sync_git
 
     port = sync_git(path)
     if not port.is_repo():

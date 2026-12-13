@@ -385,7 +385,7 @@ speech-tts = [
   "numpy==2.5.4; (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or sys_platform != 'darwin') and sys_platform != 'android'",
 ]
 # Fork (bundled phone): realm sync's pure-Python git where no git program runs
-# (agent_runtime/realm_sync/git_dulwich.py; plan phone-realm-sync-dulwich-2026-11-16).
+# (agent_runtime/realms/sync/realm_sync/git_dulwich.py; plan phone-realm-sync-dulwich-2026-11-16).
 # Never its GPL-only `merge3` extra: the remote-wins merge is stdlib (realm_sync/merge_theirs.py).
 realm-sync-pure = ["dulwich==1.2.21"]
 # WeChat voice decode (speech/transcription/transcriber.py self-heal path).

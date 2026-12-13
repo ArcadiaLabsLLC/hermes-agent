@@ -13,12 +13,12 @@ from typing import Any, Final
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import Workspace
-from ..store import RealmStore
-from .families import SyncFamily
-from .level_drift import level_drift_key, level_store_drift_items
-from .lens_recipe_drift import lens_recipe_drift_key, lens_recipe_store_drift_items
-from .publish_scans import _office_publish_scan
-from .artifacts import _flow_graph_projection
+from agent_runtime.store import RealmStore
+from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realms.sync.realm_sync.level_drift import level_drift_key, level_store_drift_items
+from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import lens_recipe_drift_key, lens_recipe_store_drift_items
+from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
+from agent_runtime.realms.sync.realm_sync.artifacts import _flow_graph_projection
 
 __layer__ = "stores"
 __all__ = [
@@ -170,31 +170,31 @@ class StoreDriftItem:
 
 
 def _board_baseline_key(item: StoreDriftItem) -> str:
-    from ..board_sync import _board_key
+    from agent_runtime.board_sync import _board_key
 
     return _board_key(item.container)
 
 
 def _board_card_baseline_key(item: StoreDriftItem) -> str:
-    from ..board_sync import _card_key
+    from agent_runtime.board_sync import _card_key
 
     return _card_key(item.container, item.item_key)
 
 
 def _office_surface_baseline_key(item: StoreDriftItem) -> str:
-    from ..office_sync import _surface_key
+    from agent_runtime.office_sync import _surface_key
 
     return _surface_key(item.container)
 
 
 def _office_actor_baseline_key(item: StoreDriftItem) -> str:
-    from ..office_sync import _actor_key
+    from agent_runtime.office_sync import _actor_key
 
     return _actor_key(item.container, item.item_key)
 
 
 def _persona_instance_drift_key(item: StoreDriftItem) -> str:
-    from ..persona_instance_sync import instance_baseline_key
+    from agent_runtime.persona_instance_sync import instance_baseline_key
 
     # Keyed on the id ALONE, with no container in it, and that is the Option A
     # ruling showing through: one shared instance id realm-wide means the id is
@@ -216,7 +216,7 @@ def _persona_definition_drift_key(item: StoreDriftItem) -> str:
 
 
 def _flow_graph_drift_key(item: StoreDriftItem) -> str:
-    from ..flow_graph_sync import flow_graph_baseline_key
+    from agent_runtime.flow_graph_sync import flow_graph_baseline_key
 
     # Same reasoning as the instance family's, one step further along: graph
     # identity IS the owner instance's id (``runtime:<id>``), so the key is
@@ -332,7 +332,7 @@ def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     clone on this machine has no rows.
     """
 
-    from .git import _realm_subtree, _sync_repo_location, sync_git
+    from agent_runtime.realms.sync.realm_sync.git import _realm_subtree, _sync_repo_location, sync_git
 
     realm = RealmStore().get(realm_id)
     repo = _sync_repo_location(realm)
@@ -392,12 +392,12 @@ def _persona_definition_store_drift_items(
 
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.agents import ensure_persisted_personas
-    from ..persona_config_sync import (
+    from agent_runtime.persona_config_sync import (
         local_persona_bodies,
         persona_def_hash,
         read_persona_config_baseline,
     )
-    from .artifacts import published_realm_persona_ids
+    from agent_runtime.realms.sync.realm_sync.artifacts import published_realm_persona_ids
 
     realm = RealmStore().get(realm_id)
     records = {persona.id: persona for persona in ensure_persisted_personas(load_agent_runtime_config())}
@@ -466,7 +466,7 @@ def _flow_graph_store_drift_items(
     """
 
     from agent_runtime.board import owner_instance_id_of
-    from ..flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
+    from agent_runtime.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
 
     projection = _flow_graph_projection(flow_graph_walk_scope(workspaces))
     baseline = read_flow_graph_baseline(realm_id)
@@ -519,14 +519,14 @@ def _persona_instance_store_drift_items(
     """
 
     from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance
-    from ..persona_instance_sync import (
+    from agent_runtime.persona_instance_sync import (
         instance_baseline_key,
         persona_instance_def_hash,
         project_persona_instance,
         read_dropped_steering_ledger,
         read_persona_instance_baseline,
     )
-    from ..persona_instance_sync.pull import body_as_pulled
+    from agent_runtime.persona_instance_sync.pull import body_as_pulled
 
     baseline = read_persona_instance_baseline(realm_id)
     ledger = read_dropped_steering_ledger(realm_id)
@@ -598,7 +598,7 @@ def _board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list
 
     from agent_runtime.board import defaults as board_models
     from agent_runtime.board import BoardStore
-    from ..board_sync import read_board_baseline
+    from agent_runtime.board_sync import read_board_baseline
 
     workspace_ids = {ws.id for ws in workspaces}
     baseline = read_board_baseline(realm_id)
@@ -686,7 +686,7 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
 
     from agent_runtime.office import defaults as office_models
     from agent_runtime.office import OfficeStore
-    from ..office_sync import _actor_key, _surface_key, read_office_baseline
+    from agent_runtime.office_sync import _actor_key, _surface_key, read_office_baseline
 
     from agent_runtime.agents import adopted_local_instance_ids
 

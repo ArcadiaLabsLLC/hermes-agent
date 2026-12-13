@@ -217,7 +217,7 @@ def finish_rekey_or_refuse(realm_id: str) -> dict[str, Any] | None:
     """A re-join's first step for one granted realm: finish its owed re-key, or refuse ``realm_busy``
     (retryable; ``realm_id``, ``running``, ``retry_after_ms``). Returns the journal, ``None`` for a realm
     that never owed one."""
-    from agent_runtime.realm_sync.models import RealmSyncError
+    from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 
     attempt = try_rekey(realm_id)
     if attempt.busy is not None:

@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import realm_sync
+from agent_runtime.realms import realm_sync
 from agent_runtime.install_roots import paths
 from agent_runtime.profile_artifact_sync import (
     ProfileArtifactResolveError,
@@ -29,7 +29,7 @@ from agent_runtime.profile_artifact_sync import (
     resolve_profile_artifact,
     write_profile_artifact_baseline,
 )
-from agent_runtime.realm_sync.families import (
+from agent_runtime.realms import (
     CORE_CONTEXT_FILENAMES,
     MEMORY_DESTINATION,
     PROFILE_FILES_ROOT,
@@ -140,7 +140,7 @@ def test_publish_and_pull_agree_on_every_destination(homes, tmp_path, monkeypatc
     from types import SimpleNamespace
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.realm_sync import _persona_artifacts
+    from agent_runtime.realms import _persona_artifacts
 
     home = homes / "alice"
     for rel in ("soul.md", "memories/MEMORY.md", "AGENTS.md"):
@@ -426,7 +426,7 @@ def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path
     from types import SimpleNamespace
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.realm_sync import _persona_artifacts
+    from agent_runtime.realms import _persona_artifacts
 
     publisher_home = homes / "alice"
     overlay = publisher_home / "personas" / "neko" / "SOUL.md"
@@ -575,7 +575,7 @@ def test_old_member_pulling_a_new_publisher_skips_the_family(homes, tmp_path):
     their accumulated ``MEMORY.md`` survives (the point).
     """
 
-    from agent_runtime.realm_sync.families import published_relative_path
+    from agent_runtime.realms import published_relative_path
 
     home = homes / "alice"
     legacy = "profiles/alice/personas/dev/memories/MEMORY.md"

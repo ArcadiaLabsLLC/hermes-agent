@@ -294,7 +294,7 @@ def test_no_count_limit_two_hundred_slots_round_trip(workspace):
 
 
 def test_declare_is_gated_on_the_realm_publish_right(workspace, monkeypatch):
-    from agent_runtime.realm_sync.models import MembershipDecision, RealmMembershipProvider
+    from agent_runtime.realms import MembershipDecision, RealmMembershipProvider
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().create(name="Shared realm")
@@ -309,7 +309,7 @@ def test_declare_is_gated_on_the_realm_publish_right(workspace, monkeypatch):
 
 
 def test_the_machine_fill_file_is_hard_excluded_from_realm_sync():
-    from agent_runtime.realm_sync.families import _is_hard_excluded_path
+    from agent_runtime.realms import _is_hard_excluded_path
     from agent_runtime.workspaces import MACHINE_SLOT_ENV_FILENAME
 
     assert _is_hard_excluded_path(MACHINE_SLOT_ENV_FILENAME)

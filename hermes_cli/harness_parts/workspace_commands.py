@@ -15,7 +15,7 @@ from hermes_cli.fork_install import list_flag_or_empty
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound, WorkspaceDeleteBlocked
-from agent_runtime.realm_sync import sync_artifacts_for_workspace_agent
+from agent_runtime.realms import sync_artifacts_for_workspace_agent
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.workspaces import activate_workspace, workspace_row as _scope_workspace_row
 from agent_runtime.store import WorkspaceStore
@@ -264,7 +264,7 @@ def _cmd_workspace_move_realm(args) -> int:
     [--credential-file <path>]`` (``runtime.workspace.move_realm``'s twin). The two options are for a move OUT
     of a server-bound realm: the realm the workspace leaves, named, and the credential that may publish to it."""
     from agent_runtime.realms import load_realm_sync_credential
-    from agent_runtime.realm_sync import RealmSyncError
+    from agent_runtime.realms import RealmSyncError
     from agent_runtime.workspaces import WorkspaceManageRefused, move_workspace_realm
 
     try:

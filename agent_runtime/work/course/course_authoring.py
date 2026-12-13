@@ -134,7 +134,7 @@ def parse_credential(raw: object) -> RealmSyncCredential:
     """The inline credential, by the realm lane's own parser; an expired one is ``course_credential_expired``."""
 
     from agent_runtime.realms import RealmSyncCredential
-    from agent_runtime.realm_sync import RealmSyncError
+    from agent_runtime.realms import RealmSyncError
 
     try:
         return RealmSyncCredential.parse(raw)
@@ -176,7 +176,7 @@ class _Git:
         return self.call(repo, *args, config=self.auth)
 
     def scrub(self, text: object) -> str:
-        from agent_runtime.realm_sync.git import _scrub_config_values
+        from agent_runtime.realms import _scrub_config_values
 
         secret = f"x={self.credential.git_authorization}"
         return _scrub_config_values(str(text or ""), (*self.auth, secret)).strip()[-_TAIL:]
