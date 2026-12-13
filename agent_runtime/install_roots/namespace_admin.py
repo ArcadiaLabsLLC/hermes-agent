@@ -36,8 +36,9 @@ from hermes_cli.fork_install import (
 )
 from utils import rmtree_readonly
 
-from agent_runtime import store_epoch
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
+
+from .namespace_manifest import stamped, write_manifest
 
 __layer__ = "lanes"
 
@@ -70,27 +71,6 @@ def _namespace_manifest(item: Layout) -> dict[str, Any] | None:
     except (OSError, json.JSONDecodeError):
         return None
     return record if isinstance(record, dict) and record.get("id") == item.id else None
-
-
-def _write_manifest(item: Layout, record: dict[str, Any]) -> None:
-    tmp = item.manifest_path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(record, indent=2, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, item.manifest_path)
-
-
-def epoch_admitted(item: Layout, env: Mapping[str, str], *, write: bool = False) -> store_epoch.Decision:
-    """RT-STORE-EPOCH: a verb that reads or writes a namespace's stores refuses one this build cannot read."""
-    decision = store_epoch.guard(item.manifest_path, env, write=write)
-    if decision.refusal is not None:
-        raise NamespaceRefused(Reason(decision.refusal),
-                               f"{item.id!r} is at store epoch {decision.stored}; this build is epoch {decision.mine} "
-                               f"({decision.verdict})")
-    return decision
-
-
-def restamped(record: dict[str, Any]) -> dict[str, Any]:
-    """A manifest this build re-shapes from scratch (``reset``, ``seed``): its epoch is this build's."""
-    return store_epoch.stamped(record, raise_to=store_epoch.STORE_EPOCH)
 
 
 def existing_namespace(ns_id: str, env: Mapping[str, str]) -> Layout:
@@ -201,7 +181,7 @@ def reset(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[s
     if item.store_root.is_dir() and not any(item.store_root.iterdir()):
         item.store_root.rmdir()
     origin = namespace_origin(_namespace_manifest(item), item.id)  # a reset keeps what kind of namespace it is
-    _write_manifest(item, restamped({"schema": 1, "id": item.id, "created_at": _now(), "reset_at": _now(),
+    write_manifest(item.manifest_path, stamped({"schema": 1, "id": item.id, "created_at": _now(), "reset_at": _now(),
                                      "origin": origin}))
     reply = {"ok": True, "verb": "reset", "id": item.id, "root": str(item.root)}
     return reply if made else {**reply, "made_now": True}

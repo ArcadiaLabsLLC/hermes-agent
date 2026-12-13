@@ -110,13 +110,13 @@ def test_configure_refuses_a_bad_namespace_and_sets_nothing(tmp_path, ns_id, rea
 
 
 def test_configure_refuses_a_store_newer_than_this_build_and_sets_nothing(tmp_path):
-    from agent_runtime import store_epoch
+    from agent_runtime.install_roots import namespace_manifest
 
     app = tmp_path / "app"
     root = _make(app, A)
     manifest_path = root / ns.MANIFEST_NAME
     record = json.loads(manifest_path.read_text(encoding="utf-8"))
-    record["epoch"]["value"] = store_epoch.STORE_EPOCH + 1
+    record["epoch"]["value"] = namespace_manifest.STORE_EPOCH + 1
     manifest_path.write_text(json.dumps(record), encoding="utf-8")
     environ: dict[str, str] = {}
     with pytest.raises(ns.NamespaceRefused) as refused:

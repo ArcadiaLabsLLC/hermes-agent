@@ -173,7 +173,6 @@ class Reason(StrEnum):
     DEV_ONLY = "namespace_dev_only"
     INVALID_ORIGIN = "namespace_invalid_origin"
     EPOCH_NEWER = "namespace_epoch_newer"
-    EPOCH_CONSENT_REQUIRED = "namespace_epoch_consent_required"
     QA_POOL_REFUSED = "namespace_qa_pool_refused"
 
 
@@ -571,29 +570,6 @@ def env_updates(res: CliResolution, env: Mapping[str, str]) -> dict[str, str]:
     return out
 
 
-_STORE_EPOCH_ALIAS = "_hermes_store_epoch"
-
-
-def store_epoch_module():
-    """``agent_runtime.store_epoch`` without importing the ``agent_runtime`` package (RT-STORE-EPOCH).
-
-    The package ``__init__`` imports the models (~0.4 s); this module and ``probe`` run before any of
-    that. The epoch module is stdlib-only by contract, so loading its file under a private name is
-    the same code; when the package has already imported it, that one object is used.
-    """
-    loaded = sys.modules.get("agent_runtime.store_epoch") or sys.modules.get(_STORE_EPOCH_ALIAS)
-    if loaded is not None:
-        return loaded
-    import importlib.util
-
-    path = Path(__file__).resolve().parents[2] / "agent_runtime" / "store_epoch.py"
-    spec = importlib.util.spec_from_file_location(_STORE_EPOCH_ALIAS, path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[_STORE_EPOCH_ALIAS] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 def requested_origin(env: Mapping[str, str]) -> str | None:
     """``HERMES_NAMESPACE_ORIGIN`` as handed in, ``None`` when unset; any other word refuses."""
     raw = str(env.get(ORIGIN_ENV) or "").strip()
@@ -607,8 +583,7 @@ def requested_origin(env: Mapping[str, str]) -> str | None:
 def ensure_manifest(item: Layout, origin: str | None = None) -> bool:
     """Write ``namespace.json`` on first resolve; True when this call created it.
 
-    A new store is stamped at creation with this build's epoch (RT-STORE-EPOCH): it was shaped by
-    this build, so no consent is ever asked for it. It records ``origin`` (RT-NAMESPACE-ORIGIN): the
+    A new store records this build's store shape (``namespace_manifest``). It records ``origin`` (RT-NAMESPACE-ORIGIN): the
     one the launcher handed in, else the id form's. A manifest written before ``origin`` existed gets
     it once, the same way; a recorded origin is never rewritten.
     """
@@ -616,9 +591,10 @@ def ensure_manifest(item: Layout, origin: str | None = None) -> bool:
         _backfill_origin(item, origin)
         return False
     item.root.mkdir(parents=True, exist_ok=True)
-    epoch = store_epoch_module()
-    record = {"schema": SCHEMA, "id": item.id, "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-              "epoch": epoch.epoch_block(), "origin": origin or inferred_origin(item.id)}
+    from agent_runtime.install_roots import namespace_manifest
+
+    record = namespace_manifest.stamped({"schema": SCHEMA, "id": item.id, "origin": origin or inferred_origin(item.id),
+                                         "created_at": datetime.now(UTC).isoformat(timespec="seconds")})
     try:
         with open(item.manifest_path, "x", encoding="utf-8") as handle:
             json.dump(record, handle, indent=2, sort_keys=True)
@@ -686,12 +662,12 @@ def probe(env: Mapping[str, str], ns_id: str | None = None) -> dict[str, object]
                 item = layout(requested, env, long_paths=True)
                 out["root"], out["root_length"] = str(item.root), item.root_length
                 layout(requested, env)  # the budget refusal, reported beside the length it measured
-                decision = store_epoch_module().guard(item.manifest_path, env, write=False)
+                from agent_runtime.install_roots import namespace_manifest
+
+                decision = namespace_manifest.guard(item.manifest_path, write=False)
                 out["epoch"] = decision.payload()
-                if decision.verdict == "newer":  # consent_required rides `epoch.verdict`: the launcher asks
-                    raise NamespaceRefused(
-                        Reason.EPOCH_NEWER,
-                        f"{item.id!r} is at store epoch {decision.stored}; this build reads epoch {decision.mine}")
+                if decision.refusal is not None:
+                    raise NamespaceRefused(Reason.EPOCH_NEWER, decision.detail(item.id))
     except NamespaceRefused as exc:
         out["refusal"] = {"reason": exc.reason.value, "detail": exc.detail}
     return out

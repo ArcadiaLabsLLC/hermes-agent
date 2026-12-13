@@ -184,10 +184,7 @@ features:
           - agent_runtime/install_roots/namespace_admin.py
           - agent_runtime/install_roots/namespace_config_guard.py
           - agent_runtime/install_roots/namespace_seed/
-          - agent_runtime/store_epoch.py
-          # The epoch gate's pins, read only by store_epoch.py beside it and deleted with it
-          # (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE).
-          - agent_runtime/store_shape_pins.json
+          - agent_runtime/install_roots/namespace_manifest.py
       - id: install-roots.edition
         name: Which build and edition this is
         does: >-

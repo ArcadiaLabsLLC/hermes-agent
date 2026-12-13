@@ -2,7 +2,7 @@
 
 Plan ``docs/agent-runtime-harness/planned/naming-and-address-map-2026-10-25.md`` ruling 9: editions are
 not an address segment — the data is the same whichever edition reads it — so every turn record carries
-the edition (``developer`` / ``bundled``, from the install stamp :func:`store_epoch.provenance` reads),
+the edition (``developer`` / ``bundled``, from the install stamp :func:`namespace_manifest.provenance` reads),
 the commit and the code-tree digest (:mod:`agent_runtime.install_roots.process_stamp`, RS-6) of the process that ran it.
 
 Resolved once per process (the build stamp is itself cached; the edition cannot change while it lives).
@@ -43,7 +43,7 @@ def _measure() -> dict[str, Any]:
     commit: str | None = None
     code_tree: str | None = None
     try:
-        from agent_runtime.store_epoch import provenance
+        from .namespace_manifest import provenance
 
         stamp = provenance()
         edition, commit = stamp.get("edition"), stamp.get("commit")

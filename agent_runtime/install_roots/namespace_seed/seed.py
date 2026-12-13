@@ -53,11 +53,9 @@ from ..namespace_admin import (
     _exclusive,
     _namespace_manifest,
     _now,
-    _write_manifest,
-    epoch_admitted,
     existing_namespace,
-    restamped,
 )
+from ..namespace_manifest import epoch_admitted, stamped, write_manifest
 from agent_runtime.vocabulary import has_secret_value
 from .instances import HANDLED as INSTANCES_HANDLED
 from .instances import InstancePlan, plan_instances, write_instances
@@ -296,7 +294,7 @@ def seed(target_id: str, source: str, env: Mapping[str, str], *, serve: ServeEvi
         src_root = item.base_root
     else:
         src_item = existing_namespace(source, env)
-        epoch_admitted(src_item, env)  # RT-STORE-EPOCH: never copy a shape this build cannot read
+        epoch_admitted(src_item)  # RT-STORE-EPOCH: never copy a shape this build cannot read
         src_root = src_item.root
     if not src_root.is_dir():
         raise NamespaceRefused(Reason.NOT_FOUND, f"the seed source {src_root} does not exist")
@@ -319,7 +317,7 @@ def seed(target_id: str, source: str, env: Mapping[str, str], *, serve: ServeEvi
         write_references(plan.shipped)
     result = plan.payload()
     seeded_at = _now()
-    _write_manifest(item, restamped({
+    write_manifest(item.manifest_path, stamped({
         **manifest, "seeded_from": source, "seeded_at": seeded_at, "seeded": result["copied"],
         "skipped": result["skipped"], "instances": [row["id"] for row in result["instances"]["carried"]],
         "with_memories": with_memories, "shipped": [row["id"] for row in result["shipped"]]}))
