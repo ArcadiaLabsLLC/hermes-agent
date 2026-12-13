@@ -7,7 +7,7 @@ the realm's ``deleted_workspace_ids`` and ``workspace_lifts``, which the team's 
 publish would have carried a tombstone for a workspace the team never saw.
 
 The rule (``realm_sync.ledgers.forget_leaves_the_team_never_held``) runs at both ends of the realm record:
-the pull (``pull._pulled_artifact_bytes``) and the publish (``artifacts._published_realm_record``). Driven
+the pull (``pull_overwrite._pulled_artifact_bytes``) and the publish (``artifacts._published_realm_record``). Driven
 through the app's doors (``runtime.workspace.move_realm``, ``runtime.realm.sync.status``) and the real
 publish and pull. Killing mutations are named per test.
 """
@@ -63,7 +63,7 @@ def test_a_workspace_that_only_passed_through_leaves_the_realm_in_sync(team):
     reads nothing waiting, and the next pull writes the record without it.
 
     Mutations, each red here: in ``ledgers.forget_leaves_the_team_never_held`` answer the empty set for
-    ``never`` -> the status names the realm record as waiting; in ``pull._pulled_artifact_bytes`` drop the
+    ``never`` -> the status names the realm record as waiting; in ``pull_overwrite._pulled_artifact_bytes`` drop the
     ``forget_leaves_the_team_never_held`` call -> the same (the pull side unions the leave back in)."""
     shared, _workspace = _shared_workspace(team)
     probe = _pass_through(shared.id)

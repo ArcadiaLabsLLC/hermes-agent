@@ -9,7 +9,7 @@ client draws the refusal, it never pre-judges one.
 The rules are the owner's (2026-11-12): "realm must be empty", "same with the server realms", and of a
 server realm "you need to remove yourself from the server to get rid of it". ``archived`` is this
 machine's flag only: realm sync neither publishes it nor adopts it (``realm_sync/artifacts.py``
-``_workspace_realm_artifacts``, ``realm_sync/pull.py`` ``_pulled_artifact_bytes``).
+``_workspace_realm_artifacts``, ``realm_sync/pull_overwrite.py`` ``_pulled_artifact_bytes``).
 
 Pinned by ``tests/agent_runtime/test_realm_manage.py``.
 """

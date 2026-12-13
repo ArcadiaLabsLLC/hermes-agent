@@ -26,7 +26,7 @@ by :func:`site_paths` and used for the dry run's ``paths``, the count and the co
 * what is still left and looks like a secret refuses the whole publish with ``sync_secret_excluded``, naming
   the files in ``safe_details.paths``, before the clone is touched (dry run included): realm sync's own
   predicates (``realm_sync.families.is_secretish_path`` — ``SECRET_PATH_MARKERS`` — and
-  ``realm_sync.pull.file_contains_secret_assignment``, the token-shaped text) plus the publishing name
+  ``realm_sync.secret_scan.file_contains_secret_assignment``, the token-shaped text) plus the publishing name
   patterns :data:`SECRET_NAME_PATTERNS` and a private-key block (:data:`_PRIVATE_KEY_BLOCK`).
 
 A push (not a dry run) goes up only as the list the player confirmed (RT-REALM-PUBLISHING-PUSH-SENDS-ONLY-THE-
@@ -57,7 +57,7 @@ from agent_runtime.realms.sync.realm_sync.families import is_secretish_path
 from agent_runtime.realms.sync.realm_sync.git_plumbing import _sync_git_stdout, _push_was_rejected, run_sync_git
 from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, _scrub_config_values
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
-from agent_runtime.realms.sync.realm_sync.pull import file_contains_secret_assignment
+from agent_runtime.realms.sync.realm_sync.secret_scan import file_contains_secret_assignment
 from agent_runtime.realms.sync.realm_sync.publish import PUBLISHER_TRAILER
 
 __layer__ = "lanes"

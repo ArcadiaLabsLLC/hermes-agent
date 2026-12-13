@@ -1,11 +1,12 @@
 """``pull_realm_sync``: overwrite the generic families, then run every applier in order.
 
-Also the secret scan both verbs run and the realm-JSON ledger reconciliation.
+The generic overwrite is ``pull_overwrite``, the secret scan both verbs run is ``secret_scan``, and what a pull
+reports plus the workspace tombstones it applies last is ``pull_accounting``; this module holds the verb, the
+applier table and its order.
 """
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,36 +16,23 @@ from typing import TYPE_CHECKING, Any, Final, NamedTuple
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
-from agent_runtime.install_roots import paths
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm
-from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
 from agent_runtime.store import RealmStore
-from agent_runtime.realms.sync.realm_sync.models import (
-    RealmMembershipProvider,
-    RealmSyncArtifact,
-    RealmSyncError,
-    _canonicalize_text_bytes,
-)
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path, is_secretish_path
-from agent_runtime.realms.sync.realm_sync.ledgers import (
-    _REALM_AUTHORITY_FIELDS,
-    _UNIONED_REALM_LEDGERS,
-    drop_left_workspace_ids,
-    forget_leaves_the_team_never_held,
-    merge_deleted_workspace_ledgers,
-    merge_workspace_lift_ledgers,
-)
+from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
 from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
 from agent_runtime.realms.sync.realm_sync.git_plumbing import _git_state, _has_remote, sync_git
 from agent_runtime.realms.sync.realm_sync.sync_repo import _ensure_sync_repo, _pull_remote_into_repo, _realm_subtree
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import _artifacts_from_subtree
-from agent_runtime.realms.sync.realm_sync.artifacts import skill_folder_artifacts, team_held_workspace_ids
+from agent_runtime.realms.sync.realm_sync.artifacts import skill_folder_artifacts
 from agent_runtime.realms.sync.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _write_sync_sidecar, _write_timestamp
-from agent_runtime.realms.sync.realm_sync.record_merge import held_record_keys, merge_record_pull
+from agent_runtime.realms.sync.realm_sync.record_merge import held_record_keys
+from agent_runtime.realms.sync.realm_sync.pull_overwrite import _overwrite_generic_families
+from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
+from agent_runtime.realms.sync.realm_sync.pull_accounting import _apply_workspace_tombstones, _pull_accounting
 
 __layer__ = "lanes"
 __all__ = [
@@ -53,11 +41,6 @@ __all__ = [
     "PULL_APPLIERS",
     "PullApplier",
     "_PullRun",
-    "_apply_workspace_tombstones",
-    "_artifact_contains_secret_assignment",
-    "_assert_no_secret_artifacts",
-    "_overwrite_generic_families",
-    "_pull_accounting",
     "_pull_boards",
     "_pull_flow_graphs",
     "_pull_level",
@@ -69,8 +52,6 @@ __all__ = [
     "_pull_profile_files",
     "_pull_shared_chats",
     "_pull_workspace_tombstones",
-    "_pulled_artifact_bytes",
-    "file_contains_secret_assignment",
     "pull_realm_sync",
 ]
 
@@ -183,110 +164,6 @@ def _subtree_relative(dropped: tuple[str, ...], *, repo: Path, subtree: Path) ->
 
     prefix = subtree.relative_to(repo).as_posix().rstrip("/") + "/"
     return sorted(path.removeprefix(prefix) for path in dropped)
-
-
-def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Realm) -> tuple[int, bool]:
-    """The generic overwrite loop: every artifact with a destination (only the
-    store-record families have one — ``families.SYNC_PATH_FAMILIES``). Answers how many artifacts it
-    wrote and whether it re-homed a workspace out of another realm."""
-
-    written = 0
-    moved_out = _workspaces_moved_out(artifacts, realm=realm)
-    rehomed: list[tuple[str, str]] = []
-    for artifact in artifacts:
-        if artifact.destination in moved_out:
-            continue
-        held_by = _local_workspace_realm_id(artifact.destination) if artifact.kind == SyncFamily.WORKSPACE else None
-        artifact.destination.parent.mkdir(parents=True, exist_ok=True)
-        before = artifact.destination.read_bytes() if artifact.destination.exists() else None
-        # The workspace and realm records merge field-wise against their baseline (``record_merge``,
-        # RT-A-TEAM-PULL-PUTS-BACK-A-WORKSPACE-OR-REALM-CHANGED-HERE): a change made here is kept.
-        data = merge_record_pull(realm.id, artifact, _pulled_artifact_bytes(artifact, realm=realm))
-        # Compare canonically so a CRLF local store file vs an LF published
-        # artifact is not mistaken for a change (the JSON parses identically);
-        # only a real content edit rewrites the destination and flags changed.
-        if before is None or _canonicalize_text_bytes(before) != _canonicalize_text_bytes(data):
-            artifact.destination.write_bytes(data)
-            written += 1
-        if held_by not in (None, realm.id) and _local_workspace_realm_id(artifact.destination) == realm.id:
-            rehomed.append((artifact.destination.stem, held_by))
-    return written, _leave_realms_a_pull_rehomed_from(rehomed)
-
-
-def _leave_realms_a_pull_rehomed_from(rehomed: list[tuple[str, str]]) -> bool:
-    """A pull that wrote a workspace INTO the pulled realm takes it out of the realm that held it here.
-
-    ``rehomed`` is ``(workspace_id, realm it named on this machine before the write)``. The pulled
-    realm's record says the workspace is its own (it was not on the merged delete ledger, or the
-    write would have been skipped — ``_workspaces_moved_out``): another member restored it there
-    after this machine moved it out, or moved it there. One workspace has one realm, so the realm
-    that held it gets the LEAVE ``move_workspace_realm`` writes (``record_deleted_workspace``) —
-    off its ``workspace_ids``, onto its delete ledger — and its next publish carries that to its
-    other members and machines. Without it both realms listed the workspace and both published it
-    (RT-WORKSPACE-RESTORED-IN-SOURCE-AFTER-A-MOVE-SITS-IN-TWO-REALMS)."""
-    if not rehomed:
-        return False
-    from agent_runtime.vocabulary import NotFound
-    from agent_runtime.store import workspace_realm_assign_lock
-    from agent_runtime.store import record_deleted_workspace
-
-    store = RealmStore()
-    wrote = False
-    with workspace_realm_assign_lock():
-        for workspace_id, realm_id in rehomed:
-            try:
-                held = store.get(realm_id)
-            except NotFound:
-                continue
-            record_deleted_workspace(held, workspace_id)
-            store.save(held)
-            wrote = True
-    return wrote
-
-
-def _local_workspace_realm_id(path: Path) -> str | None:
-    """The ``realm_id`` this machine's workspace file names, or None (no file, unreadable, realm-less)."""
-    try:
-        record = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, ValueError):
-        return None
-    value = record.get("realm_id") if isinstance(record, dict) else None
-    return value if isinstance(value, str) and value else None
-
-
-def _workspaces_moved_out(artifacts: list[RealmSyncArtifact], *, realm: Realm) -> set[Path]:
-    """The workspace files this pull must not write: a workspace that LEFT the pulled realm.
-
-    A workspace moved out of this realm (``move_workspace_realm``) is on the realm's delete ledger
-    and lives here under ANOTHER realm. A member who had not heard of the move may still have
-    published their older copy into this realm's subtree; writing it would put ``realm_id`` back
-    to this realm — and the tombstone applier, last in the pull, would then delete the workspace.
-    The ledger read is the MERGED one (this machine's union the incoming record's, lifts applied):
-    the same bytes ``_pulled_artifact_bytes`` writes for the realm record, whichever of the two
-    artifacts the loop reaches first.
-
-    Narrow on purpose: a tombstoned workspace this machine does not hold, or holds under THIS
-    realm, is still written and then removed by the tombstone applier, whose delete cascade also
-    clears the boards and office the family appliers adopt in between.
-    """
-    ledger = set(realm.deleted_workspace_ids or [])
-    realm_file = paths.realm_path(realm.id)
-    for artifact in artifacts:
-        if artifact.kind == SyncFamily.REALM and artifact.destination == realm_file:
-            try:
-                merged = json.loads(_pulled_artifact_bytes(artifact, realm=realm).decode("utf-8"))
-            except (OSError, UnicodeDecodeError, ValueError):
-                break
-            if isinstance(merged, dict):
-                ledger = {item for item in (merged.get("deleted_workspace_ids") or []) if isinstance(item, str)}
-            break
-    skipped: set[Path] = set()
-    for workspace_id in ledger:
-        destination = paths.workspace_path(workspace_id)
-        if _local_workspace_realm_id(destination) not in (None, realm.id):
-            skipped.add(destination)
-    return {artifact.destination for artifact in artifacts
-            if artifact.kind == SyncFamily.WORKSPACE and artifact.destination in skipped}
 
 
 @dataclass
@@ -533,239 +410,3 @@ PULL_APPLIERS: Final[tuple[PullApplier, ...]] = (
     PullApplier("flow_graph_sync", _pull_flow_graphs),
     PullApplier("workspace_tombstones", _pull_workspace_tombstones),
 )
-
-
-def _pull_accounting(run: _PullRun, install_results: list[Any]) -> dict[str, Any]:
-    """The pull envelope's family rows, in the order the launcher has always read them."""
-
-    rows: dict[str, Any] = {
-        "board_sync": run.board.as_dict(),
-        "office_sync": run.office.as_dict(),
-        # Emitted UNCONDITIONALLY for the reason the two rows below are: an
-        # omitted key cannot tell "this realm publishes no level" apart from
-        # "this ack came from a hermes with no level family", and the launcher's
-        # version-skew rule (L1/L2) has to tell those two apart. ``source: null``
-        # inside it is the first of those.
-        "level_sync": run.level.as_dict(),
-        # Unconditional for the key above it's reason, and the launcher's adapter
-        # reads it the same way: ``source: null`` says "this peer runs a hermes
-        # with no map family", which is the one case where a missing catalogue
-        # entry is expected rather than a defect.
-        "map_sync": run.map.as_dict(),
-        # Unconditional for the same reason: ``source: null`` = no shelf travelled.
-        "prefab_sync": run.prefab.as_dict(),
-        # Unconditional for the same reason: ``source: null`` = no shelf travelled (or an older
-        # publisher). ``adopted`` not empty is Eternia's cue to re-read ``runtime.lens.recipe.list``.
-        "lens_recipe_sync": run.lens_recipe.as_dict(),
-        # Unconditional for the reason the two rows above are: ``source: null`` says
-        # "this realm publishes no slot document" rather than "an older hermes".
-        "workspace_slots_sync": run.workspace_slots.as_dict(),
-        # Unconditional: an empty ``folded`` says "no shared chats here", not "an older hermes".
-        "workspace_chat_fold": run.shared_chats or {"folded": [], "skipped": [], "deferred": []},
-        "profile_artifact_sync": run.profile_files.as_dict(),
-        # THE contract seam with the launcher (plan §6). Emitted UNCONDITIONALLY,
-        # carrying ``source: null`` when the peer published no projection,
-        # because the launcher's version-skew rule (L1/L2) has to tell "this peer
-        # runs an older hermes" apart from "this ack came from an older hermes"
-        # — and an omitted key cannot say the first one.
-        "persona_instance_sync": run.instance.as_dict(),
-        # Emitted UNCONDITIONALLY for the same reason as the row above: an
-        # omitted key cannot tell "this peer publishes no canvas" apart from
-        # "this ack came from a hermes that has no canvas family", and the
-        # launcher's skew rule needs both.
-        "flow_graph_sync": run.flow_graph.as_dict(),
-    }
-    tombstones = run.workspace_tombstones
-    if tombstones["deleted"] or tombstones["archived"] or tombstones["warnings"]:
-        rows["workspace_tombstones"] = tombstones
-    # ``profile_sync`` carries the W-H4 rows (which profile homes this pull
-    # touched/materialized) PLUS the persona-definition merge accounting PLUS the
-    # profile-FILE merge accounting. Emitted whenever any half has something to
-    # say — a realm that publishes persona definitions but no per-profile files
-    # must still report its merge, and vice versa.
-    if run.profile_files.source is not None or run.persona.source is not None:
-        rows["profile_sync"] = {
-            "profiles": sorted(set(run.profile_files.profiles)),
-            "created": sorted(set(run.profile_files.created_profiles)),
-            "personas": run.persona.as_dict(),
-            "files": run.profile_files.as_dict(),
-        }
-    rows["skill_reconcile"] = {
-        "installed": [item.skill for item in install_results],
-        "changed": [item.skill for item in install_results if item.changed],
-        "ok": all(item.ok for item in install_results),
-    }
-    return rows
-
-
-def _apply_workspace_tombstones(realm_id: str) -> dict[str, list]:
-    """Apply the realm's ``deleted_workspace_ids`` ledger after a pull.
-
-    A workspace another member deleted must not survive here as a live copy —
-    it would ride this member's next publish straight back into the realm.
-    The ledger is the realm's own: a local workspace that names ANOTHER realm as
-    its owner was moved out of this one, not deleted, and is left alone.
-    Hard-delete the local copy through the store chokepoint (cascade + event);
-    a copy that still owns local live-store goals degrades to ARCHIVE instead
-    (evidence is never destroyed by a sync), reported as a warning.
-    """
-    summary: dict[str, list] = {"deleted": [], "archived": [], "warnings": []}
-    try:
-        realm = RealmStore().get(realm_id)  # re-read: the pull may have rewritten it
-    except Exception:  # no realm, nothing to reconcile
-        return summary
-    ledger = list(getattr(realm, "deleted_workspace_ids", None) or [])
-    if not ledger:
-        return summary
-    from agent_runtime.vocabulary import WorkspaceDeleteBlocked
-    from agent_runtime.store import WorkspaceStore as _WorkspaceStore
-    from agent_runtime.workspaces import remove_workspace
-
-    store = _WorkspaceStore()
-    for workspace_id in ledger:
-        if not paths.workspace_path(workspace_id).exists():
-            continue
-        if _local_workspace_realm_id(paths.workspace_path(workspace_id)) not in (None, realm_id):
-            # It left this realm for another one (``move_workspace_realm``): the ledger entry says
-            # "gone from THIS realm", and the workspace this machine holds belongs to the other.
-            continue
-        try:
-            remove_workspace(workspace_id, reason="realm_sync_tombstone", event_log=store.event_log)
-            summary["deleted"].append(workspace_id)
-        except WorkspaceDeleteBlocked as exc:
-            try:
-                workspace = store.get(workspace_id)
-                if not workspace.archived:
-                    store.archive(workspace_id)
-                summary["archived"].append(workspace_id)
-                summary["warnings"].append(
-                    {
-                        "code": "workspace_tombstone_archived",
-                        "workspace_id": workspace_id,
-                        "message": f"Deleted in realm but kept archived here: {exc}",
-                    }
-                )
-            except Exception as inner:  # accounted, never silent
-                summary["warnings"].append(
-                    {"code": "workspace_tombstone_failed", "workspace_id": workspace_id, "message": str(inner)}
-                )
-        except Exception as exc:  # accounted, never silent
-            summary["warnings"].append(
-                {"code": "workspace_tombstone_failed", "workspace_id": workspace_id, "message": str(exc)}
-            )
-    return summary
-
-
-def _pulled_artifact_bytes(artifact: RealmSyncArtifact, *, realm: Realm) -> bytes:
-    """Reconcile the incoming realm JSON with local truth during a Git pull.
-
-    Two reconciliations, deliberately scoped differently:
-
-    1. **Authority fields** (server-bound realms only). The realm JSON is shared
-       so workspace membership can travel through Git, but a server-bound
-       realm's identity/default pointer is authoritative from backend adoption.
-       An older repo snapshot must never roll that pointer back.
-    2. **Resurrection-guard ledgers** (every realm). ``workspace_lifts`` and
-       ``deleted_workspace_ids`` are UNIONED rather than adopted, so a
-       concurrent publish cannot drop a delete another member recorded (RD-11).
-       Not gated on ``server_id``: a local-only realm with a sync repo loses a
-       tombstone exactly the same way, and the guard is not about identity.
-
-    3. **The archived flag** (every realm) is install-local: the local value is
-       kept, whatever the repo says.
-
-    Returns the source bytes UNTOUCHED when no reconciliation changes
-    anything, so a pull that reconciles nothing cannot report ``changed`` on
-    re-serialization alone.
-    """
-    data = artifact.source.read_bytes()
-    if artifact.kind != SyncFamily.REALM:
-        return data
-    try:
-        incoming = json.loads(data.decode("utf-8"))
-        current = (
-            json.loads(artifact.destination.read_text(encoding="utf-8"))
-            if artifact.destination.exists()
-            else {}
-        )
-    except (OSError, UnicodeDecodeError, ValueError):
-        return data
-    if not isinstance(incoming, dict) or not isinstance(current, dict):
-        return data
-    merged = dict(incoming)
-    # 3. ``archived`` is THIS machine's flag (RT-REALM-ARCHIVE-RESTORE): a pull never puts a realm
-    #    away here and never brings one back. A first pull (no local record) lands it live.
-    local_archived = bool(current.get("archived", False))
-    if bool(incoming.get("archived", False)) != local_archived:
-        merged["archived"] = local_archived
-    if realm.server_id:
-        for field in _REALM_AUTHORITY_FIELDS:
-            if field in current:
-                merged[field] = current[field]
-    # A workspace that left this realm here while the team's copy never named it (moved in and out, or
-    # deleted, before any publish) leaves nothing behind: its leave is not unioned in, so the pull writes
-    # this machine's record without it (``ledgers.forget_leaves_the_team_never_held``; the publish ships
-    # the same). MUTATION: drop this call and
-    # test_a_workspace_that_only_passed_through_leaves_the_realm_in_sync reddens.
-    forget_leaves_the_team_never_held(current, team_held_workspace_ids(artifact.source))
-    mergers = {
-        "workspace_lifts": merge_workspace_lift_ledgers,
-        # Reads the lift register merged one iteration earlier — the tuple's
-        # order is what guarantees it is there. Falls back to the incoming and
-        # local rows so the subtraction is still right if either side is the
-        # only one carrying a lift.
-        "deleted_workspace_ids": lambda local_rows, incoming_rows: (
-            merge_deleted_workspace_ledgers(
-                local_rows,
-                incoming_rows,
-                lifts=merged.get("workspace_lifts"),
-            )
-        ),
-    }
-    for field in _UNIONED_REALM_LEDGERS:
-        if not (current.get(field) or incoming.get(field)):
-            # Both empty or absent: nothing to union, and inventing the key
-            # would rewrite an old member's record for no gain.
-            continue
-        merged[field] = mergers[field](current.get(field), incoming.get(field))
-    # A workspace on the merged delete ledger is not a member: a peer who had not heard of the
-    # delete (or the move out) may still list it, and adopting their list would have this realm
-    # name a workspace its own ledger says left.
-    drop_left_workspace_ids(merged)
-    if merged == incoming:
-        return data
-    return json.dumps(merged, indent=2, sort_keys=True, default=str).encode("utf-8")
-
-
-def _assert_no_secret_artifacts(artifacts: list[RealmSyncArtifact]) -> None:
-    blocked: list[str] = []
-    for artifact in artifacts:
-        rel = artifact.relative_path.replace("\\", "/")
-        if is_secretish_path(rel) or _is_hard_excluded_path(rel) or _artifact_contains_secret_assignment(artifact):
-            blocked.append(rel)
-    if blocked:
-        raise RealmSyncError("sync_secret_excluded", "Realm sync refused to include excluded secret/state artifacts.", safe_details={"paths": blocked[:20]})
-
-
-def _artifact_contains_secret_assignment(artifact: RealmSyncArtifact) -> bool:
-    """Scan what actually publishes.
-
-    A synthesized artifact must be scanned by its CONTENT — scanning its
-    provenance ``source`` would test a file whose secrets the projection already
-    filtered out, and (worse) could refuse a publish over a secret that never
-    leaves the machine. The secret-exclusion path itself is unchanged.
-    """
-
-    if artifact.content is not None:
-        return bool(SECRET_ASSIGNMENT_RE.search(artifact.content.decode("utf-8", errors="ignore")))
-    return file_contains_secret_assignment(artifact.source)
-
-
-def file_contains_secret_assignment(path: Path) -> bool:
-    try:
-        if path.stat().st_size > 1_000_000:
-            return False
-        text = path.read_text(encoding="utf-8", errors="ignore")
-    except OSError:
-        return False
-    return bool(SECRET_ASSIGNMENT_RE.search(text))

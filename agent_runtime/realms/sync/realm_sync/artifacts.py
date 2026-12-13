@@ -470,7 +470,7 @@ def sync_artifacts_for_workspace_agent(workspace_id: str, persona_id: str) -> li
 
 def skill_folder_artifacts(subtree: Path) -> list[RealmSyncArtifact]:
     """Every file in the realm's skills folder (``<subtree>/skills``, :func:`.sync_repo.realm_skills_dir`), as
-    artifacts for the secret scan both verbs run (``pull._assert_no_secret_artifacts``) and the package
+    artifacts for the secret scan both verbs run (``secret_scan._assert_no_secret_artifacts``) and the package
     count. Never written by a publish: the folder is where the realm's skills live, committed in place
     (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES), so its ``destination`` is the file itself. Junk the
     publish never commits (:func:`.sync_repo.is_skill_folder_junk`) is left out."""

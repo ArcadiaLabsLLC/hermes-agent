@@ -765,7 +765,7 @@ def _refuse_flow_graph_door(item_key: str, entity):
 
 def _skill_door(_item_key: str, _entity):
     # The skill family adopts a commit the clone already holds: its files passed the secret scan when the
-    # pull brought them in or the publish committed them (``pull._assert_no_secret_artifacts`` over
+    # pull brought them in or the publish committed them (``secret_scan._assert_no_secret_artifacts`` over
     # ``skill_folder_artifacts``), so there is no further door to hold here.
     return None
 

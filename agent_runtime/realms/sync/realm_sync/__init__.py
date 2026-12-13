@@ -63,8 +63,13 @@ drift              stores  ``DRIFT_WALKS`` -> ``store_drift_items`` and the
 sidecar            stores  status sidecar, manifest, timestamps, sync events
 revocation         stores  the revoked mark and the ``shared_from`` record a
                            left realm's local copy keeps
+secret_scan        stores  the secret scan both verbs run
+pull_overwrite     stores  the pull's generic overwrite and the realm-JSON
+                           reconciliation (``_pulled_artifact_bytes``)
+pull_accounting    stores  the pull envelope's family rows and the workspace
+                           tombstones applied last
 pull               lanes   ``pull_realm_sync`` over ``PULL_APPLIERS`` (ORDER is
-                           the argument); the secret scan both verbs run
+                           the argument)
 publish            lanes   ``publish_realm_sync`` and ``BASELINE_FAMILIES``
 status             lanes   ``realm_sync_status``
 history            lanes   ``realm_sync_history`` — the published versions,
@@ -187,11 +192,11 @@ from agent_runtime.realms.sync.realm_sync.sidecar import (
     realm_sync_sidecar_path,
 )
 from agent_runtime.realms.sync.realm_sync.revocation import read_realm_shared_from
+from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
+from agent_runtime.realms.sync.realm_sync.pull_accounting import _apply_workspace_tombstones
 from agent_runtime.realms.sync.realm_sync.pull import (
     PULL_APPLIERS,
     PullApplier,
-    _apply_workspace_tombstones,
-    _assert_no_secret_artifacts,
     pull_realm_sync,
 )
 from agent_runtime.realms.sync.realm_sync.publish import (
