@@ -37,6 +37,7 @@ sorts:
     by: legacy sweep
   - paths:
       - agent_runtime/store_epoch.py
+      - agent_runtime/store_shape_pins.json
     kind: dead
     dead: legacy
     into: 'nothing: an older edition just does not open a newer namespace'
@@ -601,12 +602,6 @@ sorts:
     why: Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties 
       together as god files.
     by: design sweep (fixtures, then read)
-  - paths: [optional-mcps/]
-    kind: dead
-    dead: legacy
-    into: upstream's plugin catalog (plugin-catalog/); upstream deleted the in-tree MCP catalog in a789234d31, so these files leave at the next release merge
-    why: The in-tree MCP catalog upstream retired, still carried here and still read by upstream-owned hermes_cli/mcp_catalog.py and hermes_cli/web_routers/mcp.py at the fork's base.
-    by: legacy sweep
 
   # Second sort 2026-12-10, lane w1127m-hmsort1 (row RT-PKG-EVERY-FORK-FILE-IS-SORTED-SO-EACH-FEATURE-CAN-MOVE-WITHOUT-A-NEW-SORT):
   # every file the first sort left, feature by feature: the dead check (import graph, then scripts, manifests and
@@ -696,7 +691,6 @@ sorts:
   - paths:
       - agent_runtime/install_roots/boot_code_identity.py
       - agent_runtime/install_roots/brain_paths.py
-      - agent_runtime/install_roots/brain_remote.py
       - agent_runtime/install_roots/build_identity.py
       - agent_runtime/install_roots/bundle_profiles/__init__.py
       - agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml
@@ -792,9 +786,8 @@ sorts:
       - agent_runtime/store/workspaces.py
       - agent_runtime/store/conflicts.py
       - agent_runtime/store/file_io_windows.py
-      - agent_runtime/store_shape_pins.json
     kind: good
-    why: "Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal (store_shape_pins.json is read by store_epoch.py)."
+    why: "Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal."
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/dirty_state.py
@@ -1735,6 +1728,11 @@ sorts:
     why: Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door.
     by: sort sweep (w1127m-hmsort1)
   # work
+  - paths:
+      - agent_runtime/work/boards/work_store/checkout_remote.py
+    kind: good
+    why: "Moved from install-roots (was install_roots/brain_remote.py): the brains' remote check, a checkout's pull and its first push are the todo boards' git job, and its work and workspaces imports were install-roots' upward links."
+    by: lane w1127m-hmdoors-install-roots-3
   - paths:
       - agent_runtime/running_work/__init__.py
       - agent_runtime/running_work/dispatch/agent_chat/__init__.py

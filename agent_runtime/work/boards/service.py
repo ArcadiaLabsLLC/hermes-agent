@@ -181,10 +181,10 @@ def _personal_board_state(*, observe):
 
 
 def _slot_brain_states(workspace_id):
-    """``capabilities.slot_brains.<ws>``: ``{<slot>: brain_remote.checkout_remote_state}`` for each Project
+    """``capabilities.slot_brains.<ws>``: ``{<slot>: checkout_remote.checkout_remote_state}`` for each Project
     checkout bound on this machine — what "Make this brain remote" would create and push, before the press
     (RT-SLOT-BRAIN-OFFER-NAMES-REPO-AND-BRANCH). A workspace whose slots cannot be read lists none."""
-    from agent_runtime.install_roots import checkout_remote_state
+    from agent_runtime.work.boards.work_store.checkout_remote import checkout_remote_state
     from agent_runtime.work.boards.work_store.board import workspace_boards
 
     try:

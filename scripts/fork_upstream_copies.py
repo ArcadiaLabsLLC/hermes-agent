@@ -197,7 +197,7 @@ def fork_population() -> dict[str, str]:
     """The fork feature map's ``.py`` files and their text (``fork_feature_map.draw().files``)."""
     data, _, _ = fmap.load_source((ROOT / fmap.SOURCE).read_text(encoding="utf-8"))
     tree = fmap.read_tree(ROOT)
-    files = fmap.population(tree, list(data.get("scope") or []), list(data.get("carried") or []), ROOT)
+    files = fmap.population(tree, list(data.get("scope") or []), ROOT)
     return {p: (ROOT / p).read_text(encoding="utf-8", errors="replace") for p in files if p.endswith(".py")}
 
 

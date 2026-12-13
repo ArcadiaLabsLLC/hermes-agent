@@ -198,7 +198,7 @@ def start_serve_scheduler(session: Any) -> Any:
 
 def start_brain_remote_ticker(*, stop_event: Any, interval_s: float | None = None, home: Any = None,
                               check: Any = None) -> Any:
-    """Tick ``agent_runtime.install_roots.brain_remote.RemoteCheck`` every ``interval_s`` on a daemon thread until ``stop_event``.
+    """Tick ``agent_runtime.work.boards.work_store.checkout_remote.RemoteCheck`` every ``interval_s`` on a daemon thread until ``stop_event``.
 
     A failed tick is logged, never fatal; ``home`` is the serve's request home, bound around every tick.
     """
@@ -206,7 +206,7 @@ def start_brain_remote_ticker(*, stop_event: Any, interval_s: float | None = Non
     import logging
     import threading
 
-    from agent_runtime.install_roots import REMOTE_TICK_S, RemoteCheck
+    from agent_runtime.work import REMOTE_TICK_S, RemoteCheck
     from agent_runtime.work import home_scope
 
     wait = REMOTE_TICK_S if interval_s is None else interval_s
