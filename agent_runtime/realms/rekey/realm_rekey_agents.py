@@ -16,7 +16,6 @@ item's id), the flow graph it owns (``flow_graphs/runtime_<agent>.json``), a sch
 from __future__ import annotations
 
 import json
-import shutil
 import uuid
 from pathlib import Path
 from typing import Any
@@ -99,12 +98,11 @@ def _read_row(path: Path):
 
 
 def step_agents(root: Path, mapping: Any) -> None:
-    """Mint the local copy's agents, then park the team's. Runs FIRST, before any id is rewritten: once the
+    """Park each of the team's agents, then mint the local copy's agent for it. Runs FIRST, before any id is rewritten: once the
     team's rows are out of ``persona_instances/`` the generic steps can treat that folder as the local copy's.
     Re-run after a kill it mints only what is missing and parks only what is still in place."""
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
     from agent_runtime.realms.sync.persona_instance_sync.projection import project_persona_instance
-    from agent_runtime.state_patches.persona_instance import emit_persona_instance_remove
 
     store = PersonaInstanceStore()
     parked_dir = parked_agents_dir(mapping.realm_old)
@@ -115,8 +113,11 @@ def step_agents(root: Path, mapping: Any) -> None:
         if not source.exists():
             continue  # retired while the realm was local: nothing to park, no desk to re-seat
         team = _read_row(source)
-        if live.exists() and store._has_live_binding(team):
-            raise RekeyAgentBusy(f"realm re-key: {old} has a live run binding; the re-key runs only when idle")
+        if live.exists():  # parked before its replacement is minted, so a working agent holds the step whole
+            try:
+                store.park_replica(old, parked_dir)
+            except PersonaInstanceRetireError as exc:
+                raise RekeyAgentBusy(f"realm re-key: {old} has a live run binding; the re-key runs only when idle") from exc
         parents[new] = [mapping.agents.get(parent, parent) for parent in team.steered_by]
         if not paths.persona_instance_path(new).exists():
             body = project_persona_instance(team)
@@ -126,10 +127,6 @@ def step_agents(root: Path, mapping: Any) -> None:
             kept = {name: getattr(team, name) for name in _KEPT_LOCAL_FIELDS if getattr(team, name, None)}
             if kept:
                 store.patch_fields(new, **kept)
-        if live.exists():
-            parked_dir.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(live), str(parked))
-            emit_persona_instance_remove(store.event_log, team)
     for new, steered_by in parents.items():
         if steered_by:
             store.apply_replicated_steering(new, steered_by, realm_id=mapping.realm_new)
@@ -152,7 +149,6 @@ def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> lis
         read_persona_instance_baseline,
         write_persona_instance_baseline,
     )
-    from agent_runtime.state_patches.persona_instance import emit_persona_instance_create
 
     store = PersonaInstanceStore()
     parked_dir = parked_agents_dir(realm_id)
@@ -161,11 +157,7 @@ def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> lis
         live = paths.persona_instances_dir() / parked.name
         if live.exists() or (only is not None and parked.stem not in only):
             continue
-        live.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(parked), str(live))
-        instance = _read_row(live)
-        emit_persona_instance_create(store.event_log, instance)
-        restored.append(instance.id)
+        restored.append(store.unpark_replica(parked).id)
     if restored:
         baseline = read_persona_instance_baseline(realm_id)
         for instance_id in restored:

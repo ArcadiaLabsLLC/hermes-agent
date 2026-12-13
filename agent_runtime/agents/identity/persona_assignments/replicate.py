@@ -8,7 +8,10 @@ one as a method, so ``store.replicate_instance(...)`` reads as before).
 
 from __future__ import annotations
 
+import json
+import shutil
 from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from hermes_time import now
@@ -37,8 +40,10 @@ __layer__ = "stores"
 __all__ = [
     "_replica_row",
     "apply_replicated_steering",
+    "park_replica",
     "replicate_instance",
     "retire_replica",
+    "unpark_replica",
 ]
 
 
@@ -249,6 +254,39 @@ def retire_replica(
         "archive_path": str(archived_path),
         "archive_dir": str(archive_dir),
     }
+
+
+def park_replica(store: PersonaInstanceStore, persona_instance_id: str, parked_dir: Path) -> PersonaInstance:
+    """Move a live row whole into ``parked_dir`` (a realm re-key parks the team's agents there; never a retire,
+    whose archive would stop a re-join's pull bringing the agent back) and tell subscribers it left. Refuses
+    ``instance_active``, as :func:`retire_replica` does, while the row has a live run binding."""
+
+    instance = store.get(persona_instance_id)
+    if store._has_live_binding(instance):
+        raise PersonaInstanceRetireError(
+            "instance_active",
+            f"{instance.id} has a live run binding; never park a working agent",
+            persona_instance_id=instance.id,
+            detail={"active_run_id": safe_optional_token(instance.active_run_id)},
+        )
+    live = paths.persona_instance_path(persona_instance_id)
+    parked_dir.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(live), str(parked_dir / live.name))
+    emit_persona_instance_remove(store.event_log, instance)
+    return instance
+
+
+def unpark_replica(store: PersonaInstanceStore, parked_path: Path) -> PersonaInstance:
+    """Move a parked row back into the live folder, tell subscribers it is there, and return it."""
+
+    from agent_runtime.agents.identity.persona_assignments.store import decode_stored_instance
+
+    live = paths.persona_instances_dir() / parked_path.name
+    live.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(parked_path), str(live))
+    instance = decode_stored_instance(json.loads(live.read_text(encoding="utf-8")))
+    emit_persona_instance_create(store.event_log, instance)
+    return instance
 
 
 def apply_replicated_steering(

@@ -217,15 +217,13 @@ def test_a_rekey_killed_part_way_is_finished_by_running_it_again(tmp_path, monke
 
             patched.setattr(Path, "rename", rename_once)
         elif killed_after == "first park":
-            from agent_runtime.realms import realm_rekey_agents
-
             real_move = shutil.move
 
             def park_then_die(source, target):
                 real_move(source, target)
                 raise Killed()
 
-            patched.setattr(realm_rekey_agents.shutil, "move", park_then_die, raising=True)
+            patched.setattr(shutil, "move", park_then_die, raising=True)
         else:
             steps = dict(realm_rekey.STEPS)
 

@@ -647,6 +647,8 @@ class PersonaInstanceStore:
     replicate_instance = replicate_lane.replicate_instance
     _replica_row = replicate_lane._replica_row
     retire_replica = replicate_lane.retire_replica
+    park_replica = replicate_lane.park_replica
+    unpark_replica = replicate_lane.unpark_replica
     apply_replicated_steering = replicate_lane.apply_replicated_steering
 
     # steering
