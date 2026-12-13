@@ -31,7 +31,7 @@ The write arms are the PULL lane's arms, not new ones: ``adopt_remote_actor`` /
 ``adopt_remote_surface`` / ``adopt_remote_board`` / ``adopt_remote_card`` /
 ``restore_actor`` / ``restore_card`` / ``archive_card`` / ``remove_actor``,
 — and, for the SKILL family, the realm skills folder written back from the
-clone's ``HEAD`` (``realm_sync.git.restore_folder_from_commit``; a skill folder
+clone's ``HEAD`` (``realm_sync.git_plumbing.restore_folder_from_commit``; a skill folder
 ``HEAD`` never held is removed, as git's own clean would),
 and — since the replicated persona-INSTANCE family joined on 2026-08-31 —
 ``replicate_instance`` / ``retire_replica``, and since the replicated CANVAS
@@ -90,7 +90,7 @@ from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import (
     refuse_lens_recipe_door,
 )
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
-from agent_runtime.realms.sync.realm_sync.git import _reset_clone_to_team_copy, sync_git
+from agent_runtime.realms.sync.realm_sync.git_plumbing import _reset_clone_to_team_copy, sync_git
 from agent_runtime.realms.sync.realm_sync.status import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.realms.revert.realm_revert_writes import (  # REVERT_ACTOR_REF is re-exported
@@ -292,7 +292,7 @@ def parse_item_spec(raw: str) -> tuple[str, str, str]:
 @dataclass(frozen=True, slots=True)
 class SkillAtCommit:
     """A realm skill's folder as one commit holds it: ``rel`` (repo-relative) at ``sha`` in ``repo``. The
-    skill family's upstream entity; its write is ``realm_sync.git.restore_folder_from_commit``."""
+    skill family's upstream entity; its write is ``realm_sync.git_plumbing.restore_folder_from_commit``."""
 
     repo: Path
     sha: str
@@ -765,7 +765,7 @@ def _refuse_flow_graph_door(item_key: str, entity):
 
 def _skill_door(_item_key: str, _entity):
     # The skill family adopts a commit the clone already holds: its files passed the secret scan when the
-    # pull brought them in or the publish committed them (``pull._assert_no_secret_artifacts`` over
+    # pull brought them in or the publish committed them (``secret_scan._assert_no_secret_artifacts`` over
     # ``skill_folder_artifacts``), so there is no further door to hold here.
     return None
 

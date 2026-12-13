@@ -311,7 +311,7 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
       (RT-REJOIN-KEEPS-WORKSPACES-MOVED-WHILE-LOCAL). Without the leave the other machine's copy
       is republished into the source, or the team's copy is written back over the moved one. Only
       the confirm and the publish gate above are a server-bound source's: a local realm is the
-      player's own. The pull keeps the moved workspace on this machine (``realm_sync.pull``: the
+      player's own. The pull keeps the moved workspace on this machine (``realm_sync.pull_overwrite``: the
       tombstone applier and the overwrite loop both leave a workspace that names another realm).
       Moving it back lifts the ledger again.
 

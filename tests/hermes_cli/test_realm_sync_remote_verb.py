@@ -3,7 +3,7 @@
 RT-HARNESS-REALM-SET-BACKUP-REMOTE (seen 2026-11-12, w1112b-realmbak): a lane had to
 hand-edit a realm's JSON to give a local realm a backup repository, and a ``file://``
 URL there was read as a path. The verb adopts the remote through the same path a
-``local:`` credential's ``git_url`` takes (``realm_sync.git._adopt_local_remote``).
+``local:`` credential's ``git_url`` takes (``realm_sync.sync_repo._adopt_local_remote``).
 Every remote here is a bare repository in ``tmp_path``; an ``https://`` URL is rewritten
 to one by ``url.<dir>.insteadOf``, so no network is touched.
 """
@@ -66,7 +66,7 @@ def _own_repo(realm_id: str) -> Path:
 
 
 def test_set_adopts_a_file_url_and_a_publish_backs_up_into_it(bare, capsys):
-    """*Killing mutation:* drop ``"file://"`` from ``git._looks_like_remote`` — the URL is
+    """*Killing mutation:* drop ``"file://"`` from ``sync_repo._looks_like_remote`` — the URL is
     refused as not a remote (and, hand-written into the realm, was read as a path)."""
     realm = RealmStore().create(name="Personal Realm")
     WorkspaceStore().create(name="Launcher", realm_id=realm.id, agent_ids=["dev"])

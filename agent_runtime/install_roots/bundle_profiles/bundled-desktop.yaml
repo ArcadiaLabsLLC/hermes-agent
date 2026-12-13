@@ -214,7 +214,7 @@ packaging:
     # edition before the guarded import (hermes_cli.namespace_cmd).
     - agent_runtime.install_roots.namespace_seed
     # Realm sync's pure-Python git (dulwich) is the phone's backend only: this profile sets no
-    # realm_sync.git_backend, so it runs the git program (agent_runtime/realms/sync/realm_sync/git.py::sync_git_backend,
+    # realm_sync.git_backend, so it runs the git program (agent_runtime/realms/sync/realm_sync/git_plumbing.py::sync_git_backend,
     # the one owner of "which backend"); dulwich (extra realm-sync-pure) never ships on desktop.
     - agent_runtime.realms.sync.realm_sync.git_dulwich
     - tests

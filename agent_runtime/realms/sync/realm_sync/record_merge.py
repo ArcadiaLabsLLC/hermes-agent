@@ -2,7 +2,7 @@
 
 RT-A-TEAM-PULL-PUTS-BACK-A-WORKSPACE-OR-REALM-CHANGED-HERE (review w1118a.50 D7). Seen in Eternia
 2026-11-19: a workspace renamed here after its publish read the team's older name again after Sync's
-pull. Both record families were ``families.GENERIC_PULL``: ``pull._overwrite_generic_families`` wrote
+pull. Both record families were ``families.GENERIC_PULL``: ``pull_overwrite._overwrite_generic_families`` wrote
 the team's bytes over the local file whenever they differed, with no baseline, while every other
 family merges against one.
 
@@ -19,11 +19,11 @@ classifier ``sync_merge.classify_three_way_pull``:
 
 Fields that are not the member's to merge keep the rule they had: ``updated_at`` is a stamp (the
 newer of the two), the realm's resurrection ledgers and its install-local and authority fields are
-what ``pull._pulled_artifact_bytes`` reconciled (the reconciled copy is the team side here), a
+what ``pull_overwrite._pulled_artifact_bytes`` reconciled (the reconciled copy is the team side here), a
 workspace's ``realm_id`` is the move rules' (the team copy's, when the loop writes it at all), and the realm's
 ``workspace_ids`` merge as a list — an id added on either side is kept, one removed on either side
 leaves — then ``ledgers.drop_left_workspace_ids``. The workspace re-home and moved-out rules
-(``pull._workspaces_moved_out``, ``_leave_realms_a_pull_rehomed_from``) run around this merge as before.
+(``pull_overwrite._workspaces_moved_out``, ``_leave_realms_a_pull_rehomed_from``) run around this merge as before.
 
 A record with no baseline yet (published before this lane, or never published here) is adopted as the
 team has it, as before, and the baseline is recorded then: there is nothing to tell "changed here"
@@ -65,10 +65,10 @@ RECORD_KEY_PREFIX: Final = "record::"
 _MERGED_KINDS = (str(SyncFamily.WORKSPACE), str(SyncFamily.REALM))
 #: A stamp, never a member's edit: the newer side's wins and it never holds.
 STAMP_FIELDS: Final = ("updated_at",)
-#: Realm fields ``pull._pulled_artifact_bytes`` already reconciled (unioned ledgers; ``archived`` and
+#: Realm fields ``pull_overwrite._pulled_artifact_bytes`` already reconciled (unioned ledgers; ``archived`` and
 #: the server authority fields are this machine's): the reconciled team copy is taken as it is.
 _REALM_RECONCILED_FIELDS = frozenset((*_UNIONED_REALM_LEDGERS, "archived"))
-#: A workspace's realm is the move rules' (``pull._workspaces_moved_out`` skips a workspace that left the
+#: A workspace's realm is the move rules' (``pull_overwrite._workspaces_moved_out`` skips a workspace that left the
 #: pulled realm before this merge; one the loop writes the team placed there, re-homed by
 #: ``_leave_realms_a_pull_rehomed_from``): the team copy's value is taken as it is.
 _WORKSPACE_RECONCILED_FIELDS = frozenset(("realm_id",))

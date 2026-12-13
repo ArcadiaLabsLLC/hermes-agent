@@ -17,7 +17,7 @@ import subprocess
 import pytest
 
 from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
-from agent_runtime.realms.sync.realm_sync import git as realm_git
+from agent_runtime.realms.sync.realm_sync import git_plumbing as realm_git
 from agent_runtime.realms.sync.realm_sync import publish as realm_publish
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace
@@ -326,7 +326,7 @@ def test_revert_all_frees_a_clone_stuck_in_a_conflict(team, monkeypatch):
     unpublished commit and the merge state go, the clone sits on the team's copy, and the next pull and
     publish go through (TASK-REALM-DELETE-MEETS-AN-EDIT, review w1118a.36 D1; both gits).
 
-    Mutation: skip the reset in ``git._reset_clone_to_team_copy`` -> red at the pull after the revert."""
+    Mutation: skip the reset in ``git_plumbing._reset_clone_to_team_copy`` -> red at the pull after the revert."""
 
     from agent_runtime.office import OfficeStore
     from agent_runtime.realms import revert_realm_sync

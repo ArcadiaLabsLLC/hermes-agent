@@ -257,7 +257,7 @@ def test_no_read_pull_or_remote_set_of_a_local_realm_fills_its_empty_backup_repo
     Red on the old code: every verb left the personal repo holding this machine's commit (``ADDED_PUSHED``).
     KILLING MUTATION: drop ``push_into_empty=False`` from ``_adopt_local_remote`` -> a ``push`` is recorded and
     the personal repo is filled by the read, red."""
-    from agent_runtime.realms.sync.realm_sync import git as sync_git
+    from agent_runtime.realms.sync.realm_sync import git_plumbing as sync_git
     from agent_runtime.realms import set_realm_backup_remote
 
     realm, credential = _local_realm()

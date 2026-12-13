@@ -30,7 +30,7 @@ from datetime import datetime
 from pathlib import Path
 
 from agent_runtime.install_roots import paths
-from agent_runtime.realms.sync.realm_sync.git import sync_git
+from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
 from agent_runtime.realms.sync.realm_sync.sidecar import _timestamp_file
 
 __layer__ = "stores"

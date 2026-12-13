@@ -20,7 +20,8 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
 from agent_runtime.realms.sync.realm_sync.families import REALM_MANIFEST_FILENAME
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact, _canonicalize_text_bytes, _safe_display_path
-from agent_runtime.realms.sync.realm_sync.git import _realm_subtree, _sync_state
+from agent_runtime.realms.sync.realm_sync.git_plumbing import _sync_state
+from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree
 from agent_runtime.realms.sync.realm_sync.artifacts import (
     _distinct_skill_package_count,
     realm_agent_selection_state,

@@ -14,16 +14,18 @@ from agent_runtime.store import RealmStore
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path, _kind_for_sync_path, is_realm_bookkeeping_path, is_secretish_path
 from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError, _safe_display_path
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported, report_host_refusal
-from agent_runtime.realms.sync.realm_sync.git import (
-    _authorize,
-    _ensure_repo_gitattributes,
-    _ensure_sync_repo,
+from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
+from agent_runtime.realms.sync.realm_sync.git_plumbing import (
     _git_state,
-    _realm_subtree,
     _refresh_remote_tracking,
-    _sync_repo_path,
     _sync_state,
     sync_git,
+)
+from agent_runtime.realms.sync.realm_sync.sync_repo import (
+    _ensure_repo_gitattributes,
+    _ensure_sync_repo,
+    _realm_subtree,
+    _sync_repo_path,
 )
 from agent_runtime.realms.sync.realm_sync.publish_scans import _level_publish_scan, _map_publish_scan, _office_publish_scan, _prefab_publish_scan
 from agent_runtime.realms.sync.realm_sync.artifacts import (

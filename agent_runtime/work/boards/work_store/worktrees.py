@@ -36,7 +36,7 @@ _CREDENTIAL = re.compile(r"://[^/@\s]+@")
 #: git's words for an unreadable index (a zeroed ``.git/worktrees/<name>/index``, RT-WORK-INDEX-SELF-HEAL).
 _INDEX_CORRUPT = "index file corrupt"
 
-#: Carried on every Writer git call (``realm_sync/git.py::_REPO_CONFIG``; RT-WORK-WRITER-LONGPATHS).
+#: Carried on every Writer git call (``realm_sync/git_plumbing.py::_REPO_CONFIG``; RT-WORK-WRITER-LONGPATHS).
 _REPO_CONFIG = ("core.longpaths=true",)
 
 #: git's words for a held ``index.lock`` (RT-WORK-LIST-ONE-BOARD-REFUSAL): "Unable to create '….lock': File exists".
@@ -143,7 +143,7 @@ class WorktreeKeeper:
         return (brain.parent if str(brain.parent) != "." else brain).as_posix()
 
     def _git(self, args: list[str], *, repo: Path, config: tuple[str, ...] = ()) -> subprocess.CompletedProcess[str]:
-        # ``core.longpaths`` on every call (as ``realm_sync/git.py::_REPO_CONFIG``): a brain under hermes's
+        # ``core.longpaths`` on every call (as ``realm_sync/git_plumbing.py::_REPO_CONFIG``): a brain under hermes's
         # worktree path passes Windows' 260-character limit and ``reset --hard`` fails "Filename too long".
         return self._run(args, repo=repo, config=(*_REPO_CONFIG, *config),
                          timeout=120)

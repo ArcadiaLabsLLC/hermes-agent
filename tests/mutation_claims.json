@@ -1827,7 +1827,7 @@
     },
     {
       "id": "s4-the-ledger-union-is-not-gated-on-server-id",
-      "path": "agent_runtime/realms/sync/realm_sync/pull.py",
+      "path": "agent_runtime/realms/sync/realm_sync/pull_overwrite.py",
       "symbol": "_pulled_artifact_bytes",
       "operator": "re-gate-the-union-behind-a-server-binding",
       "find": "    if artifact.kind != SyncFamily.REALM:\n        return data\n",

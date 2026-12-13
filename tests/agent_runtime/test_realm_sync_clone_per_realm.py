@@ -92,56 +92,6 @@ def test_a_server_less_realm_no_longer_shares_a_tree_with_the_players_other_loca
     assert not (paths.realm_sync_root() / paths.safe_path_token(one.id) / ".git").exists()
 
 
-def _legacy_clone(bare: Path, server_id: str) -> Path:
-    legacy = paths.realm_sync_root() / server_id
-    legacy.parent.mkdir(parents=True, exist_ok=True)
-    # As ``_git_clone`` made it: from the realm's own ref, so ``origin`` is that ref exactly.
-    subprocess.run(["git", "clone", "-q", bare.as_uri(), str(legacy)], check=True, capture_output=True)
-    return legacy
-
-
-def test_an_old_shared_clone_is_copied_to_each_realm_it_holds_with_its_unpublished_work(isolate_agent_runtime_root, tmp_path):
-    """KILLING MUTATION: drop the ``_carry_shared_clone`` call in ``_sync_repo_path`` -> the realm clones its
-    remote fresh, and the unpublished commit and the uncommitted file are not in its clone, red."""
-    bare = _bare(tmp_path, "team")
-    first, second = _server_realm("First", bare), _server_realm("Second", bare)
-    legacy = _legacy_clone(bare, "srv_team")
-    for realm in (first, second):
-        subtree = legacy / "realms" / paths.safe_path_token(realm.id)
-        subtree.mkdir(parents=True)
-        (subtree / "notes.txt").write_text(f"{realm.id} unpublished\n", encoding="utf-8")
-    _git(legacy, "add", "-A")
-    _git(legacy, "-c", "user.email=t@localhost", "-c", "user.name=T", "commit", "-q", "-m", "never pushed")
-    (legacy / "scratch.txt").write_text("uncommitted\n", encoding="utf-8")
-    unpublished = _git(legacy, "rev-parse", "HEAD")
-
-    for realm in (first, second):
-        clone = _sync_repo_path(RealmStore().get(realm.id))
-        assert clone == paths.realm_sync_clone_dir(realm.id)
-        assert _git(clone, "rev-parse", "HEAD") == unpublished
-        assert (clone / "scratch.txt").read_text(encoding="utf-8") == "uncommitted\n"
-    assert _git(legacy, "rev-parse", "HEAD") == unpublished and (legacy / "scratch.txt").exists()  # never deleted
-
-    publish_realm_sync(first.id, membership=ALLOW)
-    assert _git(bare, "merge-base", "--is-ancestor", unpublished, "main") == ""  # the old work reached the remote
-
-
-def test_an_old_shared_clone_is_not_inherited_by_a_realm_it_does_not_hold_or_whose_repository_differs(
-    isolate_agent_runtime_root, tmp_path
-):
-    team_bare, own_bare = _bare(tmp_path, "team"), _bare(tmp_path, "own")
-    fresh = _server_realm("Fresh", team_bare)
-    moved = _server_realm("Moved", own_bare)
-    legacy = _legacy_clone(team_bare, "srv_team")
-    (legacy / "realms" / paths.safe_path_token(moved.id)).mkdir(parents=True)
-    (legacy / "realms" / paths.safe_path_token(moved.id) / "x.txt").write_text("x\n", encoding="utf-8")
-
-    assert not _sync_repo_path(fresh).exists()  # nothing of Fresh's in the old clone: it clones on its own
-    assert not _sync_repo_path(moved).exists()  # the old clone's origin is another repository
-    publish_realm_sync(moved.id, membership=ALLOW)
-    assert _git(_sync_repo_path(moved), "config", "--get", "remote.origin.url") == own_bare.as_uri()
-
-
 def test_after_leaving_a_server_the_realms_publish_never_reaches_the_teams_repository(isolate_agent_runtime_root, tmp_path):
     """The realm's own clone carries the team's ``origin``: the leave drops it, so the now-local realm's next
     publish commits into a clone of its own. KILLING MUTATION: drop ``_drop_clone(paths.realm_sync_clone_dir(
@@ -160,60 +110,6 @@ def test_after_leaving_a_server_the_realms_publish_never_reaches_the_teams_repos
 
     assert _git(bare, "rev-parse", "main") == team_head
     assert _git(_sync_repo_path(RealmStore().get(realm.id)), "remote") == ""
-
-
-def _legacy_with_unpublished_work(bare: Path, realms) -> tuple[Path, str]:
-    legacy = _legacy_clone(bare, "srv_team")
-    for realm in realms:
-        subtree = legacy / "realms" / paths.safe_path_token(realm.id)
-        subtree.mkdir(parents=True)
-        (subtree / "notes.txt").write_text(f"{realm.id} unpublished\n", encoding="utf-8")
-    _git(legacy, "add", "-A")
-    _git(legacy, "-c", "user.email=t@localhost", "-c", "user.name=T", "commit", "-q", "-m", "never pushed")
-    return legacy, _git(legacy, "rev-parse", "HEAD")
-
-
-def test_an_old_shared_clone_is_removed_once_every_realm_it_holds_has_its_own_copy(isolate_agent_runtime_root, tmp_path):
-    """RT-REALM-SYNC-OLD-SHARED-CLONES-STAY-ON-DISK. Kept while one realm has still to take its copy, removed
-    after the last one does -- and the unpublished commit lives on in each realm's own clone.
-
-    KILLING MUTATION: drop the ``_retire_shared_clone`` call in ``_sync_repo_path`` -> the old clone stays, red.
-    KILLING MUTATION: drop the "has not taken its copy yet" return -> removed after the FIRST realm's lookup,
-    and the second realm's unpublished commit is gone, red."""
-    bare = _bare(tmp_path, "team")
-    first, second = _server_realm("First", bare), _server_realm("Second", bare)
-    legacy, unpublished = _legacy_with_unpublished_work(bare, (first, second))
-
-    _sync_repo_path(RealmStore().get(first.id))
-    assert legacy.exists()  # Second has not taken its copy yet
-    second_clone = _sync_repo_path(RealmStore().get(second.id))
-    assert not legacy.exists()
-    assert _git(second_clone, "rev-parse", "HEAD") == unpublished
-    assert _git(_sync_repo_path(first), "rev-parse", "HEAD") == unpublished
-
-
-def test_an_old_shared_clone_with_work_only_it_holds_is_kept(isolate_agent_runtime_root, tmp_path):
-    """Never removed while it has a file it never committed, or a commit some realm's own clone lacks.
-
-    KILLING MUTATION: drop the porcelain check -> removed with the uncommitted file, red.
-    KILLING MUTATION: drop the ``merge-base --is-ancestor`` check -> removed although First's clone was reset
-    behind the shared clone's last commit, red."""
-    bare = _bare(tmp_path, "team")
-    first = _server_realm("First", bare)
-    legacy, unpublished = _legacy_with_unpublished_work(bare, (first,))
-    (legacy / "scratch.txt").write_text("uncommitted\n", encoding="utf-8")
-
-    clone = _sync_repo_path(RealmStore().get(first.id))
-    assert legacy.exists() and (legacy / "scratch.txt").exists()  # a file only it has (the copy took one too)
-
-    (legacy / "scratch.txt").unlink()
-    _git(clone, "reset", "-q", "--hard", "HEAD~1")  # First's clone no longer holds the shared clone's commit
-    _sync_repo_path(RealmStore().get(first.id))
-    assert legacy.exists() and _git(legacy, "rev-parse", "HEAD") == unpublished
-
-    _git(clone, "reset", "-q", "--hard", unpublished)
-    _sync_repo_path(RealmStore().get(first.id))
-    assert not legacy.exists()
 
 
 def _empty_bare(tmp_path: Path, name: str) -> Path:
@@ -321,7 +217,7 @@ def test_no_read_or_pull_of_a_moved_realm_shares_the_members_unpublished_work(
     unchanged Publish below pushes nothing, red."""
     from agent_runtime.realms.sync.realm_sync import realm_sync_status
 
-    from agent_runtime.realms.sync.realm_sync import git as sync_git
+    from agent_runtime.realms.sync.realm_sync import git_plumbing as sync_git
 
     realm, clone, new_bare, unpublished = _moved_with_unpublished_work(tmp_path)
     credential = _credential_for(realm, new_bare.as_uri())

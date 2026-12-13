@@ -22,15 +22,14 @@ from agent_runtime.realms.sync.realm_sync.models import (
     _canonicalize_text_bytes,
 )
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
-from agent_runtime.realms.sync.realm_sync.git import (
-    _authorize,
-    _ensure_sync_repo,
+from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
+from agent_runtime.realms.sync.realm_sync.git_plumbing import (
     _git_state,
     _has_remote,
-    _realm_subtree,
     _refresh_remote_tracking,
     sync_git,
 )
+from agent_runtime.realms.sync.realm_sync.sync_repo import _ensure_sync_repo, _realm_subtree
 from agent_runtime.realms.sync.realm_sync.git_port import PushOutcome
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _assert_no_raw_profile_config,
@@ -57,7 +56,8 @@ from agent_runtime.realms.sync.realm_sync.sidecar import (
     _write_sync_sidecar,
     _write_timestamp,
 )
-from agent_runtime.realms.sync.realm_sync.pull import _assert_no_secret_artifacts, _pulled_artifact_bytes
+from agent_runtime.realms.sync.realm_sync.pull_overwrite import _pulled_artifact_bytes
+from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.realms.sync.realm_sync.record_merge import STAMP_FIELDS
 from agent_runtime.realms.sync.realm_sync.workspace_changes import realm_published_in_clone
 
@@ -634,7 +634,7 @@ def _path_root(rel: str) -> str:
 
 def _realm_record_waits(realm: Realm, published: Path, desired: bytes | None) -> bool:
     """Whether this machine's realm record carries something the team's copy does not: the record
-    the pull would make of the team's copy (``pull._pulled_artifact_bytes``, which keeps this
+    the pull would make of the team's copy (``pull_overwrite._pulled_artifact_bytes``, which keeps this
     machine's authority fields, ``sync_manifest_ref`` and ``archived`` and unions the ledgers) is not
     the record this machine would publish. ``archived`` never travels, so it is not compared."""
 

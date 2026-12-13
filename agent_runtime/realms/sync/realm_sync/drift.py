@@ -322,7 +322,7 @@ def store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreD
 
 def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     """The SKILL half of the drift walk, read from git: a realm's skills live in its skills folder in the
-    sync clone (``git.realm_skills_dir``), so a skill has drifted when git reports uncommitted changes under
+    sync clone (``sync_repo.realm_skills_dir``), so a skill has drifted when git reports uncommitted changes under
     ``realms/<realm>/skills/<slug>/`` (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
 
     One row per slug: ``added`` when ``HEAD`` holds no file of it (a new skill folder), ``removed`` when
@@ -332,10 +332,11 @@ def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     clone on this machine has no rows.
     """
 
-    from agent_runtime.realms.sync.realm_sync.git import _realm_subtree, _sync_repo_location, sync_git
+    from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
+    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, _sync_repo_path
 
     realm = RealmStore().get(realm_id)
-    repo = _sync_repo_location(realm)
+    repo = _sync_repo_path(realm)
     if not (repo / ".git").exists():
         return []
     subtree_rel = f"realms/{paths.safe_path_token(realm.id)}"

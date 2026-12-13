@@ -10,10 +10,10 @@ Entry points (what calls in):
   inventory's caller may read (zero git, zero artifact resolution).
 * ``revocation.read_realm_shared_from`` — where a left realm's local copy came from, the
   ``shared_from`` the workspace and realm rows carry.
-* ``git.may_publish`` — the publish right, asked by every feature that writes a realm-synced
-  artifact (slot declarations, workspace categories and skills, a move out of a shared realm);
-  ``git.sync_git`` / ``sync_git_backend`` and the ``git_port`` / ``git_binary`` verbs — the git
-  other features (workspace slots, project files) run through realm sync's port.
+* ``git_authorization.may_publish`` — the publish right, asked by every feature that writes a
+  realm-synced artifact (slot declarations, workspace categories and skills, a move out of a shared
+  realm); ``git_plumbing.sync_git`` / ``sync_git_backend`` and the ``git_port`` / ``git_binary``
+  verbs — the git other features (workspace slots, project files) run through realm sync's port.
 * ``models`` / ``families`` — what ``realm_membership``, ``sync_admission`` and
   ``profile_artifact_sync`` import back; neither imports an applier, so the
   lazy cycles with the per-family appliers stay lazy.
@@ -33,12 +33,19 @@ families           policy  ``SyncFamily`` (the ONE family vocabulary) and
 ledgers            policy  the RD-11 ledger unions
 git_port           models  ``SyncGit`` — the named git steps realm sync asks
                            for, and their typed answers (the ONE verb contract)
-git                stores  authorization, the sync repo (``realm_has_clone``) and the
-                           realm's skills folder in it (``realm_skills_dir``,
-                           ``is_skill_folder_junk``), ``sync_git`` /
-                           ``sync_git_backend`` (which git answers, per call),
-                           ``_git`` (over ``agent_runtime.vocabulary.git_cmd.run_git``),
-                           redaction
+git_redaction      stores  a git step's stderr made safe: ``-c`` values scrubbed,
+                           secrets and home paths redacted
+git_plumbing       stores  ``sync_git`` / ``sync_git_backend`` (which git answers,
+                           per call), ``run_sync_git`` / ``_sync_git_stdout`` (over
+                           ``agent_runtime.vocabulary.git_cmd.run_git``), the
+                           shared push/merge steps, the clone's state, revert's
+                           reset and folder restore
+sync_repo          stores  the realm's clone (``_sync_repo_path``,
+                           ``realm_has_clone``), made and kept by
+                           ``_ensure_sync_repo``, the team copy pulled in, and
+                           its skills folder (``realm_skills_dir``,
+                           ``is_skill_folder_junk``)
+git_authorization  stores  ``_authorize`` / ``may_publish``: who may sync a realm
 git_binary         stores  ``SyncGit`` over the host's git program: today's
                            argv, and the parse of git's text, behind the verbs
 host_refusal       stores  a git call the host refused for its authorization,
@@ -56,8 +63,13 @@ drift              stores  ``DRIFT_WALKS`` -> ``store_drift_items`` and the
 sidecar            stores  status sidecar, manifest, timestamps, sync events
 revocation         stores  the revoked mark and the ``shared_from`` record a
                            left realm's local copy keeps
+secret_scan        stores  the secret scan both verbs run
+pull_overwrite     stores  the pull's generic overwrite and the realm-JSON
+                           reconciliation (``_pulled_artifact_bytes``)
+pull_accounting    stores  the pull envelope's family rows and the workspace
+                           tombstones applied last
 pull               lanes   ``pull_realm_sync`` over ``PULL_APPLIERS`` (ORDER is
-                           the argument); the secret scan both verbs run
+                           the argument)
 publish            lanes   ``publish_realm_sync`` and ``BASELINE_FAMILIES``
 status             lanes   ``realm_sync_status``
 history            lanes   ``realm_sync_history`` — the published versions,
@@ -66,7 +78,7 @@ remote             lanes   ``remote set|clear``: a local realm's backup remote,
                            through the credential's adoption path
 =================  ======  =====================================================
 
-Stores written: the realm sync git repo (``git``), ``realm_sync_state/``
+Stores written: the realm sync git repo (``sync_repo``), ``realm_sync_state/``
 (``sidecar``), the per-family baselines (through each applier), the event log
 (``sidecar``). The per-family appliers (``board_sync``, ``office_sync``,
 ``level_sync``, ``map_sync``, ``persona_config_sync``, ``persona_instance_sync``,
@@ -109,19 +121,21 @@ from agent_runtime.realms.sync.realm_sync.git_port import (
     PushOutcome,
     SyncGit,
 )
-from agent_runtime.realms.sync.realm_sync.git import (
+from agent_runtime.realms.sync.realm_sync.git_authorization import may_publish
+from agent_runtime.realms.sync.realm_sync.git_plumbing import (
     SyncGitBackend,
-    _git,
     _git_clone,
-    _realm_subtree,
-    _redact_text,
-    _sync_repo_path,
-    is_skill_folder_junk,
-    may_publish,
-    realm_has_clone,
-    realm_skills_dir,
+    _sync_git_stdout,
     sync_git,
     sync_git_backend,
+)
+from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text
+from agent_runtime.realms.sync.realm_sync.sync_repo import (
+    _realm_subtree,
+    _sync_repo_path,
+    is_skill_folder_junk,
+    realm_has_clone,
+    realm_skills_dir,
 )
 from agent_runtime.realms.sync.realm_sync.git_binary import BinarySyncGit
 from agent_runtime.realms.sync.realm_sync.publish_scans import (
@@ -178,11 +192,11 @@ from agent_runtime.realms.sync.realm_sync.sidecar import (
     realm_sync_sidecar_path,
 )
 from agent_runtime.realms.sync.realm_sync.revocation import read_realm_shared_from
+from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
+from agent_runtime.realms.sync.realm_sync.pull_accounting import _apply_workspace_tombstones
 from agent_runtime.realms.sync.realm_sync.pull import (
     PULL_APPLIERS,
     PullApplier,
-    _apply_workspace_tombstones,
-    _assert_no_secret_artifacts,
     pull_realm_sync,
 )
 from agent_runtime.realms.sync.realm_sync.publish import (
@@ -250,7 +264,6 @@ __all__ = [
     "_drift_counts",
     "_flow_graph_row",
     "_flow_graph_status_row",
-    "_git",
     "_git_clone",
     "_is_hard_excluded_path",
     "_kind_for_sync_path",
@@ -265,6 +278,7 @@ __all__ = [
     "_resolve_artifacts_with_projection",
     "skill_store_drift_items",
     "_safe_display_path",
+    "_sync_git_stdout",
     "_sync_repo_path",
     "_workspaces_for_realm",
     "build_realm_publish_states",

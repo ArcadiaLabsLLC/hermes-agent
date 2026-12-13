@@ -10,7 +10,7 @@ and never a path** — statuses and versions only; the test greps the written do
 every value the fixture environment set.
 
 The report's one probe: the bound path exists and its ``origin`` (read through the realm-sync port,
-``realm_sync.git.sync_git``: the git program on a desktop, the pure-Python git on a phone) matches the
+``realm_sync.git_plumbing.sync_git``: the git program on a desktop, the pure-Python git on a phone) matches the
 declared ``repo.clone_url`` (``checkout: matches | remote_mismatch | not_a_repo``; a
 ``repo.local`` slot answers ``local`` with a ``.git`` and ``folder`` without one — a bound local folder
 is set up as it stands, no repository is invented and no remote is checked,

@@ -216,7 +216,7 @@ def test_a_realm_sync_git_call_never_waits_on_a_username_prompt(monkeypatch):
     terminal would hang there instead of reporting).
 
     KILLING MUTATION: drop ``GIT_TERMINAL_PROMPT=0`` in ``run_sync_git`` -> red."""
-    from agent_runtime.realms.sync.realm_sync import git as realm_git
+    from agent_runtime.realms.sync.realm_sync import git_plumbing as realm_git
 
     seen: dict[str, str] = {}
     monkeypatch.setattr(realm_git, "run_git", lambda args, **kw: seen.update(kw["env"]))

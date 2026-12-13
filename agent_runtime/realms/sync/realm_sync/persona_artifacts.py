@@ -20,7 +20,7 @@ from agent_runtime.agents import resolve_persona_profile
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.realms.sync.realm_sync.models import BASE_PROFILE_NAME, RealmSyncArtifact, RealmSyncError
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _destination_for_sync_path, _kind_for_sync_path, is_realm_bookkeeping_path
-from agent_runtime.realms.sync.realm_sync.git import _redact_text
+from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text
 from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
 
 __layer__ = "stores"

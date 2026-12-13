@@ -7,7 +7,7 @@ git (the pure-Python one a phone carries, plan
 answer the same steps without re-rendering git's porcelain, log or stderr text.
 
 This module owns the verb CONTRACT and nothing else: which backend answers is
-``git.sync_git_backend()`` alone, and each backend is its own module
+``git_plumbing.sync_git_backend()`` alone, and each backend is its own module
 (``git_binary`` runs today's git program). A verb that fails raises the
 ``RealmSyncError`` the sync verbs already carry (``sync_remote_unreachable``,
 ``sync_auth_failed``) with ``safe_details`` free of any credential.
