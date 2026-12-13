@@ -4,16 +4,13 @@ Owner ruling 2026-10-18: upstream's dashboard ``GET /api/credentials/pool`` list
 credential-pool slice with a ``redact_key`` token preview, and a Lens credential is
 write-only (set / not set / rotated, never any part of the value). So the values live
 in ``HERMES_HOME/lens/credentials.json`` (0600) behind the unchanged
-``lens.credentials`` API, and a value an earlier build wrote to the pool's ``lens``
-slice is migrated out one way.
+``lens.credentials`` API.
 
 Gates:
 
 * after ``set_credential`` the dashboard's pool listing shows no ``lens`` slice and
   no fragment of the value (the defect: ``token_preview`` showed head and tail);
-* every Lens read path answers presence and rotation only;
-* a pool row this home wrote is moved into the file and removed from the pool; a row
-  another home stamped is left alone.
+* every Lens read path answers presence and rotation only.
 """
 
 from __future__ import annotations
@@ -23,9 +20,7 @@ import json
 import os
 import stat
 
-from agent_runtime.lens import credentials as lens_credentials
 from agent_runtime.lens.credentials import (
-    LEGACY_POOL_PROVIDER,
     credential_status,
     credentials_path,
     resolve_credential,
@@ -87,45 +82,3 @@ def test_every_lens_read_path_answers_presence_and_rotation_only():
                                                      "rotated_at": rotated_at}]
     assert _leaks(json.dumps(replies) + json.dumps(credential_status("k", host=HOST))
                   + repr(resolve_credential("k", host=HOST))) == []
-
-
-def _plant_legacy_row(ref: str, *, stamp: str) -> None:
-    from hermes_cli.auth import write_credential_pool
-
-    write_credential_pool(LEGACY_POOL_PROVIDER, [{
-        "id": ref, "label": f"lens:{ref}", "auth_type": "api_key", "priority": 0, "source": "manual:lens",
-        "access_token": SECRET, "lens_scheme": "basic", "lens_username": "watcher", "lens_home": stamp,
-        "lens_rotated_at": "2026-10-16T12:00:00.000Z"}])
-
-
-def test_a_pool_row_this_home_wrote_is_migrated_out_one_way(monkeypatch):
-    from hermes_cli.auth import read_credential_pool
-
-    monkeypatch.setattr(lens_credentials, "_MIGRATED", set())
-    _plant_legacy_row("old", stamp=lens_credentials._legacy_home_digest(lens_credentials._home()))
-    # A migrated row has no saved address: kept, and not signed in for any (RT-LENS-CREDENTIAL-NOT-BOUND-TO-A-HOST).
-    assert credential_status("old", host=HOST) == {"ref": "old", "set": False, "host": None,
-                                                   "rotated_at": "2026-10-16T12:00:00.000Z"}
-    assert read_credential_pool(LEGACY_POOL_PROVIDER) == []
-    [moved] = lens_credentials._read_credentials_file()["old"]  # one row per saved address
-    assert (moved["secret"], moved["username"], moved["scheme"]) == (SECRET, "watcher", "basic")
-    listing = _dashboard_pool()
-    assert '"lens"' not in listing and _leaks(listing) == []
-
-
-def test_a_pool_row_another_home_stamped_is_left_alone(monkeypatch):
-    from hermes_cli.auth import read_credential_pool
-
-    monkeypatch.setattr(lens_credentials, "_MIGRATED", set())
-    _plant_legacy_row("theirs", stamp="0" * 24)
-    assert credential_status("theirs", host=HOST)["set"] is False
-    assert [row["id"] for row in read_credential_pool(LEGACY_POOL_PROVIDER)] == ["theirs"]
-    assert not credentials_path().exists()  # nothing to move, nothing written
-
-
-def test_the_file_wins_over_a_stale_pool_row(monkeypatch):
-    monkeypatch.setattr(lens_credentials, "_MIGRATED", set())
-    set_credential("k", scheme="bearer", secret="newer-value-in-file", host=HOST)
-    lens_credentials._MIGRATED.clear()
-    _plant_legacy_row("k", stamp=lens_credentials._legacy_home_digest(lens_credentials._home()))
-    assert resolve_credential("k", host=HOST).secret == "newer-value-in-file"

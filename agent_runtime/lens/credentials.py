@@ -23,9 +23,7 @@ and Lens plan W12:
   never the value. The address is never the request's word: ``runtime.lens.credential.set``
   reads it off the monitors that name the ref (:func:`sign_in_host`). An ingress route's
   secret is saved for no address (``host=None``) and only the door reads it.
-  **A row an earlier build wrote has no ``host`` and fails closed**: it reads as not signed in
-  for every address until the person saves it again (it still serves as a route's secret,
-  which is sent nowhere).
+  A row saved for no address reads as not signed in for every address.
 * **A name holds one sign-in PER ADDRESS** (``RT-LENS-UPDATE-MOVED-SITE-CANNOT-SIGN-IN-BEFORE-SEAL``,
   ruled 2026-11-15). ``credentials[ref]`` is a list of rows, one per saved address, so the draft
   of a monitor's next revision that moves a source to another site is signed in BEFORE Seal
@@ -39,18 +37,11 @@ and Lens plan W12:
   feed (the person, or Add, would rewrite a draft to sign it in, and every move leaves a dead
   name), replacing the one row before Seal (the sealed revision goes dark), and holding the
   new secret beside the draft until Seal (a second credential store).
-  A file an earlier build wrote (``version`` 1, one row per name) reads as a one-row list; an
-  earlier build reading this file sees no row and fails closed.
-* One-way migration: values an earlier build wrote to the pool's ``lens`` slice
-  (stamped with this home's digest) are moved into the file and removed from the
-  pool the first time this home's credentials are touched (:func:`migrate_pool_slice`).
-  Nothing ever writes the pool slice again.
 """
 
 from __future__ import annotations
 
 import base64
-import hashlib
 import json
 import threading
 from dataclasses import dataclass, field
@@ -64,15 +55,11 @@ from .wire_value import bounded_string, format_utc, opaque_id
 
 __layer__ = "stores"
 
-#: The credential-pool provider slice earlier builds wrote; read once, to migrate out.
-LEGACY_POOL_PROVIDER = "lens"
 _FILE_VERSION = 2
 #: The longest secret accepted (a bearer token or a password).
 MAXIMUM_SECRET_BYTES = 8192
 
 _LOCK = threading.Lock()
-#: Homes whose pool slice has been migrated in this process (resolved paths).
-_MIGRATED: set[str] = set()
 
 
 class CredentialScheme(str, Enum):
@@ -188,15 +175,15 @@ def credentials_path() -> Path:
 
 
 def _read_credentials_file() -> dict[str, list[dict[str, Any]]]:
-    """``{ref: [row per saved address]}``. A ``version`` 1 file held one row per name: a one-row list."""
+    """``{ref: [row per saved address]}``."""
 
     try:
         document = json.loads(credentials_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     held = document.get("credentials") if isinstance(document, dict) else None
-    return {ref: [row for row in (rows if isinstance(rows, list) else [rows]) if isinstance(row, dict)]
-            for ref, rows in (held or {}).items()}
+    return {ref: [row for row in rows if isinstance(row, dict)]
+            for ref, rows in (held or {}).items() if isinstance(rows, list)}
 
 
 def _write_file(rows: dict[str, list[dict[str, Any]]]) -> None:
@@ -207,47 +194,9 @@ def _write_file(rows: dict[str, list[dict[str, Any]]]) -> None:
     atomic_json_write(path, {"version": _FILE_VERSION, "credentials": rows}, indent=2, sort_keys=True, mode=0o600)
 
 
-def _legacy_home_digest(home: Path) -> str:
-    """The stamp earlier builds put on a pool row (``lens_home``): this home's path digest."""
-
-    return hashlib.sha256(str(home).encode("utf-8")).hexdigest()[:24]
-
-
-def migrate_pool_slice() -> int:
-    """Move this home's rows out of the pool's ``lens`` slice into the file. One way; idempotent.
-
-    A ref already in the file keeps the file's value (it is the newer write). Returns
-    how many pool rows were removed."""
-
-    home = _home()
-    if str(home) in _MIGRATED:
-        return 0
-    from hermes_cli.auth import read_credential_pool, write_credential_pool
-
-    with _LOCK:
-        stamp = _legacy_home_digest(home)
-        legacy = [row for row in read_credential_pool(LEGACY_POOL_PROVIDER)
-                  if isinstance(row, dict) and row.get("lens_home") == stamp and isinstance(row.get("id"), str)]
-        if legacy:
-            rows = _read_credentials_file()
-            for row in legacy:
-                secret = row.get("access_token")
-                if row["id"] in rows or not isinstance(secret, str) or not secret:
-                    continue
-                moved = {"scheme": row.get("lens_scheme"), "secret": secret, "rotated_at": row.get("lens_rotated_at")}
-                if row.get("lens_username") is not None:
-                    moved["username"] = row["lens_username"]
-                rows[row["id"]] = [moved]
-            _write_file(rows)  # the file first: a crash between the two leaves a duplicate, never a loss
-            write_credential_pool(LEGACY_POOL_PROVIDER, [], removed_ids=[row["id"] for row in legacy])
-        _MIGRATED.add(str(home))
-        return len(legacy)
-
-
 def _own_rows(ref: str) -> list[dict[str, Any]]:
     """This home's usable rows for ``ref`` (one per saved address), oldest save first."""
 
-    migrate_pool_slice()
     return [row for row in _read_credentials_file().get(ref, [])
             if isinstance(row.get("secret"), str) and row["secret"]]
 
@@ -266,7 +215,6 @@ def set_credential(ref: str, *, scheme: str, secret: str, host: str | None, user
         username = bounded_string(username or "", maximum=256, empty=True)
     else:
         username = None
-    migrate_pool_slice()
     row: dict[str, Any] = {"scheme": kind.value, "secret": secret, "rotated_at": format_utc(now or datetime.now(UTC))}
     if username is not None:
         row["username"] = username
@@ -285,7 +233,6 @@ def forget_credential(ref: str) -> bool:
     """Remove ``ref`` from this home's file (a revoked ingress route's secret). True when it was there."""
 
     ref = opaque_id(ref)
-    migrate_pool_slice()
     with _LOCK:
         rows = _read_credentials_file()
         if rows.pop(ref, None) is None:

@@ -1883,9 +1883,9 @@ sorts:
     by: lane w1127m-hmdoors-lens
   - paths:
       - agent_runtime/lens/credentials.py
-    kind: needs rewrite
-    why: "A one-way migration of the old credential-pool slice (migrate_pool_slice, tracked by the process-global _MIGRATED set) runs inside every credential read, hiding a legacy branch and a side effect in the read path; the credential job itself is otherwise sound."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt: the credential-pool migration (migrate_pool_slice, the _MIGRATED set) and the version 1 one-row-per-name reader are deleted (no legacy), so a read only reads the 0600 file (w1127m-hmdoors-lens R2)."
+    by: lane w1127m-hmdoors-lens
   - paths:
       - agent_runtime/lens/__init__.py
       - agent_runtime/lens/act.py

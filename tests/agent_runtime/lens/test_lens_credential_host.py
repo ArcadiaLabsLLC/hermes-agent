@@ -15,7 +15,6 @@ No real network: every read goes through an ``httpx.MockTransport`` and a fixed 
 
 from __future__ import annotations
 
-import json
 
 import httpx
 import pytest
@@ -24,7 +23,6 @@ from agent_runtime.lens.credentials import (
     CredentialRefusal,
     credential_host,
     credential_status,
-    credentials_path,
     resolve_credential,
     set_credential,
 )
@@ -120,21 +118,6 @@ def test_the_address_is_read_off_the_monitors_that_name_the_ref_never_off_the_re
     assert (row["set"], row["host"]) == (False, HOME_HOST)
     [row] = _call("runtime.lens.get", {"monitor_id": "status"})["result"]["credentials"]
     assert (row["set"], row["host"]) == (True, HOME_HOST)
-
-
-def test_a_credential_saved_before_hosts_were_recorded_is_never_sent(wire):
-    """Fail closed: a row with no ``host`` (an older build's) reads as not signed in for every
-    address until the person saves it again."""
-
-    path = credentials_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"version": 1, "credentials": {
-        "k": {"scheme": "bearer", "secret": SECRET, "rotated_at": "2026-10-16T12:00:00.000Z"}}}), encoding="utf-8")
-    assert resolve_credential("k", host=HOME_HOST) is CredentialRefusal.HOST_MISMATCH
-    assert credential_status("k", host=HOME_HOST) == {"ref": "k", "set": False, "host": None,
-                                                      "rotated_at": "2026-10-16T12:00:00.000Z"}
-    result = read_feed_source(_feed(), resolver=lambda host: ["93.184.216.34"])
-    assert (result.reason, wire) == (ReadReason.CREDENTIAL_HOST_MISMATCH, [])
 
 
 def test_an_inbound_route_secret_is_never_an_outbound_sign_in(wire):
