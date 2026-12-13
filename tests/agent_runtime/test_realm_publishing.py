@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.realms import realm_membership
+from agent_runtime.realms.membership import realm_membership
 from agent_runtime.install_roots import paths
 from agent_runtime.realms import RealmSyncCredential
 from agent_runtime.realms import publish_folder
@@ -231,7 +231,7 @@ def test_the_dry_run_paths_are_exactly_what_is_pushed(tmp_path, remote, asks, mo
     making the walk answer a strict subset of the folder (as a skip added to the walk only would): the push
     must hold exactly that subset. Red if ``_replace_tree`` copies the folder (``shutil.copytree``) instead of
     the list."""
-    from agent_runtime.realms import push as push_module
+    from agent_runtime.realms.publishing.realm_publishing import push as push_module
 
     folder = _site(tmp_path / "out", {"index.html": "x", "b.html": "y", "c/d.css": "z"})
     real = push_module.site_paths

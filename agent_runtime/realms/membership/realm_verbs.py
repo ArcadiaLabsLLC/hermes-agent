@@ -140,11 +140,11 @@ def realm_sync_revert(
 
 def realm_sync_subtree(realm_id: str):
     """The checked-out realm subtree the last pull put on disk (read-only)."""
-    from agent_runtime.realms.sync.realm_sync import _realm_subtree, _sync_repo_path
+    from agent_runtime.realms.sync.realm_sync import _realm_subtree, sync_repo_path
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().get(realm_id)
-    return _realm_subtree(_sync_repo_path(realm), realm.id)
+    return _realm_subtree(sync_repo_path(realm), realm.id)
 
 
 def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = False) -> dict:

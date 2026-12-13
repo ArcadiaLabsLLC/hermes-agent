@@ -573,10 +573,10 @@ class DulwichSyncGit:
         except (HangupException, OSError, KeyError, ValueError) as exc:
             detail = f"fatal: unable to access '{url}': {exc}"
             cause = exc
-        from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, _scrub_config_values
+        from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
 
         secrets = auth.git_extra_config() + [f"x={auth.git_authorization}"] if auth is not None else []
-        text = _redact_text(_scrub_config_values(detail, secrets))
+        text = _redact_text(scrub_config_values(detail, secrets))
         code = "sync_auth_failed" if "authentication" in text.lower() else "sync_remote_unreachable"
         raise RealmSyncError(code, "git command failed for realm sync.", retryable=True,
                              safe_details={"git_args": list(step), "stderr": text}) from cause

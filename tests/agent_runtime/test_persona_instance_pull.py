@@ -703,7 +703,7 @@ def test_a_ledger_entry_taken_against_a_body_the_realm_has_since_moved_heals_not
     KILLING MUTATION: drop the ``remote_hash`` comparison and this reds.
     """
 
-    from agent_runtime.realms import (
+    from agent_runtime.realms.sync.persona_instance_sync.pull import (
         _healable_dropped_parents,
         _remote_body_without_edges,
     )

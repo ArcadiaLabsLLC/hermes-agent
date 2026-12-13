@@ -53,11 +53,10 @@ from agent_runtime.realms import (
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
     RealmSyncError,
-    _board_store_drift,
-    _office_store_drift,
-    _workspaces_for_realm,
     store_drift_items,
 )
+from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
+from agent_runtime.realms.sync.realm_sync.drift import _board_store_drift, _office_store_drift
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import (
 
@@ -73,7 +72,7 @@ def _make_realm_workspace(tmp_path) -> tuple[str, str]:
     ws = WorkspaceStore().create(name="WS", realm_id=realm.id)
     realm = RealmStore().get(realm.id)
     realm.workspace_ids.append(ws.id)
-    # A LOCAL path ref, so ``_sync_repo_path`` resolves here and no clone,
+    # A LOCAL path ref, so ``sync_repo_path`` resolves here and no clone,
     # fetch or credential is ever in play — the lane under test is local-only.
     realm.sync_manifest_ref = str(tmp_path / "sync_repo")
     RealmStore().save(realm)
@@ -656,7 +655,7 @@ def _publish_canvas(realm_id: str, subtree):
     zero the way it does after one."""
 
     from agent_runtime.realms import update_flow_graph_baseline_after_publish
-    from agent_runtime.realms import _resolve_artifacts_with_projection
+    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
 
     projection = _resolve_artifacts_with_projection(realm_id).flow_graph_projection
     path = subtree / "store" / "flow_graphs.yaml"
@@ -692,8 +691,8 @@ def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
     revert arm (``realm_revert._FAMILY_ARMS``, the one dispatch table).
     """
 
-    from agent_runtime.realms import _FAMILY_ARMS, _PROCESS_ORDER
-    from agent_runtime.realms import _BASELINE_KEY_OF
+    from agent_runtime.realms.revert.realm_revert import _FAMILY_ARMS, _PROCESS_ORDER
+    from agent_runtime.realms.sync.realm_sync.drift import _BASELINE_KEY_OF
     from agent_runtime.realms import SyncFamily
 
     for family in SyncFamily:
@@ -713,7 +712,7 @@ def test_a_canvas_is_reverted_after_the_agents_its_nodes_bind():
     ``persona_instance``.
     """
 
-    from agent_runtime.realms import _PROCESS_ORDER
+    from agent_runtime.realms.revert.realm_revert import _PROCESS_ORDER
 
     assert _PROCESS_ORDER[DRIFT_FAMILY_FLOW_GRAPH] > _PROCESS_ORDER[DRIFT_FAMILY_PERSONA_INSTANCE]
 

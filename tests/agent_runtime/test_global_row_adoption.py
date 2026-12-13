@@ -207,7 +207,7 @@ def _adopted_beside_a_placed_desk() -> str:
 def test_an_adopted_agents_desk_is_not_published():
     """Kill-mutation: drop the stamp skip in ``_office_publish_scan`` → red."""
     from agent_runtime.realms import project_persona_instances
-    from agent_runtime.realms import _office_publish_scan
+    from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
     from agent_runtime.store import WorkspaceStore
 
     placed = _adopted_beside_a_placed_desk()
@@ -224,7 +224,7 @@ def test_an_adopted_agents_desk_is_not_published():
 
 def test_an_adopted_agents_desk_is_no_drift():
     """Kill-mutation: drop the stamp skip in ``_office_store_drift_items`` → red."""
-    from agent_runtime.realms import _office_store_drift_items
+    from agent_runtime.realms.sync.realm_sync.drift import _office_store_drift_items
     from agent_runtime.store import WorkspaceStore
 
     placed = _adopted_beside_a_placed_desk()

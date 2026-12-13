@@ -18,7 +18,7 @@ from agent_runtime.realms.sync.realm_sync.sync_repo import (
     _adopt_local_remote,
     _ensure_sync_repo,
     _looks_like_remote,
-    _sync_repo_path,
+    sync_repo_path,
 )
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 
@@ -66,7 +66,7 @@ def clear_realm_backup_remote(realm_id: str) -> dict[str, Any]:
     url = str(realm.sync_manifest_ref or "")
     if not _looks_like_remote(url):
         return _answer(realm, None)  # no remote (or a pinned local path, which is not one)
-    repo = _sync_repo_path(realm)
+    repo = sync_repo_path(realm)
     realm.sync_manifest_ref = None
     RealmStore().save(realm, emit_event=False)
     if (repo / ".git").exists():  # the realm's own clone: no other realm's backup rides on it

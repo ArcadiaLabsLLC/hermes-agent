@@ -149,7 +149,10 @@ def test_the_members_publish_carries_the_realms_steering_back_out(tmp_path):
 
     Mutation: in ``artifacts._with_pulled_steering`` drop the ``body_as_pulled`` read -> the projected
     body is the edge-less one, red."""
-    from agent_runtime.realms import _persona_instance_projection, _with_pulled_steering
+    from agent_runtime.realms.sync.realm_sync.artifacts import (
+        _persona_instance_projection,
+        _with_pulled_steering,
+    )
 
     realm_id, _ws, subtree, remote = _member_with_a_steered_replica(tmp_path)
     apply_persona_instance_pull(realm_id, subtree)

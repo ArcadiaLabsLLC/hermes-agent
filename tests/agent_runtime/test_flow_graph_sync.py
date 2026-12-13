@@ -12,7 +12,7 @@ Plan: `docs/agent-runtime-harness/archive/w13-h2-flow-graph-canvas-replication.m
 
 import pytest
 
-from agent_runtime.realms import flow_graph_sync as fgs
+from agent_runtime.realms.sync import flow_graph_sync as fgs
 
 
 def _stored(graph_id="runtime_alpha", *, doc=None, **envelope):

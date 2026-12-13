@@ -42,7 +42,7 @@ Directories present in the live root, with the module that owns each:
 | `boards/`, `office/`, `workspaces/`, `realms/`, `agents/` | `paths.py:81,132,73,77,228` | Mission Board / Office / topology entities |
 | `levels/` | `paths.py:302`, `agent_runtime/realms/sync/level_sync.py` | one `<workspace token>.json` per workspace LEVEL — the launcher's `SceneSerializer` bytes VERBATIM. hermes validates only that it is UTF-8 JSON carrying a `version` and reformats nothing; realm-synced whole-document (adopt / converge / keep-local / HOLD) |
 | `flow_graphs/` | `checkpoint.py:62` | checkpoint flow graphs |
-| `realm_sync/`, `realm_sync_state/` | `realm_sync/git.py` (`_sync_repo_path`), `realm_sync/sidecar.py` (`realm_sync_sidecar_path`) | per-realm git worktrees + sync state |
+| `realm_sync/`, `realm_sync_state/` | `realm_sync/git.py` (`sync_repo_path`), `realm_sync/sidecar.py` (`realm_sync_sidecar_path`) | per-realm git worktrees + sync state |
 | `serve_read_model/` | `core_cache/vocabulary.py::CORE_CACHE_DIRNAME` | the persisted snapshot core (below) |
 | `derived_cache/` | `paths.py::DERIVED_CACHE_DIRNAME` | derived per-machine caches a new process reads instead of redoing work: `skill_frontmatter.json` (parsed SKILL.md frontmatter keyed by file stamp, `parse_cache.DiskTier`, flushed on the idle keeper's tick; D1.05 CF-2). Out of the core fingerprint and of realm sync by that constant |
 | `serve_instances/` | `serve_registry.py` (`SERVE_INSTANCES_DIRNAME`) | one `<pid>.json` per live serve, one `<pid>.ended.json` per serve that ended, one `<pid>.stderr.log` per `--service` runtime (below) |

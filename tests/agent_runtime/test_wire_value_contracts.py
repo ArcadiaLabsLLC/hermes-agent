@@ -80,7 +80,7 @@ def test_a_successful_realm_adopt_never_answers_empty(monkeypatch):
     """Success is a non-empty list envelope even when nothing was adopted, so a
     reader may treat an empty or null reply as a failure."""
 
-    from agent_runtime.realms import realm_membership
+    from agent_runtime.realms.membership import realm_membership
     from agent_runtime.realms import realm_verbs
 
     monkeypatch.setattr(realm_membership, "adopt_realms", lambda *_a, **_k: [])

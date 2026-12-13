@@ -26,7 +26,7 @@ import re
 
 import pytest
 
-from agent_runtime.realms import realm_sync
+from agent_runtime.realms.sync import realm_sync
 from agent_runtime.vocabulary import redaction
 from agent_runtime.vocabulary import (
     ENV_SECRET_ASSIGNMENT_RE,

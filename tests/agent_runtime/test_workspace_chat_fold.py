@@ -125,7 +125,8 @@ def test_a_realm_pull_folds_a_peers_shared_turns_on_a_machine_that_sent_none(tmp
     """
     import types
 
-    from agent_runtime.realms import PULL_APPLIERS, _pull_shared_chats
+    from agent_runtime.realms import PULL_APPLIERS
+    from agent_runtime.realms.sync.realm_sync.pull import _pull_shared_chats
     from agent_runtime.store import RealmStore
 
     remote, peer, mine = tmp_path / "remote.git", tmp_path / "peer", tmp_path / "mine"

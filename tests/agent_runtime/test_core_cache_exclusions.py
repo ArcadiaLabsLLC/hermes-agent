@@ -1226,7 +1226,7 @@ def test_the_nested_rule_names_the_directory_the_path_helpers_produce(
 
     Both producers are checked, because the two key their children differently
     and the whole reason the rule skips the literal name ``.git`` is that neither
-    keying is usable as a skip: ``realm_sync._sync_repo_path`` keys a worktree
+    keying is usable as a skip: ``realm_sync.sync_repo_path`` keys a worktree
     under ``_clones/`` (an older install's by the SERVER token),
     ``paths.board_baseline_path`` keys a sidecar by the REALM ID, and both land
     under the same top-level directory.
@@ -1236,7 +1236,7 @@ def test_the_nested_rule_names_the_directory_the_path_helpers_produce(
     constant's VALUE.
     """
 
-    from agent_runtime.realms import realm_sync
+    from agent_runtime.realms.sync import realm_sync
 
     produced = paths.realm_sync_root().name
     assert produced in core_cache._EXCLUDED_NESTED_STORE_NAMES, (
@@ -1260,7 +1260,7 @@ def test_the_nested_rule_names_the_directory_the_path_helpers_produce(
         sync_manifest_ref = ""
         server_id = "srv_token"
 
-    assert paths.realm_sync_root() in realm_sync._sync_repo_path(_Realm()).parents, (
+    assert paths.realm_sync_root() in realm_sync.sync_repo_path(_Realm()).parents, (
         "the synced worktree no longer lands under the directory the nested rule "
         "is keyed on, so the exclusion skips nothing on a live store"
     )

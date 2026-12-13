@@ -29,7 +29,7 @@ from agent_runtime.realms.sync.realm_sync.git_plumbing import (
     _push_was_rejected,
     push_step,
 )
-from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, _scrub_config_values
+from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
 from agent_runtime.realms.sync.realm_sync.git_port import ChangedPath, FetchOutcome, LogEntry, MergeOutcome, PushOutcome, PushReport, RepoState
 from agent_runtime.realms.sync.realm_sync.path_diff import PathDiff, path_diff, working_bytes
 
@@ -283,7 +283,7 @@ class BinarySyncGit:
         if _push_was_rejected(str(proc.stderr or "")):
             return PushReport(PushOutcome.REJECTED, {
                 "git_args": list(args),
-                "stderr": _redact_text(_scrub_config_values(str(proc.stderr or ""), self._secret(extra)))})
+                "stderr": _redact_text(scrub_config_values(str(proc.stderr or ""), self._secret(extra)))})
         raise _git_failure(list(args), proc, self._secret(extra))
 
     # -- history -----------------------------------------------------------------------------

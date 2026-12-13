@@ -19,19 +19,16 @@ beside ``last_pull.txt`` / ``last_publish.txt``:
   with no upstream has nothing from the team. Another realm's commit in a shared personal repo never
   counts, and a subtree no team commit touched has nothing to adopt.
 
-A clone from before the marker existed has none: it is adopted when its last finished pull or publish is
-no older than the newest commit touching the subtree (``last_pull.txt`` is written only at the end of a
-pull that finished), and a clone with neither stamp, made by a read before any pull, is not.
+A clone with no marker has adopted nothing: a clone a read made before any pull, and a clone an older build
+synced, both read not adopted until the next pull finishes.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 
 from agent_runtime.install_roots import paths
 from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
-from agent_runtime.realms.sync.realm_sync.sidecar import _timestamp_file
 
 __layer__ = "stores"
 __all__ = ["ADOPTED_HEAD_FILE", "record_adopted_head", "store_adopted"]
@@ -54,28 +51,6 @@ def record_adopted_head(repo: Path) -> None:
     path.write_text(head, encoding="utf-8")
 
 
-def _parsed_stamp(stamp: str | None) -> datetime | None:
-    try:
-        return datetime.fromisoformat(stamp) if stamp else None
-    except ValueError:
-        return None
-
-
-def _legacy_adopted(repo: Path, subtree: str, shared: str) -> bool:
-    entries = sync_git(repo).log([shared], subtree, 1)
-    newest_at = _parsed_stamp(entries[0].at) if entries else None
-    stamps = [_parsed_stamp(_timestamp_file(repo, name)) for name in ("last_pull.txt", "last_publish.txt")]
-    finished = [stamp for stamp in stamps if stamp is not None]
-    if not finished:
-        return False
-    if newest_at is None:
-        return True
-    try:
-        return max(finished) >= newest_at
-    except TypeError:  # one stamp naive, one aware: the stamps exist, so the clone was synced here
-        return True
-
-
 def store_adopted(repo: Path, realm_id: str) -> bool:
     """The module docstring's answer for ``realm_id``'s subtree of ``repo``."""
 
@@ -93,5 +68,5 @@ def store_adopted(repo: Path, realm_id: str) -> bool:
     try:
         marker = _marker(repo).read_text(encoding="utf-8").strip()
     except OSError:
-        return _legacy_adopted(repo, subtree, shared)
+        return False
     return newest == marker or git.is_ancestor(newest, marker)

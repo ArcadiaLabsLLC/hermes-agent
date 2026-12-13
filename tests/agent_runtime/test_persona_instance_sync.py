@@ -297,7 +297,7 @@ def test_the_published_path_is_unknown_to_older_hermes():
     ``_destination_for_sync_path`` to ``None`` so an old member SKIPS the
     artifact instead of writing it somewhere wrong."""
 
-    from agent_runtime.realms import _destination_for_sync_path
+    from agent_runtime.realms.sync.realm_sync.families import _destination_for_sync_path
 
     assert PROJECTION_RELATIVE_PATH == "store/persona_instances.yaml"
     assert _destination_for_sync_path(PROJECTION_RELATIVE_PATH) is None
@@ -488,7 +488,7 @@ def test_the_wire_value_of_every_shape_and_the_refusal_of_an_exotic_one():
     §6.2): each registered shape travels as its own shape, and an exotic value is
     DROPPED with accounting rather than stringified."""
 
-    from agent_runtime.realms import _wire_value
+    from agent_runtime.realms.sync.persona_instance_sync.projection import _wire_value
 
     issued = datetime(2026, 8, 31, 12, 0, 0, tzinfo=UTC)
     assert _wire_value(issued) == "2026-08-31T12:00:00.000000Z"

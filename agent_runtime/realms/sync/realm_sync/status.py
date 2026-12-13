@@ -25,7 +25,7 @@ from agent_runtime.realms.sync.realm_sync.sync_repo import (
     _ensure_repo_gitattributes,
     _ensure_sync_repo,
     _realm_subtree,
-    _sync_repo_path,
+    sync_repo_path,
 )
 from agent_runtime.realms.sync.realm_sync.publish_scans import _level_publish_scan, _map_publish_scan, _office_publish_scan, _prefab_publish_scan
 from agent_runtime.realms.sync.realm_sync.artifacts import (
@@ -357,7 +357,7 @@ def _status_repo(
         # operation just denied, and an ``init`` in its place would leave an
         # empty repo that the next ``_ensure_sync_repo`` mistakes for a
         # completed clone and never re-clones.
-        repo = _sync_repo_path(realm)
+        repo = sync_repo_path(realm)
         if not (repo / ".git").exists():
             raise auth_error
         _ensure_repo_gitattributes(repo)

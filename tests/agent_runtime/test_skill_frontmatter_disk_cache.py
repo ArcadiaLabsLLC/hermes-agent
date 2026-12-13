@@ -203,7 +203,7 @@ def test_a_value_json_would_change_is_served_but_never_persisted(root, monkeypat
 
 
 def test_the_derived_cache_never_syncs(root):
-    from agent_runtime.realms import realm_sync
+    from agent_runtime.realms.sync import realm_sync
 
     assert realm_sync._is_hard_excluded_path(f"{DERIVED_CACHE_DIRNAME}/skill_frontmatter.json")
     assert realm_sync._is_hard_excluded_path("skills/alpha/SKILL.md") is False

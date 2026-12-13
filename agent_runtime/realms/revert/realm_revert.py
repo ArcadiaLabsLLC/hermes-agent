@@ -78,7 +78,7 @@ from agent_runtime.realms.sync.realm_sync import (
     _append_realm_sync_event,
     _realm_subtree,
     _safe_display_path,
-    _sync_repo_path,
+    sync_repo_path,
     _workspaces_for_realm,
     store_drift_items,
 )
@@ -522,7 +522,7 @@ def _require_pulled_subtree(realm) -> tuple[Path, Path]:
     directory that was never cloned.
     """
 
-    repo = _sync_repo_path(realm)
+    repo = sync_repo_path(realm)
     subtree = _realm_subtree(repo, realm.id)
     if not repo.exists():
         raise RealmSyncError(

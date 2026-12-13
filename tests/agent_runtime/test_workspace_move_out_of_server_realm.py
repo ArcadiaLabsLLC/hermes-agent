@@ -275,7 +275,7 @@ def test_a_member_who_may_not_publish_to_the_shared_realm_is_refused_and_nothing
     Mutations: drop the ``authorize()`` calls in ``_admit_leaving_shared_realms`` -> the reader's confirmed
     move goes through (KeyError 'error'), red; ask for ``pull`` instead of ``publish`` -> the action assertion
     in the backend stub, red."""
-    from agent_runtime.realms import realm_membership
+    from agent_runtime.realms.membership import realm_membership
 
     realms, workspaces = RealmStore(), WorkspaceStore()
     shared = realms.create(name="Team Realm", server_id="srv_team")

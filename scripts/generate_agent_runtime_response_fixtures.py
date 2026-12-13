@@ -90,7 +90,7 @@ def _arrange_unreachable_remote(root: Path, setenv: Callable[[str, str], None]) 
     was never created.
     """
 
-    from agent_runtime.realms import realm_sync
+    from agent_runtime.realms import sync_repo_path
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().create(
@@ -99,7 +99,7 @@ def _arrange_unreachable_remote(root: Path, setenv: Callable[[str, str], None]) 
         default_workspace_id="ws_fixture_unreachable",
         default_workspace_name="Fixture",
     )
-    repo = realm_sync._sync_repo_path(realm)
+    repo = sync_repo_path(realm)
     repo.mkdir(parents=True, exist_ok=True)
     _git_quiet("init", "-b", "main", str(repo))
     _git_quiet("-C", str(repo), "remote", "add", "origin", str(root / "no-such-remote"))
@@ -118,8 +118,7 @@ def _arrange_denied_credential(root: Path, setenv: Callable[[str, str], None]) -
     a machine path in there would make the committed bytes machine-specific.
     """
 
-    from agent_runtime.realms import realm_sync
-    from agent_runtime.realms import CREDENTIAL_ENV_VAR, CREDENTIAL_SCHEMA_VERSION
+    from agent_runtime.realms import CREDENTIAL_ENV_VAR, CREDENTIAL_SCHEMA_VERSION, sync_repo_path
     from agent_runtime.store import RealmStore
 
     store = RealmStore()
@@ -135,7 +134,7 @@ def _arrange_denied_credential(root: Path, setenv: Callable[[str, str], None]) -
 
     # The degrade has a FLOOR — no local repo, no degrade, the refusal is raised
     # whole.  A cloned-already repo is what puts this case on the degrade side.
-    repo = realm_sync._sync_repo_path(realm)
+    repo = sync_repo_path(realm)
     repo.mkdir(parents=True, exist_ok=True)
     _git_quiet("init", "-b", "main", str(repo))
 

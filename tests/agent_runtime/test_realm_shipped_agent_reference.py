@@ -85,7 +85,7 @@ def publisher(tmp_path):
 
 
 def test_publish_sends_reference_only(publisher):
-    from agent_runtime.realms import _resolve_artifacts_with_projection
+    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
 
     resolved = _resolve_artifacts_with_projection(publisher)
 

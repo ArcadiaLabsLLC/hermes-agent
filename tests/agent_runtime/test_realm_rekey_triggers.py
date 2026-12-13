@@ -14,7 +14,7 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
-from agent_runtime.realms import realm_rekey_triggers as triggers
+from agent_runtime.realms.rekey import realm_rekey_triggers as triggers
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.chat_turn import workdir
 from agent_runtime.realms import RekeyState, owe_rekey, read_rekey_journal
@@ -142,7 +142,7 @@ def test_a_lens_database_held_by_its_poller_holds_the_rekey_and_no_watch_keeps_t
     watch still on the old workspace id, red."""
     import sqlite3
 
-    from agent_runtime.realms import realm_rekey_outside
+    from agent_runtime.realms.rekey import realm_rekey_outside
     from agent_runtime.lens.store import LensStore
     from agent_runtime.lens.store_values import default_path
     from tests.agent_runtime.lens.test_lens_contracts import _manifest

@@ -11,7 +11,7 @@ import pytest
 
 from agent_runtime.install_roots import machine_identity as mi
 from agent_runtime.workspaces import install_id, known_machine_id, machine_id
-from agent_runtime.realms import _held_machine
+from agent_runtime.realms.sync.workspace_slots_sync import _held_machine
 
 
 def _env(tmp_path, namespace: str | None = None) -> dict[str, str]:

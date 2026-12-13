@@ -15,7 +15,15 @@ from agent_runtime.store import realm_path
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.store import EventLog
-from agent_runtime.realms import RealmSyncError, _git_clone, _sync_git_stdout, publish_realm_sync, pull_realm_sync, read_realm_sync_sidecar, realm_sync_sidecar_path, resolve_realm_sync_artifacts
+from agent_runtime.realms import (
+    publish_realm_sync,
+    pull_realm_sync,
+    read_realm_sync_sidecar,
+    realm_sync_sidecar_path,
+    RealmSyncError,
+    resolve_realm_sync_artifacts,
+)
+from agent_runtime.realms.sync.realm_sync.git_plumbing import _git_clone, _sync_git_stdout
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches, install_harness_skills
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -178,7 +186,7 @@ def test_pull_reconciles_harness_skill_hash(isolate_agent_runtime_root, tmp_path
 
 
 def test_sync_destination_gives_skills_no_destination(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.realms import _destination_for_sync_path
+    from agent_runtime.realms.sync.realm_sync.families import _destination_for_sync_path
 
     # Skills never pull through the generic overwrite loop: the realm's skills folder in the clone is their
     # home, so every skills/* path has no destination and the merge updates the folder in place.
@@ -322,7 +330,7 @@ def test_status_carries_the_backends_own_denial_code_not_a_generic_one(
     the operator reads names the thing they can act on.
     """
 
-    from agent_runtime.realms import realm_membership as realm_membership_module
+    from agent_runtime.realms.membership import realm_membership as realm_membership_module
 
     realm = _server_bound_remote_realm()
     _clone_on_disk(realm)
@@ -486,7 +494,7 @@ def test_server_bound_realm_cli_denies_without_credential(isolate_agent_runtime_
 
 
 def test_server_bound_realm_with_credential_maps_backend_denial(isolate_agent_runtime_root, monkeypatch):
-    from agent_runtime.realms import realm_membership as realm_membership_module
+    from agent_runtime.realms.membership import realm_membership as realm_membership_module
 
     realm = _server_bound_remote_realm()
     credential = _test_credential(realm.id)
@@ -561,7 +569,7 @@ def test_git_extra_config_threads_and_never_leaks(isolate_agent_runtime_root, tm
     monkeypatch.setattr(realm_sync_module.subprocess, "run", _recording_run)
     header = "http.extraHeader=Authorization: Bearer sekret_value_1234567890"
 
-    from agent_runtime.realms import _REPO_CONFIG
+    from agent_runtime.realms.sync.realm_sync.git_plumbing import _REPO_CONFIG
 
     repo_config = [part for pair in _REPO_CONFIG for part in ("-c", pair)]
     assert repo_config[:2] == ["-c", "core.longpaths=true"]  # every realm-sync call: MAX_PATH
@@ -597,7 +605,7 @@ def test_git_clone_renders_extra_config(tmp_path, monkeypatch):
     monkeypatch.setattr(realm_sync_module.subprocess, "run", _stub_run)
     header = "http.extraHeader=Authorization: Bearer sekret_value_1234567890"
 
-    from agent_runtime.realms import _REPO_CONFIG
+    from agent_runtime.realms.sync.realm_sync.git_plumbing import _REPO_CONFIG
 
     repo_config = [part for pair in _REPO_CONFIG for part in ("-c", pair)]
     _git_clone("https://git.test.invalid/x.git", tmp_path / "clone-target", extra_config=[header])
@@ -661,7 +669,7 @@ def test_sidecar_written_by_each_verb(isolate_agent_runtime_root, tmp_path):
 
 
 def test_snapshot_reads_sidecar_and_never_calls_git(isolate_agent_runtime_root, tmp_path, monkeypatch):
-    from agent_runtime.realms import realm_sync as realm_sync_module
+    from agent_runtime.realms.sync import realm_sync as realm_sync_module
     from agent_runtime.snapshot import build_snapshot
 
     realm, _repo = _realm_with_remote(tmp_path)
@@ -770,7 +778,7 @@ def test_workspace_agent_artifacts_prefer_explicit_attribution_over_the_path(
 
 
 def test_publish_notify_failure_is_warning_not_error(isolate_agent_runtime_root, tmp_path, monkeypatch):
-    from agent_runtime.realms import realm_membership as realm_membership_module
+    from agent_runtime.realms.membership import realm_membership as realm_membership_module
 
     get_hermes_home()
     realm, _repo = _realm_with_remote(tmp_path)
@@ -790,7 +798,7 @@ def test_publish_notify_failure_is_warning_not_error(isolate_agent_runtime_root,
 def test_publish_notify_posts_counts_only(isolate_agent_runtime_root, tmp_path, monkeypatch):
     import re
 
-    from agent_runtime.realms import realm_membership as realm_membership_module
+    from agent_runtime.realms.membership import realm_membership as realm_membership_module
 
     get_hermes_home()
     realm, _repo = _realm_with_remote(tmp_path)
@@ -825,7 +833,7 @@ def _resolved_persona_packages(realm_id: str) -> set[str]:
     and quietly turn these assertions vacuous.
     """
 
-    from agent_runtime.realms import _resolve_artifacts_with_projection
+    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
 
     resolved = _resolve_artifacts_with_projection(realm_id)
     return set(resolved.projection.personas) | {
@@ -1262,7 +1270,7 @@ def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pul
 
 def _publish_profile_file(repo: Path, realm_id: str, profile: str, dest_rel: str, body: str) -> None:
     from agent_runtime.realms import PROFILE_FILES_ROOT
-    from agent_runtime.realms import _realm_subtree
+    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree
 
     path = _realm_subtree(repo, realm_id).joinpath(*PROFILE_FILES_ROOT.split("/"), profile, *dest_rel.split("/"))
     path.parent.mkdir(parents=True, exist_ok=True)

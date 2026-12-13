@@ -8,7 +8,7 @@ from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.store import realm_path
 from agent_runtime import serve_rpc
 from agent_runtime.realms import pull_realm_sync
-from agent_runtime.realms import _workspace_realm_artifacts
+from agent_runtime.realms.sync.realm_sync.artifacts import _workspace_realm_artifacts
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 
@@ -206,7 +206,7 @@ def test_a_first_pull_of_a_record_published_archived_lands_it_live(tmp_path):
     _publish_record(repo, realm.id, archived=True)
     stored = realm_path(realm.id)
     artifact = SimpleNamespace(kind="realm", source=_repo_record(repo, realm.id), destination=stored.with_name("absent.json"))
-    from agent_runtime.realms import _pulled_artifact_bytes
+    from agent_runtime.realms.sync.realm_sync.pull_overwrite import _pulled_artifact_bytes
 
     assert json.loads(_pulled_artifact_bytes(artifact, realm=realm))["archived"] is False
 

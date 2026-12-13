@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.realms import realm_sync
+from agent_runtime.realms.sync import realm_sync
 from agent_runtime.install_roots import paths
 from agent_runtime.store import realms_dir, workspaces_dir
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
@@ -134,7 +134,7 @@ def test_publish_and_pull_agree_on_every_destination(homes, tmp_path, monkeypatc
     from types import SimpleNamespace
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.realms import _persona_artifacts
+    from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_artifacts
 
     home = homes / "alice"
     for rel in ("soul.md", "memories/MEMORY.md", "AGENTS.md"):
@@ -402,7 +402,7 @@ def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path
     from types import SimpleNamespace
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.realms import _persona_artifacts
+    from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_artifacts
 
     publisher_home = homes / "alice"
     overlay = publisher_home / "personas" / "neko" / "SOUL.md"

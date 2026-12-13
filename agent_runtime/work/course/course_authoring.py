@@ -176,10 +176,10 @@ class _Git:
         return self.call(repo, *args, config=self.auth)
 
     def scrub(self, text: object) -> str:
-        from agent_runtime.realms import _scrub_config_values
+        from agent_runtime.realms import scrub_config_values
 
         secret = f"x={self.credential.git_authorization}"
-        return _scrub_config_values(str(text or ""), (*self.auth, secret)).strip()[-_TAIL:]
+        return scrub_config_values(str(text or ""), (*self.auth, secret)).strip()[-_TAIL:]
 
     def must(self, reason: CourseRefusal, repo: Path, *args: str, config: Sequence[str] = ()) -> str:
         done = self.call(repo, *args, config=config)

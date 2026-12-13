@@ -704,7 +704,7 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #: verdict as authoritative — the exact failure class this lane exists to end, so
 #: it is pinned by its own test rather than left to this paragraph.
 #:
-#: The trap that makes the literal name the only safe key: ``_sync_repo_path``
+#: The trap that makes the literal name the only safe key: ``sync_repo_path``
 #: keys a worktree directory under ``_clones/`` by the realm id (and an older
 #: install's shared clone by the SERVER token), while the four baseline helpers
 #: key their sidecars by the REALM ID directly. The vocabularies are not the
