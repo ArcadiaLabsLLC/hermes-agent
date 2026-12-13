@@ -1878,9 +1878,9 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/lens/ingress.py
-    kind: needs rewrite
-    why: "The push door's state is a module-level singleton dict (_ACTIVE: listener, armed, bind_error) read through flag combinations instead of one typed status."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt: the push door is one PushDoor whose typed DoorStatus (off, closed, listening, bind_failed; the listener only while listening, the bind error only while failed) changes only through its arm, disarm, sync and move transitions under one lock (w1127m-hmdoors-lens R1)."
+    by: lane w1127m-hmdoors-lens
   - paths:
       - agent_runtime/lens/credentials.py
     kind: needs rewrite

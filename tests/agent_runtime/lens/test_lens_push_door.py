@@ -36,14 +36,14 @@ Gates and their killing mutations (each red was recorded in the stage's commit):
   dropping the loopback/private test in ``read_bind_host``; the serve's listener
   outlives the liveness event — killed by dropping ``stop`` in the stop thread.
 * lazy bind (L4 follow-up): a serve with no route holds the port — killed by
-  making ``sync_ingress`` bind whether or not a route exists; the first register
+  making ``PushDoor.sync`` bind whether or not a route exists; the first register
   leaves the door closed — killed by dropping ``_sync_listener`` from
   ``register_route``; the last revoke leaves it bound — killed by dropping it from
   ``revoke_route``.
 * bind error on the read (RT-LENS-LISTENER-BIND-ERROR-ON-READ): a held port reads as
-  ``bind_error: null`` — killed by not recording ``_bind_failure`` in ``_start_listener``;
+  ``bind_error: null`` — killed by not recording ``_bind_failure`` in ``_bound``;
   a move to a free port leaves the door off — killed by dropping the failed-door retry
-  in ``bind_ingress``.
+  in ``PushDoor.move``.
 * bearer routes (RT-LENS-ALERTMANAGER-UNSIGNED): a wrong bearer secret is accepted —
   killed by skipping the ``compare_digest`` refusal in ``verify_bearer`` (202 == 401);
   a replayed body within the window is accepted — killed by dropping the ring admit
@@ -413,7 +413,7 @@ def _stopped(stop) -> None:
 
     stop.set()
     for _ in range(100):
-        if not ingress._ACTIVE["armed"]:
+        if ingress.push_door().status.state is ingress.DoorState.OFF:
             break
         threading.Event().wait(0.05)
 

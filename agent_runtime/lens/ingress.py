@@ -51,7 +51,9 @@ import logging
 import re
 import threading
 from collections import deque
+from dataclasses import dataclass
 from datetime import datetime, timedelta, UTC
+from enum import StrEnum
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
@@ -327,23 +329,26 @@ class IngressListener:
 
 # --- the serve's one listener ------------------------------------------------------
 
-#: ``armed``: a serve owns the door (set at boot, cleared with its liveness event);
-#: ``listener``: the bound listener, present only while armed AND a route exists;
-#: ``bind_error``: the last bind that failed (:func:`_bind_failure`), cleared by a good bind
-#: or by the door closing — served on the listener state so a reader can say why it is off.
-_ACTIVE: dict[str, Any] = {"listener": None, "armed": False, "bind_error": None}
-_ACTIVE_LOCK = threading.Lock()
+class DoorState(StrEnum):
+    """Where the serve's push door stands; the one status every reader branches on."""
+
+    OFF = "off"                  # no serve in this process owns the door
+    CLOSED = "closed"            # a serve owns it, and no route wants it bound
+    LISTENING = "listening"      # bound and serving
+    BIND_FAILED = "bind_failed"  # a route wants it, and the last bind failed (``bind_error`` says why)
 
 
-def active_listener() -> IngressListener | None:
-    return _ACTIVE["listener"]
+@dataclass(frozen=True)
+class DoorStatus:
+    """One status: ``listener`` is set only while LISTENING, ``bind_error`` only while BIND_FAILED."""
+
+    state: DoorState
+    listener: IngressListener | None = None
+    bind_error: dict[str, Any] | None = None
 
 
-def listener_bound_since() -> datetime | None:
-    """Since when the push door has been bound without a break; None while it is not."""
-
-    listener = active_listener()
-    return None if listener is None else listener.bound_since
+_OFF = DoorStatus(DoorState.OFF)
+_CLOSED = DoorStatus(DoorState.CLOSED)
 
 
 def _bind_failure(error: OSError, host: str, port: int) -> dict[str, Any]:
@@ -361,39 +366,100 @@ def _bind_failure(error: OSError, host: str, port: int) -> dict[str, Any]:
             "at_ms": int(datetime.now(UTC).timestamp() * 1000)}
 
 
-def _start_listener(listener: IngressListener) -> IngressListener | None:
-    """Start ``listener`` under ``_ACTIVE_LOCK``; record or clear ``bind_error``. None on failure (logged)."""
+def _bound(listener: IngressListener) -> DoorStatus:
+    """Start ``listener``: LISTENING, or BIND_FAILED with the closed reason (logged)."""
 
     try:
-        started = listener.start()
+        return DoorStatus(DoorState.LISTENING, listener=listener.start())
     except OSError as error:
-        _ACTIVE["bind_error"] = _bind_failure(error, listener.host, listener.port)
         logger.warning("lens ingress did not bind %s:%s", listener.host, listener.port, exc_info=True)
-        return None
-    _ACTIVE["bind_error"] = None
-    return started
+        return DoorStatus(DoorState.BIND_FAILED, bind_error=_bind_failure(error, listener.host, listener.port))
+
+
+class PushDoor:
+    """The serve's one push door. Its :class:`DoorStatus` changes only through the transitions below, each under
+    one lock; a listener a transition retires is stopped by it."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._status = _OFF
+
+    @property
+    def status(self) -> DoorStatus:
+        return self._status
+
+    def arm(self) -> None:
+        """A serve owns the door (OFF -> CLOSED); it binds on the next :meth:`sync` a route wants."""
+
+        with self._lock:
+            if self._status.state is DoorState.OFF:
+                self._status = _CLOSED
+
+    def disarm(self) -> None:
+        """The serve stopped: the door goes OFF and its listener closes."""
+
+        with self._lock:
+            retired, self._status = self._status.listener, _OFF
+        if retired is not None:
+            retired.stop()
+
+    def sync(self, wanted: bool) -> DoorStatus:
+        """Bind while ``wanted`` (a route exists), retrying a failed bind; close when not. OFF stays OFF."""
+
+        with self._lock:
+            state = self._status.state
+            if state is DoorState.OFF:
+                return self._status
+            # MUTATION: bind here whatever ``wanted`` says and test_the_serve_door_binds_only_while_a_route_exists reddens.
+            if wanted and state in (DoorState.CLOSED, DoorState.BIND_FAILED):
+                self._status = _bound(IngressListener())
+            elif not wanted:
+                retired, self._status = self._status.listener, _CLOSED
+                if retired is not None:
+                    retired.stop()
+            return self._status
+
+    def move(self, address: tuple[str, int]) -> DoorStatus:
+        """Rebind a listening door on ``address``; a door whose bind failed retries there (moving off a held port
+        recovers it). An OFF or CLOSED door only keeps the address for its next bind."""
+
+        with self._lock:
+            if self._status.state in (DoorState.LISTENING, DoorState.BIND_FAILED):
+                if self._status.listener is not None:
+                    self._status.listener.stop()
+                self._status = _bound(IngressListener(*address))
+            return self._status
+
+
+#: The serve's door: one per process, as the port is.
+_DOOR = PushDoor()
+
+
+def push_door() -> PushDoor:
+    return _DOOR
+
+
+def active_listener() -> IngressListener | None:
+    return _DOOR.status.listener
+
+
+def listener_bound_since() -> datetime | None:
+    """Since when the push door has been bound without a break; None while it is not."""
+
+    listener = active_listener()
+    return None if listener is None else listener.bound_since
 
 
 def sync_ingress(store: LensStore | None = None) -> IngressListener | None:
-    """Bind the armed door while a route exists; close it when none does. The one writer of
-    ``_ACTIVE["listener"]`` besides :func:`bind_ingress`'s move and the serve's stop.
+    """Bind the armed door while a route exists; close it when none does.
 
     Called at boot (:func:`start_lens_ingress`) and after every route write
     (``ingress_routes.register_route`` / ``revoke_route``). Unarmed (no serve in this
     process) it does nothing. A bind failure is logged; the route write stands."""
 
-    with _ACTIVE_LOCK:
-        if not _ACTIVE["armed"]:
-            return None
-        wanted = bool((store or LensStore()).routes())
-        current = _ACTIVE["listener"]
-        if wanted and current is None:
-            _ACTIVE["listener"] = _start_listener(IngressListener())
-        elif not wanted:
-            _ACTIVE["listener"], _ACTIVE["bind_error"] = None, None
-            if current is not None:
-                current.stop()
-        return _ACTIVE["listener"]
+    if _DOOR.status.state is DoorState.OFF:
+        return None
+    return _DOOR.sync(bool((store or LensStore()).routes())).listener
 
 
 def start_lens_ingress(*, stop_event: threading.Event) -> IngressListener | None:
@@ -405,16 +471,11 @@ def start_lens_ingress(*, stop_event: threading.Event) -> IngressListener | None
 
     if not lens_shipped():
         return None
-    with _ACTIVE_LOCK:
-        _ACTIVE["armed"] = True
+    _DOOR.arm()
 
     def _stop_with_serve() -> None:
         stop_event.wait()
-        with _ACTIVE_LOCK:
-            current = _ACTIVE["listener"]
-            _ACTIVE["listener"], _ACTIVE["armed"], _ACTIVE["bind_error"] = None, False, None
-        if current is not None:
-            current.stop()
+        _DOOR.disarm()
 
     threading.Thread(target=_stop_with_serve, name="harness-serve-lens-ingress-stop", daemon=True).start()
     return sync_ingress()
@@ -442,13 +503,7 @@ def bind_ingress(host: Any, port: Any) -> dict[str, Any]:
     path = ingress_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(path, {"host": address[0], "port": address[1]}, indent=2, sort_keys=True)
-    with _ACTIVE_LOCK:
-        current = _ACTIVE["listener"]
-        if current is not None:
-            current.stop()
-        if current is not None or (_ACTIVE["armed"] and _ACTIVE["bind_error"] is not None):
-            # A door that failed to bind is retried on the new address: moving off a held port recovers it.
-            _ACTIVE["listener"] = _start_listener(IngressListener(*address))
+    _DOOR.move(address)
     bump_lens_revision()
     LensStore().announce_change("ingress", None)
     return ingress_state()
@@ -459,10 +514,11 @@ def ingress_state() -> dict[str, Any]:
     None, or — while a route wants the door but the last bind failed —
     ``{reason: address_in_use | permission_denied | other, host, port, errno, at_ms}``."""
 
-    listener = active_listener()
+    status = _DOOR.status
+    listener = status.listener
     host, port = listener.address if listener is not None else ingress_address()
     since = None if listener is None else listener.bound_since
     return {"host": host, "port": port, "listening": listener is not None,
             "bound_since_ms": None if since is None else int(since.timestamp() * 1000),
             "url_base": route_url("", (host, port)), "maximum_body_bytes": MAXIMUM_BODY_BYTES,
-            "bind_error": None if listener is not None else _ACTIVE["bind_error"]}
+            "bind_error": status.bind_error}
