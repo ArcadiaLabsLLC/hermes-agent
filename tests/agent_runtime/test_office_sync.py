@@ -84,13 +84,6 @@ def _write_remote_office(subtree, ws: str, actors: list[OfficeActor]) -> None:
 # ── the lift is a no-op (plan §5) ─────────────────────────────────────────
 
 
-def test_board_classifier_is_the_shared_classifier():
-    from agent_runtime.realms.sync.board_sync import classify_board_pull
-    from agent_runtime.vocabulary import classify_three_way_pull
-
-    assert classify_board_pull is classify_three_way_pull
-
-
 # ── apply_office_pull decision integration ────────────────────────────────
 
 

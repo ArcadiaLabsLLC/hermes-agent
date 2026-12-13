@@ -45,7 +45,7 @@ def adopt_remote_board(store: BoardStore, board: Board, *, updated_by: str = "re
     A verb of its own rather than ``update_board``, for the office twin's
     reason: ``update_board`` authors LOCAL intent — it BUMPS the revision and
     re-times the row — while a pull adopts a record the peer already
-    numbered. Renumbering here would hand the next ``classify_board_pull`` a
+    numbered. Renumbering here would hand the next ``classify_three_way_pull`` a
     row that looks locally edited, turning every later pull of an untouched
     board into a conflict.
 
@@ -63,7 +63,7 @@ def adopt_remote_board(store: BoardStore, board: Board, *, updated_by: str = "re
     resurrection guard, and the pull is the one lane that can reach it from
     outside this machine. Adopting it wholesale erased any tombstone the
     peer had not heard of, which is a deletion of the exact evidence
-    ``classify_board_pull(..., locally_archived=…)`` reads to refuse a
+    ``classify_three_way_pull(..., locally_archived=…)`` reads to refuse a
     resurrection. Reachable, not theoretical: publish records the LOCAL hash
     as the baseline, so an install that archives a card and publishes is
     ``unchanged`` on its next pull — and one peer edit away from

@@ -1,6 +1,6 @@
 """Realm-sync for the Mission Board: per-card LWW with loud conflicts, no CRDT.
 
-The pure classifier ``classify_board_pull`` implements the exhaustive decision
+The shared classifier ``sync_merge.classify_three_way_pull`` implements the exhaustive decision
 table in ``docs/archive/mission_control/2026-08-22-pre-consolidation/BOARD_DESIGN_2026-07-13.md`` §8. Change is
 detected against a NEVER-synced baseline sidecar (the semantic content hash H,
 timestamps excluded — so the deterministic default board converges instead of
@@ -14,45 +14,25 @@ owns the board pull instead.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, NamedTuple
-
-from utils import atomic_json_write
+from typing import Any, Callable, Mapping, NamedTuple
 
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.board import BoardStore
-from agent_runtime.store import EventLog
+from agent_runtime.store import EventLog, park_conflict_sidecar, read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import Board, BoardCard
-from agent_runtime.vocabulary import (
-
-# The classifier was lifted VERBATIM to ``sync_merge`` on 2026-07-17 when the
-    from_jsonable,
-    read_json,
-    to_jsonable,
-)
-# Mission Office family became its second consumer. These aliases keep every
-# existing import path (and the exhaustive decision-table tests) working
-# unmodified — which is the proof the lift changed nothing.
-from agent_runtime.vocabulary import (
-    PullAction as BoardPullAction,
-    PullDecision as BoardPullDecision,
-    classify_three_way_pull as classify_board_pull,
-)
+from agent_runtime.vocabulary import PullAction, PullDecision, classify_three_way_pull
+from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
 
 __layer__ = "stores"
 
 __all__ = [
-    "BoardPullAction",
-    "BoardPullDecision",
     "BoardPullSummary",
     "apply_board_pull",
-    "classify_board_pull",
     "read_board_baseline",
     "update_board_baseline_after_sync",
-    "write_board_baseline",
 ]
 
 
@@ -60,24 +40,7 @@ __all__ = [
 
 
 def read_board_baseline(realm_id: str) -> dict[str, str]:
-    path = paths.board_baseline_path(realm_id)
-    if not path.exists():
-        return {}
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-    entries = raw.get("entries") if isinstance(raw, dict) else None
-    return {str(k): str(v) for k, v in entries.items()} if isinstance(entries, dict) else {}
-
-
-def write_board_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    atomic_json_write(
-        paths.board_baseline_path(realm_id),
-        {"schema_version": 1, "entries": entries},
-        indent=2,
-        sort_keys=True,
-    )
+    return read_sync_baseline(paths.board_baseline_path(realm_id))
 
 
 def _card_key(board_id: str, card_id: str) -> str:
@@ -117,7 +80,7 @@ def update_board_baseline_after_sync(realm_id: str, board_ids: list[str]) -> Non
         return bool(card_id) and board_id in board_ids and paths.board_conflict_path(board_id, card_id).exists()
 
     baseline = held_baseline_entries(sorted(set(before) | set(baseline)), _held, before, baseline)
-    write_board_baseline(realm_id, baseline)
+    write_sync_baseline(paths.board_baseline_path(realm_id), baseline)
 
 
 # --- pull application ------------------------------------------------------
@@ -209,23 +172,6 @@ def _read_remote_board(board_dir: Path) -> RemoteBoard:
     )
 
 
-def _write_conflict_sidecar(board_id: str, card_id: str, *, kind: str, remote_card: BoardCard | None, local_hash: str | None, remote_hash: str | None) -> None:
-    atomic_json_write(
-        paths.board_conflict_path(board_id, card_id),
-        {
-            "schema_version": 1,
-            "board_id": board_id,
-            "card_id": card_id,
-            "kind": kind,
-            "local_hash": local_hash,
-            "remote_hash": remote_hash,
-            "remote_card": to_jsonable(remote_card) if remote_card is not None else None,
-        },
-        indent=2,
-        sort_keys=True,
-    )
-
-
 def _refuse_remote_cards(board_id: str, remote_cards: dict, summary: BoardPullSummary) -> set[str]:
     """The pulled cards the admission door refuses, one by one: each is named on *summary* and taken
     out of *remote_cards*; the ids are returned."""
@@ -240,6 +186,102 @@ def _refuse_remote_cards(board_id: str, remote_cards: dict, summary: BoardPullSu
             refused.add(card_id)
             remote_cards.pop(card_id, None)
     return refused
+
+
+@dataclass(frozen=True, slots=True)
+class _CardRow:
+    """One card's three-way decision and what its arm needs to apply it."""
+
+    store: BoardStore
+    summary: BoardPullSummary
+    baseline: dict[str, str]
+    decision: PullDecision
+    board_id: str
+    card_id: str
+    remote_card: BoardCard | None
+    local_hash: str | None
+    remote_hash: str | None
+    #: The remote board's undecodable card count. Whether the REMOTE half was fully readable decides one
+    #: thing only, for this board alone: whether an absent card id may be read as the peer removing it.
+    unreadable_remote: int
+
+    @property
+    def key(self) -> str:
+        return _card_key(self.board_id, self.card_id)
+
+
+def _card_noop(row: _CardRow) -> None:
+    return None
+
+
+def _card_keep_local(row: _CardRow) -> None:
+    row.summary.kept_local += 1
+
+
+def _card_write_remote(row: _CardRow) -> None:
+    remote_card = row.remote_card
+    if remote_card is None:
+        return
+    remote_card.state = "active"
+    # Same swap as the board def — the store's evented adopt arm rather than a raw write, so an adopted or
+    # converged card is visible to the snapshot/serve pipeline the moment it lands.
+    row.store.adopt_remote_card(remote_card, board_id=row.board_id)
+    row.baseline[row.key] = row.remote_hash or board_models.board_content_hash(remote_card)
+    if row.decision.reason == "converged":
+        row.summary.converged += 1
+    else:
+        row.summary.adopted += 1
+
+
+def _card_archive_local(row: _CardRow) -> None:
+    if row.unreadable_remote > 0:
+        # THE delete-shaped decision, and the one this pull has not earned: "remote_removed" is inferred
+        # from the id being absent from a remote map we know to be short. Hold the card, name it, and leave
+        # the baseline alone so a repaired pull can still converge it.
+        row.summary.delete_fenced.append(
+            {
+                "board_id": row.board_id,
+                "card_id": row.card_id,
+                "reason": "unreadable_remote",
+                "unreadable_remote": row.unreadable_remote,
+            }
+        )
+        return
+    try:
+        # No tombstone: the REALM removed this card, not this machine. The peer's own tombstone, when it
+        # wrote one, arrived with its board def as a realm-held id.
+        # MUTATION: record the tombstone again and
+        # test_realm_board_card_archived_by_a_pull reddens.
+        row.store.archive_card(row.card_id, board_id=row.board_id, reason="remote_removed", record_tombstone=False)
+        row.summary.archived += 1
+    except Exception:
+        pass
+    row.baseline.pop(row.key, None)
+
+
+def _card_conflict(row: _CardRow) -> None:
+    park_conflict_sidecar(
+        paths.board_conflict_path(row.board_id, row.card_id),
+        ids={"board_id": row.board_id, "card_id": row.card_id},
+        kind=row.decision.reason,
+        remote_field="remote_card",
+        remote_body=to_jsonable(row.remote_card) if row.remote_card is not None else None,
+        local_hash=row.local_hash,
+        remote_hash=row.remote_hash,
+    )
+    row.summary.conflicts += 1
+    row.summary.held.append({"board_id": row.board_id, "card_id": row.card_id, "kind": row.decision.reason})
+
+
+#: The card arm's routing: the classifier's typed action -> its handler. An action missing here is a
+#: KeyError, never a silent skip.
+_CARD_ARMS: Mapping[PullAction, Callable[[_CardRow], None]] = {
+    PullAction.NOOP: _card_noop,
+    PullAction.KEEP_LOCAL: _card_keep_local,
+    PullAction.WRITE_REMOTE: _card_write_remote,
+    PullAction.ARCHIVE_LOCAL: _card_archive_local,
+    PullAction.CONFLICT: _card_conflict,
+}
 
 
 def apply_board_pull(realm_id: str, subtree: Path, *, event_log: EventLog | None = None) -> BoardPullSummary:
@@ -270,11 +312,6 @@ def apply_board_pull(realm_id: str, subtree: Path, *, event_log: EventLog | None
                 summary.unreadable_remote += 1
             continue
         board_id = remote_board.board_id
-        # Whether the REMOTE half was fully readable decides one thing only, and
-        # for this board alone: whether an absent card id may be read as the peer
-        # having removed the card. Every other decision below is driven by rows
-        # that DID decode.
-        deletes_fenced = remote.unreadable > 0
         # Admission scan (defect (b), 2026-07-25): board files are excluded from
         # the generic pull loop, so ``_assert_no_secret_artifacts`` never saw
         # them. A board def that will not pass the door refuses WHOLE (its cards
@@ -304,8 +341,8 @@ def apply_board_pull(realm_id: str, subtree: Path, *, event_log: EventLog | None
         board_key = _board_key(board_id)
         local_board_hash = board_models.board_content_hash(local_board) if local_board is not None else None
         remote_board_hash = board_models.board_content_hash(remote_board)
-        board_decision = classify_board_pull(local_board_hash, remote_board_hash, baseline.get(board_key))
-        if board_decision.action == BoardPullAction.WRITE_REMOTE or local_board is None:
+        board_decision = classify_three_way_pull(local_board_hash, remote_board_hash, baseline.get(board_key))
+        if board_decision.action == PullAction.WRITE_REMOTE or local_board is None:
             # Through the STORE's adopt verb, not a raw ``atomic_json_write``:
             # the bytes are identical and the write now emits, so a pull that
             # gives this member a board (or a new column taxonomy) reaches the
@@ -322,72 +359,16 @@ def apply_board_pull(realm_id: str, subtree: Path, *, event_log: EventLog | None
             remote_card = remote_cards.get(card_id)
             local_hash = board_models.board_content_hash(local_card) if local_card is not None else None
             remote_hash = board_models.board_content_hash(remote_card) if remote_card is not None else None
-            key = _card_key(board_id, card_id)
-            decision = classify_board_pull(
+            decision = classify_three_way_pull(
                 local_hash,
                 remote_hash,
-                baseline.get(key),
+                baseline.get(_card_key(board_id, card_id)),
                 locally_archived=card_id in archived_ids,
             )
-            if decision.action == BoardPullAction.NOOP:
-                continue
-            if decision.action == BoardPullAction.KEEP_LOCAL:
-                summary.kept_local += 1
-                continue
-            if decision.action == BoardPullAction.WRITE_REMOTE and remote_card is not None:
-                remote_card.state = "active"
-                # Same swap as the board def above — the store's evented adopt
-                # arm rather than a raw write, so an adopted or converged card
-                # is visible to the snapshot/serve pipeline the moment it lands.
-                store.adopt_remote_card(remote_card, board_id=board_id)
-                baseline[key] = remote_hash or board_models.board_content_hash(remote_card)
-                if decision.reason == "converged":
-                    summary.converged += 1
-                else:
-                    summary.adopted += 1
-                continue
-            if decision.action == BoardPullAction.ARCHIVE_LOCAL:
-                if deletes_fenced:
-                    # THE delete-shaped decision, and the one this pull has not
-                    # earned: "remote_removed" is inferred from the id being
-                    # absent from a remote map we know to be short. Hold the
-                    # card, name it, and leave the baseline alone so a repaired
-                    # pull can still converge it.
-                    summary.delete_fenced.append(
-                        {
-                            "board_id": board_id,
-                            "card_id": card_id,
-                            "reason": "unreadable_remote",
-                            "unreadable_remote": remote.unreadable,
-                        }
-                    )
-                    continue
-                try:
-                    # No tombstone: the REALM removed this card, not this machine.
-                    # The peer's own tombstone, when it wrote one, arrived with its
-                    # board def as a realm-held id.
-                    # MUTATION: record the tombstone again and
-                    # test_realm_board_card_archived_by_a_pull reddens.
-                    store.archive_card(
-                        card_id, board_id=board_id, reason="remote_removed", record_tombstone=False
-                    )
-                    summary.archived += 1
-                except Exception:
-                    pass
-                baseline.pop(key, None)
-                continue
-            if decision.action == BoardPullAction.CONFLICT:
-                _write_conflict_sidecar(
-                    board_id,
-                    card_id,
-                    kind=decision.reason,
-                    remote_card=remote_card,
-                    local_hash=local_hash,
-                    remote_hash=remote_hash,
-                )
-                summary.conflicts += 1
-                summary.held.append({"board_id": board_id, "card_id": card_id, "kind": decision.reason})
-                continue
+            row = _CardRow(
+                store, summary, baseline, decision, board_id, card_id, remote_card, local_hash, remote_hash, remote.unreadable
+            )
+            _CARD_ARMS[decision.action](row)
 
-    write_board_baseline(realm_id, baseline)
+    write_sync_baseline(paths.board_baseline_path(realm_id), baseline)
     return summary

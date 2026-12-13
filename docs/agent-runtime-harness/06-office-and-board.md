@@ -1409,7 +1409,7 @@ that rewrote the column taxonomy the launcher renders as lanes.
 `BoardStore.adopt_remote_board` / `adopt_remote_card` are the twins of
 `adopt_remote_surface` / `adopt_remote_actor`, and carry the same four
 properties: the revision is the REMOTE's (no `+1`, or the next
-`classify_board_pull` reads an untouched row as locally edited), `updated_by`
+`classify_three_way_pull` reads an untouched row as locally edited), `updated_by`
 records the sync, nothing is re-derived from the write, and the event emitted is
 the one a LOCAL write of the same shape emits — `board.card.created` for a card
 this board did not have, `board.card.edited` for one it did, `board.created` /
@@ -1432,7 +1432,7 @@ rather than about events; the ruling closed it. The rule itself is
 `ARCHIVED_LEDGER_CAP` — one rule, one copy, because a rule with two copies is
 free to disagree with itself. Adopting a peer's ledger wholesale erases any
 tombstone the peer never heard of, which deletes the exact evidence
-`classify_board_pull(..., locally_archived=…)` reads to refuse a resurrection;
+`classify_three_way_pull(..., locally_archived=…)` reads to refuse a resurrection;
 publish records the LOCAL hash, so an install that archives a card and publishes
 is `unchanged` on its next pull and one peer edit away from `take_remote` over
 its own ledger. The peer's list leads in the peer's order, so a local SUBSET
