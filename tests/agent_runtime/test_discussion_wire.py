@@ -31,6 +31,11 @@ def test_producer_fixture(tmp_path):
         assert cases[key]["run"].keys() == expected[key]["run"].keys()
         assert cases[key]["members"][0].keys() == expected[key]["members"][0].keys()
         assert cases[key]["tasks"][0].keys() == expected[key]["tasks"][0].keys()
+        assert [
+            event["completion_detail"] for event in cases[key]["log"]["events"] if event["kind"] == "room.activity"
+        ] == [
+            event["completion_detail"] for event in expected[key]["log"]["events"] if event["kind"] == "room.activity"
+        ]
     assert cases["room"]["run"]["table_id"] is None
     assert cases["room"]["run"]["initial"] == expected["room"]["run"]["initial"]
 

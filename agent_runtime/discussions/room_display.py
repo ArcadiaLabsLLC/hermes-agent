@@ -51,6 +51,11 @@ _LIVE = ("waiting_input", "uncertain", "stopping", "working", "queued")
 _PRESENT = {"active", "joining", "removing"}
 
 
+def completion_detail(reason: str | None) -> str:
+    """The display words for a completed topic, live or in its event history."""
+    return _COMPLETION_DETAILS.get(reason, "Replies finished. Send a message to continue.")
+
+
 def task_display(task, phase):
     status = task["status"]
     if task["question"] is not None:
@@ -71,7 +76,7 @@ def _detail(activity, reason, waiting, failed):
     if activity in _PROGRESS_DETAILS:
         return _PROGRESS_DETAILS[activity]
     if activity == "finished":
-        return _COMPLETION_DETAILS.get(reason, "Replies finished. Send a message to continue.")
+        return completion_detail(reason)
     if activity == "failed":
         return (f"{failed} could not answer. Other replies are kept." if failed
                 else "Review the room details. The conversation has not been removed.")

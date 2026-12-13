@@ -1332,7 +1332,8 @@
             "thread_id": "discussion"
           },
           "created_at": 1797024515.580307,
-          "idempotent": false
+          "idempotent": false,
+          "completion_detail": "No further contributions were scheduled. Send a message to continue."
         }
       ],
       "cursor": 6,
@@ -1671,7 +1672,8 @@
             "thread_id": "discussion"
           },
           "created_at": 1797024515.580307,
-          "idempotent": false
+          "idempotent": false,
+          "completion_detail": "No further contributions were scheduled. Send a message to continue."
         },
         {
           "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
@@ -1987,7 +1989,8 @@
             "thread_id": "discussion"
           },
           "created_at": 1797024516.1776083,
-          "idempotent": false
+          "idempotent": false,
+          "completion_detail": "No further contributions were scheduled. Send a message to continue."
         }
       ],
       "cursor": 6,
