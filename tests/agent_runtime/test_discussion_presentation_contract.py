@@ -222,7 +222,30 @@ def test_progress_uses_durable_outcomes_even_when_tasks_and_transcript_page_are_
     assert detail["progress"]["round"] == 2
     assert detail["progress"]["detail"].endswith("Other replies are kept.")
 
+    first_completion = append("first-completion", "room.activity", {
+        "status": "settled", "reason_code": "silent_round",
+    })
     service.state.append_user(service.runs.get(run_id), "next-topic", "Next question", actor_id="operator")
-    append("complete", "room.activity", {"reason_code": "max_rounds"})
-    assert _read(service, "run.get", run_id)["progress"]["detail"] == (
-        "The selected round limit was reached. Send a message to continue.")
+    second_completion = append("second-completion", "room.activity", {
+        "status": "bounded", "reason_code": "max_rounds",
+    })
+    first_words = "No further contributions were scheduled. Send a message to continue."
+    second_words = "The selected round limit was reached. Send a message to continue."
+
+    # The first page has the first topic's words even after the second has finished.
+    with closing(sqlite3.connect(service.db_path)) as reader:
+        before = reader.execute("PRAGMA data_version").fetchone()
+        first_page = _read(service, "run.get", run_id, since_seq=last["seq"], limit=1)
+        second_page = _read(service, "run.get", run_id, since_seq=second_completion["seq"] - 1, limit=1)
+        reopened = _read(service, "run.get", run_id)
+        assert reader.execute("PRAGMA data_version").fetchone() == before
+
+    assert first_page["log"]["cursor"] == first_completion["seq"]
+    assert first_page["log"]["has_more"] is True
+    assert first_page["log"]["events"][0]["completion_detail"] == first_words
+    assert second_page["log"]["events"][0]["completion_detail"] == second_words
+    assert reopened["progress"]["detail"] == second_words
+    assert [event["completion_detail"] for event in reopened["log"]["events"]
+            if event["kind"] == "room.activity"] == [first_words, second_words]
+    persisted = hosted_rooms.read_events(service.store, placement=service.state.placement, room_id=run_id)
+    assert all("completion_detail" not in event for event in persisted["events"])

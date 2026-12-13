@@ -10,7 +10,7 @@ from gateway import hosted_rooms as rooms
 from . import hosted_room_history_pins as pins
 from .definitions import identifier, revision
 from .room_definition import execution_spec
-from .room_display import room_display, task_display
+from .room_display import completion_detail, room_display, task_display
 from .run_values import DiscussionError, digest
 
 __layer__ = "lanes"
@@ -192,8 +192,14 @@ class RoomState:
         except rooms.RoomNotFoundError:
             page = {"events": [], "cursor": 0, "latest_seq": 0, "has_more": False}
             room_error = None if run["phase"] == "initializing" else "room_history_unavailable"
+        events = [
+            {**event, "completion_detail": completion_detail(event["payload"].get("reason_code"))}
+            if event["kind"] == "room.activity" else event
+            for event in page["events"]
+        ]
         return {**self.presentation(run, page["latest_seq"], accepting=accepting),
-                "log": page, "commands": self.runs.commands(run_id), "history_error": room_error}
+                "log": {**page, "events": events}, "commands": self.runs.commands(run_id),
+                "history_error": room_error}
 
     def presentation(self, run, through_seq, *, accepting, summary=False):
         run_id = run["run_id"]
