@@ -182,6 +182,10 @@ class ChatToolPermissionStore:
         raw[_key(persona_id, session_id)] = payload
         self.path.parent.mkdir(parents=True, exist_ok=True)
         atomic_json_write(self.path, raw, indent=2, sort_keys=True)
+        from agent_runtime.chats import ChatActivity, tell_chat_activity
+
+        # MUTATION: drop this and test_a_chats_permission_change_tells_its_owner_and_moves_its_row hears nothing.
+        tell_chat_activity(session_id, ChatActivity.PERMISSION_CHANGED)
         return record
 
     def consume_turn(self, *, persona_id: str, session_id: str | None) -> ChatToolPermission | None:

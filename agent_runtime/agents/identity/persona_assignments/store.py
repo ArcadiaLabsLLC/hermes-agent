@@ -85,7 +85,11 @@ def _working_fields(row: dict) -> tuple:
 
 #: The stored fields an agent list row shows its identity and place by: a write that moves one (or a
 #: new row) is a listing change (row RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME).
-_LISTING_FIELDS = ("persona_id", "display_name", "workspace_id")
+#: The model lane and the skill overrides move what an agent's prompt details show, so they take the same
+#: listing notice (row RT-FU-AN-AGENTS-MODEL-SKILLS-OR-A-CHATS-PERMISSION-CHANGE-TELLS-THE-LISTS); never
+#: ``updated_at`` alone.
+_LISTING_FIELDS = ("persona_id", "display_name", "workspace_id",
+                   "provider", "model", "api_mode", "reasoning_effort", "skill_overrides")
 
 
 def _listing_fields(row: dict) -> tuple:

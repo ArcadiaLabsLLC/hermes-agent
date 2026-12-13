@@ -311,6 +311,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_persona_chat_list": "agent_runtime.chats.sessions.persona_chat_history.chat_list",
     "add_chat_activity_listener": "agent_runtime.chats.sessions.chat_activity",
     "ChatActivity": "agent_runtime.chats.sessions.chat_activity",
+    "tell_chat_activity": "agent_runtime.chats.sessions.chat_activity",
     "chat_turn_ended": "agent_runtime.chats.sessions.chat_activity",
     "chat_turn_running": "agent_runtime.chats.sessions.chat_activity",
     "chat_turn_started": "agent_runtime.chats.sessions.chat_activity",

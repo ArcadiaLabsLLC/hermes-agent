@@ -18,6 +18,7 @@ from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SE
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row, _model_config
 from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
 from agent_runtime.workspaces import effective_workspace_id
+from agent_runtime.chat_tools import ChatToolPermissionStore, permission_options_for_subject
 
 __layer__ = "lanes"
 
@@ -144,8 +145,9 @@ def _account_page(install_id, *, asker, limit, persona_id=None, **page):
             # The chat list's own read of the open clarify tickets, once per page: a chat waiting on
             # your answer carries its question's token, else None (never the question).
             waiting = live_chats().waiting if visible else {}
+            permissions = ChatToolPermissionStore()
             rows = [_project_instance_history(source, item, instances, install_id, asker=asker,
-                                              retired=retired, waiting=waiting)
+                                              retired=retired, waiting=waiting, permissions=permissions)
                     for source, item in visible]
     return raw, rows
 
@@ -184,7 +186,7 @@ def _openable(raw, asker):
     return True
 
 
-def _project_instance_history(db, raw, instances, install_id, *, asker, retired=None, waiting):
+def _project_instance_history(db, raw, instances, install_id, *, asker, retired=None, waiting, permissions):
     config = _model_config(raw["model_config"])
     instance_id = config.get("persona_instance_id") or chat_session_owner_instance_id(raw["id"])
     instance = instances.get(instance_id)
@@ -211,7 +213,11 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
                holder_retired=archived is not None and archived.persona_id == persona_id,
                openable=_openable(raw, asker),
                # MUTATION: stamp None here and test_the_account_list_says_which_chat_waits_on_your_answer reddens.
-               clarify_token=waiting.get(raw["id"]))
+               clarify_token=waiting.get(raw["id"]),
+               # The chat's effective permission mode, the one resolution ``runtime.persona.permission.*`` reads.
+               # MUTATION: stamp None here and test_a_chats_permission_change_tells_its_owner_and_moves_its_row reddens.
+               permission_mode=permission_options_for_subject(
+                   persona_id, session_id=raw["id"], store=permissions).permission_mode)
     if row["messages"]:
         row["last_message_preview"] = row["messages"][-1]["text"][:180]
     row.pop("messages")

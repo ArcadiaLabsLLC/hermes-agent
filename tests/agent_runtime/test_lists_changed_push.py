@@ -104,6 +104,31 @@ def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isola
     assert retired == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_two"]}]
 
 
+@pytest.mark.parametrize("edit,heard_expected", [
+    ({"provider": "openrouter", "model": "fixture/model-b"}, True),  # set_model and the agent_default select
+    ({"skills": ["local/fixture-skill"]}, True),                          # a skills edit through update_profile
+    ({"current_chat_goal": "a goal"}, False),                       # a profile write the agent list does not show
+], ids=["model", "skills", "goal-only"])
+def test_an_agents_model_or_skills_change_pushes_one_agents_notice(isolate_agent_runtime_root, edit, heard_expected):
+    """Row RT-FU-AN-AGENTS-MODEL-SKILLS-OR-A-CHATS-PERMISSION-CHANGE-TELLS-THE-LISTS. ``update_profile`` is the one
+    store door ``runtime.persona.instance.set_model``, the ``agent_default`` select and
+    ``runtime.persona.instance.update_profile`` reach. KILLING MUTATION (seen red): the model lane and
+    ``skill_overrides`` left out of the store's ``_LISTING_FIELDS`` -> the model and skills edits go unheard."""
+
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store = PersonaInstanceStore()
+    agent = store.add_instance(persona_id="dev", placement_id="team_agent_1", display_name="Dev")
+    store.patch_fields(agent.id, workspace_id="ws_one")
+    with running_serve() as handle, client(handle, name="watcher") as (watcher, _):
+        _subscribe(watcher)
+        store.update_profile(agent.id, requested_by="operator", **edit)
+        heard = _of(_heard(watcher, "e1"), "agents")
+
+    expected = [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_one"]}]
+    assert heard == (expected if heard_expected else [])
+
+
 @pytest.mark.parametrize("params,reason", [({}, "no_push_channel"), ({"watch": "yes"}, "invalid_params"),
                                            ({"kind": "agents"}, "invalid_params")])
 def test_a_bad_or_unpushable_subscribe_is_refused(isolate_agent_runtime_root, params, reason):

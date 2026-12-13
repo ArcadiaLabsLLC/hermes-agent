@@ -186,6 +186,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "path_identity": "agent_runtime.chat_tools.path_identity",
     "permission_mode_is_unbounded": "agent_runtime.chat_tools.tool_permissions",
     "permission_options_for_chat": "agent_runtime.chat_tools.tool_permissions",
+    "permission_options_for_subject": "agent_runtime.chat_tools.tool_permissions",
     "permission_state_for_chat": "agent_runtime.chat_tools.tool_permissions",
     "permission_state_for_persona": "agent_runtime.chat_tools.tool_visibility",
     "permission_state_for_subject": "agent_runtime.chat_tools.tool_permissions",

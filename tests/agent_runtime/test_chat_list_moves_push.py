@@ -255,3 +255,42 @@ def test_a_running_turn_reads_busy_on_both_chat_lists(placed_agent, resident_cha
     assert waiting == token and row()["clarify_token"] is None
     assert heard == [(chat, "turn_started"), (chat, "turn_ended"), (chat, "asked"), (chat, "answered")]
     assert heard_by_stranger == []
+
+
+def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agent):  # noqa: F811
+    """Row RT-FU-AN-AGENTS-MODEL-SKILLS-OR-A-CHATS-PERMISSION-CHANGE-TELLS-THE-LISTS: ``runtime.persona.permission.set``
+    says one ``permission_changed`` chats notice to the chat's owner (the other account hears nothing), and the
+    chat's ``runtime.operator.conversation.list`` row carries the new mode. KILLING MUTATIONS (each seen red):
+    ``ChatToolPermissionStore.set`` not telling -> nothing heard; the row's ``permission_mode`` stamped None."""
+
+    from agent_runtime.serve import RpcContext as _Context
+    from agent_runtime.vocabulary import LOCAL_CONSOLE
+
+    chat = create(placed_agent, "guarded")
+
+    def mode() -> str:
+        from agent_runtime.devices.gateway_identity import ensure_install_identity
+        from agent_runtime.install_roots import paths
+
+        install = ensure_install_identity(paths.store_root()).install_id
+        reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "dir", "method": "runtime.operator.conversation.list",
+                                          "params": {"install_id": install, "client_scope": OWNER}},
+                                         _Context(caller=LOCAL_CONSOLE))
+        return next(row for row in reply["result"]["conversations"] if row["session_id"] == chat)["permission_mode"]
+
+    before = mode()
+    watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
+    try:
+        reply = serve_rpc.handle_request(
+            {"jsonrpc": "2.0", "id": "p", "method": "runtime.persona.permission.set",
+             "params": {"persona_id": PERSONA, "session_id": chat, "mode": "read_only", "reason": "review"}},
+            _Context(caller=LOCAL_CONSOLE))
+        assert reply.get("result", {}).get("ok"), reply
+        heard, heard_by_stranger = watcher.wait_for(1), stranger.moves()
+    finally:
+        release_all("w")
+        release_all("s")
+
+    assert before != "read_only" and mode() == "read_only"
+    assert heard == [(chat, "permission_changed")]
+    assert heard_by_stranger == []

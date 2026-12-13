@@ -7,7 +7,8 @@ the running chats from those two calls (the one record of it, read by the chat l
 not resident chats are on) and tells ``turn_started``/``turn_ended`` when a chat starts or stops running. The
 clarify-ticket store
 (``persona_chat_continuity.clarify_tickets``) says ``asked`` when a question's ticket opens and ``answered``
-when it is answered or dismissed. The serve's ``chats`` list notice registers here (``serve.socket.list_changes``),
+when it is answered or dismissed; the chat permission store (``chat_tools.tool_permissions``) says
+``permission_changed`` when an operator sets a chat's permission mode. The serve's ``chats`` list notice registers here (``serve.socket.list_changes``),
 so the stores call DOWN into a listener list and never import the serve. Turns run in the serve, so that
 is where these are heard; a question asked by a command-line turn is not.
 """
@@ -40,6 +41,7 @@ class ChatActivity(StrEnum):
     TURN_ENDED = "turn_ended"
     ASKED = "asked"
     ANSWERED = "answered"
+    PERMISSION_CHANGED = "permission_changed"
 
 
 #: ``(session_id, change, persona_instance_id or None)`` callbacks, in registration order.
