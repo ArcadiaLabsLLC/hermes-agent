@@ -548,7 +548,6 @@ sorts:
   - paths:
       - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
-      - agent_runtime/install_roots/namespace_admin.py
       - agent_runtime/realm_rekey_triggers.py
     kind: needs rewrite
     why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
@@ -1727,6 +1726,11 @@ sorts:
     kind: good
     why: Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door.
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/install_roots/namespace_admin.py
+    kind: needs rewrite
+    why: "Where a serve leaves its marks is the caller's ServeEvidence now, so it imports no serve (lane w1127m-hmdoors-install-roots-3). Left: the store-epoch guard and restamp (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE) and its _namespace_bootstrap import, upward into install-and-update until RT-PKG-THE-NAMESPACE-BOOTSTRAP-MOVES-BEHIND-THE-INSTALL-DOOR-AT-THE-NEXT-PIN-BUMP."
+    by: lane w1127m-hmdoors-install-roots-3
   # work
   - paths:
       - agent_runtime/work/boards/work_store/checkout_remote.py
@@ -2482,7 +2486,7 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/realm_rekey_triggers.py
-      - agent_runtime/install_roots/namespace_admin.py
+      - hermes_cli/namespace_cmd.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
       - agent_runtime/serve_socket/target.py
     kind: needs rewrite

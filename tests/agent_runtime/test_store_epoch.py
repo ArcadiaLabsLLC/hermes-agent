@@ -15,6 +15,9 @@ import pytest
 from agent_runtime.install_roots import namespace_admin as admin
 from agent_runtime import store_epoch as se
 from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.namespace_cmd import serve_evidence
+
+SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
 
 NS = "stagec-smoke"
 BREAKING = ({"id": "x-reshape", "date": "2026-10-20", "store": "state.db", "breaking": True, "raises_to": 2,
@@ -138,7 +141,7 @@ def test_a_new_namespace_and_a_reset_are_stamped_with_this_builds_epoch(env):
     assert ns.ensure_manifest(item)
     assert json.loads(item.manifest_path.read_text(encoding="utf-8"))["epoch"]["value"] == se.STORE_EPOCH
     item.manifest_path.write_text(json.dumps({"schema": 1, "id": NS, "epoch": {"value": 9}}), encoding="utf-8")
-    admin.reset(NS, {k: v for k, v in env.items() if k != "HERMES_NAMESPACE"})
+    admin.reset(NS, {k: v for k, v in env.items() if k != "HERMES_NAMESPACE"}, serve=SERVE)
     assert json.loads(item.manifest_path.read_text(encoding="utf-8"))["epoch"]["value"] == se.STORE_EPOCH
 
 
