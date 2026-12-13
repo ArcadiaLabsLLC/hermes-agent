@@ -14,7 +14,6 @@
   "messaging|install-and-update": 1,
   "office|snapshot": 6,
   "providers|install-and-update": 13,
-  "realms|serve": 3,
   "realms|snapshot": 2,
   "serve|harness-cli": 14,
   "serve|install-and-update": 1,

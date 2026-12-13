@@ -298,6 +298,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "run_owed_rekeys": "agent_runtime.realms.rekey.realm_rekey_triggers",
     "select_membership_provider": "agent_runtime.realms.membership.realm_membership",
     "set_realm_backup_remote": "agent_runtime.realms.sync.realm_sync.remote",
+    "set_serve_liveness": "agent_runtime.realms.rekey.realm_rekey_triggers",
     "settle_flow_graph_scope_for_workspace": "agent_runtime.realms.sync.realm_sync.settle",
     "settle_office_actor": "agent_runtime.realms.sync.realm_sync.settle",
     "skill_store_drift_items": "agent_runtime.realms.sync.realm_sync.drift",

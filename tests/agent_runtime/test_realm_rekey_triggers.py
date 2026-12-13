@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
+
 from agent_runtime.realms import realm_rekey_triggers as triggers
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.chat_turn import workdir
@@ -174,6 +176,17 @@ def test_an_agent_with_a_live_run_holds_the_rekey_as_a_turn(tmp_path, monkeypatc
     assert triggers.try_rekey(realm.id).done
 
 
+def test_an_argv_child_with_no_serve_probe_never_rekeys_and_waits_for_the_serve(tmp_path):
+    """An argv child the entry bound no probe for leaves the re-key to the serve. Mutation: answer the unbound
+    ``serve`` fact False -> the re-key runs here, red."""
+    realm, _first, _second, _extra, _head = _left_realm(tmp_path)
+    owe_rekey(realm.id, reason="membership_left")
+    triggers.set_serve_liveness(None)
+
+    assert triggers.try_rekey(realm.id).busy is RekeyBusy.SERVE
+    assert _state(realm.id) == RekeyState.OWED.value
+
+
 def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_path, monkeypatch):
     """Mutation: drop the ``run_owed_rekeys`` call from ``BootPhases._run_boot_sweeps`` -> the realm still
     holds its old id after the boot sweeps, red."""
@@ -183,6 +196,7 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
     realm, _first, _second, _extra, _head = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")
     monkeypatch.setattr(sweep, "boot_builds", lambda: None)
+    triggers.set_serve_liveness(None)  # the boot binds it (mutation: drop that bind -> busy ``serve``, red)
     marks: list[str] = []
 
     BootPhases._run_boot_sweeps(types.SimpleNamespace(timeline=types.SimpleNamespace(mark=marks.append)))

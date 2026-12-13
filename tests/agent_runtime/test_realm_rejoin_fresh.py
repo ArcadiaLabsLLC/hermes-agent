@@ -10,6 +10,8 @@ import json
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
+
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime import serve_rpc
 from agent_runtime.realms import realm_membership

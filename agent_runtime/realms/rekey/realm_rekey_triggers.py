@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import threading
 import time
 from dataclasses import dataclass
@@ -49,6 +48,7 @@ __all__ = [
     "make_way_for_rejoin",
     "pending_rekeys",
     "run_owed_rekeys",
+    "set_serve_liveness",
     "start_rekey_ticker",
     "try_rekey",
 ]
@@ -121,11 +121,21 @@ def pending_rekeys() -> list[str]:
     return [realm_id for _, realm_id in sorted(found)]
 
 
-def _another_serve_is_live(_workspaces: set[str]) -> bool:
-    from agent_runtime.serve_registry import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN, list_serve_instances
+#: Asks "is a serve other than this process live on this store?"; set by the process entry (the serve's boot,
+#: the argv realm verbs) through :func:`set_serve_liveness`. Unset, the answer is yes: the re-key waits for a
+#: host that knows, and the serve's own trigger runs it.
+_serve_liveness: Callable[[], bool] | None = None
 
-    return any(row.get("classification") in (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN) and row.get("pid") != os.getpid()
-               for row in list_serve_instances(paths.store_root()))
+
+def set_serve_liveness(probe: Callable[[], bool] | None) -> None:
+    """Bind the probe the ``serve`` busy fact asks (``None`` unbinds it)."""
+    global _serve_liveness
+    _serve_liveness = probe
+
+
+def _another_serve_is_live(_workspaces: set[str]) -> bool:
+    probe = _serve_liveness
+    return True if probe is None else bool(probe())
 
 
 def _a_turn_is_running(_workspaces: set[str]) -> bool:

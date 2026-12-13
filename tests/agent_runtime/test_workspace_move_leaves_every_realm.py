@@ -29,6 +29,8 @@ from tests.agent_runtime.test_realm_leave import _adopt, _team_realm
 from tests.agent_runtime.test_realm_leave import _git as _git_out
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _move, _shared_workspace
 
+pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
+
 
 def _rpc(method, **params):
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "mv", "method": method, "params": params})

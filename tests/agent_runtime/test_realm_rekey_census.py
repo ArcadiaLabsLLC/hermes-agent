@@ -34,6 +34,8 @@ from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
+pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
+
 #: Only the top-level ``sceneId`` is the level's address; the same text deeper in the document is the author's.
 LEVEL = '{"version": 7,  "sceneId": "ws-%s", "props": [{"sceneId": "prop-ws-%s"}]}'
 
