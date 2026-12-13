@@ -165,9 +165,11 @@ def _disarm_exit_flush() -> None:
 
 def _derived_cache_target(filename: str) -> Path | None:
     try:
-        from agent_runtime.install_roots import paths
+        # Imported here: the install root's resolution reads this module's cache, so a top-level import of the
+        # locations (which read the install root) would close a cycle.
+        from agent_runtime.store.locations import derived_cache_dir
 
-        return paths.derived_cache_dir() / filename
+        return derived_cache_dir() / filename
     except Exception:  # an unresolvable / probe-fenced store root: no disk tier
         return None
 
@@ -196,7 +198,7 @@ class _RootFile:
 class DiskTier:
     """A cross-process tier under :func:`cached_by_mtime` for ONE loader family.
 
-    ``filename`` names the family's file under ``paths.derived_cache_dir()``,
+    ``filename`` names the family's file under ``derived_cache_dir()``,
     resolved on every memo miss. Each store root's file is its own
     :class:`_RootFile`, keyed by its path, so a process serving two store roots
     reads and writes each root's file and one root's unflushed loads never give

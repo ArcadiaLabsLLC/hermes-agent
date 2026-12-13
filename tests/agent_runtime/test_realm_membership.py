@@ -5,6 +5,7 @@ import pytest
 
 from hermes_time import now
 
+from agent_runtime.store import realm_path
 from agent_runtime.realms import realm_membership as realm_membership_module
 from agent_runtime.vocabulary import Realm
 from agent_runtime.realms import (
@@ -394,9 +395,8 @@ def test_adopt_is_idempotent(isolate_agent_runtime_root, monkeypatch):
         lambda method, url, **kwargs: (200, {"count": 2, "items": _adopt_items()}),
     )
     adopt_realms(_credential())
-    from agent_runtime.install_roots import paths as runtime_paths
 
-    realm_file = runtime_paths.realm_path("realm_eternia")
+    realm_file = realm_path("realm_eternia")
     before = realm_file.read_text(encoding="utf-8")
     adopt_realms(_credential())
     assert realm_file.read_text(encoding="utf-8") == before

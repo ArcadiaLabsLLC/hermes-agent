@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from hermes_time import now
 
+from agent_runtime.store import events_path
 from agent_runtime.store import event_cursor, event_rotation
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
@@ -156,9 +157,7 @@ def test_the_journal_id_is_minted_once():
 
 
 def _raw_append(data: bytes) -> None:
-    from agent_runtime.install_roots import paths
-
-    with open(paths.events_path(), "ab") as handle:
+    with open(events_path(), "ab") as handle:
         handle.write(data)
 
 

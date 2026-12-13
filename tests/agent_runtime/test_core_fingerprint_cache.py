@@ -38,6 +38,7 @@ import pytest
 
 from agent_runtime import core_cache
 from agent_runtime.install_roots import paths
+from agent_runtime.store import events_manifest_path, events_path, workspace_path
 from agent_runtime.office import office_actors_dir, office_surface_path
 from agent_runtime.core_cache.write_queue import drain_write_backs
 from tests._downstream import _seams
@@ -120,7 +121,7 @@ def _rewrite_workspace_name(name: str) -> None:
     unsound (two shipped incidents; HY-H1 constraint 3).
     """
 
-    path = paths.workspace_path(WORKSPACE_ID)
+    path = workspace_path(WORKSPACE_ID)
     payload = json.loads(path.read_text(encoding="utf-8"))
     payload["name"] = name
     atomic_json_write(path, payload)
@@ -1878,9 +1879,9 @@ def test_the_fingerprint_covers_every_named_input_class(isolate_agent_runtime_ro
 
     # 1 — the store-root subtree, including a tree no name list ever covered.
     assert_covered("store root", paths.store_root())
-    assert_covered("store subtree (workspaces)", paths.workspace_path(WORKSPACE_ID))
+    assert_covered("store subtree (workspaces)", workspace_path(WORKSPACE_ID))
     assert_covered("store subtree (offices)", office_surface_path(OFFICE_WORKSPACE))
-    assert_covered("store subtree (event log)", paths.events_path())
+    assert_covered("store subtree (event log)", events_path())
     # 2 — the running_work stores, plus the WAL sibling of the one that is a DB.
     running = running_work_store_paths()
     assert running, "running_work_store_paths() resolved nothing to fingerprint"
@@ -1899,7 +1900,7 @@ def test_the_fingerprint_covers_every_named_input_class(isolate_agent_runtime_ro
     for root in get_all_skills_dirs():
         assert_covered("skill registry root", root)
     # 7 — the event-rotation lane.
-    assert_covered("event rotation manifest", paths.events_manifest_path())
+    assert_covered("event rotation manifest", events_manifest_path())
 
 
 def test_the_chat_sessiondb_class_is_resolved_through_its_own_authority(

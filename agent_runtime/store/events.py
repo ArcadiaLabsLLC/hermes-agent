@@ -14,6 +14,7 @@ from typing import Any
 
 import agent_runtime.store.event_rotation as event_rotation
 from agent_runtime.install_roots import paths
+from agent_runtime.store.locations import deleted_archive_dir, events_path, lock_dir
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes, register_process_state
 from agent_runtime.vocabulary import (
     allowed_event_types,
@@ -75,7 +76,7 @@ def events_lock():
         seconds = max(0.01, float(getattr(_root_runtime_config(), "lock_acquire_timeout_seconds", 15) or 15))
     except Exception:
         seconds = 15.0
-    return hold_file_lock(paths.lock_dir() / "events.lock", timeout_seconds=seconds)
+    return hold_file_lock(lock_dir() / "events.lock", timeout_seconds=seconds)
 
 
 def _rotation_cap_bytes() -> int:
@@ -331,7 +332,7 @@ class EventLog:
 # record at S8; the only references left were their own tests.
 
 def event_log_health() -> dict[str, Any]:
-    path = paths.events_path()
+    path = events_path()
     rotation = event_rotation.rotation_health()
     # Whole-log totals span all slices; ``exists`` stays keyed on the canonical
     # base file for backward compatibility (it remains present as the sealed
@@ -672,7 +673,7 @@ def _type_json_tokens(types: Collection[str] | None) -> tuple[str, ...] | None:
 # ``_safe_int`` with the formatter arm that used it.
 
 def _archived_event_slices() -> dict[str, Any]:
-    archive_root = paths.deleted_archive_dir()
+    archive_root = deleted_archive_dir()
     line_counts: Counter[str] = Counter()
     task_ids: set[str] = set()
     slices: list[dict[str, Any]] = []

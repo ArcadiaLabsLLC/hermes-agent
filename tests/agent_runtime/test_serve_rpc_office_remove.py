@@ -119,7 +119,6 @@ def _live_keys(workspace_id: str = WORKSPACE) -> list[str]:
 
 
 def _archive_bytes(workspace_id: str = WORKSPACE, actor_key: str = QA_INSTANCE):
-
     path = office_archived_actor_path(workspace_id, actor_key)
     return path.read_bytes() if path.exists() else None
 

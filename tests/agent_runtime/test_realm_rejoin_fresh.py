@@ -13,6 +13,7 @@ import pytest
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.store import workspace_path
 from agent_runtime import serve_rpc
 from agent_runtime.realms import realm_membership
 from agent_runtime.chat_turn import turn_activity
@@ -230,7 +231,7 @@ def test_a_leave_with_nothing_running_takes_its_own_ids_at_once(tmp_path, reason
     local = RealmStore().get(left["rekeyed_to"])
     assert (local.name, local.server_id) == ("Other", None)
     assert left["shared_from"] == read_realm_shared_from(local.id) and left["shared_from"]["server_name"] == "Other Guild"
-    assert json.loads(runtime_paths.workspace_path(read_rekey_journal(other.id)["map"]["workspaces"]["ws_theirs"]).read_text(
+    assert json.loads(workspace_path(read_rekey_journal(other.id)["map"]["workspaces"]["ws_theirs"]).read_text(
         encoding="utf-8"))["realm_id"] == local.id
 
 

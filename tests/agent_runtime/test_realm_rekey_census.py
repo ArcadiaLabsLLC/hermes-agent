@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.office import office_dir
 from agent_runtime import serve_rpc
 from agent_runtime.realms import realm_rekey
 from agent_runtime.chat_turn import turn_activity
@@ -335,7 +336,7 @@ def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_w
     assert set(desks) == set(agents.values())
     assert {(desk.persona_instance_id, desk.items[0].item_id) for desk in desks.values()} == {
         (new, new) for new in agents.values()}
-    assert not runtime_paths.office_dir(first.id).exists()
+    assert not office_dir(first.id).exists()
     graphs = FlowGraphStore()
     assert graphs.list_ids() == [f"runtime_{agents[LEAD]}"]
     assert [node["agent"] for node in graphs.get(f"runtime_{agents[LEAD]}")["doc"]["nodes"]] == [agents[LEAD], agents[HELPER]]

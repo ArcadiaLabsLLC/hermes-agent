@@ -11,6 +11,7 @@ stream fingerprint backstop, and contract-validated appends.
 import importlib.util
 from types import SimpleNamespace
 
+from agent_runtime.store import active_realm_path, active_workspace_path, events_path
 from agent_runtime.store import EventLog
 from tests.agent_runtime.stream_liveness_helpers import drain_boot_liveness
 
@@ -29,9 +30,7 @@ def test_blueprint_catalog_store_is_removed_with_stage_graph():
 
 
 def _offset() -> int:
-    from agent_runtime.install_roots import paths
-
-    path = paths.events_path()
+    path = events_path()
     return path.stat().st_size if path.exists() else 0
 
 
@@ -123,7 +122,6 @@ def test_stream_backstop_reconciles_eventless_write():
 
     import json
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.store import RealmStore
     from agent_runtime.stream import stream_frames
 
@@ -137,7 +135,7 @@ def test_stream_backstop_reconciles_eventless_write():
 
     # Simulate the violation: flip the active pointer with a RAW file write —
     # no store, no event, offset unchanged.
-    pointer = paths.active_realm_path()
+    pointer = active_realm_path()
     pointer.parent.mkdir(parents=True, exist_ok=True)
     pointer.write_text(json.dumps({"realm_id": realm.id}), encoding="utf-8")
 
@@ -511,7 +509,6 @@ def test_eventless_write_coincident_with_evented_batch_still_converges():
 
     import json
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.store import RealmStore, WorkspaceStore
     from agent_runtime.stream import stream_frames
 
@@ -528,7 +525,7 @@ def test_eventless_write_coincident_with_evented_batch_still_converges():
 
     # Evented mutation AND a raw rule-violating write land in the same window.
     RealmStore().set_active(realm_b.id)
-    pointer = paths.active_workspace_path()
+    pointer = active_workspace_path()
     pointer.parent.mkdir(parents=True, exist_ok=True)
     pointer.write_text(json.dumps({"workspace_id": workspace.id}), encoding="utf-8")
 

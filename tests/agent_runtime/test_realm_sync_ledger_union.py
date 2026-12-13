@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.store import realm_path
 from agent_runtime.realms import (
     merge_deleted_workspace_ledgers,
     merge_workspace_lift_ledgers,
@@ -314,7 +315,7 @@ def _publish_record(repo: Path, realm) -> None:
     token = runtime_paths.safe_path_token(realm.id)
     dest = repo / "realms" / realm.id / "store" / "realms" / f"{token}.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(runtime_paths.realm_path(realm.id).read_bytes())
+    dest.write_bytes(realm_path(realm.id).read_bytes())
 
 
 def test_a_pull_unions_the_deleted_workspace_ledger(tmp_path):
@@ -400,11 +401,11 @@ def test_a_pull_that_reconciles_nothing_leaves_the_record_byte_identical(tmp_pat
     record_deleted_workspace(item, "ws_gone")
     RealmStore().save(item)
     _publish_record(repo, realm)
-    before = runtime_paths.realm_path(realm.id).read_bytes()
+    before = realm_path(realm.id).read_bytes()
 
     result = pull_realm_sync(realm.id)
 
-    assert runtime_paths.realm_path(realm.id).read_bytes() == before
+    assert realm_path(realm.id).read_bytes() == before
     assert result["changed"] is False
 
 

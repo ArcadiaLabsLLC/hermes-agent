@@ -21,7 +21,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -81,8 +81,8 @@ def test_crlf_authored_store_file_publishes_as_lf(isolate_agent_runtime_root, tm
     ws = WorkspaceStore().create(name="Office", realm_id=realm.id)
     # Force CRLF store files (the Windows text-mode default; made deterministic
     # so this asserts the same thing on any host OS).
-    _as_crlf(runtime_paths.workspace_path(ws.id))
-    _as_crlf(runtime_paths.realm_path(realm.id))
+    _as_crlf(workspace_path(ws.id))
+    _as_crlf(realm_path(realm.id))
 
     publish_realm_sync(realm.id)
 
@@ -115,14 +115,14 @@ def test_pull_writes_lf_artifact_destinations(isolate_agent_runtime_root, tmp_pa
     ws = WorkspaceStore().create(name="Office", realm_id=realm.id)
     remote_ws = repo / "realms" / realm.id / "store" / "workspaces" / f"{ws.id}.json"
     remote_ws.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.loads(runtime_paths.workspace_path(ws.id).read_text(encoding="utf-8"))
+    payload = json.loads(workspace_path(ws.id).read_text(encoding="utf-8"))
     payload["name"] = "Renamed By Remote"
     # LF-authored published artifact (as the canonical publisher would write it).
     remote_ws.write_bytes((json.dumps(payload, indent=2) + "\n").encode("utf-8"))
 
     result = pull_realm_sync(realm.id)
 
-    dest = runtime_paths.workspace_path(ws.id)
+    dest = workspace_path(ws.id)
     assert dest.exists()
     written = dest.read_bytes()
     assert b"\r\n" not in written
@@ -140,7 +140,7 @@ def test_workspace_status_published_after_publish_despite_crlf_store(isolate_age
 
     # The published artifact is LF; force the local store back to CRLF. A raw
     # byte compare would now read "unpublished" — the canonical compare must not.
-    _as_crlf(runtime_paths.workspace_path(ws.id))
+    _as_crlf(workspace_path(ws.id))
 
     status = realm_sync_status(realm.id)
     assert status["workspace_statuses"] == [{"workspace_id": ws.id, "state": "published"}]

@@ -9,6 +9,7 @@ import uuid
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store.locations import active_workspace_path, workspace_path, workspaces_dir
 from agent_runtime.vocabulary import AlreadyExists
 from agent_runtime.store.events import EventLog
 from agent_runtime.store.locks import _file_lock
@@ -65,7 +66,7 @@ class WorkspaceStore:
             created_at=ts,
             updated_at=ts,
         )
-        path = paths.workspace_path(item.id)
+        path = workspace_path(item.id)
         if path.exists():
             raise AlreadyExists(item.id)
         _write_model(path, item)
@@ -78,10 +79,10 @@ class WorkspaceStore:
         return self.get(item.id)
 
     def get(self, workspace_id: str) -> Workspace:
-        return _read_model(Workspace, paths.workspace_path(workspace_id))
+        return _read_model(Workspace, workspace_path(workspace_id))
 
     def list_all(self, *, include_archived: bool = False) -> list[Workspace]:
-        items = _list_models(Workspace, paths.workspaces_dir())
+        items = _list_models(Workspace, workspaces_dir())
         if not include_archived:
             items = [item for item in items if not item.archived]
         return sorted(items, key=lambda item: (item.name.lower(), item.id))
@@ -94,7 +95,7 @@ class WorkspaceStore:
         """``emit_event=False`` is for named mutators (rename/archive/…) that
         append their own, more specific event — never for skipping emission."""
         item.updated_at = now()
-        _write_model(paths.workspace_path(item.id), item)
+        _write_model(workspace_path(item.id), item)
         if emit_event:
             emit_store_event(
                 self.event_log,
@@ -108,7 +109,7 @@ class WorkspaceStore:
         value = safe_id(workspace_id)
         name = self.get(value).name if value else None
         return apply_activation(
-            paths.active_workspace_path(),
+            active_workspace_path(),
             "workspace_id",
             value,
             issued_at,
@@ -118,7 +119,7 @@ class WorkspaceStore:
         )
 
     def active_id(self) -> str | None:
-        return read_pointer(paths.active_workspace_path(), "workspace_id")
+        return read_pointer(active_workspace_path(), "workspace_id")
 
     def active_intent_issued_at(self) -> str | None:
         """The supersede basis stored ALONGSIDE the active workspace pointer.
@@ -139,7 +140,7 @@ class WorkspaceStore:
         """
 
         try:
-            raw = read_model_json(paths.active_workspace_path())
+            raw = read_model_json(active_workspace_path())
         except Exception:
             return None
         value = raw.get("intent_issued_at")

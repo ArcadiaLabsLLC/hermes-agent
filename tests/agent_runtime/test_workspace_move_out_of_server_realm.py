@@ -15,6 +15,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
+from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.board import BoardStore
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
@@ -80,7 +81,7 @@ class _Team:
         """``member`` adopts the realm (what the backend adoption writes) and pulls it."""
         self.be(member)
         record = RealmStore().create(name=realm.name, server_id=realm.server_id)
-        paths.realm_path(record.id).unlink()
+        realm_path(record.id).unlink()
         record.id, record.workspace_ids = realm.id, []
         record.sync_manifest_ref = str(self.clone(member, realm.server_id))
         RealmStore().save(record)
@@ -122,7 +123,7 @@ def _whole(workspace_id: str, realm_id: str) -> None:
 
 
 def _gone(workspace_id: str) -> None:
-    assert not paths.workspace_path(workspace_id).exists()
+    assert not workspace_path(workspace_id).exists()
 
 
 def test_a_move_out_leaves_the_shared_realm_for_everyone_and_stays_with_the_mover(team):

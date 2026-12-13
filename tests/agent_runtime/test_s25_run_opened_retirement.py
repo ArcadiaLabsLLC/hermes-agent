@@ -29,7 +29,7 @@ import json
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.store import events_path
 from agent_runtime.vocabulary import Event
 from agent_runtime.store import (
     ALLOWED_EVENT_TYPES,
@@ -82,7 +82,7 @@ def test_historical_rows_still_read_back(isolate_agent_runtime_root):
         persona_id="pm",
         payload={"stage_id": None, "tick_id": "tick_b91b2627"},
     )
-    with open(paths.events_path(), "a", encoding="utf-8", newline="\n") as handle:
+    with open(events_path(), "a", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(to_jsonable(historical), ensure_ascii=False, separators=(",", ":")) + "\n")
 
     tail = EventLog().tail(5)

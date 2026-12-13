@@ -14,12 +14,11 @@ from typing import Mapping
 
 from agent_runtime.running_work import DRAIN_STATE_FILENAME
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
+from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME
 from agent_runtime.install_roots import (
     CHAT_TURN_RESERVATIONS_DIRNAME,
     CHAT_TURN_SETTLES_DIRNAME,
     COURSES_DIRNAME,
-    DELETED_ARCHIVE_DIRNAME,
-    DERIVED_CACHE_DIRNAME,
     MISSION_CHAT_STEER_DIRNAME,
     PERSONA_CHAT_LEASES_DIRNAME,
     REALM_SYNC_DIRNAME,
@@ -352,7 +351,7 @@ MAX_SKILL_ENTRIES_PER_ROOT = 20_000
 #:
 #: MC-8's ``deleted_archive`` addition did NOT extend that residual: it was the
 #: same class — a name spelled inline in ``agent_runtime.install_roots.paths`` — and was
-#: promoted to ``paths.DELETED_ARCHIVE_DIRNAME`` and imported, rather than
+#: promoted to ``DELETED_ARCHIVE_DIRNAME`` and imported, rather than
 #: re-typed here. That is the precedent for the two that remain; they were left
 #: deliberately (out of MC-8's ruled scope), not overlooked.
 #:
@@ -498,9 +497,9 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #:     grep -rn "deleted_archive" agent_runtime/ hermes_cli/ | grep -v tests
 #:
 #: 2026-08-18, five hits, and every one is accounted for:
-#:   * ``paths.DELETED_ARCHIVE_DIRNAME`` / ``paths.deleted_archive_dir`` — the
+#:   * ``DELETED_ARCHIVE_DIRNAME`` / ``deleted_archive_dir`` — the
 #:     name and its helper;
-#:   * ``paths.events_archive_dir``'s docstring — distinguishing prose only;
+#:   * ``events_archive_dir``'s docstring — distinguishing prose only;
 #:   * ``event_rotation``'s module docstring — prose only;
 #:   * ``store/counts.py``'s ``archive_batches`` counter — counts batch dirs for a
 #:     store-count STATUS payload; a reader, and not the projection;
@@ -652,7 +651,7 @@ _EXCLUDED_STORE_ENTRIES = frozenset(
 #: or ``office_archive`` NESTED inside another store subtree still contributes in
 #: full. That is the correct reading of every argument above (they are all about
 #: the one graveyard each at the store root, which is the only place
-#: ``paths.deleted_archive_dir()`` and ``office_surface_archive_root()`` can
+#: ``deleted_archive_dir()`` and ``office_surface_archive_root()`` can
 #: put theirs) and both are pinned by test, so the comment cannot quietly grow
 #: into a claim about the names everywhere.
 #:

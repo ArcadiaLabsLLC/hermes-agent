@@ -44,7 +44,7 @@ from agent_runtime.snapshot import build_snapshot
 # production helper to state.
 ARCHIVED_TASK_SEED_COUNT = 30
 from agent_runtime.store import IncidentStore, _write_model
-from agent_runtime.install_roots import paths
+from agent_runtime.store import incident_path
 
 
 # --------------------------------------------------------------------------- #
@@ -84,7 +84,7 @@ def _seed_incident(store, incident_id, *, closed_delta_hours=None) -> None:
     )
     if closed_delta_hours is not None:
         incident.closed_at = n - timedelta(hours=closed_delta_hours)
-    _write_model(paths.incident_path(incident_id), incident)
+    _write_model(incident_path(incident_id), incident)
 
 
 @pytest.fixture
@@ -146,8 +146,8 @@ def test_incidents_open_only_and_history_ref(isolate_agent_runtime_root):
     assert "incidents_history_ref" not in snap
 
     # Archive-never-delete: both closed incidents are still on disk.
-    assert paths.incident_path("inc_recent").exists()
-    assert paths.incident_path("inc_ancient").exists()
+    assert incident_path("inc_recent").exists()
+    assert incident_path("inc_ancient").exists()
 
 
 def test_open_incidents_summary_unaffected_by_eviction(isolate_agent_runtime_root):

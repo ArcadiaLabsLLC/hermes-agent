@@ -42,6 +42,7 @@ import httpx
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import realm_path
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.recipe_shelf import (
     LENS_RECIPE_FAMILY,
@@ -117,12 +118,12 @@ class Team:
     def join(self) -> None:
         """The teammate's PC: its own clone, the realm record and nothing else."""
 
-        record = json.loads(paths.realm_path(self.realm.id).read_text(encoding="utf-8"))
+        record = json.loads(realm_path(self.realm.id).read_text(encoding="utf-8"))
         self.on("b")
         _clone(self.bare, self.tmp_path / "repo-b")
         record["sync_manifest_ref"] = str(self.tmp_path / "repo-b")
-        paths.realm_path(self.realm.id).parent.mkdir(parents=True, exist_ok=True)
-        paths.realm_path(self.realm.id).write_text(json.dumps(record), encoding="utf-8")
+        realm_path(self.realm.id).parent.mkdir(parents=True, exist_ok=True)
+        realm_path(self.realm.id).write_text(json.dumps(record), encoding="utf-8")
 
     def publish(self) -> dict:
         from agent_runtime.realms import publish_realm_sync

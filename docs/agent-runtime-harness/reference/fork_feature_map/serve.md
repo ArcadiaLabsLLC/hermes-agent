@@ -10,7 +10,7 @@ The long-running Hermes process Eternia talks to: its socket, its named calls an
 - **socket** (The socket and its stream): One durable socket per runtime root, its stream hub and resume, and its pushes.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery): Reconciles one local runtime root and reports the authenticated boot or replaces it on request from Eternia's Hermes connection.
-Kinds (files / lines): dead 10 / 4,463; copy 0 / 0; needs rewrite 10 / 3,852; good 89 / 18,996; not sorted yet 0 / 0.
+Kinds (files / lines): dead 10 / 4,464; copy 0 / 0; needs rewrite 10 / 3,852; good 89 / 18,996; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.events.after`: hermes-connection.snapshot-read-model
@@ -22,13 +22,13 @@ Extraction: not started; wave 10 of the [extraction order](../fork-feature-map.m
 
 - Waits on: board, chat-turn, discussions, install-roots, lens, office, phone, prompt-observability, providers, running-work, skills, speech, store, upstream-doors, vocabulary, work.
 - Waited on by: chats, devices, harness-cli, peer-calls.
-- Uses (links): vocabulary (555), lens (80), chat-turn (51), snapshot (46, up), providers (26), install-roots (25), running-work (23), work (23), office (21), store (19), skills (18), harness-cli (14, up), peer-calls (12), board (10), prompt-observability (10), discussions (9), install-and-update (1, up), phone (1), speech (1), upstream-doors (1).
+- Uses (links): vocabulary (555), lens (80), chat-turn (51), snapshot (46, up), providers (26), install-roots (24), store (24), running-work (23), work (23), office (21), skills (18), harness-cli (14, up), peer-calls (12), board (10), prompt-observability (10), discussions (9), install-and-update (1, up), phone (1), speech (1), upstream-doors (1).
 - Used by (links): harness-cli (96), peer-calls (38), chats (5, up), snapshot (4, up), devices (2, up).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **snapshot** (L3, 46): `agent_runtime/serve_office_subscriptions.py` 131, 133; `agent_runtime/serve_rpc/console_operations.py` 158, 171; `agent_runtime/serve_rpc/office_read.py` 213; `agent_runtime/stream/__init__.py` 60, 62; `agent_runtime/stream/build.py` 11, 12, 13, 15, 16, 18, 19, 20, 21, 22; `agent_runtime/stream/build_policy.py` 13; `agent_runtime/stream/fingerprint.py` 11; `agent_runtime/stream/fold_variants.py` 17; `agent_runtime/stream/frames.py` 19, 25, 577, 578, 579; `agent_runtime/stream/session.py` 10, 15, 16; `agent_runtime/stream_resume.py` 81, 82
+- to **snapshot** (L3, 46): `agent_runtime/serve_office_subscriptions.py` 131, 133; `agent_runtime/serve_rpc/console_operations.py` 158, 171; `agent_runtime/serve_rpc/office_read.py` 213; `agent_runtime/stream/__init__.py` 60, 62; `agent_runtime/stream/build.py` 11, 12, 13, 15, 16, 18, 19, 20, 21, 22; `agent_runtime/stream/build_policy.py` 13; `agent_runtime/stream/fingerprint.py` 12; `agent_runtime/stream/fold_variants.py` 17; `agent_runtime/stream/frames.py` 19, 25, 577, 578, 579; `agent_runtime/stream/session.py` 10, 15, 16; `agent_runtime/stream_resume.py` 81, 82
 - to **harness-cli** (L5, 14): `agent_runtime/serve_rpc/characters.py` 304, 346; `agent_runtime/serve_rpc/console_operations.py` 40, 60, 256, 279; `agent_runtime/serve_rpc/gateway_actions.py` 81, 96, 116, 143, 161, 174; `agent_runtime/serve_rpc/pets.py` 100
 - to **install-and-update** (L5, 1): `agent_runtime/gateway/contract_seam.py` 55
 
@@ -139,7 +139,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/stream/__init__.py` | socket | 125 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. | harness-cli |  |
 | `agent_runtime/stream/build.py` | socket | 621 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. |  |  |
 | `agent_runtime/stream/build_policy.py` | socket | 447 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. |  |  |
-| `agent_runtime/stream/fingerprint.py` | socket | 397 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. |  |  |
+| `agent_runtime/stream/fingerprint.py` | socket | 398 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. |  |  |
 | `agent_runtime/stream/fold_variants.py` | socket | 89 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. |  |  |
 | `agent_runtime/stream/frames.py` | socket | 946 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. |  |  |
 | `agent_runtime/stream/session.py` | socket | 588 | dead | delete-dead: legacy → the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings) | Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame that per-call reads replace. |  |  |

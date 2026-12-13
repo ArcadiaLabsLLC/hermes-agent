@@ -6,7 +6,7 @@ offset that survives rotation, and ``resume_floor_offset`` names the oldest
 offset still replayable. This module adds the two things a client that keeps
 its own position needs and the log does not have:
 
-* a **journal id** — a UUID minted once into ``paths.events_journal_path()`` —
+* a **journal id** — a UUID minted once into ``events_journal_path()`` —
   so a cursor taken from another store (a reset, another namespace) can never
   be read as an offset into this one;
 * a **bounded page read** — at most ``limit`` matches and at most
@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 import agent_runtime.store.event_rotation as event_rotation
-from agent_runtime.install_roots import paths
+from agent_runtime.store.locations import events_journal_path
 from agent_runtime.store.events import EventLog, events_lock
 from agent_runtime.vocabulary import Event
 from agent_runtime.vocabulary import write_json_atomic
@@ -92,7 +92,7 @@ class Page:
 def journal_id() -> str:
     """This store's journal id, minted on first ask (under the event-log lock, so two first askers agree)."""
 
-    path = paths.events_journal_path()
+    path = events_journal_path()
     found = _read_journal_id(path)
     if found:
         return found

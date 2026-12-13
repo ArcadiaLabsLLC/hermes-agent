@@ -13,7 +13,7 @@ import pytest
 from hermes_time import now
 
 from agent_runtime.store import event_rotation
-from agent_runtime.install_roots import paths
+from agent_runtime.store import events_path
 from agent_runtime.store import _event_log_config
 from agent_runtime.store import CachedEventLog, EventLog, event_log_health
 from agent_runtime.vocabulary import Event
@@ -319,7 +319,7 @@ def test_cached_event_view_rebuilds_on_rotation_and_on_a_sealed_slice_rewrite(is
 def test_nul_prefix_recovers_the_original_event_and_replay_offset(isolate_agent_runtime_root, reader):
     log = EventLog()
     log.append(_evt(1, session_id="s"))
-    path = paths.events_path()
+    path = events_path()
     path.write_bytes(b"\0" * 1350 + path.read_bytes())
     log.append(_evt(2, session_id="s"))
     journal = reader()
@@ -340,11 +340,11 @@ def test_damaged_event_rebaselines_live_mission_control(isolate_agent_runtime_ro
     try:
         first = next(stream)
         assert first["type"] == "hydrate"
-        start = paths.events_path().stat().st_size
-        with paths.events_path().open("ab") as handle:
+        start = events_path().stat().st_size
+        with events_path().open("ab") as handle:
             handle.write(b'{"payload":"\xff')
         log.append(_evt(2))
-        end = paths.events_path().stat().st_size
+        end = events_path().stat().st_size
         assert _run_ids(CachedEventLog().tail(2)) == ["r1", "r2"]
         assert _run_ids(EventLog().tail(2)) == ["r1", "r2"]
         assert resolve_stream_resume(start).reason == "journal_unreadable"
@@ -354,7 +354,7 @@ def test_damaged_event_rebaselines_live_mission_control(isolate_agent_runtime_ro
         assert "workspaces" in recovered["core"]
         log.append(_evt(3))
         following = next(stream)
-        assert following["watermark"]["event_offset"] == paths.events_path().stat().st_size
+        assert following["watermark"]["event_offset"] == events_path().stat().st_size
         assert "disposition=unreadable" in caplog.text
     finally:
         stream.close()

@@ -10,6 +10,7 @@ from hermes_time import now
 
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
+from agent_runtime.store import workspace_path
 from agent_runtime.office import office_actors_dir, office_dir
 from agent_runtime.board import BoardStore
 from agent_runtime.vocabulary import WorkspaceDeleteBlocked
@@ -84,7 +85,7 @@ def test_delete_cascades_office_board_and_records_tombstone():
     row = remove_workspace(workspace.id)
 
     assert row == {"id": workspace.id, "name": "Doomed", "realm_id": realm.id, "deleted": True}
-    assert not paths.workspace_path(workspace.id).exists()
+    assert not workspace_path(workspace.id).exists()
     assert not office_dir(workspace.id).exists()
     assert not paths.board_dir(board_id).exists()
     refreshed = RealmStore().get(realm.id)
@@ -106,7 +107,7 @@ def test_delete_no_longer_checks_retired_goals():
     workspace = WorkspaceStore().create(name="Busy")
     deleted = remove_workspace(workspace.id)
     assert deleted["deleted"] is True
-    assert not paths.workspace_path(workspace.id).exists()
+    assert not workspace_path(workspace.id).exists()
 
 
 def test_delete_refuses_server_realm_default_workspace():
@@ -134,13 +135,13 @@ def test_cli_delete_requires_yes_and_deletes_with_yes():
     workspace = WorkspaceStore().create(name="CLI Doomed")
     refused = _run_harness("workspace", "delete", workspace.id, "--json")
     assert refused.returncode == 8
-    assert paths.workspace_path(workspace.id).exists()
+    assert workspace_path(workspace.id).exists()
 
     deleted = _run_harness("workspace", "delete", workspace.id, "--yes", "--json")
     assert deleted.returncode == 0, deleted.stderr
     payload = json.loads(deleted.stdout)
     assert payload["deleted"] is True
-    assert not paths.workspace_path(workspace.id).exists()
+    assert not workspace_path(workspace.id).exists()
 
 
 # ── template copy ─────────────────────────────────────────────────────────
@@ -298,7 +299,7 @@ def test_apply_workspace_tombstones_deletes_local_copy():
 
     assert summary["deleted"] == [dead.id]
     assert summary["archived"] == []
-    assert not paths.workspace_path(dead.id).exists()
+    assert not workspace_path(dead.id).exists()
     assert not office_dir(dead.id).exists()
 
 
@@ -314,5 +315,5 @@ def test_apply_workspace_tombstones_deletes_without_retired_goal_records():
 
     assert summary["deleted"] == [dead.id]
     assert summary["archived"] == []
-    assert not paths.workspace_path(dead.id).exists()
+    assert not workspace_path(dead.id).exists()
     assert summary["warnings"] == []

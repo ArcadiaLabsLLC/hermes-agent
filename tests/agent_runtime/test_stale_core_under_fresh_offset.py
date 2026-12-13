@@ -60,7 +60,7 @@ from datetime import datetime, timezone, UTC
 import pytest
 
 from agent_runtime import core_cache
-from agent_runtime.install_roots import paths
+from agent_runtime.store import workspace_path
 from agent_runtime.core_cache.write_queue import drain_write_backs
 from tests._downstream import _seams
 from agent_runtime.store import EventLog
@@ -127,7 +127,7 @@ def _seed_workspace(workspace_id: str, name: str) -> None:
 def _delete_workspace(workspace_id: str) -> None:
     """Remove the durable row the way an operator's delete leaves the store."""
 
-    paths.workspace_path(workspace_id).unlink()
+    workspace_path(workspace_id).unlink()
 
 
 def _workspace_ids(core: dict) -> set[str]:

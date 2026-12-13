@@ -11,7 +11,7 @@ import pytest
 
 from agent_runtime.vocabulary import sync_merge
 from agent_runtime.office import defaults as office_models
-from agent_runtime.install_roots import paths
+from agent_runtime.store import workspace_path
 from agent_runtime.office import office_actor_path, office_actors_dir, office_archive_dir, office_archived_actor_path, office_conflict_path, office_conflicts_dir, office_dir, office_surface_path
 from agent_runtime.vocabulary import (
     ActorsUnreadable,
@@ -989,7 +989,7 @@ def test_an_existing_surface_is_still_returned_after_its_workspace_disappears():
     store = OfficeStore()
     store.ensure_surface(ws)
     store.upsert_actor(ws, _actor_payload("dev"))
-    paths.workspace_path(ws).unlink()
+    workspace_path(ws).unlink()
     assert not store.workspace_resolves(ws), "the fixture did not orphan the office"
 
     surface = store.ensure_surface(ws)

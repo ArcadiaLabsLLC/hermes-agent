@@ -54,6 +54,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store.locations import events_archive_dir, events_manifest_path, events_path
 
 __layer__ = "stores"
 
@@ -98,16 +99,16 @@ def _abs(rel: str) -> Path:
 
 
 def manifest_path() -> Path:
-    return paths.events_manifest_path()
+    return events_manifest_path()
 
 
 def archive_dir() -> Path:
-    return paths.events_archive_dir()
+    return events_archive_dir()
 
 
 def _default_live() -> SliceRef:
     """The pristine live slice: ``events.jsonl`` at logical base 0."""
-    path = paths.events_path()
+    path = events_path()
     return SliceRef(path=path, rel="events.jsonl", start_offset=0, end_offset=None, live=True)
 
 
@@ -184,7 +185,7 @@ def log_end_offset() -> int:
     """Logical tail offset = the total bytes ever appended = the cursor a tailer
     that has consumed everything holds. Equals ``getsize(events.jsonl)`` in the
     pristine state, so it is a drop-in for the old
-    ``os.path.getsize(paths.events_path())`` watermark authority."""
+    ``os.path.getsize(events_path())`` watermark authority."""
     _sealed, live = _manifest_to_slices(_load_manifest())
     return live.start_offset + _live_size(live)
 

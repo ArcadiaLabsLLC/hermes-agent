@@ -14,6 +14,7 @@ import json
 import os
 
 from agent_runtime.install_roots import paths
+from agent_runtime.store import events_path
 from agent_runtime.checkpoint import (
     CHECKPOINT_VERSION,
     ENTITY_CLASS_NAMES,
@@ -120,7 +121,7 @@ def test_checkpoint_watermark_is_consistent_with_event_log():
 
     # The watermark reuses the parity/snapshot authority: event_offset is the
     # append-only log's byte size — the exact cursor a tailer resumes from.
-    assert watermark["event_offset"] == os.path.getsize(paths.events_path())
+    assert watermark["event_offset"] == os.path.getsize(events_path())
     assert watermark["last_event_ts"] is not None
     # Orderable against the log: nothing remains past the watermark offset.
     assert list(EventLog().iter_from_offset(watermark["event_offset"])) == []
@@ -135,4 +136,4 @@ def test_class_manifest_counts_without_reading_rows():
     assert by_name["persona_instances"]["count"] == 2
     assert by_name["persona_instances"]["bytes"] > 0
     assert "persona_instances" in manifest["discovered"]
-    assert manifest["watermark"]["event_offset"] == os.path.getsize(paths.events_path())
+    assert manifest["watermark"]["event_offset"] == os.path.getsize(events_path())

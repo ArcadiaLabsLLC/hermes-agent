@@ -3,7 +3,7 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from agent_runtime.vocabulary import AgentRun, Incident
-from agent_runtime.install_roots import paths
+from agent_runtime.store import run_path
 import agent_runtime.store as store_module
 from types import SimpleNamespace
 
@@ -98,7 +98,7 @@ def test_status_surfaces_lanes_repo_locks_and_retired_swarm_budget_shape(isolate
         started_at=ts,
         last_heartbeat_at=ts,
     )
-    store_module._write_model(paths.run_path(run.id), run)
+    store_module._write_model(run_path(run.id), run)
 
     s = build_status(run_store=runs)
 

@@ -4,6 +4,7 @@ docs/agent-runtime-harness/archive/2026-08-22-pre-consolidation/harness-serve-de
 
 from __future__ import annotations
 
+from agent_runtime.store import realms_dir, workspaces_dir
 import io
 import json
 import os
@@ -741,14 +742,14 @@ def test_boot_gives_a_fresh_namespace_its_default_scope(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(own / "agent-runtime"))
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
     assert paths.store_root() == own / "agent-runtime"
-    assert not list(paths.realms_dir().glob("realm_default*"))
+    assert not list(realms_dir().glob("realm_default*"))
 
     first = _run([SHUTDOWN], dispatch=lambda argv: 0)[1]
 
     assert first["event"] == "ready"
     assert first["default_scope_created"] is True
-    assert list(paths.realms_dir().glob("realm_default*"))
-    assert list(paths.workspaces_dir().glob("ws_default*"))
+    assert list(realms_dir().glob("realm_default*"))
+    assert list(workspaces_dir().glob("ws_default*"))
     assert "default_scope_created" not in _run([SHUTDOWN], dispatch=lambda argv: 0)[1]
 
 

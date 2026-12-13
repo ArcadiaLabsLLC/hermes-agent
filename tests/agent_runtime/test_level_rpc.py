@@ -36,6 +36,7 @@ import json
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.store import workspace_path
 from agent_runtime.realms import LevelStore
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import (
@@ -114,7 +115,7 @@ def test_an_unknown_workspace_is_refused_by_every_verb_rather_than_answered():
     .update``'s docstring argues at length, reached here from the same side."""
 
     missing = "ws_level_does_not_exist"
-    assert not paths.workspace_path(missing).is_file()
+    assert not workspace_path(missing).is_file()
 
     for rid, method, extra in (
         ("lvl-3a", "runtime.level.get", {}),

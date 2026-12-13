@@ -5,6 +5,7 @@ from argparse import Namespace
 
 from hermes_time import now
 
+from agent_runtime.store import active_workspace_path
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.stream import delta_frame, hydrate_frame, stream_frames
@@ -102,7 +103,6 @@ def test_delta_frame_masks_a_secret_inside_a_tuple_and_ships_the_tuple_as_a_list
     assert frame["entity"]["event"]["payload"]["output"] == ["API_TOKEN=[redacted]", "all good"]
 
 def test_harness_stream_command_outputs_ndjson(isolate_agent_runtime_root, capsys):
-
     assert (
         runtime_commands._cmd_stream(
             Namespace(poll_interval=0.01, heartbeat_interval=0.01, max_frames=1)
@@ -266,7 +266,6 @@ def test_an_evented_write_adopts_its_fingerprint_and_never_reconciles(
 
     import os
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.store import WorkspaceStore
     from tests.agent_runtime.office_seed import seed_workspace_record
 
@@ -297,7 +296,7 @@ def test_an_evented_write_adopts_its_fingerprint_and_never_reconciles(
             after.extend(_delta_event_types(frame))
     assert "state.reconciled" not in after, after
 
-    pointer = paths.active_workspace_path()
+    pointer = active_workspace_path()
     stamp = pointer.stat().st_mtime_ns + 10**9
     os.utime(pointer, ns=(stamp, stamp))
     reconciled: list[str] = []
