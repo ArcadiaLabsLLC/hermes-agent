@@ -16,6 +16,10 @@ it only when the user signs in to that provider. The runtime never downloads
   after the unpack finds the pack through ``HERMES_ENGINE_PACKS`` and the core's
   ``hermes-engine-packs.pth``, the speech pack's door; this is the same
   ``site.addsitedir`` that ``.pth`` line runs, for a runtime already up.
+* :func:`join_engine_packs` — the serve's start runs that ``.pth`` line's rule itself, so a
+  serve whose launch line never read the ``.pth`` (``harness serve recover --restart`` builds a
+  fresh argv; ``pm.environments.activate_dependencies`` re-adds only its environment's
+  ``site-packages``) still finds every pack ``HERMES_ENGINE_PACKS`` names.
 
 Phones are SDK-free and never reach either (``provider_dependencies._sdk_free``).
 """
@@ -39,6 +43,7 @@ __all__ = [
     "PROVIDER_PACK_PREFIX",
     "activate_pack",
     "bundle_packs",
+    "join_engine_packs",
     "pack_for_extra",
 ]
 
@@ -121,15 +126,33 @@ def activate_pack(site_packages: str, app_dir: Path | None = None) -> dict:
     if commit is None or record.get("commit") != commit:
         raise _refused("pack_mismatch", pack=name)
     resolved = str(directory.resolve())
-    already = any(_same_site_path(resolved, entry) for entry in sys.path)
+    already = not _join(resolved)
     if not already:
-        site.addsitedir(resolved)
-        importlib.invalidate_caches()
         # A child this runtime starts inherits the pack, as one started after a restart would.
         listed = [p for p in os.environ.get(ENGINE_PACKS_ENV, "").split(os.pathsep) if p]
         if not any(_same_site_path(resolved, p) for p in listed):
             os.environ[ENGINE_PACKS_ENV] = os.pathsep.join([*listed, resolved])
     return {"pack": name, "site_packages": resolved, "activated": not already}
+
+
+def join_engine_packs() -> list[str]:
+    """Put each existing ``HERMES_ENGINE_PACKS`` folder on this process's import path, once.
+
+    The rule of the core's ``hermes-engine-packs.pth`` line (a missing folder is skipped),
+    run by the serve at its start whatever argv started it. Returns the folders it added.
+    """
+    listed = [p for p in os.environ.get(ENGINE_PACKS_ENV, "").split(os.pathsep) if p]
+    return [resolved for resolved in (str(Path(p).resolve()) for p in listed if os.path.isdir(p))
+            if _join(resolved)]
+
+
+def _join(resolved: str) -> bool:
+    """``site.addsitedir`` *resolved* unless it is already on the path; True when it was added."""
+    if any(_same_site_path(resolved, entry) for entry in sys.path):
+        return False
+    site.addsitedir(resolved)
+    importlib.invalidate_caches()
+    return True
 
 
 def _same_site_path(a: str, b: str) -> bool:

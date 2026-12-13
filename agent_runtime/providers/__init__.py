@@ -125,6 +125,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "execution_model_route": "agent_runtime.providers.model_route",
     "install_provider_dependency": "agent_runtime.providers.dependencies",
     "is_local_llama_provider": "agent_runtime.providers.local_llama",
+    "join_engine_packs": "agent_runtime.providers.packs",
     "local_inference_service": "agent_runtime.providers.local_inference.service:service",
     "local_llama_catalog_visibility": "agent_runtime.providers.local_llama.provider:catalog_visibility",
     "local_llama_construction_kwargs": "agent_runtime.providers.local_llama.provider:construction_kwargs",

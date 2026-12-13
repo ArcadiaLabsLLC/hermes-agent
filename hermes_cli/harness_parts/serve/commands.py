@@ -97,6 +97,11 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
     from agent_runtime.vocabulary import apply_harness_process_env_defaults
 
     apply_harness_process_env_defaults()
+    # Every engine pack the environment names joins the import path here, not only through a
+    # launch line that read the core's .pth: a restarted serve's fresh argv never did.
+    from agent_runtime.providers import join_engine_packs
+
+    join_engine_packs()
     if not getattr(args, "ndjson", False):
         print(
             json.dumps(
