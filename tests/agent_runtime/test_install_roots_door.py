@@ -40,3 +40,31 @@ def test_a_bundle_walk_follows_the_door_to_the_bundle_profiles_module():
     owner = resolve_owner("agent_runtime.install_roots.validate_manifest", module_index(), facade_exports())
 
     assert owner == "agent_runtime.install_roots.bundle_profiles.manifest"
+
+
+def test_an_older_shape_roots_file_is_refused_with_a_re_set_hint_and_a_write_carries_no_mirror(tmp_path, monkeypatch):
+    """MUTATION: read ``roots`` when ``config_roots`` is missing in ``_read_registry_file`` and this reddens;
+    MUTATION: write a ``roots`` key beside ``config_roots`` in ``write_machine_roots`` and this reddens."""
+
+    import json
+
+    from agent_runtime.install_roots import (
+        MACHINE_ROOTS_FILENAME,
+        load_machine_roots,
+        machine_roots_cache_clear,
+        write_machine_roots,
+    )
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    registry = tmp_path / MACHINE_ROOTS_FILENAME
+    registry.write_text(json.dumps({"schema_version": 2, "roots": {"brain": str(tmp_path)},
+                                    "workspace_roots": {"ws_one": {"brain": str(tmp_path)}}}), encoding="utf-8")
+    machine_roots_cache_clear()
+
+    loaded = load_machine_roots(refresh=True)
+    assert loaded.roots == {} and loaded.workspace_roots == {}
+    assert [issue.code for issue in loaded.issues] == ["invalid_registry"]
+    assert "roots set" in loaded.issues[0].fix_hint
+
+    write_machine_roots({"brain": str(tmp_path)}, workspace_roots={"ws_one": {"brain": str(tmp_path)}}, dry_run=False)
+    assert set(json.loads(registry.read_text(encoding="utf-8"))) == {"schema_version", "config_roots", "slot_folders"}

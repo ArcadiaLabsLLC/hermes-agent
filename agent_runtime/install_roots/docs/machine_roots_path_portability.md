@@ -66,14 +66,19 @@ key is platform-agnostic, which is what every pre-existing config is.
 
 ```json
 {
-  "schema_version": 1,
-  "roots": {
+  "schema_version": 3,
+  "config_roots": {
     "eternia_launcher": "X:\\Unreal Engine\\Engine\\Launcher\\EterniaLauncher",
     "eternia_backend": "X:\\Unreal Engine\\Engine\\EterniaBackend\\eternia-backend",
     "hermes_agent": "X:\\Eternia\\hermes-agent"
-  }
+  },
+  "slot_folders": {"ws_example": {"brain": "X:\\Eternia\\brain"}}
 }
 ```
+
+This is the one shape read and written. A file in an older shape (`roots`, `workspace_roots`) is
+refused with an `invalid_registry` issue telling you to delete it and set the roots again; nothing
+mirrors the old keys for an older Hermes.
 
 The filename is in `realm_sync.HARD_EXCLUDED_PATH_PARTS`, so a publish that
 would carry it fails closed with `sync_secret_excluded` — same treatment as

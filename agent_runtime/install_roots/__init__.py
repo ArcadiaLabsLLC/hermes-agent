@@ -87,7 +87,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "layout": "agent_runtime.install_roots.namespace",
     "MACHINE_ID_PREFIX": "agent_runtime.install_roots.machine_identity",
     "MACHINE_ROOTS_FILENAME": "agent_runtime.install_roots.machine_roots",
-    "MACHINE_ROOTS_MIRRORED_SCHEMA_VERSION": "agent_runtime.install_roots.machine_roots",
     "MACHINE_ROOTS_SCHEMA_VERSION": "agent_runtime.install_roots.machine_roots",
     "MAX_AGE": "agent_runtime.install_roots.claude_code_release",
     "MISSION_CHAT_STEER_DIRNAME": "agent_runtime.install_roots.paths",

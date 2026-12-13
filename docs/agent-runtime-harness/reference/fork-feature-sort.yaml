@@ -504,9 +504,9 @@ sorts:
     by: w1127m-hmdoors-vocabulary-2
   - paths:
       - agent_runtime/install_roots/machine_roots.py
-    kind: needs rewrite
-    why: "Its config walk is one typed dispatch now (lane w1127m-hmdoors-install-roots-2), but it still reads three registry schemas and writes a roots mirror for older builds (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS)."
-    by: lane w1127m-hmdoors-install-roots-2
+    kind: good
+    why: "Its config walk is one typed dispatch (lane w1127m-hmdoors-install-roots-2), and the registry has one shape, config_roots plus slot_folders, with an older-shape file refused and no mirror written (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS, lane w1127m-hminstall4)."
+    by: lane w1127m-hminstall4
   - paths:
       - agent_runtime/discussions/run_store.py
       - agent_runtime/discussions/definition_store.py
