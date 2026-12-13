@@ -20,6 +20,7 @@ from typing import Any, Callable, Mapping, NamedTuple
 
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
+from agent_runtime.board import board_conflict_path
 from agent_runtime.board import BoardStore
 from agent_runtime.store import EventLog, park_conflict_sidecar, read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import Board, BoardCard
@@ -77,7 +78,7 @@ def update_board_baseline_after_sync(realm_id: str, board_ids: list[str]) -> Non
 
     def _held(key: str) -> bool:
         board_id, _, card_id = key.partition(":card:")
-        return bool(card_id) and board_id in board_ids and paths.board_conflict_path(board_id, card_id).exists()
+        return bool(card_id) and board_id in board_ids and board_conflict_path(board_id, card_id).exists()
 
     baseline = held_baseline_entries(sorted(set(before) | set(baseline)), _held, before, baseline)
     write_sync_baseline(paths.board_baseline_path(realm_id), baseline)
@@ -261,7 +262,7 @@ def _card_archive_local(row: _CardRow) -> None:
 
 def _card_conflict(row: _CardRow) -> None:
     park_conflict_sidecar(
-        paths.board_conflict_path(row.board_id, row.card_id),
+        board_conflict_path(row.board_id, row.card_id),
         ids={"board_id": row.board_id, "card_id": row.card_id},
         kind=row.decision.reason,
         remote_field="remote_card",

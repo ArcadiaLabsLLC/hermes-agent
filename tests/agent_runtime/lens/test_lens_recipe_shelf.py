@@ -47,7 +47,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.lens import lens_recipe_path
 from agent_runtime.store import EventLog
 from agent_runtime.lens import recipe_shelf
 from agent_runtime.lens.credentials import LensCredential, CredentialScheme
@@ -111,7 +111,7 @@ def _sealed(manifest: dict | None = None, workspace_id: str | None = WORKSPACE) 
 
 
 def _shelf_file(recipe_id: str = "site-health", workspace_id: str = WORKSPACE) -> Path:
-    return paths.lens_recipe_path(workspace_id, recipe_id)
+    return lens_recipe_path(workspace_id, recipe_id)
 
 
 def _second_pc(monkeypatch, tmp_path: Path) -> None:
@@ -308,7 +308,7 @@ def test_the_verbs_refuse_by_name(monkeypatch):
     assert _reason("runtime.lens.recipe.add", {"recipe_id": "x", "monitor_id": "x"})[0] == "unknown_key"
     # The recipe's id is another workspace's monitor on this PC: never rewritten by an Add.
     _ok("runtime.lens.recipe.share", {"monitor_id": _sealed()})
-    foreign = paths.lens_recipe_path("ws_other", "site-health")
+    foreign = lens_recipe_path("ws_other", "site-health")
     foreign.parent.mkdir(parents=True)
     foreign.write_bytes(recipe_document("ws_other", _manifest()))
     assert _reason("runtime.lens.recipe.add", {"workspace_id": "ws_other", "recipe_id": "site-health"})[0] \
@@ -321,10 +321,10 @@ def test_the_verbs_refuse_by_name(monkeypatch):
 
 
 def test_a_shelf_document_not_filed_where_it_says_is_refused_and_never_listed():
-    misfiled = paths.lens_recipe_path(WORKSPACE, "elsewhere")
+    misfiled = lens_recipe_path(WORKSPACE, "elsewhere")
     misfiled.parent.mkdir(parents=True)
     misfiled.write_bytes(recipe_document(WORKSPACE, _manifest()))  # says site-health, filed as elsewhere
-    paths.lens_recipe_path(WORKSPACE, "broken").write_bytes(b"{not json")
+    lens_recipe_path(WORKSPACE, "broken").write_bytes(b"{not json")
     listed = _ok("runtime.lens.recipe.list", {"workspace_id": WORKSPACE})
     assert listed["recipes"] == []
     assert listed["refused"] == [{"recipe_id": "broken", "reason": "unreadable_document"},

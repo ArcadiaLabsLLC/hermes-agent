@@ -46,6 +46,7 @@ from agent_runtime import core_cache, serve_auth, serve_registry, serve_socket
 from agent_runtime.running_work import dispatch_delivery
 from agent_runtime.store import events
 from agent_runtime.install_roots import paths
+from agent_runtime.work import COURSES_DIRNAME
 from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, deleted_archive_dir, derived_cache_dir, lock_dir, workspace_path
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME, office_archive_dir, office_surface_archive_root
 from agent_runtime.office import OfficeStore
@@ -242,7 +243,7 @@ def test_the_exclusion_set_agrees_with_the_constants_its_writers_own(
         "serve_registry.SERVE_INSTANCES_DIRNAME": serve_registry.SERVE_INSTANCES_DIRNAME,
         "DELETED_ARCHIVE_DIRNAME": DELETED_ARCHIVE_DIRNAME,
         "DERIVED_CACHE_DIRNAME": DERIVED_CACHE_DIRNAME,
-        "paths.COURSES_DIRNAME": paths.COURSES_DIRNAME,
+        "COURSES_DIRNAME": COURSES_DIRNAME,
     }
     missing = sorted(
         f"{symbol} ({value!r})"

@@ -14,6 +14,7 @@ from utils import atomic_json_write
 
 from agent_runtime.realms import realm_held
 from agent_runtime.install_roots import paths
+from agent_runtime.board.locations import boards_root, board_def_path, board_realm_held_path, board_cards_dir, board_card_path, board_archive_dir, board_archived_card_path, board_conflict_path
 from agent_runtime.vocabulary import CardAmbiguous, NotFound
 from agent_runtime.vocabulary import Board, BoardCard
 from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
@@ -26,11 +27,11 @@ __layer__ = "stores"
 
 
 def _write_board(board: Board) -> None:
-    atomic_json_write(paths.board_def_path(board.board_id), to_jsonable(board), indent=2, sort_keys=True)
+    atomic_json_write(board_def_path(board.board_id), to_jsonable(board), indent=2, sort_keys=True)
 
 
 def _write_card(card: BoardCard) -> None:
-    atomic_json_write(paths.board_card_path(card.board_id, card.card_id), to_jsonable(card), indent=2, sort_keys=True)
+    atomic_json_write(board_card_path(card.board_id, card.card_id), to_jsonable(card), indent=2, sort_keys=True)
 
 
 def scan_card_dir(directory) -> CardScan:
@@ -48,11 +49,11 @@ def scan_card_dir(directory) -> CardScan:
 
 
 def scan_active_cards(board_id: str) -> CardScan:
-    return scan_card_dir(paths.board_cards_dir(board_id))
+    return scan_card_dir(board_cards_dir(board_id))
 
 
 def scan_archived_cards(board_id: str) -> CardScan:
-    return scan_card_dir(paths.board_archive_dir(board_id))
+    return scan_card_dir(board_archive_dir(board_id))
 
 
 #: Where one board folder can hold a copy of a card: live, archived, or as an
@@ -63,7 +64,7 @@ _CARD_FOLDERS = ("cards", "archive", "conflicts")
 def boards_holding_card(card_id: str) -> dict[str, tuple[str, ...]]:
     """``board_id -> the folders of it that hold this card id``, over every board."""
 
-    root = paths.boards_root()
+    root = boards_root()
     if not root.exists():
         return {}
     name = f"{paths.safe_path_token(card_id)}.json"
@@ -106,7 +107,7 @@ def locate_card(card_id: str, *, board_id: str | None = None, allow_missing: boo
             if allow_missing:
                 return None, None
             raise NotFound(f"card:{card_id}")
-    path = paths.board_card_path(board_id, card_id)
+    path = board_card_path(board_id, card_id)
     if path.exists():
         return board_id, path
     if allow_missing:
@@ -123,14 +124,14 @@ def board_id_of_conflict(card_id: str) -> str | None:
 
 
 def card_path_active(board_id: str, card_id: str) -> bool:
-    return paths.board_card_path(board_id, card_id).exists()
+    return board_card_path(board_id, card_id).exists()
 
 
 def guard_card_conflict(card: BoardCard) -> None:
     """Refuse a card write while the card has an unresolved conflict sidecar."""
 
     guard_no_conflict(
-        paths.board_conflict_path(card.board_id, card.card_id), f"card_conflict:{card.card_id}"
+        board_conflict_path(card.board_id, card.card_id), f"card_conflict:{card.card_id}"
     )
 
 
@@ -156,8 +157,8 @@ def archive_card_locked(
     card.revision += 1
     card.updated_at = now()
     card.updated_by = _safe_actor(updated_by)
-    atomic_json_write(paths.board_archived_card_path(board.board_id, card.card_id), to_jsonable(card), indent=2, sort_keys=True)
-    active_path = paths.board_card_path(board.board_id, card.card_id)
+    atomic_json_write(board_archived_card_path(board.board_id, card.card_id), to_jsonable(card), indent=2, sort_keys=True)
+    active_path = board_card_path(board.board_id, card.card_id)
     active_path.unlink(missing_ok=True)
     # The ONE line the diagnostic mode skips — see ``archive_card``'s
     # ``record_tombstone``. The archive copy above is written
@@ -173,7 +174,7 @@ def archive_card_locked(
         # realm had held the card id: it must outlive a realm that drops it.
         # MUTATION: skip this and test_realm_board_card_archived_by_a_pull's
         # "deleted himself" case reddens.
-        realm_held.forget(paths.board_realm_held_path(board.board_id), card.card_id)
+        realm_held.forget(board_realm_held_path(board.board_id), card.card_id)
     if patch is not None:
         patch(card)
     if emit is not None:

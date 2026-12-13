@@ -49,6 +49,7 @@ from typing import Any, Callable
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.board import boards_root
 from agent_runtime.agents import agents_dir, persona_instances_dir
 from agent_runtime.store import incidents_dir, realms_dir, runs_dir, workspaces_dir
 from agent_runtime.store import EventLog
@@ -98,7 +99,7 @@ ENTITY_CLASSES: tuple[EntityClass, ...] = (
     EntityClass("realms", realms_dir),
     EntityClass("agents", agents_dir),
     EntityClass("flow_graphs", _flow_graphs_dir),
-    EntityClass("boards", paths.boards_root, recursive=True),
+    EntityClass("boards", boards_root, recursive=True),
     # S44 retired the role_envelopes / role_checklists classes with their stores.
     # Both directories were archived aside as writer-less on 2026-07-30 and no
     # surviving code can fill them again, so the rows described a shape

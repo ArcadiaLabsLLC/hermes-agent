@@ -24,6 +24,7 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime import office
+from agent_runtime.board import locations as board_locations
 from agent_runtime.install_roots import paths
 from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.store import workspace_path
@@ -513,7 +514,7 @@ def test_workspace_delete_refuses_when_a_board_cannot_be_attributed(
     workspace = WorkspaceStore().create(name="ML-15 cascade")
     BoardStore().ensure_default_board(workspace.id)
 
-    boards_root = paths.boards_root()
+    boards_root = board_locations.boards_root()
     for index in range(corrupt_count):
         board_dir = boards_root / f"board_corrupt_{index}"
         board_dir.mkdir(parents=True, exist_ok=True)
@@ -549,4 +550,4 @@ def test_workspace_delete_still_cascades_on_a_clean_store(isolate_agent_runtime_
     remove_workspace(workspace.id)
 
     assert not workspace_path(workspace.id).exists()
-    assert not paths.board_dir(board.board_id).exists()
+    assert not board_locations.board_dir(board.board_id).exists()

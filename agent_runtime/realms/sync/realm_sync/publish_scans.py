@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from agent_runtime.install_roots import paths
+from agent_runtime.board import board_def_path, board_cards_dir
 from agent_runtime.office import office_actor_path, office_surface_path
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
@@ -85,7 +86,7 @@ def _board_publish_scan(workspaces: list[Workspace]) -> BoardPublishScan:
             )
             continue
         board_token = paths.safe_path_token(board.board_id)
-        def_path = paths.board_def_path(board.board_id)
+        def_path = board_def_path(board.board_id)
         if def_path.exists():
             artifacts.append(
                 RealmSyncArtifact(
@@ -95,7 +96,7 @@ def _board_publish_scan(workspaces: list[Workspace]) -> BoardPublishScan:
                     destination=def_path,
                 )
             )
-        cards_dir = paths.board_cards_dir(board.board_id)
+        cards_dir = board_cards_dir(board.board_id)
         if cards_dir.exists():
             for card_path in sorted(cards_dir.glob("*.json")):
                 artifacts.append(

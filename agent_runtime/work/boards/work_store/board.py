@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.work.locations import work_workspace_dir
 from agent_runtime.workspaces import bound_path
 from agent_runtime.work.boards.work_store.grammar import ARCHIVE_DIR, Row, Status, is_queue, is_queue_archive, parse_note
 from agent_runtime.work.boards.work_store.queue_notes import note_paths
@@ -152,7 +152,7 @@ def pick(found: list[Board], slot: Any) -> Board | None:
 
 
 def binding_path(workspace_id: str) -> Path:
-    return paths.work_workspace_dir(workspace_id) / BINDING_FILE
+    return work_workspace_dir(workspace_id) / BINDING_FILE
 
 
 def read_binding(workspace_id: str) -> dict[str, Any] | None:

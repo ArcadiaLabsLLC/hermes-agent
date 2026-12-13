@@ -20,6 +20,7 @@ import pytest
 
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import paths
+from agent_runtime.work import schedules_dir
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work import schedule_ops, schedule_store
 from agent_runtime.work import Assignment, Brief
@@ -93,7 +94,7 @@ def test_every_fires_queues_a_turn_and_advances_next_fire():
     scheduler, clock = _scheduler()
     armed = scheduler.arm("morning", Trigger.every(30), PROMPT)
     assert armed.next_fire == T0 + timedelta(minutes=30) and armed.owner_machine == "machine-a"
-    assert json.loads((paths.schedules_dir() / "morning.json").read_text(encoding="utf-8"))["key"] == "morning"
+    assert json.loads((schedules_dir() / "morning.json").read_text(encoding="utf-8"))["key"] == "morning"
     assert scheduler.tick(T0 + timedelta(minutes=29)) == []
     clock.now = T0 + timedelta(minutes=31)
     [receipt] = scheduler.tick()
@@ -239,7 +240,7 @@ def test_a_colon_key_is_a_safe_file_name():
     scheduler, _ = _scheduler()
     scheduler.arm("work:nightly", Trigger.every(5), PROMPT)
     assert [r.key for r in schedule_store.load_all()] == ["work:nightly"]
-    assert all(":" not in p.name for p in paths.schedules_dir().iterdir())
+    assert all(":" not in p.name for p in schedules_dir().iterdir())
 
 
 # ── the serve's StartBatch door (land w5: B4's scheduler bound to B2's dispatcher) ─────────────────

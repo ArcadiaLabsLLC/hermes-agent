@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import pytest
 
+from agent_runtime.board import boards_root
 from agent_runtime import serve_rpc
 from agent_runtime.vocabulary import to_jsonable
 from tests.agent_runtime.test_frame_list_reads import ROOT, _imported_modules
@@ -88,7 +89,6 @@ def _lean_of(frame_row: dict, lean: dict) -> dict:
 
 @pytest.fixture
 def boards_in_two_workspaces():
-    from agent_runtime.install_roots import paths
     from agent_runtime.board import BoardStore
     from agent_runtime.store import WorkspaceStore
 
@@ -104,7 +104,7 @@ def boards_in_two_workspaces():
     workspaces.archive(gone.id)
     for index in range(5):
         boards.create(workspace_id=many.id, title=f"Extra {index}")
-    broken = paths.boards_root() / "board_broken"
+    broken = boards_root() / "board_broken"
     broken.mkdir(parents=True)
     (broken / "board.json").write_text("{not json", encoding="utf-8")
     return {"live": live.id, "gone": gone.id, "many": many.id, "board": board.board_id}

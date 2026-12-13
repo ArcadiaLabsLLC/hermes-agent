@@ -11,6 +11,7 @@ import hashlib
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.work import default_brain_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
@@ -66,7 +67,7 @@ def test_observed_capabilities_on_a_fresh_workspace_say_missing_and_create_nothi
 
     assert caps["observe"] == ["capabilities", "list", "inspect"]
     assert caps["default_brain"][ws] == {"state": "missing"}
-    assert not (paths.default_brain_dir(ws) / ".git").exists()
+    assert not (default_brain_dir(ws) / ".git").exists()
     assert _tree_digest() == before
 
 
@@ -145,7 +146,7 @@ def test_the_ordinary_capabilities_call_still_runs_the_lifecycle():
     ws = _workspace()  # positive control: the same call without observe creates the default brain
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
     assert caps["default_brain"][ws]["state"] == "created"
-    assert (paths.default_brain_dir(ws) / ".git").is_dir()
+    assert (default_brain_dir(ws) / ".git").is_dir()
 
 
 @pytest.mark.parametrize("value", ["true", 1, None])

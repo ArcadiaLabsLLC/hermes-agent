@@ -18,6 +18,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agent_runtime.install_roots import paths
+from agent_runtime.work import work_runs_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.work import BoardSource
 from agent_runtime.work import BatchDispatcher
@@ -109,7 +110,7 @@ def test_the_engine_skips_a_row_a_batch_lane_holds(tmp_path):
                             held=lambda _ws, _view, held=held: held)
         engine.tick()
         assert len(executor.runs) == started
-        for path in paths.work_runs_dir("ws-e").glob("*.json"):
+        for path in work_runs_dir("ws-e").glob("*.json"):
             path.unlink()
 
 

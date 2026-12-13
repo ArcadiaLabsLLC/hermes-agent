@@ -14,7 +14,7 @@ import sys
 import pytest
 
 from agent_runtime import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.workspaces import workspace_slots_dir, workspace_slots_path
 from agent_runtime.install_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import load_document
@@ -187,7 +187,7 @@ def test_the_written_document_carries_no_value_and_no_path(workspace, checkout, 
     assert (items["env_key:FLUTTER_ROOT"]["state"], items["env_key:PUB_CACHE_SLOT_TEST"]["state"]) == ("done", "todo")
     assert items["tool:python_probe"]["state"] == "done" and items["tool:definitely_absent_tool_zz"]["state"] == "todo"
     assert items["dotenv"]["state"] == "done"
-    written = paths.workspace_slots_path(workspace).read_text(encoding="utf-8")
+    written = workspace_slots_path(workspace).read_text(encoding="utf-8")
     for value in (*SECRET_VALUES, str(checkout), sys.executable, "FLUTTER_ROOT", "KEYCLOAK_CLIENT_SECRET"):
         assert value not in written and json.dumps(value)[1:-1] not in written
     # Positive control: the report itself IS in the document — the grep can see text.
@@ -322,7 +322,7 @@ def test_the_store_directory_is_in_the_stream_fingerprint(workspace):
     before = _scope_fingerprint()
     _declare(workspace, [_slot()])
     assert _scope_fingerprint() != before
-    assert os.path.isdir(paths.workspace_slots_dir())
+    assert os.path.isdir(workspace_slots_dir())
 
 
 def test_show_answers_the_fill_shape_and_never_a_value(workspace):

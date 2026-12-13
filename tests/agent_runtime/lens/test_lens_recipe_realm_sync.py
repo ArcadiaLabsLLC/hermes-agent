@@ -42,6 +42,7 @@ import httpx
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.lens import LENS_RECIPES_DIRNAME, lens_recipe_path
 from agent_runtime.store import realm_path
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.recipe_shelf import (
@@ -240,7 +241,7 @@ def test_a_recipe_both_sides_changed_is_held_and_listed_as_held(team):
 
 
 def _plant(subtree: Path, token: str, raw: bytes) -> None:
-    target = subtree / "store" / paths.LENS_RECIPES_DIRNAME / f"{token}.json"
+    target = subtree / "store" / LENS_RECIPES_DIRNAME / f"{token}.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(raw)
 
@@ -256,8 +257,8 @@ def test_a_realm_cannot_plant_a_recipe_in_another_realms_workspace_or_under_anot
     assert summary["adopted"] == ["ws_ours/site-health"]
     assert sorted((row["key"], row["code"]) for row in summary["refused"]) == [
         ("ws_foreign/site-health", "recipe_outside_realm"), ("ws_ours/other", "recipe_misfiled")]
-    assert not paths.lens_recipe_path("ws_foreign", "site-health").exists()
-    assert not paths.lens_recipe_path("ws_ours", "other").exists()
+    assert not lens_recipe_path("ws_foreign", "site-health").exists()
+    assert not lens_recipe_path("ws_ours", "other").exists()
     assert summary["upstream_absent"] == []
 
 
@@ -281,7 +282,7 @@ def test_a_realm_rekey_keeps_an_added_recipe_added(isolate_agent_runtime_root):
     from agent_runtime.realms.rekey.realm_rekey import _step_content, _step_rename
     from agent_runtime.realms.rekey.realm_rekey_outside import _rekey_lens
 
-    shelf = paths.lens_recipe_path("ws_old", "site-health")
+    shelf = lens_recipe_path("ws_old", "site-health")
     shelf.parent.mkdir(parents=True)
     shelf.write_bytes(recipe_document("ws_old", _manifest()))
     _ok("runtime.lens.recipe.add", {"workspace_id": "ws_old", "recipe_id": "site-health"})

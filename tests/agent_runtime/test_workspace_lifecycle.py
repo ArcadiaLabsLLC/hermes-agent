@@ -9,7 +9,7 @@ import pytest
 from hermes_time import now
 
 from agent_runtime.board import defaults as board_models
-from agent_runtime.install_roots import paths
+from agent_runtime.board import board_dir
 from agent_runtime.store import workspace_path
 from agent_runtime.office import office_actors_dir, office_dir
 from agent_runtime.board import BoardStore
@@ -81,14 +81,14 @@ def test_delete_cascades_office_board_and_records_tombstone():
     _seed_board_card(workspace.id)
     board_id = board_models.default_board_id(workspace.id)
     assert office_dir(workspace.id).exists()
-    assert paths.board_dir(board_id).exists()
+    assert board_dir(board_id).exists()
 
     row = remove_workspace(workspace.id)
 
     assert row == {"id": workspace.id, "name": "Doomed", "realm_id": realm.id, "deleted": True}
     assert not workspace_path(workspace.id).exists()
     assert not office_dir(workspace.id).exists()
-    assert not paths.board_dir(board_id).exists()
+    assert not board_dir(board_id).exists()
     refreshed = RealmStore().get(realm.id)
     assert workspace.id not in refreshed.workspace_ids
     assert workspace.id in refreshed.deleted_workspace_ids

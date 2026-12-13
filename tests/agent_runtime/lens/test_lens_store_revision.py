@@ -29,7 +29,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from agent_runtime.realms import RekeyMap
 
-from agent_runtime.install_roots import paths
+from agent_runtime.lens import lens_recipe_path
 from agent_runtime.store import EventLog
 from agent_runtime.lens import recipe_shelf
 from agent_runtime.lens.episode import Episode, EpisodeState
@@ -154,7 +154,7 @@ def test_a_shelf_write_and_a_realm_pull_move_the_revision(isolate_agent_runtime_
     summary = apply_document_pull(LENS_RECIPE_FAMILY, "realm_a", subtree)
     assert summary.adopted == [token]
     assert lens_revision() == start + 3
-    assert paths.lens_recipe_path(WORKSPACE, "site-health").read_bytes() == document
+    assert lens_recipe_path(WORKSPACE, "site-health").read_bytes() == document
 
     shared = recipe_shelf.read_recipe(WORKSPACE, "site-health")
     recipe_shelf.announce(shared, recipe_shelf.RecipeChange.SHARED)

@@ -33,6 +33,7 @@ import pytest
 
 from agent_runtime import core_cache
 from agent_runtime.install_roots import paths
+from agent_runtime.work import default_brain_dir
 from agent_runtime.chat_turn import MISSION_CHAT_STEER_DIRNAME, chat_turn_reservations_dir, chat_turn_settles_dir
 from agent_runtime.chats import PERSONA_CHAT_LEASES_DIRNAME
 from agent_runtime.prompt_observability import prompt_observability_dir
@@ -48,7 +49,7 @@ def _families(ws_id: str) -> dict[str, Path]:
     return {
         "reservations": chat_turn_reservations_dir() / "k.json",
         "settles": chat_turn_settles_dir() / "s.json",
-        "work_git": paths.default_brain_dir(ws_id) / ".git" / "FETCH_HEAD",
+        "work_git": default_brain_dir(ws_id) / ".git" / "FETCH_HEAD",
         "chat_leases": paths.store_root() / PERSONA_CHAT_LEASES_DIRNAME / "root.owner.json",
         "chat_steer": paths.store_root() / MISSION_CHAT_STEER_DIRNAME / "sess" / "active.json",
     }
@@ -60,7 +61,7 @@ def seeded(isolate_agent_runtime_root):
     family = _families(ws.id)
     for path in family.values():
         _write(path, "one")
-    _write(paths.default_brain_dir(ws.id) / "TODO.md", "- row\n")
+    _write(default_brain_dir(ws.id) / "TODO.md", "- row\n")
     return ws, family
 
 
@@ -85,7 +86,7 @@ def test_a_neighbouring_input_still_moves_the_digest(seeded, neighbour):
 
     ws, _family = seeded
     target = {
-        "brain_note": paths.default_brain_dir(ws.id) / "TODO.md",
+        "brain_note": default_brain_dir(ws.id) / "TODO.md",
         "realm_sync_state": paths.store_root() / "realm_sync_state" / "realm_x.json",
         "mission_chat_turns": paths.store_root() / "mission_chat_turns" / "sess.json",
         "prompt_observability": prompt_observability_dir() / "ctx.json",

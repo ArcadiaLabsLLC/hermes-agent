@@ -1,6 +1,6 @@
 """The default brain — a workspace whose repos carry no brain still has a todo board (plan §4).
 
-``ensure_default_brain`` writes a two-note skeleton under ``paths.default_brain_dir(ws)``, makes
+``ensure_default_brain`` writes a two-note skeleton under ``default_brain_dir(ws)``, makes
 it a git repository with one commit under hermes's own per-machine identity (``-c`` pairs, never
 ``git config``) and records a MACHINE-LOCAL binding, ``board.binding_path(ws)``
 (``{slot, path, brain_dir, default_branch, created_at, machine, remote_url}``). It is
@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.work.locations import default_brain_dir
 from agent_runtime.workspaces import bound_path, resolve_slot, stamp_epoch
 from agent_runtime.work.boards.work_store import receipts
 from agent_runtime.work.boards.work_store.board import (
@@ -155,7 +155,7 @@ def ensure_default_brain(workspace_id: str, *, issued_at: str) -> Board:
     """The workspace's own brain, created when it has none — whatever repo brains its slots bind
     (RT-WORK-WORKSPACE-BRAIN-KEPT). Idempotent: a live binding returns its board."""
 
-    root = paths.default_brain_dir(workspace_id)
+    root = default_brain_dir(workspace_id)
     record = read_binding(workspace_id)
     if record is not None:
         _settle_pending(workspace_id, record, issued_at)

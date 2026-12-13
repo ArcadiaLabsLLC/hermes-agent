@@ -13,7 +13,8 @@ import pytest
 
 from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import workspace_slots
-from agent_runtime.install_roots import paths
+from agent_runtime.workspaces import workspace_slots_path
+from agent_runtime.work import work_workspace_dir, default_brain_dir
 from agent_runtime.work import board, default_brain
 from agent_runtime.work.boards.work_store import brain_naming, brain_promotion, brain_remote, brain_skeleton
 from agent_runtime.work import is_queue
@@ -44,7 +45,7 @@ def test_skeleton_writes_todo_and_queue_with_frontmatter(tmp_path):
 
 def test_ensure_default_brain_inits_commits_and_records_a_machine_local_binding(workspace):
     made = default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
-    root = paths.default_brain_dir(workspace)
+    root = default_brain_dir(workspace)
     assert made.slot == "brain" and made.is_default and made.local and made.bound_here
     assert made.read_root == root == made.checkout and made.brain_dir == "Work_Brain/20 — Active Initiatives"
     assert made.clone_url is None and made.default_branch == "main"
@@ -77,7 +78,7 @@ def test_a_workspace_with_a_brain_slot_still_gets_its_own(workspace, tmp_path):
     got = default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
     assert got.slot == "brain" and got.is_default
     assert "brain" not in load_document(workspace)["slots"]
-    assert (paths.default_brain_dir(workspace) / ".git").is_dir()
+    assert (default_brain_dir(workspace) / ".git").is_dir()
     assert [b.slot for b in board.workspace_boards(workspace)] == ["hermes", "brain"]
 
 
@@ -92,7 +93,7 @@ def test_a_server_bound_realm_builds_its_brain_without_the_publish_right(monkeyp
     monkeypatch.setattr(RealmMembershipProvider, "authorize",
                         lambda self, realm, action: MembershipDecision(False, "membership_denied", "no credential"))
     made = default_brain.ensure_default_brain(gated, issued_at=ISSUED)
-    assert made.is_default and (paths.default_brain_dir(gated) / ".git").is_dir()
+    assert made.is_default and (default_brain_dir(gated) / ".git").is_dir()
     assert "brain" not in (load_document(gated).get("slots") or {})
 
 
@@ -229,15 +230,15 @@ def _become_a_second_machine(ws, tmp_path) -> None:
     import shutil
 
     board.binding_path(ws).unlink()
-    paths.default_brain_dir(ws).rename(tmp_path / "machine-one-brain")
-    shutil.rmtree(paths.work_workspace_dir(ws) / "worktrees", ignore_errors=True)
+    default_brain_dir(ws).rename(tmp_path / "machine-one-brain")
+    shutil.rmtree(work_workspace_dir(ws) / "worktrees", ignore_errors=True)
     _unbind_brain(ws)
 
 
 def test_promotion_creates_a_private_repo_pushes_and_declares_the_slot_in_a_no_realm_workspace(workspace, host):
     declare_slots(workspace, slot_decl("tools"))  # declared, not bound here: the brain stays needed, and it survives
     made = _promoted(workspace, LATER)
-    root = paths.default_brain_dir(workspace)
+    root = default_brain_dir(workspace)
     name = brain_naming.brain_repo_name(workspace)
     assert host.created == [name] and name.startswith("eternia-work-")
     record = _record(workspace)
@@ -276,7 +277,7 @@ def test_promotion_in_a_server_bound_realm_stages_the_declaration(workspace, hos
     declare_slots(workspace, record["declaration"]["slot"], issued_at=LATER)
     assert default_brain.ensure_default_brain(workspace, issued_at=LATER).slot == "brain"
     assert _record(workspace)["declaration"] == {"state": "declared"}
-    assert bound_path("brain", workspace_id=workspace) == paths.default_brain_dir(workspace)
+    assert bound_path("brain", workspace_id=workspace) == default_brain_dir(workspace)
     assert [b.slot for b in board.workspace_boards(workspace)] == ["brain"]
 
 
@@ -304,7 +305,7 @@ def test_remote_exists_is_refused_never_adopted(workspace, host):
         brain_promotion.promote_default_brain(workspace, issued_at=ISSUED)
     assert refused.value.reason is Reason.REMOTE_EXISTS
     assert made.is_default and host.created == []
-    root = paths.default_brain_dir(workspace)
+    root = default_brain_dir(workspace)
     assert subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"], capture_output=True,
                           check=False).returncode != 0
     assert _record(workspace)["promote_refused"]["reason"] == "remote_exists"
@@ -336,10 +337,10 @@ def test_a_refused_press_is_reported_and_the_next_press_retries_at_once(workspac
 def test_second_machine_adopts_the_declared_remote_instead_of_creating_a_brain(workspace, host, tmp_path):
     _promoted(workspace)
     url = _record(workspace)["remote_url"]
-    _commit_row(paths.default_brain_dir(workspace), "WORK-ONEAAA", push=True)
+    _commit_row(default_brain_dir(workspace), "WORK-ONEAAA", push=True)
     _become_a_second_machine(workspace, tmp_path)
     made = default_brain.ensure_default_brain(workspace, issued_at=LATER)
-    root = paths.default_brain_dir(workspace)
+    root = default_brain_dir(workspace)
     assert made.slot == "brain" and not made.is_default and bound_path("brain", workspace_id=workspace) == root
     assert host.created == [brain_naming.brain_repo_name(workspace)]  # no second repo
     assert _git(root, "config", "--get", "remote.origin.url").strip() == url
@@ -363,7 +364,7 @@ def test_a_second_machines_personal_press_joins_its_first_machines_repository(wo
     _private_repos(host, monkeypatch)
     ws, name = board.PERSONAL_BOARD_ID, brain_naming.PERSONAL_REPO_NAME
     _promoted(ws)
-    _commit_row(paths.default_brain_dir(ws), "WORK-ONEAAA", push=True)
+    _commit_row(default_brain_dir(ws), "WORK-ONEAAA", push=True)
     _become_a_second_machine(ws, tmp_path)
     local = default_brain.ensure_default_brain(ws, issued_at=LATER)
     _commit_row(local.checkout, "WORK-TWOAAA", push=False)
@@ -416,7 +417,7 @@ def test_second_machine_with_a_local_brain_folds_its_rows_into_the_adopted_brain
     _promoted(workspace)
     name = brain_naming.brain_repo_name(workspace)
     _become_a_second_machine(workspace, tmp_path)
-    slots_file = paths.workspace_slots_path(workspace)
+    slots_file = workspace_slots_path(workspace)
     declared = slots_file.read_text(encoding="utf-8")
     slots_file.unlink()  # this machine made its own local brain before the declaration synced in
     host.connected = False
@@ -428,7 +429,7 @@ def test_second_machine_with_a_local_brain_folds_its_rows_into_the_adopted_brain
     before = len(_git(host.bare(name), "rev-list", "main").split())
     made = default_brain.ensure_default_brain(workspace, issued_at=LATER)
     assert made.slot == "brain" and not made.is_default
-    assert made.checkout == paths.default_brain_dir(workspace).with_name("brain-remote")
+    assert made.checkout == default_brain_dir(workspace).with_name("brain-remote")
     remote = _git(host.bare(name), "show", f"main:{QUEUE_NOTE_PATH}")
     assert "- **`WORK-TWOAAA` — carried** · READY 2026-10-19" in remote and "`WORK-TWOBBB`" in remote
     assert len(_git(host.bare(name), "rev-list", "main").split()) == before + 1  # one commit
@@ -448,7 +449,7 @@ def test_a_fold_that_clashes_keeps_both_boards_and_backs_off(workspace, host, tm
     name = brain_naming.brain_repo_name(workspace)
     _commit_row(made.checkout, "WORK-SAMEAA", push=True)
     _become_a_second_machine(workspace, tmp_path)
-    slots_file = paths.workspace_slots_path(workspace)
+    slots_file = workspace_slots_path(workspace)
     declared = slots_file.read_text(encoding="utf-8")
     slots_file.unlink()
     host.connected = False
@@ -507,9 +508,9 @@ def test_two_workspaces_promoting_keep_their_own_brain(workspace, host):
     assert len(host.created) == 2
     for ws in (workspace, other):
         assert _record(ws)["declaration"] == {"state": "declared"}
-        assert bound_path("brain", workspace_id=ws) == paths.default_brain_dir(ws)
+        assert bound_path("brain", workspace_id=ws) == default_brain_dir(ws)
         (declared,) = [b for b in board.declared_boards(ws) if b.slot == "brain"]
-        assert declared.read_root == paths.default_brain_dir(ws) and board.has_brain_here(declared)
+        assert declared.read_root == default_brain_dir(ws) and board.has_brain_here(declared)
         assert board.default_board(ws) is None
 
 
@@ -523,7 +524,7 @@ def _leave_a_connected_realm(ws, host) -> tuple[str, object, str, str]:
     _promoted(ws)
     url = _record(ws)["remote_url"]
     team = host.bare(brain_naming.brain_repo_name(ws))
-    root = paths.default_brain_dir(ws)
+    root = default_brain_dir(ws)
     realm = RealmStore().create(name="Team", server_id="srv_team")
     item = WorkspaceStore().get(ws)
     item.realm_id = realm.id
@@ -552,7 +553,7 @@ def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
     from agent_runtime.work import OPERATOR, RowOp
 
     url, team, history, team_tip = _leave_a_connected_realm(workspace, host)
-    root = paths.default_brain_dir(workspace)
+    root = default_brain_dir(workspace)
 
     assert _git(root, "remote").strip() == ""
     assert _git(root, "rev-parse", "HEAD") == history
@@ -620,7 +621,7 @@ def test_a_connected_machine_makes_no_repository_on_its_own_and_offers_one(works
     assert host.created == []
     assert service._default_brain_state(workspace)["state"] == "present" and host.created == []
     assert made.is_default and made.local and made.clone_url is None
-    assert _git(paths.default_brain_dir(workspace), "remote").strip() == ""
+    assert _git(default_brain_dir(workspace), "remote").strip() == ""
     assert not _record(workspace).get("remote_url") and not _record(workspace).get("promote_refused")
 
 

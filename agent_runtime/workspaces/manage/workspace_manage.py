@@ -15,7 +15,7 @@ from enum import StrEnum
 from typing import Any
 
 from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
-from agent_runtime.install_roots import paths
+from agent_runtime.board import board_dir
 from agent_runtime.store import workspace_path
 from agent_runtime.office import office_dir
 from agent_runtime.vocabulary import NotFound, Realm, WorkspaceDeleteBlocked
@@ -168,7 +168,7 @@ def remove_workspace(
         if board.workspace_id != item.id:
             continue
         with board_lock(board.board_id):
-            shutil.rmtree(paths.board_dir(board.board_id), ignore_errors=True)
+            shutil.rmtree(board_dir(board.board_id), ignore_errors=True)
 
     if realm is not None:
         record_deleted_workspace(realm, item.id)

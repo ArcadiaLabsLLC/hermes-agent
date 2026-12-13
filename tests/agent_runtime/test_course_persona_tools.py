@@ -104,7 +104,7 @@ def test_a_pull_request_rides_the_turns_credential_and_persona(monkeypatch, pers
     github = FakeGitHub()
     monkeypatch.setattr(course_authoring, "_github_request", lambda: github)
     monkeypatch.setattr(course_authoring, "_origin_head", lambda _git, _repo: "main")
-    (course_authoring.paths.course_checkout_dir(COURSE) / ".git").mkdir(parents=True, exist_ok=True)
+    (course_authoring.course_checkout_dir(COURSE) / ".git").mkdir(parents=True, exist_ok=True)
     with _turn({"course_credential": _credential(GITHUB_URL)}):
         answer = course_tool.handle_course_pull_request({"course_public_id": COURSE, "branch": "intro",
                                                          "title": "Add the intro"})

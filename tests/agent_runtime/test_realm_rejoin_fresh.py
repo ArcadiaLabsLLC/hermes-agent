@@ -13,6 +13,7 @@ import pytest
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
 from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.board import boards_root
 from agent_runtime.store import workspace_path
 from agent_runtime import serve_rpc
 from agent_runtime.realms.membership import realm_membership
@@ -50,8 +51,8 @@ def _join(monkeypatch, tmp_path, realm_id="realm_team", default_workspace_id="ws
 
 def _every_id() -> list[str]:
     """Every realm, workspace, board, card and agent id the stores hold, archived ones too."""
-    cards = [path.stem for path in runtime_paths.boards_root().glob("*/*/*.json")]
-    boards = [path.parent.name for path in runtime_paths.boards_root().glob("*/board.json")]
+    cards = [path.stem for path in boards_root().glob("*/*/*.json")]
+    boards = [path.parent.name for path in boards_root().glob("*/board.json")]
     return [*(item.id for item in RealmStore().list_all(include_archived=True)),
             *(item.id for item in WorkspaceStore().list_all(include_archived=True)),
             *boards, *cards, *(item.id for item in PersonaInstanceStore().list_all())]

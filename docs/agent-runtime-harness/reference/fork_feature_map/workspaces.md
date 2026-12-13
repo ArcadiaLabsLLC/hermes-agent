@@ -50,7 +50,7 @@ Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 
 - Waits on: board, chat-turn, install-roots, office, running-work, store, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (53), store (32), install-roots (20), work (8), running-work (4), board (3), office (3), chat-turn (2).
+- Uses (links): vocabulary (56), store (32), install-roots (17), work (8), board (4), running-work (4), office (3), chat-turn (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns

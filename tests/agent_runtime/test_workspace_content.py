@@ -12,6 +12,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.workspaces import workspace_slots_path
 from agent_runtime.chats import workspace_chat_store_path
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.chats import ChatHome, share_workspace_chat
@@ -52,7 +53,7 @@ def test_the_slot_document_round_trips_categories_and_guidance_through_the_verbs
     shown = _rpc("runtime.workspace.slots.show", workspace_id=ws)["result"]
     assert shown["document"]["categories"]["documents"]["shared"] is True
     assert shown["document"]["guidance"]["instructions"] == "Be kind." and shown["shared_chats"] == []
-    assert json.loads(paths.workspace_slots_path(ws).read_text(encoding="utf-8"))["guidance"] == guidance
+    assert json.loads(workspace_slots_path(ws).read_text(encoding="utf-8"))["guidance"] == guidance
     # Turning the guidance share off takes the text out of the document: unshared guidance never syncs.
     _rpc("runtime.workspace.category.set", workspace_id=ws, category="guidance", shared=False, issued_at=NEW)
     assert "guidance" not in load_document(ws)
@@ -115,7 +116,7 @@ def test_a_peers_categories_and_guidance_merge_key_by_key_and_a_bad_entry_drops_
                   "chats": {"slot": "launcher", "subpath": "../out", "shared": True, "issued_at": NEW, "revision": 1},
                   "bogus": {"slot": None}},
                  guidance={"description": "", "instructions": "x" * 32001, "issued_at": NEW, "revision": 1})
-    (published / paths.workspace_slots_path(ws).name).write_text(json.dumps(peer), encoding="utf-8")
+    (published / workspace_slots_path(ws).name).write_text(json.dumps(peer), encoding="utf-8")
     summary = apply_workspace_slots_pull("realm", tmp_path)
     refused = sorted((row.get("category") or row.get("field"), row["reason"]) for row in summary.refused)
     assert refused == [("chats", "invalid_category"), ("guidance", "invalid_guidance"), ("unknown", "invalid_category")]

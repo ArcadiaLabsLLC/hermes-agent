@@ -160,6 +160,10 @@ sorts:
     by: full sort
   - paths:
       - agent_runtime/agents/locations.py
+      - agent_runtime/board/locations.py
+      - agent_runtime/lens/locations.py
+      - agent_runtime/work/locations.py
+      - agent_runtime/workspaces/locations.py
       - agent_runtime/chat_turn/locations.py
       - agent_runtime/chats/locations.py
       - agent_runtime/console/locations.py

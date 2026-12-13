@@ -6,8 +6,8 @@ the App carries it GitHub answers 403 and the verb refuses ``pull_request_not_pe
 pushed, and the author opens the PR by hand.
 
 **A course is a checkout under the store root, never a slot and never a realm.**
-``paths.course_checkout_dir(course_public_id)`` holds one clone per course per machine; authoring branches
-get worktrees beside it (``paths.course_worktrees_dir``). The backend-minted ``course:<id>`` credential
+``course_checkout_dir(course_public_id)`` holds one clone per course per machine; authoring branches
+get worktrees beside it (``course_worktrees_dir``). The backend-minted ``course:<id>`` credential
 (``RealmSyncCredential``, schema v1) arrives INLINE from the caller for each verb, is held in memory for the
 verb's duration only, and rides every network git call as ``-c http.extraHeader=…`` pairs — never
 ``.git/config``, never a receipt, never a log line; refusal text is scrubbed of it. Its ``expires_at`` is
@@ -33,6 +33,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from agent_runtime.install_roots import paths
+from agent_runtime.work.locations import course_checkout_dir, course_worktrees_dir
 from agent_runtime.vocabulary import run_git
 
 if TYPE_CHECKING:  # the realm lane loads on the first verb, not with the method table
@@ -214,7 +215,7 @@ def _course_dir_is_clone(repo: Path) -> bool:
 
 def checkout(credential: RealmSyncCredential, *,
              run: Callable[..., subprocess.CompletedProcess[str]] = run_git) -> CheckoutReceipt:
-    """Clone (or fetch) the course repo at its default branch into ``paths.course_checkout_dir``.
+    """Clone (or fetch) the course repo at its default branch into ``course_checkout_dir``.
 
     ``adopt_remote`` does the reconcile: ``added_fetched`` into the empty clone, ``already`` thereafter (the
     clone's default branch then fast-forwards to the fetched tip); ``url_mismatch`` when the directory's
@@ -226,7 +227,7 @@ def checkout(credential: RealmSyncCredential, *,
 
     course = admit(credential)
     git = _Git(credential, run)
-    repo = paths.course_checkout_dir(course)
+    repo = course_checkout_dir(course)
     cloned = _course_dir_is_clone(repo)
     branch = _remote_default_branch(git, repo)
     if not cloned:
@@ -349,7 +350,7 @@ def commit(credential: RealmSyncCredential, *, persona_id: str, branch: str, mes
     """One commit on ``agent/<persona_id>/<branch>``, authored by the persona, pushed (never forced).
 
     The branch is cut from ``origin/<default branch>`` (or continues the pushed branch) in a worktree under
-    ``paths.course_worktrees_dir``; ``files`` are written and ``deletes`` removed, each contained under the
+    ``course_worktrees_dir``; ``files`` are written and ``deletes`` removed, each contained under the
     repo root (``course_path_invalid``). A pushed branch that moved under it refuses ``course_branch_diverged``.
     """
 
@@ -365,7 +366,7 @@ def commit(credential: RealmSyncCredential, *, persona_id: str, branch: str, mes
     if not files and not deletes:
         raise CourseRefused(CourseRefusal.INVALID_REQUEST, "files or deletes is required")
     git = _Git(credential, run)
-    repo = paths.course_checkout_dir(course)
+    repo = course_checkout_dir(course)
     if not (repo / ".git").exists():
         raise CourseRefused(CourseRefusal.NOT_CHECKED_OUT, "check the course out first")
     if str(git.call(repo, "config", "--get", "remote.origin.url").stdout or "").strip() != credential.git_url:
@@ -373,7 +374,7 @@ def commit(credential: RealmSyncCredential, *, persona_id: str, branch: str, mes
     default = _origin_head(git, repo)
     _fetch_branch(git, repo, default)
     pushed = _fetch_branch(git, repo, full)
-    worktree = paths.course_worktrees_dir(course) / paths.safe_path_token(full)
+    worktree = course_worktrees_dir(course) / paths.safe_path_token(full)
     _ensure_worktree(git, repo, worktree, full, f"origin/{full}" if pushed else f"origin/{default}")
     if pushed:
         _catch_up(git, worktree, f"origin/{full}")
@@ -445,7 +446,7 @@ def pull_request(credential: RealmSyncCredential, *, persona_id: str, branch: st
         raise CourseRefused(CourseRefusal.INVALID_REQUEST, "title is required")
     owner, repo_name = _github_repo(credential.git_url)
     if base is None:
-        repo = paths.course_checkout_dir(course)
+        repo = course_checkout_dir(course)
         if not (repo / ".git").exists():
             raise CourseRefused(CourseRefusal.NOT_CHECKED_OUT, "check the course out first")
         base = _origin_head(_Git(credential, run_git), repo)

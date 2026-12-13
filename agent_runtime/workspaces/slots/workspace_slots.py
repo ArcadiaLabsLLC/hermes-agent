@@ -20,7 +20,7 @@ workspace — the one folder every binding agrees on, else a typed ``root_ambigu
 ``adopted_existing_root`` (call 8g).
 
 **No hard limits anywhere** (owner refinement 2026-10-04): no cap on slots, keys, tools or
-machines. The document lives at ``paths.workspace_slots_path`` (``store/workspace_slots/
+machines. The document lives at ``workspace_slots_path`` (``store/workspace_slots/
 <token>.json``), beside the workspace record and not inside it — the record syncs by
 generic overwrite, this document merges key-wise (``workspace_slots_sync``).
 
@@ -40,7 +40,7 @@ from typing import Any, NamedTuple
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.workspaces.locations import workspace_slots_dir, workspace_slots_path
 from agent_runtime.store import workspace_path
 from agent_runtime.install_roots import ROOT_NAME_RE
 from agent_runtime.workspaces.slots.workspace_slot_recipe import text_carries_credential, url_carries_credential
@@ -127,7 +127,7 @@ def load_document(workspace_id: str) -> dict[str, Any]:
     """The slot document, or an empty one. An unreadable file reads as empty — and is overwritten only by a declare."""
 
     try:
-        payload = json.loads(paths.workspace_slots_path(workspace_id).read_text(encoding="utf-8"))
+        payload = json.loads(workspace_slots_path(workspace_id).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return empty_document(workspace_id)
     if not isinstance(payload, dict) or payload.get("schema_version") != SLOTS_SCHEMA_VERSION:
@@ -138,7 +138,7 @@ def load_document(workspace_id: str) -> dict[str, Any]:
 
 
 def write_document(workspace_id: str, document: dict[str, Any]) -> None:
-    target = paths.workspace_slots_path(workspace_id)
+    target = workspace_slots_path(workspace_id)
     target.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(target, document, indent=2, sort_keys=True)
     from agent_runtime.work import brain_paths_changed as changed
@@ -396,7 +396,7 @@ def realm_workspace_ids() -> list[str]:
 
     realm_id = RealmStore().active_id()
     if not realm_id:
-        directory = paths.workspace_slots_dir()
+        directory = workspace_slots_dir()
         documents = sorted(directory.glob("*.json")) if directory.is_dir() else []
         return [load_document_from(path).get("workspace_id") or path.stem for path in documents]
     return sorted(ws.id for ws in WorkspaceStore().list_all(include_archived=False) if ws.realm_id == realm_id)

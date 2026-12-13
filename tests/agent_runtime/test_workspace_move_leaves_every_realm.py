@@ -22,6 +22,7 @@ import pytest
 from agent_runtime import serve_rpc
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.install_roots import paths
+from agent_runtime.board import boards_root
 from agent_runtime.realms import read_rekey_journal
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -130,7 +131,7 @@ def test_a_workspace_another_member_restored_after_a_move_ends_in_one_realm(team
     publish_realm_sync(shared.id)
 
     team.be("bob")
-    broken = paths.boards_root() / "board_broken"
+    broken = boards_root() / "board_broken"
     broken.mkdir(parents=True)
     (broken / "board.json").write_text("{not json", encoding="utf-8")
     assert pull_realm_sync(shared.id)["workspace_tombstones"]["archived"] == [workspace.id]

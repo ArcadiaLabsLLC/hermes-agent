@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from agent_runtime.install_roots import paths
+from agent_runtime.board import board_conflict_path
 from agent_runtime.office import office_conflict_path, office_dir
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.store import RealmStore
@@ -624,7 +625,7 @@ def _board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list
         current_card_ids: set[str] = set()
         for card in store.list_cards(board.board_id):
             current_card_ids.add(card.card_id)
-            if paths.board_conflict_path(board.board_id, card.card_id).exists():
+            if board_conflict_path(board.board_id, card.card_id).exists():
                 continue  # HELD: the conflict's to resolve, never Publish's (``publish_keep``)
             base_hash = baseline.get(f"{card_prefix}{card.card_id}")
             if base_hash is None:
@@ -642,7 +643,7 @@ def _board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list
                 )
             )
         for card_id in sorted(baseline_card_ids - current_card_ids):
-            if paths.board_conflict_path(board.board_id, card_id).exists():
+            if board_conflict_path(board.board_id, card_id).exists():
                 continue
             items.append(
                 StoreDriftItem(

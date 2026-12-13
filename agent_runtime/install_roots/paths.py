@@ -20,59 +20,6 @@ def store_root() -> Path:
     return resolution.store_root
 
 
-def boards_root() -> Path:
-    return store_root() / "boards"
-
-
-def board_dir(board_id: str) -> Path:
-    return boards_root() / safe_path_token(board_id)
-
-
-def board_def_path(board_id: str) -> Path:
-    return board_dir(board_id) / "board.json"
-
-
-def board_realm_held_path(board_id: str) -> Path:
-    # which ``archived_card_ids`` the REALM put here, not this machine's own
-    # deletes (``agent_runtime.realms.membership.realm_held``); never published (publish walks
-    # ``board.json`` and ``cards/``)
-    return board_dir(board_id) / "realm_archived.json"
-
-
-def board_cards_dir(board_id: str) -> Path:
-    return board_dir(board_id) / "cards"
-
-
-def board_card_path(board_id: str, card_id: str) -> Path:
-    return board_cards_dir(board_id) / f"{safe_path_token(card_id)}.json"
-
-
-def board_archive_dir(board_id: str) -> Path:
-    # archive-never-delete; NOT published to realms
-    return board_dir(board_id) / "archive"
-
-
-def board_archived_card_path(board_id: str, card_id: str) -> Path:
-    return board_archive_dir(board_id) / f"{safe_path_token(card_id)}.json"
-
-
-def board_conflicts_dir(board_id: str) -> Path:
-    # per-card sync conflict sidecars; NOT published to realms
-    return board_dir(board_id) / "conflicts"
-
-
-def board_conflict_path(board_id: str, card_id: str) -> Path:
-    return board_conflicts_dir(board_id) / f"{safe_path_token(card_id)}.json"
-
-
-def board_idempotency_dir(board_id: str) -> Path:
-    return board_dir(board_id) / "idempotency"
-
-
-def board_idempotency_path(board_id: str, key: str) -> Path:
-    return board_idempotency_dir(board_id) / f"{safe_path_token(key)}.json"
-
-
 #: The realm-sync tree's top-level directory name, under the store root.
 #:
 #: Promoted out of the four baseline helpers' bodies (and
@@ -127,30 +74,6 @@ def realm_publishing_clone_dir(realm_id: str) -> Path:
     """The realm's own publishing clone (one per realm, never the realm id at the realm-sync root)."""
 
     return realm_sync_root() / REALM_PUBLISHING_CLONES_DIRNAME / safe_path_token(realm_id)
-
-
-#: Git course checkouts (realm-course-subject-authoring plan §2): one clone per course per machine, never a
-#: slot and never a realm. Named here so the core cache's exclusion list imports it — a course's tree and
-#: its ``.git`` are no projection input, and a commit there must not cold the read model.
-COURSES_DIRNAME = "courses"
-
-WORK_DIRNAME = "work"
-
-
-def course_dir(course_public_id: str) -> Path:
-    return store_root() / COURSES_DIRNAME / safe_path_token(course_public_id)
-
-
-def course_checkout_dir(course_public_id: str) -> Path:
-    """``<store_root>/courses/<token>/repo`` — the course's clone at its default branch."""
-
-    return course_dir(course_public_id) / "repo"
-
-
-def course_worktrees_dir(course_public_id: str) -> Path:
-    """Beside the clone: one worktree per authoring branch (``course_authoring.commit``)."""
-
-    return course_dir(course_public_id) / "worktrees"
 
 
 def board_baseline_path(realm_id: str) -> Path:
@@ -270,51 +193,6 @@ def map_path(map_id: str) -> Path:
     """
 
     return maps_root() / f"{safe_path_token(map_id)}.json"
-
-
-#: A profile's USER PREFAB shelf -- saved group fragments, beside the map
-#: catalogue (owner ruling 2026-09-30, ``EterniaLauncher/docs/spatial/planned/
-#: SPATIAL_QUEUE_RULINGS_2026-09-30.md``). One directory per launcher profile key,
-#: because the launcher's shelf is per signed-in profile and two accounts on one
-#: machine keep separate shelves.
-PREFABS_DIRNAME = "prefabs"
-
-
-def prefab_shelves_root() -> Path:
-    """Every profile's shelf: ``store/prefabs/<profile>/`` — the prefab realm-sync
-    family's store root (its token is ``<profile>/<prefab>``)."""
-
-    return store_root() / PREFABS_DIRNAME
-
-
-def prefabs_root(profile: str) -> Path:
-    return prefab_shelves_root() / safe_path_token(profile)
-
-
-def prefab_path(profile: str, prefab_id: str) -> Path:
-    """One user prefab's document, keyed by the launcher-minted id's path token."""
-
-    return prefabs_root(profile) / f"{safe_path_token(prefab_id)}.json"
-
-
-#: The Lens RECIPE shelf: what each workspace SHARES of its Lens monitors (plan
-#: ``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §2). One folder per
-#: workspace token, one document per shared monitor. It is not the Lens store (``<head
-#: home>/lens/``, what this PC runs): nothing here is ever polled.
-LENS_RECIPES_DIRNAME = "lens_recipes"
-
-
-def lens_recipes_root() -> Path:
-    """Every workspace's shelf: ``store/lens_recipes/<workspace>/`` — the recipe family's store
-    root (its token is ``<workspace>/<recipe>``)."""
-
-    return store_root() / LENS_RECIPES_DIRNAME
-
-
-def lens_recipe_path(workspace_id: str, recipe_id: str) -> Path:
-    """One shared recipe's document, keyed by the workspace's and the monitor id's path tokens."""
-
-    return lens_recipes_root() / safe_path_token(workspace_id) / f"{safe_path_token(recipe_id)}.json"
 
 
 def lens_recipe_baseline_path(realm_id: str) -> Path:
@@ -437,68 +315,6 @@ def snapshot_path() -> Path:
 
 # DC-RUNTIME-INSTANCES-DIR-RESIDUE removed ``runtime_instances_dir`` / ``runtime_instance_path``:
 # the directory has had no writer since S53 and no reader since its store module went.
-
-
-def workspace_slots_dir() -> Path:
-    """The repo-slot documents (build plan §3.1): beside the workspace records, never inside them."""
-
-    return store_root() / "workspace_slots"
-
-
-def workspace_slots_path(workspace_id: str) -> Path:
-    """One workspace's slot document, keyed by the workspace's path token (the WORKSPACE_SLOTS family)."""
-
-    return workspace_slots_dir() / f"{safe_path_token(workspace_id)}.json"
-
-
-def slot_worktrees_path(workspace_id: str, slot: str) -> Path:
-    """The git worktrees seen cut from one repo slot's folder on THIS machine (RT-WORKTREE-RECORDED-ON-SLOT).
-
-    ``workspace_id`` is the workspace whose slot document declares the slot. Machine-local like the slot fill it
-    describes: never synced.
-    """
-
-    return store_root() / "slot_worktrees" / safe_path_token(workspace_id) / f"{safe_path_token(slot)}.json"
-
-
-def work_dir() -> Path:
-    """Work's machine-local state (plan ``work-on-markdown-2026-10-18.md`` §4): never synced."""
-
-    return store_root() / WORK_DIRNAME
-
-
-def work_workspace_dir(workspace_id: str) -> Path:
-    return work_dir() / safe_path_token(workspace_id)
-
-
-def default_brain_dir(workspace_id: str) -> Path:
-    """The auto-created default brain of a workspace that binds no repo with a brain (§4)."""
-
-    return work_workspace_dir(workspace_id) / "brain"
-
-
-def work_worktrees_dir(workspace_id: str) -> Path:
-    return work_workspace_dir(workspace_id) / "worktrees"
-
-
-def work_worktree_dir(workspace_id: str, slot: str, checkout_token: str) -> Path:
-    """Hermes's own worktree of a slot's checkout (§5), keyed by the CHECKOUT it is cut from.
-
-    ``<slot>-<checkout_token>`` (``work_store.writer.checkout_token``): two boards over one checkout
-    share it, two checkouts never collide (plan work-slot-roots-per-workspace-2026-10-21 §2).
-    """
-
-    return work_worktrees_dir(workspace_id) / f"{safe_path_token(slot)}-{safe_path_token(checkout_token)}"
-
-
-def work_runs_dir(workspace_id: str) -> Path:
-    return work_workspace_dir(workspace_id) / "runs"
-
-
-def schedules_dir() -> Path:
-    """Armed schedules (dispatcher plan §2.3, B4): one JSON file per key, ``next_fire`` written on every advance."""
-
-    return store_root() / "schedules"
 
 
 @overload

@@ -5,7 +5,7 @@ per machine) and never claims on its own: a row ``**TAKEN <date> persona:<instan
 ``runtime.work.claim`` or ``start`` with an assignee) becomes ONE ``Assignment`` of that row; a row
 taken by a session lane (``<who>`` not ``persona:…``) is never touched.
 
-Every run is a ``RunRecord`` file under ``paths.work_runs_dir(ws)``; the engine's whole state is
+Every run is a ``RunRecord`` file under ``work_runs_dir(ws)``; the engine's whole state is
 rebuilt from those files, so a restart loses nothing. A record moves
 ``starting → running → settled → closed``: ``starting`` is written BEFORE the executor's ``start``
 (whose ``request_id`` makes it idempotent), so a crash between them retries the same run instead of
@@ -47,6 +47,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.work.locations import work_dir, work_runs_dir
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work.boards.work_store import receipts, until_done
 from agent_runtime.work.boards.work_store.activity import record_view
@@ -220,7 +221,7 @@ def _token(value: str) -> str:
 
 
 def _record_path(workspace_id: str, request_id: str) -> Path:
-    return paths.work_runs_dir(workspace_id) / f"{paths.safe_path_token(request_id)}.json"
+    return work_runs_dir(workspace_id) / f"{paths.safe_path_token(request_id)}.json"
 
 
 def _save(record: RunRecord) -> None:
@@ -238,7 +239,7 @@ def records() -> list[RunRecord]:
     """Every run record on this machine, oldest first (unreadable files are skipped, never fatal)."""
 
     found = []
-    for path in sorted(paths.work_dir().glob("*/runs/*.json")):
+    for path in sorted(work_dir().glob("*/runs/*.json")):
         try:
             found.append(RunRecord.from_wire(json.loads(path.read_text(encoding="utf-8"))))
         except (OSError, ValueError, TypeError, KeyError):

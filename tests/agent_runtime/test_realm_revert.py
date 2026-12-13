@@ -21,6 +21,7 @@ from utils import atomic_json_write
 from agent_runtime.office import defaults as office_models
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
+from agent_runtime.board import board_archived_card_path
 from agent_runtime.office import office_archived_actor_path, office_surface_path
 from agent_runtime.board import BoardStore
 from agent_runtime.realms import read_board_baseline, update_board_baseline_after_sync
@@ -305,7 +306,7 @@ def test_reverting_a_local_only_card_archives_without_a_tombstone(tmp_path):
     result = revert_realm_sync(realm_id, item_specs=[f"board_card:{board_id}:{added.card_id}"])
 
     assert [row["outcome"] for row in result["items"]] == [OUTCOME_ARCHIVED_LOCAL_ONLY]
-    assert paths.board_archived_card_path(board_id, added.card_id).exists()
+    assert board_archived_card_path(board_id, added.card_id).exists()
     assert added.card_id not in store.get(board_id).archived_card_ids
     # …and the board def therefore did not drift into "unpublished" either.
     assert _counts(realm_id)["boards"] == {

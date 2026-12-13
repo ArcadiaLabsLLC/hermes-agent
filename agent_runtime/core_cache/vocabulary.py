@@ -16,14 +16,13 @@ from agent_runtime.running_work import DRAIN_STATE_FILENAME
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME
 from agent_runtime.install_roots import (
-    COURSES_DIRNAME,
     REALM_SYNC_DIRNAME,
-    WORK_DIRNAME,
     SERVE_AUTH_TOKEN_FILENAME,
     SERVE_INSTANCES_DIRNAME,
     SOCKET_LOCK_FILENAME,
     SOCKET_OWNER_FILENAME,
 )
+from agent_runtime.work import COURSES_DIRNAME, WORK_DIRNAME
 from agent_runtime.chat_turn import CHAT_TURN_RESERVATIONS_DIRNAME, CHAT_TURN_SETTLES_DIRNAME, MISSION_CHAT_STEER_DIRNAME
 from agent_runtime.chats import PERSONA_CHAT_LEASES_DIRNAME
 

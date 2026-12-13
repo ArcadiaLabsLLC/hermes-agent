@@ -12,6 +12,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.office import prefab_path
 from agent_runtime.office import PrefabStore, apply_prefab_pull, prefab_document_hash, prefab_token, read_prefab_baseline, update_prefab_baseline_after_publish
 from agent_runtime.realms.sync.realm_sync.publish_scans import _prefab_publish_scan
 from agent_runtime.realms.sync.realm_sync.status import _prefab_status_row
@@ -114,7 +115,7 @@ def test_no_prefab_directory_is_no_source_and_no_removal(isolate_agent_runtime_r
 def test_the_publish_scan_lists_every_shelf_and_refuses_a_broken_prefab(isolate_agent_runtime_root):
     PrefabStore("alice").write("p1", _doc("A"))
     PrefabStore("bob").write("p2", _doc("B"))
-    broken = paths.prefab_path("bob", "broken")
+    broken = prefab_path("bob", "broken")
     broken.write_bytes(b"{")
     scan = _prefab_publish_scan()
     assert sorted(a.relative_path for a in scan.artifacts) == [

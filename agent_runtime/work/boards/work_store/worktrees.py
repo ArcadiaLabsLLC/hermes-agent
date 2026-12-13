@@ -1,7 +1,7 @@
 """Hermes's own worktree of a Work board's checkout: found, cut, fetched, reset to the tip and admitted one writer at a time.
 
 The worktree lives under
-``paths.work_worktree_dir(ws, slot, checkout_token(clone))`` on its own branch ``work/<machine_id>.<workspace>.<worktree name>``, cut ``--no-checkout`` with a
+``work_worktree_dir(ws, slot, checkout_token(clone))`` on its own branch ``work/<machine_id>.<workspace>.<worktree name>``, cut ``--no-checkout`` with a
 non-cone sparse checkout of the brain folder, so the operator's checkout (its index and its tree)
 is never touched.
 
@@ -25,6 +25,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path, PurePosixPath
 
 from agent_runtime.install_roots import paths
+from agent_runtime.work.locations import work_worktrees_dir, work_worktree_dir
 from agent_runtime.work.boards.work_store import receipts
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
@@ -90,7 +91,7 @@ def remove_worktree(worktree: Path, *, repo: Path | None) -> None:
 def work_worktree_for(workspace_id: str, slot: str, token: str) -> Path:
     """Hermes's worktree of a workspace slot's checkout (``<slot>-<checkout token>``)."""
 
-    return paths.work_worktree_dir(workspace_id, slot, token)
+    return work_worktree_dir(workspace_id, slot, token)
 
 
 def drop_worktrees(workspace_id: str, slot: str) -> list[Path]:
@@ -98,7 +99,7 @@ def drop_worktrees(workspace_id: str, slot: str) -> list[Path]:
 
     from agent_runtime.workspaces import bound_path
 
-    parent = paths.work_worktrees_dir(workspace_id)
+    parent = work_worktrees_dir(workspace_id)
     pattern = re.compile(re.escape(paths.safe_path_token(slot)) + r"-[0-9a-f]{12}")
     found = sorted(p for p in parent.iterdir() if pattern.fullmatch(p.name)) if parent.is_dir() else []
     clone = bound_path(slot, workspace_id=workspace_id)

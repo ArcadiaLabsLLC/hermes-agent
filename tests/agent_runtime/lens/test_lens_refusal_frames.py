@@ -29,7 +29,7 @@ import pkgutil
 import pytest
 
 import agent_runtime.lens
-from agent_runtime.install_roots import paths
+from agent_runtime.lens import lens_recipe_path
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, RecipeRefusal
 from agent_runtime.lens.wire_value import LensRefusal, RefusalKind
 from agent_runtime.realms.sync.realm_sync import document_family
@@ -126,7 +126,7 @@ def test_every_refusal_class_answers_through_the_one_clause_with_its_kind_s_code
 def test_a_document_class_refusal_of_a_recipe_is_typed_and_framed():
     codes = {value for name, value in vars(document_family).items() if name.startswith("REFUSAL_")}
     assert codes and codes | {LENS_RECIPE_FAMILY.unreadable_reason} <= {member.value for member in RecipeRefusal}
-    broken = paths.lens_recipe_path(WORKSPACE, "broken")
+    broken = lens_recipe_path(WORKSPACE, "broken")
     broken.parent.mkdir(parents=True)
     broken.write_bytes(b"not json at all")
     assert _rpc("runtime.lens.recipe.add", {"workspace_id": WORKSPACE, "recipe_id": "broken"})["error"] == {
