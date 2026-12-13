@@ -53,7 +53,8 @@ runtime.persona.list             ``{agents: [{persona_id, display_name,       ``
 runtime.persona.get              ``{persona}`` — the frame's template row     ``persona_templates.listing.
 (``persona_id``)                 (missing skills / MCP servers, tool scalars) read_persona_template``
 runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``workspace_lists.read_workspace_list``
-(``realm_id?``, ``limit?``)      archived, last_activity_at}],
+(``realm_id?``, ``limit?``)      archived, last_activity_at, agents,
+                                 isolation, repo_slots}],
                                  active_workspace_id}`` — the realm's
                                  workspaces, archived too, most recently
                                  used first (``last_activity_at`` null
@@ -61,7 +62,8 @@ runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``
 runtime.workspace.get            ``{workspace}`` — the frame's workspace row  ``workspace_lists.read_workspace``
 (``workspace_id``)
 runtime.realm.list               ``{realms: [{id, name, archived,             ``workspace_lists.read_realm_list``
-(``limit?``)                     default_workspace_id}], active_realm_id,
+(``limit?``)                     default_workspace_id, slug, server_id,
+                                 workspaces, sync}], active_realm_id,
                                  default_realm_id}`` — every realm, archived
                                  too (a handful), most recently updated first
 runtime.realm.get (``realm_id``) ``{realm}`` — the frame's realm row          ``workspace_lists.read_realm``

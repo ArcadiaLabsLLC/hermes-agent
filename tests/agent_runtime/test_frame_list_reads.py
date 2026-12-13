@@ -309,12 +309,17 @@ def test_a_personas_detail_is_the_frames_row(seeded):
         assert _result("runtime.persona.get", {"persona_id": template["persona_id"]})["persona"] == template
 
 
-WORKSPACE_LIST_FIELDS = {"id", "name", "realm_id", "archived", "last_activity_at"}
-REALM_LIST_FIELDS = {"id", "name", "archived", "default_workspace_id"}
+WORKSPACE_LIST_FIELDS = {"id", "name", "realm_id", "archived", "last_activity_at", "agents", "isolation", "repo_slots"}
+REALM_LIST_FIELDS = {"id", "name", "archived", "default_workspace_id", "slug", "server_id", "workspaces", "sync"}
+#: What the scope band reads off each list row (RT-FU-THE-REALM-AND-WORKSPACE-LISTS-CARRY-WHAT-THE-SCOPE-BAND-SHOWS).
+WORKSPACE_BAND_FIELDS = ("agents", "isolation", "repo_slots")
+REALM_BAND_FIELDS = ("slug", "server_id", "workspaces", "sync")
 
 
 def test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id(seeded):
-    """KILLING MUTATION (seen red): ``read_workspace_list`` listing without the archived workspaces."""
+    """KILLING MUTATIONS (seen red): ``read_workspace_list`` listing without the archived workspaces; a list
+    reading no persona instances (the agent count 0); a field left out of ``WORKSPACE_LIST_FIELDS`` /
+    ``REALM_LIST_FIELDS``. Each band field equals the detail read's for the same id."""
 
     from agent_runtime.store import RealmStore
 
@@ -338,6 +343,13 @@ def test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id(seeded):
     for row in realms["realms"]:
         assert set(row) == REALM_LIST_FIELDS
         assert row == _lean_of(frame_realms[row["id"]], row)
+    for row in workspaces:
+        detail = _result("runtime.workspace.get", {"workspace_id": row["id"]})["workspace"]
+        assert {key: row[key] for key in WORKSPACE_BAND_FIELDS} == {key: detail[key] for key in WORKSPACE_BAND_FIELDS}
+    for row in realms["realms"]:
+        detail = _result("runtime.realm.get", {"realm_id": row["id"]})["realm"]
+        assert {key: row[key] for key in REALM_BAND_FIELDS} == {key: detail[key] for key in REALM_BAND_FIELDS}
+    assert any(row["agents"] for row in workspaces)
     assert {row["id"]: row["default_workspace_id"] for row in realms["realms"]}[side.id] == seeded["workspace"]["id"]
     assert frame_workspaces[seeded["archived_workspace"]]["archived"] is True
     assert frame_realms[seeded["archived_realm"]]["archived"] is True

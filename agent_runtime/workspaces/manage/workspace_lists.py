@@ -42,10 +42,13 @@ __all__ = [
     "workspace_list",
 ]
 
-#: A lean ``runtime.workspace.list`` row: its id, name, realm, whether it is archived and when it was last used.
-WORKSPACE_LIST_FIELDS = ("id", "name", "realm_id", "archived", "last_activity_at")
-#: A lean ``runtime.realm.list`` row: its id, name, whether it is archived and its default workspace.
-REALM_LIST_FIELDS = ("id", "name", "archived", "default_workspace_id")
+#: A lean ``runtime.workspace.list`` row: its id, name, realm, whether it is archived, when it was last used, and
+#: what Mission Control's scope band shows (its live-scoped agent count, isolation and repo slots), each under the
+#: detail row's own key (RT-FU-THE-REALM-AND-WORKSPACE-LISTS-CARRY-WHAT-THE-SCOPE-BAND-SHOWS).
+WORKSPACE_LIST_FIELDS = ("id", "name", "realm_id", "archived", "last_activity_at", "agents", "isolation", "repo_slots")
+#: A lean ``runtime.realm.list`` row: its id, name, whether it is archived, its default workspace, and what the
+#: scope band shows (slug, server binding, workspace count, sync — which carries ``revoked``), as on the detail row.
+REALM_LIST_FIELDS = ("id", "name", "archived", "default_workspace_id", "slug", "server_id", "workspaces", "sync")
 
 
 
@@ -84,9 +87,10 @@ def realm_list(
 
 
 def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None) -> dict[str, Any] | None:
-    """``{workspaces, active_workspace_id}``, lean (:data:`WORKSPACE_LIST_FIELDS`, archived ones too, no
-    roster read), most recently used first. With *realm_id*: that realm's workspaces (``None`` when no
-    realm has that id); without: every workspace. *limit* cuts either."""
+    """``{workspaces, active_workspace_id}``, lean (:data:`WORKSPACE_LIST_FIELDS`, archived ones too), most
+    recently used first. With *realm_id*: that realm's workspaces (``None`` when no realm has that id); without:
+    every workspace. *limit* cuts either; the kept rows are then picked from ``workspace_summary``, with the
+    persona instances read once per call."""
 
     if realm_id is not None and not realm_exists(realm_id):
         return None
@@ -94,15 +98,24 @@ def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None
     # MUTATION: drop the realm filter and test_the_workspace_list_is_scoped_by_realm_newest_first reddens.
     workspaces = [item for item in store.list_all(include_archived=True)
                   if realm_id is None or item.realm_id == realm_id]
-    rows = [
-        {"id": item.id, "name": item.name, "realm_id": item.realm_id, "archived": bool(item.archived),
-         "last_activity_at": read_activity(item.id)["last_activity_at"]}
-        # MUTATION: list without the archived ones and
-        # test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id reddens (the archived one is gone).
-        for item in workspaces
-    ]
-    rows.sort(key=lambda row: (row["last_activity_at"] or "", row["id"]), reverse=True)
-    return {"workspaces": rows[:limit or len(rows)], "active_workspace_id": store.active_id()}
+    used = {item.id: read_activity(item.id)["last_activity_at"] for item in workspaces}
+    # MUTATION: list without the archived ones and
+    # test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id reddens (the archived one is gone).
+    ordered = sorted(workspaces, key=lambda item: (used[item.id] or "", item.id), reverse=True)
+    kept = ordered[:limit or len(ordered)]
+    active_id = store.active_id()
+    instances = offered_persona_instances() if kept else ()
+    return {
+        "workspaces": [_lean(workspace_summary(item, persona_instances=instances, active_id=active_id),
+                             WORKSPACE_LIST_FIELDS) for item in kept],
+        "active_workspace_id": active_id,
+    }
+
+
+def _lean(row: dict[str, Any], fields: Sequence[str]) -> dict[str, Any]:
+    """The list row: *fields* picked from the detail row, never recomputed."""
+
+    return {key: row[key] for key in fields}
 
 
 def realm_exists(realm_id: str) -> bool:
@@ -123,16 +136,19 @@ def read_workspace(workspace_id: str) -> dict[str, Any] | None:
 
 def read_realm_list(*, limit: int | None = None) -> dict[str, Any]:
     """``{realms, active_realm_id, default_realm_id}``, lean: every realm (archived too) as its
-    :data:`REALM_LIST_FIELDS`, most recently updated first (*limit* cuts it), with no sync-sidecar or
-    workspace read."""
+    :data:`REALM_LIST_FIELDS`, most recently updated first; *limit* cuts it, and the kept rows are then picked
+    from ``realm_summary``, with the workspace store read once per call."""
 
     store = RealmStore()
     realms = store.list_all(include_archived=True)
     ordered = sorted(realms, key=lambda item: (to_jsonable(item.updated_at) or "", item.id), reverse=True)
+    kept = ordered[:limit or len(ordered)]
+    active_id = store.active_id()
+    workspaces = WorkspaceStore().list_all(include_archived=True) if kept else []
     return {
-        "realms": [{"id": item.id, "name": item.name, "archived": bool(item.archived),
-                    "default_workspace_id": item.default_workspace_id} for item in ordered[:limit or len(ordered)]],
-        "active_realm_id": store.active_id(),
+        "realms": [_lean(realm_summary(item, workspaces=workspaces, active_id=active_id), REALM_LIST_FIELDS)
+                   for item in kept],
+        "active_realm_id": active_id,
         "default_realm_id": default_realm_id(realms),
     }
 
