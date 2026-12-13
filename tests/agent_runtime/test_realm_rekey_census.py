@@ -448,7 +448,7 @@ def _store_root_literals() -> set[str]:
     """Every top-level store entry the fork's source builds as ``store_root() / <name>``."""
     import re
 
-    repo = Path(realm_rekey.__file__).resolve().parents[1]
+    repo = Path(__file__).resolve().parents[2]
     joined = re.compile(r"store_root\(\) / (\"([^\"]+)\"|([A-Z_][A-Z0-9_]*)\b)")
     names, constants = set(), {}
     sources = [*(repo / "agent_runtime").rglob("*.py"), *(repo / "hermes_cli" / "harness_parts").rglob("*.py")]
