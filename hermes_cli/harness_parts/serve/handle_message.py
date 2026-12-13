@@ -174,7 +174,7 @@ class MessageHandling:
     def _op_version(
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
-        from agent_runtime.serve.rpc.serve_rpc import registry as serve_rpc
+        from agent_runtime.serve import manifest as rpc_manifest
 
         # Re-askable at any time, and deliberately NOT re-measured:
         # the answer is what code THIS interpreter loaded, which
@@ -242,7 +242,7 @@ class MessageHandling:
                 # am attached to actually have" must be answerable at
                 # any time, not only at the greeting a client may have
                 # read hours ago.
-                "rpc": serve_rpc.manifest(),
+                "rpc": rpc_manifest(),
                 # Re-askable for the same reason, and honest about the
                 # transport it just came over: ``shutdown`` is in the
                 # stdio answer and out of the socket one.
@@ -1043,7 +1043,7 @@ class MessageHandling:
 
     def _hello_ok_frame(self, message: dict[str, Any], connection: Any) -> dict[str, Any]:
         """The version handshake, enforced end to end at the door."""
-        from agent_runtime.serve.rpc.serve_rpc import registry as serve_rpc
+        from agent_runtime.serve import manifest as rpc_manifest
 
         from agent_runtime.serve import HELLO_CONTRACT_VERSION
 
@@ -1102,7 +1102,7 @@ class MessageHandling:
             # owner), so without this it could only learn the method set by
             # asking ``version`` — one extra round trip on every connect,
             # for something the handshake it already performs can carry.
-            "rpc": serve_rpc.manifest(),
+            "rpc": rpc_manifest(),
             # Same argument, the OP lane's half — and the place the
             # advertisements differ per door: ``shutdown`` is refused on
             # both sockets, and ``drain`` additionally on the gateway one.

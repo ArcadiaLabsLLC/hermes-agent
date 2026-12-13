@@ -895,7 +895,7 @@ class BootPhases:
         return earned
 
     def _boot_sweeps_and_ready_frame(self) -> None:
-        from agent_runtime.serve.rpc.serve_rpc import registry as serve_rpc
+        from agent_runtime.serve import manifest as rpc_manifest
 
         earned = self._run_boot_sweeps()
         self.ready_frame: dict[str, Any] = {
@@ -952,7 +952,7 @@ class BootPhases:
             # advertises, the client asserts, and a runtime that predates the
             # lane carries no ``rpc`` key at all — which reads as "argv only"
             # rather than as a failure.
-            "rpc": serve_rpc.manifest(),
+            "rpc": rpc_manifest(),
             # The OP lane's half of the same promise (TC-1/C-1). ``ready`` is
             # stdio's greeting, so this is where a stdio client learns that
             # ``{"op":"subscribe","lane":"stream"}`` is carried here rather than

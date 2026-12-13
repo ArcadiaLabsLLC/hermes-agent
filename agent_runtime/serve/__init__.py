@@ -69,6 +69,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ERR_NOT_FOUND": "agent_runtime.serve.rpc.serve_rpc.protocol",
     "EVENTS": "agent_runtime.serve.rpc.gateway.rendered_contracts",
     "FallbackPolicy": "agent_runtime.serve.socket.serve_socket.cli_route",
+    "gateway_contracts": "agent_runtime.serve.rpc.gateway.contract_seam:registry",
     "gateway_extensions": "agent_runtime.serve.rpc.gateway_extensions",
     "handle_request": "agent_runtime.serve.rpc.serve_rpc.dispatch",
     "HEALTH_METHOD_PARAMS": "agent_runtime.serve.rpc.serve_rpc.twin_params",

@@ -538,7 +538,7 @@ def _(rid, params: dict) -> dict:
     instead of stalling the agent for the deadline (#112548)."""
     from hermes_cli.process_identity import local_desktop_client
     from tui_gateway import server_requests
-    from agent_runtime.serve.rpc.gateway.contract_seam import registry as contracts  # fork seam: pydantic or the catalog
+    from agent_runtime.serve import gateway_contracts as contracts  # fork seam: pydantic or the catalog
     transport = _caller_transport()
     # Each call updates what it names: the Desktop sends ``desktop_local`` on its own, so a backend older
     # than the field refuses only that call and keeps the ``server_requests`` it already accepted.
