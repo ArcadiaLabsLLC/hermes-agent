@@ -244,7 +244,7 @@ class WorktreeKeeper:
         self._must(["sparse-checkout", "set", "--no-cone", f"/{self.brain_root}/"], Reason.WORKTREE_FAILED,
                    repo=self.worktree)
         if self.board.local and self.board.is_default:
-            from agent_runtime.install_roots import changed
+            from agent_runtime.work.boards.work_store.brain_paths import changed
 
             changed("local_work_brain_created")
 

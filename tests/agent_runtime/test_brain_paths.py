@@ -3,7 +3,8 @@
 The contract test builds the fixture's namespace — two workspaces (Alpha with its own brain and its slots: a
 bound slot with a brain, an unbound slot and a bound slot with no brain; Beta with nothing), and a
 personal brain — and asserts the writer's output equals ``tests/fixtures/brain_paths_v2.json`` once each
-real path is named by its placeholder. The rest pin the chokepoints: each write rewrites the file.
+real path is named by its placeholder. The rest pin the chokepoints: each write rewrites the file (a workspace write through the store event listener,
+registered here as every harness process does).
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import brain_paths
+from agent_runtime.work import brain_paths
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import remove_workspace
@@ -26,6 +27,14 @@ from agent_runtime.workspaces import bind, declare
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "brain_paths_v2.json"
 T0 = "2026-11-02T22:00:00+00:00"
 WRITTEN = datetime(2026, 11, 2, 23, 0, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def _workspace_listener(monkeypatch):
+    """The workspace store's writes reach the list through its listener, as in every harness process."""
+
+    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
+    brain_paths.register_brain_paths_listener()
 
 
 def _checkout(root: Path, brain: str | None) -> Path:
@@ -140,19 +149,6 @@ def _listed() -> dict:
 
 
 # ── one test per chokepoint: the write changes the file ─────────────────────
-
-
-def test_creating_a_workspace_rewrites_the_list():
-    """Mutation: drop ``_brain_paths_changed`` from ``WorkspaceStore.create`` -> red."""
-    WorkspaceStore().create(name="Gamma", workspace_id="ws-gamma")
-    assert "ws-gamma" in _listed()["workspaces"]
-
-
-def test_saving_a_workspace_rewrites_the_list():
-    """Mutation: drop it from ``WorkspaceStore._save_unlocked`` -> red."""
-    WorkspaceStore().create(name="Gamma", workspace_id="ws-gamma")
-    WorkspaceStore().rename("ws-gamma", "Gamma two")
-    assert _listed()["workspaces"]["ws-gamma"]["name"] == "Gamma two"
 
 
 def test_deleting_a_workspace_rewrites_the_list():

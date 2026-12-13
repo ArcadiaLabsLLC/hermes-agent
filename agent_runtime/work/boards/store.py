@@ -430,7 +430,7 @@ def create_brain(scope, params, actor, *, context=None):
     files = {"TODO.md": TODO_TEMPLATE, f"{PurePosixPath(QUEUE_DIR).name}/{QUEUE_NOTE}": QUEUE_TEMPLATE}
     ref = RowRef(board.slot, f"{QUEUE_DIR}/{QUEUE_NOTE}", "BRAIN")
     receipt = writer.apply(RowOp(ref, Op.APPEND, actor, request, {"files": files}))
-    from agent_runtime.install_roots import changed
+    from agent_runtime.work.boards.work_store.brain_paths import changed
 
     changed("work.brain_created")
     return {"board": board_wire(board, writer), "receipt": receipt.wire()}

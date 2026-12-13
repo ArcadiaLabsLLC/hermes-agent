@@ -39,7 +39,7 @@ Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: board, chat-turn, install-roots, lens, office, running-work, skills, store, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (197), store (78), install-roots (63), board (24), lens (19), office (17), chat-turn (7), skills (5), work (5), running-work (2).
+- Uses (links): vocabulary (197), store (78), install-roots (62), board (24), lens (19), office (17), chat-turn (7), work (6), skills (5), running-work (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns

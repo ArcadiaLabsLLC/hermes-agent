@@ -48,6 +48,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "board_rows": "agent_runtime.work.boards.work_store.board",
     "BoardSource": "agent_runtime.work.boards.batch.board_source",
     "brain_dir_of": "agent_runtime.work.boards.work_store.board",
+    "brain_paths": "agent_runtime.work.boards.work_store.brain_paths",
+    "brain_paths_changed": "agent_runtime.work.boards.work_store.brain_paths:changed",
     "BRAIN_QUEUE_DIRS": "agent_runtime.work.boards.work_store.tasks",
     "brain_siblings": "agent_runtime.work.boards.work_store.close_step",
     "BrainManifestStore": "agent_runtime.work.boards.batch.manifest",
@@ -158,8 +160,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERSONAL_BOARD_ID": "agent_runtime.work.boards.work_store.board",
     "PersonaPrompt": "agent_runtime.work.boards.work_store.scheduler",
     "PersonaTurnExecutor": "agent_runtime.work.boards.work_store.persona_turn",
-    "Plan": "agent_runtime.work.boards.batch.planner",
     "plan": "agent_runtime.work.boards.batch.planner",
+    "Plan": "agent_runtime.work.boards.batch.planner",
     "preferred": "agent_runtime.work.boards.work_store.board",
     "pull_checkout": "agent_runtime.work.boards.work_store.checkout_remote",
     "pull_request": "agent_runtime.work.course.course_authoring",
@@ -176,6 +178,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_view": "agent_runtime.work.boards.work_store.activity",
     "records": "agent_runtime.work.boards.work_store.engine",
     "RecordState": "agent_runtime.work.boards.work_store.engine",
+    "register_brain_paths_listener": "agent_runtime.work.boards.work_store.brain_paths",
     "REMOTE_OFFERED": "agent_runtime.work.boards.work_store.brain_remote",
     "REMOTE_TICK_S": "agent_runtime.work.boards.work_store.checkout_remote",
     "RemoteCheck": "agent_runtime.work.boards.work_store.checkout_remote",
@@ -250,8 +253,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "workspace_boards": "agent_runtime.work.boards.work_store.board",
     "workspace_ids": "agent_runtime.work.boards.service",
     "write_task_defects": "agent_runtime.work.boards.work_store.tasks",
-    "Writer": "agent_runtime.work.boards.work_store.writer",
     "writer": "agent_runtime.work.boards.work_store.writer",
+    "Writer": "agent_runtime.work.boards.work_store.writer",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

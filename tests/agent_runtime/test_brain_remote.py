@@ -11,7 +11,7 @@ import subprocess
 import threading
 from pathlib import Path
 
-from agent_runtime.install_roots import brain_paths
+from agent_runtime.work import brain_paths
 from agent_runtime.work import checkout_remote as brain_remote
 import pytest
 

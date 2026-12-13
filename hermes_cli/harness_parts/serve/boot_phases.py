@@ -55,7 +55,7 @@ class BootPhases:
         # here, BEFORE any heavy boot work, so it is fresh however slowly the rest of the boot goes.
         if self.store_root_path is not None:
             try:
-                from agent_runtime.install_roots import changed as _brain_paths_changed
+                from agent_runtime.work import brain_paths_changed as _brain_paths_changed
 
                 _brain_paths_changed("serve.boot")
             except Exception:  # bookkeeping never fails a boot (a bundle that does not ship it)

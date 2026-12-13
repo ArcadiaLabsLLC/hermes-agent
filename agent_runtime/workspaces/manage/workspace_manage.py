@@ -129,7 +129,7 @@ def remove_workspace(
 
     # Cascade content stores under their own write locks so a concurrent
     # office/board write cannot interleave with the removal.
-    from agent_runtime.install_roots import changed
+    from agent_runtime.work import brain_paths_changed as changed
 
     from agent_runtime.board import BoardStore
 
