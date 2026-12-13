@@ -135,7 +135,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "declared_globals": "agent_runtime.vocabulary.process_state",
     "decode_event_record": "agent_runtime.vocabulary.event_record",
     "dedupe_tokens": "agent_runtime.vocabulary.serde",
-    "DefaultScopeReconciliationRequired": "agent_runtime.vocabulary.errors",
     "DELIBERATE_PLACEMENT_SUFFIX": "agent_runtime.vocabulary.persona_records",
     "DEVICE_KIND_CHANNEL": "agent_runtime.vocabulary.callers",
     "DEVICE_KIND_DEVICE": "agent_runtime.vocabulary.callers",

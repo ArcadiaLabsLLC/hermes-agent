@@ -170,7 +170,7 @@ def add_realm(subs) -> None:
 
 
 def _add_realm_row_verbs(realm_subs) -> None:
-    """``hermes harness realm list / show / create / adopt / bind-server / use / default / archive / unarchive / default-scope``."""
+    """``hermes harness realm list / show / create / adopt / bind-server / use / default / archive / unarchive``."""
     realm_list = realm_subs.add_parser("list", help="List realms")
     _add_stage42_global_args(realm_list, controls=frozenset({"sort"}))
     realm_list.set_defaults(func=realm_commands._cmd_realm_list)
@@ -219,25 +219,6 @@ def _add_realm_row_verbs(realm_subs) -> None:
     realm_unarchive.add_argument("realm_id")
     _add_stage42_global_args(realm_unarchive)
     realm_unarchive.set_defaults(func=realm_commands._cmd_realm_unarchive)
-    realm_default_scope = realm_subs.add_parser(
-        "default-scope",
-        help="Preview default-scope adoption/reconciliation without mutating persisted state",
-    )
-    realm_default_scope.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Inventory only; never mutates persisted state",
-    )
-    realm_default_scope.add_argument("--winner-realm", default=None)
-    realm_default_scope.add_argument("--winner-workspace", default=None)
-    realm_default_scope.add_argument(
-        "--yes",
-        "-y",
-        action="store_true",
-        help="Apply the explicitly selected recoverable reconciliation",
-    )
-    _add_stage42_global_args(realm_default_scope)
-    realm_default_scope.set_defaults(func=realm_commands._cmd_realm_default_scope)
 
 
 def _add_realm_sync_verbs(realm_subs) -> None:

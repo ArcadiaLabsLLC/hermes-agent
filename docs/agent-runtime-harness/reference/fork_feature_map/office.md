@@ -33,9 +33,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, store, vocabulary.
-- Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, work, workspaces.
+- Waited on by: agents, console, harness-cli, realms, serve, snapshot, work, workspaces.
 - Uses (links): vocabulary (75), store (14), snapshot (6, up), install-roots (2).
-- Used by (links): realms (24), serve (21), agents (16), snapshot (11), harness-cli (4), workspaces (3), chat-turn (2), console (1), install-roots (1, up), work (1).
+- Used by (links): realms (24), serve (21), agents (16), snapshot (11), harness-cli (4), workspaces (3), console (1), install-roots (1, up), work (1).
 
 ### Upward edges it owns
 
@@ -46,7 +46,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/office/__init__.py` |  | 142 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, chat-turn, console, harness-cli, install-roots, realms, serve, snapshot, work, workspaces |  |
+| `agent_runtime/office/__init__.py` |  | 142 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, console, harness-cli, install-roots, realms, serve, snapshot, work, workspaces |  |
 | `agent_runtime/office/actor_writes.py` |  | 594 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/adoption.py` |  | 196 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/archive.py` |  | 407 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |

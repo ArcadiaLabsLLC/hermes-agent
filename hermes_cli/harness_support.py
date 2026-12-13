@@ -37,7 +37,6 @@ from agent_runtime.vocabulary import (
 from agent_runtime.vocabulary import (
     AgentRuntimeError,
     AlreadyExists,
-    DefaultScopeReconciliationRequired,
     EventPayloadTooLarge,
     NotFound,
     StaleRevision,
@@ -196,7 +195,6 @@ ERROR_EXIT_CODES = {
     # State / precondition (6)
     "proof_missing": 6,
     "needs_operator_confirm": 6,
-    "default_scope_reconciliation_required": 6,
     # `harness realm sync revert` with no local clone (or no subtree for this
     # realm inside one). Family 6 and not 4: nothing conflicts and nothing is
     # broken — the local picture of upstream simply is not there yet, and the
@@ -305,7 +303,7 @@ ERROR_EXIT_CODES = {
 
 #: The refusals whose operator-safe details ride the argv error envelope's ``safe_details`` —
 #: one table, read by ``emit_harness_error`` and nothing else.
-_REFUSALS_WITH_SAFE_DETAILS = (RealmSyncError, WorkspaceDeleteBlocked, WorkspaceUnresolved, DefaultScopeReconciliationRequired)
+_REFUSALS_WITH_SAFE_DETAILS = (RealmSyncError, WorkspaceDeleteBlocked, WorkspaceUnresolved)
 #: The manage verbs' typed refusals carry theirs as ``details``.
 _REFUSALS_WITH_DETAILS = (RealmManageRefused, WorkspaceManageRefused)
 
@@ -375,7 +373,6 @@ def _error_code_for_exception(exc: BaseException) -> str:
     # is a claim about the runtime that is false.
     for exc_type, code in (
         (StoreCorrupt, "store_corrupt"),
-        (DefaultScopeReconciliationRequired, "default_scope_reconciliation_required"),
         (EventPayloadTooLarge, "event_payload_too_large"),
         (StaleRevision, "stale_revision"),
         (SyncConflict, "sync_conflict"),
@@ -451,7 +448,6 @@ def _error_hint(code: str) -> str:
         "confirmation_required": "Re-run with --yes after confirming the destructive operation.",
         "not_found": "Check the id with the matching list command.",
         "workspace_not_found": "Run `hermes harness workspace list --json` and retry with a listed id.",
-        "default_scope_reconciliation_required": "Run `hermes harness realm default-scope --dry-run --json`; no identities will change without explicit approval.",
         "sync_conflict": "Resolve conflicts in the realm sync git repo, then retry.",
         "sync_behind": "Run `hermes harness realm sync pull <realm> --json` before publishing.",
         "sync_not_adopted": "Run `hermes harness realm sync pull <realm> --json` before publishing.",

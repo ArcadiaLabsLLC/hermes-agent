@@ -481,10 +481,10 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/chat_turn/engine/default_scope.py
-    kind: needs rewrite
-    why: God files whose reconcile and rebind functions run 190 to 210 lines each, mixing detection, repair, 
-      archiving and event emission in single bodies.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: Rebuilt lean (193 lines) once the repair for older duplicate default realms was deleted; it only makes
+      the fixed-id realm and workspace and parks the pointers.
+    by: lane w1127m-hmscope1
   - paths:
       - hermes_cli/harness_parts/persona/chat_delete.py
       - hermes_cli/harness_parts/persona/chat_open.py

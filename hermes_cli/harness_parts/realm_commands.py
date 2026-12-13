@@ -11,7 +11,6 @@ import uuid
 
 from hermes_time import now
 from hermes_cli.fork_install import list_flag_or_empty
-from agent_runtime.chat_turn import preview_default_scope_migration, reconcile_default_scope_to_legacy
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability
@@ -37,7 +36,6 @@ __all__ = [
     "_cmd_realm_bind_server",
     "_cmd_realm_create",
     "_cmd_realm_default",
-    "_cmd_realm_default_scope",
     "_cmd_realm_list",
     "_cmd_realm_show",
     "_cmd_realm_sync_held",
@@ -142,41 +140,6 @@ def _cmd_realm_unarchive(args) -> int:
         return emit_harness_error(exc, args=args, code=exc.reason.value)
     envelope = attach_root_observability(_object_envelope("realm", {**row, "changed": changed}))
     _print_stage42(envelope, args=args, default_output="json")
-    return 0
-
-
-def _cmd_realm_default_scope(args) -> int:
-    if getattr(args, "dry_run", False):
-        _print_stage42(
-            preview_default_scope_migration(),
-            args=args,
-            default_output="json",
-        )
-        return 0
-    if not getattr(args, "yes", False):
-        return emit_harness_error(
-            ValueError("default-scope reconciliation requires --dry-run or --yes"),
-            args=args,
-            code="confirmation_required",
-        )
-    winner_realm_id = str(getattr(args, "winner_realm", "") or "").strip()
-    winner_workspace_id = str(
-        getattr(args, "winner_workspace", "") or ""
-    ).strip()
-    if not winner_realm_id or not winner_workspace_id:
-        return emit_harness_error(
-            ValueError("--winner-realm and --winner-workspace are required with --yes"),
-            args=args,
-            code="invalid_request",
-        )
-    _print_stage42(
-        reconcile_default_scope_to_legacy(
-            winner_realm_id=winner_realm_id,
-            winner_workspace_id=winner_workspace_id,
-        ),
-        args=args,
-        default_output="json",
-    )
     return 0
 
 

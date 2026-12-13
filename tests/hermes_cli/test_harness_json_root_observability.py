@@ -116,7 +116,7 @@ LEDGER: dict[str, str] = {
         "_cmd_workspace_add_agent", "_cmd_workspace_remove_agent",
         "_cmd_workspace_rename", "_cmd_workspace_archive",
         "_cmd_realm_list", "_cmd_realm_show", "_cmd_realm_create",
-        "_cmd_realm_bind_server", "_cmd_realm_use", "_cmd_realm_default_scope",
+        "_cmd_realm_bind_server", "_cmd_realm_use",
         "_cmd_realm_sync_held",
         "_cmd_agent_set_profile",
         "_cmd_pets_gallery", "_cmd_pets_install", "_cmd_pets_sprite", "_cmd_pets_thumb",

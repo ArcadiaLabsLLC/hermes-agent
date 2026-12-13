@@ -32,9 +32,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, store, vocabulary.
-- Waited on by: agents, chat-turn, console, harness-cli, realms, serve, snapshot, workspaces.
+- Waited on by: agents, console, harness-cli, realms, serve, snapshot, workspaces.
 - Uses (links): vocabulary (52), snapshot (10, up), store (10), install-roots (3).
-- Used by (links): realms (32), harness-cli (12), serve (10), snapshot (7), agents (6), workspaces (4), chat-turn (2), console (2).
+- Used by (links): realms (32), harness-cli (12), serve (10), snapshot (7), agents (6), workspaces (4), console (2).
 
 ### Upward edges it owns
 
@@ -45,7 +45,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/board/__init__.py` | cards | 159 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, chat-turn, console, harness-cli, realms, serve, snapshot, workspaces |  |
+| `agent_runtime/board/__init__.py` | cards | 159 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, console, harness-cli, realms, serve, snapshot, workspaces |  |
 | `agent_runtime/board/adopt.py` | cards | 240 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board/card_mechanics.py` | cards | 249 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board/defaults.py` | cards | 114 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | console, harness-cli, realms, workspaces |  |

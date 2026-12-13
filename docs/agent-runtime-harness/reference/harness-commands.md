@@ -18,6 +18,7 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness auth](#hermes-harness-auth)
 - [hermes harness auth set-key](#hermes-harness-auth-set-key)
 - [hermes harness auth login](#hermes-harness-auth-login)
+- [hermes harness auth mark](#hermes-harness-auth-mark)
 - [hermes harness init](#hermes-harness-init)
 - [hermes harness update](#hermes-harness-update)
 - [hermes harness update check](#hermes-harness-update-check)
@@ -68,7 +69,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness realm default](#hermes-harness-realm-default)
 - [hermes harness realm archive](#hermes-harness-realm-archive)
 - [hermes harness realm unarchive](#hermes-harness-realm-unarchive)
-- [hermes harness realm default-scope](#hermes-harness-realm-default-scope)
 - [hermes harness realm sync](#hermes-harness-realm-sync)
 - [hermes harness realm sync status](#hermes-harness-realm-sync-status)
 - [hermes harness realm sync remote](#hermes-harness-realm-sync-remote)
@@ -191,6 +191,7 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness stream](#hermes-harness-stream)
 - [hermes harness serve](#hermes-harness-serve)
 - [hermes harness serve connect](#hermes-harness-serve-connect)
+- [hermes harness serve recover](#hermes-harness-serve-recover)
 - [hermes harness serve settles](#hermes-harness-serve-settles)
 - [hermes harness serve settles rearm](#hermes-harness-serve-settles-rearm)
 - [hermes harness work](#hermes-harness-work)
@@ -313,15 +314,16 @@ options:
 ## hermes harness auth
 
 ```text
-usage: hermes harness auth [-h] {set-key,login} ...
+usage: hermes harness auth [-h] {set-key,login,mark} ...
 
 positional arguments:
-  {set-key,login}
-    set-key        Save an API key from stdin
-    login          Stream provider sign-in events
+  {set-key,login,mark}
+    set-key             Save an API key from stdin
+    login               Stream provider sign-in events
+    mark                QA namespaces only: mark this provider's credential spent or refused
 
 options:
-  -h, --help       show this help message and exit
+  -h, --help            show this help message and exit
 ```
 
 ## hermes harness auth set-key
@@ -354,6 +356,19 @@ options:
   --flow {browser,device_code,paste_code}
   --json                Emit NDJSON events (required)
   --profile PROFILE     Target profile (default: current)
+```
+
+## hermes harness auth mark
+
+```text
+usage: hermes harness auth mark [-h] provider {spent,refused,clear}
+
+positional arguments:
+  provider              Provider id
+  {spent,refused,clear}
+
+options:
+  -h, --help            show this help message and exit
 ```
 
 ## hermes harness init
@@ -557,8 +572,9 @@ options:
   --instance INSTANCES  A persona instance id a channel credential is bound to (repeatable; required
                         with --kind channel)
   --client-scope CLIENT_SCOPE
-                        The owning account's client-scope digest (64 hex; --kind channel only): the
-                        channel's conversations list under that account
+                        The account the redeemed credential is held to (64 hex), required for a
+                        person's device and a channel alike: a code minted without one is refused
+                        client_scope_required
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
   -q, --quiet
@@ -570,9 +586,10 @@ options:
 
 ```text
 usage: hermes harness gateway introduce [-h] [--for-install FOR_INSTALL] [--for-device FOR_DEVICE]
-                                        [--for-machine FOR_MACHINE] [--correlation CORRELATION]
-                                        [--note NOTE] [-o {json,table,yaml,wide}] [--json] [-q]
-                                        [--no-color] [--fields FIELDS]
+                                        [--for-machine FOR_MACHINE] [--client-scope CLIENT_SCOPE]
+                                        [--correlation CORRELATION] [--note NOTE]
+                                        [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
+                                        [--fields FIELDS]
 
 options:
   -h, --help            show this help message and exit
@@ -585,6 +602,10 @@ options:
   --for-machine FOR_MACHINE
                         The requester's hermes machine id (mach_…) from its account record: the
                         redeemed row is bound to it, and a hello from any other machine is refused
+  --client-scope CLIENT_SCOPE
+                        The minting launcher's account digest (64 hex), required: the redeemed
+                        device is held to that account on every call, and an introduction without
+                        one is refused client_scope_required
   --correlation CORRELATION
                         The backend grant id, stamped through both mints and every event so all
                         three parties name one errand
@@ -1190,10 +1211,10 @@ options:
 
 ```text
 usage: hermes harness realm [-h]
-                            {list,show,create,adopt,bind-server,use,default,archive,unarchive,default-scope,sync,agents} ...
+                            {list,show,create,adopt,bind-server,use,default,archive,unarchive,sync,agents} ...
 
 positional arguments:
-  {list,show,create,adopt,bind-server,use,default,archive,unarchive,default-scope,sync,agents}
+  {list,show,create,adopt,bind-server,use,default,archive,unarchive,sync,agents}
     list                List realms
     show                Show one realm
     create              Create a realm
@@ -1204,8 +1225,6 @@ positional arguments:
                         lands
     archive             Put an empty realm away (reversible)
     unarchive           Bring an archived realm back
-    default-scope       Preview default-scope adoption/reconciliation without mutating persisted
-                        state
     sync                Git-backed selective sync for non-source-controlled realm artifacts
     agents              Per-realm selection of which persona definitions publish to a realm
 
@@ -1382,27 +1401,6 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-```
-
-## hermes harness realm default-scope
-
-```text
-usage: hermes harness realm default-scope [-h] [--dry-run] [--winner-realm WINNER_REALM]
-                                          [--winner-workspace WINNER_WORKSPACE] [--yes]
-                                          [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                          [--fields FIELDS]
-
-options:
-  -h, --help            show this help message and exit
-  --dry-run             Inventory only; never mutates persisted state
-  --winner-realm WINNER_REALM
-  --winner-workspace WINNER_WORKSPACE
-  --yes, -y             Apply the explicitly selected recoverable reconciliation
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
   -q, --quiet
@@ -3779,29 +3777,30 @@ options:
 
 ```text
 usage: hermes harness serve [-h] [--ndjson] [--no-socket] [--service] [--parent-pid PID]
-                            {connect,settles} ...
+                            {connect,recover,settles} ...
 
 positional arguments:
-  {connect,settles}
-    connect          Connect to this root's live serve socket, perform the hello handshake, and
-                     print the reply as JSON
-    settles          List the chat-turn settle outbox (pending / undelivered / acked); `rearm` re-
-                     sends an undelivered one
+  {connect,recover,settles}
+    connect             Connect to this root's live serve socket, perform the hello handshake, and
+                        print the reply as JSON
+    recover             Reconcile and discover this runtime; optionally restart it
+    settles             List the chat-turn settle outbox (pending / undelivered / acked); `rearm`
+                        re-sends an undelivered one
 
 options:
-  -h, --help         show this help message and exit
-  --ndjson           NDJSON frame transport over stdio (the only v1 transport)
-  --no-socket        Run stdio-only: do not race for the per-root socket ownership lock and do not
-                     listen (the ready frame reports socket.outcome=disabled)
-  --service          Run as a durable service: stdin EOF means the starter DETACHED, not stop. The
-                     runtime keeps serving both socket lanes and ends only on `serve connect
-                     --drain`, SIGTERM, or a stdio `shutdown` sent before EOF. A starter that loses
-                     the per-root ownership lock exits 0 naming the winner instead of becoming a
-                     second executor. Incompatible with --no-socket (a drain would have no lane to
-                     arrive on).
-  --parent-pid PID   The process that owns this runtime (a bundled Launcher passes its own pid).
-                     When it exits — a crash included — the runtime drains itself and exits; the
-                     sidecar reads `parent_exited`. Omitted: nothing is watched.
+  -h, --help            show this help message and exit
+  --ndjson              NDJSON frame transport over stdio (the only v1 transport)
+  --no-socket           Run stdio-only: do not race for the per-root socket ownership lock and do
+                        not listen (the ready frame reports socket.outcome=disabled)
+  --service             Run as a durable service: stdin EOF means the starter DETACHED, not stop.
+                        The runtime keeps serving both socket lanes and ends only on `serve connect
+                        --drain`, SIGTERM, or a stdio `shutdown` sent before EOF. A starter that
+                        loses the per-root ownership lock exits 0 naming the winner instead of
+                        becoming a second executor. Incompatible with --no-socket (a drain would
+                        have no lane to arrive on).
+  --parent-pid PID      The process that owns this runtime (a bundled Launcher passes its own pid).
+                        When it exits — a crash included — the runtime drains itself and exits; the
+                        sidecar reads `parent_exited`. Omitted: nothing is watched.
 ```
 
 ## hermes harness serve connect
@@ -3821,6 +3820,23 @@ options:
   --client CLIENT       Client name recorded on the connection and in the service's logs (default:
                         harness-serve-connect)
   --timeout TIMEOUT     Socket connect/read timeout in seconds
+```
+
+## hermes harness serve recover
+
+```text
+usage: hermes harness serve recover [-h] [--restart] [--expected-boot-id EXPECTED_BOOT_ID]
+                                    [--parent-pid PARENT_PID] [--timeout TIMEOUT] [--json]
+
+options:
+  -h, --help            show this help message and exit
+  --restart             Drain and replace the current local service
+  --expected-boot-id EXPECTED_BOOT_ID
+                        Restart only this service boot
+  --parent-pid PARENT_PID
+                        Owner for an owner-bound replacement
+  --timeout TIMEOUT     Recovery deadline in seconds
+  --json                Emit a machine-readable result
 ```
 
 ## hermes harness serve settles
@@ -4073,13 +4089,11 @@ positional arguments:
     backfill-home       Record `hermes_home` on library drafts that carry no home, and on no others.
                         The field is provenance of the authoring RUN, not an address — the library
                         is install-wide, so this stamps the home THIS run resolved onto a draft that
-                        arrived without one (restored from quarantine, hand-copied in); `migrate-
-                        home` stamps the legacy source home instead, which is the case that had a
-                        better answer available. Explicit and receipted on purpose: a draft that
-                        already states a home keeps it, and the write leaves `updated` and every
-                        other key exactly as it found them, because the drafts this reaches are
-                        dormant exhibits whose timeline is evidence. Idempotent — a second run
-                        stamps nothing
+                        arrived without one (restored from quarantine, hand-copied in). Explicit and
+                        receipted on purpose: a draft that already states a home keeps it, and the
+                        write leaves `updated` and every other key exactly as it found them, because
+                        the drafts this reaches are dormant exhibits whose timeline is evidence.
+                        Idempotent — a second run stamps nothing
     status              Full draft state: stage, spec, per-item QA history
     thumb               Write a card-size QA crop of ONE FRAME of one row attempt (chroma keyed out,
                         NEAREST upscale on a flat dark backdrop) and return its path

@@ -17,7 +17,7 @@ budgets it, and pushes when it settles. Its modules:
 - ``chat_turn_settles``: The settle-push outbox: every settled chat turn, until the launcher acks it.
 - ``clarify_waiting``: Whether a chat's open question still waits for the operator (MC-A-QUESTION-THE-CHAT-MOVED-PAST-
   STILL-WAITS-FOR-YOUR-ANSWER).
-- ``default_scope``: The default workspace scope (``ensure_default_scope``) and its migration preview and reconcile
+- ``default_scope``: The default workspace scope (``ensure_default_scope``): the fixed-id realm and workspace, made where missing, and the pointer park
   (no module docstring).
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.
 - ``live_turns``: Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's

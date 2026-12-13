@@ -15,7 +15,6 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.chat_turn import ensure_default_scope
-from agent_runtime.vocabulary import DefaultScopeReconciliationRequired
 from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.skills import sync_harness_skills
 from hermes_cli.fork_install import ensure_base_profile_runtime_config
@@ -43,10 +42,7 @@ def _cmd_init(args) -> int:
     sync_shipped_agents()
     personas = ensure_persisted_personas(cfg)
     persona_ids = [p.id for p in personas]
-    try:
-        scope = ensure_default_scope(agent_ids=persona_ids)
-    except DefaultScopeReconciliationRequired as exc:
-        return emit_harness_error(exc, args=args, code=exc.code)
+    scope = ensure_default_scope(agent_ids=persona_ids)
     data = {
         "personas": persona_ids,
         "default_realm_id": scope.realm.id,
