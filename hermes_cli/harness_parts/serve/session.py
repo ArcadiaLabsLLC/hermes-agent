@@ -258,9 +258,9 @@ class ServeSession(
         if self.parent_pid is not None:
             self._arm_launcher_supervision()
         self._boot_prelude()
-        from agent_runtime.store_epoch import refuse_unreadable_store
+        from agent_runtime.install_roots import namespace_manifest
 
-        refused = refuse_unreadable_store(self.frames.emit)  # RT-STORE-EPOCH: before any store write
+        refused = namespace_manifest.refuse_newer_store(self.frames.emit)  # before any store write
         if refused is not None:
             return refused
         self._boot_anchor_and_skills()

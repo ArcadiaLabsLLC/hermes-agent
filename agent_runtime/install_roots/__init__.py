@@ -24,6 +24,8 @@ Roots and homes
 Namespaces
 - ``namespace``: the store-root isolation assertion.
 - ``namespace_admin``: the ``hermes namespace list | reset | delete`` verbs.
+- ``namespace_manifest``: the namespace manifest's store shape version and writer stamp; an older build refuses a
+  newer shape.
 - ``namespace_config_guard``: on a bundled install, an agent's file tools never write a config that steers another
   profile.
 - ``namespace_seed/``: ``hermes namespace seed`` (Developer Edition only): the plan and copy, hired instances,
@@ -85,7 +87,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "layout": "agent_runtime.install_roots.namespace",
     "MACHINE_ID_PREFIX": "agent_runtime.install_roots.machine_identity",
     "MACHINE_ROOTS_FILENAME": "agent_runtime.install_roots.machine_roots",
-    "MACHINE_ROOTS_MIRRORED_SCHEMA_VERSION": "agent_runtime.install_roots.machine_roots",
     "MACHINE_ROOTS_SCHEMA_VERSION": "agent_runtime.install_roots.machine_roots",
     "MAX_AGE": "agent_runtime.install_roots.claude_code_release",
     "MISSION_CHAT_STEER_DIRNAME": "agent_runtime.install_roots.paths",
@@ -155,7 +156,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "contains_path_tokens": "agent_runtime.install_roots.machine_roots",
     "current_claude_code_version": "agent_runtime.install_roots.claude_code_release",
     "ensure_machine_id": "agent_runtime.install_roots.machine_identity",
-    "epoch_admitted": "agent_runtime.install_roots.namespace_admin",
+    "epoch_admitted": "agent_runtime.install_roots.namespace_manifest",
     "execution_identity": "agent_runtime.install_roots.execution_id",
     "expand_config_paths": "agent_runtime.install_roots.machine_roots",
     "gate_model_download_routes": "agent_runtime.install_roots.bundle_profiles.model_downloads",
@@ -252,6 +253,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "validate_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
     "write_brain_paths": "agent_runtime.install_roots.brain_paths",
     "write_machine_roots": "agent_runtime.install_roots.machine_roots",
+    "namespace_manifest": "agent_runtime.install_roots.namespace_manifest",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

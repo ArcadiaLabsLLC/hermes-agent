@@ -36,15 +36,6 @@ sorts:
       the new shape, which the owner's rule says should simply stop working and be redone.
     by: legacy sweep
   - paths:
-      - agent_runtime/store_epoch.py
-      - agent_runtime/store_shape_pins.json
-    kind: dead
-    dead: legacy
-    into: 'nothing: an older edition just does not open a newer namespace'
-    why: Keeps an older-edition guard and a migration registry so two editions can open one namespace, which 
-      the no-legacy rule replaces with the old edition just not opening.
-    by: legacy sweep
-  - paths:
       - agent_runtime/snapshot/boards.py
       - agent_runtime/snapshot/build.py
       - agent_runtime/snapshot/build_log.py
@@ -513,9 +504,9 @@ sorts:
     by: w1127m-hmdoors-vocabulary-2
   - paths:
       - agent_runtime/install_roots/machine_roots.py
-    kind: needs rewrite
-    why: "Its config walk is one typed dispatch now (lane w1127m-hmdoors-install-roots-2), but it still reads three registry schemas and writes a roots mirror for older builds (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS)."
-    by: lane w1127m-hmdoors-install-roots-2
+    kind: good
+    why: "Its config walk is one typed dispatch (lane w1127m-hmdoors-install-roots-2), and the registry has one shape, config_roots plus slot_folders, with an older-shape file refused and no mirror written (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS, lane w1127m-hminstall4)."
+    by: lane w1127m-hminstall4
   - paths:
       - agent_runtime/discussions/definition_store.py
       - agent_runtime/discussions/run_store.py
@@ -1728,9 +1719,10 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/install_roots/namespace_admin.py
-    kind: needs rewrite
-    why: "Where a serve leaves its marks is the caller's ServeEvidence now, so it imports no serve (lane w1127m-hmdoors-install-roots-3). Left: the store-epoch guard and restamp (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE) and its namespace_bootstrap import, upward into install-and-update until RT-PKG-THE-NAMESPACE-BOOTSTRAP-MOVES-BEHIND-THE-INSTALL-DOOR-AT-THE-NEXT-PIN-BUMP."
-    by: lane w1127m-hmdoors-install-roots-3
+      - agent_runtime/install_roots/namespace_manifest.py
+    kind: good
+    why: "The admin verbs take the serve's marks as ServeEvidence (lane w1127m-hmdoors-install-roots-3), and the store shape guard is one small check in namespace_manifest with no migrations or consent (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE, lane w1127m-hminstall4). Their namespace_bootstrap import stays upward into install-and-update until RT-PKG-THE-NAMESPACE-BOOTSTRAP-MOVES-BEHIND-THE-INSTALL-DOOR-AT-THE-NEXT-PIN-BUMP moves it."
+    by: lane w1127m-hminstall4
   # work
   - paths:
       - agent_runtime/work/boards/work_store/checkout_remote.py

@@ -20,7 +20,7 @@ NAMESPACE_MODULES = {
     "hermes_cli.namespace_cmd",  # `hermes namespace probe | list | reset | delete` (+ the dev-only refusals)
     "agent_runtime.install_roots.namespace",  # the store-root isolation gate
     "agent_runtime.install_roots.namespace_admin",  # the admin verbs
-    "agent_runtime.store_epoch",  # the store epoch the bootstrap loads by file (RT-STORE-EPOCH)
+    "agent_runtime.install_roots.namespace_manifest",  # the store shape guard the bootstrap and probe read
 }
 #: Developer Edition only (owner 2026-10-19): the code that carries instances and chats between
 #: namespaces is not in a player's bundle at all — not merely refused.
@@ -62,7 +62,7 @@ def test_the_dev_only_modules_exist_so_their_absence_is_not_vacuous():
 PHONE_NAMESPACE_MODULES = {
     "agent_runtime.install_roots.namespace_admin",
     "hermes_cli.fork_install.namespace_bootstrap",
-    "agent_runtime.store_epoch",
+    "agent_runtime.install_roots.namespace_manifest",
     "agent_runtime.vocabulary.file_locks",
 }
 PHONE_SWITCHED_OFF = ("agent_runtime.serve_registry", "agent_runtime.serve_socket")

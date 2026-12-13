@@ -110,7 +110,7 @@ def app_namespace_environment(app_dir: Path, namespace: str, origin: str | None 
     The desktop CLI's own resolution (``namespace_bootstrap.resolve_cli`` → ``ensure_manifest`` →
     ``env_updates``), never a second one: the same home, store root, head home and fences. The store
     epoch is guarded as the serve guards it, BEFORE the manifest is written, so a refusal
-    (``namespace_epoch_newer``; a phone has no consent path for a raise) writes nothing.
+    (``namespace_epoch_newer``) writes nothing.
     """
 
     from agent_runtime.install_roots import epoch_admitted
@@ -130,7 +130,7 @@ def app_namespace_environment(app_dir: Path, namespace: str, origin: str | None 
     if resolution.layout is None:
         raise NamespaceRefused(Reason.RESERVED, f"{namespace!r} names the base root, not a namespace; "
                                                 "configure without a namespace for the base root")
-    epoch_admitted(resolution.layout, env, write=True)
+    epoch_admitted(resolution.layout, write=True)
     ensure_manifest(resolution.layout, requested_origin(env))
     return {**env, **env_updates(resolution, env)}
 

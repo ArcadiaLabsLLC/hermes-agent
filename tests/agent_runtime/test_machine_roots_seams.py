@@ -60,7 +60,7 @@ def _bind_profile(tmp_path, monkeypatch, config_text: str, *, registry: dict | N
     (profile_home / "config.yaml").write_text(config_text, encoding="utf-8")
     if registry is not None:
         (profile_home / MACHINE_ROOTS_FILENAME).write_text(
-            json.dumps({"schema_version": 1, "roots": registry}), encoding="utf-8"
+            json.dumps({"schema_version": 3, "config_roots": registry}), encoding="utf-8"
         )
     monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "qa")
     monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: profile_home)
@@ -191,7 +191,7 @@ def test_persona_repo_scope_expands_at_config_load(tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()
     (home / MACHINE_ROOTS_FILENAME).write_text(
-        json.dumps({"roots": {"eternia_launcher": str(repo)}}), encoding="utf-8"
+        json.dumps({"schema_version": 3, "config_roots": {"eternia_launcher": str(repo)}}), encoding="utf-8"
     )
     monkeypatch.setenv("HERMES_HOME", str(home))
     machine_roots_cache_clear()

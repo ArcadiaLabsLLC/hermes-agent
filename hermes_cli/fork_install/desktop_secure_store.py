@@ -103,10 +103,10 @@ def record_namespace_secure_store() -> bool:
     record = None if path is None else _manifest_record(path)
     if record is None or record.get(NAMESPACE_FACT) is True:
         return False
-    from agent_runtime.store_epoch import write_manifest
+    from agent_runtime.install_roots import namespace_manifest
 
     try:
-        write_manifest(path, {**record, NAMESPACE_FACT: True})
+        namespace_manifest.write_manifest(path, {**record, NAMESPACE_FACT: True})
     except OSError as exc:  # never move a sign-in another edition could then not find
         raise HostStoreError(f"could not record {NAMESPACE_FACT} in {path}: {exc}; plaintext kept") from exc
     return True

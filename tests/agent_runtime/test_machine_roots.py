@@ -338,7 +338,7 @@ def test_registry_round_trips_through_hermes_home(tmp_path, monkeypatch):
     result = write_machine_roots({"eternia_launcher": str(tmp_path)}, dry_run=False)
     assert result["written"] is True
     payload = json.loads(Path(result["path"]).read_text(encoding="utf-8"))
-    assert payload["roots"] == {"eternia_launcher": str(tmp_path)}
+    assert payload["config_roots"] == {"eternia_launcher": str(tmp_path)}
 
     machine_roots_cache_clear()
     assert load_machine_roots(refresh=True).roots["eternia_launcher"] == str(tmp_path)
@@ -362,10 +362,10 @@ def test_profile_registry_overrides_machine_registry_per_key(tmp_path, monkeypat
     profile = root / "profiles" / "qa"
     profile.mkdir(parents=True)
     (root / MACHINE_ROOTS_FILENAME).write_text(
-        json.dumps({"roots": {"a": "/machine/a", "b": "/machine/b"}}), encoding="utf-8"
+        json.dumps({"schema_version": 3, "config_roots": {"a": "/machine/a", "b": "/machine/b"}}), encoding="utf-8"
     )
     (profile / MACHINE_ROOTS_FILENAME).write_text(
-        json.dumps({"roots": {"b": "/profile/b"}}), encoding="utf-8"
+        json.dumps({"schema_version": 3, "config_roots": {"b": "/profile/b"}}), encoding="utf-8"
     )
     monkeypatch.setenv("HERMES_HOME", str(profile))
     machine_roots_cache_clear()
@@ -428,32 +428,14 @@ def test_registry_round_trips_both_maps_and_a_none_write_keeps_the_scoped_map(tm
     payload = json.loads(Path(result["path"]).read_text(encoding="utf-8"))
     assert payload["schema_version"] == 3 and payload["slot_folders"] == scoped
     assert payload["config_roots"] == {"eternia_launcher": str(tmp_path)}
-    # The schema-2 mirrors an older edition reads: ``brain`` is bound to two folders, so it stays out.
-    assert payload["workspace_roots"] == scoped and payload["roots"] == payload["config_roots"]
     loaded = load_machine_roots(refresh=True)
-    assert loaded.workspace_roots == scoped and loaded.schema_version == 3
+    assert loaded.workspace_roots == scoped
     assert loaded.workspace_root("ws_two", "brain") == tmp_path / "two"
     assert "brain" not in loaded.roots
 
     # ``harness roots set`` writes roots only: the scoped map is kept, never dropped.
     write_machine_roots({"other": str(tmp_path)}, dry_run=False)
     assert load_machine_roots(refresh=True).workspace_roots == scoped
-
-
-def test_a_legacy_registry_loads_with_no_workspace_roots(tmp_path, monkeypatch):
-    home = tmp_path / "home"
-    home.mkdir()
-    (home / MACHINE_ROOTS_FILENAME).write_text(
-        json.dumps({"schema_version": 1, "roots": {"brain": str(tmp_path)}}), encoding="utf-8")
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
-
-    loaded = load_machine_roots(refresh=True)
-    assert loaded.workspace_roots == {} and loaded.schema_version == 1
-    assert loaded.roots == {"brain": str(tmp_path)} and loaded.issues == ()
-    # A roots-only write of a legacy file stays legacy, so the slot read still migrates it.
-    write_machine_roots({"brain": str(tmp_path)}, dry_run=False)
-    assert load_machine_roots(refresh=True).schema_version == 1
 
 
 def test_a_slot_bound_to_one_folder_answers_its_token_and_two_folders_answer_none(tmp_path):
@@ -486,40 +468,3 @@ def test_a_slot_folder_answers_its_own_workspace_before_any_config_root(tmp_path
     assert expand_config_paths("${roots.brain}", roots=roots) == str(config)
     assert expand_config_paths("${roots.brain}", roots=roots, workspace_id="ws_three") == str(config)
     assert path_token_issues({"cwd": "${roots.brain}"}, roots=roots, workspace_id="ws_two") == []
-
-
-def test_a_schema_3_file_reads_the_named_halves_over_the_mirrors(tmp_path, monkeypatch):
-    """Killing mutation: the reader preferring ``roots`` reads the mirror's ``brain`` as a config root."""
-
-    home = tmp_path / "home"
-    home.mkdir()
-    (home / MACHINE_ROOTS_FILENAME).write_text(json.dumps({
-        "schema_version": 3,
-        "config_roots": {"eternia_launcher": str(tmp_path)},
-        "slot_folders": {"ws_one": {"brain": str(tmp_path / "one")}},
-        "roots": {"eternia_launcher": str(tmp_path), "brain": str(tmp_path / "one")},
-        "workspace_roots": {"ws_stale": {"brain": str(tmp_path / "stale")}},
-    }), encoding="utf-8")
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
-
-    loaded = load_machine_roots(refresh=True)
-    assert loaded.schema_version == 3 and loaded.roots == {"eternia_launcher": str(tmp_path)}
-    assert loaded.workspace_roots == {"ws_one": {"brain": str(tmp_path / "one")}}
-
-
-def test_a_roots_only_write_keeps_a_schema_2_file_mirrored(tmp_path, monkeypatch):
-    """Killing mutation: a ``None`` write upgrading to 3 freezes the file's slot mirrors as config roots."""
-
-    home = tmp_path / "home"
-    home.mkdir()
-    scoped = {"ws_one": {"brain": str(tmp_path)}}
-    (home / MACHINE_ROOTS_FILENAME).write_text(json.dumps(
-        {"schema_version": 2, "roots": {"brain": str(tmp_path)}, "workspace_roots": scoped}), encoding="utf-8")
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
-
-    write_machine_roots({"brain": str(tmp_path), "other": str(tmp_path)}, dry_run=False)
-    payload = json.loads((home / MACHINE_ROOTS_FILENAME).read_text(encoding="utf-8"))
-    assert payload["schema_version"] == 2 and "config_roots" not in payload
-    assert payload["workspace_roots"] == scoped

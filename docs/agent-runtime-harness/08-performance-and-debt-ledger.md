@@ -290,8 +290,7 @@ Executed history stays archived. The duplicate-implementation retirement's rows
   The residual-row half closed later: `72a4f8d3ba` (RT-FULL-PERSONAASSIGNMENTSTORE)
   retired `PersonaAssignmentStore` and its `persona instance close`/`archive` settle
   verbs, and archives residual rows byte-for-byte at plugin load instead of waiting
-  for an operator to settle them (`agent_runtime/store_epoch.py` records the path's
-  departure). Stored bytes still do not retire; they move to the archive.
+  for an operator to settle them. Stored bytes still do not retire; they move to the archive.
 - ~~Launcher-side handoff: the `close`/`archive` bridge lanes have registry rows and
   argv builders but no dispatcher.~~ **CLOSED, verified 2026-10-28** in the launcher
   tree: `persona.instance.close` / `persona.instance.archive` are gone from its registry

@@ -58,20 +58,10 @@ logger = logging.getLogger(__name__)
 
 
 MACHINE_ROOTS_FILENAME = "machine_roots.json"
-#: Schema 3 names the two halves (plan ``machine-roots-two-halves-2026-10-26.md`` §2.1): ``config_roots``
-#: (what ``${roots.<name>}`` expands to) and ``slot_folders`` (``{workspace: {slot: path}}``), and keeps
-#: writing ``roots`` / ``workspace_roots`` as mirrors for an edition that reads schema 2. Readers prefer
-#: the new keys and fall back to the old.
+#: The one file shape: ``config_roots`` (what ``${roots.<name>}`` expands to) and ``slot_folders``
+#: (``{workspace: {slot: path}}``). A file in an older shape (``roots`` / ``workspace_roots``) is refused with a
+#: re-set hint, never read or mirrored (no-legacy rule).
 MACHINE_ROOTS_SCHEMA_VERSION = 3
-#: The Project edition wrote schema 4 (``project_roots`` beside ``slot_folders``); those fills are no
-#: longer moved (no-legacy rule) and the file is written as schema 3 — every fill is a workspace's
-#: (RT-WS-ABSORB-RETIRE-PROJECT).
-#: A registry whose ``roots`` may still hold slot mirrors (the retired ``setdefault``): upgraded once by
-#: ``workspace_slots.scoped_roots`` to schema 3, dropping each mirror of a single slot binding.
-MACHINE_ROOTS_MIRRORED_SCHEMA_VERSION = 2
-#: A registry written before workspace-scoped slot roots (no ``workspace_roots`` map): upgraded once by
-#: ``workspace_slots`` on its first read (plan work-slot-roots-per-workspace-2026-10-21 §2).
-MACHINE_ROOTS_LEGACY_SCHEMA_VERSION = 1
 
 # ``${roots.<name>}`` — the logical-root token.
 ROOT_TOKEN_RE = re.compile(r"\$\{roots\.([^}]*)\}")
@@ -179,8 +169,6 @@ class MachineRoots:
     #: A slot's machine fill PER WORKSPACE (file key ``slot_folders``): ``{workspace_id: {slot: abs path}}``.
     #: The ``${roots.<name>}`` expansion reads it only for a name ``roots`` (``config_roots``) lacks.
     workspace_roots: Mapping[str, Mapping[str, str]] = dataclass_field(default_factory=dict)
-    #: The write target's schema: 1 with no slot map, 2 while its ``roots`` may hold slot mirrors, else 3.
-    schema_version: int = MACHINE_ROOTS_SCHEMA_VERSION
 
     def get(self, name: str) -> Path | None:
         raw = self.roots.get(name)
@@ -308,8 +296,7 @@ def load_machine_roots(*, refresh: bool = False) -> MachineRoots:
     scoped: dict[str, dict[str, str]] = {}
     sources: list[str] = []
     issues: list[PathTokenIssue] = []
-    schema = MACHINE_ROOTS_SCHEMA_VERSION
-    for index, path in enumerate(paths):
+    for path in paths:
         parsed, parse_issues = _read_registry_file(path)
         issues.extend(parse_issues)
         if parsed is None:
@@ -318,10 +305,7 @@ def load_machine_roots(*, refresh: bool = False) -> MachineRoots:
         roots.update(parsed.roots)
         for workspace_id, slots in parsed.workspace_roots.items():
             scoped.setdefault(workspace_id, {}).update(slots)
-        if index == 0:
-            schema = parsed.schema
-    resolved = MachineRoots(roots=roots, sources=tuple(sources), issues=tuple(issues), workspace_roots=scoped,
-                            schema_version=schema)
+    resolved = MachineRoots(roots=roots, sources=tuple(sources), issues=tuple(issues), workspace_roots=scoped)
     _roots_cache[key] = resolved
     return resolved
 
@@ -330,10 +314,6 @@ def load_machine_roots(*, refresh: bool = False) -> MachineRoots:
 class _RegistryFile:
     roots: dict[str, str]
     workspace_roots: dict[str, dict[str, str]]
-    #: The file carries a slot-folder object (``slot_folders`` or ``workspace_roots``), even an empty one.
-    scoped: bool
-    #: 3 when it carries both named halves, 2 when only the mirrored keys, 1 with no slot map.
-    schema: int = MACHINE_ROOTS_SCHEMA_VERSION
 
 
 def _sorted_workspace_roots(scoped: Mapping[str, Mapping[str, str]]) -> dict[str, dict[str, str]]:
@@ -341,7 +321,7 @@ def _sorted_workspace_roots(scoped: Mapping[str, Mapping[str, str]]) -> dict[str
 
 
 def _read_workspace_roots(node: Any, path: Path, issues: list[PathTokenIssue]) -> dict[str, dict[str, str]]:
-    """``workspace_roots``: a workspace key round-trips ``paths.safe_path_token``; a slot key is a root name."""
+    """``slot_folders``: a workspace key round-trips ``paths.safe_path_token``; a slot key is a root name."""
 
     from .paths import safe_path_token
 
@@ -373,25 +353,21 @@ def _read_registry_file(path: Path) -> tuple[_RegistryFile | None, list[PathToke
                 fix_hint=f"Repair or delete {path}, then re-run `hermes harness roots list`.",
             )
         ]
-    named = isinstance(payload, dict) and isinstance(payload.get("config_roots"), dict)
-    node = payload.get("config_roots" if named else "roots") if isinstance(payload, dict) else None
-    if not isinstance(node, dict):
+    current = (isinstance(payload, dict) and payload.get("schema_version") == MACHINE_ROOTS_SCHEMA_VERSION
+               and isinstance(payload.get("config_roots"), dict)
+               and isinstance(payload.get("slot_folders", {}), dict))
+    if not current:
         return None, [
             PathTokenIssue(
                 code=ISSUE_INVALID_REGISTRY,
-                summary=f"Machine root registry has no 'roots' object: {path}",
-                fix_hint=f"Rewrite {path} as {{\"schema_version\": 2, \"roots\": {{...}}}}.",
+                summary=f"Machine root registry is in an older shape this Hermes does not read: {path}",
+                fix_hint=f"Delete {path}, then set each root again (`hermes harness roots set <name> <path> --yes`) "
+                         "and re-bind each workspace's slots through Locate.",
             )
         ]
-    parsed, issues = _read_roots_node(node, path)
-    slot_key = "slot_folders" if isinstance(payload.get("slot_folders"), dict) else "workspace_roots"
-    scoped = slot_key in payload
-    workspace_roots = _read_workspace_roots(payload.get(slot_key), path, issues) if scoped else {}
-    if named and slot_key == "slot_folders":
-        schema = MACHINE_ROOTS_SCHEMA_VERSION
-    else:
-        schema = MACHINE_ROOTS_MIRRORED_SCHEMA_VERSION if scoped else MACHINE_ROOTS_LEGACY_SCHEMA_VERSION
-    return _RegistryFile(parsed, workspace_roots, scoped, schema), issues
+    parsed, issues = _read_roots_node(payload["config_roots"], path)
+    workspace_roots = _read_workspace_roots(payload.get("slot_folders"), path, issues)
+    return _RegistryFile(parsed, workspace_roots), issues
 
 
 def _read_roots_node(node: Mapping[str, Any], path: Path) -> tuple[dict[str, str], list[PathTokenIssue]]:
@@ -429,26 +405,6 @@ def _held_registry(target: Path) -> _RegistryFile | None:
     return held
 
 
-def legacy_roots_mirror(
-    config_roots: Mapping[str, str], slot_folders: Mapping[str, Mapping[str, str]]
-) -> dict[str, str]:
-    """The schema-2 ``roots`` an older edition reads: the config roots plus each slot name bound to ONE folder.
-
-    An older edition expands ``${roots.<slot>}`` from ``roots`` alone, so a slot bound once keeps
-    resolving there; a name two workspaces bind to different folders is left out (never first-wins).
-    """
-
-    mirror = {str(name): str(value) for name, value in config_roots.items()}
-    folders: dict[str, set[str]] = {}
-    for slots in slot_folders.values():
-        for name, value in slots.items():
-            folders.setdefault(str(name), set()).add(str(value))
-    for name, values in folders.items():
-        if name not in mirror and len(values) == 1:
-            mirror[name] = next(iter(values))
-    return dict(sorted(mirror.items()))
-
-
 def write_machine_roots(
     roots: Mapping[str, str],
     *,
@@ -466,23 +422,12 @@ def write_machine_roots(
 
     target = Path(path) if path is not None else machine_roots_registry_paths()[0]
     config = {str(name): str(value) for name, value in sorted(roots.items())}
-    # ``None`` keeps what the file has, in the file's own schema: a schema-1 file stays legacy and a
-    # schema-2 file keeps its mirrored shape, so the next slot read still upgrades it (and drops its
-    # slot mirrors, which only that read can tell from config roots). A passed map writes schema 3.
-    held = _held_registry(target) if workspace_roots is None else None
-    if workspace_roots is not None:
-        scoped, schema = workspace_roots, MACHINE_ROOTS_SCHEMA_VERSION
-    elif held is not None and held.scoped:
-        scoped, schema = held.workspace_roots, held.schema
-    else:
-        scoped, schema = None, MACHINE_ROOTS_LEGACY_SCHEMA_VERSION
-    payload: dict[str, Any] = {"schema_version": schema, "roots": config}
-    if scoped is not None:
-        payload["workspace_roots"] = _sorted_workspace_roots(scoped)
-    if schema >= MACHINE_ROOTS_SCHEMA_VERSION:
-        payload["config_roots"] = config
-        payload["slot_folders"] = payload["workspace_roots"]
-        payload["roots"] = legacy_roots_mirror(config, payload["slot_folders"])
+    # ``None`` keeps the slot folders the file has; a passed map replaces them.
+    if workspace_roots is None:
+        held = _held_registry(target)
+        workspace_roots = held.workspace_roots if held is not None else {}
+    payload = {"schema_version": MACHINE_ROOTS_SCHEMA_VERSION, "config_roots": config,
+               "slot_folders": _sorted_workspace_roots(workspace_roots)}
     after = json.dumps(payload, indent=2, sort_keys=True) + "\n"
     try:
         before = target.read_text(encoding="utf-8") if target.is_file() else ""
