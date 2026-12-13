@@ -62,7 +62,7 @@ def _write_fill(slot: str, path: str | None, *, workspace_id: str) -> None:
     else:
         fills[slot] = path
     write_machine_roots(dict(current.roots), workspace_roots=scoped, dry_run=False)
-    from agent_runtime.install_roots import changed
+    from agent_runtime.work import brain_paths_changed as changed
 
     changed("slot.unbound" if path is None else "slot.bound")
 

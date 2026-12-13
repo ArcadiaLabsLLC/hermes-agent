@@ -42,7 +42,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from . import paths
+from agent_runtime.install_roots import paths
 
 __layer__ = "stores"
 __all__ = [
@@ -93,14 +93,14 @@ def _brain(path: Path | None, queue_dir: str | None, behind: Mapping[str, int | 
 
 
 def _default_brain(owner: str, behind: Mapping[str, int | None]) -> dict[str, Any]:
-    from agent_runtime.work import default_board
+    from agent_runtime.work.boards.work_store.board import default_board
 
     board = default_board(owner)
     if board is None:
         return _brain(None, None, behind)
     root = board.checkout
     if board.local:
-        from agent_runtime.work import Writer
+        from agent_runtime.work.boards.work_store.writer import Writer
 
         # Local brains have no upstream to pull. Accepted writes live in the
         # native writer's worktree; the seed checkout is only the initial view.
@@ -111,7 +111,7 @@ def _default_brain(owner: str, behind: Mapping[str, int | None]) -> dict[str, An
 
 
 def _slots(workspace_id: str, behind: Mapping[str, int | None]) -> list[dict[str, Any]]:
-    from agent_runtime.work import brain_dir_of
+    from agent_runtime.work.boards.work_store.board import brain_dir_of
     from agent_runtime.workspaces import bound_path, live_slots, load_document
 
     slots = []
@@ -126,7 +126,7 @@ def build_brain_paths(*, behind: Mapping[str, int | None] | None = None, now: da
     """The list as it stands on this machine now. ``behind`` maps a brain's ``path`` to its upstream count."""
 
     from agent_runtime.store import WorkspaceStore
-    from agent_runtime.work import PERSONAL_BOARD_ID
+    from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID
 
     counts = dict(behind or {})
     workspaces: dict[str, Any] = {}

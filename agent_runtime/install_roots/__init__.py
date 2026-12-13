@@ -18,7 +18,6 @@ Roots and homes
 - ``profile_home``: the head home, the shared auth home and the shared roots.
 - ``profile_identity``: the serve profile beside the CLI's sticky profile.
 - ``home_env_freshness``: keeps a long-lived serve's environment in step with the bound home's ``.env``.
-- ``brain_paths``: the brain-path list Eternia reads, one file naming every brain on this machine.
 - ``worktree_age``: the worktree-age floor ``harness doctor`` sweeps with.
 
 Namespaces
@@ -138,12 +137,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "available_profile_template_summaries": "agent_runtime.install_roots.profile_home",
     "baked_build_stamp": "agent_runtime.install_roots.process_stamp",
     "batch_dispatcher_runs_here": "agent_runtime.install_roots.module_presence",
-    "brain_paths": "agent_runtime.install_roots.brain_paths",
-    "brains": "agent_runtime.install_roots.brain_paths",
     "build_identity": "agent_runtime.install_roots.build_identity",
     "build_stamp": "agent_runtime.install_roots.process_stamp",
     "carry_install_identity": "agent_runtime.install_roots.boot_code_identity",
-    "changed": "agent_runtime.install_roots.brain_paths",
     "chat_folder": "agent_runtime.install_roots.paths",
     "checkout_bound_enabled": "agent_runtime.install_roots.checkout_probe",
     "claude_code_release": "agent_runtime.install_roots.claude_code_release",
@@ -171,7 +167,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "git_runs": "agent_runtime.install_roots.module_presence",
     "here": "agent_runtime.install_roots.this_address",
     "hermes_head_home_is_authoritative": "agent_runtime.install_roots.profile_home",
-    "held_counts": "agent_runtime.install_roots.brain_paths",
     "home_env_freshness": "agent_runtime.install_roots.home_env_freshness",
     "install_phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "install_record_path": "agent_runtime.install_roots.paths",
@@ -221,8 +216,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "qa_blocked_push_url": "agent_runtime.install_roots.namespace",
     "qa_namespace": "agent_runtime.install_roots.namespace",
     "ran_by": "agent_runtime.install_roots.run_provenance",
-    "read_brain_paths": "agent_runtime.install_roots.brain_paths",
-    "register_brain_paths_listener": "agent_runtime.install_roots.brain_paths",
     "read_machine_id": "agent_runtime.install_roots.machine_identity",
     "record_hermes_head_home_if_unset": "agent_runtime.install_roots.profile_home",
     "refresh_home_env": "agent_runtime.install_roots.home_env_freshness",
@@ -252,7 +245,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "unlink_quietly": "agent_runtime.install_roots.paths",
     "uv_lock_digest_for": "agent_runtime.install_roots.build_identity",
     "validate_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
-    "write_brain_paths": "agent_runtime.install_roots.brain_paths",
     "write_machine_roots": "agent_runtime.install_roots.machine_roots",
     "namespace_manifest": "agent_runtime.install_roots.namespace_manifest",
 }

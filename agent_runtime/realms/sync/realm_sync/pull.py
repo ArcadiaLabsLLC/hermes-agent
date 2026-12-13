@@ -126,7 +126,7 @@ def _pull_realm_sync(
 
     record_adopted_head(repo)
     if run.changed:
-        from agent_runtime.install_roots import changed
+        from agent_runtime.work import brain_paths_changed as changed
 
         changed("realm.pulled")
     install_results = [

@@ -140,7 +140,7 @@ def write_document(workspace_id: str, document: dict[str, Any]) -> None:
     target = paths.workspace_slots_path(workspace_id)
     target.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(target, document, indent=2, sort_keys=True)
-    from agent_runtime.install_roots import changed
+    from agent_runtime.work import brain_paths_changed as changed
 
     changed("workspace_slots.written")
 

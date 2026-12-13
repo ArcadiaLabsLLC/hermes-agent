@@ -203,11 +203,11 @@ def test_a_workspace_written_in_a_harness_process_reaches_the_brain_path_list(co
     ``register_brain_paths_listener()`` from the globals (red recorded 2026-12-12, w1127m-hmstore1: the created
     workspace is not in the list)."""
 
-    from agent_runtime.install_roots import read_brain_paths
+    from agent_runtime.work import brain_paths
     from agent_runtime.store import WorkspaceStore
 
     start_time.install_harness_globals()
     WorkspaceStore().create(name="Gamma", workspace_id="ws-gamma")
-    assert (read_brain_paths() or {}).get("workspaces", {}).get("ws-gamma", {}).get("name") == "Gamma"
+    assert (brain_paths.read_brain_paths() or {}).get("workspaces", {}).get("ws-gamma", {}).get("name") == "Gamma"
     WorkspaceStore().rename("ws-gamma", "Gamma two")
-    assert read_brain_paths()["workspaces"]["ws-gamma"]["name"] == "Gamma two"
+    assert brain_paths.read_brain_paths()["workspaces"]["ws-gamma"]["name"] == "Gamma two"

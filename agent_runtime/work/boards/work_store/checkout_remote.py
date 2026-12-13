@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import brains, held_counts, read_brain_paths, write_brain_paths
+from agent_runtime.work.boards.work_store.brain_paths import brains, held_counts, read_brain_paths, write_brain_paths
 
 __layer__ = "stores"
 __all__ = ["BRAINS_PER_TICK", "FETCH_TIMEOUT_S", "REMOTE_TICK_S", "RemoteCheck", "check_brain", "checkout_remote_state",

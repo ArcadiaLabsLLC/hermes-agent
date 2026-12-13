@@ -174,7 +174,6 @@ features:
           - agent_runtime/install_roots/profile_home.py
           - agent_runtime/install_roots/profile_identity.py
           - agent_runtime/install_roots/home_env_freshness.py
-          - agent_runtime/install_roots/brain_paths.py
           - agent_runtime/install_roots/worktree_age.py
       - id: install-roots.namespaces
         name: Namespaces

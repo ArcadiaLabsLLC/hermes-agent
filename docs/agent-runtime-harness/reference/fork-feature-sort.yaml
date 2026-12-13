@@ -669,7 +669,7 @@ sorts:
     by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/install_roots/boot_code_identity.py
-      - agent_runtime/install_roots/brain_paths.py
+      - agent_runtime/work/boards/work_store/brain_paths.py
       - agent_runtime/install_roots/build_identity.py
       - agent_runtime/install_roots/bundle_profiles/__init__.py
       - agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml

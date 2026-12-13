@@ -13,6 +13,8 @@ brain_skeleton: the local brain on disk (skeleton, commit identity pairs, bindin
 brain_naming: the brain repository's name;
 brain_promotion: promotion to a remote, when asked;
 brain_remote: what the remote looks like from here;
+brain_paths: the brain-path list Eternia reads (one file naming every brain here), rewritten on every brain or
+workspace write;
 checkout_remote: the brains' remote check (a fetch every few seconds, each brain's upstream count in the brain-path
 list) and a checkout's pull and first push;
 writer: the one write path (§5) — a row op per commit in hermes's own worktree, pushed fast-forward;
