@@ -10,7 +10,7 @@ through ``psutil``.
 
 * **Ended** = neither holds for :data:`END_MISSES` consecutive polls, and never inside the
   :data:`START_GRACE_SECONDS` after receipt.
-* **On disk from receipt** — ``paths.launcher_supervision_games_dir()/<session_id>.json``, written
+* **On disk from receipt** — ``launcher_supervision_games_dir()/<session_id>.json``, written
   atomically, ``last_seen_at`` refreshed every :data:`LAST_SEEN_REFRESH_SECONDS` while it runs. The
   record is the play-session handback's (§2): ``outcome`` is ``still_running`` while watched,
   ``exited`` once an end is observed (``ended_at`` set), ``lost`` when a booting harness finds the
@@ -33,7 +33,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.console.locations import launcher_supervision_games_dir
 from agent_runtime.vocabulary import safe_id, write_json_atomic
 
 __layer__ = "lanes"
@@ -252,7 +252,7 @@ def _inside_folder(path: str, folder: str) -> bool:
 
 
 def _record_path(session_id: str):
-    return paths.launcher_supervision_games_dir() / f"{session_id}.json"
+    return launcher_supervision_games_dir() / f"{session_id}.json"
 
 
 def _write_game_record(record: GameRecord) -> None:
@@ -265,7 +265,7 @@ def _write_game_record(record: GameRecord) -> None:
 
 def load_records() -> list[GameRecord]:
     """Every game record on disk, oldest receipt first; an unreadable file is skipped and logged."""
-    directory = paths.launcher_supervision_games_dir()
+    directory = launcher_supervision_games_dir()
     records: list[GameRecord] = []
     for path in sorted(directory.glob("*.json")) if directory.is_dir() else ():
         try:

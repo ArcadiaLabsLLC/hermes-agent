@@ -9,7 +9,7 @@ Lets your agents talk on chat platforms such as Telegram through the fork's gate
 - **platforms** (The Telegram bridge): Binds a platform chat to an agent, admits its senders, carries its messages and approval cards, and answers the runtime.messaging calls.
 - **upstream_gateway** (Upstream's messaging gateway, fork side): What an external gateway's channel credential may reach and when, the /queue-status command, which home a gateway booted under, and the hermes gateway command's fork half.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 18 / 2,927; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 18 / 2,928; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.messaging.binding.clear`: hermes-connection
@@ -33,7 +33,7 @@ Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 
 - Waits on: chat-turn, install-and-update, install-roots, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (19), work (13), install-roots (7), store (4), chat-turn (2), upstream-doors (2), install-and-update (1, up).
+- Uses (links): vocabulary (22), work (13), install-roots (5), store (4), chat-turn (2), upstream-doors (2), install-and-update (1, up).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -51,7 +51,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/messaging/platforms/bridge.py` | platforms | 226 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/credentials.py` | platforms | 133 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/models.py` | platforms | 44 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
-| `agent_runtime/messaging/platforms/operators.py` | platforms | 102 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
+| `agent_runtime/messaging/platforms/operators.py` | platforms | 103 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/refused.py` | platforms | 66 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/serve_lane.py` | platforms | 370 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |
 | `agent_runtime/messaging/platforms/status_feed.py` | platforms | 156 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/queue/home-receipt code with live callers; one job each. | other |  |

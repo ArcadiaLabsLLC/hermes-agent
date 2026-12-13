@@ -576,45 +576,8 @@ def agents_dir() -> Path:
 # inverted S43/S23 pins.
 
 
-def launcher_supervision_state_path() -> Path:
-    """The harness's supervision record of its launcher (``agent_runtime/console/supervision/``):
-    the relaunch budget, so a harness restart does not reset it, and the last beat it acted on."""
-    return store_root() / "launcher_supervision" / "state.json"
-
-
-def launcher_supervision_games_dir() -> Path:
-    """One record per game the harness watched for its launcher
-    (``agent_runtime/console/supervision/game_watch.py``), kept until the play-session handback."""
-    return store_root() / "launcher_supervision" / "games"
-
-
 def snapshot_path() -> Path:
     return store_root() / "snapshot.json"
-
-
-def prompt_observability_dir() -> Path:
-    return store_root() / "prompt_observability"
-
-
-def prompt_observability_catalogs_dir() -> Path:
-    """C1 content-addressed skills-catalog store: one ``<hash>.json`` per
-    distinct skill list, written iff absent at persist time (a content hash is
-    immutable). Persisted ctx rows carry ``*_ref`` hashes into this store."""
-    return store_root() / "prompt_observability_catalogs"
-
-
-def prompt_observability_archive_dir() -> Path:
-    """C2 retention target: rows evicted from the live observability dir MOVE
-    here (archive-never-delete); ``harness prompt-context show`` still resolves
-    them."""
-    return store_root() / "prompt_observability_archive"
-
-
-def prompt_observability_index_path() -> Path:
-    """C2 latest-pointer index: (instance, session) -> newest context ids.
-    A CACHE, never authority — the persist chokepoint is its only writer; a
-    missing/corrupt index falls back to the directory scan."""
-    return store_root() / "prompt_observability_index.json"
 
 
 def patch_diffs_dir() -> Path:
@@ -847,21 +810,6 @@ def path_exists_safe(path: Path) -> bool:
         return False
 
 
-#: Lives beside the other per-root runtime state, under ``<store_root>``. The
-#: DIRECTORY (not just the file) is the unit: Stage 1 adds ``devices.json`` and
-#: Stage 6 ``peers.json`` beside this record.
-GATEWAY_DIRNAME = "gateway"
-INSTALL_RECORD_FILENAME = "install.json"
-
-
-def gateway_dir(store_root: Path | str) -> Path:
-    return Path(store_root) / GATEWAY_DIRNAME
-
-
-def install_record_path(store_root: Path | str) -> Path:
-    return gateway_dir(store_root) / INSTALL_RECORD_FILENAME
-
-
 #: Lives beside the other per-root runtime state, under ``<store_root>``.
 #:
 #: MUST NOT be added to any freshness fingerprint (serve's
@@ -881,25 +829,3 @@ SOCKET_LOCK_FILENAME = "serve_socket.lock"
 SOCKET_OWNER_FILENAME = "serve_socket.owner.json"
 
 
-def messaging_dir() -> Path:
-    """Messaging platforms' machine-local state (p10-messaging §2.3): bindings and operators, never a session."""
-
-    return store_root() / "messaging"
-
-
-def messaging_bindings_dir() -> Path:
-    """One JSON file per platform chat/thread: the persona instance it POINTS AT (``messaging/bindings.py``)."""
-
-    return messaging_dir() / "bindings"
-
-
-def messaging_operators_dir() -> Path:
-    """One JSON file per platform user allowed to talk to the runtime (``messaging/operators.py``)."""
-
-    return messaging_dir() / "operators"
-
-
-def messaging_refused_dir() -> Path:
-    """One JSON file per platform: the last refused senders, so the console can offer Allow (``messaging/refused.py``)."""
-
-    return messaging_dir() / "refused"

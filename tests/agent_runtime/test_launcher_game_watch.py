@@ -17,7 +17,7 @@ import threading
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.console import launcher_supervision_games_dir
 from agent_runtime.console import LauncherBeat, LauncherState, LauncherWatchdog, policy
 from agent_runtime.console import game_watch
 from agent_runtime.console import GameRecord, GameWatcher, Outcome, ProcessProbe
@@ -129,13 +129,13 @@ class _Probe(ProcessProbe):
 
 
 def _on_disk(record: GameRecord) -> None:
-    path = paths.launcher_supervision_games_dir() / f"{record.session_id}.json"
+    path = launcher_supervision_games_dir() / f"{record.session_id}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record.to_json()), encoding="utf-8")
 
 
 def _stored(session_id: str = "play_1") -> dict:
-    return json.loads((paths.launcher_supervision_games_dir() / f"{session_id}.json").read_text(encoding="utf-8"))
+    return json.loads((launcher_supervision_games_dir() / f"{session_id}.json").read_text(encoding="utf-8"))
 
 
 def test_a_booting_harness_closes_a_gone_game_as_lost_with_no_end_time():
@@ -219,7 +219,7 @@ def test_a_game_none_of_whose_locators_resolve_is_not_watched():
     dog = _watchdog(service=True, probe=_Probe(False), relauncher=_Relauncher(), effects=_Effects())
     try:
         assert dog.beat(_beat(LauncherState.CLOSING_FOR_GAME, pid=os.getpid(), game=_GAME)) is False
-        assert not (paths.launcher_supervision_games_dir() / "play_1.json").exists()
+        assert not (launcher_supervision_games_dir() / "play_1.json").exists()
     finally:
         dog.stop()
 

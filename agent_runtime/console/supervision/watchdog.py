@@ -10,7 +10,7 @@ W2 adds three things here: a supervised beat is fed to the table only once its `
 file its pid runs (decision 8 — otherwise ``launcher_identity_mismatch``, answered and ignored); a
 relaunch fires on a timer after its backoff and only while the serve is not ending (decision 9 —
 :meth:`SupervisionEffects.may_relaunch`); and the budget is persisted to
-``paths.launcher_supervision_state_path()`` so a harness restart does not reset it (decision 10).
+``launcher_supervision_state_path()`` so a harness restart does not reset it (decision 10).
 
 G1 adds the game watch (:mod:`.game_watch`): a supervised, verified beat carrying a ``game`` on a
 ``--service`` runtime (§2 clarification 3) is handed to the :class:`~.game_watch.GameWatcher`, and the
@@ -37,7 +37,7 @@ from collections.abc import Callable
 from typing import Any, Protocol
 
 from agent_runtime.vocabulary import parent_watch
-from agent_runtime.install_roots import paths
+from agent_runtime.console.locations import launcher_supervision_state_path
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.console.supervision.contract import LauncherBeat, LauncherState
 from agent_runtime.console.supervision.game_watch import GameRecord, GameWatcher
@@ -68,7 +68,7 @@ class SupervisionEffects(Protocol):
 
 def _load_relaunches() -> tuple[float, ...]:
     try:
-        raw = json.loads(paths.launcher_supervision_state_path().read_text(encoding="utf-8"))
+        raw = json.loads(launcher_supervision_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ()
     values = raw.get("relaunches") if isinstance(raw, dict) else None
@@ -214,7 +214,7 @@ class LauncherWatchdog:
         state = self.state
         beat = state.last_beat
         try:
-            write_json_atomic(paths.launcher_supervision_state_path(), {
+            write_json_atomic(launcher_supervision_state_path(), {
                 "version": 1,
                 "relaunches": list(state.relaunches),
                 "watched_pid": state.watched_pid,

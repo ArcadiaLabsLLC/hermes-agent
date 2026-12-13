@@ -33,6 +33,7 @@ import pytest
 
 from agent_runtime import core_cache
 from agent_runtime.install_roots import paths
+from agent_runtime.prompt_observability import prompt_observability_dir
 from agent_runtime.store import WorkspaceStore
 
 
@@ -85,7 +86,7 @@ def test_a_neighbouring_input_still_moves_the_digest(seeded, neighbour):
         "brain_note": paths.default_brain_dir(ws.id) / "TODO.md",
         "realm_sync_state": paths.store_root() / "realm_sync_state" / "realm_x.json",
         "mission_chat_turns": paths.store_root() / "mission_chat_turns" / "sess.json",
-        "prompt_observability": paths.prompt_observability_dir() / "ctx.json",
+        "prompt_observability": prompt_observability_dir() / "ctx.json",
     }[neighbour]
     before = core_cache.build_input_fingerprint()
     _write(target, "- moved, with more bytes\n")

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import paths
+from agent_runtime.messaging.locations import messaging_operators_dir
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.messaging.platforms.bindings import field_text
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
@@ -54,7 +55,7 @@ class Operator:
 
 class OperatorStore:
     def _dir(self, platform: Platform) -> Path:
-        return paths.messaging_operators_dir() / platform.value
+        return messaging_operators_dir() / platform.value
 
     def _path(self, platform: Platform, user_id: Any) -> Path:
         return self._dir(platform) / f"{_user_id(user_id)}.json"

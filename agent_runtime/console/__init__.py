@@ -80,6 +80,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "launcher_app_functions": "agent_runtime.console.app_functions.launcher_app_functions",
     "launcher_invocation": "agent_runtime.console.app_functions.launcher_invocation:launcher_invocation",
     "launcher_link_of": "agent_runtime.console.app_functions.launcher_app_functions",
+    "launcher_supervision_games_dir": "agent_runtime.console.locations",
+    "launcher_supervision_state_path": "agent_runtime.console.locations",
     "LauncherBeat": "agent_runtime.console.supervision.contract",
     "LauncherLink": "agent_runtime.console.app_functions.launcher_app_functions",
     "LauncherState": "agent_runtime.console.supervision.contract",

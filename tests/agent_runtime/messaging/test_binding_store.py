@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.messaging import messaging_bindings_dir
 from agent_runtime.messaging import FIELDS, Binding, BindingStore
 from agent_runtime.messaging import MessagingRefused, Platform, Reason
 from agent_runtime.messaging import Operator, OperatorStore
@@ -25,7 +25,7 @@ def _binding(chat="-1001", thread=None, instance="inst-alice"):
 def test_binding_is_a_pointer_not_a_session():
     """Killing mutation: ``Binding.wire`` adds ``session_id`` (a root pinned per chat) → red."""
     BindingStore().set(_binding())
-    (path,) = (paths.messaging_bindings_dir() / "telegram").glob("*.json")
+    (path,) = (messaging_bindings_dir() / "telegram").glob("*.json")
     on_disk = json.loads(path.read_text(encoding="utf-8"))
     assert set(on_disk) == FIELDS == {"platform", "chat_id", "thread_id", "persona_instance_id", "bound_by",
                                       "bound_at"}
@@ -35,7 +35,7 @@ def test_binding_is_a_pointer_not_a_session():
 def test_a_session_key_planted_on_disk_is_never_read_back():
     store = BindingStore()
     store.set(_binding())
-    (path,) = (paths.messaging_bindings_dir() / "telegram").glob("*.json")
+    (path,) = (messaging_bindings_dir() / "telegram").glob("*.json")
     planted = json.loads(path.read_text(encoding="utf-8")) | {"session_id": "sess-pinned"}
     path.write_text(json.dumps(planted), encoding="utf-8")
     got = store.get(TG, "-1001")
@@ -57,7 +57,7 @@ def test_set_get_clear_list_by_chat_and_thread():
 def test_an_unreadable_binding_routes_nothing(caplog):
     store = BindingStore()
     store.set(_binding())
-    (path,) = (paths.messaging_bindings_dir() / "telegram").glob("*.json")
+    (path,) = (messaging_bindings_dir() / "telegram").glob("*.json")
     path.write_text("{not json", encoding="utf-8")
     assert store.get(TG, "-1001") is None and store.list() == []
 

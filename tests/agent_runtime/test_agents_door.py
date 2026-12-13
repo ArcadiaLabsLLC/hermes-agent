@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime import agents, prompt_observability
-from agent_runtime.install_roots import paths
+from agent_runtime.prompt_observability import prompt_observability_dir
 
 
 def test_every_name_the_door_offers_resolves_from_its_module():
@@ -34,7 +34,7 @@ def test_agent_files_offer_only_the_frames_the_caller_passes_down(tmp_path):
 
     soul = tmp_path / "SOUL.md"
     soul.write_text("# Soul\n", encoding="utf-8")
-    store = paths.prompt_observability_dir()
+    store = prompt_observability_dir()
     store.mkdir(parents=True, exist_ok=True)
     (store / "ctx_door.json").write_text(json.dumps({"context_id": "ctx_door", "context_files": [
         {"path": str(soul), "name": soul.name, "included": True}]}), encoding="utf-8")
