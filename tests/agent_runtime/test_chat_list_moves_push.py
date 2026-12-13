@@ -294,3 +294,44 @@ def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agen
     assert before != "read_only" and mode() == "read_only"
     assert heard == [(chat, "permission_changed")]
     assert heard_by_stranger == []
+
+
+def test_a_placed_agents_own_store_chat_tells_its_owner(placed_agent, tmp_path, monkeypatch):  # noqa: F811
+    """Row RT-FU-A-PLACED-AGENTS-CHAT-TELLS-THE-CHAT-LISTS-WHEN-IT-STARTS-OR-ENDS-A-TURN-OR-ASKS: a placed agent whose
+    chats live in its own profile store (``profiles/agent-<id>/state.db``, not the serve's ``profiles/base``) tells
+    its owner a held turn's start and end and a question asked and answered; the other account hears nothing.
+    KILLING MUTATION (seen red): ``chat_list_moves.listed_chat_owner`` opening the process store -> nothing heard."""
+
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_turn.engine.chat_turn_presence import ChatTurnPresence
+    from agent_runtime.chats import PersonaChatClarifyTicketStore
+    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
+
+    base, own = tmp_path / "profiles" / "base", tmp_path / "profiles" / "agent-a"
+    for home in (base, own):
+        home.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
+    instance = placed_agent["persona_instance_id"]
+    store = PersonaInstanceStore()
+    record = store.get(instance)
+    record.chat_head_home, record.chat_head_kind = str(own), CHAT_HEAD_KIND_PER_PROFILE
+    store.update(record)
+    chat = create(placed_agent, "own-store")
+    assert (own / "state.db").is_file() and not (base / "state.db").is_file()
+
+    _quiet_follower()
+    watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
+    tickets, turn = PersonaChatClarifyTicketStore(), ChatTurnPresence()
+    try:
+        turn.publish_started(session_id=chat, client_message_id="m1", turn_id="t1", persona_id=PERSONA,
+                             persona_instance_id=instance)
+        turn.publish_ended()
+        token = tickets.mint(chat_session_id=chat, persona_instance_id=instance, question="Ship it?")
+        assert tickets.dismiss(token, chat_session_id=chat)[0] == "dismissed"
+        heard, heard_by_stranger = watcher.wait_for(4), stranger.moves()
+    finally:
+        release_all("w")
+        release_all("s")
+
+    assert heard == [(chat, "turn_started"), (chat, "turn_ended"), (chat, "asked"), (chat, "answered")]
+    assert heard_by_stranger == []

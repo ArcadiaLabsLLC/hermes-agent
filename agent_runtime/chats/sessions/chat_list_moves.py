@@ -97,12 +97,16 @@ def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str
 
 def listed_chat_owner(session_id: str) -> tuple[str, str | None] | None:
     """``(persona_instance_id, owner)`` of a saved session that is a listed agent chat whose owner reads
-    (``None`` for an untagged chat), read off the chat store opened READ; else ``None`` (not a listed chat,
-    an owner that does not read, or no store)."""
+    (``None`` for an untagged chat), read off the store the chat lives in (its agent's own profile store for a
+    placed agent, the conversation scope its writers and the chat list open), opened READ; else ``None`` (not a
+    listed chat, an owner that does not read, or no store)."""
 
+    from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
     from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
 
-    opened = open_chat_session_db(access=SessionDbAccess.READ)
+    # MUTATION: open the process store (no scope) here and test_a_placed_agents_own_store_chat_tells_its_owner
+    # hears nothing.
+    opened = open_chat_session_db(resolve_conversation_chat_scope(session_id=session_id), access=SessionDbAccess.READ)
     if opened is None:
         return None
     try:
