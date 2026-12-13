@@ -4,8 +4,8 @@
 # the "Upstream areas" section of fork-feature-map.md: what each area does, its door, which fork features it calls
 # and which call it, the fork's edits still inside its files and the fork's copies of its code. Area level only:
 # no per-file tables and no sort, since the fork does not own or refactor upstream code; each area's AGENTS.md is
-# the authority on its layout. `--check` holds every upstream file (tests/fixtures/upstream_manifest.txt, tracked,
-# outside fork-features.yaml's `carried`) to exactly one area.
+# the authority on its layout. `--check` holds every upstream file (tests/fixtures/upstream_manifest.txt, tracked)
+# to exactly one area.
 #
 # Each area says:
 #   id, name, does   what it is and does, in the fork features' plain style
@@ -31,6 +31,8 @@ areas:
     door: 'hermes_cli/__init__.py, hermes_cli/AGENTS.md'
     paths:
       - hermes_cli/
+      # The in-tree MCP catalog hermes_cli/mcp_catalog.py reads (upstream deletes it in a789234d31).
+      - optional-mcps/
       - cli.py
       - hermes
   - id: gateway

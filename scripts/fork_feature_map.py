@@ -318,18 +318,18 @@ def read_tree(root: Path) -> Tree:
     return Tree(files, upstream, text, {})
 
 
-def _picked(files: list[str], upstream: frozenset[str], scope: list[str], carried: list[str]) -> list[str]:
-    """The mapped files: fork files under a scope root, plus the carried folders."""
+def _picked(files: list[str], upstream: frozenset[str], scope: list[str]) -> list[str]:
+    """The mapped files: fork files under a scope root."""
     def under(path: str, roots: list[str]) -> bool:
         return any(path == r or (r.endswith("/") and path.startswith(r)) for r in roots)
 
-    picked = [p for p in files if (p not in upstream and under(p, scope)) or under(p, carried)]
+    picked = [p for p in files if p not in upstream and under(p, scope)]
     return [p for p in picked if "/__pycache__/" not in p and not p.startswith(NOT_PRODUCTION)]
 
 
-def population(tree: Tree, scope: list[str], carried: list[str], root: Path) -> list[str]:
+def population(tree: Tree, scope: list[str], root: Path) -> list[str]:
     """The mapped files, each one's line count read into ``tree.lines``."""
-    picked = _picked(tree.files, tree.upstream, scope, carried)
+    picked = _picked(tree.files, tree.upstream, scope)
     for path in picked:
         if path not in tree.lines:
             data = (root / path).read_bytes()
@@ -527,7 +527,7 @@ def feature_homes(root: Path = ROOT) -> dict[str, Home]:
     data, features, _problems = load_source((root / SOURCE).read_text(encoding="utf-8"))
     manifest = (root / MANIFEST).read_text(encoding="utf-8-sig").splitlines()
     upstream = frozenset(line for line in manifest if line and not line.startswith("#"))
-    files = _picked(_git_files(root), upstream, list(data.get("scope") or []), list(data.get("carried") or []))
+    files = _picked(_git_files(root), upstream, list(data.get("scope") or []))
     owner, _twice, _used = assign(files, [o for f in features for o in f.owners])
     layer = {f.id: f.layer for f in features}
     return {p: Home(o.feature, layer[o.feature]) for p, o in owner.items() if layer[o.feature] in domain.LAYERS}
@@ -564,7 +564,7 @@ def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[st
 def draw(root: Path = ROOT) -> Map:
     data, features, problems = load_source((root / SOURCE).read_text(encoding="utf-8"))
     tree = read_tree(root)
-    files = population(tree, list(data.get("scope") or []), list(data.get("carried") or []), root)
+    files = population(tree, list(data.get("scope") or []), root)
     owners = [o for f in features for o in f.owners]
     owner, owned_twice, used = assign(files, owners)
     problems += owned_twice
@@ -587,9 +587,7 @@ def draw(root: Path = ROOT) -> Map:
     if (root / AREAS).is_file():
         areas, area_problems = load_areas((root / AREAS).read_text(encoding="utf-8"))
         problems += area_problems
-        carried = list(data.get("carried") or [])
-        upstream = [p for p in tree.files if p in tree.upstream and "/__pycache__/" not in p
-                    and not any(p.startswith(c) for c in carried)]
+        upstream = [p for p in tree.files if p in tree.upstream and "/__pycache__/" not in p]
         area_of, area_problems = assign_areas(upstream, areas)
         problems += area_problems
     same_jobs = []
