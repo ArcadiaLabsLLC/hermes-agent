@@ -13,6 +13,9 @@ from agent_runtime.install_roots import instances as carry
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.fork_install import namespace_bootstrap as ns
+from hermes_cli.namespace_cmd import serve_evidence
+
+SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
 
 ACCT = "acct-0123456789abcdef"
 HIRED = "personainst_neko_supervisor_agent_07c76f93"
@@ -75,7 +78,7 @@ def _env(base: Path) -> dict[str, str]:
 
 def _seeded(base: Path) -> tuple[dict, ns.Layout]:
     env = _env(base)
-    return seeding.seed(ACCT, "base", env, with_memories=True), ns.layout(ACCT, env)
+    return seeding.seed(ACCT, "base", env, with_memories=True, serve=SERVE), ns.layout(ACCT, env)
 
 
 def test_a_carried_record_is_rebased_cleared_and_keeps_its_definition(base: Path):
@@ -122,14 +125,14 @@ def test_a_value_still_naming_the_source_root_refuses_and_copies_nothing(base: P
     env = _env(base)
     for dry_run in (True, False):
         with pytest.raises(ns.NamespaceRefused) as caught:
-            seeding.seed(ACCT, "base", env, dry_run=dry_run)
+            seeding.seed(ACCT, "base", env, dry_run=dry_run, serve=SERVE)
         assert caught.value.reason is ns.Reason.INSTANCE_NOT_REBASED
         assert not (base.parent / "hermes-namespaces" / ACCT).exists()
 
 
 def test_the_dry_run_shows_the_carried_group_and_writes_nothing(base: Path):
     """Red when the plan stops listing a carried instance, its rebased fields, its cleared fields or a skip."""
-    plan = seeding.seed(ACCT, "base", _env(base), dry_run=True)
+    plan = seeding.seed(ACCT, "base", _env(base), dry_run=True, serve=SERVE)
     assert not (base.parent / "hermes-namespaces").exists()
     group = plan["instances"]
     item = ns.layout(ACCT, _env(base))

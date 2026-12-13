@@ -2,7 +2,7 @@
 
 Plan: ``EterniaLauncher/docs/embedded_hermes/planned/ONE_HERMES_INSTALL_PROFILE_NAMESPACE_2026-10-19.md``
 §2.1, §4 H1. The resolver itself (ids, layout, the CLI pre-parse) is
-``hermes_cli/_namespace_bootstrap.py`` — stdlib only, because it runs before any hermes module is
+``hermes_cli/fork_install/namespace_bootstrap.py`` — stdlib only, because it runs before any hermes module is
 importable; this module re-exports what the runtime needs from it.
 
 :func:`assert_namespace_isolation` sits beside ``resolution.assert_probe_isolation`` in

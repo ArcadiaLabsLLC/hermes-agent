@@ -8,7 +8,7 @@ namespace leaves the disk only by ``delete``). The one-time seed lives in
 Every verb names its namespaces explicitly; nothing here enumerates ``hermes-namespaces/`` to pick
 a source (``list`` reports, it never chooses). ``reset`` and ``delete`` hold the namespace's socket
 lock while they remove, and refuse while a serve holds it or a registered serve is live or
-unclassifiable.
+unclassifiable. Where a serve leaves those marks is the caller's :class:`ServeEvidence`, never an import here.
 """
 
 from __future__ import annotations
@@ -42,8 +42,14 @@ from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 __layer__ = "lanes"
 
 
-class _ServeEvidence(NamedTuple):
-    """Where a SEPARATE serve process leaves its marks in a store root (each ``None`` / empty: no such mark)."""
+class ServeEvidence(NamedTuple):
+    """Where a SEPARATE serve process leaves its marks in a store root (each ``None`` / empty: no such mark).
+
+    The caller passes it in: the desktop CLI builds it from the serve's socket lock and registry
+    (``hermes_cli.namespace_cmd.serve_evidence``), so this lower feature never imports the serve;
+    the phone host, whose one serve is embedded in its own process (no pid row, no socket), passes
+    :data:`NO_SEPARATE_SERVE` (RT-PHONE-NAMESPACE-DELETE-BEFORE-SERVE).
+    """
 
     lock_path: Callable[[Path], Path | None]
     owner_path: Callable[[Path], Path | None]
@@ -51,37 +57,8 @@ class _ServeEvidence(NamedTuple):
     instances_dir: Callable[[Path], Path | None]
 
 
-_NO_SEPARATE_SERVE = _ServeEvidence(lambda _root: None, lambda _root: None, lambda _root: [], lambda _root: None)
+NO_SEPARATE_SERVE = ServeEvidence(lambda _root: None, lambda _root: None, lambda _root: [], lambda _root: None)
 
-
-def _separate_serve_evidence() -> _ServeEvidence:
-    """The socket lock and the serve registry, or the phone's truth when they are not in this build.
-
-    RT-PHONE-NAMESPACE-DELETE-BEFORE-SERVE: the bundled phone profile switches off
-    ``agent_runtime.serve_registry`` and ``agent_runtime.serve_socket`` (``bundled-phone.yaml``,
-    ``switched_off_modules``) with the daemon shell. A phone has no separate serve process — its one
-    serve is embedded in the host's process, writes no pid row and opens no socket — so there is no
-    lock file to hold and no registry row to read. Imported here, never at module level, so the phone
-    host can run ``delete`` before ``EmbeddedServe`` starts. On the desktop both modules are always there.
-    """
-    # MUTATION: move these two imports back to module level and test_phone_namespace_delete_before_serve's
-    # "namespace_admin imports and deletes without the switched-off modules" reddens (ImportError).
-    try:
-        from agent_runtime.serve_registry import (
-            CLASSIFICATION_LIVE,
-            CLASSIFICATION_UNKNOWN,
-            list_serve_instances,
-            serve_instances_dir,
-        )
-        from agent_runtime.serve_socket.owner_lock import socket_lock_path, socket_owner_path
-    except ImportError:
-        return _NO_SEPARATE_SERVE
-
-    def busy_rows(store_root: Path) -> list[dict[str, Any]]:
-        return [row for row in list_serve_instances(store_root)
-                if row.get("classification") in (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN)]
-
-    return _ServeEvidence(socket_lock_path, socket_owner_path, busy_rows, serve_instances_dir)
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
@@ -124,9 +101,9 @@ def existing_namespace(ns_id: str, env: Mapping[str, str]) -> Layout:
     return item
 
 
-def busy_reason(item: Layout) -> str | None:
+def busy_reason(item: Layout, *, serve: ServeEvidence) -> str | None:
     """Why a serve may be using this namespace now, or ``None``. Unclassifiable counts as busy."""
-    lock = _separate_serve_evidence().lock_path(item.store_root)
+    lock = serve.lock_path(item.store_root)
     if lock is not None and lock.is_file():
         with open(lock, "a+b") as handle:
             try:
@@ -134,13 +111,13 @@ def busy_reason(item: Layout) -> str | None:
             except LockUnavailable:
                 return "socket_lock_held"
             unlock(handle)
-    return _rows_busy(item)
+    return _rows_busy(item, serve)
 
 
 @contextmanager
-def _exclusive(item: Layout) -> Iterator[None]:
+def _exclusive(item: Layout, serve: ServeEvidence) -> Iterator[None]:
     """Hold the namespace's socket lock for the body, or refuse ``namespace_busy``."""
-    lock = _separate_serve_evidence().lock_path(item.store_root)
+    lock = serve.lock_path(item.store_root)
     handle = None
     if lock is not None and lock.is_file():
         handle = open(lock, "a+b")
@@ -150,7 +127,7 @@ def _exclusive(item: Layout) -> Iterator[None]:
             handle.close()
             raise NamespaceRefused(Reason.BUSY, f"a serve holds {lock}") from None
     try:
-        reason = _rows_busy(item)
+        reason = _rows_busy(item, serve)
         if reason:
             raise NamespaceRefused(Reason.BUSY, f"namespace {item.id!r} is in use ({reason})")
         yield
@@ -160,8 +137,8 @@ def _exclusive(item: Layout) -> Iterator[None]:
             handle.close()
 
 
-def _rows_busy(item: Layout) -> str | None:
-    for row in _separate_serve_evidence().busy_rows(item.store_root):
+def _rows_busy(item: Layout, serve: ServeEvidence) -> str | None:
+    for row in serve.busy_rows(item.store_root):
         return f"serve_instance_{row.get('classification')}:{row.get('pid')}"
     return None
 
@@ -178,9 +155,9 @@ def _rm(path: Path) -> None:
         path.unlink(missing_ok=True)
 
 
-def _empty_keeping_lock(item: Layout) -> None:
+def _empty_keeping_lock(item: Layout, serve: ServeEvidence) -> None:
     """Remove every entry of the namespace except the manifest and the (held) socket lock file."""
-    lock = _separate_serve_evidence().lock_path(item.store_root)
+    lock = serve.lock_path(item.store_root)
     for entry in item.root.iterdir():
         if entry.name == MANIFEST_NAME:
             continue
@@ -211,14 +188,14 @@ def _resettable(ns_id: str, env: Mapping[str, str]) -> tuple[Layout, bool]:
     return item, False
 
 
-def reset(ns_id: str, env: Mapping[str, str]) -> dict[str, Any]:
+def reset(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str, Any]:
     """Empty a namespace back to a fresh manifest (a seed is allowed again) — a manifest-less lane
     folder under the namespaces dir too, which then becomes a namespace (``made_now``)."""
     _refuse_own(validate_id(ns_id), env)
     item, made = _resettable(ns_id, env)
-    with _exclusive(item):
-        _empty_keeping_lock(item)
-    lock = _separate_serve_evidence().lock_path(item.store_root)
+    with _exclusive(item, serve):
+        _empty_keeping_lock(item, serve)
+    lock = serve.lock_path(item.store_root)
     if lock is not None:
         _rm(lock)
     if item.store_root.is_dir() and not any(item.store_root.iterdir()):
@@ -230,12 +207,12 @@ def reset(ns_id: str, env: Mapping[str, str]) -> dict[str, Any]:
     return reply if made else {**reply, "made_now": True}
 
 
-def delete(ns_id: str, env: Mapping[str, str]) -> dict[str, Any]:
+def delete(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str, Any]:
     """Remove a namespace from the disk (Q10: the explicit action or an erasure signal, never sign-out)."""
     _refuse_own(validate_id(ns_id), env)
     item = existing_namespace(ns_id, env)
-    with _exclusive(item):
-        _empty_keeping_lock(item)
+    with _exclusive(item, serve):
+        _empty_keeping_lock(item, serve)
     origin = namespace_origin(_namespace_manifest(item), item.id)
     _rm(item.root)
     return {"ok": True, "verb": "delete", "id": item.id, "origin": origin, "root": str(item.root)}
@@ -253,17 +230,16 @@ def _namespace_bytes(root: Path) -> int:
     return total
 
 
-def _last_serve(item: Layout) -> str | None:
-    evidence = _separate_serve_evidence()
-    marks = [mark for mark in (evidence.owner_path(item.store_root),) if mark is not None]
-    folder = evidence.instances_dir(item.store_root)
+def _last_serve(item: Layout, serve: ServeEvidence) -> str | None:
+    marks = [mark for mark in (serve.owner_path(item.store_root),) if mark is not None]
+    folder = serve.instances_dir(item.store_root)
     if folder is not None and folder.is_dir():
         marks.extend(folder.iterdir())
     times = [p.stat().st_mtime for p in marks if p.is_file()]
     return datetime.fromtimestamp(max(times), UTC).isoformat(timespec="seconds") if times else None
 
 
-def list_namespaces(env: Mapping[str, str]) -> dict[str, Any]:
+def list_namespaces(env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str, Any]:
     """Every namespace of this install: id, kind, size, last serve, busy. Reports; never chooses.
 
     Its one write: a namespace seeded from the base root before ``SEEDED_INTO.json`` existed is
@@ -284,7 +260,7 @@ def list_namespaces(env: Mapping[str, str]) -> dict[str, Any]:
         rows.append({
             "id": item.id, "kind": namespace_kind(item.id), "origin": namespace_origin(manifest, item.id),
             "root": str(item.root),
-            "size_bytes": _namespace_bytes(item.root), "last_serve_at": _last_serve(item), "busy": busy_reason(item),
+            "size_bytes": _namespace_bytes(item.root), "last_serve_at": _last_serve(item, serve), "busy": busy_reason(item, serve=serve),
             "created_at": manifest.get("created_at"), "seeded_from": manifest.get("seeded_from"),
         })
         manifests[item.id] = manifest

@@ -10,6 +10,9 @@ import pytest
 from agent_runtime.install_roots import namespace_admin as admin
 from agent_runtime.install_roots import namespace_seed as seeding
 from hermes_cli.fork_install import namespace_bootstrap as ns
+from hermes_cli.namespace_cmd import serve_evidence
+
+SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
 
 QA = "stagec-smoke"
 ACCT = "acct-0123456789abcdef"
@@ -62,10 +65,10 @@ def test_an_unknown_origin_word_refuses():
 
 def test_list_reset_and_delete_report_the_recorded_origin(env):
     ns.ensure_manifest(ns.layout(QA, env), "account")
-    assert {r["id"]: r["origin"] for r in admin.list_namespaces(env)["namespaces"]} == {QA: "account"}
-    admin.reset(QA, env)
+    assert {r["id"]: r["origin"] for r in admin.list_namespaces(env, serve=SERVE)["namespaces"]} == {QA: "account"}
+    admin.reset(QA, env, serve=SERVE)
     assert _manifest(env, QA)["origin"] == "account"  # a reset keeps what kind of namespace it is
-    assert admin.delete(QA, env)["origin"] == "account"
+    assert admin.delete(QA, env, serve=SERVE)["origin"] == "account"
 
 
 def test_memories_seed_into_a_namespace_whose_recorded_origin_is_account(env):
@@ -73,8 +76,8 @@ def test_memories_seed_into_a_namespace_whose_recorded_origin_is_account(env):
     (base / "memories").mkdir()
     (base / "memories" / "MEMORY.md").write_text("m\n", encoding="utf-8")
     ns.ensure_manifest(ns.layout(QA, env), "account")
-    assert seeding.seed(QA, "base", env, with_memories=True, dry_run=True)["ok"] is True
+    assert seeding.seed(QA, "base", env, with_memories=True, dry_run=True, serve=SERVE)["ok"] is True
     ns.ensure_manifest(ns.layout("stagec-smoke-2", env), "launcher-profile")
     with pytest.raises(ns.NamespaceRefused) as caught:
-        seeding.seed("stagec-smoke-2", "base", env, with_memories=True, dry_run=True)
+        seeding.seed("stagec-smoke-2", "base", env, with_memories=True, dry_run=True, serve=SERVE)
     assert caught.value.reason is ns.Reason.MEMORIES_NOT_ACCOUNT

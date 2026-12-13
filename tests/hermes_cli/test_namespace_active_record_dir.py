@@ -16,6 +16,9 @@ import pytest
 
 from agent_runtime.install_roots import namespace_admin as admin
 from hermes_cli.fork_install import namespace_bootstrap as ns
+from hermes_cli.namespace_cmd import serve_evidence
+
+SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
 
 ACCT = "acct-0123456789abcdef"
 
@@ -46,7 +49,7 @@ def test_outside_the_launcher_the_records_dir_is_the_namespaces_dir(base: Path, 
     assert ns.probe(env, ACCT)["namespaces_dir"] == str(shared)
     (shared / ACCT).mkdir(parents=True)
     (shared / ACCT / ns.MANIFEST_NAME).write_text(json.dumps({"schema": 1, "id": ACCT}), encoding="utf-8")
-    assert [row["id"] for row in admin.list_namespaces(env)["namespaces"]] == [ACCT]
+    assert [row["id"] for row in admin.list_namespaces(env, serve=SERVE)["namespaces"]] == [ACCT]
 
 
 def test_schema_one_keeps_the_base_sibling_default(base: Path):

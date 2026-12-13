@@ -49,6 +49,7 @@ from hermes_cli.fork_install import (
 )
 
 from ..namespace_admin import (
+    ServeEvidence,
     _exclusive,
     _namespace_manifest,
     _now,
@@ -270,7 +271,7 @@ def _assert_fresh(item: Layout, manifest: Mapping[str, Any]) -> None:
         raise NamespaceRefused(Reason.NOT_FRESH, f"{item.id!r} already holds {used}; seed only at creation")
 
 
-def seed(target_id: str, source: str, env: Mapping[str, str], *, dry_run: bool = False,
+def seed(target_id: str, source: str, env: Mapping[str, str], *, serve: ServeEvidence, dry_run: bool = False,
          with_memories: bool = False) -> dict[str, Any]:
     """Copy the allowlist from ``base`` or a NAMED namespace into a freshly created namespace, once.
 
@@ -311,7 +312,7 @@ def seed(target_id: str, source: str, env: Mapping[str, str], *, dry_run: bool =
     ensure_manifest(item)
     manifest = _namespace_manifest(item) or {}
     _assert_fresh(item, manifest)
-    with _exclusive(item):
+    with _exclusive(item, serve):
         for src, dst, _rel in plan.copies:
             _copy(src, dst)
         write_instances(plan.instances)

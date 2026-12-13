@@ -171,7 +171,7 @@ def delete_namespace(app_dir: Path, ns_id: str) -> dict[str, Any]:
     # refused after start" reddens (the delete empties the namespace the serve runs in).
     env.update({ENV: _SERVING_NAMESPACE[0]} if _SERVING_NAMESPACE else {})
     try:
-        return namespace_admin.delete(ns_id, env)
+        return namespace_admin.delete(ns_id, env, serve=namespace_admin.NO_SEPARATE_SERVE)  # one embedded serve, no marks
     except NamespaceRefused as exc:
         return exc.payload()
 

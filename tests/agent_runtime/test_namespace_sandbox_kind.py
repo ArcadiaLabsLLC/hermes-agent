@@ -16,6 +16,9 @@ import pytest
 from agent_runtime.install_roots import namespace_admin as admin
 from agent_runtime.install_roots import namespace_seed as seeding
 from hermes_cli.fork_install import namespace_bootstrap as ns
+from hermes_cli.namespace_cmd import serve_evidence
+
+SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
 
 HEX = "0123456789abcdef"
 ACCT, SANDBOX, OTHER, QA = f"acct-{HEX}", f"acct-{HEX}-dev", "acct-fedcba9876543210", "stagec-smoke"
@@ -49,19 +52,19 @@ def _refused(call) -> str:
 def test_list_reports_the_sandbox_as_its_own_kind(env):
     for ns_id in (SANDBOX, QA):
         ns.ensure_manifest(ns.layout(ns_id, env))
-    kinds = {row["id"]: row["kind"] for row in admin.list_namespaces(env)["namespaces"]}
+    kinds = {row["id"]: row["kind"] for row in admin.list_namespaces(env, serve=SERVE)["namespaces"]}
     assert kinds == {ACCT: "account", OTHER: "account", SANDBOX: "account-sandbox", QA: "profile"}
 
 
 def test_the_sandbox_seeds_once_and_only_from_its_own_account(env):
-    assert _refused(lambda: seeding.seed(SANDBOX, "base", env)) == "namespace_seed_source"
-    assert _refused(lambda: seeding.seed(SANDBOX, OTHER, env)) == "namespace_seed_source"
-    out = seeding.seed(SANDBOX, ACCT, env, with_memories=True)
+    assert _refused(lambda: seeding.seed(SANDBOX, "base", env, serve=SERVE)) == "namespace_seed_source"
+    assert _refused(lambda: seeding.seed(SANDBOX, OTHER, env, serve=SERVE)) == "namespace_seed_source"
+    out = seeding.seed(SANDBOX, ACCT, env, with_memories=True, serve=SERVE)
     assert out["ok"] is True and out["from"] == ACCT
     manifest = json.loads(ns.layout(SANDBOX, env).manifest_path.read_text(encoding="utf-8"))
     assert manifest["seeded_from"] == ACCT and manifest["with_memories"] is True
-    assert _refused(lambda: seeding.seed(SANDBOX, ACCT, env)) == "namespace_already_seeded"
+    assert _refused(lambda: seeding.seed(SANDBOX, ACCT, env, serve=SERVE)) == "namespace_already_seeded"
 
 
 def test_a_profile_still_refuses_memories(env):
-    assert _refused(lambda: seeding.seed(QA, ACCT, env, with_memories=True)) == "namespace_memories_not_account"
+    assert _refused(lambda: seeding.seed(QA, ACCT, env, with_memories=True, serve=SERVE)) == "namespace_memories_not_account"
