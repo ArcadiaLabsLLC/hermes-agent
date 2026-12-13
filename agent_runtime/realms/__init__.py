@@ -66,6 +66,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "realm_publishing_push": "agent_runtime.realms.membership.realm_verbs",
     "realm_rekey": "agent_runtime.realms.rekey.realm_rekey",
     "realm_rekey_agents": "agent_runtime.realms.rekey.realm_rekey_agents",
+    "realm_rekey_git": "agent_runtime.realms.rekey.realm_rekey_git",
     "realm_rekey_outside": "agent_runtime.realms.rekey.realm_rekey_outside",
     "realm_rekey_triggers": "agent_runtime.realms.rekey.realm_rekey_triggers",
     "realm_revert": "agent_runtime.realms.revert.realm_revert",
