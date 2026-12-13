@@ -646,7 +646,7 @@ sorts:
   - paths:
       - agent_runtime/__init__.py
       - agent_runtime/vocabulary/address.py
-      - agent_runtime/vocabulary/cli_format.py
+      - agent_runtime/vocabulary/stage42_envelopes.py
       - agent_runtime/vocabulary/clock.py
       - agent_runtime/vocabulary/errors.py
       - agent_runtime/store/event_cursor.py

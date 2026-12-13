@@ -221,13 +221,10 @@ def test_every_source_symbol_the_bindings_pointed_at_is_untouched():
 
     from importlib.util import find_spec
 
-    from agent_runtime.vocabulary import cli_format, states
+    from agent_runtime.vocabulary import states
     from agent_runtime.chat_tools import terminal_envelope
     from agent_runtime.chat_turn import RunBudgetExceeded
 
-    assert callable(cli_format.emit_json)
-    assert not hasattr(cli_format, "human_task_line")
-    assert not hasattr(cli_format, "task_summary")
     assert find_spec("agent_runtime.worker_sessions") is None
     assert states.WorkerSessionState  # the survivor, not the deleted store
     assert find_spec("agent_runtime.operator_control") is None

@@ -13,9 +13,10 @@ Words
 - ``states``: The task, run, worker-session and lane states, as string enums.
 - ``permission_modes``: The permission-mode vocabulary, as a dependency-free leaf.
 - ``param_readers``: Refusing params readers: one validation body, each lane's own exception (D1.08).
-- ``cli_format``: The JSON a CLI command prints: one-object and list envelopes, sorted rows, one-line JSON.
+- ``stage42_envelopes``: The stage-42 one-object and list envelopes every ``--json`` answer carries, and its ``--sort`` order.
 - ``yaml_io``: The fork's one YAML door, on ``ruamel.yaml`` — never ``pyyaml``.
-- ``serde``: Records to and from JSON by one typed dispatch, the bounded readers of wire values, atomic writes.
+- ``serde``: Records to and from JSON by one typed dispatch, the house JSON text (block or line), the bounded readers
+  of wire values, atomic writes.
 - ``redaction``: What a display, log or transport line hides: secret values, local paths and secret-named fields, on
   top of upstream's agent.redact.
 - ``persona_records``: The agent records: a persona, an instance of it (with its id shape and model overrides) and
@@ -116,7 +117,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CLARIFY_TICKET_RE": "agent_runtime.vocabulary.redaction",
     "classify_three_way_pull": "agent_runtime.vocabulary.sync_merge",
     "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
-    "cli_format": "agent_runtime.vocabulary.cli_format",
     "CLIENT_REQUESTS": "agent_runtime.vocabulary.client_requests",
     "client_requests": "agent_runtime.vocabulary.client_requests",
     "ClientRequestFailed": "agent_runtime.vocabulary.client_requests",
@@ -143,8 +143,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "dump_to": "agent_runtime.vocabulary.yaml_io",
     "effective_permission_mode": "agent_runtime.vocabulary.permission_modes",
     "elapsed_ms": "agent_runtime.vocabulary.clock",
-    "emit_json": "agent_runtime.vocabulary.cli_format",
-    "emit_json_line": "agent_runtime.vocabulary.cli_format",
+    "emit_json": "agent_runtime.vocabulary.serde",
+    "emit_json_line": "agent_runtime.vocabulary.serde",
     "ENV_SECRET_ASSIGNMENT_RE": "agent_runtime.vocabulary.redaction",
     "EnvelopeCodec": "agent_runtime.vocabulary.row_envelopes",
     "errors": "agent_runtime.vocabulary.errors",
@@ -188,7 +188,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "KANBAN_CLAIM_TTL_SECONDS": "agent_runtime.vocabulary.process_env_defaults",
     "Kind": "agent_runtime.vocabulary.address",
     "lazy_door": "agent_runtime.vocabulary.lazy_door",
-    "list_envelope": "agent_runtime.vocabulary.cli_format",
+    "list_envelope": "agent_runtime.vocabulary.stage42_envelopes",
     "load": "agent_runtime.vocabulary.yaml_io",
     "LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
     "locate_git": "agent_runtime.vocabulary.host_tools",
@@ -208,7 +208,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "now_iso": "agent_runtime.vocabulary.clock",
     "now_iso_micro": "agent_runtime.vocabulary.clock",
     "number_or_bounded_text": "agent_runtime.vocabulary.serde",
-    "object_envelope": "agent_runtime.vocabulary.cli_format",
+    "object_envelope": "agent_runtime.vocabulary.stage42_envelopes",
     "office_records": "agent_runtime.vocabulary.office_records",
     "OfficeActor": "agent_runtime.vocabulary.office_records",
     "OfficeItem": "agent_runtime.vocabulary.office_records",
@@ -330,9 +330,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_preload_revision": "agent_runtime.vocabulary.row_envelopes",
     "SkillPointer": "agent_runtime.vocabulary.skill_pointer",
     "SkillPointerError": "agent_runtime.vocabulary.skill_pointer",
-    "sort_rows": "agent_runtime.vocabulary.cli_format",
+    "sort_rows": "agent_runtime.vocabulary.stage42_envelopes",
     "split_composed_user_row": "agent_runtime.vocabulary.row_envelopes",
-    "STAGE42_SCHEMA_VERSION": "agent_runtime.vocabulary.cli_format",
+    "STAGE42_SCHEMA_VERSION": "agent_runtime.vocabulary.stage42_envelopes",
+    "stage42_envelopes": "agent_runtime.vocabulary.stage42_envelopes",
     "StaleRevision": "agent_runtime.vocabulary.errors",
     "stamp_passed": "agent_runtime.vocabulary.clock",
     "states": "agent_runtime.vocabulary.states",
