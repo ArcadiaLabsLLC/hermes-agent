@@ -394,9 +394,7 @@ class PullPass:
 
         park_conflict_sidecar(
             instance_conflict_path(self.realm_id, row.instance_id),
-            realm_id=self.realm_id,
-            key_field="persona_instance_id",
-            key=row.instance_id,
+            ids={"realm_id": self.realm_id, "persona_instance_id": row.instance_id},
             kind=row.reason,
             remote_body=row.remote_body,
             local_hash=row.local_hash,
