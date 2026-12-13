@@ -25,6 +25,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_open,
@@ -127,7 +128,7 @@ def _dispatch(argv: list[str]) -> int:
 
 
 def _instance_ids() -> set[str]:
-    directory = paths.persona_instances_dir()
+    directory = persona_instances_dir()
     if not directory.exists():
         return set()
     return {path.name for path in directory.iterdir()}
@@ -207,7 +208,7 @@ def test_create_with_a_roster_persona_still_mints(qa_persona, session_db, capsys
     assert code == 0
     assert data["ok"] is True
     assert data["persona_instance_id"] == "personainst_ph_real_agent_2"
-    assert paths.persona_instance_path("personainst_ph_real_agent_2").exists()
+    assert persona_instance_path("personainst_ph_real_agent_2").exists()
 
 
 def test_a_profile_id_for_a_profile_that_owns_nothing_still_instantiates(
@@ -243,7 +244,7 @@ def test_a_profile_id_for_a_profile_that_owns_nothing_still_instantiates(
 
     assert code == 0
     assert data["persona_id"] == "profile_nosuchprofile"
-    assert paths.persona_instance_path("personainst_ph_profile_agent_2").exists()
+    assert persona_instance_path("personainst_ph_profile_agent_2").exists()
 
 
 def test_open_chat_without_add_instance_is_untouched_by_the_fence(

@@ -17,6 +17,7 @@ from __future__ import annotations
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.office import office_actor_path
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import instance_baseline_key, persona_instance_def_hash, read_persona_instance_baseline, update_persona_instance_baseline_after_publish
@@ -279,7 +280,7 @@ def test_the_publish_row_carries_the_projections_accounting_and_the_store_shortf
     _mint_instance()
     # A row that will not decode: the store's shortfall, reported beside the
     # projection's own accounting rather than folded into it.
-    paths.persona_instance_path("personainst_broken_agent_1").write_text("{oops", encoding="utf-8")
+    persona_instance_path("personainst_broken_agent_1").write_text("{oops", encoding="utf-8")
 
     resolved = _resolve_artifacts_with_projection(realm_id)
     from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_instance_row

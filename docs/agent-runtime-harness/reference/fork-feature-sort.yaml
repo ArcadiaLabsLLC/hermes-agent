@@ -159,6 +159,9 @@ sorts:
       upstream speech/ package (different engines) and no design fault.
     by: full sort
   - paths:
+      - agent_runtime/agents/locations.py
+      - agent_runtime/chat_turn/locations.py
+      - agent_runtime/chats/locations.py
       - agent_runtime/console/locations.py
       - agent_runtime/devices/locations.py
       - agent_runtime/messaging/locations.py

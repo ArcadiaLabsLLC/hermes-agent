@@ -34,7 +34,7 @@ The ladder (first source that resolves to a real directory wins)
    doctrine, that workspace is where the turn belongs.
 3. The persona's own ``repo_scope`` — the same declared repo the worker lane
    grounds in, when it names a real directory on this machine.
-4. The chat's own folder, ``paths.chat_folder(<instance>, <chat session>)``
+4. The chat's own folder, ``chat_folder(<instance>, <chat session>)``
    inside the namespace (chat-folder plan §2.3). Created when this rung is
    REACHED — a turn grounded by a rung above never creates one.
 5. The operator's home directory (``Path.home()``), handed in by the live
@@ -371,7 +371,7 @@ def chat_folder_path_for(instance_id: str | None, chat_session_id: str | None) -
     if not str(instance_id or "").strip() or not str(chat_session_id or "").strip():
         return None
     try:
-        from agent_runtime.install_roots import chat_folder
+        from agent_runtime.chat_turn.locations import chat_folder
 
         return str(chat_folder(str(instance_id), str(chat_session_id)))
     except Exception:  # an unresolvable store root never fails a turn

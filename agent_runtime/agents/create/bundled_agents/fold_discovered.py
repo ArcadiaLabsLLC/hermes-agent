@@ -30,6 +30,7 @@ import shutil
 from dataclasses import replace
 from typing import Any
 
+from agent_runtime.agents.locations import agent_path
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents.create.bundled_agents.catalog import DEFINITION_FIELDS, ShippedAgent
 from agent_runtime.agents.create.bundled_agents.resolve import _definition_value, reference_record, shipped_reference
@@ -83,7 +84,7 @@ def _archive_record(persona_id: str) -> str:
     from agent_runtime.install_roots import paths
     from agent_runtime.store import agent_record_write_lock
 
-    source = paths.agent_path(persona_id)
+    source = agent_path(persona_id)
     archive = paths.store_root() / "agents_archive" / f"{now().strftime('%Y%m%dT%H%M%SZ')}_shipped_fold"
     with agent_record_write_lock("persona", persona_id):
         archive.mkdir(parents=True, exist_ok=True)

@@ -16,6 +16,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import agents_dir
 from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
@@ -41,7 +42,7 @@ def _duplicate(**params) -> dict:
 def _snapshot() -> tuple:
     profiles = get_profile_dir("neko").parent
     return (
-        sorted(p.name for p in paths.agents_dir().glob("*.json")),
+        sorted(p.name for p in agents_dir().glob("*.json")),
         sorted(p.name for p in profiles.iterdir()),
     )
 

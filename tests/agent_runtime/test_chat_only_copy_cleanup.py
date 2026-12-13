@@ -17,6 +17,7 @@ from datetime import timedelta
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
@@ -44,7 +45,7 @@ def _adopted(instance_id: str, persona_id: str, *, stamp: str = ADOPTED_ON, **fi
         runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode="configured",
         workspace_id=DEFAULT_WORKSPACE_ID, adopted_from_global=stamp, **fields,
     )
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(to_jsonable(row), indent=2, sort_keys=True), encoding="utf-8")
 
@@ -85,7 +86,7 @@ def test_the_dry_run_names_each_adopted_copy_and_its_fate_and_writes_nothing(ado
         LIVE: ("kept", "live_chat"),
     }
     assert census["chat_only_copies_retired_count"] == 1
-    assert paths.persona_instance_path(CHAT_ONLY).exists()
+    assert persona_instance_path(CHAT_ONLY).exists()
 
 
 def test_a_chat_only_copy_is_retired_and_its_chats_stay_listed(adopted_copies):
@@ -104,7 +105,7 @@ def test_a_chat_only_copy_is_retired_and_its_chats_stay_listed(adopted_copies):
     assert _fates(applied["cleanup"])[CHAT_ONLY] == ("retired", None)
     live = {row.id for row in PersonaInstanceStore().list_all()}
     assert CHAT_ONLY not in live and {IN_USE, LIVE} <= live
-    assert list(paths.persona_instances_archive_dir().rglob(f"{CHAT_ONLY}.json"))  # archived, never deleted
+    assert list(persona_instances_archive_dir().rglob(f"{CHAT_ONLY}.json"))  # archived, never deleted
     rows = persona_chat_history_summary(persona_instances=PersonaInstanceStore().list_all())
     row = next(item for item in rows if item["session_id"] == SAVED)
     assert (row["persona_id"], row["persona_instance_id"], row["holder_retired"]) == ("dev", CHAT_ONLY, True)
@@ -136,7 +137,7 @@ def test_a_hidden_copy_with_a_live_chat_survives_adoption_and_cleanup_in_one_run
         runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode="configured",
         default_chat_session_id=LIVE_CHAT,
     )
-    path = paths.persona_instance_path(LIVE)
+    path = persona_instance_path(LIVE)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(to_jsonable(row), indent=2, sort_keys=True), encoding="utf-8")
     _saved_chat(LIVE_CHAT)

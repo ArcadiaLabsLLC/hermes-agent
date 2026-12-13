@@ -28,7 +28,7 @@ from typing import Any, Iterable
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn.locations import chat_turn_settles_dir, chat_turn_settle_path
 from agent_runtime.store import chat_turn_settle_lock
 from agent_runtime.vocabulary import read_versioned_receipt
 
@@ -469,7 +469,7 @@ def rearm_settle(settle_id: str, *, at: datetime | None = None) -> tuple[RearmRe
     """
 
     clean = str(settle_id or "").strip()
-    if not clean or not paths.chat_turn_settle_path(clean).is_file():
+    if not clean or not chat_turn_settle_path(clean).is_file():
         return RearmResult.NOT_FOUND, None
     with chat_turn_settle_lock(clean):
         record = _read_or_none(clean)
@@ -508,7 +508,7 @@ def resolve_settle_ref(ref: Any, *, session_id: Any = None) -> str | None:
     clean = str(ref or "").strip()
     if not clean:
         return None
-    if session_id is None and paths.chat_turn_settle_path(clean).is_file():
+    if session_id is None and chat_turn_settle_path(clean).is_file():
         return clean
     return resolve_settle_id(client_message_id=clean, session_id=session_id)
 
@@ -534,7 +534,7 @@ def ack_settle(settle_id: str) -> bool:
     """Retire a settle. True only on the pending→acked (or undelivered→acked) move."""
 
     clean = str(settle_id or "").strip()
-    if not clean or not paths.chat_turn_settle_path(clean).is_file():
+    if not clean or not chat_turn_settle_path(clean).is_file():
         return False
     with chat_turn_settle_lock(clean):
         record = _read_or_none(clean)
@@ -555,7 +555,7 @@ def prune_acked(*, older_than_seconds: float, at: datetime | None = None) -> int
             if (moment - _parse(record.acked_at or record.updated_at)).total_seconds() < older_than_seconds:
                 continue
             with chat_turn_settle_lock(record.settle_id):
-                paths.chat_turn_settle_path(record.settle_id).unlink(missing_ok=True)
+                chat_turn_settle_path(record.settle_id).unlink(missing_ok=True)
             removed += 1
         except Exception:
             continue
@@ -569,7 +569,7 @@ def read_settle(settle_id: str) -> SettleRecord | None:
 def list_settles(*, state: str | None = None) -> list[SettleRecord]:
     """Every readable record (optionally one state). An unreadable file is skipped."""
 
-    directory = paths.chat_turn_settles_dir()
+    directory = chat_turn_settles_dir()
     if not directory.is_dir():
         return []
     records = []
@@ -584,14 +584,14 @@ def list_settles(*, state: str | None = None) -> list[SettleRecord]:
 
 
 def _read_or_none(settle_id: str) -> SettleRecord | None:
-    if not settle_id or not paths.chat_turn_settle_path(settle_id).is_file():
+    if not settle_id or not chat_turn_settle_path(settle_id).is_file():
         return None
     return _read_settle_file(settle_id)
 
 
 def _read_settle_file(settle_id: str) -> SettleRecord:
     raw, state = read_versioned_receipt(
-        paths.chat_turn_settle_path(settle_id),
+        chat_turn_settle_path(settle_id),
         schema_version=_SCHEMA_VERSION,
         valid_states=_VALID_STATES,
     )
@@ -610,7 +610,7 @@ def _read_settle_file(settle_id: str) -> SettleRecord:
 def _write(record: SettleRecord) -> None:
     payload = asdict(record)
     payload["schema_version"] = _SCHEMA_VERSION
-    atomic_json_write(paths.chat_turn_settle_path(record.settle_id), payload, indent=2, sort_keys=True)
+    atomic_json_write(chat_turn_settle_path(record.settle_id), payload, indent=2, sort_keys=True)
 
 
 def _settle_text(value: Any) -> str | None:

@@ -33,6 +33,8 @@ import pytest
 
 from agent_runtime import core_cache
 from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn import MISSION_CHAT_STEER_DIRNAME, chat_turn_reservations_dir, chat_turn_settles_dir
+from agent_runtime.chats import PERSONA_CHAT_LEASES_DIRNAME
 from agent_runtime.prompt_observability import prompt_observability_dir
 from agent_runtime.store import WorkspaceStore
 
@@ -44,11 +46,11 @@ def _write(path: Path, text: str) -> None:
 
 def _families(ws_id: str) -> dict[str, Path]:
     return {
-        "reservations": paths.chat_turn_reservations_dir() / "k.json",
-        "settles": paths.chat_turn_settles_dir() / "s.json",
+        "reservations": chat_turn_reservations_dir() / "k.json",
+        "settles": chat_turn_settles_dir() / "s.json",
         "work_git": paths.default_brain_dir(ws_id) / ".git" / "FETCH_HEAD",
-        "chat_leases": paths.store_root() / paths.PERSONA_CHAT_LEASES_DIRNAME / "root.owner.json",
-        "chat_steer": paths.store_root() / paths.MISSION_CHAT_STEER_DIRNAME / "sess" / "active.json",
+        "chat_leases": paths.store_root() / PERSONA_CHAT_LEASES_DIRNAME / "root.owner.json",
+        "chat_steer": paths.store_root() / MISSION_CHAT_STEER_DIRNAME / "sess" / "active.json",
     }
 
 
@@ -97,7 +99,7 @@ def test_a_neighbouring_input_still_moves_the_digest(seeded, neighbour):
 
 def test_the_snapshot_build_reads_none_of_the_excluded_families(seeded, monkeypatch):
     _ws, family = seeded
-    roots = [str(paths.chat_turn_reservations_dir()), str(paths.chat_turn_settles_dir()),
+    roots = [str(chat_turn_reservations_dir()), str(chat_turn_settles_dir()),
              str(family["work_git"].parent), str(family["chat_leases"].parent),
              str(family["chat_steer"].parent.parent)]
     workspaces = str(paths.store_root() / "workspaces")

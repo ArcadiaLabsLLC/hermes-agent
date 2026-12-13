@@ -8,7 +8,7 @@ import pytest
 
 import json
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn import patch_diffs_dir
 from agent_runtime.agents import _safe_progress_payload
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, RunBudgetExceeded
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label
@@ -855,7 +855,7 @@ def test_progress_adapter_summarizes_patch_tool_result_without_raw_diff():
     # store root, so it is checked separately from the pinned shape below.
     artifact = payload.pop("patch_artifact")
     assert Path(artifact).exists()
-    assert Path(artifact).parent == paths.patch_diffs_dir()
+    assert Path(artifact).parent == patch_diffs_dir()
     assert events == [payload | {"patch_artifact": artifact}]
     assert payload == {
         "type": "run.tool.finished",

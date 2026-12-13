@@ -13,7 +13,7 @@ import json
 import pytest
 
 from agent_runtime.chat_turn import patch_diff_artifacts
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn import patch_diffs_dir, patch_diffs_archive_dir
 from agent_runtime.chat_turn import PATCH_DIFF_MAX_BYTES, PATCH_DIFF_RETAIN, PATCH_DIFF_TRUNCATION_MARKER, diff_counts, record_patch_diff, result_diff
 
 _DIFF = (
@@ -29,7 +29,7 @@ _DIFF = (
 
 
 def _artifacts() -> list:
-    root = paths.patch_diffs_dir()
+    root = patch_diffs_dir()
     return sorted(root.glob("*.diff")) if root.exists() else []
 
 
@@ -154,7 +154,7 @@ def test_retention_moves_the_oldest_out_and_never_deletes_them():
     ``prompt_observability._index_and_retain_after_persist`` runs on: the live
     dir is bounded, eviction MOVES, and nothing is ever destroyed."""
 
-    live = paths.patch_diffs_dir()
+    live = patch_diffs_dir()
     live.mkdir(parents=True, exist_ok=True)
     stale = [f"2020010{i // 100}T{i % 100:02d}0000Z_{i:012x}.diff" for i in range(410)]
     for name in stale:
@@ -168,7 +168,7 @@ def test_retention_moves_the_oldest_out_and_never_deletes_them():
     assert len(remaining) == PATCH_DIFF_RETAIN
     # The freshly written one is newest by timestamp prefix, so it survives.
     assert str(fields["patch_artifact"]) in {str(item) for item in remaining}
-    archived = sorted(paths.patch_diffs_archive_dir().glob("*.diff"))
+    archived = sorted(patch_diffs_archive_dir().glob("*.diff"))
     assert len(archived) == 411 - PATCH_DIFF_RETAIN
     # Evicted, not destroyed: the bytes are still readable from the archive.
     assert archived[0].read_text(encoding="utf-8") == "old\n"
@@ -194,6 +194,6 @@ def test_a_store_that_refuses_the_write_costs_the_affordance_not_the_turn(
     def _boom(*_args, **_kwargs):
         raise OSError("disk is having a day")
 
-    monkeypatch.setattr(patch_diff_artifacts.paths, "patch_diffs_dir", _boom)
+    monkeypatch.setattr(patch_diff_artifacts, "patch_diffs_dir", _boom)
 
     assert record_patch_diff({"success": True, "diff": _DIFF}) is None

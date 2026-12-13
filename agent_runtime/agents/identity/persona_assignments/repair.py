@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from agent_runtime.agents.locations import persona_instances_dir, persona_instances_archive_dir
 from agent_runtime.vocabulary import looks_like_persona_instance_id
 from agent_runtime.agents.identity.persona_assignments.scan import _session_presence_probe, PersonaScanRefusal
 from agent_runtime.agents.identity.persona_assignments.vocabulary import _BINDING_REPAIR_REASON
@@ -309,12 +310,11 @@ def retire_task_bound_rows(store: PersonaInstanceStore, *, apply: bool = True) -
 
     from hermes_time import now
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents.identity.persona_assignments.identity import persona_instance_id_for
 
-    directory = paths.persona_instances_dir()
+    directory = persona_instances_dir()
     report: dict[str, list[dict[str, Any]]] = {"normalised": [], "archived": []}
-    archive_dir = paths.persona_instances_archive_dir() / f"{now().strftime('%Y%m%dT%H%M%SZ')}_task_bound_retire"
+    archive_dir = persona_instances_archive_dir() / f"{now().strftime('%Y%m%dT%H%M%SZ')}_task_bound_retire"
     for path in sorted(directory.glob("*.json")) if directory.exists() else []:
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.agents import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
@@ -53,8 +54,6 @@ def _placement_instance(persona_id: str = "dev", placement_id: str = "scene_chil
 
 
 def test_retire_archives_placement_row_and_emits_event(isolate_agent_runtime_root):
-    from agent_runtime.install_roots import paths
-
     store = PersonaInstanceStore()
     instance = _placement_instance()
     assert instance.id == "personainst_scene_child_2_agent_1"
@@ -64,7 +63,7 @@ def test_retire_archives_placement_row_and_emits_event(isolate_agent_runtime_roo
     result = store.retire(instance.id, reason="placement deleted", requested_by="operator")
 
     # Row left the live dir ...
-    assert not paths.persona_instance_path(instance.id).exists()
+    assert not persona_instance_path(instance.id).exists()
     assert instance.id not in {row.id for row in store.list_all()}
     # ... and landed in the archive (never deleted); its session pointer survives.
     # The receipts subdirectory is excluded, because it does not hold ROWS. H-H5
@@ -81,7 +80,7 @@ def test_retire_archives_placement_row_and_emits_event(isolate_agent_runtime_roo
     # minted a phantom retirement tombstone.
     archived = [
         path
-        for path in paths.persona_instances_archive_dir().rglob(f"{instance.id}.json")
+        for path in persona_instances_archive_dir().rglob(f"{instance.id}.json")
         if path.parent.name != "receipts"
     ]
     assert len(archived) == 1
@@ -165,7 +164,6 @@ def test_retire_last_parent_preserves_child_mission_context(
 def test_retired_placement_cannot_be_resurrected_from_its_saved_chat(
     isolate_agent_runtime_root,
 ):
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import RetiredPersonaInstanceError
 
     store = PersonaInstanceStore()
@@ -184,7 +182,7 @@ def test_retired_placement_cannot_be_resurrected_from_its_saved_chat(
 
     assert excinfo.value.persona_instance_id == instance.id
     assert excinfo.value.archive_path == Path(result["archive_path"])
-    assert not paths.persona_instance_path(instance.id).exists()
+    assert not persona_instance_path(instance.id).exists()
     assert instance.id not in {row.id for row in store.list_all()}
 
 
@@ -237,7 +235,6 @@ def test_a_live_row_outranks_a_stale_retire_tombstone_for_the_same_id(
     put back on disk, the tombstone deliberately left where it is.
     """
 
-    from agent_runtime.install_roots import paths
 
     store = PersonaInstanceStore()
     retired = _placement_instance(placement_id="dev_agent_2")
@@ -245,7 +242,7 @@ def test_a_live_row_outranks_a_stale_retire_tombstone_for_the_same_id(
     tombstone = Path(result["archive_path"])
     assert str(store.retired_instance_archive_path(retired.id)) == result["archive_path"]
 
-    live_path = paths.persona_instance_path(retired.id)
+    live_path = persona_instance_path(retired.id)
     live_path.parent.mkdir(parents=True, exist_ok=True)
     live_path.write_text(tombstone.read_text(encoding="utf-8"), encoding="utf-8")
 
@@ -264,7 +261,6 @@ def test_assert_bindable_answers_the_binds_refusals_without_writing(
     with a titled session row already on disk. Same refusals, same typed
     error, same canonical target id — asserted without touching the store."""
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import RetiredPersonaInstanceError
 
     store = PersonaInstanceStore()
@@ -275,7 +271,7 @@ def test_assert_bindable_answers_the_binds_refusals_without_writing(
     # A first-ever canonical channel is bindable too: retirement is the
     # ABSENCE of a live row PLUS a tombstone, never absence alone.
     assert store.assert_bindable(persona_id="qa") == "personainst_qa"
-    assert not paths.persona_instance_path("personainst_qa").exists()
+    assert not persona_instance_path("personainst_qa").exists()
 
     # A sibling's session is the same ValueError the bind raises.
     with pytest.raises(ValueError):
@@ -372,19 +368,17 @@ def test_open_chat_cli_still_rejects_a_genuinely_unknown_root(
 def test_an_old_hidden_copy_retires_and_stays_retired(isolate_agent_runtime_root):
     """The canonical guard left with the mint (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): an old
     hidden copy retires like any instance, and the archive refuses a later bind onto its id."""
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import RetiredPersonaInstanceError
 
     store = PersonaInstanceStore()
     canonical = mint_hidden_copy(store=store, persona=_persona("dev"))
     store.retire(canonical.id)
-    assert not paths.persona_instance_path(canonical.id).exists()
+    assert not persona_instance_path(canonical.id).exists()
     with pytest.raises(RetiredPersonaInstanceError):
         store.open_chat(persona_id="dev", session_id=f"persona_chat_{canonical.id}_0123456789ab")
 
 
 def test_retire_refuses_active_run_binding(isolate_agent_runtime_root):
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import PersonaInstanceRetireError
 
     store = PersonaInstanceStore()
@@ -397,7 +391,7 @@ def test_retire_refuses_active_run_binding(isolate_agent_runtime_root):
         store.retire(instance.id)
     assert excinfo.value.code == "instance_active"
     assert excinfo.value.detail["active_run_id"] == run.id
-    assert paths.persona_instance_path(instance.id).exists()
+    assert persona_instance_path(instance.id).exists()
 
 
 def test_retire_refuses_missing_instance(isolate_agent_runtime_root):
@@ -432,7 +426,6 @@ def test_retire_excludes_instance_from_snapshot_projection(monkeypatch, isolate_
 def test_retire_cli_happy_path_archives_row(monkeypatch, isolate_agent_runtime_root):
     from argparse import Namespace
 
-    from agent_runtime.install_roots import paths
 
     cfg = _assignment_config()
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", lambda: cfg)
@@ -450,7 +443,7 @@ def test_retire_cli_happy_path_archives_row(monkeypatch, isolate_agent_runtime_r
     )
 
     assert code == 0
-    assert not paths.persona_instance_path(instance.id).exists()
+    assert not persona_instance_path(instance.id).exists()
     assert instance.id not in {row.id for row in PersonaInstanceStore().list_all()}
 
 

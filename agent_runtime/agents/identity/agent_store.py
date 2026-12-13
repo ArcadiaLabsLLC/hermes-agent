@@ -10,7 +10,7 @@ from agent_runtime.agents.characters.character_assignment import (
     preserve_character_assignment,
 )
 from agent_runtime.agents.create.bundled_agents.resolve import prepare_save, resolve_record
-from agent_runtime.install_roots import paths
+from agent_runtime.agents.locations import agents_dir, agent_path
 from agent_runtime.store import EventLog, _list_models, _read_model, _write_model, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, from_jsonable, read_json, to_jsonable
 
@@ -28,7 +28,7 @@ class AgentStore:
         self.event_log = event_log or EventLog()
 
     def save(self, persona: AgentPersona, *, character_change: CharacterAssignmentChange | CharacterAssignmentReplication | None = None) -> AgentPersona:
-        path = paths.agent_path(persona.id)
+        path = agent_path(persona.id)
         with agent_record_write_lock("persona", persona.id):
             try:
                 stored = read_json(path)
@@ -88,7 +88,7 @@ class AgentStore:
     # A record that references a shipped agent loads with the build's definition
     # (``bundled_agents.resolve``): the one read every roster consumer goes through.
     def get(self, persona_id: str) -> AgentPersona:
-        return resolve_record(_read_model(AgentPersona, paths.agent_path(persona_id)))
+        return resolve_record(_read_model(AgentPersona, agent_path(persona_id)))
 
     def list_all(self) -> list[AgentPersona]:
-        return [resolve_record(persona) for persona in _list_models(AgentPersona, paths.agents_dir())]
+        return [resolve_record(persona) for persona in _list_models(AgentPersona, agents_dir())]

@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.realms.sync.sync_admission import Refusal
 from agent_runtime.vocabulary import (
     REASON_ARCHIVE_VS_EDIT,
@@ -42,9 +43,8 @@ def _local_projection_hash(store, instance_id: str):
     scan.
     """
 
-    from agent_runtime.install_roots import paths
 
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     try:
         record = store.get(instance_id)
     except FileNotFoundError:
@@ -111,10 +111,9 @@ def _retire_replicas_for_removed_desks(
     persona-keyed desk and there is nothing to retire.
     """
 
-    from agent_runtime.install_roots import paths
 
     for actor_key in sorted({str(key) for key in (desks_removed or []) if key}):
-        if not paths.persona_instance_path(actor_key).exists():
+        if not persona_instance_path(actor_key).exists():
             continue
         try:
             store.retire_replica(actor_key, reason="remote_removed", realm_id=realm_id)

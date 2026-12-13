@@ -10,7 +10,7 @@ and ``runtime.media.get`` serves bytes by handle only — the media lane's shape
 
 What is enumerated, and nothing else:
 
-* **diffs** — the live ``paths.patch_diffs_dir()`` files named the way
+* **diffs** — the live ``patch_diffs_dir()`` files named the way
   ``patch_diff_artifacts`` names them (``<stamp>_<hash>.diff``). That directory is written by one
   writer, the trace boundary, and every file in it is a diff some trace row names; an archived
   diff is no longer at the path its trace row holds, so it is not offered. Each is already capped
@@ -32,7 +32,7 @@ import re
 from pathlib import Path
 from typing import Any, Sequence
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn import patch_diffs_dir
 
 __layer__ = "stores"
 
@@ -102,7 +102,7 @@ _CONTEXT_FRAMES = 50
 
 
 def _diff_files(limit: int) -> list[tuple[str, str, str]]:
-    root = paths.patch_diffs_dir()
+    root = patch_diffs_dir()
     try:
         names = sorted((p.name for p in root.iterdir() if _DIFF_NAME_RE.match(p.name)), reverse=True)
     except OSError:

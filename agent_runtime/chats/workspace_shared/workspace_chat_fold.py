@@ -2,8 +2,8 @@
 
 Plan ``docs/agent-runtime-harness/planned/project-slots-and-shared-chats-2026-10-29.md`` §6, re-homed on the
 workspace (RT-WS-ABSORB-RETIRE-PROJECT). Shared chats never enter an agent's own ``state.db``: they are
-folded into ``paths.workspace_chat_store_path(workspace)``, the ``state.db`` of a folder shaped like a
-Hermes profile home (``paths.workspace_chat_store_home``), so upstream's store door opens it unchanged —
+folded into ``workspace_chat_store_path(workspace)``, the ``state.db`` of a folder shaped like a
+Hermes profile home (``workspace_chat_store_home``), so upstream's store door opens it unchanged —
 :func:`open_shared_store` (the fold's writer) and :func:`shared_store_reader` answer
 ``persistence_assembly``'s own handles (schema, FTS and search come with
 it; owner ruling 2026-12-03, no ``SessionDB`` subclass). It is NEVER a chat head:
@@ -17,7 +17,7 @@ written before the rename carries the Project-edition ``project_shared`` /
 (:func:`_migrate_project_names`, RT-WS-ABSORB-PERSISTED-NAMES-MIGRATE). A read-only open migrates nothing.
 
 * **The fold** (:func:`fold`) reads every ``<session>/<writer>.jsonl`` of the chats folder from the byte
-  offset it recorded last time (``paths.workspace_chat_fold_path``; complete lines only) and inserts each
+  offset it recorded last time (``workspace_chat_fold_path``; complete lines only) and inserts each
   line whose ``turn_uid`` the store does not hold yet — idempotent BY TURN, never by session, so a chat
   continued on two machines folds turn by turn in ``(ts, seq)`` order and a re-pull folds nothing twice.
   A UNIQUE index on ``messages.message_uid`` backs the check. A session row is created on its first
@@ -46,7 +46,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chats.locations import workspace_chat_store_home
 from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all
 
 __layer__ = "stores"
@@ -64,7 +64,7 @@ def open_shared_store(home: Any) -> Any:
 
     from persistence_assembly import open_persistence, profile_scope
 
-    folder = paths.workspace_chat_store_home(_home(home).id)
+    folder = workspace_chat_store_home(_home(home).id)
     folder.mkdir(parents=True, exist_ok=True)
     handle = open_persistence(profile_scope(home=folder), eager=True)
     try:
@@ -82,7 +82,7 @@ def shared_store_reader(home: Any) -> Iterator[Any]:
 
     from persistence_assembly import open_persistence_reader
 
-    folder = paths.workspace_chat_store_home(_home(home).id)
+    folder = workspace_chat_store_home(_home(home).id)
     if not (folder / "state.db").is_file():
         yield None
         return
@@ -311,7 +311,7 @@ def drop_chats(home: Any, *, reason: str) -> dict[str, Any]:
     from agent_runtime.work import receipts
 
     home = _home(home)
-    store_home = paths.workspace_chat_store_home(home.id)
+    store_home = workspace_chat_store_home(home.id)
     removed = []
     if store_home.is_dir():
         from persistence_assembly import close_stores_under

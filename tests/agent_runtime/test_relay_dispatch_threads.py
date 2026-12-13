@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for, resolve_default_chat_session_id_for_instance
 from agent_runtime.chats import (
     PERSONA_CHAT_SESSION_SOURCE,
@@ -1213,9 +1214,8 @@ def _task_bound_goal_instance(goal_id: str = "goal_alpha", persona_id: str = "de
     # (RT-TASK-BOUND-VOCABULARY), so the historical shape is checked on disk.
     import json as _json
 
-    from agent_runtime.install_roots import paths as _paths
 
-    stored = _json.loads(_paths.persona_instance_path(instance.id).read_text(encoding="utf-8"))
+    stored = _json.loads(persona_instance_path(instance.id).read_text(encoding="utf-8"))
     assert stored["mode"] == "task_bound", stored["mode"]
     return instance
 

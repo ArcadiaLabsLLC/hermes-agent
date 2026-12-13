@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import turn_secrets
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn import chat_turn_reservations_dir
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, normalize_chat_message, perform_chat_turn
 from agent_runtime.realms import RealmSyncCredential
 from hermes_cli.harness_parts.serve.lanes import _run_with_turn_secrets
@@ -61,7 +61,7 @@ def test_the_receipt_never_holds_the_credential_and_a_replay_without_it_is_the_s
     assert first.refusal is None and first.result["accepted"] is True
     assert isinstance(held[0], RealmSyncCredential), "the turn reads its credential"
     assert not any(SECRET in item or "etk_course_bearer" in item for item in spawned[0][1])
-    receipts = list(paths.chat_turn_reservations_dir().glob("*.json"))
+    receipts = list(chat_turn_reservations_dir().glob("*.json"))
     assert receipts, "the accept receipt was written"
     for receipt in receipts:
         text = receipt.read_text(encoding="utf-8")

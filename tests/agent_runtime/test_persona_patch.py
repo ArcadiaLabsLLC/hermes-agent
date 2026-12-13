@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime.agents import agent_path
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona
@@ -169,7 +170,6 @@ def test_an_agent_create_projects_its_row_before_its_record_lands(
     below ``_write_model`` (project after the write) — this goes red.
     """
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import persona_patch as persona_lane
     from agent_runtime.stream.fingerprint import FAMILY_SCOPE, scope_reading
 
@@ -179,7 +179,7 @@ def test_an_agent_create_projects_its_row_before_its_record_lands(
 
     def watching(persona):
         moved = scope_reading(with_sessions=False).families[FAMILY_SCOPE] != before
-        seen.append((paths.agent_path(_COPY_ID).exists(), moved))
+        seen.append((agent_path(_COPY_ID).exists(), moved))
         return project(persona)
 
     monkeypatch.setattr(persona_lane, "project_persona_wire_row", watching)
@@ -187,7 +187,7 @@ def test_an_agent_create_projects_its_row_before_its_record_lands(
     batch = _save_batch(_copy_persona())
 
     assert seen == [(False, False)], "the row is projected before the record lands"
-    assert paths.agent_path(_COPY_ID).is_file()
+    assert agent_path(_COPY_ID).is_file()
     assert scope_reading(with_sessions=False).families[FAMILY_SCOPE] != before
     assert [event.type for event in batch] == [STATE_PATCHED_EVENT_TYPE, "persona.updated"]
     assert (batch[0].payload["op"], batch[0].payload["created"]) == (PATCH_OP_UPSERT, True)

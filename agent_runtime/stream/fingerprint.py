@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import agents_dir
 from agent_runtime.store import active_realm_path, active_workspace_path, realms_dir, workspaces_dir
 from ..core_cache.walk import sqlite_fingerprint_triples
 
@@ -304,7 +305,7 @@ def _pointer_and_catalog_parts() -> list[str]:
             parts.append(f"{path.name}:{stat.st_mtime_ns}:{stat.st_size}")
         except OSError:
             parts.append(f"{path.name}:absent")
-    directories = [workspaces_dir(), realms_dir(), paths.agents_dir(), paths.workspace_slots_dir()]
+    directories = [workspaces_dir(), realms_dir(), agents_dir(), paths.workspace_slots_dir()]
     for directory in directories:
         try:
             entries = [

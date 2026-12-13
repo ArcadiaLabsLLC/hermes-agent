@@ -12,7 +12,8 @@ from typing import Any, Callable
 
 from agent_runtime.chat_turn.engine.chat_root_send_queue import ORIGIN_ARG
 from agent_runtime.vocabulary import read_json_dict, write_json_atomic
-from agent_runtime.install_roots import MISSION_CHAT_STEER_DIRNAME, safe_path_token, unlink_quietly
+from agent_runtime.install_roots import safe_path_token, unlink_quietly
+from agent_runtime.chat_turn.locations import MISSION_CHAT_STEER_DIRNAME
 
 __layer__ = "lanes"
 

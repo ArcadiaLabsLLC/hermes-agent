@@ -9,7 +9,7 @@ from typing import Iterator
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chats.locations import persona_chat_mint_receipt_path
 from agent_runtime.chats.sessions.conversation_owner import client_scope as validate_client_scope
 from agent_runtime.vocabulary import read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
@@ -91,7 +91,7 @@ def reserve_persona_chat_mint(
         # across CLI and serve processes.
         with persona_chat_instance_lock(persona_instance_id):
             with persona_chat_mint_lock(digest):
-                path = paths.persona_chat_mint_receipt_path(digest)
+                path = persona_chat_mint_receipt_path(digest)
                 if path.exists():
                     receipt = _read_receipt(path, digest=digest)
                     _validate_scope(
@@ -208,7 +208,7 @@ def _validate_scope(
 
 def _write_receipt(receipt: PersonaChatMintReceipt) -> None:
     atomic_json_write(
-        paths.persona_chat_mint_receipt_path(receipt.key_digest),
+        persona_chat_mint_receipt_path(receipt.key_digest),
         {
             "schema_version": _SCHEMA_VERSION,
             "idempotency_key_sha256": receipt.key_digest,

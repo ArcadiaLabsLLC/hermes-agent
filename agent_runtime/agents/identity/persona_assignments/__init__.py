@@ -41,7 +41,7 @@ lookups         stores  identity answers that read the roster
 The assignment state sets and ``ACTIVE_LANE_STATES`` live in
 ``agent_runtime.vocabulary.states``, beside the worker states they overlap.
 
-Stores written: ``paths.persona_instances_dir()`` (instance rows), the ``*_retire`` archive
+Stores written: ``persona_instances_dir()`` (agents) (instance rows), the ``*_retire`` archive
 batches and their receipts, and the event log.
 
 Every name an importer takes from ``agent_runtime.agents.identity.persona_assignments`` is

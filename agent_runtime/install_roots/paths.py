@@ -20,147 +20,6 @@ def store_root() -> Path:
     return resolution.store_root
 
 
-def persona_instances_dir() -> Path:
-    return store_root() / "persona_instances"
-
-
-def persona_instances_archive_dir() -> Path:
-    return store_root() / "persona_instances_archive"
-
-
-def persona_instance_aliases_path() -> Path:
-    """Durable legacy-id -> canonical-id registry written by the reconciler.
-
-    Emitted as ``identity_map`` on the snapshot/stream so consumers can
-    collapse rows persisted under retired id schemes without heuristics.
-    """
-    return store_root() / "persona_instance_aliases.json"
-
-
-def persona_chat_moves_path() -> Path:
-    """Saved chats moved to another instance of their agent: session id -> holding instance.
-
-    Written only by ``persona_assignments.chat_moves.record_chat_move``.
-    """
-    return store_root() / "persona_chat_moves.json"
-
-
-def persona_chat_mint_receipts_dir() -> Path:
-    """Durable idempotency receipts for server-minted persona chat roots."""
-    return store_root() / "persona_chat_mint_receipts"
-
-
-def persona_chat_mint_receipt_path(key_digest: str) -> Path:
-    return persona_chat_mint_receipts_dir() / f"{safe_path_token(key_digest)}.json"
-
-
-def agent_create_reservations_dir() -> Path:
-    """Recorded-progress receipts for ``runtime.agent.create``.
-
-    A sibling of ``persona_chat_mint_receipts`` rather than a directory inside
-    it: the two ledgers answer different questions (one write vs. a two-store
-    sequence) and share no reader, and nesting them would make a sweep of one
-    silently sweep the other.
-    """
-    return store_root() / "agent_create_reservations"
-
-
-def agent_create_reservation_path(key_digest: str) -> Path:
-    return agent_create_reservations_dir() / f"{safe_path_token(key_digest)}.json"
-
-
-def chat_turn_reservations_dir() -> Path:
-    """ACCEPT receipts for ``runtime.chat.message`` / ``runtime.chat.steer``.
-
-    A sibling of ``agent_create_reservations`` for its reason and NOT for the
-    obvious one: these receipts do not record a turn's progress. The mission
-    chat turn journal already owns that, keyed on the same ``client_message_id``
-    these receipts key on (see ``chat_turn_reservations`` module docstring), and
-    a second progress ledger over one fact is the duplicate-authority shape this
-    lane keeps retiring. What lives here is strictly the SPAWN decision — "this
-    runtime already handed this id to a worker" — which the journal provably
-    cannot answer because the journal's first write happens inside the chat-root
-    lease, after the worker is already running.
-    """
-    return store_root() / CHAT_TURN_RESERVATIONS_DIRNAME
-
-
-def chat_turn_reservation_path(key_digest: str) -> Path:
-    return chat_turn_reservations_dir() / f"{safe_path_token(key_digest)}.json"
-
-
-def chat_turn_settles_dir() -> Path:
-    """Settle-push records: one per settled chat turn, until the launcher acks it.
-
-    Not a turn-outcome authority (the journal is): a delivery outbox for the
-    serve's ``turn_settled`` push (``chat_turn_settles``).
-    """
-    return store_root() / CHAT_TURN_SETTLES_DIRNAME
-
-
-def chat_turn_settle_path(settle_id: str) -> Path:
-    return chat_turn_settles_dir() / f"{safe_path_token(settle_id)}.json"
-
-
-def chat_root_send_queue_dir() -> Path:
-    """Operator sends accepted while their chat root was busy, waiting to run.
-
-    One sub-directory per chat root, one JSON entry per ``client_message_id``
-    (``chat_root_send_queue``). Not a turn-outcome authority (the journal is):
-    the entry is deleted once its turn has run and its settle is recorded.
-    """
-    return store_root() / "chat_root_send_queue"
-
-
-def chat_goal_bindings_dir() -> Path:
-    """Which Work run owns a chat root's goal (``chat_goal.GoalBinding``), one JSON file per root.
-
-    The goal itself lives in upstream's SessionDB (``hermes_cli.goals.save_goal``); this records only
-    the run it belongs to, so the after-turn hook can continue or settle it after a restart.
-    """
-    return store_root() / "chat_goal_bindings"
-
-
-def chat_goal_binding_path(root_session_id: str) -> Path:
-    return chat_goal_bindings_dir() / f"{safe_path_token(root_session_id)}.json"
-
-
-def chat_goal_parks_dir() -> Path:
-    """The chat goals no Work run owns that the judge parked on ``wait`` (``chat_goal.ChatGoalPark``).
-
-    One JSON file per root: the settled turn's arguments the serve's waker forges the continuation from.
-    """
-    return store_root() / "chat_goal_parks"
-
-
-def chat_goal_park_path(root_session_id: str) -> Path:
-    return chat_goal_parks_dir() / f"{safe_path_token(root_session_id)}.json"
-
-
-#: Parent of every chat's scratch folder (naming-map ruling 5,
-#: ``docs/agent-runtime-harness/archive/chat-folder-in-namespace-2026-10-26.md`` §2.1).
-CHAT_FOLDERS_DIRNAME = "chat_folders"
-
-#: Owner segment for a native route no persona instance has adopted yet
-#: (``chat_folders/profile-<profile>/<route_id>``).
-NATIVE_ROUTE_CHAT_FOLDER_PREFIX = "profile-"
-
-
-def chat_folder(instance_id: str, session_id: str, *, root: Path | None = None) -> Path:
-    """``<store_root>/chat_folders/<persona_instance_id>/<chat_session_id>`` — a path, never created here.
-
-    ``root`` is a store root the caller already holds (the conversation service's); ``None`` resolves it.
-    A native route with no persona instance passes ``native_route_chat_folder_owner(profile)`` as the owner.
-    """
-
-    base = store_root() if root is None else Path(root)
-    return base / CHAT_FOLDERS_DIRNAME / safe_path_token(instance_id) / safe_path_token(session_id)
-
-
-def native_route_chat_folder_owner(profile: str) -> str:
-    return NATIVE_ROUTE_CHAT_FOLDER_PREFIX + safe_path_token(profile)
-
-
 def boards_root() -> Path:
     return store_root() / "boards"
 
@@ -275,19 +134,7 @@ def realm_publishing_clone_dir(realm_id: str) -> Path:
 #: its ``.git`` are no projection input, and a commit there must not cold the read model.
 COURSES_DIRNAME = "courses"
 
-#: The chat lane's ACCEPT receipts and settle-push outbox, and Work's
-#: machine-local tree. Named so the core cache's exclusion sets import them
-#: (RT-CORE-CACHE-INPUT-FAMILIES): the first two are rewritten on every turn and
-#: read by no projection section; under the third only git's own ``.git``
-#: bookkeeping is excluded.
-CHAT_TURN_RESERVATIONS_DIRNAME = "chat_turn_reservations"
-CHAT_TURN_SETTLES_DIRNAME = "chat_turn_settles"
 WORK_DIRNAME = "work"
-#: The chat lane's per-root lease files (``persona_chat_continuity.lease``) and live-turn steer
-#: inboxes (``mission_chat_steer``): rewritten on every operator turn and read by no projection
-#: section, so the core cache's exclusion set imports both (RT-CORE-CACHE-CONVERGENCE-CENSUS).
-PERSONA_CHAT_LEASES_DIRNAME = "persona_chat_leases"
-MISSION_CHAT_STEER_DIRNAME = "mission_chat_steer"
 
 
 def course_dir(course_public_id: str) -> Path:
@@ -567,10 +414,6 @@ def profile_artifact_baseline_path(realm_id: str) -> Path:
     return realm_sync_root() / safe_path_token(realm_id) / "profile_artifact_baseline.json"
 
 
-def agents_dir() -> Path:
-    return store_root() / "agents"
-
-
 # S54 removed ``stagec_artifacts_dir``. S43 KEPT it (its ``_task_dir`` leaf went
 # then); by S54 the directory helper itself had no production reader. See the
 # inverted S43/S23 pins.
@@ -580,34 +423,11 @@ def snapshot_path() -> Path:
     return store_root() / "snapshot.json"
 
 
-def patch_diffs_dir() -> Path:
-    """The unified diff a patch tool call produced, one ``.diff`` file per call.
-
-    Written at the agent_runtime trace boundary (never by the tools layer, which
-    is upstream-shared and runs in contexts with no store). The TRACE carries
-    only this file's PATH — the diff body never rides a frame, so the operator's
-    viewer reads it locally at view time and nothing is shipped anywhere."""
-    return store_root() / "patch_diffs"
-
-
-def patch_diffs_archive_dir() -> Path:
-    """Retention target for :func:`patch_diffs_dir`: diffs evicted from the live
-    dir MOVE here, same archive-never-delete discipline as
-    :func:`prompt_observability_archive_dir` and with the same unbounded archive
-    side. A trace row whose diff was archived renders its viewer affordance
-    disabled (the path no longer resolves) — honest by construction."""
-    return store_root() / "patch_diffs_archive"
-
-
 # S44 removed the eight role_envelope* / role_checklist* path helpers that lived
 # here. They addressed the two store directories archived aside as writer-less on
 # 2026-07-30; their last readers were the deleted stores and the two checkpoint
 # EntityClass rows retired in the same commit. Same rule as S23's writer-less
 # path sweep.
-
-
-def persona_instance_path(persona_instance_id: str) -> Path:
-    return persona_instances_dir() / f"{safe_path_token(persona_instance_id)}.json"
 
 
 # S57 removed ``repo_bundle_path`` with ``RepoBundleStore.get``. Round 2 then
@@ -629,37 +449,6 @@ def workspace_slots_path(workspace_id: str) -> Path:
     """One workspace's slot document, keyed by the workspace's path token (the WORKSPACE_SLOTS family)."""
 
     return workspace_slots_dir() / f"{safe_path_token(workspace_id)}.json"
-
-
-def workspace_chat_exports_dir() -> Path:
-    """Every workspace's shared-chat export cursors (RT-WS-ABSORB-CONTENT-DOC): machine-local, never synced."""
-
-    return store_root() / "workspace_chat_exports"
-
-
-def workspace_chat_export_path(workspace_id: str, session_id: str) -> Path:
-    """One chat's export cursor into a workspace's chats folder."""
-
-    return workspace_chat_exports_dir() / safe_path_token(workspace_id) / f"{safe_path_token(session_id)}.json"
-
-
-def workspace_chat_store_home(workspace_id: str) -> Path:
-    """The folder holding a workspace's SHARED chat store, shaped like a Hermes profile home so upstream's
-    store door opens its ``state.db`` unchanged: never a chat head."""
-
-    return store_root() / "workspace_chats" / safe_path_token(workspace_id)
-
-
-def workspace_chat_store_path(workspace_id: str) -> Path:
-    """A workspace's SHARED chat store file, folded from its chats folder: never a chat head."""
-
-    return workspace_chat_store_home(workspace_id) / "state.db"
-
-
-def workspace_chat_fold_path(workspace_id: str) -> Path:
-    """The fold's per-file byte offsets for one workspace's chats folder (machine-local, never synced)."""
-
-    return store_root() / "workspace_chat_fold" / f"{safe_path_token(workspace_id)}.json"
 
 
 def slot_worktrees_path(workspace_id: str, slot: str) -> Path:
@@ -710,10 +499,6 @@ def schedules_dir() -> Path:
     """Armed schedules (dispatcher plan §2.3, B4): one JSON file per key, ``next_fire`` written on every advance."""
 
     return store_root() / "schedules"
-
-
-def agent_path(persona_id: str) -> Path:
-    return agents_dir() / f"{persona_id}.json"
 
 
 @overload

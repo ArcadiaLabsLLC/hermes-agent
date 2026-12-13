@@ -41,6 +41,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents.locations import agent_path
 from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK
 from agent_runtime.agents.create.bundled_agents import shipped_reference
 from agent_runtime.agents.create.bundled_agents.realm import is_shipped_id, shipped_profile_tokens
@@ -162,7 +163,7 @@ def _delete_plan(persona_id: str) -> _Plan:
         )
     declared = {p.id for p in persona_records_from_config(cfg)}
     # MUTATION: drop ``not _is_copy(persona)`` and test_an_agent_that_is_not_a_copy_is_refused reddens.
-    if persona_id in declared or not paths.agent_path(persona_id).is_file() or not _is_copy(persona):
+    if persona_id in declared or not agent_path(persona_id).is_file() or not _is_copy(persona):
         raise AgentDeleteRefused(
             "not_a_copy", f"{persona.display_name} is not a copy you made; only a copy can be deleted.",
             persona_id=persona_id,
@@ -227,7 +228,7 @@ def delete_agent_copy(
         batch.mkdir(parents=True, exist_ok=True)
         definition = batch / "persona.json"
         with agent_record_write_lock("persona", persona_id):
-            os.replace(paths.agent_path(persona_id), definition)
+            os.replace(agent_path(persona_id), definition)
         profile_archive = None
         if plan.profile_kept is None:
             home = Path(get_profile_dir(persona.hermes_profile))

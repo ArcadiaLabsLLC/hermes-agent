@@ -25,6 +25,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime import office
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.store import workspace_path
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, WorkspaceDeleteBlocked
 from agent_runtime.agents import PERSONA_ROWS_UNREADABLE, PersonaInstanceStore
@@ -50,7 +51,7 @@ def _corrupt_instance_rows(count: int) -> list[str]:
     different (and correctly handled) fact.
     """
 
-    directory = paths.persona_instances_dir()
+    directory = persona_instances_dir()
     directory.mkdir(parents=True, exist_ok=True)
     written: list[str] = []
     for index in range(count):
@@ -81,7 +82,7 @@ def _instance_row_bytes() -> dict[str, bytes]:
     the edges anyway.
     """
 
-    directory = paths.persona_instances_dir()
+    directory = persona_instances_dir()
     if not directory.exists():
         return {}
     return {path.name: path.read_bytes() for path in sorted(directory.glob("*.json"))}
@@ -153,7 +154,7 @@ def test_steering_repair_destroys_no_edge_it_cannot_prove_is_dangling(
     # is stripped as dangling. Corrupting an unrelated bystander row does NOT
     # exercise this — an earlier draft of this gate did exactly that and passed
     # against the mutant, because nothing pointed at the row it corrupted.
-    paths.persona_instance_path(parent.id).write_text(
+    persona_instance_path(parent.id).write_text(
         '{"id": "personainst_recorder_parent_agent_1"', encoding="utf-8"
     )
 
@@ -181,7 +182,7 @@ def test_steering_repair_still_strips_a_genuinely_dangling_parent(
     parent = _instance("gone_parent_agent_1")
     child = _instance("live_child_agent_1", display_name="Child")
     store.steer(child.id, parent_instance_id=parent.id)
-    paths.persona_instance_path(parent.id).unlink()
+    persona_instance_path(parent.id).unlink()
 
     result = store.repair_missing_steering_references(apply=True)
 
@@ -229,7 +230,7 @@ def test_an_undecodable_assignment_row_is_no_longer_a_retire_refusal(
     result = store.retire(instance.id, reason="placement deleted")
 
     assert result["persona_instance_id"] == instance.id
-    assert not paths.persona_instance_path(instance.id).exists()
+    assert not persona_instance_path(instance.id).exists()
     directory = paths.store_root() / "persona_assignments"  # the retired store a profile may still hold
     assert sorted(p.name for p in directory.glob("*.json")) == sorted(corrupt)
 
@@ -241,7 +242,7 @@ def test_retire_succeeds_on_a_clean_store(isolate_agent_runtime_root):
     instance = _instance("retire_clean_agent_1")
     result = store.retire(instance.id, reason="placement deleted")
     assert result["persona_instance_id"] == instance.id
-    assert not paths.persona_instance_path(instance.id).exists()
+    assert not persona_instance_path(instance.id).exists()
 
 
 # --- site 2b: the backlink release (a different fact, its own chokepoint) --
@@ -334,7 +335,7 @@ def test_steering_cycle_check_refuses_when_an_ancestor_will_not_decode(
 
     # Point the parent at the unreadable ancestors, writing the row directly so
     # the steer write path's own guards do not reject the reference we need.
-    parent_path = paths.persona_instance_path(parent.id)
+    parent_path = persona_instance_path(parent.id)
     raw = json.loads(parent_path.read_text(encoding="utf-8"))
     raw["steered_by"] = corrupt_ids
     parent_path.write_text(json.dumps(raw), encoding="utf-8")
@@ -364,7 +365,7 @@ def test_steering_cycle_check_still_admits_and_still_rejects_on_a_clean_store(
     store._validate_no_steering_cycle(child.id, parent.id)
 
     # A dangling ancestor id is stripped by the repair, not refused here.
-    parent_path = paths.persona_instance_path(parent.id)
+    parent_path = persona_instance_path(parent.id)
     raw = json.loads(parent_path.read_text(encoding="utf-8"))
     raw["steered_by"] = ["personainst_never_existed"]
     parent_path.write_text(json.dumps(raw), encoding="utf-8")

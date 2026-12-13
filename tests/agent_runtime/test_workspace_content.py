@@ -12,6 +12,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.chats import workspace_chat_store_path
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.chats import ChatHome, share_workspace_chat
 from agent_runtime.chats import shared_store_reader
@@ -200,7 +201,7 @@ def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(sh
     assert _rpc("runtime.workspace.slots.show", workspace_id=ws)["result"]["shared_chats"] == ["chat_1"]
     folded = _rpc("runtime.workspace.chat.fold", workspace_id=ws)["result"]
     assert folded["workspace_id"] == ws and folded["inserted"] == 1 and folded["sessions"] == ["chat_1"]
-    assert paths.workspace_chat_store_path(ws).is_file() and not (paths.store_root() / "project_chats").exists()
+    assert workspace_chat_store_path(ws).is_file() and not (paths.store_root() / "project_chats").exists()
     with shared_store_reader(home) as db:
         assert [row.content for row in db.messages.read_transcript("chat_1")] == ["hello there"]
     stopped = _rpc("runtime.workspace.chat.share", workspace_id=ws, session_id="chat_1", shared=False)["result"]
@@ -209,7 +210,7 @@ def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(sh
     # Unsharing the category drops the workspace's store and nothing else.
     _rpc("runtime.workspace.category.set", workspace_id=ws, category="chats", slot="launcher", shared=False,
          issued_at=NEW)
-    assert not paths.workspace_chat_store_path(ws).exists()
+    assert not workspace_chat_store_path(ws).exists()
 
 
 def test_a_workspace_whose_chats_are_not_shared_refuses_the_share_and_the_fold(chat):

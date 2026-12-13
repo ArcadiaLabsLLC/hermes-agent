@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.agents import agent_create_reservation_path
 from agent_runtime.agents import perform_agent_create
 from agent_runtime.agents import STATE_DONE, STATE_PLACED, AgentCreateReservationError, reserve_agent_create
 from tests.agent_runtime.office_seed import seed_workspace_record
@@ -51,7 +51,7 @@ def seeded_workspace():
 def _receipt_path(key: str):
     import hashlib
 
-    return paths.agent_create_reservation_path(
+    return agent_create_reservation_path(
         hashlib.sha256(key.encode("utf-8")).hexdigest()
     )
 

@@ -14,6 +14,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
@@ -35,13 +36,13 @@ def _seed(instance_id: str, *, task: str | None, goal: str | None, mode: str = "
         runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode=mode,
         current_task_id=task, goal_id=goal,
     )
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(to_jsonable(row), indent=2, sort_keys=True), encoding="utf-8")
 
 
 def _raw(instance_id: str) -> dict:
-    return json.loads(paths.persona_instance_path(instance_id).read_text(encoding="utf-8"))
+    return json.loads(persona_instance_path(instance_id).read_text(encoding="utf-8"))
 
 
 def _both_reads(store: PersonaInstanceStore, instance_id: str) -> list[PersonaInstance]:
@@ -109,12 +110,12 @@ def test_phase_0_normalises_steer_rows_archives_mission_rows_once():
     preview = store.retire_task_bound_rows(apply=False)
     assert [i["persona_instance_id"] for i in preview["normalised"]] == [STEERED]
     assert [i["persona_instance_id"] for i in preview["archived"]] == [MISSION]
-    assert _raw(STEERED)["mode"] == "task_bound" and paths.persona_instance_path(MISSION).exists()
+    assert _raw(STEERED)["mode"] == "task_bound" and persona_instance_path(MISSION).exists()
 
     store.retire_task_bound_rows(apply=True)
     assert _raw(STEERED)["mode"] == "configured" and _raw(STEERED).get("current_task_id") is None
-    assert not paths.persona_instance_path(MISSION).exists()
-    archived = list(paths.persona_instances_archive_dir().glob(f"*_retire/{MISSION}.json"))
+    assert not persona_instance_path(MISSION).exists()
+    archived = list(persona_instances_archive_dir().glob(f"*_retire/{MISSION}.json"))
     assert len(archived) == 1
     actions = sorted(e.payload["action"] for e in events.tail(1000) if e.type == "persona_instance.reconciled")
     assert actions == ["task_bound_archived", "task_bound_normalised"]
@@ -150,7 +151,7 @@ def test_serve_boot_runs_phase_0_once():
     assert _boot_ready_frame()["task_bound_retired"] == 2
 
     assert _raw(STEERED)["mode"] == "configured" and _raw(STEERED).get("current_task_id") is None
-    assert len(list(paths.persona_instances_archive_dir().glob(f"*_retire/{MISSION}.json"))) == 1
+    assert len(list(persona_instances_archive_dir().glob(f"*_retire/{MISSION}.json"))) == 1
     assert "task_bound_retired" not in _boot_ready_frame()
 
 

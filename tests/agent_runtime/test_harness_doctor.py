@@ -4,6 +4,7 @@ import inspect
 
 import pytest
 
+from agent_runtime.agents import persona_instance_path
 from agent_runtime import office
 from agent_runtime.console import doctor as harness_doctor
 from agent_runtime.console import run_harness_doctor
@@ -518,7 +519,6 @@ def test_placement_census(isolate_agent_runtime_root):
     partition — it can only produce all-placed or all-orphan.
     """
 
-    from agent_runtime.install_roots import paths
 
     workspace = "ws_census"
     _qa_persona_saved()
@@ -530,7 +530,7 @@ def test_placement_census(isolate_agent_runtime_root):
     # the plan names — a retire whose best-effort office half was swallowed, or
     # a compensation that archived the row and not the desk.
     orphan = _create(workspace, "qa_orphan_agent_2")
-    paths.persona_instance_path(orphan["persona_instance_id"]).unlink()
+    persona_instance_path(orphan["persona_instance_id"]).unlink()
 
     # An unplaced row: the ACTOR goes (archived, as removals always are) and the
     # row stays live. Legal, and what the roster-only recovery door mints.
@@ -699,13 +699,12 @@ def test_the_census_repairs_nothing(isolate_agent_runtime_root):
     gestures against two stores the doctor sees one snapshot of.
     """
 
-    from agent_runtime.install_roots import paths
 
     workspace = "ws_census_readonly"
     _qa_persona_saved()
     _seed_office(workspace)
     orphan = _create(workspace, "qa_readonly_agent_2")
-    paths.persona_instance_path(orphan["persona_instance_id"]).unlink()
+    persona_instance_path(orphan["persona_instance_id"]).unlink()
     actor_path = office.office_actor_path(workspace, orphan["actor_key"])
     before = actor_path.read_bytes()
 
@@ -795,13 +794,12 @@ def test_a_short_world_is_unknown_rather_than_a_fabricated_orphan(
     orphaned — inventing a defect out of an outage.
     """
 
-    from agent_runtime.install_roots import paths
 
     workspace = "ws_census_short"
     _qa_persona_saved()
     _seed_office(workspace)
     row = _create(workspace, "qa_short_agent_2")
-    paths.persona_instance_path(row["persona_instance_id"]).write_text(
+    persona_instance_path(row["persona_instance_id"]).write_text(
         "{ this is not json", encoding="utf-8"
     )
 
@@ -892,7 +890,6 @@ def test_a_workspace_of_generic_desks_produces_no_census_finding_at_all(
     working as designed — one declaration, four derived rosters.
     """
 
-    from agent_runtime.install_roots import paths
 
     workspace = "ws_generic_desks"
     _qa_persona_saved()
@@ -904,7 +901,7 @@ def test_a_workspace_of_generic_desks_produces_no_census_finding_at_all(
 
     # POSITIVE CONTROL: a real orphan — the ROW goes, the actor survives.
     orphan = _create(workspace, "qa_desk_orphan_agent_2")
-    paths.persona_instance_path(orphan["persona_instance_id"]).unlink()
+    persona_instance_path(orphan["persona_instance_id"]).unlink()
 
     report, census = _census()
 
@@ -1461,7 +1458,6 @@ def test_the_census_names_a_retire_that_left_its_desk_standing(
     still passes and the ``retire_incomplete`` assertion reds.
     """
 
-    from agent_runtime.install_roots import paths
     from agent_runtime.agents import perform_agent_retire
     from agent_runtime.office import OfficeStore
 
@@ -1487,7 +1483,7 @@ def test_the_census_names_a_retire_that_left_its_desk_standing(
 
     # The other orphan: no retire ever ran for it, so nothing this install holds
     # explains its actor.
-    paths.persona_instance_path(never_here["persona_instance_id"]).unlink()
+    persona_instance_path(never_here["persona_instance_id"]).unlink()
 
     _report, census = _census()
 

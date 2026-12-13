@@ -251,6 +251,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_history_search": "agent_runtime.chats.live_log.chat_verbs.history",
     "persona_chat_history_summary": "agent_runtime.chats.sessions.persona_chat_history.summary",
     "persona_chat_identity": "agent_runtime.chats.sessions.persona_chat_identity",
+    "PERSONA_CHAT_LEASES_DIRNAME": "agent_runtime.chats.locations",
+    "persona_chat_mint_receipt_path": "agent_runtime.chats.locations",
+    "persona_chat_mint_receipts_dir": "agent_runtime.chats.locations",
     "persona_chat_native_history": "agent_runtime.chats.sessions.persona_chat_session",
     "persona_chat_native_read": "agent_runtime.chats.sessions.persona_chat_session",
     "persona_chat_native_revision": "agent_runtime.chats.sessions.persona_chat_session",
@@ -414,6 +417,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "worker_skills": "agent_runtime.chats.sessions.conversations.worker_skills",
     "worker_subagents": "agent_runtime.chats.sessions.conversations.worker_subagents",
     "workspace_chat_export": "agent_runtime.chats.workspace_shared.workspace_chat_export",
+    "workspace_chat_export_path": "agent_runtime.chats.locations",
+    "workspace_chat_exports_dir": "agent_runtime.chats.locations",
+    "workspace_chat_fold_path": "agent_runtime.chats.locations",
+    "workspace_chat_store_home": "agent_runtime.chats.locations",
+    "workspace_chat_store_path": "agent_runtime.chats.locations",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

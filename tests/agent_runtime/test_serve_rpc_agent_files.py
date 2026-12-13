@@ -29,7 +29,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.chats import chat_live_log
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn import patch_diffs_dir
 from agent_runtime.prompt_observability import prompt_observability_dir
 
 from agent_runtime.devices.media_handles import digests, grammar
@@ -155,6 +155,6 @@ def test_the_peer_keyhole_never_serves_an_agent_written_file(written):
 
 
 def test_a_stray_file_beside_the_diffs_is_not_offered(written):
-    stray = paths.patch_diffs_dir() / "notes.txt"
+    stray = patch_diffs_dir() / "notes.txt"
     stray.write_bytes(b"not a diff the trace names\n")
     assert str(stray) not in _rows()

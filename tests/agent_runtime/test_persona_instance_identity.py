@@ -17,6 +17,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
@@ -61,14 +62,14 @@ def _seed_row(
         session_id=session_id,
         updated_at=updated_at or now(),
     )
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(to_jsonable(instance), indent=2, sort_keys=True), encoding="utf-8")
     return instance
 
 
 def _live_row_ids() -> set[str]:
-    return {path.stem for path in paths.persona_instances_dir().glob("*.json")}
+    return {path.stem for path in persona_instances_dir().glob("*.json")}
 
 
 def test_canonical_persona_instance_id_table():
@@ -170,7 +171,7 @@ def test_reconcile_folds_the_live_four_scheme_corpus():
         "personainst_profile_alice",
     }
     # Legacy files are archived, never deleted.
-    archived = list(paths.persona_instances_archive_dir().rglob("*.json"))
+    archived = list(persona_instances_archive_dir().rglob("*.json"))
     assert {path.stem for path in archived} == {
         "persona_personainst_neko_supervisor",
         "personainst_operator_c2728fe710acb898",
@@ -530,7 +531,7 @@ def test_reconcile_prunes_orphans_holds_and_is_idempotent(monkeypatch):
     assert applied["pruned_count"] == 2
     assert applied["hidden_copies_archived_count"] == 2
     assert _live_row_ids() == {"personainst_profile_ghost"}
-    prune_dir = paths.persona_instances_archive_dir()
+    prune_dir = persona_instances_archive_dir()
     archived = {p.name for p in prune_dir.rglob("*.json")}
     assert "personainst_profile_codex_create_probe.json" in archived
     assert "personainst_pm.json" in archived

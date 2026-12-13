@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chats.locations import persona_chat_mint_receipts_dir
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_session_owner
 from agent_runtime.running_work import superseded_session_id
 from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
@@ -129,7 +129,7 @@ def legacy_mint_receipt_path(persona_instance_id: str, idempotency_key: str) -> 
     """
 
     digest = hashlib.sha256(f"{persona_instance_id}\0{idempotency_key}".encode()).hexdigest()
-    return paths.persona_chat_mint_receipts_dir() / f"{digest}.json"
+    return persona_chat_mint_receipts_dir() / f"{digest}.json"
 
 
 def _legacy_root(persona_instance_id: str, idempotency_key: str) -> str:

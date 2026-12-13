@@ -1,5 +1,5 @@
 """``PersonaInstanceStore`` — the persona-instance roster store (one JSON row per
-instance under ``paths.persona_instances_dir()``), moved here whole.
+instance under ``persona_instances_dir()``), moved here whole.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from agent_runtime.store import agent_record_write_lock
 from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
@@ -118,7 +118,7 @@ class PersonaInstanceStore:
     # copy, never onto a placement, so nothing replaces that half.
 
     def get(self, persona_instance_id: str) -> PersonaInstance:
-        path = paths.persona_instance_path(persona_instance_id)
+        path = persona_instance_path(persona_instance_id)
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
@@ -131,7 +131,7 @@ class PersonaInstanceStore:
             resolved = self._resolve_stored_instance_id(persona_instance_id)
             if resolved is None:
                 raise
-            raw = json.loads(paths.persona_instance_path(resolved).read_text(encoding="utf-8"))
+            raw = json.loads(persona_instance_path(resolved).read_text(encoding="utf-8"))
         return decode_stored_instance(raw)
 
     def _resolve_stored_instance_id(self, raw_id: str) -> str | None:
@@ -167,7 +167,7 @@ class PersonaInstanceStore:
         if structural:
             _add(aliases.get(structural))
         for candidate in candidates:
-            if paths.persona_instance_path(candidate).exists():
+            if persona_instance_path(candidate).exists():
                 return candidate
         # The other way round: an agent's canonical id -- the id every lean call names it by -- reaches
         # its record still stored under an alias (RT-FU-EVERY-AGENT-CALL-NAMES-AN-AGENT-BY-THE-SAME-ID).
@@ -263,7 +263,7 @@ class PersonaInstanceStore:
 
         try:
             stored = decode_stored_instance(
-                json.loads(paths.persona_instance_path(instance.id).read_text(encoding="utf-8"))
+                json.loads(persona_instance_path(instance.id).read_text(encoding="utf-8"))
             )
         except Exception:  # absent/unreadable: no baseline to defend
             return
@@ -285,7 +285,7 @@ class PersonaInstanceStore:
         try:
             stored = from_jsonable(
                 PersonaInstance,
-                json.loads(paths.persona_instance_path(instance.id).read_text(encoding="utf-8")),
+                json.loads(persona_instance_path(instance.id).read_text(encoding="utf-8")),
             )
         except Exception:  # absent/unreadable: no baseline to defend
             return []
@@ -513,7 +513,7 @@ class PersonaInstanceStore:
         question. Forking those readers is the failure this shape forbids.
         """
 
-        directory = paths.persona_instances_dir()
+        directory = persona_instances_dir()
         if not directory.exists():
             return PersonaInstanceScan([], 0)
         instances: list[PersonaInstance] = []
@@ -548,7 +548,7 @@ class PersonaInstanceStore:
     def _write(self, instance: PersonaInstance, *, character_change: CharacterAssignmentChange | CharacterAssignmentReplication | None = None, repair_unreadable: bool = False) -> PersonaInstance:
         if self.preparation_epoch is not None:
             self.preparation_epoch.invalidate()
-        path = paths.persona_instance_path(instance.id)
+        path = persona_instance_path(instance.id)
         path.parent.mkdir(parents=True, exist_ok=True)
         with agent_record_write_lock("instance", instance.id):
             try:

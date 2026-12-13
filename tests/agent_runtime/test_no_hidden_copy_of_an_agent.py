@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
@@ -37,7 +38,7 @@ def test_a_fresh_namespace_boot_and_snapshot_builds_write_no_hidden_copy():
     build_snapshot()
     build_status()
     assert _hidden_copies() == []
-    rows = paths.persona_instances_dir()
+    rows = persona_instances_dir()
     assert not rows.exists() or not any(rows.glob("*.json"))
 
 
@@ -121,7 +122,7 @@ def test_retire_and_duplicate_act_on_an_adopted_hidden_copy_with_no_guard():
         runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode="configured",
         workspace_id=DEFAULT_WORKSPACE_ID, adopted_from_global="2026-11-21",
     )
-    path = paths.persona_instance_path(legacy_id)
+    path = persona_instance_path(legacy_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(to_jsonable(row)), encoding="utf-8")
     _check_instance(legacy_id, AgentStore().get("dev"))  # no refusal

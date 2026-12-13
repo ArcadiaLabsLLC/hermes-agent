@@ -333,7 +333,7 @@ def valid_persona_instance_id(instance_id: str) -> bool:
     """Is this id both instance-shaped and safe as its own filename?
 
     The second half is the load-bearing one and it is asked by ROUND-TRIP rather
-    than by regex: ``paths.persona_instance_path`` writes through
+    than by regex: ``persona_instance_path`` (agents) writes through
     ``safe_path_token``, so an id that token would rewrite is an id whose row
     lands under a key that is NOT the key the realm agreed on — the merge unit
     silently renamed, which is exactly the non-convergence Option B was refused

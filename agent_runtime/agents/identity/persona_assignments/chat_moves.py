@@ -30,7 +30,7 @@ from pathlib import Path
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.agents.locations import persona_chat_moves_path
 from agent_runtime.store import agent_record_write_lock
 from agent_runtime.agents.identity.persona_assignments.identity import chat_session_owner_instance_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
@@ -53,7 +53,7 @@ _CACHE: dict[str, tuple[tuple[int, int], dict[str, str]]] = {}
 
 
 def _ledger_path() -> Path:
-    return paths.persona_chat_moves_path()
+    return persona_chat_moves_path()
 
 
 def load_chat_moves() -> dict[str, str]:

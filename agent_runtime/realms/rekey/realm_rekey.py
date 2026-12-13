@@ -46,6 +46,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn import CHAT_FOLDERS_DIRNAME
 from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, realm_path
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.board import default_board_id
@@ -117,7 +118,7 @@ STORE_PLACES: dict[str, PlaceClass] = {
     # A workspace's shared Lens recipes (``lens/recipe_shelf.py``): the folder is the workspace's token and
     # each document names its workspace, so the content and rename steps carry it like any MOVES place.
     paths.LENS_RECIPES_DIRNAME: _M,
-    PARKED_DIRNAME: _P, paths.CHAT_FOLDERS_DIRNAME: _P, "workspace_chats": _P,
+    PARKED_DIRNAME: _P, CHAT_FOLDERS_DIRNAME: _P, "workspace_chats": _P,
     "workspace_chat_fold": _P, "workspace_chat_exports": _P, "persona_chat_mint_receipts": _P,
     "chat_goal_bindings": _P, "chat_goal_parks": _P, "agent_create_reservations": _P, "state.db": _P,
     "persona_instances_archive": _H, "events.jsonl": _H,

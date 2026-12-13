@@ -74,7 +74,7 @@ from typing import Any, Iterator
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.agents.locations import agent_create_reservation_path
 from agent_runtime.vocabulary import read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import agent_create_lock
@@ -270,7 +270,7 @@ def reserve_agent_create(
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
     try:
         with agent_create_lock(digest):
-            path = paths.agent_create_reservation_path(digest)
+            path = agent_create_reservation_path(digest)
             if path.exists():
                 record = _read_create_record(path, digest=digest)
                 _validate_scope(
@@ -361,7 +361,7 @@ def _read_create_record(path, *, digest: str) -> AgentCreateRecord:
 
 def _write(record: AgentCreateRecord) -> None:
     atomic_json_write(
-        paths.agent_create_reservation_path(record.key_digest),
+        agent_create_reservation_path(record.key_digest),
         {
             "schema_version": _SCHEMA_VERSION,
             "idempotency_key_sha256": record.key_digest,

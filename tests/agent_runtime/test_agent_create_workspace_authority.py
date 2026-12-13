@@ -6,6 +6,7 @@ import pytest
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.office import OfficeStore
 from tests.agent_runtime.office_seed import seed_workspace_record, unlink_workspace_record
 from tests.agent_runtime.test_agent_create_service import qa_persona
@@ -35,7 +36,7 @@ def test_cold_workspace_creates_through_rpc_without_a_scene(qa_persona):
 
     assert "error" not in reply, reply
     created = reply["result"]
-    instance_path = paths.persona_instance_path(created["persona_instance_id"])
+    instance_path = persona_instance_path(created["persona_instance_id"])
     assert instance_path.exists()
     actor = office.get_actor(workspace_id, created["actor_key"])
     assert actor.persona_instance_id == created["persona_instance_id"]

@@ -27,6 +27,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn.locations import chat_root_send_queue_dir
 from agent_runtime.store import chat_root_send_queue_lock
 from agent_runtime.vocabulary import read_versioned_receipt
 
@@ -154,7 +155,7 @@ def head(root_session_id: str) -> QueuedSend | None:
 def roots_with_entries() -> list[str]:
     """Every root with a readable entry, in the order their heads arrived."""
 
-    base = paths.chat_root_send_queue_dir()
+    base = chat_root_send_queue_dir()
     if not base.is_dir():
         return []
     heads: list[QueuedSend] = []
@@ -171,7 +172,7 @@ def roots_with_entries() -> list[str]:
 def entries_from(origin_key: str) -> list[QueuedSend]:
     """Every entry, on any root, whose :data:`ORIGIN_ARG` names ``origin_key`` (a scheduled fire's ``schedule``)."""
 
-    base = paths.chat_root_send_queue_dir()
+    base = chat_root_send_queue_dir()
     if not base.is_dir():
         return []
     found: list[QueuedSend] = []
@@ -227,7 +228,7 @@ def _queued_send_key(root_session_id: str, client_message_id: str) -> tuple[str,
 
 
 def _root_dir(root: str) -> Path:
-    return paths.chat_root_send_queue_dir() / paths.safe_path_token(root)
+    return chat_root_send_queue_dir() / paths.safe_path_token(root)
 
 
 def _entry_path(root: str, cmid: str) -> Path:

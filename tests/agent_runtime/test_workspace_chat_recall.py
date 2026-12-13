@@ -180,7 +180,7 @@ def test_no_module_but_the_fold_and_recall_opens_the_shared_stores():
     Positive control: the walk finds the two modules that ARE allowed, so it is reading the tree.
     """
     pattern = re.compile(r"\b(?:workspace_chat_store_(?:path|home)|open_shared_store|shared_store_reader)\b")
-    allowed = {"agent_runtime/chats/__init__.py", "agent_runtime/chats/workspace_shared/workspace_chat_fold.py", "agent_runtime/chats/workspace_shared/workspace_chat_recall.py", "agent_runtime/install_roots/paths.py"}
+    allowed = {"agent_runtime/chats/__init__.py", "agent_runtime/chats/workspace_shared/workspace_chat_fold.py", "agent_runtime/chats/workspace_shared/workspace_chat_recall.py", "agent_runtime/chats/locations.py"}
     hits = set()
     for root in ("agent_runtime", "agent", "tools", "hermes_cli", "plugins"):
         for path in (REPO / root).rglob("*.py"):

@@ -24,6 +24,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.agents import agent_create_reservation_path
 from agent_runtime.office import office_root
 from agent_runtime import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import (
@@ -54,10 +55,9 @@ def _create(**overrides) -> dict:
 def _receipt(key: str) -> dict:
     import hashlib
 
-    from agent_runtime.install_roots import paths
 
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
-    return json.loads(paths.agent_create_reservation_path(digest).read_text())
+    return json.loads(agent_create_reservation_path(digest).read_text())
 
 
 def _office_workspaces() -> list:
@@ -181,10 +181,9 @@ def test_a_retry_after_a_crash_before_the_receipt_answers_its_own_agent(qa_perso
 
     import hashlib
 
-    from agent_runtime.install_roots import paths
 
     first = _create()["result"]
-    paths.agent_create_reservation_path(hashlib.sha256(b"unseated-1").hexdigest()).unlink()
+    agent_create_reservation_path(hashlib.sha256(b"unseated-1").hexdigest()).unlink()
     personas = len(_personas())
 
     again = _create()

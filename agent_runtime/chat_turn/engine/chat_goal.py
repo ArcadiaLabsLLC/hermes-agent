@@ -26,7 +26,7 @@ from dataclasses import asdict, dataclass, field, replace
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.chat_turn.locations import chat_goal_bindings_dir, chat_goal_binding_path, chat_goal_parks_dir, chat_goal_park_path
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work import Reason, WorkRefused
 
@@ -245,7 +245,7 @@ class GoalBinding:
 
 
 def bind(record: GoalBinding) -> GoalBinding:
-    write_json_atomic(paths.chat_goal_binding_path(record.root_session_id),
+    write_json_atomic(chat_goal_binding_path(record.root_session_id),
                       {**asdict(record), "rows": [list(r) for r in record.rows], "turn_args": dict(record.turn_args)})
     return record
 
@@ -259,7 +259,7 @@ def _read_binding(path: Any) -> GoalBinding | None:
 
 
 def binding(root_session_id: str) -> GoalBinding | None:
-    return _read_binding(paths.chat_goal_binding_path(root_session_id))
+    return _read_binding(chat_goal_binding_path(root_session_id))
 
 
 def _records(directory: Any, read: Callable[[Any], Any]) -> list[Any]:
@@ -272,7 +272,7 @@ def _records(directory: Any, read: Callable[[Any], Any]) -> list[Any]:
 def bindings() -> list[GoalBinding]:
     """Every root a Work run's goal is bound to."""
 
-    return _records(paths.chat_goal_bindings_dir(), _read_binding)
+    return _records(chat_goal_bindings_dir(), _read_binding)
 
 
 def run_pass(root_session_id: str, client_message_id: Any) -> dict[str, Any]:
@@ -290,7 +290,7 @@ def run_pass(root_session_id: str, client_message_id: Any) -> dict[str, Any]:
 
 
 def unbind(root_session_id: str) -> None:
-    paths.chat_goal_binding_path(root_session_id).unlink(missing_ok=True)
+    chat_goal_binding_path(root_session_id).unlink(missing_ok=True)
 
 
 # ── a chat goal no Work run owns, parked by the judge ─────────────────────
@@ -306,7 +306,7 @@ class ChatGoalPark:
 
 
 def park(record: ChatGoalPark) -> ChatGoalPark:
-    write_json_atomic(paths.chat_goal_park_path(record.root_session_id),
+    write_json_atomic(chat_goal_park_path(record.root_session_id),
                       {**asdict(record), "turn_args": dict(record.turn_args)})
     return record
 
@@ -321,8 +321,8 @@ def _read_park(path: Any) -> ChatGoalPark | None:
 def parked() -> list[ChatGoalPark]:
     """Every root whose chat goal waits on a judge barrier with no Work run bound."""
 
-    return _records(paths.chat_goal_parks_dir(), _read_park)
+    return _records(chat_goal_parks_dir(), _read_park)
 
 
 def unpark(root_session_id: str) -> None:
-    paths.chat_goal_park_path(root_session_id).unlink(missing_ok=True)
+    chat_goal_park_path(root_session_id).unlink(missing_ok=True)

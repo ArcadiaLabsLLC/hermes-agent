@@ -14,6 +14,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
+from agent_runtime.agents import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.office import office_actor_path
 from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.vocabulary import PersonaInstance
@@ -37,13 +38,13 @@ def _seed(instance_id: str = CANONICAL, *, persona_id: str = PERSONA, **fields) 
         id=instance_id, persona_id=persona_id, role=persona_id, display_name="Neko", profile_id=None,
         runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode="chat", **fields,
     )
-    path = paths.persona_instance_path(instance_id)
+    path = persona_instance_path(instance_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(to_jsonable(row), indent=2, sort_keys=True), encoding="utf-8")
 
 
 def _raw(instance_id: str = CANONICAL) -> dict:
-    return json.loads(paths.persona_instance_path(instance_id).read_text(encoding="utf-8"))
+    return json.loads(persona_instance_path(instance_id).read_text(encoding="utf-8"))
 
 
 def _desk_ids(workspace_id: str = DEFAULT_WORKSPACE_ID) -> set[str]:
@@ -86,8 +87,8 @@ def test_a_row_holding_a_chat_becomes_an_ordinary_seated_agent_keeping_its_id(ch
     decoded = PersonaInstanceStore().get(CANONICAL)
     assert decoded.workspace_id == DEFAULT_WORKSPACE_ID
     # Nothing was retired or archived by this row.
-    assert not paths.persona_instances_archive_dir().exists() or not any(
-        paths.persona_instances_archive_dir().rglob("*.json"))
+    assert not persona_instances_archive_dir().exists() or not any(
+        persona_instances_archive_dir().rglob("*.json"))
 
 
 def test_a_reconcile_keeps_an_adopted_rows_workspace(chatted_today):
@@ -124,7 +125,7 @@ def test_an_empty_row_is_archived_through_retires_archive():
     ensure_default_scope(seed_active_pointers=False)
     _seed()
     assert _fates(adopt_global_rows(apply=True)) == {CANONICAL: ("archived", None)}
-    assert not paths.persona_instance_path(CANONICAL).exists() and CANONICAL not in _desk_ids()
+    assert not persona_instance_path(CANONICAL).exists() and CANONICAL not in _desk_ids()
     assert CANONICAL in retired_persona_instance_ids()
     assert adopt_global_rows(apply=True) == []
 
