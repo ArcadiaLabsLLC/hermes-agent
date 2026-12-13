@@ -96,13 +96,13 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 
 - Waits on: chat-turn, install-roots, observability, providers, running-work, serve, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (280), chat-turn (106), upstream-doors (69), install-roots (38), store (22), running-work (17), providers (16), work (12), skills (8), serve (5, up), observability (1).
+- Uses (links): vocabulary (284), chat-turn (106), upstream-doors (69), install-roots (38), store (22), running-work (17), providers (16), work (12), skills (8), observability (1), serve (1, up).
 - Used by (links): nothing.
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 5): `agent_runtime/chats/sessions/conversations/in_process_peer.py` 157; `agent_runtime/chats/sessions/conversations/worker_app_functions.py` 36; `agent_runtime/chats/sessions/conversations/worker_permissions.py` 101; `agent_runtime/chats/sessions/conversations/worker_skills.py` 126; `agent_runtime/chats/sessions/conversations/worker_subagents.py` 112
+- to **serve** (L4, 1): `agent_runtime/chats/sessions/conversations/in_process_peer.py` 157
 
 ## Files
 

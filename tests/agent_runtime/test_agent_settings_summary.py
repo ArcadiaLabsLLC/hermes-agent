@@ -25,7 +25,7 @@ import textwrap
 import pytest
 
 from agent_runtime import vocabulary
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import SAFE_SETTINGS_FIELDS
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.store import clear_parse_cache

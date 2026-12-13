@@ -210,7 +210,7 @@ def test_a_read_only_chat_may_not_add_instances():
 
 
 def _idle_verb(params: dict) -> dict:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     return serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "idle", "method": "runtime.agent.idle_instances", "params": params}

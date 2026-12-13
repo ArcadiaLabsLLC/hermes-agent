@@ -3,7 +3,7 @@ from pathlib import Path
 
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_console_suggestions_native import native
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.console.drafts import settings as suggestion_settings
 from agent_runtime.devices.gateway_identity import ensure_install_identity

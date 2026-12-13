@@ -13,7 +13,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.store import LensStore
 from agent_runtime.serve import LENS_CHANGED_METHOD

@@ -41,7 +41,7 @@ T0 = datetime(2026, 11, 8, 9, tzinfo=UTC)
 
 
 def _rpc(method: str, params: dict) -> dict:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
     assert "error" not in reply, reply
@@ -161,7 +161,7 @@ def test_a_dismissed_orphan_is_resolved_and_a_dismissed_observed_episode_stays_o
 
 
 def _refusal(method: str, params: dict) -> tuple[int, str]:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
     assert "error" in reply, reply
@@ -181,7 +181,7 @@ def test_episode_close_resolves_only_the_one_orphan_it_names():
 
 
 def test_episode_close_refuses_an_observed_episode_and_leaves_it_active():
-    from agent_runtime.serve_rpc.protocol import ERR_CONFLICT
+    from agent_runtime.serve import ERR_CONFLICT
 
     _monitor("watched", "ws_a")
     observed = _episode("watched")
@@ -192,7 +192,7 @@ def test_episode_close_refuses_an_observed_episode_and_leaves_it_active():
 
 def test_episode_close_refuses_a_second_close_an_unknown_id_and_another_workspace():
     from agent_runtime.lens.episode import episode_id
-    from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_NOT_FOUND
+    from agent_runtime.serve import ERR_CONFLICT, ERR_NOT_FOUND
 
     _monitor("here", "ws_a", MonitorState.PAUSED)
     _monitor("there", "ws_b", MonitorState.PAUSED)

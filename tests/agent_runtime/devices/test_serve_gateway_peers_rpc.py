@@ -105,7 +105,7 @@ class _Sink:
 
 
 def _call(method: str, params: dict | None = None, *, sink=None, caller=None):
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     context = serve_rpc.RpcContext(
         connection_key="conn-1",
@@ -456,7 +456,7 @@ def test_a_non_console_caller_is_refused_at_every_surface(method):
     is the gap ``LOCAL_CONSOLE_METHODS`` was added for.
     """
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     assert method in LOCAL_CONSOLE_METHODS
 
@@ -474,7 +474,7 @@ def test_a_non_console_caller_is_refused_at_every_surface(method):
 
 @pytest.mark.parametrize("method", METHODS)
 def test_this_installs_own_console_is_admitted(method):
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER
 
     tier = serve_rpc.method_tier(method)
@@ -488,7 +488,7 @@ def test_the_two_read_surfaces_declare_read_and_the_dialling_one_declares_consol
     special, while opening a socket to another machine and spending this
     install's peer credential wants a level-mutation-strength caller."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     assert serve_rpc.method_tier("runtime.gateway.peers.subscribe") == TIER_READ
     assert serve_rpc.method_tier("runtime.gateway.peers.list") == TIER_READ
@@ -501,7 +501,7 @@ def test_the_three_methods_are_published_on_the_manifest():
     Hermes" rather than polling (R-IP16 — a missing capability is a row state,
     never a refusal)."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     published = set(serve_rpc.manifest()["methods"])
     assert set(METHODS) <= published

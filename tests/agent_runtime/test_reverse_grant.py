@@ -50,8 +50,8 @@ from agent_runtime.devices.serve_gateway_auth import (
     redeem_pairing_code,
     revoke_device,
 )
-from agent_runtime.serve_rpc.dispatch import handle_request
-from agent_runtime.serve_rpc.protocol import RpcContext
+from agent_runtime.serve import handle_request
+from agent_runtime.serve import RpcContext
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ServeSocketServer
 from hermes_cli.harness_parts.serve import gateway_listener
@@ -290,7 +290,7 @@ def test_an_account_computer_is_answered_every_verb_a_console_device_is_and_no_l
     ``runtime.level.get``, ``runtime.provider.key.set`` …) come back refused here.
     """
 
-    from agent_runtime.serve_rpc.registry import method_tiers
+    from agent_runtime.serve import method_tiers
 
     account = _computer_caller(grants.GRANT_ACCOUNT)
     assert account.kind == vocabulary.CALLER_COMPUTER and account.computer_grant == "account"
@@ -319,7 +319,7 @@ def test_a_computer_stamped_with_any_word_but_account_is_refused_every_verb(reti
     health read are answered here.
     """
 
-    from agent_runtime.serve_rpc.registry import method_tiers
+    from agent_runtime.serve import method_tiers
 
     caller = vocabulary.RpcCaller(kind=vocabulary.CALLER_COMPUTER, computer_id="cmp-1", computer_grant=retired, transport="gateway")
     tiers = method_tiers()

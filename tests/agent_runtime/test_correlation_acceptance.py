@@ -25,7 +25,7 @@ def _receipt(kind: str, at: datetime, corr: str, detail: str = "") -> str:
 def _serve_line(at: datetime, corr: str | None) -> str:
     """One ``office_write`` line from the real producer, stamped at *at* (UTC, offset 0)."""
 
-    from agent_runtime.serve_rpc import office_read
+    from agent_runtime.serve.rpc.serve_rpc import office_read
 
     lines: list[str] = []
 

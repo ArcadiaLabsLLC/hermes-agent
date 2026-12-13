@@ -165,7 +165,7 @@ def test_still_full_settles_the_episode_with_no_receipt(monkeypatch, caplog):
 
 
 def test_the_receipts_verb_carries_the_folded_days_for_a_monitor():
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     store = LensStore()
     _young_or_old(store, 2, NOW - timedelta(days=40))

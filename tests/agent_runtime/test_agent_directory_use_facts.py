@@ -9,7 +9,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import get_hermes_head_home, paths
 from agent_runtime.discussions import running_room_seats
 from agent_runtime.discussions import DefinitionStore

@@ -10,7 +10,7 @@ RT-FU-A-CHATS-STATUS-READ-OUTSIDE-ITS-TURN-RUNS-UNDER-NO-PROFILE-SCOPE: fixed he
 
 The split modules' bodies are rebound onto server.py's namespace (``tui_gateway/method_ctx.bind_module``), so every
 caller looks ``_session_info`` up in server.py's globals at call time. :func:`register` runs after that binding
-(``agent_runtime.gateway_extensions.register``) and wraps the bound name in the session's full profile runtime scope
+(``agent_runtime.serve.rpc.gateway_extensions.register``) and wraps the bound name in the session's full profile runtime scope
 (HERMES_HOME + secrets + terminal policy; ``hydrate_secrets=False``: a status read never starts an external secret
 source). A caller already inside that scope binds the same scope again, which changes nothing.
 """

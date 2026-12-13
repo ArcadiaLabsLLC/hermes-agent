@@ -17,10 +17,10 @@ and appears nowhere on this surface.
 ## The write verbs — the level's mutations, one RPC lane
 
 Every office mutation is one of these verbs, and all of them are registered
-JSON-RPC methods on the serve child today (`agent_runtime/serve_rpc/`,
+JSON-RPC methods on the serve child today (`agent_runtime/serve/rpc/serve_rpc/`,
 `@method(...)`):
 
-| Gesture | Method | Handler (all in `agent_runtime/serve_rpc/`) | Ack |
+| Gesture | Method | Handler (all in `agent_runtime/serve/rpc/serve_rpc/`) | Ack |
 |---|---|---|---|
 | place / move | `runtime.office.upsert` | `_runtime_office_upsert` | `{actor_key, revision}` |
 | delete | `runtime.office.remove` | `_runtime_office_remove` | `{actor_key, revision, state}` |
@@ -1350,7 +1350,7 @@ The board is the office's sibling surface and it is half way through the same
 journey. Since 2026-10-10 (D2.11) each of the six board writes has a
 console-tier method twin — `runtime.board.card.add`, `.edit`, `.move`,
 `.archive`, `.restore` and `runtime.board.resolve_conflict`
-(`agent_runtime/serve_rpc/board.py`) — over the same `BoardStore` verb its argv
+(`agent_runtime/serve/rpc/serve_rpc/board.py`) — over the same `BoardStore` verb its argv
 twin calls. The ack is `{"card": card_row(card, full=True)}` built from the
 card the STORE returned (`agent_runtime/board/rows.py`, which the CLI
 shares); a refusal is translated by `BOARD_WRITE_ERRORS` and is terminal;

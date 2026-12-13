@@ -278,7 +278,7 @@ def _frames_until(connection: ServeSocketClient, event: str, *, limit: int = 200
 
 
 def _set_access(allow: bool) -> None:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.vocabulary import STDIO_OWNER
 
     reply = serve_rpc.handle_request(

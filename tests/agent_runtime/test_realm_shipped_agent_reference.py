@@ -187,7 +187,7 @@ def test_a_pulled_copy_keeps_its_based_on(tmp_path):
 def _status_changes(realm_id: str) -> tuple[bool, list[str]]:
     """``(unpublished_changes, publish_changes)`` as the app reads them, through its door."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "t", "method": "runtime.realm.sync.status", "params": {"realm_id": realm_id}})

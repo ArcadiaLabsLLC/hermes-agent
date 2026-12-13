@@ -12,7 +12,7 @@ from agent_runtime.store import events_path
 from agent_runtime.store import event_cursor, event_rotation
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
-from agent_runtime.serve_rpc import handle_request
+from agent_runtime.serve import handle_request
 
 _CAP_ENV = "HERMES_EVENT_LOG_ROTATION_CAP_BYTES"
 

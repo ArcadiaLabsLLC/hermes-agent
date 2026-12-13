@@ -3947,7 +3947,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "HEAD",
         Form.MODULE,
         "lane pb-192 (plan tui-gateway-fork-modules-move-2026-10-15): the fork "
-        "module moved to agent_runtime.gateway with every importer re-pointed; "
+        "module moved to agent_runtime.serve.rpc.gateway with every importer re-pointed; "
         "a module (or shim) re-created under tui_gateway/ is fork footprint "
         "inside upstream's package and a second door",
         "tui_gateway.answer_receipts",
@@ -4318,7 +4318,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "agent_runtime.project_sync",
         "agent_runtime.project_categories",
         "agent_runtime.workspace_projects",
-        "agent_runtime.serve_rpc.project",
+        "agent_runtime.serve.rpc.serve_rpc.project",
         "hermes_cli.harness_parts.project_commands",
     ),
     *rows(
@@ -4362,7 +4362,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "PROJECT_CONNECTION_METHOD",
         "PROJECT_CONNECTION_PARAMS",
         "runtime_workspace_project_set",
-        scope=("agent_runtime.serve_rpc.workspace",),
+        scope=("agent_runtime.serve.rpc.serve_rpc.workspace",),
     ),
     *rows(
         "s-w1104a-wsabsorb2",

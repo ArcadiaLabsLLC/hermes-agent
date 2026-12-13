@@ -8,7 +8,7 @@ code, never by editing the upstream file.
 
 The split modules' bodies are rebound onto server.py's namespace (``tui_gateway/method_ctx.bind_module``), so every
 caller looks ``_is_remote_cwd_shape`` up in server.py's globals at call time. :func:`register` runs after that
-binding (``agent_runtime.gateway_extensions.register``) and wraps the bound name: upstream's verdict still stands,
+binding (``agent_runtime.serve.rpc.gateway_extensions.register``) and wraps the bound name: upstream's verdict still stands,
 and a POSIX-absolute path is accepted too. On a POSIX host the wrapper changes nothing.
 """
 from __future__ import annotations

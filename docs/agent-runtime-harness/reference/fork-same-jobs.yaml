@@ -205,7 +205,7 @@ groups:
     side: fork
     sort: legacy
     job: Feed the whole snapshot frame to subscribers (the producer hub, its resume and its turn-section memo).
-    keeps: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    keeps: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
     goes:
       - 'agent_runtime/serve_stream_hub.py'
       - 'agent_runtime/stream_resume.py'

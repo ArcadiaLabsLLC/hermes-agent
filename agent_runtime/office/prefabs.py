@@ -5,7 +5,7 @@ SPATIAL_QUEUE_RULINGS_2026-09-30.md``): a user prefab store beside saved maps,
 per profile. The launcher's ``UserPrefabStore`` port
 (``EterniaLauncher/lib/core/spatial/editor/prefabs/user_prefab.dart``) has a
 SharedPreferences implementation; this is the store its hermes implementation
-binds, through ``runtime.prefab.*`` (``agent_runtime/serve_rpc/prefab.py``).
+binds, through ``runtime.prefab.*`` (``agent_runtime/serve/rpc/serve_rpc/prefab.py``).
 
 **What a prefab IS here.** The launcher's own wire, one document per prefab:
 ``{v, id, label, savedAt, document}`` where ``document`` is the v9 FRAGMENT

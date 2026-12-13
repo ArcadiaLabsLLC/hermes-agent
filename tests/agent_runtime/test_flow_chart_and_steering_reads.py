@@ -8,7 +8,7 @@ read tier). Every call goes through ``serve_rpc.handle_request``, the serve's ow
 
 from __future__ import annotations
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
 
 __all__ = ["dev_persona", "qa_persona"]

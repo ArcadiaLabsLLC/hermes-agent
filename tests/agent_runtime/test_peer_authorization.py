@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import (
     LOCAL_CONSOLE_METHODS,
     PEER_METHOD_ALLOWLIST,

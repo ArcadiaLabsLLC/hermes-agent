@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import threading
 
-from agent_runtime.serve_rpc.protocol import deferred_reply
+from agent_runtime.serve import deferred_reply
 from hermes_cli.harness_parts.serve.request_pool import SHARED_LANE_SLOW_MS, RequestPool
 
 
@@ -64,7 +64,7 @@ def _answer_with_the_shared_lane_hung(call):
 
     from functools import partial
 
-    from agent_runtime.serve_rpc.protocol import DEFERRED, RpcContext
+    from agent_runtime.serve import DEFERRED, RpcContext
     from hermes_cli.harness_parts.serve.lanes import ArgvLanes
 
     pool = RequestPool(2)
@@ -86,7 +86,7 @@ def test_a_hung_shared_lane_never_starves_the_chat_list(monkeypatch):
     """Every shared worker parked (argv work waiting on a chat whose turns never end): the chat
     list, a deferred read, still answers at once, on the read lane."""
 
-    from agent_runtime.serve_rpc import instance_history as list_rpc
+    from agent_runtime.serve.rpc.serve_rpc import instance_history as list_rpc
 
     monkeypatch.setattr(list_rpc, "list_instance_conversations",
                         lambda params: {"conversations": [], "next_cursor": None, "legacy_route_id": None})
@@ -100,7 +100,7 @@ def test_a_hung_shared_lane_never_starves_history_recovery(monkeypatch):
     """The console's recovery read (``history.pending``, Eternia's "Recovery information could not be
     loaded" when it times out) answers with the shared lane hung too."""
 
-    from agent_runtime.serve_rpc import operator_history
+    from agent_runtime.serve.rpc.serve_rpc import operator_history
 
     monkeypatch.setattr(operator_history, "operator_history_pending", lambda params: {"pending": None})
     frame = _answer_with_the_shared_lane_hung(

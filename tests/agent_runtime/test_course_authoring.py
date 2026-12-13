@@ -168,7 +168,7 @@ def test_the_course_tree_is_outside_the_read_model_fingerprint():
 
 
 def _rpc(method: str, params: dict) -> dict:
-    from agent_runtime.serve_rpc import handle_request
+    from agent_runtime.serve import handle_request
 
     return handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 

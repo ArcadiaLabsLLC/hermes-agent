@@ -1,7 +1,7 @@
 """Real profile stores and the RPC dispatcher; no serve or provider process."""
 from contextlib import closing
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.vocabulary import PersonaInstance

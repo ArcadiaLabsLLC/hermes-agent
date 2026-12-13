@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.providers import health as provider_health
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
+from agent_runtime.serve import ERR_INVALID_PARAMS
 from hermes_cli.harness_parts import runtime_commands
 
 

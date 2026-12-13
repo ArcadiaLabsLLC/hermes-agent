@@ -112,16 +112,16 @@ def _manifest(monitor_id="status") -> dict:
 
 
 def _call(method: str, params: dict) -> dict:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 
 
 def _seal(params: dict, *, device_scope=None, device=False) -> dict:
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
-    from agent_runtime.serve_rpc import channel
-    from agent_runtime.serve_rpc.lens import _runtime_lens_seal
-    from agent_runtime.serve_rpc.protocol import RpcContext
+    from agent_runtime.serve.rpc.serve_rpc import channel
+    from agent_runtime.serve import _runtime_lens_seal
+    from agent_runtime.serve import RpcContext
 
     if not device:
         return _call("runtime.lens.seal", params)

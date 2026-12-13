@@ -13,8 +13,8 @@ import logging
 import threading
 import time
 
-from agent_runtime.serve_rpc.protocol import RpcContext, deferred_reply
-from agent_runtime.serve_rpc.request_origin import NO_ORIGIN, PART_LIMIT, current_origin, origin_scope, origin_token
+from agent_runtime.serve import RpcContext, deferred_reply
+from agent_runtime.serve import NO_ORIGIN, PART_LIMIT, current_origin, origin_scope, origin_token
 from hermes_cli.harness_parts.serve.request_pool import SHARED_LANE_SLOW_MS, LaneRollup, RequestPool
 from tests.agent_runtime.test_shared_lane_slow_receipt import _fields, _Sink
 
@@ -30,9 +30,9 @@ def test_an_origin_is_reduced_to_one_bounded_token():
 
 
 def test_the_dispatcher_hands_the_origin_to_the_handler_and_an_older_client_is_unchanged(monkeypatch):
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.vocabulary import LOCAL_CONSOLE
-    from agent_runtime.serve_rpc import registry
+    from agent_runtime.serve.rpc.serve_rpc import registry
 
     seen: list[str] = []
     monkeypatch.setitem(registry._METHODS, "runtime.test.origin", lambda rid, params, context: (

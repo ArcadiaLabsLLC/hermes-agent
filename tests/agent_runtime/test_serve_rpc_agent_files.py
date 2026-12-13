@@ -27,7 +27,7 @@ import json
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import chat_live_log
 from agent_runtime.install_roots import paths
 

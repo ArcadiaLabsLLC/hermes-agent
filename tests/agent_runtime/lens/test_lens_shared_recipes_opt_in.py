@@ -45,7 +45,7 @@ def _recipe(monitor_id: str) -> dict:
 
 
 def _enable(monitor_id: str) -> None:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.lens.enable",
                                       "params": {"monitor_id": monitor_id}})
@@ -87,7 +87,7 @@ def test_only_the_operator_rpc_and_the_store_move_a_monitors_state():
         # state and is not one (RT-LENS-GUARD-TEST-RED-SINCE-REALM-REKEY).
         if re.search(r"INSERT\s+INTO\s+monitors\b|UPDATE\s+monitors\s+SET\s[^\"']*\bstate\s*=", text):
             writers.add(name)
-    assert callers <= {"agent_runtime/serve_rpc/lens.py", "agent_runtime/lens/store_monitors.py"}, callers
+    assert callers <= {"agent_runtime/serve/rpc/serve_rpc/lens.py", "agent_runtime/lens/store_monitors.py"}, callers
     assert writers == {"agent_runtime/lens/store_monitors.py"}, writers
 
 

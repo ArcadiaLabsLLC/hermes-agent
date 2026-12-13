@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.serve_rpc import RpcContext, handle_request
+from agent_runtime.serve import RpcContext, handle_request
 from agent_runtime.chat_turn import RULE_VECTORS_REVISION, call_settings
 
 #: Every ``voice`` block shape the upstream readers handle: valid, missing, empty, malformed, wrong-typed.
@@ -115,7 +115,7 @@ def test_the_loaded_config_is_what_is_read(monkeypatch):
 
 def test_the_serve_answers_the_settings_at_the_read_tier(monkeypatch):
     import hermes_cli.config
-    from agent_runtime.serve_rpc.registry import method_tier
+    from agent_runtime.serve import method_tier
 
     monkeypatch.setattr(hermes_cli.config, "load_config_readonly", lambda: {"voice": {"barge_in_grace_seconds": 1}})
     frame = handle_request({"jsonrpc": "2.0", "id": 7, "method": "runtime.speech.call_settings", "params": {}},

@@ -13,7 +13,7 @@ import pytest
 from agent_runtime.install_roots import home_env_freshness
 from agent_runtime.install_roots import refresh_home_env
 from agent_runtime.providers.credential_source import present_credential_sources
-from agent_runtime.serve_rpc.provider import _answer
+from agent_runtime.serve import _answer
 
 KEY = "ANTHROPIC_API_KEY"
 

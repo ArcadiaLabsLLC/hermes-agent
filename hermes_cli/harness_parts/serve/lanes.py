@@ -37,7 +37,7 @@ from hermes_cli.harness_parts.serve.request_pool import (
     DUPLICATE_REFUSED_RECEIPT,
     turn_claim_key,
 )
-from agent_runtime.serve_rpc.protocol import READ_LANE
+from agent_runtime.serve import READ_LANE
 from agent_runtime.chat_turn import accepted_turn_scope
 
 __layer__ = "lanes"

@@ -174,7 +174,7 @@ class MessageHandling:
     def _op_version(
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
-        from agent_runtime.serve_rpc import registry as serve_rpc
+        from agent_runtime.serve.rpc.serve_rpc import registry as serve_rpc
 
         # Re-askable at any time, and deliberately NOT re-measured:
         # the answer is what code THIS interpreter loaded, which
@@ -804,7 +804,7 @@ class MessageHandling:
         """A frame no op claims: the METHOD lane if it is JSON-RPC, else argv."""
 
         from agent_runtime.vocabulary import is_response_frame, resolve_response
-        from agent_runtime.serve_rpc.dispatch import is_rpc_frame
+        from agent_runtime.serve import is_rpc_frame
 
         if is_response_frame(message):
             # A client's ANSWER to a request this runtime sent it (the Launcher's
@@ -868,8 +868,8 @@ class MessageHandling:
         # connection, which is what the closures they replaced captured.
         from agent_runtime.chat_tools import caller_for_connection
         from agent_runtime.devices import drop_session_remote_callers
-        from agent_runtime.serve_rpc.dispatch import handle_request
-        from agent_runtime.serve_rpc.protocol import RpcContext, is_deferred
+        from agent_runtime.serve import handle_request
+        from agent_runtime.serve import RpcContext, is_deferred
         from hermes_cli.harness_parts.serve.operator_interrupt import interrupt_operator_turn
 
         rpc_frame = handle_request(
@@ -1043,7 +1043,7 @@ class MessageHandling:
 
     def _hello_ok_frame(self, message: dict[str, Any], connection: Any) -> dict[str, Any]:
         """The version handshake, enforced end to end at the door."""
-        from agent_runtime.serve_rpc import registry as serve_rpc
+        from agent_runtime.serve.rpc.serve_rpc import registry as serve_rpc
 
         from agent_runtime.serve import HELLO_CONTRACT_VERSION
 

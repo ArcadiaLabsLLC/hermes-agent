@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chats import resolve_conversation_chat_scope
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
@@ -33,7 +33,7 @@ from agent_runtime.chats import (
     persona_session_db_for,
 )
 from agent_runtime.chats import OPEN_CHAT_METHOD
-from agent_runtime.serve_rpc import RpcContext
+from agent_runtime.serve import RpcContext
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root", "persisted_persona_samples")
 

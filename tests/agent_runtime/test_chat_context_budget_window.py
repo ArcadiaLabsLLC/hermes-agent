@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.prompt_observability.context_store import _merge_latest_contexts, persist_context_row
 from agent_runtime.prompt_observability.safe_views import _safe_final_model_input
 from agent_runtime.prompt_observability.turn_results import attach_prompt_observability_turn_results

@@ -68,7 +68,7 @@ import time
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES, accepted_fold_entities
 from agent_runtime.serve import (
     OFFICE_FOLD_ENTITIES,

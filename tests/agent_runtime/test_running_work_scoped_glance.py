@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import time
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.running_work import KIND_CHAT_TURN, KIND_TOOL_CALL, build_running_work
 from tests.agent_runtime.test_running_work_live_turns import SESSION, _build, journal
 

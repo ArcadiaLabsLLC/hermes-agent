@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime.serve_rpc import _METHODS, _METHOD_TIERS
+from agent_runtime.serve import _METHODS, _METHOD_TIERS
 from agent_runtime.work import schedule_store
 from agent_runtime.work import SCHEDULE_TOOLSET, handle_schedule_manage
 

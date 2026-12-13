@@ -18,8 +18,8 @@ import time
 
 import pytest
 
-from agent_runtime import serve_rpc
-from agent_runtime.serve_rpc.protocol import RpcContext
+from agent_runtime.serve import serve_rpc
+from agent_runtime.serve import RpcContext
 from agent_runtime.serve import LISTS_CHANGED_METHOD, release_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, create

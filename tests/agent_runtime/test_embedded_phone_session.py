@@ -776,7 +776,7 @@ def test_a_turn_on_a_second_profile_reads_the_catalog_the_serve_root_chose(app, 
     owner's phone ended "No module named 'pydantic'"). Positive control: before the serve starts, the
     second profile reads the default (on). Killing mutation: ``pin_contract_registry`` returns before
     pinning -> red."""
-    from agent_runtime.gateway import contract_seam
+    from agent_runtime.serve import contract_seam
 
     monkeypatch.setattr(contract_seam, "_catalog_forced", False)
     root = Path(os.environ["HERMES_HOME"])
@@ -800,7 +800,7 @@ def test_a_turn_on_a_second_profile_reads_the_catalog_the_serve_root_chose(app, 
     serve.close()
     assert serve.wait(60) is not None
     assert on_agent_profile() is False
-    assert contract_seam.contract_registry().__name__ == "agent_runtime.gateway.contract_catalog"
+    assert contract_seam.contract_registry().__name__ == "agent_runtime.serve.rpc.gateway.contract_catalog"
 
 
 def test_the_phone_entry_serves_the_phone_platform_hint(app, monkeypatch):

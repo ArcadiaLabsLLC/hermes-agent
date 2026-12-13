@@ -530,7 +530,7 @@ def test_the_advertisement_grew_and_no_contract_integer_moved():
     touching outright.
     """
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     assert serve_module.OPS_CONTRACT_VERSION == 1
     assert serve_module.SERVE_SCHEMA_VERSION == 1

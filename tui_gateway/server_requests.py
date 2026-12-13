@@ -181,7 +181,7 @@ def _emit_cancel(req: ServerRequest, reason: str) -> None:
 
 
 def _register(req: ServerRequest) -> None:
-    from agent_runtime.gateway.contract_seam import registry as contracts  # fork seam: pydantic or the catalog
+    from agent_runtime.serve.rpc.gateway.contract_seam import registry as contracts  # fork seam: pydantic or the catalog
 
     contract = contracts.SERVER_REQUESTS.get(req.method)
     if contract is None:

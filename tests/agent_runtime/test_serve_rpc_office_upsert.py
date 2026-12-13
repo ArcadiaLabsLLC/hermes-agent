@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime.office import office_actor_path, office_archived_actor_path, office_conflict_path, office_dir
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import (

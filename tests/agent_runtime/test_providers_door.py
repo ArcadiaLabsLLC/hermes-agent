@@ -12,7 +12,7 @@ import gc
 from types import SimpleNamespace
 
 from agent_runtime import providers
-from agent_runtime.serve_rpc import RpcContext, handle_request
+from agent_runtime.serve import RpcContext, handle_request
 
 
 def test_a_sign_in_with_no_serve_behind_the_call_is_refused_not_run():

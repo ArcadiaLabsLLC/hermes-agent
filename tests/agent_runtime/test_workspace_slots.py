@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.install_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
 from agent_runtime.store import WorkspaceStore

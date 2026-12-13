@@ -69,7 +69,7 @@ comparison rather than as two guards:
 Both are "this frame is at or behind what the client already has", so both are
 answered by dropping any frame whose ``watermark.event_offset`` does not exceed
 the offset captured with the baseline. That capture happens under the office
-lock in :mod:`agent_runtime.serve_rpc`; here it is just a number.
+lock in :mod:`agent_runtime.serve.rpc.serve_rpc`; here it is just a number.
 
 Why a second subscribe REPLACES rather than being refused
 ---------------------------------------------------------
@@ -129,7 +129,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from agent_runtime.patch_coverage import HISTORICAL_FOLD_ENTITIES
-from agent_runtime.serve_rpc import notification
+from agent_runtime.serve.rpc.serve_rpc import notification
 from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY, office_patch_scope
 from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 
@@ -645,7 +645,7 @@ class OfficeSubscriptions:
 
     Process-global by the same reasoning as ``serve_rpc._METHODS``: a method
     handler is reached through a module-level registry and has no server object
-    to ask, and threading a hub through :class:`~agent_runtime.serve_rpc.
+    to ask, and threading a hub through :class:`~agent_runtime.serve.rpc.serve_rpc.
     RpcContext` would put a server-wide service on a per-request value that is
     documented as answering WHO called.
 

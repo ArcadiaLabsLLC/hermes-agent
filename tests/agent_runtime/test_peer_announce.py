@@ -210,7 +210,7 @@ def test_an_empty_announce_is_a_liveness_stamp_and_is_accepted(paired):
 
 
 def _call(params, *, caller_peer=PEER_A):
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.vocabulary import RpcCaller
 
     caller = (
@@ -227,7 +227,7 @@ def test_announce_refuses_a_non_peer(tmp_path, monkeypatch):
     worth spelling: an announce from "some console" would be a fact about a peer
     with no peer behind it."""
 
-    from agent_runtime.serve_rpc import PEER_CHAT_NOT_A_PEER_REASON
+    from agent_runtime.serve import PEER_CHAT_NOT_A_PEER_REASON
 
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_targets.peer_store_root", lambda: tmp_path
@@ -244,7 +244,7 @@ def test_announce_refuses_a_payload_naming_another_install_and_ignores_its_own(
     probing, and both deserve to be told. A caller echoing its OWN id is
     harmless and is accepted."""
 
-    from agent_runtime.serve_rpc import PEER_ANNOUNCE_NAMES_OTHER_REASON
+    from agent_runtime.serve import PEER_ANNOUNCE_NAMES_OTHER_REASON
 
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_targets.peer_store_root", lambda: paired
@@ -276,7 +276,7 @@ def test_the_result_names_the_caller_and_the_fields_that_landed(paired, monkeypa
 
 
 def test_an_unfit_correlation_token_is_refused_rather_than_repaired(paired, monkeypatch):
-    from agent_runtime.serve_rpc import CORRELATION_ID_INVALID_REASON
+    from agent_runtime.serve import CORRELATION_ID_INVALID_REASON
 
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_targets.peer_store_root", lambda: paired

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.discussions import rpc
-from agent_runtime.serve_rpc import discussion as discussion_methods
+from agent_runtime.serve.rpc.serve_rpc import discussion as discussion_methods
 from agent_runtime.discussions import DiscussionService
 from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
 from gateway import hosted_room_driver as driver

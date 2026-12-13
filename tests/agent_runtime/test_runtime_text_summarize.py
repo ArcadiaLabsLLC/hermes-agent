@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.console import plugin_context, text_summary
-from agent_runtime.serve_rpc import handle_request
+from agent_runtime.serve import handle_request
 
 
 class _FakeLlm:

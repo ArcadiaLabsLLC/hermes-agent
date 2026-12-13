@@ -421,7 +421,7 @@ def test_a_phones_reverse_lane_hello_is_parked_while_access_is_off(phone, comput
 
     MUTATION (``lanes.handoff``): refuse a park while ``gateway_access_allowed()`` is False and no lane parks."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     off = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "off", "method": "runtime.gateway.access.set",
                                     "params": {"allow": False}})

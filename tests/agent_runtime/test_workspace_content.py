@@ -10,7 +10,7 @@ import subprocess
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.chats import ChatHome, share_workspace_chat

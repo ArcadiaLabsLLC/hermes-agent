@@ -10,8 +10,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from agent_runtime import prompt_observability as po
-from agent_runtime.serve_rpc import console_operations as rpc
-from agent_runtime.serve_rpc.registry import method_tier
+from agent_runtime.serve.rpc.serve_rpc import console_operations as rpc
+from agent_runtime.serve import method_tier
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
 
 

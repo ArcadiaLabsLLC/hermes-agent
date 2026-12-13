@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import to_jsonable
 from tests.agent_runtime.test_frame_list_reads import ROOT, _imported_modules
 from tests.agent_runtime.test_persona_instance_identity import _seed_row
@@ -269,7 +269,7 @@ def test_an_id_resolves_as_the_frames_identity_map():
         "agent_runtime/chats/console/operator_channels/listing.py",
         "agent_runtime/chats/sessions/persona_chat_history/trace.py",
         "agent_runtime/agents/identity/persona_assignments/identity_lookup.py",
-        "agent_runtime/serve_rpc/reads.py",
+        "agent_runtime/serve/rpc/serve_rpc/reads.py",
     ],
 )
 def test_the_new_reads_import_nothing_under_the_snapshot(relative):

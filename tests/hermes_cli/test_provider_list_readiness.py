@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from agent import credential_pool
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.providers import visibility as provider_visibility
 from tests.hermes_cli.test_provider_visibility_token_fold_downstream import _namespace, _Pool, _pool_entry
 

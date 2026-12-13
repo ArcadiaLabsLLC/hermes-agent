@@ -3,8 +3,8 @@
 Bundled Hermes loads the speech models the Launcher downloads and runs speech
 inference on the desktop; the Launcher samples the voice and owns the speech
 port and UI (launcher `docs/embedded_hermes/planned/ARCHITECTURE_2026-09-28.md`
-§5, §5.1; plan D3 items 1–2). Registered by `agent_runtime/serve_rpc/speech.py`
-and `agent_runtime/serve_rpc/admission.py`; the work is
+§5, §5.1; plan D3 items 1–2). Registered by `agent_runtime/serve/rpc/serve_rpc/speech.py`
+and `agent_runtime/serve/rpc/serve_rpc/admission.py`; the work is
 `agent_runtime/speech/service.py` and `agent_runtime/providers/model_admission.py`.
 Frames, error codes and the manifest follow
 [03 — transport and wire](03-transport-and-wire.md).

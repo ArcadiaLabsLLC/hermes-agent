@@ -148,7 +148,7 @@ LANE_CONTRACT_ALLOWLIST = {
         "Upstream plugin platform-action capability contract, independent of "
         "snapshot parity and its version. Versions adapter action dispatch."
     ),
-    ("agent_runtime/serve_rpc/protocol.py", "RPC_CONTRACT_VERSION"): (
+    ("agent_runtime/serve/rpc/serve_rpc/protocol.py", "RPC_CONTRACT_VERSION"): (
         "the JSON-RPC METHOD-SURFACE contract, declared in serve_rpc/protocol.py and "
         "published by serve_rpc/registry.py::manifest as "
         "`{'contract': RPC_CONTRACT_VERSION, 'methods': method_names()}`. It "

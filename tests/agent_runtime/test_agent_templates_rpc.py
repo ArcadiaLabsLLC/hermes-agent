@@ -1,5 +1,5 @@
 """Intelligence discovers and creates through the same native persona authority."""
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona, _seed_workspace, _instances, _actors, WORKSPACE
 

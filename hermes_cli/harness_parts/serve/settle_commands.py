@@ -1,7 +1,7 @@
 """``harness serve settles`` / ``harness serve settles rearm`` — the argv fallback (D2.05).
 
 The method lane is first (``runtime.settles.list`` / ``runtime.settles.rearm``,
-``agent_runtime/serve_rpc/settles.py``); these verbs are thin over the SAME store
+``agent_runtime/serve/rpc/serve_rpc/settles.py``); these verbs are thin over the SAME store
 functions so a shell without a launcher can read the outbox and revive an
 ``undelivered`` settle. The live serve's pusher sends a re-armed record on its
 next tick; with no launcher attached it is undelivered again after

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import ChatTurnSpawnRefused
-from agent_runtime.serve_rpc import handle_request, RpcContext
+from agent_runtime.serve import handle_request, RpcContext
 from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.test_serve_idle_drain import rig, request
 from tests.agent_runtime.test_discussion_runtime import engine

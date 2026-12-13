@@ -110,7 +110,7 @@ def test_safe_turn_usage_drops_what_it_cannot_read():
 
 
 def test_the_rpc_twin_returns_the_argv_row(isolate_agent_runtime_root):
-    from agent_runtime.serve_rpc.chat_verbs import _runtime_chat_turn_audit
+    from agent_runtime.serve import _runtime_chat_turn_audit
 
     reply = _runtime_chat_turn_audit("r1", {"session_id": "chat_none"})
     assert reply["result"]["ok"] is True and reply["result"]["turns"] == []

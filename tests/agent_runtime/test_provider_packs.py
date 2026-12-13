@@ -157,7 +157,7 @@ def test_activation_outside_a_bundle_or_of_a_missing_folder_is_refused(tmp_path,
 
 
 def test_the_activate_method_answers_a_frame(bundled, tmp_path, isolated_path):
-    from agent_runtime.serve_rpc import provider as family
+    from agent_runtime.serve.rpc.serve_rpc import provider as family
 
     site_dir = _pack(tmp_path / "packs", "provider-vertex", "w1015i_frame_sdk")
     try:

@@ -189,7 +189,7 @@ def test_the_argv_door_and_the_wire_door_answer_the_same_ack(
     own identity.
     """
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     first = _place(capsys, placement_id="qa_verb_retire_3_agent_2")
     second = _place(capsys, placement_id="qa_verb_retire_4_agent_2")

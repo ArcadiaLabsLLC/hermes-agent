@@ -18,7 +18,7 @@ import pytest
 
 from agent_runtime.install_roots import process_home_scope
 from agent_runtime.skills import SkillPendingError, SkillPendingRefusal, approve_staged, list_staged, reject_staged
-from agent_runtime.serve_rpc import skills_pending as rpc
+from agent_runtime.serve.rpc.serve_rpc import skills_pending as rpc
 
 SKILL_MD = "---\nname: door-demo\ndescription: A staged demo skill.\n---\n\n# Door demo\n\nBody.\n"
 

@@ -895,7 +895,7 @@ class BootPhases:
         return earned
 
     def _boot_sweeps_and_ready_frame(self) -> None:
-        from agent_runtime.serve_rpc import registry as serve_rpc
+        from agent_runtime.serve.rpc.serve_rpc import registry as serve_rpc
 
         earned = self._run_boot_sweeps()
         self.ready_frame: dict[str, Any] = {

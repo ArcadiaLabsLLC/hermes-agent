@@ -14,7 +14,7 @@ writes it down.
 `board.card.restore` (`:208`), `board.resolve_conflict` (`:219`). Each spawns a
 `hermes` process per write.
 
-**No `runtime.board.*` method exists.** Grep over `agent_runtime/serve_rpc.py`
+**No `runtime.board.*` method exists.** Grep over `agent_runtime/serve/rpc/serve_rpc.py`
 returns nothing for `runtime.board`; the nine registered methods are the five
 office verbs, `runtime.agent.create`, `runtime.persona.prewarm`, and the two
 subscribe/unsubscribe verbs.

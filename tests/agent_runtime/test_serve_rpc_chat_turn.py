@@ -29,7 +29,7 @@ import threading
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
 from agent_runtime.chat_turn import REFUSED_CONFLICT, REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CHAT_TURN_METHODS, ChatTurnSpawnRefused, normalize_chat_message, normalize_chat_steer, perform_chat_turn

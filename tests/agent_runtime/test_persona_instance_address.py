@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime import install_roots
 from agent_runtime.vocabulary import address
 from agent_runtime.vocabulary import RpcCaller

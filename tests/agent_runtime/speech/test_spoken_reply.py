@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.speech import SpokenReply
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
 from hermes_cli.harness_parts.chat_turn_argv import add_mission_chat_message_args

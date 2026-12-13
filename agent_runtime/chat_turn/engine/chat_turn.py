@@ -147,7 +147,7 @@ INTENT_HINT_DEFAULT = "chat"
 OPERATOR_REQUESTED_BY = "gateway_device"
 
 #: R-C8. Every param key :func:`normalize_chat_message` reads, sorted, spelled
-#: ONCE — this tuple is what :func:`agent_runtime.serve_rpc.manifest` advertises
+#: ONCE — this tuple is what :func:`agent_runtime.serve.rpc.serve_rpc.manifest` advertises
 #: under ``params``, so the advertisement cannot drift from the code that
 #: honours it. A test drives the normaliser through a recording mapping and
 #: asserts the two are the same set, which is the only way to keep them in step

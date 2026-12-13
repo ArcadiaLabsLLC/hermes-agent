@@ -1,7 +1,7 @@
 """Native catalog isolation and stable paging through the actual RPC dispatcher."""
 from contextlib import closing
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
@@ -232,7 +232,7 @@ def test_readable_is_the_gates_answer_for_the_history_read():
     MUTATION: answer ``True`` in ``row_readable_by`` and the unknown caller reads.
     """
 
-    from agent_runtime.serve_rpc.instance_history import row_readable_by
+    from agent_runtime.serve import row_readable_by
 
     assert row_readable_by(LOCAL_CONSOLE) and row_readable_by(_computer("account"))
     assert not row_readable_by(_computer("look")) and not row_readable_by(_computer("chat"))

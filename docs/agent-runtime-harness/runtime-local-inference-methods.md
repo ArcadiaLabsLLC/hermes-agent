@@ -2,7 +2,7 @@
 
 Two small local ONNX models on the onnxruntime the speech pack already ships: sentence
 embeddings for the Launcher's local semantic index, and zero-shot image tags for the composer's
-optional tag suggestions. Registered by `agent_runtime/serve_rpc/local_inference.py`; the work is
+optional tag suggestions. Registered by `agent_runtime/serve/rpc/serve_rpc/local_inference.py`; the work is
 `agent_runtime/providers/local_inference/` (its `__init__` carries the module map). Frames, error codes and
 the manifest follow [03 — transport and wire](03-transport-and-wire.md). Plans: launcher
 `docs/messaging/planned/LOCAL_SEMANTIC_INDEX_2026-10-27.md` S2 (row `RT-LOCAL-EMBED-TEXTS`) and

@@ -17,7 +17,7 @@ import json
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.store import realm_path
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync

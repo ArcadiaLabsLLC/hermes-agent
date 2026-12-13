@@ -20,8 +20,8 @@ import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.devices.media_handles.grammar import handle_for_bytes
-from agent_runtime.serve_rpc import handle_request, manifest, method_tier
-from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
+from agent_runtime.serve import handle_request, manifest, method_tier
+from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"avatar-png-bytes"
 WEBP = b"RIFF\x10\x00\x00\x00WEBPVP8 avatar"
@@ -84,7 +84,7 @@ def test_no_asset_answers_not_found(home: Path):
 
 
 def test_an_empty_or_oversized_avatar_answers_unavailable(home: Path, monkeypatch):
-    from agent_runtime.serve_rpc import profiles
+    from agent_runtime.serve.rpc.serve_rpc import profiles
 
     path = _plant(home, "avatar.png", b"")
     assert rpc({"profile": "alice"})["result"]["reason"] == "unavailable"

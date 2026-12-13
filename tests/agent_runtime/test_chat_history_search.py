@@ -1,8 +1,8 @@
 """``runtime.persona.chat.history.search``: hits in unloaded history open through the history read (L5.05)."""
 from contextlib import closing
 
-from agent_runtime import serve_rpc
-from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS
+from agent_runtime.serve import serve_rpc
+from agent_runtime.serve import ERR_INVALID_PARAMS
 from hermes_state import SessionDB
 from tests.agent_runtime.test_operator_conversation_attachment import fixture
 

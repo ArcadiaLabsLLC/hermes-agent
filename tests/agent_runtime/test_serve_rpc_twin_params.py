@@ -15,9 +15,9 @@ from typing import Any
 
 import pytest
 
-from agent_runtime import serve_rpc
-from agent_runtime.serve_rpc.realm import REALM_METHODS
-from agent_runtime.serve_rpc.twin_params import (
+from agent_runtime.serve import serve_rpc
+from agent_runtime.serve import REALM_METHODS
+from agent_runtime.serve import (
     CHAT_VERB_METHOD_PARAMS,
     HEALTH_METHOD_PARAMS,
     REALM_METHOD_PARAMS,

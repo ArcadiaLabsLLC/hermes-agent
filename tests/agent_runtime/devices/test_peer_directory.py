@@ -320,7 +320,7 @@ def test_a_teammate_with_no_thread_answers_honestly_and_mints_nothing(monkeypatc
 
 
 def _call(method: str, params: dict, *, caller_peer="inst_far"):
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.vocabulary import RpcCaller
 
     caller = (
@@ -338,7 +338,7 @@ def test_both_verbs_refuse_a_non_peer_with_distinct_codes_from_a_bad_read():
     under; ``thread_unreadable`` is this install's storage answering. A client
     that could not tell them apart would retry the first forever."""
 
-    from agent_runtime.serve_rpc import PEER_CHAT_NOT_A_PEER_REASON
+    from agent_runtime.serve import PEER_CHAT_NOT_A_PEER_REASON
 
     for method, params in (
         ("peer.roster.list", {}),
@@ -367,7 +367,7 @@ def test_thread_read_requires_both_the_target_and_the_session():
 def test_a_far_read_that_fails_is_thread_unreadable_and_carries_the_readers_word(
     monkeypatch,
 ):
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(

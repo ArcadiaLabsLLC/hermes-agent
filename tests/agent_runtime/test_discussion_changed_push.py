@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve_rpc import discussion as discussion_methods
+from agent_runtime.serve.rpc.serve_rpc import discussion as discussion_methods
 from agent_runtime.serve import DISCUSSION_CHANGED_METHOD, DISCUSSION_SUBSCRIPTIONS
 from agent_runtime.discussions import DiscussionService
 from tests.agent_runtime.test_discussion_runtime import (

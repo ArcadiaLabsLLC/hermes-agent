@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.prompt_observability.installed_skills import INSTALLED_SKILL_LIST_FIELDS
-from agent_runtime.serve_rpc import console_operations
-from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND
-from agent_runtime.serve_rpc.registry import method_tier
+from agent_runtime.serve.rpc.serve_rpc import console_operations
+from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND
+from agent_runtime.serve import method_tier
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -132,7 +132,7 @@ def _imported_modules(path: Path) -> set[str]:
 
 @pytest.mark.parametrize(
     "relative",
-    ["agent_runtime/serve_rpc/reads.py", "agent_runtime/prompt_observability/installed_skills.py",
+    ["agent_runtime/serve/rpc/serve_rpc/reads.py", "agent_runtime/prompt_observability/installed_skills.py",
      "agent_runtime/prompt_observability/skills_context.py"],
 )
 def test_the_installed_skill_reads_import_nothing_under_the_snapshot(relative):

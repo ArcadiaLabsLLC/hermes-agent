@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.agents import AgentStore
 from agent_runtime.vocabulary import AgentPersona

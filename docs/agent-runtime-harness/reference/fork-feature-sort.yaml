@@ -50,7 +50,7 @@ sorts:
       - agent_runtime/snapshot_turn_yield.py
     kind: dead
     dead: legacy
-    into: the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    into: the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
     why: Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads 
       each fact by its own call.
     by: legacy sweep
@@ -60,7 +60,7 @@ sorts:
       - agent_runtime/resident_core/
     kind: dead
     dead: legacy
-    into: the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    into: the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
     why: Caches and holds the whole-state frame core between builds, which has no job once nothing reads the 
       frame.
     by: legacy sweep
@@ -75,7 +75,7 @@ sorts:
       - agent_runtime/state_patches/persona_instance.py
     kind: dead
     dead: legacy
-    into: the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    into: the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
     why: Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame 
       that per-call reads replace.
     by: legacy sweep
@@ -414,7 +414,7 @@ sorts:
       channel/queue/home-receipt code with live callers; one job each.
     by: full sort
   - paths:
-      - agent_runtime/gateway_extensions.py
+      - agent_runtime/serve/rpc/gateway_extensions.py
     kind: good
     why: The serve's wiring on upstream's tui_gateway server (prepares its connector aliases and installs the
       fork's gateway methods); re-sorted from messaging to serve by the coordinator 2026-12-12 (runbook "RPC
@@ -525,17 +525,17 @@ sorts:
       ladder), and the unsent remedies are one table keyed by failure reason.
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/serve_rpc/messaging.py
+      - agent_runtime/serve/rpc/serve_rpc/messaging.py
     kind: good
     why: "RPC wiring: checks the params, calls the messaging door and shapes the answer (rebuilt out of messaging/rpc.py)"
     by: lane w1127m-hmdoors-messaging
   - paths:
-      - agent_runtime/serve_rpc/work_tasks.py
+      - agent_runtime/serve/rpc/serve_rpc/work_tasks.py
     kind: good
     why: "RPC wiring: checks the params, calls the work door and shapes the answer"
     by: lane w1127m-hmdoors-work
   - paths:
-      - agent_runtime/serve_rpc/batch.py
+      - agent_runtime/serve/rpc/serve_rpc/batch.py
     kind: needs rewrite
     why: "Task/batch RPC methods do more than check, call one door and shape the answer"
     by: lane w1127m-hmdoors-work
@@ -579,10 +579,10 @@ sorts:
       already holds.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/serve_rpc/characters.py
-      - agent_runtime/serve_rpc/console_operations.py
-      - agent_runtime/serve_rpc/gateway_actions.py
-      - agent_runtime/serve_rpc/pets.py
+      - agent_runtime/serve/rpc/serve_rpc/characters.py
+      - agent_runtime/serve/rpc/serve_rpc/console_operations.py
+      - agent_runtime/serve/rpc/serve_rpc/gateway_actions.py
+      - agent_runtime/serve/rpc/serve_rpc/pets.py
     kind: needs rewrite
     why: Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain 
       depends on the command line.
@@ -1946,7 +1946,7 @@ sorts:
     why: "The upward edges are gone: the gateway modules read upstream's private tui_gateway names only through agent_runtime/upstream_doors (S5, FH-UP rows), and turn_section_read takes the session scope and yield point from the snapshot instead of importing it (S4a) (w1127m-hmdoors-chat-turn)."
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/gateway/rendered_contracts.py
+      - agent_runtime/serve/rpc/gateway/rendered_contracts.py
     kind: needs rewrite
     why: "Renders the contract catalog as a side effect of import (the footprint ledger names its import-time catalog), so loading the module changes shared registry state."
     by: design sweep (w1127m-hmsort1)
@@ -1964,12 +1964,12 @@ sorts:
     why: "Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded."
     by: w1127m-hmdoors-devices2
   - paths:
-      - agent_runtime/gateway/__init__.py
+      - agent_runtime/serve/rpc/gateway/__init__.py
       - agent_runtime/chat_turn/engine/gateway/answer_receipts.py
       - agent_runtime/chat_turn/engine/gateway/compute_model_selection.py
-      - agent_runtime/gateway/contract_catalog.py
-      - agent_runtime/gateway/contract_catalog_data.py
-      - agent_runtime/gateway/contract_seam.py
+      - agent_runtime/serve/rpc/gateway/contract_catalog.py
+      - agent_runtime/serve/rpc/gateway/contract_catalog_data.py
+      - agent_runtime/serve/rpc/gateway/contract_seam.py
       - agent_runtime/chat_turn/engine/gateway/contracts_recovery.py
       - agent_runtime/chat_turn/engine/gateway/execution_result.py
       - agent_runtime/chat_turn/engine/gateway/inflight_recovery.py
@@ -2024,7 +2024,7 @@ sorts:
       - agent_runtime/prompt_observability/snapshot_frame.py
     kind: dead
     dead: legacy
-    into: "the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)"
+    into: "the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)"
     why: "Builds the prompt_observability section of the whole-state snapshot frame, which per-fact reads replace."
     by: legacy sweep (w1127m-hmsort1)
   - paths:
@@ -2091,7 +2091,7 @@ sorts:
       - agent_runtime/state_patches/payload.py
     kind: dead
     dead: legacy
-    into: "the one-call reads Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)"
+    into: "the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)"
     why: "Each builds, reuses, checkpoints or patches the whole-state frame (frame re-exports, offices frame projection, demote core reuse, per-actor checkpoint bundle, state.patched ops) that per-fact reads replace."
     by: legacy sweep (w1127m-hmsort1)
   - paths:
@@ -2125,68 +2125,68 @@ sorts:
   - paths:
       - agent_runtime/serve/registry/boot_timeline.py
       - agent_runtime/serve/socket/request_control.py
-      - agent_runtime/serve_rpc/__init__.py
-      - agent_runtime/serve_rpc/admission.py
-      - agent_runtime/serve_rpc/agent.py
-      - agent_runtime/serve_rpc/agent_files.py
-      - agent_runtime/serve_rpc/board.py
-      - agent_runtime/serve_rpc/channel.py
-      - agent_runtime/serve_rpc/character_assignment.py
-      - agent_runtime/serve_rpc/chat.py
-      - agent_runtime/serve_rpc/chat_goal.py
-      - agent_runtime/serve_rpc/chat_prompt_context.py
-      - agent_runtime/serve_rpc/chat_verbs.py
-      - agent_runtime/serve_rpc/client.py
-      - agent_runtime/serve_rpc/console_suggestions.py
-      - agent_runtime/serve_rpc/course.py
-      - agent_runtime/serve_rpc/default_model.py
-      - agent_runtime/serve_rpc/discussion.py
-      - agent_runtime/serve_rpc/dispatch.py
-      - agent_runtime/serve_rpc/events_after.py
-      - agent_runtime/serve_rpc/gateway_peers.py
-      - agent_runtime/serve_rpc/health.py
-      - agent_runtime/serve_rpc/home.py
-      - agent_runtime/serve_rpc/instance_history.py
-      - agent_runtime/serve_rpc/lens.py
-      - agent_runtime/serve_rpc/lens_recipes.py
-      - agent_runtime/serve_rpc/level.py
-      - agent_runtime/serve_rpc/local_inference.py
-      - agent_runtime/serve_rpc/map.py
-      - agent_runtime/serve_rpc/media.py
-      - agent_runtime/serve_rpc/office_actor_writes.py
-      - agent_runtime/serve_rpc/office_errors.py
-      - agent_runtime/serve_rpc/office_read.py
-      - agent_runtime/serve_rpc/office_surface_writes.py
-      - agent_runtime/serve_rpc/operator_conversation.py
-      - agent_runtime/serve_rpc/operator_history.py
-      - agent_runtime/serve_rpc/operator_inspection.py
-      - agent_runtime/serve_rpc/operator_subagents.py
-      - agent_runtime/serve_rpc/params.py
-      - agent_runtime/serve_rpc/peer.py
-      - agent_runtime/serve_rpc/prefab.py
-      - agent_runtime/serve_rpc/profile_identity.py
-      - agent_runtime/serve_rpc/profiles.py
-      - agent_runtime/serve_rpc/project_files.py
-      - agent_runtime/serve_rpc/protocol.py
-      - agent_runtime/serve_rpc/provider.py
-      - agent_runtime/serve_rpc/reads.py
-      - agent_runtime/serve_rpc/realm.py
-      - agent_runtime/serve_rpc/reasons.py
-      - agent_runtime/serve_rpc/registry.py
-      - agent_runtime/serve_rpc/request_origin.py
-      - agent_runtime/serve_rpc/reverse_lane.py
-      - agent_runtime/serve_rpc/running_work_scoped.py
-      - agent_runtime/serve_rpc/schedule.py
-      - agent_runtime/serve_rpc/scope.py
-      - agent_runtime/serve_rpc/settles.py
-      - agent_runtime/serve_rpc/skills_pending.py
-      - agent_runtime/serve_rpc/skill_grants.py
-      - agent_runtime/serve_rpc/speech.py
-      - agent_runtime/serve_rpc/text.py
-      - agent_runtime/serve_rpc/twin_params.py
-      - agent_runtime/serve_rpc/work.py
-      - agent_runtime/serve_rpc/workspace.py
-      - agent_runtime/serve_rpc/workspace_slots.py
+      - agent_runtime/serve/rpc/serve_rpc/__init__.py
+      - agent_runtime/serve/rpc/serve_rpc/admission.py
+      - agent_runtime/serve/rpc/serve_rpc/agent.py
+      - agent_runtime/serve/rpc/serve_rpc/agent_files.py
+      - agent_runtime/serve/rpc/serve_rpc/board.py
+      - agent_runtime/serve/rpc/serve_rpc/channel.py
+      - agent_runtime/serve/rpc/serve_rpc/character_assignment.py
+      - agent_runtime/serve/rpc/serve_rpc/chat.py
+      - agent_runtime/serve/rpc/serve_rpc/chat_goal.py
+      - agent_runtime/serve/rpc/serve_rpc/chat_prompt_context.py
+      - agent_runtime/serve/rpc/serve_rpc/chat_verbs.py
+      - agent_runtime/serve/rpc/serve_rpc/client.py
+      - agent_runtime/serve/rpc/serve_rpc/console_suggestions.py
+      - agent_runtime/serve/rpc/serve_rpc/course.py
+      - agent_runtime/serve/rpc/serve_rpc/default_model.py
+      - agent_runtime/serve/rpc/serve_rpc/discussion.py
+      - agent_runtime/serve/rpc/serve_rpc/dispatch.py
+      - agent_runtime/serve/rpc/serve_rpc/events_after.py
+      - agent_runtime/serve/rpc/serve_rpc/gateway_peers.py
+      - agent_runtime/serve/rpc/serve_rpc/health.py
+      - agent_runtime/serve/rpc/serve_rpc/home.py
+      - agent_runtime/serve/rpc/serve_rpc/instance_history.py
+      - agent_runtime/serve/rpc/serve_rpc/lens.py
+      - agent_runtime/serve/rpc/serve_rpc/lens_recipes.py
+      - agent_runtime/serve/rpc/serve_rpc/level.py
+      - agent_runtime/serve/rpc/serve_rpc/local_inference.py
+      - agent_runtime/serve/rpc/serve_rpc/map.py
+      - agent_runtime/serve/rpc/serve_rpc/media.py
+      - agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py
+      - agent_runtime/serve/rpc/serve_rpc/office_errors.py
+      - agent_runtime/serve/rpc/serve_rpc/office_read.py
+      - agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py
+      - agent_runtime/serve/rpc/serve_rpc/operator_conversation.py
+      - agent_runtime/serve/rpc/serve_rpc/operator_history.py
+      - agent_runtime/serve/rpc/serve_rpc/operator_inspection.py
+      - agent_runtime/serve/rpc/serve_rpc/operator_subagents.py
+      - agent_runtime/serve/rpc/serve_rpc/params.py
+      - agent_runtime/serve/rpc/serve_rpc/peer.py
+      - agent_runtime/serve/rpc/serve_rpc/prefab.py
+      - agent_runtime/serve/rpc/serve_rpc/profile_identity.py
+      - agent_runtime/serve/rpc/serve_rpc/profiles.py
+      - agent_runtime/serve/rpc/serve_rpc/project_files.py
+      - agent_runtime/serve/rpc/serve_rpc/protocol.py
+      - agent_runtime/serve/rpc/serve_rpc/provider.py
+      - agent_runtime/serve/rpc/serve_rpc/reads.py
+      - agent_runtime/serve/rpc/serve_rpc/realm.py
+      - agent_runtime/serve/rpc/serve_rpc/reasons.py
+      - agent_runtime/serve/rpc/serve_rpc/registry.py
+      - agent_runtime/serve/rpc/serve_rpc/request_origin.py
+      - agent_runtime/serve/rpc/serve_rpc/reverse_lane.py
+      - agent_runtime/serve/rpc/serve_rpc/running_work_scoped.py
+      - agent_runtime/serve/rpc/serve_rpc/schedule.py
+      - agent_runtime/serve/rpc/serve_rpc/scope.py
+      - agent_runtime/serve/rpc/serve_rpc/settles.py
+      - agent_runtime/serve/rpc/serve_rpc/skills_pending.py
+      - agent_runtime/serve/rpc/serve_rpc/skill_grants.py
+      - agent_runtime/serve/rpc/serve_rpc/speech.py
+      - agent_runtime/serve/rpc/serve_rpc/text.py
+      - agent_runtime/serve/rpc/serve_rpc/twin_params.py
+      - agent_runtime/serve/rpc/serve_rpc/work.py
+      - agent_runtime/serve/rpc/serve_rpc/workspace.py
+      - agent_runtime/serve/rpc/serve_rpc/workspace_slots.py
       - agent_runtime/serve/socket/serve_socket/__init__.py
       - agent_runtime/serve/socket/serve_socket/admit.py
       - agent_runtime/serve/socket/serve_socket/chat_frames.py
@@ -2448,7 +2448,7 @@ sorts:
       - agent_runtime/turn_section_reuse.py
     kind: dead
     dead: legacy
-    into: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve_rpc/reads.py and its siblings)
+    into: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
     why: The one producer that fans the whole snapshot frame to subscribers, its watermark resume and its turn-section
       memo only feed the frame, so they go with it once RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL
       closes (office subscribe moves off the hub first; fork-same-jobs.yaml frame-feeders).

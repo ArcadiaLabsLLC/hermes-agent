@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import agent_duplicate
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.vocabulary import AgentPersona

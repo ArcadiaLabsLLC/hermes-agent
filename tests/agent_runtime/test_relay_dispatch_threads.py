@@ -775,7 +775,7 @@ def test_a_clarify_token_cannot_smuggle_in_a_foreign_session(
 def _peer_execute(caller, **params) -> tuple[dict, list[list[str]]]:
     """``peer.agent_chat.execute`` through the serve dispatcher, as the edge's caller; the argv it spawned."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     spawned: list[list[str]] = []
     reply = serve_rpc.handle_request(

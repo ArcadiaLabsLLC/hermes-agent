@@ -34,7 +34,7 @@ from __future__ import annotations
 import io
 import json
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from hermes_cli.harness_parts.serve import serve_loop
 
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"

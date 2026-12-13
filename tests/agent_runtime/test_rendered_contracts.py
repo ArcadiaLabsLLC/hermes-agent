@@ -30,7 +30,7 @@ def _declare_lane_contracts() -> None:
 
 
 def test_lane_contracts_reach_the_live_tables_but_not_the_rendered_catalog():
-    from agent_runtime.gateway import rendered_contracts
+    from agent_runtime.serve import rendered_contracts
     from tui_gateway.contracts import registry
 
     _declare_lane_contracts()

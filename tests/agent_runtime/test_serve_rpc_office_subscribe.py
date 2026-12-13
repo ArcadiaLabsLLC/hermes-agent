@@ -48,7 +48,7 @@ from typing import Any
 import pytest
 
 from agent_runtime.office import office_actors_dir
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from tests.agent_runtime._serve_rpc_manifest import expected_methods
 from agent_runtime.serve import (
     OFFICE_FOLD_ENTITIES,

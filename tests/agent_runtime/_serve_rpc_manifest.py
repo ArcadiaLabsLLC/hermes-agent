@@ -36,7 +36,7 @@ def expected_methods() -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     live = render(serve_rpc.manifest())
     if argv[:1] == ["--write"]:

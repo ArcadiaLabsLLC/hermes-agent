@@ -6,7 +6,7 @@ and raises :class:`MessagingRefused`. ``status`` is ``read``; ``refused.recent``
 ``operator.list`` since both name platform users; writes are ``console``. Credential and platform writes wake
 the running serve's lane. The status feed's subscription is a connection operation, so it is two functions
 (:func:`subscribe_messaging_status`, :func:`unsubscribe_messaging_status`) that refuse with a typed reason;
-the serve maps every reason to its code and words (``agent_runtime/serve_rpc/messaging.py``).
+the serve maps every reason to its code and words (``agent_runtime/serve/rpc/serve_rpc/messaging.py``).
 
 The token never leaves: ``credential.set`` answers ``{"credential": "present"}``, ``status`` the same word,
 the receipts carry the platform alone.

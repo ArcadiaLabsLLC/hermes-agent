@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import perform_agent_create
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore

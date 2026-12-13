@@ -1,7 +1,7 @@
 """What a ``runtime.discussion.*`` call does, behind the door: the serve's methods check, call this and shape.
 
 ``execute`` routes one operation to the service; ``subscription`` says what one ``subscribe`` call watches; the
-serve owns the change feed and registers the watch itself (``agent_runtime/serve_rpc/discussion.py``)."""
+serve owns the change feed and registers the watch itself (``agent_runtime/serve/rpc/serve_rpc/discussion.py``)."""
 from __future__ import annotations
 
 from dataclasses import dataclass

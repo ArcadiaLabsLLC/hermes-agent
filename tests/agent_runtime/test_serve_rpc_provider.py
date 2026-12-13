@@ -14,9 +14,9 @@ from datetime import datetime, timezone, UTC
 import pytest
 
 from agent_runtime.providers import signin as provider_signin
-from agent_runtime.serve_rpc import DEFERRED, RpcContext
-from agent_runtime.serve_rpc import provider as family
-from agent_runtime.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
+from agent_runtime.serve import DEFERRED, RpcContext
+from agent_runtime.serve.rpc.serve_rpc import provider as family
+from agent_runtime.serve import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
 SECRET = "SENTINEL-SECRET-TOKEN"
 
@@ -361,7 +361,7 @@ def key_home(monkeypatch, tmp_path):
 
 def _rpc(params: dict) -> dict:
     """Through the one dispatcher both transports use, as the local console Eternia is."""
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
     frame = {"jsonrpc": "2.0", "id": 9, "method": "runtime.provider.key.set", "params": params}
@@ -549,7 +549,7 @@ def test_signout_wraps_auth_logout_and_reports_before_and_after(monkeypatch):
 
 def test_every_provider_method_is_registered_with_its_tier():
     """Killing mutation: register ``signin.begin`` as ``read`` -> red."""
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
 
     tiers = serve_rpc.method_tiers()
     assert {name: tier for name, tier in tiers.items() if name.startswith("runtime.provider.")} == {
@@ -569,7 +569,7 @@ def test_the_contract_publishes_a_reply_budget_for_every_provider_method():
     import re
     from pathlib import Path
 
-    from agent_runtime.serve_rpc import registry
+    from agent_runtime.serve.rpc.serve_rpc import registry
 
     doc = (Path(__file__).resolve().parents[2] / "docs" / "agent-runtime-harness"
            / "runtime-provider-methods.md").read_text(encoding="utf-8")

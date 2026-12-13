@@ -14,7 +14,7 @@ import time
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
@@ -28,7 +28,7 @@ from agent_runtime.vocabulary import (
     RpcCaller,
 )
 from agent_runtime.devices.gateway_access import REASON_ACCESS_OFF, drop_remote_callers
-from agent_runtime.serve_rpc.registry import method_tier
+from agent_runtime.serve import method_tier
 
 #: Paired devices here are bound to an account, as account pairing binds them.
 pytestmark = pytest.mark.usefixtures("bound_device_scope")

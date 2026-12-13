@@ -22,7 +22,7 @@
  {
   "commit": "37e0cccc2cec0c513bd5bfa048ee883c854b36ae",
   "path": "tui_gateway/compute_host.py",
-  "reason": "RT-NATIVE-CONVERSATION-RECOVERY MOVE A (design-sweep-d2 D2.09): moves the FORK's observe handler and turn-start gates out of the upstream compute host into agent_runtime/gateway; the crossing shrinks the fork's hunks there (ledger added 58 -> 36), it does not widen them"
+  "reason": "RT-NATIVE-CONVERSATION-RECOVERY MOVE A (design-sweep-d2 D2.09): moves the FORK's observe handler and turn-start gates out of the upstream compute host into agent_runtime/serve/rpc/gateway; the crossing shrinks the fork's hunks there (ledger added 58 -> 36), it does not widen them"
  },
  {
   "commit": "b5885046489ba0ce0ab759e81a4c2156f2f0d924",

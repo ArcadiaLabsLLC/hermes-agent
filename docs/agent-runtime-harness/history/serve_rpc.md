@@ -1,4 +1,4 @@
-# History — `agent_runtime/serve_rpc/` (the METHOD lane's handler rationale)
+# History — `agent_runtime/serve/rpc/serve_rpc/` (the METHOD lane's handler rationale)
 
 Rule 7 of the god-file program (`docs/agent-runtime-harness/archive/downstream-god-file-refactor.md` §1)
 and ruling Q3 (`docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md` §9): prose that narrates
@@ -9,7 +9,7 @@ them when the office verbs became phases and translation tables.
 
 ## `runtime.office.subscribe`
 
-From the docstring of `agent_runtime/serve_rpc/office_read.py::_runtime_office_subscribe`.
+From the docstring of `agent_runtime/serve/rpc/serve_rpc/office_read.py::_runtime_office_subscribe`.
 
 Why one call and not two
 ------------------------
@@ -144,7 +144,7 @@ a value rather than as a missing key.
 
 ## `runtime.office.upsert`
 
-From the docstring of `agent_runtime/serve_rpc/office_actor_writes.py::_runtime_office_upsert`.
+From the docstring of `agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py::_runtime_office_upsert`.
 
 Why this method REFUSES an unknown workspace instead of authoring one
 ---------------------------------------------------------------------
@@ -219,7 +219,7 @@ untouched — ``harness office actor-restore``, and the CLI's own override.
 
 ## `runtime.office.remove`
 
-From the docstring of `agent_runtime/serve_rpc/office_actor_writes.py::_runtime_office_remove`.
+From the docstring of `agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py::_runtime_office_remove`.
 
 Why this REFUSES an unknown workspace before the store
 ------------------------------------------------------
@@ -252,7 +252,7 @@ than a write that undoes it.
 
 ## `runtime.office.surface.update`
 
-From the docstring of `agent_runtime/serve_rpc/office_surface_writes.py::_runtime_office_surface_update`.
+From the docstring of `agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py::_runtime_office_surface_update`.
 
 ``folders`` is a LIST on this lane, deliberately
 -----------------------------------------------
@@ -296,7 +296,7 @@ converges.
 
 ## `runtime.office.resolve_conflict`
 
-From the docstring of `agent_runtime/serve_rpc/office_surface_writes.py::_runtime_office_resolve_conflict`.
+From the docstring of `agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py::_runtime_office_resolve_conflict`.
 
 Why ``take`` is validated HERE and not left to the store
 -------------------------------------------------------

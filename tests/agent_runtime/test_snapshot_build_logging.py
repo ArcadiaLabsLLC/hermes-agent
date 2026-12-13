@@ -633,7 +633,7 @@ def test_the_office_attach_line_names_the_method_clients_actually_call():
     """The op on the line is the registered method name. A hand-typed string in
     a log line is how a rename ships a log naming a method nobody can call."""
 
-    from agent_runtime import serve_rpc
+    from agent_runtime.serve import serve_rpc
     from agent_runtime.serve import OFFICE_SUBSCRIBE_METHOD
 
     assert OFFICE_SUBSCRIBE_METHOD in set(serve_rpc.manifest()["methods"])

@@ -1,7 +1,7 @@
 # `runtime.provider.*` — method contract
 
 The serve RPC methods a client uses to list providers, sign in, refresh, read
-usage and sign out. Registered by `agent_runtime/serve_rpc/provider.py`; the
+usage and sign out. Registered by `agent_runtime/serve/rpc/serve_rpc/provider.py`; the
 work is `agent_runtime/providers/account.py` and `agent_runtime/providers/signin.py`.
 Every method wraps an existing implementation — none adds OAuth or usage logic.
 Frames, error codes and the manifest follow [03 — transport and wire](03-transport-and-wire.md).
@@ -353,4 +353,4 @@ they are not the same profile. A name that is not a safe label reads as
 in a terminal shows on the next call. A client detects the method by its name
 in the serve manifest (`methods`, tier `read` under `tiers`). Owner:
 `agent_runtime/install_roots/profile_identity.py::runtime_profile_identity`, which the frame's
-envelope also calls; the method is `agent_runtime/serve_rpc/profile_identity.py`.
+envelope also calls; the method is `agent_runtime/serve/rpc/serve_rpc/profile_identity.py`.

@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.store import harness_settings
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import (
@@ -18,9 +18,9 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.serve_rpc import messaging as messaging_rpc
-from agent_runtime.serve_rpc import handle_request
-from agent_runtime.serve_rpc.protocol import RpcContext
+from agent_runtime.serve.rpc.serve_rpc import messaging as messaging_rpc
+from agent_runtime.serve import handle_request
+from agent_runtime.serve import RpcContext
 
 ROOT = Path(__file__).resolve().parents[3]
 CONSOLE_DEVICE = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev_1", device_tier=TIER_CONSOLE)

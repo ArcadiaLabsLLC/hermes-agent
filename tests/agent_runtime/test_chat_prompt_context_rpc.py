@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import serve_rpc
+from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_tools import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from agent_runtime.prompt_observability.context_store import persist_context_row
-from agent_runtime.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext
+from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext
 
 METHOD = "runtime.prompt_context.chat"
 

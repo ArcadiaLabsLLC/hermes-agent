@@ -20,8 +20,8 @@ pytest.importorskip("PIL")
 from agent_runtime.agents import pipeline
 from agent_runtime.agents import FakeDraftsman, square_image
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve_rpc import handle_request
-from agent_runtime.serve_rpc.protocol import DEFERRED, ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext
+from agent_runtime.serve import handle_request
+from agent_runtime.serve import DEFERRED, ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext
 
 LONG = ("turnaround", "reroll_direction", "rows", "reroll_row", "compose", "auto")
 
@@ -127,7 +127,7 @@ def test_a_generation_never_runs_on_the_reader_loop(verb):
 
 
 def test_all_ten_are_console_tier_on_the_manifest():
-    from agent_runtime.serve_rpc import manifest, method_tier
+    from agent_runtime.serve import manifest, method_tier
 
     names = {f"runtime.characters.{verb}" for verb in ("base", "turnaround", "reroll_direction",
              "approve_direction", "rows", "reroll_row", "compose", "auto", "reopen", "add_state")}

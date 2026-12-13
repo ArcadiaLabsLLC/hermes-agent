@@ -28,7 +28,7 @@ read by heading; this file does not restate them:
   "Packages and Python shape" lays out: a docstring naming each module's job, `__all__` as the surface,
   no behaviour. Topic modules import one another, never their own facade.
 - **RPC methods are the wiring.** Hermes has no capability layer: a feature's facade is its door, and the
-  RPC methods (`agent_runtime/serve_rpc/`) and plugin registrations are its wiring, the equivalent of
+  RPC methods (`agent_runtime/serve/rpc/serve_rpc/`) and plugin registrations are its wiring, the equivalent of
   Eternia's capabilities (owner 2026-12-11: "yes keep rpc method thin and link it so we know what the rpc
   methods consume", `RT-PKG-EACH-FORK-FEATURE-SHOWS-WHICH-ETERNIA-CAPABILITIES-USE-ITS-CALLS`). A method
   checks its inputs, calls one feature's facade and shapes the answer. Logic growing in `serve_rpc/` moves

@@ -61,8 +61,8 @@ def test_default_model_get_answers_the_frames_block(tmp_path, monkeypatch, confi
     """``runtime.default_model.get`` carries the snapshot's ``runtime_default`` block key for key, so
     Eternia swaps its read source with no shape change (RT-FU-ETERNIA-READS-THE-RUNTIMES-DEFAULT-MODEL-WITH-ONE-CALL)."""
     from agent_runtime.vocabulary import STDIO_OWNER
-    from agent_runtime.serve_rpc import handle_request
-    from agent_runtime.serve_rpc.protocol import RpcContext
+    from agent_runtime.serve import handle_request
+    from agent_runtime.serve import RpcContext
 
     p = tmp_path / "config.yaml"
     p.write_text(config_text, encoding="utf-8")

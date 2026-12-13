@@ -1091,17 +1091,7 @@ features:
         name: Named calls
         does: The registry of named calls and one handler file per area.
         paths:
-          - agent_runtime/serve_rpc/
-          # gateway/__init__.py stays with these four when chat-turn's gateway modules moved to its engine
-          # (RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR).
-          - agent_runtime/gateway/__init__.py
-          - agent_runtime/gateway/contract_catalog.py
-          - agent_runtime/gateway/contract_catalog_data.py
-          - agent_runtime/gateway/contract_seam.py
-          - agent_runtime/gateway/rendered_contracts.py
-          # the fork's wiring on upstream's tui_gateway server, re-sorted from messaging (coordinator 2026-12-12,
-          # runbook "RPC methods are the wiring").
-          - agent_runtime/gateway_extensions.py
+          - agent_runtime/serve/rpc/
       - id: serve.socket
         name: The socket and its stream
         does: One durable socket per runtime root, its stream hub and resume, and its pushes.
