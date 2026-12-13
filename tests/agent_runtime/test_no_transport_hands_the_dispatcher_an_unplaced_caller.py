@@ -96,7 +96,7 @@ def _gateway_hello(handle, **hello) -> dict:
 
 
 def test_no_transport_hands_the_dispatcher_an_unplaced_caller(gateway_on, placed):
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
     from tests.agent_runtime.test_serve_socket_lane import _store_root
 
     credential = pair_device()

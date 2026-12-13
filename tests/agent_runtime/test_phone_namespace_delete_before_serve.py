@@ -29,7 +29,7 @@ from hermes_cli.harness_parts.serve.in_memory import EmbeddedServe, configure_ap
 
 A = "acct-00000000000000aa"
 B = "acct-00000000000000bb"
-SWITCHED_OFF = ("agent_runtime.serve_registry", "agent_runtime.serve_socket")
+SWITCHED_OFF = ("agent_runtime.serve.registry.serve_registry", "agent_runtime.serve_socket")
 #: Every variable a namespace configure exports into ``os.environ`` (restored after each test).
 _EXPORTED = ("HERMES_HOME", "HERMES_AGENT_RUNTIME_ROOT", "HERMES_HEAD_HOME", ns.ENV, ns.SOURCE_ENV, ns.DIR_ENV,
              ns.DEPENDENCY_ENV, ns.LAUNCHER_ENV, ns.ORIGIN_ENV, ns.AUTH_HOME_ENV, *ns.FENCE_DEFAULTS)

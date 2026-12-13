@@ -119,7 +119,7 @@ def relay_argv(
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve.registry.serve_auth import read_token
     from agent_runtime.serve_socket.client import ServeSocketClient
     from agent_runtime.serve_socket.target import resolve_socket_target
 

@@ -832,7 +832,7 @@ on for one transport slice. Loopback TCP on an EPHEMERAL port is available
 everywhere Python is, keeps macOS/Linux on the same code path, and is reachable
 by any local process — which is precisely why the hello handshake below is
 mandatory and why the per-root token landed one slice EARLIER than this file
-(``agent_runtime/serve_auth.py``). ``SO_REUSEADDR`` is deliberately NOT set: on
+(``agent_runtime/serve/registry/serve_auth.py``). ``SO_REUSEADDR`` is deliberately NOT set: on
 Windows it permits a second process to bind a port already in use, which would
 turn "the address is taken" into a silent hijack.
 
@@ -1031,7 +1031,7 @@ gate for falling back to the stdio-pipe transport — and its VALUE says whether
 this process is running as one. The same fact, plus `starter_pid` (the parent at
 BOOT; a detached service is reparented the moment its starter exits, and `null`
 on POSIX when the parent at boot only ADOPTED the process — a subreaper such as
-`systemd --user`, or init — told by the session: `agent_runtime.serve_starter`,
+`systemd --user`, or init — told by the session: `agent_runtime.serve.registry.serve_starter`,
 RT-SERVE-STARTER-PID-NOT-THE-SUBREAPER), rides all
 three greeting frames as top-level keys beside `pid` and `boot_id`, and the
 registry row. The contract integer did not move: an added key on an existing

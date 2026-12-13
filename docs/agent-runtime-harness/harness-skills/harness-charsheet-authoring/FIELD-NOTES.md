@@ -1640,7 +1640,7 @@ which is exactly the shape that caused the 2026-08-26/27 cross-session incident.
   the key back out of a written record and pins `live` / reason `""`. That test is a
   **control, not a red** — it passed before the field existed and after, which is the point.
 
-- **[BOUNDARY] The registry resolves nothing.** `agent_runtime/serve_registry.py` imports no
+- **[BOUNDARY] The registry resolves nothing.** `agent_runtime/serve/registry/serve_registry.py` imports no
   `hermes_constants` (the only two mentions of the name in that file are prose saying so);
   the value is computed by the caller in `hermes_cli/harness_parts/serve.py` as
   `str(get_hermes_home())`, wrapped so a resolution failure degrades to `None` rather than

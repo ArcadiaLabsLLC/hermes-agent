@@ -182,7 +182,7 @@ from agent_runtime.install_roots import store_identity
 from agent_runtime.install_roots import SERVE_INSTANCES_DIRNAME
 from agent_runtime.vocabulary import process_start_ticks, write_json_atomic
 from agent_runtime.vocabulary.file_locks import HarnessLockUnavailable
-from agent_runtime.serve_lifecycle import registration_lock, remove_observed_registration
+from agent_runtime.serve.lifecycle.serve_lifecycle import registration_lock, remove_observed_registration
 
 __layer__ = "models"
 

@@ -575,7 +575,7 @@ sorts:
       depends on the command line.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/serve_registry.py
+      - agent_runtime/serve/registry/serve_registry.py
       - agent_runtime/serve_stream_hub.py
     kind: needs rewrite
     why: Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties 
@@ -2105,12 +2105,12 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # serve
   - paths:
-      - agent_runtime/serve_auth.py
+      - agent_runtime/serve/registry/serve_auth.py
     kind: needs rewrite
     why: "Its docstring still says the secret is not yet wired to anything, yet six files read it, and it keeps its own _mint copy of a body grandfathered as duplicated in the gateway identity and TLS files."
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/boot_timeline.py
+      - agent_runtime/serve/registry/boot_timeline.py
       - agent_runtime/request_control.py
       - agent_runtime/serve_rpc/__init__.py
       - agent_runtime/serve_rpc/admission.py
@@ -2188,7 +2188,7 @@ sorts:
       - agent_runtime/serve_socket/vocabulary.py
       - agent_runtime/serve_socket/wire.py
       - agent_runtime/serve_peer_directory_subscriptions.py
-      - agent_runtime/serve_starter.py
+      - agent_runtime/serve/registry/serve_starter.py
       - agent_runtime/serve_workspace_subscriptions.py
       - agent_runtime/vocabulary/client_requests.py
       - agent_runtime/vocabulary/parent_watch.py
@@ -2197,9 +2197,9 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # harness-cli
   - paths:
-      - agent_runtime/serve_lifecycle/__init__.py
-      - agent_runtime/serve_lifecycle/recovery.py
-      - agent_runtime/serve_lifecycle/registration.py
+      - agent_runtime/serve/lifecycle/serve_lifecycle/__init__.py
+      - agent_runtime/serve/lifecycle/serve_lifecycle/recovery.py
+      - agent_runtime/serve/lifecycle/serve_lifecycle/registration.py
       - hermes_cli/harness_parts/serve/recover_command.py
     kind: good
     why: The local command calls the one recovery facade and returns its result.

@@ -224,7 +224,7 @@ class BootPhases:
         """This serve won the per-root lock: bind the lane and advertise it."""
 
         from agent_runtime.install_roots import runs_here
-        from agent_runtime.serve_auth import read_token as _read_serve_token
+        from agent_runtime.serve import read_token as _read_serve_token
         from agent_runtime.serve_socket.vocabulary import SOCKET_HOST
         from agent_runtime.serve_socket.server import ServeSocketServer
 
@@ -318,7 +318,7 @@ class BootPhases:
         phone's Eternia reads the path off the ready frame's ``socket`` block.
         """
 
-        from agent_runtime.serve_auth import read_token as _read_serve_token
+        from agent_runtime.serve import read_token as _read_serve_token
         from agent_runtime.serve_socket.server import (
             ServeSocketServer,
             call_door_path,
@@ -863,7 +863,7 @@ class BootPhases:
         # purpose: a bundle's import walk skips a guarded import, and the phone must ship the registry it asks.
         from agent_runtime.install_roots import paths
         from agent_runtime.realms import set_serve_liveness
-        from agent_runtime.serve_registry import another_serve_is_live
+        from agent_runtime.serve import another_serve_is_live
 
         set_serve_liveness(lambda: another_serve_is_live(paths.store_root()))
         try:

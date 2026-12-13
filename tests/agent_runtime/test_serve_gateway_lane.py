@@ -201,7 +201,7 @@ def _serving_row(root, pid: int) -> None:
     incumbent that is only a sidecar no longer describes a healthy owner.
     """
 
-    from agent_runtime.serve_registry import serve_instance_path
+    from agent_runtime.serve import serve_instance_path
 
     path = serve_instance_path(root, pid)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -256,7 +256,7 @@ def _rpc(connection: ServeSocketClient, method: str, params: dict | None = None)
 def loopback_client(handle: _RunningServe):
     """The local console's door: the loopback lane, greeted with the root's token."""
 
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
 
     with ServeSocketClient("127.0.0.1", handle.port, timeout_seconds=WAIT) as client:
         client.hello(token=read_token(_store_root()) or "", client="launcher")
@@ -464,7 +464,7 @@ def test_the_greeting_a_socket_client_reads_carries_the_same_gateway_block():
 
     with running_serve() as handle:
         with ServeSocketClient("127.0.0.1", handle.port, timeout_seconds=WAIT) as client:
-            from agent_runtime.serve_auth import read_token
+            from agent_runtime.serve import read_token
 
             hello = client.hello(token=read_token(_store_root()) or "", client="t")
         assert hello["gateway"] == handle.ready["gateway"]
@@ -584,7 +584,7 @@ def test_the_loopback_lane_is_byte_identical_with_the_gateway_lane_up(
     with running_serve() as plain:
         plain_ready = _stable(plain.ready)
         with ServeSocketClient("127.0.0.1", plain.port, timeout_seconds=WAIT) as client:
-            from agent_runtime.serve_auth import read_token
+            from agent_runtime.serve import read_token
 
             plain_hello = _stable(
                 client.hello(token=read_token(_store_root()) or "", client="t")
@@ -598,7 +598,7 @@ def test_the_loopback_lane_is_byte_identical_with_the_gateway_lane_up(
         assert both.ready["gateway"]["outcome"] == "listening"
         both_ready = _stable(both.ready)
         with ServeSocketClient("127.0.0.1", both.port, timeout_seconds=WAIT) as client:
-            from agent_runtime.serve_auth import read_token
+            from agent_runtime.serve import read_token
 
             both_hello = _stable(
                 client.hello(token=read_token(_store_root()) or "", client="t")
@@ -761,7 +761,7 @@ def test_the_root_token_is_not_a_credential_on_this_lane(gateway_on):
     lane that accepted it would mean pairing was decoration: anything that could
     read the token file could reach the install from the network."""
 
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
 
     with running_serve() as handle:
         connection = ServeSocketClient(
@@ -952,7 +952,7 @@ def test_the_local_console_can_still_drain_with_the_gateway_lane_up(gateway_on):
 
     with running_serve() as handle:
         with ServeSocketClient("127.0.0.1", handle.port, timeout_seconds=WAIT) as client:
-            from agent_runtime.serve_auth import read_token
+            from agent_runtime.serve import read_token
 
             client.hello(token=read_token(_store_root()) or "", client="launcher")
             client.send({"op": "drain", "force": True})

@@ -646,7 +646,7 @@ def serve_liveness_bound():
 
     from agent_runtime.install_roots import paths
     from agent_runtime.realms import set_serve_liveness
-    from agent_runtime.serve_registry import another_serve_is_live
+    from agent_runtime.serve import another_serve_is_live
 
     set_serve_liveness(lambda: another_serve_is_live(paths.store_root()))
     yield

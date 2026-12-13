@@ -245,7 +245,7 @@ class _ServeEndReason:
         except Exception:  # pragma: no cover - defensive
             return False
         try:
-            from agent_runtime.serve_registry import write_serve_ended
+            from agent_runtime.serve import write_serve_ended
 
             return write_serve_ended(
                 self._store_root,

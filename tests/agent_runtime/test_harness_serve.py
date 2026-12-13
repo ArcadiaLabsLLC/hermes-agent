@@ -778,7 +778,7 @@ def test_booting_frame_carries_the_interpreter_stamp():
     the interpreter + CLI import tax — the cold-boot term a supervisor can see
     no other way."""
 
-    from agent_runtime.boot_timeline import BootTimeline
+    from agent_runtime.serve import BootTimeline
 
     timeline = BootTimeline(process_start_monotonic=time.monotonic() - 4.0)
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0, boot_timeline=timeline)
@@ -806,7 +806,7 @@ def test_booting_frame_carries_the_named_segments_of_the_interpreter_stamp(monke
     from a second, disjoint set of anchors.
     """
 
-    from agent_runtime.boot_timeline import BootTimeline
+    from agent_runtime.serve import BootTimeline
     from hermes_cli.fork_install import boot_clock as _boot_clock
 
     now = time.monotonic()
@@ -850,7 +850,7 @@ def test_an_unmeasured_segment_is_absent_from_the_booting_frame(monkeypatch):
     anchor, so this is the existing rule applied to the new keys, not a new one.
     """
 
-    from agent_runtime.boot_timeline import BootTimeline
+    from agent_runtime.serve import BootTimeline
     from hermes_cli.fork_install import boot_clock as _boot_clock
 
     monkeypatch.setattr(_boot_clock, "MAIN_IMPORT_STARTED", None)
@@ -876,7 +876,7 @@ def test_an_unmeasured_segment_is_absent_from_the_booting_frame(monkeypatch):
 
 
 def test_ready_frame_attributes_every_boot_phase():
-    from agent_runtime.boot_timeline import BootTimeline
+    from agent_runtime.serve import BootTimeline
 
     timeline = BootTimeline(process_start_monotonic=time.monotonic() - 1.0)
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0, boot_timeline=timeline)

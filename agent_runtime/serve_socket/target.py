@@ -94,7 +94,7 @@ def resolve_socket_target(
     """
 
     try:
-        from ..serve_registry import CLASSIFICATION_LIVE, list_serve_instances
+        from agent_runtime.serve.registry.serve_registry import CLASSIFICATION_LIVE, list_serve_instances
 
         rows = list_serve_instances(store_root, probe=probe)
     except Exception:

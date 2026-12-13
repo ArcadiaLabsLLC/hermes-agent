@@ -350,7 +350,7 @@ class ServeSession(
         return self._serve_until_eof()
 
     def _boot_prelude(self) -> None:
-        from agent_runtime.boot_timeline import BootTimeline
+        from agent_runtime.serve import BootTimeline
 
         self.timeline = self.boot_timeline if self.boot_timeline is not None else BootTimeline()
         _annotate_import_tax(self.timeline)
@@ -658,8 +658,8 @@ class ServeSession(
         #: in started this" from "this was already here", which is the difference
         #: between RL-4's ``started by this launcher`` and ``attached``. ``None`` when
         #: the parent at boot only ADOPTED this process (a POSIX subreaper or init,
-        #: after a detached spawn's starter exited): ``agent_runtime.serve_starter``.
-        from agent_runtime.serve_starter import boot_starter_pid
+        #: after a detached spawn's starter exited): ``agent_runtime.serve.registry.serve_starter``.
+        from agent_runtime.serve import boot_starter_pid
 
         self.starter_pid: int | None = boot_starter_pid()
         #: The service park's only wakeup. Set by the drain's terminal path, by

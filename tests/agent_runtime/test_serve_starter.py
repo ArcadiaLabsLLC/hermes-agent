@@ -1,4 +1,4 @@
-"""``agent_runtime.serve_starter.boot_starter_pid``: a serve records the process that STARTED it, never
+"""``agent_runtime.serve.registry.serve_starter.boot_starter_pid``: a serve records the process that STARTED it, never
 the subreaper that adopted it (RT-SERVE-STARTER-PID-NOT-THE-SUBREAPER; Eternia's
 QA-SERVE-STARTER-ROW-NAMES-SUBREAPER — a reaped ``systemd --user`` took the owner's desktop down)."""
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve_starter import boot_starter_pid
+from agent_runtime.serve import boot_starter_pid
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -22,7 +22,7 @@ REPO = Path(__file__).resolve().parents[2]
 _REPARENT = r"""
 import ctypes, json, os, sys, time
 sys.path.insert(0, sys.argv[1])
-from agent_runtime.serve_starter import boot_starter_pid
+from agent_runtime.serve.registry.serve_starter import boot_starter_pid
 
 if ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
     raise SystemExit("prctl(PR_SET_CHILD_SUBREAPER) refused")
@@ -68,7 +68,7 @@ def test_a_detached_serve_adopted_by_a_subreaper_records_no_starter():
 @pytest.mark.skipif(not hasattr(os, "getsid"), reason="POSIX sessions")
 def test_a_serve_its_live_starter_spawned_records_that_starter():
     """Positive controls: a plain child and a ``start_new_session`` child of a live starter keep it."""
-    script = "import sys; sys.path.insert(0, sys.argv[1]); from agent_runtime.serve_starter import boot_starter_pid; print(boot_starter_pid())"
+    script = "import sys; sys.path.insert(0, sys.argv[1]); from agent_runtime.serve.registry.serve_starter import boot_starter_pid; print(boot_starter_pid())"
     for new_session in (False, True):
         result = subprocess.run([sys.executable, "-c", script, str(REPO)], capture_output=True, text=True,
                                 timeout=60, start_new_session=new_session, check=False)

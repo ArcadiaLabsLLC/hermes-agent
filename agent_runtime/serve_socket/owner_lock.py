@@ -364,7 +364,7 @@ class SocketOwnerLock:
         """
 
         try:
-            from ..serve_registry import serve_instance_path
+            from agent_runtime.serve.registry.serve_registry import serve_instance_path
 
             return serve_instance_path(self._store_root, owner_pid).exists()
         except Exception:  # a probe never fails a boot
@@ -637,7 +637,7 @@ def _owner_pid_alive(pid: int) -> bool | None:
     """
 
     try:
-        from ..serve_registry import pid_alive
+        from agent_runtime.serve.registry.serve_registry import pid_alive
 
         return pid_alive(int(pid))
     except Exception:

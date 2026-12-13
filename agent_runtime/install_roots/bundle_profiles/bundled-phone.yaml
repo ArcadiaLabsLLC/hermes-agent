@@ -277,7 +277,7 @@ packaging:
     # is superseded by the owner's 2026-11-23 ruling, hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
     - hermes_cli.harness_parts.serve.daemon_shell
-    - agent_runtime.serve_registry
+    - agent_runtime.serve.registry.serve_registry
     - agent_runtime.serve_socket.owner_lock
     - agent_runtime.serve_socket.target
     - agent_runtime.serve_socket.cli_route
@@ -380,7 +380,7 @@ packaging:
     - agent.monitoring.cron_health
     - cron
     # A phone owns an embedded serve; it never starts a replacement serve process.
-    - agent_runtime.serve_lifecycle.recovery
+    - agent_runtime.serve.lifecycle.serve_lifecycle.recovery
     - hermes_cli.harness_parts.serve.recover_command
     # Local LLM and the speech service (OS speech and the OS model on phones).
     - hermes_cli.local_runtime

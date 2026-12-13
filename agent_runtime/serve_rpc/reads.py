@@ -244,7 +244,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     good, workspace_id = _id_param(params, "workspace_id", required=True)
     if not good:
         return _bad_param(rid, "workspace_id")
-    from agent_runtime.serve import publish_instance_change  # noqa: F401 — loading the serve registers the push
+    from agent_runtime.serve.instance_push import publish_instance_change  # noqa: F401 — loading the serve registers the push
     from agent_runtime.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
     if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,

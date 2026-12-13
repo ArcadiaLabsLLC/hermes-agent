@@ -1,4 +1,4 @@
-"""``agent_runtime.serve_auth`` — the per-root secret minted before the socket.
+"""``agent_runtime.serve.registry.serve_auth`` — the per-root secret minted before the socket.
 
 The invariants under test are the ones a later transport slice will lean on:
 the token is minted once and never rewritten, it is scoped to the root it was
@@ -12,9 +12,9 @@ import json
 
 import pytest
 
-from agent_runtime import serve_auth
+from agent_runtime.serve import serve_auth
 from agent_runtime.install_roots import SERVE_AUTH_TOKEN_FILENAME
-from agent_runtime.serve_auth import (
+from agent_runtime.serve import (
     ensure_token,
     read_token,
     serve_auth_token_path,

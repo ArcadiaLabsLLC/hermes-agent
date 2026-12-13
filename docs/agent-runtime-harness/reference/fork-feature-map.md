@@ -8,9 +8,9 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1632 | 357,686 |
+| Mapped fork files | 1632 | 357,745 |
 | ... owned by a feature | 1603 | 352,782 |
-| ... unowned | 29 | 4,904 |
+| ... unowned | 29 | 4,963 |
 | dead | 65 | 20,119 |
 | copy | 0 | 0 |
 | needs rewrite | 52 | 25,402 |
@@ -268,13 +268,13 @@ flowchart BT
 | harness-cli | L5 | prompt-observability | L3 | 13 |  |
 | harness-cli | L5 | providers | L2 | 24 |  |
 | harness-cli | L5 | running-work | L2 | 35 |  |
-| harness-cli | L5 | serve | L4 | 96 |  |
+| harness-cli | L5 | serve | L4 | 66 |  |
 | harness-cli | L5 | skills | L2 | 20 |  |
 | harness-cli | L5 | snapshot | L3 | 27 |  |
 | harness-cli | L5 | speech | L2 | 2 |  |
 | harness-cli | L5 | store | L1 | 48 |  |
 | harness-cli | L5 | upstream-doors | L0 | 8 |  |
-| harness-cli | L5 | vocabulary | L0 | 613 |  |
+| harness-cli | L5 | vocabulary | L0 | 643 |  |
 | harness-cli | L5 | work | L2 | 15 |  |
 | install-and-update | L5 | chat-tools | L2 | 1 |  |
 | install-and-update | L5 | install-roots | L1 | 7 |  |
@@ -443,7 +443,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 9 | [workspaces](fork_feature_map/workspaces.md) | L2 | done | board, chat-turn, install-roots, office, running-work, store, vocabulary, work | nothing | 47 / 8,902 | 3 | 0 | 8 | 0 (0) |  |
 | 10 | [agents](fork_feature_map/agents.md) | L2 | done | board, chat-turn, discussions, install-roots, mcp, observability, office, providers, skills, snapshot, store, upstream-doors, vocabulary, work | nothing | 147 / 30,896 | 5 | 0 | 14 | 1 (8) |  |
 | 10 | [install-and-update](fork_feature_map/install-and-update.md) | L5 | done | chat-tools, install-roots, store, upstream-doors, vocabulary | console, devices, harness-cli, messaging | 44 / 5,839 | 0 | 9 | 5 | 0 (0) | 1 |
-| 10 | [serve](fork_feature_map/serve.md) | L4 | not started | board, chat-turn, discussions, install-roots, lens, office, phone, prompt-observability, providers, running-work, skills, speech, store, upstream-doors, vocabulary, work | chats, devices, harness-cli, peer-calls | 109 / 27,311 | 4 | 5 | 20 | 3 (61) | 1 |
+| 10 | [serve](fork_feature_map/serve.md) | L4 | in progress | board, chat-turn, discussions, install-roots, lens, office, phone, prompt-observability, providers, running-work, skills, speech, store, upstream-doors, vocabulary, work | chats, devices, harness-cli, peer-calls | 109 / 27,311 | 4 | 5 | 20 | 3 (61) | 1 |
 | 11 | [chats](fork_feature_map/chats.md) | L2 | done | chat-turn, install-roots, observability, providers, running-work, serve, skills, store, upstream-doors, vocabulary, work | nothing | 120 / 25,130 | 5 | 0 | 11 | 1 (5) |  |
 | 11 | [console](fork_feature_map/console.md) | L2 | done | board, install-and-update, install-roots, office, running-work, store, upstream-doors, vocabulary | nothing | 32 / 6,062 | 4 | 0 | 8 | 1 (1) |  |
 | 11 | [devices](fork_feature_map/devices.md) | L2 | done | chat-turn, install-and-update, install-roots, running-work, serve, store, vocabulary | nothing | 42 / 9,298 | 3 | 0 | 7 | 2 (4) |  |
@@ -496,7 +496,7 @@ Jobs the fork does twice (fork), does again beside upstream (upstream) or that H
 | `conflict-sidecars` | fork | twice | Park a realm pull's conflict beside the local copy as a sidecar file. | agent_runtime/store/conflicts.py (park_conflict_sidecar) |  | Folded (lane w1127m-hmdoors-realms): park_conflict_sidecar takes the row's ids, an optional kind and the remote field's name, so board, office, flow-graph and persona-instance sidecars keep their exact keys; the three _write_conflict_sidecar copies are gone. |
 | `prompt-secret-redaction` | fork | twice | Mask secrets in a prompt before it is shown (one pattern list, byte for byte twice). | agent_runtime/vocabulary/redaction.py (one redact_prompt_text beside TEXT_SECRET_VALUE_ASSIGNMENT_RE) |  | Done as ruled (lane w1127m-hmdoors-chat-turn): profile_runner/prompt_redaction.py is deleted; the chat turn's model-input record and system-prompt sections and prompt_observability/safe_views.py call vocabulary.redact_prompt_text. |
 | `turn-log-parsers` | fork | twice | Parse the turn-accept receipt and Eternia's chat-timing log lines, with the same local-to-UTC stamp. | agent_runtime/observability/turn_timing_census.py (parse_accept_line, parse_launcher_line) |  | Done as ruled (lane w1127m-hmdoors-observability): the census parsers were widened by adding (the accept line's chat and its total_ms as a number, the launcher line's send and stamp) and turn_latency_check imports them; its send_prep, send_window and stream_gap receipt parsing stays (the census has no copy of those). |
-| `live-serve-check` | fork | twice | Ask whether another serve is live on this store (the registry filtered by its live classification). | agent_runtime/serve_registry.py (another_serve_is_live beside list_serve_instances; the realm re-key's serve probe is bound to it at the serve boot and the argv adopt) | hermes_cli/namespace_cmd.py: serve_evidence's busy_rows filter<br>hermes_cli/harness_parts/observe_commands.py: live_serve_home's filter<br>hermes_cli/harness_parts/persona/chat_send_queue.py: _live_serve_on_this_store<br>agent_runtime/serve_socket/target.py: its live-candidate filter | One registry helper whose read-fault answer is explicit; the five inline filters call it. |
+| `live-serve-check` | fork | twice | Ask whether another serve is live on this store (the registry filtered by its live classification). | agent_runtime/serve/registry/serve_registry.py (another_serve_is_live beside list_serve_instances; the realm re-key's serve probe is bound to it at the serve boot and the argv adopt) | hermes_cli/namespace_cmd.py: serve_evidence's busy_rows filter<br>hermes_cli/harness_parts/observe_commands.py: live_serve_home's filter<br>hermes_cli/harness_parts/persona/chat_send_queue.py: _live_serve_on_this_store<br>agent_runtime/serve_socket/target.py: its live-candidate filter | One registry helper whose read-fault answer is explicit; the five inline filters call it. |
 | `process-identity` | fork | twice | Tell whether a recorded process is still the same process (pid alive and start time matches). | agent_runtime/vocabulary/process_identity.py (same_process, this_process; over process_start.py's ticks and upstream_doors.pid_exists) |  | Done as ruled (lane w1127m-hmdoors-work): vocabulary.same_process(pid, baseline) answers one ProcessIdentity (verified, dead, recycled, no_baseline, start_time_unreadable; .gone and .verified) and this_process() stamps an owner; ownership._pid_identity, the running-work PID_* words, delivery._identity_state and db._owner_identity are deleted, and running work's lanes, build control and registry, the dispatch store, chat-tools' long-call sweep and discussions/native.py's execution_absent read it. native.py keeps its negative embedded birth stamp, read as no baseline (another clock); serve_registry.pid_alive stays the liveness-only answer (None when unreadable). |
 | `atomic-json-write` | fork | twice | Write a JSON or text file atomically. | agent_runtime/vocabulary/serde.py (write_json_atomic; LF-pinned, which is why it is not upstream's utils.atomic_json_write) | agent_runtime/work/boards/work_store/writer.py: _write_atomic | Fold the rest into serde (its text variant write_text_atomic is in, and root_anchor's copy folded into it, lane w1127m-hmdoors-install-roots-2, mission_chat_steer's copy, lane w1127m-hmdoors-chat-turn, and mint_receipts' _atomic_json and chat_session_scope's _atomic_write_json, lane w1127m-hmdoors-chats-2; a return-bool wrapper for the two that swallow errors). |
 | `safe-id-token` | fork | twice | Turn an id into a token safe for a file name. | agent_runtime/install_roots/paths.py (safe_path_token, "the single authority") |  | Done (lane w1127m-hmdoors-install-roots-2): safe_path_token took a fallback argument and the copies in tool_turn_history (fallback None) and mission_chat_steer (fallback 'default'; its ASCII-only, 160-char spelling went with it) call it through the install-roots door. Two look-alikes stay on purpose: events._safe_token makes an event-log label, not a file name (it drops a value that holds a secret, masks local paths and keeps ':'), and serde.safe_id makes a wire key (keeps ':', None for an empty id). |
@@ -615,7 +615,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `agent_runtime/providers/qa_credential_marks.py` (126 lines)
 - `agent_runtime/providers/visibility.py` (520 lines)
 - `agent_runtime/realms/__init__.py` (277 lines)
-- `agent_runtime/serve/__init__.py` (24 lines)
+- `agent_runtime/serve/__init__.py` (83 lines)
 - `agent_runtime/serve/instance_push.py` (45 lines)
 - `agent_runtime/serve/list_changes.py` (174 lines)
 - `agent_runtime/upstream_doors/hosted_rooms.py` (171 lines)

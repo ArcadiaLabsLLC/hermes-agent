@@ -31,8 +31,8 @@ from contextlib import contextmanager
 
 import pytest
 
-from agent_runtime.serve_auth import read_token
-from agent_runtime.serve_registry import list_serve_instances
+from agent_runtime.serve import read_token
+from agent_runtime.serve import list_serve_instances
 from agent_runtime.serve_socket import ServeSocketClient, SocketOwnerLock
 from hermes_cli.harness_parts import serve as serve_module
 from hermes_cli.harness_parts.serve import serve_loop
@@ -504,7 +504,7 @@ def test_a_serve_adopted_at_boot_publishes_no_starter(monkeypatch):
     """RT-SERVE-STARTER-PID-NOT-THE-SUBREAPER: the boot read is ``serve_starter.boot_starter_pid``; when it
     finds only an adopter (a subreaper or init), the row and the greeting say ``null``, never that pid."""
 
-    from agent_runtime import serve_starter
+    from agent_runtime.serve import serve_starter
 
     monkeypatch.setattr(serve_starter, "boot_starter_pid", lambda: None)
     with _serve(service=True) as handle:

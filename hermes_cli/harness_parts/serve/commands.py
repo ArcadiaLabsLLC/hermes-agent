@@ -89,7 +89,7 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
     # Started before anything else this command does: everything from process
     # creation up to here is the interpreter + hermes import tax, and it is the
     # single largest term in a cold boot.
-    from agent_runtime.boot_timeline import BootTimeline
+    from agent_runtime.serve import BootTimeline
 
     timeline = BootTimeline()
     # The serve composes the harness's process: its env defaults land here (inherited by
@@ -405,7 +405,7 @@ def _handshake(connection: Any, report: dict[str, Any], token: str, client_build
 def _cmd_serve_connect(args) -> int:
     from agent_runtime.install_roots import paths
     from agent_runtime.install_roots import build_stamp
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
     from agent_runtime.serve_socket.hello import HELLO_CONTRACT_VERSION, ServeHelloProtocolError
     from agent_runtime.serve_socket.client import ServeSocketClient
     from agent_runtime.serve_socket.target import resolve_socket_target

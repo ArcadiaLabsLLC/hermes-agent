@@ -252,7 +252,7 @@ def _rpc(connection: ServeSocketClient, method: str, params: dict | None = None)
 def loopback_client(handle: _RunningServe):
     """The local console's door: the loopback lane, greeted with the root's token."""
 
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
 
     with ServeSocketClient("127.0.0.1", int(handle.ready["socket"]["port"]), timeout_seconds=WAIT) as client:
         client.hello(token=read_token(_store_root()) or "", client="launcher")
@@ -640,7 +640,7 @@ def test_a_peer_proof_minted_for_the_loopback_port_does_not_verify_here():
 
 
 def test_the_root_token_is_not_a_credential_on_the_peer_field_either():
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
 
     with running_serve() as handle:
         connection = _client(handle)

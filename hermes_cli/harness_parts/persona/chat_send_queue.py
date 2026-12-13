@@ -134,7 +134,7 @@ def _live_serve_on_this_store() -> bool:
 
     try:
         from agent_runtime.install_roots import paths
-        from agent_runtime.serve_registry import CLASSIFICATION_LIVE, list_serve_instances
+        from agent_runtime.serve import CLASSIFICATION_LIVE, list_serve_instances
 
         return any(
             row.get("classification") == CLASSIFICATION_LIVE

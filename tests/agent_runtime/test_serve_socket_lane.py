@@ -26,7 +26,7 @@ from contextlib import contextmanager
 import pytest
 
 from agent_runtime import serve_socket
-from agent_runtime.serve_auth import read_token
+from agent_runtime.serve import read_token
 from agent_runtime.serve_socket import (
     HELLO_CONTRACT_VERSION,
     MAX_LINE_BYTES,
@@ -353,7 +353,7 @@ def _serving_row(root, pid: int) -> None:
     how these tests say "and it is up", which is what they always meant.
     """
 
-    from agent_runtime.serve_registry import serve_instance_path
+    from agent_runtime.serve import serve_instance_path
 
     path = serve_instance_path(root, pid)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -390,7 +390,7 @@ def _read_until(connection: ServeSocketClient, event: str, *, limit: int = 200) 
 
 
 def test_the_ready_frame_publishes_the_port_and_the_registry_records_it():
-    from agent_runtime.serve_registry import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     with running_serve() as handle:
         assert handle.ready["socket"]["outcome"] == "listening"
@@ -417,7 +417,7 @@ def test_the_ready_frame_publishes_the_port_and_the_registry_records_it():
 
 
 def test_a_stdio_only_serve_says_the_socket_is_disabled_and_records_no_port():
-    from agent_runtime.serve_registry import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     pipe, sink = _StdioPipe(), _Sink()
     pipe.send({"op": "shutdown"})
@@ -447,7 +447,7 @@ def test_the_second_serve_for_a_root_degrades_to_stdio_and_names_the_owner():
             assert handle.ready["socket"]["outcome"] == "lock_held_by"
             assert handle.ready["socket"]["pid"] == 4242
 
-            from agent_runtime.serve_registry import list_serve_instances
+            from agent_runtime.serve import list_serve_instances
 
             row = list_serve_instances(root)[0]
             assert row["transport"] == "stdio"
@@ -654,7 +654,7 @@ def test_the_lock_asks_the_registrys_own_liveness_function_and_not_a_second_one(
     the same process in the first place.
     """
 
-    from agent_runtime import serve_registry
+    from agent_runtime.serve import serve_registry
 
     root = _store_root()
     socket_owner_path(root).parent.mkdir(parents=True, exist_ok=True)
@@ -690,7 +690,7 @@ def test_a_probe_that_cannot_answer_is_never_read_as_a_takeover():
     is actually serving would be a receipt for something that did not happen.
     """
 
-    from agent_runtime import serve_registry
+    from agent_runtime.serve import serve_registry
 
     root = _store_root()
     socket_owner_path(root).parent.mkdir(parents=True, exist_ok=True)
@@ -1494,7 +1494,7 @@ def test_a_client_sends_nothing_at_all_to_a_peer_that_does_not_speak_this_contra
 
 
 def _write_registry_row(**overrides) -> int:
-    from agent_runtime.serve_registry import register_serve_instance
+    from agent_runtime.serve import register_serve_instance
 
     pid = int(overrides.pop("pid"))
     register_serve_instance(
@@ -1520,7 +1520,7 @@ def _dead_pid() -> int:
     this helper cannot disagree with the verdict the test is about to assert.
     """
 
-    from agent_runtime.serve_registry import default_process_probe
+    from agent_runtime.serve import default_process_probe
 
     probe = default_process_probe()
     for candidate in range(60_000, 65_000):
@@ -1542,7 +1542,7 @@ def test_discovery_returns_no_target_at_all_when_the_only_row_is_dead():
     dead = _dead_pid()
     _write_registry_row(pid=dead, port=61999)
 
-    from agent_runtime.serve_registry import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     rows = list_serve_instances(_store_root())
     assert [row["classification"] for row in rows] == ["stale_dead_pid"]
@@ -1574,7 +1574,7 @@ def _probe_for(live_pid: int):
     ``test_serve_socket_child_e2e.py``; the CHOICE is covered here.
     """
 
-    from agent_runtime.serve_registry import ProcessProbe
+    from agent_runtime.serve import ProcessProbe
 
     return ProcessProbe(
         alive=lambda pid: pid == live_pid,
@@ -1586,7 +1586,7 @@ def _probe_for(live_pid: int):
 
 
 def test_discovery_prefers_the_live_row_over_the_dead_one_beside_it():
-    from agent_runtime.serve_registry import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     dead = _dead_pid()
     live = dead - 1
@@ -2564,7 +2564,7 @@ def test_a_drain_asked_over_the_socket_tells_every_client_then_closes_the_lane()
     """The live proof slice 2 could not run: a drain observed from OUTSIDE the
     process, by a client that stays attached to watch it finish."""
 
-    from agent_runtime.serve_registry import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     root = _store_root()
     with running_serve() as handle:

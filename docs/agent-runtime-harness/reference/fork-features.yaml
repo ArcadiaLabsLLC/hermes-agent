@@ -1078,6 +1078,7 @@ features:
     home: agent_runtime/serve/
     door: agent_runtime/serve/__init__.py
     truth: none
+    extraction: RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     calls:
       - runtime.events.*
       - runtime.lists.*
@@ -1117,15 +1118,12 @@ features:
         name: Which serves run
         does: Which serves run on this root, who started them, their secret and boot timeline.
         paths:
-          - agent_runtime/serve_registry.py
-          - agent_runtime/serve_starter.py
-          - agent_runtime/serve_auth.py
-          - agent_runtime/boot_timeline.py
+          - agent_runtime/serve/registry/
       - id: serve.lifecycle
         name: Local serve recovery
         does: Reconciles one local runtime root and reports the authenticated boot or replaces it on request from Eternia's Hermes connection.
         paths:
-          - agent_runtime/serve_lifecycle/
+          - agent_runtime/serve/lifecycle/
 
   - id: upstream-doors
     name: Doors onto upstream internals

@@ -185,7 +185,7 @@ loaded machine is not a verdict on the inputs.
 `_cmd_serve` starts a `BootTimeline` as its first instruction (`serve.py`).
 Everything before that instant is `interpreter_ms`: process creation → the command's own first
 statement, resolved through psutil and **simply absent when the platform will not give a
-creation time** (`agent_runtime/boot_timeline.py:108-118`). That one number used to be the
+creation time** (`agent_runtime/serve/registry/boot_timeline.py:108-118`). That one number used to be the
 whole story, and on the 2026-08-17 cold boot it was 20,421 ms. It is now split by
 module-global anchors written by the four places that can see the boundaries
 (`hermes_cli/fork_install/boot_clock.py:47-61`), merged on by `_annotate_import_tax`

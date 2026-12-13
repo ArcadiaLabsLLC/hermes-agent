@@ -33,7 +33,7 @@ import json
 import time
 from pathlib import Path
 
-from agent_runtime.serve_registry import serve_instance_path
+from agent_runtime.serve import serve_instance_path
 from agent_runtime.serve_socket import (
     SOCKET_LOCK_DRAIN_POLL_SECONDS,
     SOCKET_LOCK_DRAIN_WAIT_SECONDS,

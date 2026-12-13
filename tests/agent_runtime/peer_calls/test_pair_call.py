@@ -537,7 +537,7 @@ def _door() -> Path:
 
 
 def _root_token() -> str:
-    from agent_runtime.serve_auth import read_token
+    from agent_runtime.serve import read_token
 
     token = read_token(_phone_root())
     assert token, "the embedded serve minted no root token"

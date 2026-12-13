@@ -32,7 +32,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from agent_runtime.serve_registry import (
+from agent_runtime.serve import (
     SERVE_ENDED_RETENTION,
     SERVE_ENDED_SUFFIX,
     SERVE_STDERR_HEADER_PREFIX,

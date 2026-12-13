@@ -12,7 +12,7 @@ mission daemon, no second chat pipeline. "No auth (a local stdio child IS
 the security model)" held while the transport was an inherited pipe; the
 durable runtime-root service replaces that pipe with one any local process
 can reach, so a per-root token is now minted at boot (unwired — see
-``agent_runtime/serve_auth.py``) rather than retrofitted after the socket
+``agent_runtime/serve/registry/serve_auth.py``) rather than retrofitted after the socket
 exists.
 
 Protocol (NDJSON, one frame per line):
@@ -668,7 +668,7 @@ _FINGERPRINT_STORE_DIRS = (
     # exactly when a fresh runtime is warming up, and make the stream emit
     # ``state.reconciled`` on every restart. Same standing precedent as
     # ``dispatch_delivery.DRAIN_STATE_FILENAME``; the rule is restated at both
-    # ``agent_runtime/serve_registry.py`` and ``agent_runtime/serve_auth.py``.
+    # ``agent_runtime/serve/registry/serve_registry.py`` and ``agent_runtime/serve/registry/serve_auth.py``.
 )
 
 # The ``running_work`` durable stores (``processes.json``, ``state.db``) are

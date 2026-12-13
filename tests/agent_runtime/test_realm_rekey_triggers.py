@@ -63,7 +63,7 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_a_build_and_another_serve_the
     engine._drop(theirs)
 
     from agent_runtime.running_work import sweep
-    from agent_runtime import serve_registry
+    from agent_runtime.serve import serve_registry
 
     rows = [{"work_id": "build:detected:1", "kind": "build", "workspace_id": first.id, "outcome": None}]
     monkeypatch.setattr(sweep, "build_rows", lambda _now: rows)

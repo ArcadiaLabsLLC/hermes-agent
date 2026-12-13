@@ -18,7 +18,7 @@ __all__ = ["_cmd_observe_snapshot_builds", "_cmd_observe_turn_check", "_cmd_obse
 def live_serve_home(store_root: Path) -> tuple[Path | None, int | None]:
     """The home the LIVE serve registered (``serve_instances/<pid>.json``), newest first."""
 
-    from agent_runtime.serve_registry import CLASSIFICATION_LIVE, list_serve_instances
+    from agent_runtime.serve import CLASSIFICATION_LIVE, list_serve_instances
 
     live = [row for row in list_serve_instances(store_root)
             if row.get("classification") == CLASSIFICATION_LIVE and row.get("hermes_home")]
