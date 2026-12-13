@@ -58,7 +58,7 @@ class MintedChatRoot:
 
     @property
     def selected(self) -> bool:
-        return getattr(self.instance, "session_id", None) == self.session_id
+        return self.default_chat_session_id == self.session_id
 
 
 def mint_chat_root(

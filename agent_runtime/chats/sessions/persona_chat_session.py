@@ -171,9 +171,7 @@ def persona_chat_bound_owner(session_id: str | None) -> str | None:
     except Exception:
         return None
     for instance in instances:
-        bound = safe_assignment_text(
-            getattr(instance, "default_chat_session_id", None), limit=240
-        ) or safe_assignment_text(getattr(instance, "session_id", None), limit=240)
+        bound = safe_assignment_text(getattr(instance, "default_chat_session_id", None), limit=240)
         if bound == exact_session:
             matches.append(safe_assignment_token(getattr(instance, "id", None)))
     unique = {item for item in matches if item}

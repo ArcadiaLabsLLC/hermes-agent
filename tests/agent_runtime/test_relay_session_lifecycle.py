@@ -95,8 +95,8 @@ def test_omitted_session_reuses_targets_existing_default_chat_session(
     first = _session_for_test(store, persona_id="qa")
     second = _session_for_test(store, persona_id="qa")
 
-    assert first == existing.session_id
-    assert second == existing.session_id  # repeated relays thread into ONE session
+    assert first == existing.default_chat_session_id
+    assert second == existing.default_chat_session_id  # repeated relays thread into ONE session
 
 
 def test_omitted_session_mints_canonical_default_when_target_never_chatted(
@@ -132,7 +132,7 @@ def test_two_relays_thread_after_the_first_creates_the_session(
     # The pointer is the canonical instance, updated through the normal write
     # path — no stray personainst_qa_<hex> row was created.
     assert {inst.id for inst in store.list_all()} == {_placed('qa')}
-    assert store.get(_placed('qa')).session_id == relay1
+    assert store.get(_placed('qa')).default_chat_session_id == relay1
 
 
 def test_instance_shaped_target_canonicalizes_and_does_not_mint_a_variant(
@@ -149,21 +149,8 @@ def test_instance_shaped_target_canonicalizes_and_does_not_mint_a_variant(
     from_drift = _session_for_test(
         store, persona_id="qa", persona_instance_id="persona_personainst_qa_agent_1"
     )
-    assert from_instance == existing.session_id
-    assert from_drift == existing.session_id
-
-
-def test_task_bound_session_pointer_is_not_absorbed_as_a_chat_lane(
-    isolate_agent_runtime_root,
-):
-    # A legacy worker pointer cannot displace the dedicated chat pointer.
-    store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id="persona_chat_seed_000000000000")
-    instance.session_id = "worker_session_task_42"  # not a persona_chat_* id
-    store.update(instance)
-
-    minted = _session_for_test(store, persona_id="qa")
-    assert minted == "persona_chat_seed_000000000000"
+    assert from_instance == existing.default_chat_session_id
+    assert from_drift == existing.default_chat_session_id
 
 
 def test_relay_exchange_is_visible_in_the_snapshot_projection(
@@ -230,9 +217,9 @@ def test_mint_mode_forces_a_fresh_canonical_session_even_with_a_default(
     store = PersonaInstanceStore()
     existing = store.create_operator_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA")
 
-    assert _session_for_test(store, persona_id="qa") == existing.session_id
+    assert _session_for_test(store, persona_id="qa") == existing.default_chat_session_id
     fresh = _session_for_test(store, persona_id="qa", mint=True)
-    assert fresh != existing.session_id
+    assert fresh != existing.default_chat_session_id
     assert fresh.startswith(f"persona_chat_{_placed('qa')}_")
     tail = fresh[len(f"persona_chat_{_placed('qa')}_"):]
     assert len(tail) == 12 and all(ch in "0123456789abcdef" for ch in tail)
@@ -297,7 +284,7 @@ def test_bare_persona_relay_never_adopts_a_sibling_session(
     sibling = store.add_instance(
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent (2)"
     )
-    sibling_session = sibling.session_id
+    sibling_session = sibling.default_chat_session_id
 
     # SEND #1 — handle-targeted at the sibling instance.
     s1 = _session_for_test(
@@ -313,9 +300,9 @@ def test_bare_persona_relay_never_adopts_a_sibling_session(
 
     assert s2 != sibling_session, "bare-persona send stole the sibling's session"
     primary = store.get(_placed('qa'))
-    assert primary.session_id == s2
-    assert primary.session_id != store.get("personainst_qa_agent_2").session_id
-    assert store.get("personainst_qa_agent_2").session_id == sibling_session
+    assert primary.default_chat_session_id == s2
+    assert primary.default_chat_session_id != store.get("personainst_qa_agent_2").default_chat_session_id
+    assert store.get("personainst_qa_agent_2").default_chat_session_id == sibling_session
 
 
 def test_open_chat_refuses_binding_a_siblings_session_onto_the_canonical(
@@ -328,34 +315,9 @@ def test_open_chat_refuses_binding_a_siblings_session_onto_the_canonical(
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent (2)"
     )
     with pytest.raises(ValueError, match="belongs to instance"):
-        store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=sibling.session_id)
+        store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=sibling.default_chat_session_id)
     # The canonical primary's pointer was never written.
     assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed('qa')) is None
-
-
-def test_resolve_default_ignores_a_foreign_pointer_and_self_heals(
-    isolate_agent_runtime_root,
-):
-    # Poisoning the retired scalar cannot corrupt the dedicated default.
-    store = PersonaInstanceStore()
-    sibling = store.add_instance(
-        persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent (2)"
-    )
-    # Poison the canonical pointer directly (bypassing the write-guard) to model
-    # the on-disk corrupted state.
-    primary = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=_session_for_test(store, persona_id="qa"))
-    primary.session_id = sibling.session_id
-    store.update(primary)
-    assert store.get(_placed('qa')).session_id == sibling.session_id
-
-    # Read side ignores the foreign legacy scalar and keeps the dedicated root.
-    own_root = primary.default_chat_session_id
-    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed('qa')) == own_root
-    healed = _session_for_test(store, persona_id="qa")
-    assert healed == own_root
-    store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=healed)
-    assert store.get(_placed('qa')).default_chat_session_id == healed
-    assert store.get("personainst_qa_agent_2").session_id == sibling.session_id
 
 
 # --------------------------------------------------------------------------- #

@@ -40,7 +40,7 @@ def _instance(base: Path, instance_id: str, **overrides) -> dict:
         profile_id="neko", runtime_root=str(base / "agent-runtime"), state=WorkerSessionState.RUNNING,
         mode="chat", realm_id="realm-1", workspace_id="ws_a", spawned_by="operator", model="claude-opus-5-5",
         provider="anthropic", api_mode="anthropic_messages", reasoning_effort="high", assigned_slots=["app"],
-        primary_slot="app", session_id=f"persona_chat_{instance_id}_1", default_chat_session_id=f"persona_chat_{instance_id}_1",
+        primary_slot="app", default_chat_session_id=f"persona_chat_{instance_id}_1",
         # a Windows path is case-insensitive: the source root spelled in another case and separator is still it
         chat_head_home=str(base / "profiles" / "base").upper().replace("\\", "/"),
         skill_manifest_hash="abc", active_run_id="run_1", current_assignment_id="asg_1", current_task_id="task_1",

@@ -33,7 +33,6 @@ def _instance() -> PersonaInstance:
         state=WorkerSessionState.IDLE,
         updated_at=now(),
         mode="chat",
-        session_id=SESSION,
         default_chat_session_id=SESSION,
     )
 

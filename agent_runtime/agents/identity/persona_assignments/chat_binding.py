@@ -173,7 +173,7 @@ def clear_chat_session_binding(
     The two paths are therefore both legitimate and both accounted for, and
     the count is fenced: ``test_persona_assignments_retire.py`` walks this module's
     AST and fails if a THIRD function ever writes ``default_chat_session_id``
-    or ``session_id`` on an instance.
+    on an instance.
     """
 
     target = safe_assignment_text(session_id, limit=200)
@@ -183,15 +183,11 @@ def clear_chat_session_binding(
     if safe_assignment_text(instance.default_chat_session_id, limit=200) == target:
         instance.default_chat_session_id = None
         cleared.append("default_chat_session_id")
-    if safe_assignment_text(instance.session_id, limit=200) == target:
-        instance.session_id = None
-        cleared.append("session_id")
     if not cleared:
         return None
     mode_before = instance.mode
     if (
         not instance.default_chat_session_id
-        and not instance.session_id
         and (instance.mode or "").lower() in _CHAT_MODES
     ):
         instance.mode = "configured"
@@ -357,9 +353,6 @@ def open_chat(
     first_bind = not instance.default_chat_session_id and not instance.chat_head_home
     instance.mode = "chat"
     instance.default_chat_session_id = normalized_session
-    # Read-compatible mirror for v1 consumers. Worker writers never touch
-    # this field; default_chat_session_id is the sole new authority.
-    instance.session_id = normalized_session
     previous_chat_head = _stamp_chat_head(instance, first_bind=first_bind)
     after = _tracked_fields(store, instance)
     if not created and before == after:
@@ -644,13 +637,9 @@ def rollback_chat_root_bind(
     bind is RETRACTED when the write it was guarding could not be made.
 
     *previous* is the row as it stood BEFORE the bind, or ``None`` when the
-    bind created it. Restoring ``None`` clears both pointer fields, which is
+    bind created it. Restoring ``None`` clears the chat pointer, which is
     the self-healing state — the resolver answers "no thread yet" and the
-    next mint makes a fresh, durable root. The legacy ``session_id`` mirror
-    is moved WITH the authority: ``PersonaInstance.__post_init__``
-    re-derives ``default_chat_session_id`` from a ``persona_chat_*``
-    ``session_id``, so clearing only the authority would resurrect the
-    phantom on the next read. ``mode`` moves with them for the same reason —
+    next mint makes a fresh, durable root. ``mode`` moves with it —
     ``open_chat`` stamps ``chat`` as part of the bind, and a row left in that
     mode with no chat pointer is the very half-state
     :meth:`clear_chat_session_binding` demotes.
@@ -681,9 +670,7 @@ def rollback_chat_root_bind(
     ) != root:
         return False
     restored_default = getattr(previous, "default_chat_session_id", None) if previous else None
-    restored_legacy = getattr(previous, "session_id", None) if previous else None
     live.default_chat_session_id = restored_default
-    live.session_id = restored_legacy
     # ``mode`` is restored WITH the pointers, because ``open_chat`` sets it
     # (``instance.mode = "chat"``) in the same breath as the bind this is
     # retracting. Reverting the pointers alone left the row in precisely the
@@ -728,7 +715,7 @@ def rollback_chat_root_bind(
     emit_persona_instance_patch(
         store.event_log,
         updated,
-        ["mode", "session_id", "default_chat_session_id", "updated_at"],
+        ["mode", "default_chat_session_id", "updated_at"],
     )
     return True
 

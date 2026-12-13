@@ -28,7 +28,7 @@ def _instance(session_id: str) -> PersonaInstance:
     return PersonaInstance(
         id=INSTANCE, persona_id="dev", role="dev", display_name=INSTANCE, profile_id=None,
         runtime_root="test-runtime", state=WorkerSessionState.IDLE, mode="chat",
-        session_id=session_id, default_chat_session_id=session_id,
+        default_chat_session_id=session_id,
     )
 
 

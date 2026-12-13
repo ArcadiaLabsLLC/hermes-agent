@@ -59,7 +59,7 @@ def _seed_row(
         runtime_root=str(paths.store_root()),
         state=WorkerSessionState.IDLE,
         mode=mode,
-        session_id=session_id,
+        default_chat_session_id=session_id,
         updated_at=updated_at or now(),
     )
     path = persona_instance_path(instance_id)
@@ -184,7 +184,7 @@ def test_reconcile_folds_the_live_four_scheme_corpus():
     assert aliases["personainst_operator_2c1f1de674e74942"] == "personainst_profile_alice"
     # The canonical row kept its live session (legacy rows were older).
     survivor = PersonaInstanceStore().get("personainst_neko_supervisor")
-    assert survivor.session_id == "persona_chat_current"
+    assert survivor.default_chat_session_id == "persona_chat_current"
 
     # Idempotence: a second run does nothing and emits nothing.
     second = reconcile_persona_instances(event_log=EventLog())
@@ -211,7 +211,7 @@ def test_reconcile_renames_when_no_canonical_row_exists():
     assert report["renamed_count"] == 1
     assert _live_row_ids() == {"personainst_backend_dev"}
     survivor = PersonaInstanceStore().get("personainst_backend_dev")
-    assert survivor.session_id == "persona_chat_backend"
+    assert survivor.default_chat_session_id == "persona_chat_backend"
     assert survivor.display_name == "Backend Dev Agent"
 
 
@@ -695,12 +695,11 @@ def test_repair_missing_chat_session_bindings_clears_only_the_dangling_pointer()
     assert report["repaired"][0]["session_id"] == "persona_chat_gone"
     assert sorted(report["repaired"][0]["cleared_fields"]) == [
         "default_chat_session_id",
-        "session_id",
     ]
 
     healed = PersonaInstanceStore().get("personainst_gone")
     assert healed.default_chat_session_id is None
-    assert healed.session_id is None
+    assert healed.default_chat_session_id is None
     assert healed.mode == "configured"  # demoted once it holds no chat
     untouched = PersonaInstanceStore().get("personainst_live")
     assert untouched.default_chat_session_id == "persona_chat_live"
@@ -730,7 +729,7 @@ def test_repair_missing_chat_session_bindings_dry_run_writes_nothing():
     # Reported, not repaired: the row and the event log are untouched.
     still_bound = PersonaInstanceStore().get("personainst_gone")
     assert still_bound.default_chat_session_id == "persona_chat_gone"
-    assert still_bound.session_id == "persona_chat_gone"
+    assert still_bound.default_chat_session_id == "persona_chat_gone"
     assert still_bound.mode == "chat"
     assert _binding_cleared_events() == []
 
@@ -753,7 +752,6 @@ def test_repair_missing_chat_session_bindings_ignores_blank_legacy_pointers():
     assert applied["repaired_count"] == 0
     unchanged = store.get(instance.id)
     assert unchanged.default_chat_session_id == ""
-    assert unchanged.session_id == ""
     assert unchanged.mode == "chat"
     assert _binding_cleared_events() == []
 
@@ -778,7 +776,7 @@ def test_repair_missing_chat_session_bindings_repairs_a_stored_mission_row():
     )
 
     assert report["repaired_count"] == 1
-    assert PersonaInstanceStore().get("personainst_worker").session_id is None
+    assert PersonaInstanceStore().get("personainst_worker").default_chat_session_id is None
     assert len(_binding_cleared_events()) == 1
 
 
@@ -802,7 +800,7 @@ def test_repair_missing_chat_session_bindings_refuses_on_blind_database():
     )
     assert blind_probe["repaired_count"] == 0
 
-    assert PersonaInstanceStore().get("personainst_gone").session_id == "persona_chat_gone"
+    assert PersonaInstanceStore().get("personainst_gone").default_chat_session_id == "persona_chat_gone"
     assert _binding_cleared_events() == []
 
 
@@ -827,7 +825,7 @@ def test_repair_skips_when_head_home_is_not_authoritative(monkeypatch):
 
     assert report["skipped"] == "head_home_not_authoritative"
     assert report["repaired_count"] == 0
-    assert PersonaInstanceStore().get("personainst_gone").session_id == "persona_chat_gone"
+    assert PersonaInstanceStore().get("personainst_gone").default_chat_session_id == "persona_chat_gone"
     assert _binding_cleared_events() == []
 
 

@@ -29,7 +29,7 @@ def _instance(instance_id: str, *, session_id: str, updated_at: str) -> PersonaI
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id=session_id,
+        default_chat_session_id=session_id,
         updated_at=updated_at,
     )
 
@@ -394,7 +394,7 @@ def test_operator_channel_dormant_instance_has_no_trace_empty_warning():
                 runtime_root="test-runtime",
                 state=WorkerSessionState.IDLE,
                 mode="chat",
-                session_id=None,
+                default_chat_session_id=None,
                 updated_at="2026-07-08T09:00:00Z",
             )
         ],
@@ -533,7 +533,7 @@ def test_operator_channel_projects_canonical_goal_conversation_and_filters_telem
                 mode="task_bound",
                 current_task_id="task_live",
                 goal_id="goal_live",
-                session_id="persona_chat_neko_live",
+                default_chat_session_id="persona_chat_neko_live",
                 current_chat_goal="Live Neko observability proof",
                 updated_at=ts,
             )
@@ -649,7 +649,7 @@ def test_operator_channel_relationships_follow_custom_instance_graph_without_tra
                 mode="task_bound",
                 current_task_id="task_live",
                 goal_id="goal_live",
-                session_id="persona_chat_research_live",
+                default_chat_session_id="persona_chat_research_live",
                 current_chat_goal="Research handoff proof",
                 updated_at=ts,
             ),
@@ -664,7 +664,7 @@ def test_operator_channel_relationships_follow_custom_instance_graph_without_tra
                 mode="task_bound",
                 current_task_id="task_live",
                 goal_id="goal_live",
-                session_id="persona_chat_fact_checker_live",
+                default_chat_session_id="persona_chat_fact_checker_live",
                 current_chat_goal="Research handoff proof",
                 steered_by=["personainst_research_lead"],
                 updated_at=ts,
@@ -817,7 +817,7 @@ def _dev_task_instance(ts) -> PersonaInstance:
         mode="task_bound",
         current_task_id="task_goal",
         goal_id="goal_goal",
-        session_id="20260705_dev_session",
+        default_chat_session_id="20260705_dev_session",
         updated_at=ts,
     )
 
@@ -1506,7 +1506,7 @@ def _qa_instance(instance_id: str, *, session_id: str, display_name: str, update
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id=session_id,
+        default_chat_session_id=session_id,
         updated_at=updated_at,
     )
 
@@ -1790,7 +1790,7 @@ def test_operator_channel_summary_names_relayed_sender_from_full_roster():
                 runtime_root="test-runtime",
                 state=WorkerSessionState.IDLE,
                 mode="chat",
-                session_id=session_id,
+                default_chat_session_id=session_id,
                 updated_at="2026-07-18T00:00:00Z",
             ),
             PersonaInstance(
@@ -1802,7 +1802,7 @@ def test_operator_channel_summary_names_relayed_sender_from_full_roster():
                 runtime_root="test-runtime",
                 state=WorkerSessionState.IDLE,
                 mode="chat",
-                session_id="persona_chat_personainst_neko_ffff0000ffff",
+                default_chat_session_id="persona_chat_personainst_neko_ffff0000ffff",
                 updated_at="2026-07-18T00:00:00Z",
             ),
         ],
@@ -1891,7 +1891,7 @@ def _cap_instance() -> PersonaInstance:
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id=_CAP_SESSION_ID,
+        default_chat_session_id=_CAP_SESSION_ID,
         updated_at="2026-07-17T11:00:00Z",
     )
 

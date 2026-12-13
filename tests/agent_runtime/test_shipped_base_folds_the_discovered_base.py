@@ -99,7 +99,7 @@ def _one_base(seat) -> None:
     assert [p.id for p in ensure_persisted_personas() if p.hermes_profile == "base"] == ["base"]
     instances = PersonaInstanceStore()
     moved = instances.get(seat.id)
-    assert (moved.persona_id, moved.session_id) == ("base", SEAT_CHAT)
+    assert (moved.persona_id, moved.default_chat_session_id) == ("base", SEAT_CHAT)
     # The old channel is an instance of the shipped Base under its own id, its chats with it: there is
     # no hidden copy of Base to fold it onto (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
     assert instances.get(OLD_CHANNEL).persona_id == "base"

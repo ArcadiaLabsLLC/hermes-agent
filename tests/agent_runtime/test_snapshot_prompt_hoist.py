@@ -426,7 +426,7 @@ def _profile_instance(session_id: str):
         runtime_root=".",
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id=session_id,
+        default_chat_session_id=session_id,
     )
 
 
@@ -549,7 +549,7 @@ def test_fresh_live_context_advertises_only_collectable_catalog_refs(
     instance = SimpleNamespace(
         id="personainst_dev",
         persona_id="dev",
-        session_id="sess_fresh",
+        default_chat_session_id="sess_fresh",
         current_task_id=None,
         goal_id=None,
     )

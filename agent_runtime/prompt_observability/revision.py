@@ -51,7 +51,7 @@ def read_prompt_revision(instance_id: str) -> dict[str, Any] | None:
     if found is None:
         return None
     agent_id, instance = found
-    session_id = str(getattr(instance, "session_id", "") or "") or None
+    session_id = str(getattr(instance, "default_chat_session_id", "") or "") or None
     context_id = system_prompt_hash = None
     if session_id is not None:
         row = load_chat_latest_context_row(instance.id, session_id)

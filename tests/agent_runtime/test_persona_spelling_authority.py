@@ -147,7 +147,7 @@ def _owned_root(db, *, persona_id="profile_alice", display_name="Alice", persona
         persona_id=persona_id, persona_instance_id=persona_instance_id, display_name=display_name
     )
     db.create_session(
-        instance.session_id,
+        instance.default_chat_session_id,
         "agent_runtime_persona_chat",
         model_config=(
             {
@@ -218,7 +218,7 @@ def test_the_forge_inputs_are_accepted_regression_dispatch_2540634d5cf3(
         _send_args(
             persona_id="profile_alice",  # colon form, straight off the instance record
             persona_instance_id=owner.id,  # the forge ALWAYS supplies the pin
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             client_message_id="cm-2540634d5cf3",
         )
     )
@@ -254,7 +254,7 @@ def test_a_plain_persona_id_is_still_accepted(
         _send_args(
             persona_id="dev",
             persona_instance_id=owner.id,
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             client_message_id="cm-plain-persona",
         )
     )
@@ -277,7 +277,7 @@ def test_a_genuinely_foreign_persona_without_a_pin_is_still_rejected(
         _send_args(
             persona_id="profile_bob",
             persona_instance_id=None,
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             client_message_id="cm-foreign-no-pin",
         )
     )
@@ -324,7 +324,7 @@ def test_a_matching_pin_does_not_launder_a_different_persona(
         _send_args(
             persona_id="profile_bob",  # a genuinely different persona…
             persona_instance_id=owner.id,  # …with a pin that DOES own the root
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             client_message_id="cm-pin-launder",
         )
     )
@@ -366,7 +366,7 @@ def test_a_matching_pin_carries_a_root_whose_owner_persona_is_unreadable(
         _send_args(
             persona_id="profile_alice",
             persona_instance_id=owner.id,
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             client_message_id="cm-owner-persona-unreadable",
         )
     )
@@ -396,7 +396,7 @@ def test_open_chat_accepts_the_colon_token_cross(
         SimpleNamespace(
             persona_id="profile_alice",  # colon form vs the stored token fold
             persona_instance_id=owner.id,
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             add_instance=False,
             json=True,
         )
@@ -421,7 +421,7 @@ def test_open_chat_still_refuses_a_foreign_root(
         SimpleNamespace(
             persona_id="profile_bob",
             persona_instance_id=None,
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             add_instance=False,
             json=True,
         )
@@ -493,11 +493,11 @@ def test_chat_delete_accepts_the_colon_token_cross(
     db = _canonical_db()
     _chat_lane(monkeypatch, db)
     owner = _owned_root(db)
-    db.append_message(owner.session_id, "user", "hello")
+    db.append_message(owner.default_chat_session_id, "user", "hello")
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             persona_id="profile_alice",  # token form vs the stored colon form
             persona_instance_id=owner.id,
             requested_by="test",
@@ -519,11 +519,11 @@ def test_chat_delete_still_refuses_a_foreign_instance(
     _chat_lane(monkeypatch, db)
     owner = _owned_root(db)
     foreign = _owned_root(db, persona_id="profile_bob", display_name="Bob")
-    db.append_message(owner.session_id, "user", "must survive")
+    db.append_message(owner.default_chat_session_id, "user", "must survive")
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             persona_id="profile_bob",
             persona_instance_id=foreign.id,
             requested_by="test",
@@ -533,7 +533,7 @@ def test_chat_delete_still_refuses_a_foreign_instance(
 
     assert code == 2
     assert _envelopes(capsys)[-1]["error_kind"] == "foreign_chat_session"
-    assert db.get_session(owner.session_id) is not None
+    assert db.get_session(owner.default_chat_session_id) is not None
 
 
 # --------------------------------------------------------------------------- #
@@ -736,7 +736,7 @@ def _retired_root(db, *, persona_id="dev", placement_id="dev_agent_retired_agent
     store = PersonaInstanceStore()
     instance = store.add_instance(persona_id=persona_id, placement_id=placement_id)
     db.create_session(
-        instance.session_id,
+        instance.default_chat_session_id,
         "agent_runtime_persona_chat",
         model_config=(
             {
@@ -773,10 +773,10 @@ def test_chat_delete_deletes_a_retired_owners_chat_unpinned(
     _chat_lane(monkeypatch, db)
     retired = _retired_root(db)
 
-    code = chat_delete._cmd_persona_chat_delete(_delete_args(retired.session_id))
+    code = chat_delete._cmd_persona_chat_delete(_delete_args(retired.default_chat_session_id))
 
     assert code == 0, _envelopes(capsys)
-    assert db.get_session(retired.session_id) is None
+    assert db.get_session(retired.default_chat_session_id) is None
 
 
 def test_chat_delete_accepts_a_pin_to_the_personas_live_instance_for_a_retired_owner(
@@ -790,11 +790,11 @@ def test_chat_delete_accepts_a_pin_to_the_personas_live_instance_for_a_retired_o
     retired = _retired_root(db)
 
     code = chat_delete._cmd_persona_chat_delete(
-        _delete_args(retired.session_id, persona_id="dev", persona_instance_id=live.id)
+        _delete_args(retired.default_chat_session_id, persona_id="dev", persona_instance_id=live.id)
     )
 
     assert code == 0, _envelopes(capsys)
-    assert db.get_session(retired.session_id) is None
+    assert db.get_session(retired.default_chat_session_id) is None
 
 
 def test_chat_delete_refuses_a_retired_owners_chat_to_another_persona(
@@ -806,9 +806,9 @@ def test_chat_delete_refuses_a_retired_owners_chat_to_another_persona(
     retired = _retired_root(db)
 
     code = chat_delete._cmd_persona_chat_delete(
-        _delete_args(retired.session_id, persona_instance_id=bob.id)
+        _delete_args(retired.default_chat_session_id, persona_instance_id=bob.id)
     )
 
     assert code == 2
     assert _envelopes(capsys)[-1]["error_kind"] == "foreign_chat_session"
-    assert db.get_session(retired.session_id) is not None
+    assert db.get_session(retired.default_chat_session_id) is not None

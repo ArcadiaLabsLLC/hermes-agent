@@ -98,7 +98,7 @@ def _owned_root(db, *, persona_id="dev", display_name="Dev"):
         display_name=display_name,
     )
     db.create_session(
-        instance.session_id,
+        instance.default_chat_session_id,
         "agent_runtime_persona_chat",
         model_config=(
             {
@@ -196,7 +196,7 @@ def test_foreign_chat_session_send_refusal_is_durably_recorded(
         _send_args(
             persona_id="qa",
             persona_instance_id=None,
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             client_message_id="cm-foreign-1",
         )
     )
@@ -206,7 +206,7 @@ def test_foreign_chat_session_send_refusal_is_durably_recorded(
     payload = _assert_one_clean_refusal(
         error_kind="foreign_chat_session", client_message_id="cm-foreign-1"
     )
-    assert payload["root_chat_session_id"] == owner.session_id
+    assert payload["root_chat_session_id"] == owner.default_chat_session_id
 
 
 # --------------------------------------------------------------------------- #
@@ -231,7 +231,7 @@ def test_retired_persona_instance_send_refusal_is_durably_recorded(
     store = PersonaInstanceStore()
     instance = store.add_instance(persona_id="dev", placement_id="dev_agent_retired_agent_1")
     db.create_session(
-        instance.session_id,
+        instance.default_chat_session_id,
         "agent_runtime_persona_chat",
         model_config=(
             {

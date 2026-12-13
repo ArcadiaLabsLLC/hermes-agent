@@ -792,9 +792,7 @@ def _instance_for_root(root: str) -> Any:
         return None
     for instance in instances:
         bound = str(
-            getattr(instance, "default_chat_session_id", None)
-            or getattr(instance, "session_id", None)
-            or ""
+            getattr(instance, "default_chat_session_id", None) or ""
         ).strip()
         if bound == root:
             return instance

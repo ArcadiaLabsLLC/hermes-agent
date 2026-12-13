@@ -53,7 +53,7 @@ def _instance(instance_id: str, *, session_id: str, updated_at: str) -> PersonaI
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id=session_id,
+        default_chat_session_id=session_id,
         updated_at=updated_at,
     )
 

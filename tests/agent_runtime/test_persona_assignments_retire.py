@@ -57,7 +57,7 @@ def test_retire_archives_placement_row_and_emits_event(isolate_agent_runtime_roo
     store = PersonaInstanceStore()
     instance = _placement_instance()
     assert instance.id == "personainst_scene_child_2_agent_1"
-    session_id = instance.session_id
+    session_id = instance.default_chat_session_id
     assert session_id  # a real chat session pointer we must NOT destroy
 
     result = store.retire(instance.id, reason="placement deleted", requested_by="operator")
@@ -85,7 +85,7 @@ def test_retire_archives_placement_row_and_emits_event(isolate_agent_runtime_roo
     ]
     assert len(archived) == 1
     archived_payload = json.loads(archived[0].read_text(encoding="utf-8"))
-    assert archived_payload["session_id"] == session_id
+    assert archived_payload["default_chat_session_id"] == session_id
     assert Path(result["archive_path"]) == archived[0]
     assert result["persona_id"] == "dev"
 
@@ -168,7 +168,7 @@ def test_retired_placement_cannot_be_resurrected_from_its_saved_chat(
 
     store = PersonaInstanceStore()
     instance = _placement_instance(placement_id="dev_agent_2")
-    session_id = instance.session_id
+    session_id = instance.default_chat_session_id
     assert session_id
 
     result = store.retire(instance.id, reason="placement deleted")
@@ -301,7 +301,7 @@ def test_open_chat_cli_reports_a_retired_root_as_retired_not_unknown(
     monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
     instance = _placement_instance(placement_id="dev_agent_2")
-    session_id = instance.session_id
+    session_id = instance.default_chat_session_id
     assert session_id
     PersonaInstanceStore().retire(instance.id, reason="placement deleted")
 
@@ -503,7 +503,7 @@ def _chat_pointer_writers() -> dict[str, set[str]]:
 
     from agent_runtime.agents import persona_assignments
 
-    pointers = {"default_chat_session_id", "session_id"}
+    pointers = {"default_chat_session_id"}
     # The package's modules, each parsed on its own (the file became a package).
     package_dir = Path(persona_assignments.__file__).parent
     trees = [ast.parse(path.read_text(encoding="utf-8")) for path in sorted(package_dir.glob("*.py"))]
@@ -514,7 +514,7 @@ def _chat_pointer_writers() -> dict[str, set[str]]:
         for inner in ast.walk(node):
             # ``AnnAssign``/``AugAssign`` too, not just ``Assign``: a gate that
             # only recognises one assignment node is a gate a third path walks
-            # past by writing ``instance.session_id: str | None = None``.
+            # past by writing ``instance.default_chat_session_id: str | None = None``.
             if isinstance(inner, ast.Assign):
                 targets = list(inner.targets)
             elif isinstance(inner, (ast.AnnAssign, ast.AugAssign)):
@@ -543,13 +543,13 @@ def test_only_two_paths_may_move_an_instances_chat_pointers():
 
     assert _chat_pointer_writers() == {
         # THE bind. Writes both pointers to the root it is opening.
-        "open_chat": {"default_chat_session_id", "session_id"},
+        "open_chat": {"default_chat_session_id"},
         # THE clear: nulls only pointers matching one session id, demotes the
         # mode, and emits ``persona_instance.chat_binding_cleared``.
-        "clear_chat_session_binding": {"default_chat_session_id", "session_id"},
+        "clear_chat_session_binding": {"default_chat_session_id"},
         # THE retraction: restores the pre-bind values (which may be ``None``),
         # keyed on the root identity it bound, and never raises.
-        "rollback_chat_root_bind": {"default_chat_session_id", "session_id"},
+        "rollback_chat_root_bind": {"default_chat_session_id"},
     }
 
 
@@ -768,12 +768,12 @@ def test_both_live_clear_callers_reach_a_client_through_the_full_core(
     deleted = store.create_operator_chat(
         persona_id="profile_reviewer", display_name="Reviewer"
     )
-    db.create_session(deleted.session_id, "agent_runtime_persona_chat")
+    db.create_session(deleted.default_chat_session_id, "agent_runtime_persona_chat")
     base = len(list(EventLog().iter_from_offset(0)))
     assert (
         chat_delete._cmd_persona_chat_delete(
             SimpleNamespace(
-                session_id=deleted.session_id,
+                session_id=deleted.default_chat_session_id,
                 persona_id=deleted.persona_id,
                 persona_instance_id=deleted.id,
                 requested_by="test",
@@ -830,7 +830,7 @@ def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_d
         persona_id="profile_reviewer",
         display_name="Reviewer",
     )
-    root = instance.session_id
+    root = instance.default_chat_session_id
     db.create_session(root, "agent_runtime_persona_chat")
     db.end_session(root, "compression")
     db.create_session("tip", "agent_runtime_persona_chat", parent_session_id=root)

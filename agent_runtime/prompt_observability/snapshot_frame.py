@@ -211,7 +211,7 @@ class SnapshotFrame:
                 mission_chat_prompt_observability(
                     persona=effective_persona,
                     persona_instance_id=_persona_instance_id(instance),
-                    session_id=getattr(instance, "session_id", None),
+                    session_id=getattr(instance, "default_chat_session_id", None),
                     task_id=task_id,
                     goal_id=getattr(instance, "goal_id", None),
                     surface_prompt="",
@@ -250,7 +250,7 @@ class SnapshotFrame:
         live_session_ids = {
             session
             for session in (
-                safe_assignment_text(getattr(inst, "session_id", None), limit=200) for inst in roster
+                safe_assignment_text(getattr(inst, "default_chat_session_id", None), limit=200) for inst in roster
             )
             if session
         }

@@ -128,9 +128,9 @@ def test_create_operator_chat_from_same_template_gets_distinct_sessions(isolate_
     )
 
     assert first.id == second.id == persona_instance_id_for("profile_reviewer")
-    assert first.session_id.startswith(f"persona_chat_{first.id}_")
-    assert second.session_id.startswith(f"persona_chat_{second.id}_")
-    assert first.session_id != second.session_id
+    assert first.default_chat_session_id.startswith(f"persona_chat_{first.id}_")
+    assert second.default_chat_session_id.startswith(f"persona_chat_{second.id}_")
+    assert first.default_chat_session_id != second.default_chat_session_id
     assert first.mode == "chat"
     assert second.mode == "chat"
     assert first.persona_id == "profile_reviewer"
@@ -154,8 +154,8 @@ def test_operator_chat_history_binds_by_unique_session(isolate_agent_runtime_roo
     )
     db = SessionDB()
     for session_id, text in (
-        (first.session_id, "first only"),
-        (second.session_id, "second only"),
+        (first.default_chat_session_id, "first only"),
+        (second.default_chat_session_id, "second only"),
     ):
         db.create_session(
             session_id=session_id,
@@ -175,8 +175,8 @@ def test_operator_chat_history_binds_by_unique_session(isolate_agent_runtime_roo
         for row in rows
         if row["messages"]
     }
-    assert messages_by_session[first.session_id] == ["first only"]
-    assert messages_by_session[second.session_id] == ["second only"]
+    assert messages_by_session[first.default_chat_session_id] == ["first only"]
+    assert messages_by_session[second.default_chat_session_id] == ["second only"]
     assert {row["persona_instance_id"] for row in rows if row["messages"]} == {first.id}
 
 
@@ -191,12 +191,12 @@ def test_additional_placement_does_not_reuse_another_instance_session(isolate_ag
         persona_id="profile_alice",
         placement_id="operator_2c1f1de674e74942_agent_2",
         display_name="Alice Agent",
-        session_id=profile.session_id,
+        session_id=profile.default_chat_session_id,
     )
 
     assert placed.id == persona_instance_id_for_placement("operator_2c1f1de674e74942_agent_2")
-    assert placed.session_id != profile.session_id
-    assert placed.session_id.startswith(f"persona_chat_{placed.id}_")
+    assert placed.default_chat_session_id != profile.default_chat_session_id
+    assert placed.default_chat_session_id.startswith(f"persona_chat_{placed.id}_")
 
 
 def test_additional_placement_stamps_scope_pointers(isolate_agent_runtime_root):
@@ -224,7 +224,7 @@ def test_additional_placement_stamps_scope_pointers(isolate_agent_runtime_root):
     reopened = store.open_chat(
         persona_id="qa",
         persona_instance_id=placed.id,
-        session_id=placed.session_id,
+        session_id=placed.default_chat_session_id,
     )
     assert reopened.workspace_id == "ws_testv4"
     assert reopened.realm_id == "realm_test"
@@ -633,19 +633,19 @@ def test_persona_instance_open_chat_binds_old_chat_without_ticking(
     assert code == 0
     instance = PersonaInstanceStore().get(placed.id)
     assert instance.mode == "chat"
-    assert instance.session_id == "chat_old_123"
+    assert instance.default_chat_session_id == "chat_old_123"
     assert instance.current_task_id is None
     assert instance.active_run_id is None
     assert RunStore().list_all() == []
-    assert session_db.get_session(instance.session_id) is not None
-    assert session_store(session_db).sessions.get_title(instance.session_id) == f"{instance.display_name} chat"
+    assert session_db.get_session(instance.default_chat_session_id) is not None
+    assert session_store(session_db).sessions.get_title(instance.default_chat_session_id) == f"{instance.display_name} chat"
     payload = json.loads(capsys.readouterr().out)
-    assert payload["previous_session_id"] == previous.session_id
+    assert payload["previous_session_id"] == previous.default_chat_session_id
     assert payload["binding_receipt"] == {
         "schema_version": 1,
         "persona_instance_id": instance.id,
         "session_id": "chat_old_123",
-        "previous_session_id": previous.session_id,
+        "previous_session_id": previous.default_chat_session_id,
         "changed": True,
         "instance_updated_at": instance.updated_at.isoformat(),
     }
@@ -680,7 +680,7 @@ def test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays
         persona_id="dev", persona_instance_id="personainst_dev_agent_1",
         display_name="Launcher Dev Agent",
     )
-    original_session = existing.session_id
+    original_session = existing.default_chat_session_id
     args = Namespace(
         persona_id="dev",
         persona_instance_id=existing.id,
@@ -699,7 +699,7 @@ def test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays
     assert first["mission_chat_root_id"] == first["session_id"]
     assert first["idempotent_replay"] is False
     assert first["mint_receipt_state"] == "bound"
-    assert PersonaInstanceStore().get(existing.id).session_id == first["session_id"]
+    assert PersonaInstanceStore().get(existing.id).default_chat_session_id == first["session_id"]
     assert session_db.get_session(first["session_id"]) is not None
 
     assert chat_open._cmd_persona_instance_open_chat(args) == 0
@@ -718,7 +718,7 @@ def test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays
     distinct = json.loads(capsys.readouterr().out)
     assert distinct["session_id"] != first["session_id"]
     assert distinct["idempotent_replay"] is False
-    assert PersonaInstanceStore().get(existing.id).session_id == distinct["session_id"]
+    assert PersonaInstanceStore().get(existing.id).default_chat_session_id == distinct["session_id"]
 
 
 def test_persona_instance_open_chat_new_session_retry_recovers_reserved_root(
@@ -735,7 +735,7 @@ def test_persona_instance_open_chat_new_session_retry_recovers_reserved_root(
         persona_id="dev", persona_instance_id="personainst_dev_agent_1",
         display_name="Launcher Dev Agent",
     )
-    original_session = existing.session_id
+    original_session = existing.default_chat_session_id
     args = Namespace(
         persona_id="dev",
         persona_instance_id=existing.id,
@@ -760,7 +760,7 @@ def test_persona_instance_open_chat_new_session_retry_recovers_reserved_root(
     failed = json.loads(capsys.readouterr().out)
     assert failed["error_kind"] == "chat_session_persist_failed"
     assert failed["mint_receipt_state"] == "reserved"
-    assert PersonaInstanceStore().get(existing.id).session_id == original_session
+    assert PersonaInstanceStore().get(existing.id).default_chat_session_id == original_session
 
     recovered_db = _TranscriptDB()
     monkeypatch.setattr(
@@ -778,7 +778,7 @@ def test_persona_instance_open_chat_new_session_retry_recovers_reserved_root(
     assert recovered["session_id"] == failed["session_id"]
     assert recovered["idempotent_replay"] is True
     assert recovered["mint_receipt_state"] == "bound"
-    assert PersonaInstanceStore().get(existing.id).session_id == failed["session_id"]
+    assert PersonaInstanceStore().get(existing.id).default_chat_session_id == failed["session_id"]
 
 
 def test_persona_instance_open_chat_new_session_rejects_idempotency_scope_conflict(
@@ -814,7 +814,7 @@ def test_persona_instance_open_chat_new_session_rejects_idempotency_scope_confli
     assert chat_open._cmd_persona_instance_open_chat(args_for("qa", qa.id)) == 2
     conflict = json.loads(capsys.readouterr().out)
     assert conflict["error_kind"] == "idempotency_conflict"
-    assert PersonaInstanceStore().get(qa.id).session_id == qa.session_id
+    assert PersonaInstanceStore().get(qa.id).default_chat_session_id == qa.default_chat_session_id
 
 
 def test_persona_instance_open_chat_session_persistence_failure_is_typed_and_not_silent(
@@ -888,7 +888,7 @@ def test_open_chat_cli_targets_the_session_owner_not_the_canonical(monkeypatch, 
     # adopted it.
     sibling_root = fresh.get("personainst_qa_agent_2").default_chat_session_id
     assert sibling_root
-    assert sibling_root != sibling.session_id
+    assert sibling_root != sibling.default_chat_session_id
     primary_adopted = False
     try:
         primary_adopted = fresh.get("personainst_qa").default_chat_session_id == sibling_root
@@ -915,7 +915,7 @@ def test_open_chat_default_display_name_never_renames_an_existing_named_instance
         store.open_chat(
             persona_id="qa",
             persona_instance_id="personainst_qa_agent_2",
-            session_id=sibling.session_id,
+            session_id=sibling.default_chat_session_id,
             default_display_name="QA Agent",  # the persona default the send path passes
         )
     assert store.get("personainst_qa_agent_2").display_name == "QA Agent (2)"
@@ -1048,7 +1048,6 @@ def _seed_live_run_binding(instance_store) -> AgentRun:
     live.goal_id = None  # mission-shaped: a real task, not a goal (the decode keeps it)
     live.current_assignment_id = "assign_live"
     live.active_run_id = run.id
-    live.session_id = "persona_chat_personainst_dev_live"
     instance_store.update(live)
     return run
 
@@ -1081,8 +1080,8 @@ def test_add_instance_mints_distinct_placement_backed_instance(isolate_agent_run
     assert additional.id == "personainst_reviewer_agent_2"
     assert additional.persona_id == "profile_reviewer"
     assert additional.profile_id == "reviewer"
-    assert additional.session_id.startswith("persona_chat_personainst_reviewer_agent_2_")
-    assert store.get(primary.id).session_id == primary.session_id
+    assert additional.default_chat_session_id.startswith("persona_chat_personainst_reviewer_agent_2_")
+    assert store.get(primary.id).default_chat_session_id == primary.default_chat_session_id
 
 
 def _ensure_hidden_copies(store, personas, **_):

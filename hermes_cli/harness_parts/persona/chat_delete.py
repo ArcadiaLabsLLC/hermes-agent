@@ -255,10 +255,7 @@ def _cmd_persona_chat_delete(args) -> int:
     # ``session_not_in_db`` parity drop is minted — the projection can only hide
     # the row, it can never repair the binding.
     for instance in instance_store.list_all():
-        bound_here = session_id in {
-            safe_assignment_text(getattr(instance, "default_chat_session_id", None), limit=200),
-            safe_assignment_text(getattr(instance, "session_id", None), limit=200),
-        }
+        bound_here = session_id == safe_assignment_text(getattr(instance, "default_chat_session_id", None), limit=200)
         if not bound_here:
             continue
 

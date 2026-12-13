@@ -87,7 +87,7 @@ def test_one_channel_key_lands_in_one_session_and_a_second_key_opens_a_second(pl
     # An independent conversation: the instance's own selected chat did not move.
     from agent_runtime.agents import PersonaInstanceStore
 
-    assert PersonaInstanceStore().get(instance).session_id not in {first["session_id"], other["session_id"]}
+    assert PersonaInstanceStore().get(instance).default_chat_session_id not in {first["session_id"], other["session_id"]}
 
 
 @pytest.mark.usefixtures("bound_device_scope")

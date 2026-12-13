@@ -76,22 +76,8 @@ _PERSONA_INSTANCE_STORE_TO_WIRE: dict[str, tuple[str, ...]] = {
     # One store field, three wire names: the summary projects ``profile_id`` (or
     # the visibility persona's ``hermes_profile``) into all three.
     "profile_id": ("profile_id", "backing_profile", "source_profile_id"),
-    # ``default_chat_session_id`` is the SOLE authority; ``chat_session_id`` and
-    # ``session_id`` are its read-compatible mirrors on the wire row. The store's
-    # own ``session_id`` mirror maps to the same trio, so whichever field name a
-    # chokepoint names in its diff, the client folds all three consistently — a
-    # patch that moved one and not the others would leave a v1 consumer reading a
-    # session the row no longer points at.
-    #
-    # STATED AFTER MUTATION, because the pair is deliberately redundant and a
-    # reader should not mistake that for coverage: ``open_chat`` always writes
-    # BOTH store fields from the same value, so collapsing EITHER entry to its
-    # own name alone stays green — the sibling entry still carries the trio.
-    # Neither is dead; each is the one that answers when the other's store field
-    # did not move, and a future chokepoint that writes only one is exactly the
-    # case this shape exists for.
+    # The one chat pointer; the wire row carries it under three names (the summary writes all three).
     "default_chat_session_id": ("default_chat_session_id", "chat_session_id", "session_id"),
-    "session_id": ("default_chat_session_id", "chat_session_id", "session_id"),
     # Always diffable, and that is load-bearing rather than cosmetic: a bind that
     # moved only ``chat_head_home`` (which has no wire field) would otherwise
     # project an EMPTY ``changed`` → no patch → a covered ``chat_opened`` event

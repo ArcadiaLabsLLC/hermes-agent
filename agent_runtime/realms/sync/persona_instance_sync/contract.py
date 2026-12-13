@@ -184,7 +184,6 @@ PERSONA_INSTANCE_LOCAL_ONLY_KEYS: frozenset[str] = frozenset(
         "last_heartbeat_at",
         "returned_to",
         "schema_version",
-        "session_id",
         "skill_manifest_hash",
         "slot_context_custom",
         "token_budget_used",
@@ -248,7 +247,7 @@ def cleared_travel_value(name: str) -> Any:
 #: being written under a key that is not the key the realm agreed on.
 REFUSAL_INVALID_INSTANCE_ID = "invalid_instance_id"
 #: A key outside :data:`PERSONA_INSTANCE_ALLOWED_KEYS`. The session/run family
-#: (``default_chat_session_id``, ``session_id``, ``chat_head_home``,
+#: (``default_chat_session_id``, ``chat_head_home``,
 #: ``active_run_id``, ``current_task_id``, ``current_assignment_id``,
 #: ``goal_id``) lands here.
 REFUSAL_UNEXPECTED_KEY = "unexpected_key"

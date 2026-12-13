@@ -75,7 +75,7 @@ def _bind(instance_id: str, *, persona_id: str, session_id: str):
         runtime_root=str(paths.store_root()),
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id=session_id,
+        default_chat_session_id=session_id,
         updated_at=now(),
     )
     instance.default_chat_session_id = session_id
@@ -151,7 +151,7 @@ def test_the_verb_mutates_nothing(one_stale_two_healthy, capsys):
     assert _store_fingerprint() == before_rows
     assert _event_count() == before_events
     still_bound = PersonaInstanceStore().get("personainst_gone")
-    assert still_bound.session_id == "persona_chat_gone"
+    assert still_bound.default_chat_session_id == "persona_chat_gone"
     assert still_bound.default_chat_session_id == "persona_chat_gone"
     assert still_bound.mode == "chat"
 

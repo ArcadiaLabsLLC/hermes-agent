@@ -50,7 +50,7 @@ def test_account_mints_are_distinct_retry_stable_and_cannot_rebind_another_owner
     refused = _call(dict(persona_id=PERSONA, persona_instance_id=params["persona_instance_id"],
                         session_id=first["session_id"], client_scope=OTHER))
     assert refused["error"]["data"]["reason"] == "conversation_owner_changed"
-    assert PersonaInstanceStore().get(params["persona_instance_id"]).session_id == second["session_id"]
+    assert PersonaInstanceStore().get(params["persona_instance_id"]).default_chat_session_id == second["session_id"]
     resumed = _call(dict(persona_id=PERSONA, persona_instance_id=params["persona_instance_id"],
                         session_id=first["session_id"], client_scope=OWNER))
     assert resumed["result"]["session_id"] == first["session_id"]
@@ -92,10 +92,10 @@ def test_scoped_read_send_and_stop_refuse_before_side_effects(placed_agent):
 @pytest.mark.parametrize("owner", [None, "", "account-email@example.test", "A" * 64, 123])
 def test_malformed_digest_cannot_mint_a_session(placed_agent, owner):
     params = open_params(placed_agent)
-    before = PersonaInstanceStore().get(params["persona_instance_id"]).session_id
+    before = PersonaInstanceStore().get(params["persona_instance_id"]).default_chat_session_id
     reply = _call({**params, "client_scope": owner})
     assert reply["error"]["data"]["reason"] == "invalid_client_scope"
-    assert PersonaInstanceStore().get(params["persona_instance_id"]).session_id == before
+    assert PersonaInstanceStore().get(params["persona_instance_id"]).default_chat_session_id == before
 
 
 def test_global_instance_opens_without_fabricated_workspace_and_checks_install(placed_agent):
@@ -105,10 +105,10 @@ def test_global_instance_opens_without_fabricated_workspace_and_checks_install(p
     store.update(instance)
     install = ensure_install_identity(paths.store_root()).install_id
     params = {**open_params(placed_agent), "install_id": install}
-    before = store.get(instance.id).session_id
+    before = store.get(instance.id).default_chat_session_id
     refused = _call({**params, "install_id": "different-install"})
     assert refused["error"]["data"]["reason"] == "installation_changed"
-    assert store.get(instance.id).session_id == before
+    assert store.get(instance.id).default_chat_session_id == before
     opened = _call(params)["result"]
     assert opened["install_id"] == install and opened["workspace_id"] is None
     target = dict(install_id=install, persona_id=PERSONA, persona_instance_id=instance.id,

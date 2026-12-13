@@ -50,7 +50,7 @@ ALIASES_NAME = "persona_instance_aliases.json"
 #: Store entries this step plans (the store-level allowlist walk leaves them to it).
 HANDLED = frozenset({INSTANCES_DIRNAME, ALIASES_NAME})
 #: Fields a carried record is born without: reset to the model's default (``state``: idle).
-CLEARED = ("session_id", "default_chat_session_id", "skill_manifest_hash", "active_run_id",
+CLEARED = ("default_chat_session_id", "skill_manifest_hash", "active_run_id",
            "current_assignment_id", "current_task_id", "current_chat_goal", "goal_id", "last_heartbeat_at",
            "returned_to", "token_budget_used", "state")
 #: Placement accounting labels.

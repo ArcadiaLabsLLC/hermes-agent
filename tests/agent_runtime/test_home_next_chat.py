@@ -170,7 +170,7 @@ def test_an_unselected_ready_chat_is_prewarmed_for_its_owner(placed_agent, prewa
 
     instance_id = placed_agent["persona_instance_id"]
     session_id = _ensure(PERSONA, instance_id)["session_id"]
-    assert PersonaInstanceStore().get(instance_id).session_id != session_id, "the ready chat was selected"
+    assert PersonaInstanceStore().get(instance_id).default_chat_session_id != session_id, "the ready chat was selected"
     owner = _instance_for_root(session_id)
     assert owner is not None and owner.id == instance_id
 

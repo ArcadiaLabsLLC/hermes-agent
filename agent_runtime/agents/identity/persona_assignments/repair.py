@@ -232,17 +232,10 @@ def repair_missing_chat_session_bindings(
     repairs: list[dict[str, Any]] = []
     held: list[dict[str, Any]] = []
     for instance in store.list_all():
-        pointers = {
-            safe_assignment_text(instance.default_chat_session_id, limit=200),
-            safe_assignment_text(instance.session_id, limit=200),
-        }
-        # Legacy rows may persist either pointer as an empty string. That is
-        # already the absence of a binding, not a session id to probe. Keep
-        # dry-run and apply on the same candidate set: before this filter a
-        # dry-run reported a repair for ``""`` while apply delegated to
-        # ``clear_chat_session_binding``, which correctly rejected the empty
-        # target and wrote nothing.
-        pointers = {pointer for pointer in pointers if pointer}
+        # An empty pointer is the absence of a binding, not a session id to probe; dry-run and apply
+        # read the same candidate set.
+        pointers = {pointer for pointer in (safe_assignment_text(instance.default_chat_session_id, limit=200),)
+                    if pointer}
         if not pointers:
             continue
         missing = sorted(session_id for session_id in pointers if probe(session_id) == "absent")
@@ -266,14 +259,7 @@ def repair_missing_chat_session_bindings(
                         "persona_instance_id": instance.id,
                         "persona_id": instance.persona_id,
                         "session_id": session_id,
-                        "cleared_fields": [
-                            field_name
-                            for field_name, value in (
-                                ("default_chat_session_id", instance.default_chat_session_id),
-                                ("session_id", instance.session_id),
-                            )
-                            if safe_assignment_text(value, limit=200) == session_id
-                        ],
+                        "cleared_fields": ["default_chat_session_id"],
                         "reason": _BINDING_REPAIR_REASON,
                     }
                 )

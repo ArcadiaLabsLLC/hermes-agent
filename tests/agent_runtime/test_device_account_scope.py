@@ -40,7 +40,7 @@ def _call(method: str, params: dict, context: RpcContext) -> dict:
 
 def _delete(instance, context: RpcContext, **params) -> dict:
     return _call("runtime.persona.chat.delete",
-                 {"session_id": instance.session_id, "persona_instance_id": instance.id, **params}, context)
+                 {"session_id": instance.default_chat_session_id, "persona_instance_id": instance.id, **params}, context)
 
 
 @pytest.mark.parametrize("method", CHAT_VERBS)
@@ -60,7 +60,7 @@ def test_a_device_naming_no_account_acts_as_its_bound_one(chat_db, monkeypatch):
     others = _scoped_chat(chat_db, OTHER_SCOPE)
     error = _delete(others, _device(monkeypatch, OWNER_SCOPE))["error"]
     assert error["data"]["reason"] == "conversation_owner_changed"
-    assert others.session_id in chat_db.session_ids()
+    assert others.default_chat_session_id in chat_db.session_ids()
     own = _scoped_chat(chat_db, OWNER_SCOPE)
     assert _delete(own, _device(monkeypatch, OWNER_SCOPE))["result"]["deleted_session"] is True
 
@@ -72,7 +72,7 @@ def test_a_device_whose_pairing_bound_no_account_is_refused_every_call(chat_db, 
     others = _scoped_chat(chat_db, OTHER_SCOPE)
     error = _delete(others, _device(monkeypatch, None), **named)["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "device_account_unbound"
-    assert others.session_id in chat_db.session_ids()
+    assert others.default_chat_session_id in chat_db.session_ids()
 
 
 def test_a_same_install_caller_acts_as_the_account_it_names(chat_db):

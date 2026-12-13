@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log's words): What an event is: the types the log accepts and the fields each carries, one line's record, and a cursor's text form.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, the watch on a parent process and the requests a process sends its client, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 2 / 672; good 38 / 5,834; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 2 / 663; good 38 / 5,834; not sorted yet 0 / 0.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `agent_runtime/__init__.py`: package root
@@ -54,7 +54,7 @@ None.
 | `agent_runtime/vocabulary/param_readers.py` | words | 75 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/parent_watch.py` | process | 174 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | console |  |
 | `agent_runtime/vocabulary/permission_modes.py` | words | 152 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
-| `agent_runtime/vocabulary/persona_records.py` | words | 452 | needs rewrite | rewrite | Split out of models.py; PersonaInstance.__post_init__ still back-fills steered_by from spawned_by and default_chat_session_id from session_id (v1 records), and session_id is still written by persona_assignments/chat_binding.py, so retiring the v1 fields is its own row, not a delete. |  |  |
+| `agent_runtime/vocabulary/persona_records.py` | words | 443 | needs rewrite | rewrite | Split out of models.py; PersonaInstance.__post_init__ still back-fills steered_by from spawned_by (v1 records); the session_id alias went with RT-PKG-A-PERSONA-INSTANCE-KEEPS-ONE-CHAT-POINTER-AND-ONE-PARENT-SET (w1127m-hmchat1), the parent set is that row's second slice. |  |  |
 | `agent_runtime/vocabulary/place_records.py` | words | 112 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
 | `agent_runtime/vocabulary/process_env_defaults.py` | process | 44 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/process_identity.py` | process | 86 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |

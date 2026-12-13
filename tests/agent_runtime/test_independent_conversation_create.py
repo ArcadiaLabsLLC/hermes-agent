@@ -29,7 +29,7 @@ def request(method, params, context=None):
 
 def pointers(instance):
     row = PersonaInstanceStore().get(instance["persona_instance_id"])
-    return row.session_id, row.default_chat_session_id
+    return row.default_chat_session_id
 
 
 def test_creation_retry_and_send_keep_cockpit_selection(placed_agent):
@@ -62,7 +62,7 @@ def test_creation_retry_and_send_keep_cockpit_selection(placed_agent):
     assert selected["result"]["session_id"] == first["session_id"]
     replay = request(CREATE_CONVERSATION_METHOD, params)["result"]
     assert replay["selected"] and not replay["selection_requested"]
-    assert pointers(placed_agent) == (first["session_id"], first["session_id"])
+    assert pointers(placed_agent) == first["session_id"]
 
 
 def test_mint_key_cannot_change_selection_intent(placed_agent):
@@ -75,7 +75,7 @@ def test_mint_key_cannot_change_selection_intent(placed_agent):
     selected = _call({**params, "idempotency_key": "selecting", "new_session": True})["result"]
     refused = request(CREATE_CONVERSATION_METHOD, {**params, "idempotency_key": "selecting"})
     assert "error" in refused
-    assert pointers(placed_agent) == (selected["session_id"], selected["session_id"])
+    assert pointers(placed_agent) == selected["session_id"]
 
 
 @pytest.mark.parametrize("field", ["persona_id", "persona_instance_id", "install_id", "client_scope"])

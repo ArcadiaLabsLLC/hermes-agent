@@ -106,7 +106,7 @@ def channel_identity(builder: Any) -> ChannelIdentity:
     session_id = first_present_text(
         history.get("session_id") if history else None,
         trace.get("session_id") if trace else None,
-        attr("session_id"),
+        attr("default_chat_session_id"),
     )
     return ChannelIdentity(history, trace, canonical, persona_id, canonical_id or "", session_id)
 
@@ -251,7 +251,7 @@ def core_thread_relationships(core: dict[str, Any]) -> dict[str, tuple[str, str 
 
 def _channel_key_for_instance(instance: PersonaInstance) -> str:
     mode = safe_assignment_token(getattr(instance, "mode", None))
-    session_id = _safe_session(getattr(instance, "session_id", None))
+    session_id = _safe_session(getattr(instance, "default_chat_session_id", None))
     persona_id = canonical_chat_persona_id(getattr(instance, "persona_id", None)) or "unknown"
     if session_id and mode in _CHAT_INSTANCE_MODES:
         return f"session:{session_id}"
@@ -305,7 +305,7 @@ def _source_instance_ids_conflict(
     sessions = {
         session
         for session in [
-            *(_safe_session(getattr(instance, "session_id", None)) for instance in instances),
+            *(_safe_session(getattr(instance, "default_chat_session_id", None)) for instance in instances),
             *(_safe_session(row.get("session_id")) for row in rows),
         ]
         if session

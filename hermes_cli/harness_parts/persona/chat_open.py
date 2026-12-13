@@ -671,8 +671,7 @@ def _binding_change(previous_instance, instance) -> tuple[str | None, str | None
     """``(previous_session_id, instance_updated_at, changed)`` for the binding receipt."""
     previous_session_id = (
         safe_assignment_text(
-            getattr(previous_instance, "default_chat_session_id", None)
-            or getattr(previous_instance, "session_id", None),
+            getattr(previous_instance, "default_chat_session_id", None),
             limit=200,
         )
         if previous_instance is not None

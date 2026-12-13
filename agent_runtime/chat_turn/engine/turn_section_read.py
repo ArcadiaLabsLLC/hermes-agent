@@ -68,10 +68,7 @@ def turn_instance(root: str, named: Sequence[str], instances: list[Any]) -> Any 
         if instance_id in by_id:
             return by_id[instance_id]
     for instance in instances:
-        if root in (
-            optional_text(getattr(instance, "default_chat_session_id", None)),
-            optional_text(getattr(instance, "session_id", None)),
-        ):
+        if root == optional_text(getattr(instance, "default_chat_session_id", None)):
             return instance
     return by_id.get(chat_session_held_by(root) or "")
 

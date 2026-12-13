@@ -97,10 +97,10 @@ def test_add_instance_mints_distinct_hex_placement_row(isolate_agent_runtime_roo
     assert primary.id == PRIMARY_ID
     assert placement.id == PLACEMENT_ID
     assert placement.persona_id == "qa"
-    assert placement.session_id != primary.session_id
-    assert placement.session_id.startswith(f"persona_chat_{PLACEMENT_ID}_")
+    assert placement.default_chat_session_id != primary.default_chat_session_id
+    assert placement.default_chat_session_id.startswith(f"persona_chat_{PLACEMENT_ID}_")
     # The canonical primary keeps its own pointer (no sibling-steal).
-    assert store.get(PRIMARY_ID).session_id == primary.session_id
+    assert store.get(PRIMARY_ID).default_chat_session_id == primary.default_chat_session_id
 
 
 def test_ambiguous_target_counts_hex_placements_as_live_instances():

@@ -72,7 +72,7 @@ def operator_channel_summary(
             builder = _OperatorChannelBuilder(key)
             channels[key] = builder
         builder.add_instance(instance)
-        session_id = _safe_session(getattr(instance, "session_id", None))
+        session_id = _safe_session(getattr(instance, "default_chat_session_id", None))
         instance_id = _safe_instance_id(instance)
         if session_id:
             by_session[session_id] = builder
@@ -171,7 +171,7 @@ class _OperatorChannelBuilder:
         bound = {
             session
             for session in (
-                _safe_session(getattr(instance, "session_id", None))
+                _safe_session(getattr(instance, "default_chat_session_id", None))
                 for instance in self.instances
             )
             if session

@@ -231,7 +231,7 @@ def _retired_and_lost_sessions(store):
         placement_id="scene_child_9_agent_2",
         display_name="QA (9)",
     )
-    retired_session_id = retiring.session_id
+    retired_session_id = retiring.default_chat_session_id
     assert retired_session_id
     store.retire(retiring.id, reason="placement deleted")
     sessions = [
@@ -269,8 +269,8 @@ def test_persona_chat_history_keeps_a_retired_holders_chat_and_drops_a_lost_bind
     )
 
     by_session = {row["session_id"]: row for row in rows}
-    assert set(by_session) == {"chat_live_1", retiring.session_id}
-    kept = by_session[retiring.session_id]
+    assert set(by_session) == {"chat_live_1", retiring.default_chat_session_id}
+    kept = by_session[retiring.default_chat_session_id]
     assert (kept["persona_id"], kept["persona_instance_id"], kept["holder_retired"]) == ("qa", retiring.id, True)
     assert "holder_retired" not in by_session["chat_live_1"]
     summary = accountant.summary()
@@ -299,8 +299,8 @@ def test_a_retired_holder_whose_archive_cannot_be_read_is_still_dropped_by_desig
     assert summary["reasons"] == {"instance_retired": 1, "no_instance_match": 1}
     assert summary["by_design"] == ["instance_retired"]
     samples = {sample["entity_id"]: sample for sample in accountant.drop_samples()}
-    assert samples[retiring.session_id]["code"] == "instance_retired"
-    assert samples[retiring.session_id]["detail"] == retiring.id
+    assert samples[retiring.default_chat_session_id]["code"] == "instance_retired"
+    assert samples[retiring.default_chat_session_id]["detail"] == retiring.id
     assert samples["chat_lost_1"]["code"] == "no_instance_match"
 
 
@@ -424,7 +424,6 @@ def test_persona_chat_history_summary_ignores_task_bound_worker_sessions(isolate
         runtime_root="runtime",
         state=WorkerSessionState.IDLE,
         mode="task_bound",
-        session_id="worker_session_123",
     )
 
     rows = persona_chat_history_summary(
@@ -461,7 +460,6 @@ def test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_o
         runtime_root="runtime",
         state=WorkerSessionState.IDLE,
         mode="task_bound",
-        session_id="worker_session_qa",
     )
 
     rows = persona_chat_history_summary(
@@ -767,11 +765,11 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
     assert lifecycle_commands._cmd_persona_instance_create(_args("Reviewer One")) == 0
     first_session_id = PersonaInstanceStore().get(
         persona_instance_id_for("profile_reviewer")
-    ).session_id
+    ).default_chat_session_id
     assert lifecycle_commands._cmd_persona_instance_create(_args("Reviewer Two")) == 0
     second_session_id = PersonaInstanceStore().get(
         persona_instance_id_for("profile_reviewer")
-    ).session_id
+    ).default_chat_session_id
     capsys.readouterr()
 
     assert first_session_id != second_session_id
@@ -811,12 +809,12 @@ def test_persona_chat_delete_removes_session_and_clears_binding(
         persona_id="profile_reviewer",
         display_name="Reviewer",
     )
-    db.create_session(instance.session_id, "agent_runtime_persona_chat")
-    db.append_message(instance.session_id, "user", "delete this")
+    db.create_session(instance.default_chat_session_id, "agent_runtime_persona_chat")
+    db.append_message(instance.default_chat_session_id, "user", "delete this")
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
-            session_id=instance.session_id,
+            session_id=instance.default_chat_session_id,
             persona_id=instance.persona_id,
             persona_instance_id=instance.id,
             requested_by="test",
@@ -829,9 +827,9 @@ def test_persona_chat_delete_removes_session_and_clears_binding(
     assert payload["ok"] is True
     assert payload["deleted_session"] is True
     assert payload["cleared_bindings"] == [instance.id]
-    assert instance.session_id not in db.session_ids()
+    assert instance.default_chat_session_id not in db.session_ids()
     updated = PersonaInstanceStore().get(instance.id)
-    assert updated.session_id is None
+    assert updated.default_chat_session_id is None
     assert updated.mode == "configured"
     assert persona_chat_history_summary(persona_instances=[updated], session_db=db) == []
 
@@ -865,7 +863,7 @@ def test_persona_chat_delete_clears_stale_binding_when_session_already_missing(
     payload = json.loads(capsys.readouterr().out)
     assert payload["deleted_session"] is False
     assert payload["cleared_bindings"] == [instance.id]
-    assert PersonaInstanceStore().get(instance.id).session_id is None
+    assert PersonaInstanceStore().get(instance.id).default_chat_session_id is None
 
 
 def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
@@ -888,16 +886,15 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
 
     store = PersonaInstanceStore()
     owner = store.create_operator_chat(persona_id="profile_reviewer", display_name="Reviewer")
-    db.create_session(owner.session_id, "agent_runtime_persona_chat")
+    db.create_session(owner.default_chat_session_id, "agent_runtime_persona_chat")
 
     sibling = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id="persona_chat_sibling_seed")
-    sibling.default_chat_session_id = owner.session_id
-    sibling.session_id = owner.session_id
+    sibling.default_chat_session_id = owner.default_chat_session_id
     store.update(sibling)
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             persona_id=owner.persona_id,
             persona_instance_id=owner.id,
             requested_by="test",
@@ -911,7 +908,6 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
     healed = PersonaInstanceStore()
     assert healed.get(owner.id).default_chat_session_id is None
     assert healed.get(sibling.id).default_chat_session_id is None
-    assert healed.get(sibling.id).session_id is None
     # Store mutations always emit an event.
     cleared = [
         event
@@ -920,52 +916,6 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
     ]
     assert {event.payload["persona_instance_id"] for event in cleared} == {owner.id, sibling.id}
     assert {event.payload["reason"] for event in cleared} == {"chat_deleted"}
-
-
-def test_persona_chat_delete_leaves_a_pointer_to_another_session_alone(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    """Only the pointers naming THIS session are nulled.
-
-    The old delete blanked ``session_id`` unconditionally, so deleting one chat
-    could silently drop an unrelated live pointer.
-    """
-
-    cfg = _assignment_config()
-    db = _TranscriptDB()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
-
-    store = PersonaInstanceStore()
-    instance = store.create_operator_chat(persona_id="profile_reviewer", display_name="Reviewer")
-    deleted_session = instance.default_chat_session_id
-    db.create_session(deleted_session, "agent_runtime_persona_chat")
-    instance.session_id = "persona_chat_other_live"
-    store.update(instance)
-
-    code = chat_delete._cmd_persona_chat_delete(
-        SimpleNamespace(
-            session_id=deleted_session,
-            persona_id=instance.persona_id,
-            persona_instance_id=instance.id,
-            requested_by="test",
-            json=True,
-        )
-    )
-
-    assert code == 0
-    json.loads(capsys.readouterr().out)
-    updated = PersonaInstanceStore().get(instance.id)
-    # The deleted session is gone from BOTH pointers, and the unrelated live
-    # session survives (the v1 back-fill in PersonaInstance.__post_init__ then
-    # re-derives the default pointer from it — the instance keeps its real chat).
-    assert deleted_session not in {updated.default_chat_session_id, updated.session_id}
-    assert updated.session_id == "persona_chat_other_live"  # untouched
-    assert updated.default_chat_session_id == "persona_chat_other_live"
-    assert updated.mode == "chat"  # still holds a chat pointer
 
 
 def test_persona_chat_delete_reports_missing_without_silent_success(
@@ -1013,12 +963,12 @@ def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
     foreign = store.add_instance(
         persona_id="qa", placement_id="foreign-delete_agent_2", display_name="Foreign"
     )
-    db.create_session(owner.session_id, "agent_runtime_persona_chat")
-    db.append_message(owner.session_id, "user", "must survive")
+    db.create_session(owner.default_chat_session_id, "agent_runtime_persona_chat")
+    db.append_message(owner.default_chat_session_id, "user", "must survive")
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             persona_id=foreign.persona_id,
             persona_instance_id=foreign.id,
             requested_by="test",
@@ -1029,8 +979,8 @@ def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
     assert code == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload["error_kind"] == "foreign_chat_session"
-    assert db.get_session(owner.session_id) is not None
-    assert PersonaInstanceStore().get(owner.id).session_id == owner.session_id
+    assert db.get_session(owner.default_chat_session_id) is not None
+    assert PersonaInstanceStore().get(owner.id).default_chat_session_id == owner.default_chat_session_id
 
 
 def test_persona_chat_transcript_records_operator_and_assistant_turn(isolate_agent_runtime_root):

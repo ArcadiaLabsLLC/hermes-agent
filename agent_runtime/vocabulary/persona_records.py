@@ -243,9 +243,6 @@ class PersonaInstance:
     # deliberately independent from worker/run sessions: a task bind may come
     # and go without changing which operator conversation opens by default.
     default_chat_session_id: str | None = None
-    # Legacy dual-purpose pointer.  Read only for v1 migration; new writers do
-    # not use it for either chat or worker ownership.
-    session_id: str | None = None
     # WHERE ``default_chat_session_id`` dereferences: the chat head home whose
     # ``state.db`` holds this instance's operator transcript, stamped by
     # ``PersonaInstanceStore.open_chat`` whenever the bind resolved an
@@ -346,12 +343,6 @@ class PersonaInstance:
         # steering parent, so only an instance-shaped scalar seeds the set.
         if not self.steered_by and looks_like_persona_instance_id(self.spawned_by):
             self.steered_by = [self.spawned_by]
-        if (
-            not self.default_chat_session_id
-            and isinstance(self.session_id, str)
-            and self.session_id.startswith("persona_chat_")
-        ):
-            self.default_chat_session_id = self.session_id
 
 
 def apply_instance_model_overrides(

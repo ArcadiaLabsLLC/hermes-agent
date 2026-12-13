@@ -145,16 +145,16 @@ def _ambiguous_turn(db):
     owner = PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1",
                                              session_id="persona_chat_personainst_dev_agent_1")
     foreign = PersonaInstanceStore().add_instance(persona_id="qa", placement_id="foreign-placement_agent_2")
-    db.create_session(owner.session_id, "agent_runtime_persona_chat",
+    db.create_session(owner.default_chat_session_id, "agent_runtime_persona_chat",
                       model_config=({"source": "agent_runtime_persona_chat",
                                                "persona_instance_id": owner.id}))
     for state in ("pending", "executing", "outcome_unknown"):
-        transition_mission_chat_turn(session_id=owner.session_id, client_message_id="c1", turn_id="c1", state=state)
+        transition_mission_chat_turn(session_id=owner.default_chat_session_id, client_message_id="c1", turn_id="c1", state=state)
     return owner, foreign
 
 
 def _resolve_params(owner, instance_id):
-    return {"session_id": owner.session_id, "client_message_id": "c1", "turn_id": "c1", "action": "abandon",
+    return {"session_id": owner.default_chat_session_id, "client_message_id": "c1", "turn_id": "c1", "action": "abandon",
             "persona_instance_id": instance_id}
 
 
@@ -162,10 +162,10 @@ def test_turn_resolve_fences_the_owner_then_abandons(chat_db):
     owner, foreign = _ambiguous_turn(chat_db)
     refused = _rpc("runtime.chat.turn.resolve", _resolve_params(owner, foreign.id))["error"]
     assert refused["code"] == ERR_CONFLICT and refused["data"]["reason"] == "foreign_chat_session"
-    assert mission_chat_turn_record(session_id=owner.session_id, client_message_id="c1")["state"] == "outcome_unknown"
+    assert mission_chat_turn_record(session_id=owner.default_chat_session_id, client_message_id="c1")["state"] == "outcome_unknown"
     result = _rpc("runtime.chat.turn.resolve", _resolve_params(owner, owner.id))["result"]
     assert result["journal_state"] == "abandoned" and result["resolution"] == "abandon"
-    record = mission_chat_turn_record(session_id=owner.session_id, client_message_id="c1")
+    record = mission_chat_turn_record(session_id=owner.default_chat_session_id, client_message_id="c1")
     assert record["state"] == "abandoned" and record["resolution_actor"] == owner.id
     again = _rpc("runtime.chat.turn.resolve", _resolve_params(owner, owner.id))["error"]
     assert again["data"]["reason"] == "chat_turn_resolution_mismatch"
@@ -192,14 +192,14 @@ def test_turn_resolve_argv_and_method_reach_one_implementation(monkeypatch, caps
 
 def test_delete_runs_the_argv_handler_and_returns_its_row(chat_db, capsys):
     instance = PersonaInstanceStore().create_operator_chat(persona_id="profile:reviewer", display_name="Reviewer")
-    chat_db.create_session(instance.session_id, "agent_runtime_persona_chat")
-    chat_db.append_message(instance.session_id, "user", "delete this")
-    params = {"session_id": instance.session_id, "persona_id": instance.persona_id,
+    chat_db.create_session(instance.default_chat_session_id, "agent_runtime_persona_chat")
+    chat_db.append_message(instance.default_chat_session_id, "user", "delete this")
+    params = {"session_id": instance.default_chat_session_id, "persona_id": instance.persona_id,
               "persona_instance_id": instance.id}
     result = _rpc("runtime.persona.chat.delete", params)["result"]
     assert capsys.readouterr().out == ""
     assert result["deleted_session"] is True and result["cleared_bindings"] == [instance.id]
-    assert instance.session_id not in chat_db.session_ids()
+    assert instance.default_chat_session_id not in chat_db.session_ids()
     gone = _rpc("runtime.persona.chat.delete", params)["error"]
     assert gone["code"] == ERR_NOT_FOUND and gone["data"]["reason"] == "not_found"
 
@@ -207,12 +207,12 @@ def test_delete_runs_the_argv_handler_and_returns_its_row(chat_db, capsys):
 def test_delete_refuses_a_root_owned_by_another_instance(chat_db):
     owner = PersonaInstanceStore().create_operator_chat(persona_id="dev", display_name="Dev",
                                                          persona_instance_id="personainst_dev_agent_1")
-    chat_db.create_session(owner.session_id, "agent_runtime_persona_chat")
+    chat_db.create_session(owner.default_chat_session_id, "agent_runtime_persona_chat")
     other = PersonaInstanceStore().add_instance(persona_id="qa", placement_id="other-placement_agent_9")
     error = _rpc("runtime.persona.chat.delete",
-                 {"session_id": owner.session_id, "persona_instance_id": other.id})["error"]
+                 {"session_id": owner.default_chat_session_id, "persona_instance_id": other.id})["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "foreign_chat_session"
-    assert owner.session_id in chat_db.session_ids()
+    assert owner.default_chat_session_id in chat_db.session_ids()
 
 
 # The delete's account fence (row RT-FU-DELETING-A-SAVED-CHAT-CHECKS-WHICH-ACCOUNT-IT-BELONGS-TO-AS-ARCHIVING-DOES).
@@ -226,14 +226,14 @@ OWNER_SCOPE, OTHER_SCOPE = "a" * 64, "b" * 64
 def _scoped_chat(db, scope: str = OWNER_SCOPE):
     """A saved chat whose session row names ``scope`` as its account, as a scoped open writes it."""
     instance = PersonaInstanceStore().create_operator_chat(persona_id="profile:reviewer", display_name="Reviewer")
-    db.create_session(instance.session_id, "agent_runtime_persona_chat",
+    db.create_session(instance.default_chat_session_id, "agent_runtime_persona_chat",
                       model_config=({"client_scope": scope}))
-    db.append_message(instance.session_id, "user", "keep this")
+    db.append_message(instance.default_chat_session_id, "user", "keep this")
     return instance
 
 
 def _delete(instance, **params):
-    return _rpc("runtime.persona.chat.delete", {"session_id": instance.session_id,
+    return _rpc("runtime.persona.chat.delete", {"session_id": instance.default_chat_session_id,
                                                  "persona_instance_id": instance.id, **params})
 
 
@@ -243,9 +243,9 @@ def test_delete_refuses_another_accounts_chat(chat_db):
     instance = _scoped_chat(chat_db)
     error = _delete(instance, client_scope=OTHER_SCOPE)["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "conversation_owner_changed"
-    assert instance.session_id in chat_db.session_ids()
-    assert [(row["role"], row["content"]) for row in chat_db.transcript(instance.session_id)] == [("user", "keep this")]
-    assert PersonaInstanceStore().get(instance.id).default_chat_session_id == instance.session_id
+    assert instance.default_chat_session_id in chat_db.session_ids()
+    assert [(row["role"], row["content"]) for row in chat_db.transcript(instance.default_chat_session_id)] == [("user", "keep this")]
+    assert PersonaInstanceStore().get(instance.id).default_chat_session_id == instance.default_chat_session_id
 
 
 def test_delete_by_the_owning_account_or_an_unscoped_call_goes_through(chat_db):
@@ -253,10 +253,10 @@ def test_delete_by_the_owning_account_or_an_unscoped_call_goes_through(chat_db):
     ``chat_delete``) -> the owner's own delete is refused, red. An unscoped call keeps today's authority."""
     owned = _scoped_chat(chat_db)
     result = _delete(owned, client_scope=OWNER_SCOPE)["result"]
-    assert result["deleted_session"] is True and owned.session_id not in chat_db.session_ids()
+    assert result["deleted_session"] is True and owned.default_chat_session_id not in chat_db.session_ids()
     unscoped = _scoped_chat(chat_db)
     assert _delete(unscoped)["result"]["deleted_session"] is True
-    assert unscoped.session_id not in chat_db.session_ids()
+    assert unscoped.default_chat_session_id not in chat_db.session_ids()
 
 
 def test_delete_refuses_a_malformed_scope_before_reading_the_chat(chat_db):
@@ -265,7 +265,7 @@ def test_delete_refuses_a_malformed_scope_before_reading_the_chat(chat_db):
     instance = _scoped_chat(chat_db)
     error = _delete(instance, client_scope="not-a-digest")["error"]
     assert error["data"]["reason"] == "invalid_client_scope"
-    assert instance.session_id in chat_db.session_ids()
+    assert instance.default_chat_session_id in chat_db.session_ids()
 
 
 def test_create_mints_an_agent_profile_with_its_chat_root(chat_db, capsys):

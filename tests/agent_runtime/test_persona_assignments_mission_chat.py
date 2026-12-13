@@ -207,7 +207,7 @@ def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
 
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
     instance = PersonaInstanceStore().create_operator_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
-    first_thread = instance.session_id
+    first_thread = instance.default_chat_session_id
     assert chat_open._cmd_persona_instance_open_chat(Namespace(
         persona_id="dev", persona_instance_id=instance.id, session_id=None, new_session=True,
         idempotency_key="draft-chat-1", add_instance=False, json=True,
@@ -643,27 +643,27 @@ def test_mission_chat_retry_recovers_native_reply_before_outcome_unknown(
     instance = PersonaInstanceStore().open_chat(
         persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_personainst_dev_agent_1"
     )
-    db.create_session(instance.session_id, "agent_runtime_persona_chat")
+    db.create_session(instance.default_chat_session_id, "agent_runtime_persona_chat")
     db.append_message(
-        instance.session_id,
+        instance.default_chat_session_id,
         "user",
         "recover me",
         platform_message_id="client_recover_native",
     )
     db.append_message(
-        instance.session_id,
+        instance.default_chat_session_id,
         "assistant",
         "Native reply already committed.",
         platform_message_id="client_recover_native",
     )
     transition_mission_chat_turn(
-        session_id=instance.session_id,
+        session_id=instance.default_chat_session_id,
         client_message_id="client_recover_native",
         turn_id="client_recover_native",
         state="pending",
     )
     transition_mission_chat_turn(
-        session_id=instance.session_id,
+        session_id=instance.default_chat_session_id,
         client_message_id="client_recover_native",
         turn_id="client_recover_native",
         state="executing",
@@ -679,7 +679,7 @@ def test_mission_chat_retry_recovers_native_reply_before_outcome_unknown(
         SimpleNamespace(
             persona_id="dev",
             persona_instance_id=instance.id,
-            session_id=instance.session_id,
+            session_id=instance.default_chat_session_id,
             task_id=None,
             goal_id=None,
             message="recover me",
@@ -698,7 +698,7 @@ def test_mission_chat_retry_recovers_native_reply_before_outcome_unknown(
     assert payload["reply"] == "Native reply already committed."
     assert payload["idempotent_replay"] is True
     assert mission_chat_turn_record(
-        session_id=instance.session_id,
+        session_id=instance.default_chat_session_id,
         client_message_id="client_recover_native",
     )["state"] == "projected"
     projected = [
@@ -726,7 +726,7 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
         persona_id="qa", placement_id="foreign-placement_agent_2"
     )
     db.create_session(
-        owner.session_id,
+        owner.default_chat_session_id,
         "agent_runtime_persona_chat",
         model_config=(
             {
@@ -737,7 +737,7 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
     )
     for state in ("pending", "executing", "outcome_unknown"):
         transition_mission_chat_turn(
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             client_message_id="client_ambiguous",
             turn_id="client_ambiguous",
             state=state,
@@ -745,7 +745,7 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
 
     bad_code = chat_tickets_commands._cmd_mission_chat_turn_resolve(
         SimpleNamespace(
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             client_message_id="client_ambiguous",
             turn_id="client_ambiguous",
             action="abandon",
@@ -758,12 +758,12 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
     assert bad_code == 2
     assert bad["error_kind"] == "foreign_chat_session"
     assert mission_chat_turn_record(
-        session_id=owner.session_id, client_message_id="client_ambiguous"
+        session_id=owner.default_chat_session_id, client_message_id="client_ambiguous"
     )["state"] == "outcome_unknown"
 
     code = chat_tickets_commands._cmd_mission_chat_turn_resolve(
         SimpleNamespace(
-            session_id=owner.session_id,
+            session_id=owner.default_chat_session_id,
             client_message_id="client_ambiguous",
             turn_id="client_ambiguous",
             action="abandon",
@@ -774,7 +774,7 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
     )
     payload = json.loads(capsys.readouterr().out)
     record = mission_chat_turn_record(
-        session_id=owner.session_id, client_message_id="client_ambiguous"
+        session_id=owner.default_chat_session_id, client_message_id="client_ambiguous"
     )
     assert code == 0
     assert payload["journal_state"] == "abandoned"
@@ -1713,7 +1713,7 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
                 runtime_root=".",
                 state=WorkerSessionState.IDLE,
                 mode="chat",
-                session_id="persona_chat_personainst_profile_alice",
+                default_chat_session_id="persona_chat_personainst_profile_alice",
                 # Regression: a profile-backed instance is synthesized rather
                 # than loaded from AgentStore. Explicit skill policy must still
                 # overlay through the typed AgentPersona path; the old
@@ -1771,7 +1771,7 @@ def test_profile_persona_instance_summary_includes_tool_visibility(isolate_agent
         runtime_root=str(REPO_ROOT),
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id="persona_chat_personainst_profile_alice_e898c1dc3794",
+        default_chat_session_id="persona_chat_personainst_profile_alice_e898c1dc3794",
     )
 
     summary = persona_instance_summary(instance)
@@ -1840,7 +1840,7 @@ def test_profile_persona_instance_preview_reflects_an_operator_restriction(
         runtime_root=str(REPO_ROOT),
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id=session_id,
+        default_chat_session_id=session_id,
     )
 
     summary = persona_instance_summary(instance)

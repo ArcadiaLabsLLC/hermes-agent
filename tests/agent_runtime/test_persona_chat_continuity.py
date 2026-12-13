@@ -45,22 +45,6 @@ def _instance(**overrides) -> PersonaInstance:
     return PersonaInstance(**values)
 
 
-def test_01_legacy_chat_pointer_migrates_without_worker_alias():
-    row = _instance(session_id="persona_chat_personainst_dev_old")
-    assert row.default_chat_session_id == "persona_chat_personainst_dev_old"
-
-
-def test_02_non_chat_session_write_never_overwrites_default_chat(isolate_agent_runtime_root):
-    # S56 deleted PersonaInstance.active_worker_session_id with the worker
-    # session store; the surviving guard is that a non-``persona_chat_*``
-    # session_id write must not clobber the default chat pointer.
-    store = PersonaInstanceStore()
-    row = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_root")
-    row.session_id = "worker_session"
-    store.update(row)
-    assert store.get(row.id).default_chat_session_id == "persona_chat_root"
-
-
 def test_03_multiple_roots_repoint_only_the_default(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
     first = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_first")
@@ -1511,11 +1495,6 @@ def test_a_transcript_write_that_fails_retracts_the_bind_it_was_ordered_behind(
     live = PersonaInstanceStore().get("personainst_dev_agent_1")
     pointer = live.default_chat_session_id
     assert pointer is None, f"the failed mint left a phantom pointer: {pointer!r}"
-    # The legacy mirror moves WITH the authority:
-    # ``PersonaInstance.__post_init__`` re-derives ``default_chat_session_id``
-    # from a ``persona_chat_*`` ``session_id``, so a half-retraction would
-    # resurrect the phantom on the next read.
-    assert live.session_id is None
     # And the read verbs answer the honest "no thread yet", so the next mint
     # makes a fresh, durable root instead of re-offering the dead one.
     assert (
@@ -1748,7 +1727,6 @@ def test_a_retracted_fresh_mint_does_not_leave_a_chat_mode_with_no_chat(
 
     live = PersonaInstanceStore().get("personainst_dev_agent_1")
     assert live.default_chat_session_id is None
-    assert live.session_id is None
     assert live.mode == "configured", (
         "the retracted bind left mode='chat' on a row with no chat pointer — "
         "the launcher ranks that row above a genuinely idle sibling when it "

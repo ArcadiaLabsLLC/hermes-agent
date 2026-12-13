@@ -74,7 +74,7 @@ def persona_chat_trace_summary(
             acc = _TraceAccumulator(
                 instance_id=instance_id,
                 persona_id=persona_id,
-                session_id=safe_assignment_text(getattr(instance, "session_id", None), limit=200),
+                session_id=safe_assignment_text(getattr(instance, "default_chat_session_id", None), limit=200),
             )
             accumulators[instance_id] = acc
             order.append(instance_id)
@@ -82,7 +82,7 @@ def persona_chat_trace_summary(
 
     # --- The conversational chat-turn trace, keyed on the bound session. ---
     for instance in instances:
-        session_id = safe_assignment_text(getattr(instance, "session_id", None), limit=200)
+        session_id = safe_assignment_text(getattr(instance, "default_chat_session_id", None), limit=200)
         persona_id = canonical_chat_persona_id(getattr(instance, "persona_id", None))
         if not session_id or not persona_id:
             continue
@@ -153,7 +153,7 @@ def read_persona_chat_trace(persona_instance_id: str, *, event_log: Any | None =
     )
     if rows:
         return rows[0]
-    session_id = safe_assignment_text(getattr(instance, "session_id", None), limit=200)
+    session_id = safe_assignment_text(getattr(instance, "default_chat_session_id", None), limit=200)
     return {
         "persona_instance_id": instance.id,
         "persona_id": canonical_chat_persona_id(instance.persona_id),

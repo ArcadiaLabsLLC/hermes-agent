@@ -58,8 +58,9 @@ def _senders() -> dict[str, str]:
     from agent_runtime.agents import instances_by_identity
     from agent_runtime.agents import offered_persona_instances
 
-    return {str(instance.session_id): agent_id for agent_id, instance in instances_by_identity(offered_persona_instances())
-            if getattr(instance, "session_id", None)}
+    return {str(instance.default_chat_session_id): agent_id
+            for agent_id, instance in instances_by_identity(offered_persona_instances())
+            if instance.default_chat_session_id}
 
 
 def read_settled_dispatches(*, persona_instance_id: str | None = None,

@@ -65,7 +65,8 @@ def test_every_persona_instance_field_is_classified():
     # 41 since RT-PERSONA-ENSURE-REVERTS-INSTANCE-RENAME (2026-11-10): display_name_custom, local-only.
     # 42 since RT-AGENTS-THAT-LIVED-NOWHERE-BECOME-ORDINARY-AGENTS-IN-THE-DEFAULT-WORKSPACE (2026-11-21):
     # adopted_from_global, local-only (an adopted row never travels).
-    assert len(names) == 42, "the contract classifies the adoption stamp with the existing 41 fields"
+    # 41 since the chat pointer collapsed to default_chat_session_id: the mirror field session_id is gone.
+    assert len(names) == 41, "the contract classifies the adoption stamp with the existing 40 fields"
 
     # Fields, so the travelling set in FIELD names (one set with the allowlist since
     # RT-WS-RECALL-RENAME-S3-PUBLISH: every field publishes under its own name).
@@ -95,7 +96,8 @@ def test_every_persona_instance_field_is_classified():
     # +1 chat_head_kind (RT-CHAT-HEAD-CH2-LADDER), +1 slot_context_custom (RT-SLOT-CONTEXT-FILE-PICKS).
     # +1 display_name_custom (RT-PERSONA-ENSURE-REVERTS-INSTANCE-RENAME), +1 adopted_from_global
     # (RT-AGENTS-THAT-LIVED-NOWHERE-BECOME-ORDINARY-AGENTS-IN-THE-DEFAULT-WORKSPACE).
-    assert len(PERSONA_INSTANCE_NEVER_TRAVELS_KEYS) == 22
+    # -1 session_id (the mirror field is gone; default_chat_session_id is the one chat pointer).
+    assert len(PERSONA_INSTANCE_NEVER_TRAVELS_KEYS) == 21
     assert len(PERSONA_INSTANCE_DERIVED_KEYS) == 6
 
 
@@ -108,7 +110,7 @@ def test_the_fields_the_ruling_named_are_on_the_side_it_named():
         assert name in PERSONA_INSTANCE_ALLOWED_KEYS
     for name in ("model", "provider", "api_mode", "reasoning_effort", "model_override_issued_at"):
         assert name in PERSONA_INSTANCE_ALLOWED_KEYS, "the override tier and its clock travel together"
-    for name in ("runtime_root", "default_chat_session_id", "session_id", "chat_head_home"):
+    for name in ("runtime_root", "default_chat_session_id", "chat_head_home"):
         assert name in PERSONA_INSTANCE_NEVER_TRAVELS_KEYS
     for name in ("active_run_id", "current_task_id", "current_assignment_id", "goal_id", "returned_to"):
         assert name in PERSONA_INSTANCE_LOCAL_ONLY_KEYS, "a live execution binding is never imported"
@@ -170,7 +172,6 @@ def test_a_live_binding_never_reaches_the_wire():
             returned_to="personainst_other",
             default_chat_session_id="persona_chat_x_0123456789ab",
             chat_head_home="alice",
-            session_id="persona_chat_legacy",
             current_chat_goal="ship the thing",
         )
     )

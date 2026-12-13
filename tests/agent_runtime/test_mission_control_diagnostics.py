@@ -36,7 +36,6 @@ def _instance(session_id, *, persona_id="dev", mode="chat", task_id=None):
         state=WorkerSessionState.IDLE,
         mode=mode,
         current_task_id=task_id,
-        session_id=session_id,
         default_chat_session_id=session_id,
     )
 

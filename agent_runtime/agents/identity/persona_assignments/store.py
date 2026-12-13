@@ -343,7 +343,6 @@ class PersonaInstanceStore:
         "realm_id",
         "mode",
         "default_chat_session_id",
-        "session_id",
         "chat_head_home",
         "chat_head_kind",
     )

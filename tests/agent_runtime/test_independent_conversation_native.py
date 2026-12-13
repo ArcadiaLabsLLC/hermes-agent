@@ -20,7 +20,7 @@ def test_completed_native_turns_keep_the_selected_cockpit_root(monkeypatch):
         store = PersonaInstanceStore()
         for index in range(3):
             row = store.get(target["persona_instance_id"])
-            assert row.session_id == row.default_chat_session_id == selected
+            assert row.default_chat_session_id == selected
             turn = f"ordinary-{index}"
             sent = peer.call("runtime.operator.conversation.message", **target,
                              turn_request_id=turn, message="Reply briefly. Do not use tools.", stream=True)
@@ -39,7 +39,7 @@ def test_completed_native_turns_keep_the_selected_cockpit_root(monkeypatch):
             state = wait_until(finished, timeout=60, interval=0.1, what="native independent turn to finish")
             assert sum("Local native answer" in m["text"] for m in state["messages"]) == index + 1
             row = store.get(target["persona_instance_id"])
-            assert row.session_id == row.default_chat_session_id == selected
+            assert row.default_chat_session_id == selected
         replay = peer.call("runtime.agent.conversation.create", **scope, idempotency_key="ordinary")
         assert replay["session_id"] == target["session_id"] and replay["idempotent_replay"]
     requests = [(auth, body) for auth, body in Provider.requests if body.get("stream")]

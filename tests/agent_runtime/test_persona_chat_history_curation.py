@@ -539,7 +539,7 @@ def test_persona_chat_history_emits_no_mission_row_for_a_stored_mission_instance
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="task_bound",
-        session_id="mission_dev",
+        default_chat_session_id="mission_dev",
         current_task_id="task_1",
     )
 
@@ -1595,7 +1595,7 @@ def test_persona_chat_trace_projects_canonical_profile_persona():
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id="persona_chat_alice",
+        default_chat_session_id="persona_chat_alice",
     )
 
     rows = persona_chat_trace_summary(persona_instances=[instance], event_log=events)
@@ -1678,7 +1678,7 @@ def _persona_instance(instance_id: str, persona_id: str, session_id: str) -> Per
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id=session_id,
+        default_chat_session_id=session_id,
     )
 
 
@@ -1692,7 +1692,6 @@ def _chat_persona_instance(instance_id: str, persona_id: str, session_id: str) -
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="chat",
-        session_id=session_id,
         default_chat_session_id=session_id,
     )
 

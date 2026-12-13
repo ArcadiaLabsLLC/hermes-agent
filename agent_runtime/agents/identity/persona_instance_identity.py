@@ -245,7 +245,7 @@ def _repair_canonical(store: PersonaInstanceStore, plan: _FoldPlan, by_id: dict[
     if target is None:
         store.update(from_jsonable(PersonaInstance, {**to_jsonable(instance), "id": plan.canonical}))
     elif _legacy_surface_wins(instance, target):
-        target.session_id = instance.session_id or target.session_id
+        target.default_chat_session_id = instance.default_chat_session_id or target.default_chat_session_id
         target.display_name = instance.display_name or target.display_name
         target.profile_id = instance.profile_id or target.profile_id
         if (instance.mode or "").lower() in {"chat", "free_floating"}:

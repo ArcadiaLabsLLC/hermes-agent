@@ -59,7 +59,7 @@ def _tool(phase, name, call_id):
 def _instance():
     return PersonaInstance(
         id="personainst_dev", persona_id="dev", role="dev", display_name="Dev", profile_id=None,
-        runtime_root="test-runtime", state=WorkerSessionState.IDLE, mode="chat", session_id=SESSION,
+        runtime_root="test-runtime", state=WorkerSessionState.IDLE, mode="chat", default_chat_session_id=SESSION,
         updated_at="2026-10-03T00:00:00Z",
     )
 

@@ -255,7 +255,7 @@ def test_a_new_session_open_mints_a_root_and_answers_the_two_keys_the_bridge_rea
     assert row["idempotent_replay"] is False
     assert row["selected"] is True
     # The binding really moved, read back off the store rather than off the ack.
-    assert PersonaInstanceStore().get(instance_id).session_id == row["session_id"]
+    assert PersonaInstanceStore().get(instance_id).default_chat_session_id == row["session_id"]
 
 
 def test_the_method_row_is_the_argv_verbs_row_key_for_key(placed_agent, capsys):
@@ -674,13 +674,13 @@ def test_kill_active_is_refused_on_open_chat_and_create_and_binds_nothing(placed
     assert "kill_active" not in serve_rpc.manifest()["params"][OPEN_CHAT_METHOD]
     assert "kill_active" not in serve_rpc.manifest()["params"]["runtime.persona.instance.create"]
     instance_id = placed_agent["persona_instance_id"]
-    before = PersonaInstanceStore().get(instance_id).session_id
+    before = PersonaInstanceStore().get(instance_id).default_chat_session_id
     for value in (True, False):
         refused = _call({"persona_id": PERSONA, "persona_instance_id": instance_id,
                          "new_session": True, "idempotency_key": f"ka-{value}", "kill_active": value})
         assert refused["error"]["code"] == serve_rpc.ERR_INVALID_PARAMS, refused
         assert refused["error"]["data"]["reason"] == "kill_active_retired"
-    assert PersonaInstanceStore().get(instance_id).session_id == before
+    assert PersonaInstanceStore().get(instance_id).default_chat_session_id == before
     created = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "ka-create", "method": "runtime.persona.instance.create",
                                         "params": {"persona_id": PERSONA, "display_name": "D", "kill_active": True}})
     assert created["error"]["code"] == serve_rpc.ERR_INVALID_PARAMS, created

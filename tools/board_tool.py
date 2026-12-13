@@ -70,7 +70,7 @@ def _persona_for_session(session_id):
         from agent_runtime.agents import PersonaInstanceStore
 
         for instance in PersonaInstanceStore().list_all():
-            if getattr(instance, "session_id", None) == session_id:
+            if getattr(instance, "default_chat_session_id", None) == session_id:
                 return getattr(instance, "persona_id", None) or "agent"
     except Exception:  # attribution is best-effort
         logger.debug("board tool: could not resolve persona for session", exc_info=True)

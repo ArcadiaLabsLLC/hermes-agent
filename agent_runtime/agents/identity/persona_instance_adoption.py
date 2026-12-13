@@ -185,11 +185,8 @@ def _live_chats(instance: Any) -> list[str]:
     The chat the instance has loaded, the one Eternia's chat panel binds it to (``summary.py`` writes the
     wire ``sessionId`` from this pointer). The move ledger's saved chats are not live chats."""
 
-    chats = []
-    for value in (getattr(instance, "default_chat_session_id", None), getattr(instance, "session_id", None)):
-        if isinstance(value, str) and value.startswith("persona_chat_") and value not in chats:
-            chats.append(value)
-    return chats
+    value = getattr(instance, "default_chat_session_id", None)
+    return [value] if isinstance(value, str) and value.startswith("persona_chat_") else []
 
 
 def _row_chats(instance: Any, moves: dict[str, str]) -> list[str]:
