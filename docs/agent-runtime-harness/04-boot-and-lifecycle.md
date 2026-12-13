@@ -429,9 +429,10 @@ would be inherited by every subprocess a handler spawns, which is a different qu
 `agent_runtime/chat_turn/engine/default_scope.py::ensure_default_scope`). The Default realm and workspace
 (`realm_default` / `ws_default`) for the namespace being served. `harness init` runs once against
 the base root, so a namespace created later had none until this phase; it is idempotent and
-fail-open (a store that needs reconciliation is left to the operator), it writes no active pointer
-(`seed_active_pointers=False` — a boot is not an operator intent), and `default_scope_created:
-true` rides the ready frame only on the boot that wrote it.
+fail-open, it parks only empty active pointers (`boot=True`: an empty realm pointer takes the
+default realm, an empty workspace pointer the active realm's default workspace, under a basis any
+operator `use` beats; a chosen workspace never moves), and `default_scope_created: true` rides the
+ready frame only on the boot that wrote it.
 
 **Orphaned turns** (`orphaned_turn_sweep_ms`, `serve.py` →
 `agent_runtime/chats/sessions/persona_chat_continuity/lease.py::repair_orphaned_chat_turns`). A native turn holds the OS-backed root lease for

@@ -33,7 +33,7 @@ def test_a_fresh_namespace_boot_and_snapshot_builds_write_no_hidden_copy():
     from agent_runtime.snapshot import build_snapshot
     from agent_runtime.status import build_status
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     build_snapshot()
     build_snapshot()
     build_status()
@@ -46,7 +46,7 @@ def test_the_first_new_chat_places_an_instance_in_the_default_workspace():
     """The operator's open of a bare agent places ``personainst_<persona>_agent_<hex>`` in ``ws_default``."""
     from agent_runtime.agents import reuse_or_place
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     instance_id, refusal = reuse_or_place("dev")
     assert refusal is None and instance_id.startswith(f"{persona_instance_id_for('dev')}_agent_")
     assert PersonaInstanceStore().get(instance_id).workspace_id == DEFAULT_WORKSPACE_ID
@@ -167,7 +167,7 @@ def test_the_cli_operator_chat_opens_on_a_placed_instance(capsys):
 
     from hermes_cli.harness_parts.persona import lifecycle_commands
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     args = SimpleNamespace(
         json=True, persona_id="dev", title="t", display_name="Cli chat", requested_by="cli", coordinator_id=None,
         client_message_id=None, client_scope=None, session_id=None, workspace_id=None, realm_id=None,

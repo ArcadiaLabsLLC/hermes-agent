@@ -74,7 +74,7 @@ def test_a_bare_open_with_no_idle_instance_places_one_and_announces_it():
     ``foreign_chat_session``, red; drop the announce in ``chat_binding._commit_chat_opened`` → no
     ``persona_instance.created``, red."""
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     chat = _saved_chat_on_the_bare_name()
 
     reply = _rpc({"persona_id": "dev", "session_id": chat})
@@ -96,7 +96,7 @@ def test_a_saved_chat_on_an_agents_bare_name_replaces_the_idle_instances_chat():
 
     from agent_runtime.agents import reuse_or_place
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     idle, refusal = reuse_or_place("dev")
     assert refusal is None
     store = PersonaInstanceStore()
@@ -136,7 +136,7 @@ def test_a_bare_open_never_makes_a_row_under_the_bare_id():
     in ``chat_binding._load_or_mint_chat_instance`` together with the door's canonical-arm placement → the
     open binds the bare id and makes the held row, red."""
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     chat = _saved_chat_on_the_bare_name()
     assert "result" in _rpc({"persona_id": "dev", "session_id": chat})
     assert "result" in _rpc({"persona_id": "dev", "session_id": chat})
@@ -158,7 +158,7 @@ def test_a_placements_batch_stays_patch_coverable(monkeypatch):
         return cfg
 
     monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     floor = len(_all_events())
     _placed, refusal = reuse_or_place("dev")
     assert refusal is None

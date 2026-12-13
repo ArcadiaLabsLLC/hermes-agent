@@ -72,7 +72,7 @@ def work_assignees(monkeypatch):
 
 def test_a_work_assignee_with_no_pointer_is_adopted(work_assignees):
     """Kind (2). Kill-mutation: drop the assignee test in ``canonical_row_holdings`` → archived, red."""
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed()
     work_assignees["value"] = frozenset({COPY})
     assert _fates(adopt_global_rows(apply=True)) == {COPY: ("adopted", None)}
@@ -84,7 +84,7 @@ def test_a_copy_holding_only_transcript_chats_is_archived_and_its_chats_stay_lis
     chat under the agent, flagged ``holder_retired``."""
     from agent_runtime.chats import persona_chat_history_summary
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed()
     _saved_chat()
     _saved_chat(f"persona_chat_{persona_instance_id_for('qa')}_00000000000a", persisted=COPY)
@@ -101,7 +101,7 @@ def test_a_copy_holding_only_transcript_chats_is_archived_and_its_chats_stay_lis
 
 
 def test_a_per_profile_head_copy_is_flagged_in_the_census(work_assignees):
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed(chat_head_kind=CHAT_HEAD_KIND_PER_PROFILE)
     entry = adopt_global_rows(apply=False)[0]
     assert entry["fate"] == "would_archive" and entry["per_profile_head"] is True
@@ -109,7 +109,7 @@ def test_a_per_profile_head_copy_is_flagged_in_the_census(work_assignees):
 
 def test_an_unreadable_work_board_archives_nothing(work_assignees):
     """Kill-mutation: drop the ``work_read`` test in ``_archive_or_hold`` → the copy is archived, red."""
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed()
     work_assignees["value"] = None
     assert _fates(adopt_global_rows(apply=True)) == {COPY: ("held_local", "work_unreadable")}
@@ -134,7 +134,7 @@ def test_a_row_the_adoption_cannot_place_is_held_machine_local(work_assignees):
     assert raw["adopted_from_global"] and raw.get("workspace_id") is None
     assert unstamped_hidden_copies() == []
     # Retried at the next run: once the Default workspace exists the held row is adopted.
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     assert _fates(adopt_global_rows(apply=True)) == {COPY: ("adopted", None)}
     assert _raw()["workspace_id"] == DEFAULT_WORKSPACE_ID
 

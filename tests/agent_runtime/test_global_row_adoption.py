@@ -75,7 +75,7 @@ def test_an_adopted_row_keeps_its_workspace_on_decode():
 
 
 def test_a_row_holding_a_chat_becomes_an_ordinary_seated_agent_keeping_its_id(chatted_today):
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed(default_chat_session_id=CHAT)
     data = reconcile_persona_instances(apply=True)
     assert _fates(data["adoption"]) == {CANONICAL: ("adopted", None)}
@@ -93,7 +93,7 @@ def test_a_row_holding_a_chat_becomes_an_ordinary_seated_agent_keeping_its_id(ch
 
 def test_a_reconcile_keeps_an_adopted_rows_workspace(chatted_today):
     """A second run does nothing, and does not clear the adopted row's pointers."""
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed(default_chat_session_id=CHAT)
     reconcile_persona_instances(apply=True)
     first = _raw()
@@ -103,7 +103,7 @@ def test_a_reconcile_keeps_an_adopted_rows_workspace(chatted_today):
 
 
 def test_the_dry_run_names_each_rows_fate_and_writes_nothing():
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed(default_chat_session_id=CHAT)
     _seed(persona_instance_id_for("qa"), persona_id="qa")  # holds nothing
     _seed(persona_instance_id_for("dev"), persona_id="dev", assigned_slots=["app"], active_run_id="run_1")
@@ -122,7 +122,7 @@ def test_an_empty_row_is_archived_through_retires_archive():
     """RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT: an empty hidden copy is retired, never deleted."""
     from agent_runtime.agents import retired_persona_instance_ids
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed()
     assert _fates(adopt_global_rows(apply=True)) == {CANONICAL: ("archived", None)}
     assert not persona_instance_path(CANONICAL).exists() and CANONICAL not in _desk_ids()
@@ -139,7 +139,7 @@ def test_an_empty_row_is_archived_through_retires_archive():
     ],
 )
 def test_a_row_holding_a_goal_work_or_slots_is_adopted(fields, holds):
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed(**fields)
     report = adopt_global_rows(apply=True)
     assert report[0]["fate"] == "adopted" and report[0]["holds"] == holds
@@ -148,7 +148,7 @@ def test_a_row_holding_a_goal_work_or_slots_is_adopted(fields, holds):
 def test_a_saved_chat_the_move_ledger_names_counts_as_holding_a_chat():
     from agent_runtime.agents import record_chat_move
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed()
     record_chat_move("persona_chat_other_0123456789ab", CANONICAL)
     assert adopt_global_rows(apply=True)[0]["holds"] == ["chat"]
@@ -157,7 +157,7 @@ def test_a_saved_chat_the_move_ledger_names_counts_as_holding_a_chat():
 def test_a_gateway_bound_row_is_adopted():
     from agent_runtime.devices.serve_gateway_auth.store import write_devices
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed()
     write_devices(paths.store_root(), {"dev_1": {
         "device_id": "dev_1", "tier": "console", "kind": "channel", "bound_instances": [CANONICAL]}})
@@ -169,7 +169,7 @@ def test_a_row_whose_chat_runs_a_goal_is_skipped_until_the_next_run(monkeypatch)
 
     from agent_runtime.chat_turn import chat_goal
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed(default_chat_session_id=CHAT)
     monkeypatch.setattr(chat_goal, "bindings", lambda: [SimpleNamespace(root_session_id=CHAT)])
     assert _fates(adopt_global_rows(apply=True)) == {CANONICAL: ("held_local", "running_goal")}
@@ -178,7 +178,7 @@ def test_a_row_whose_chat_runs_a_goal_is_skipped_until_the_next_run(monkeypatch)
 
 def test_a_default_realm_with_a_backup_remote_adopts_nothing():
     """§6 rule 1. Kill-mutation: drop the ``sync_manifest_ref`` test in ``_default_scope`` → red."""
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     realm = RealmStore().get(DEFAULT_REALM_ID)
     realm.sync_manifest_ref = "https://example.invalid/backup.git"
     RealmStore().save(realm, emit_event=False)
@@ -196,7 +196,7 @@ def _adopted_beside_a_placed_desk() -> str:
     """The adopted row plus an ordinary placed instance's desk in the same workspace (the control)."""
     from agent_runtime.agents import seat_added_instance
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed(default_chat_session_id=CHAT)
     adopt_global_rows(apply=True)
     placed = f"{CANONICAL}_agent_2"
@@ -260,7 +260,7 @@ def test_the_dry_run_does_not_adopt_a_row_an_earlier_phase_archives():
     """A row of a persona this runtime no longer has is pruned by phase 2; the dry run's phase 7
     must not preview it as ``would_adopt`` (seen in the lane's CLI read on a bare home).
     Kill-mutation: drop the ``leaving`` test in ``adopt_global_rows`` → red."""
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     ghost = persona_instance_id_for("ghost_persona")
     _seed(ghost, persona_id="ghost_persona", default_chat_session_id=f"persona_chat_{ghost}_0123456789ab")
     applied_twin = reconcile_persona_instances(apply=False)

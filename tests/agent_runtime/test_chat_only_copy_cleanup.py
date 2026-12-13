@@ -70,7 +70,7 @@ def adopted_copies(monkeypatch):
     from agent_runtime.agents import persona_instance_adoption as adoption
 
     monkeypatch.setattr(adoption, "_work_assignee_tokens", lambda: frozenset())
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _adopted(CHAT_ONLY, "dev")
     _saved_chat(SAVED)
     record_chat_move(SAVED, CHAT_ONLY)
@@ -131,7 +131,7 @@ def test_a_hidden_copy_with_a_live_chat_survives_adoption_and_cleanup_in_one_run
     from agent_runtime.agents import persona_instance_adoption as adoption
 
     monkeypatch.setattr(adoption, "_work_assignee_tokens", lambda: frozenset())
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     row = PersonaInstance(
         id=LIVE, persona_id="backend_dev", role="backend_dev", display_name="backend_dev", profile_id=None,
         runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode="configured",

@@ -97,7 +97,7 @@ def _seed(workspace_id: str = WORKSPACE):
 
     # The serve boot ensures the Default realm and workspace (RT-SERVE-BOOT-DEFAULT-SCOPE); doing it here
     # keeps those writes out of the batch a test reads after its RPC.
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     store = _store()
     seed_workspace_record(workspace_id)
     # The serve's Work engine records each workspace's task counts on its first tick and says so with a

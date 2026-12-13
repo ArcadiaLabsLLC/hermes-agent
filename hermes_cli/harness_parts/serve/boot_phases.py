@@ -755,12 +755,13 @@ class BootPhases:
         # The Default realm and workspace for the namespace being served
         # (RT-SERVE-BOOT-DEFAULT-SCOPE): ``harness init`` runs once against the
         # base root, so a namespace created later had none. Idempotent, and
-        # fail-open — a scope that needs operator reconciliation stays theirs.
+        # fail-open; empty active pointers are parked on the default, a chosen
+        # workspace is never moved.
         default_scope_created = False
         try:
             from agent_runtime.chat_turn import ensure_default_scope
 
-            scope = ensure_default_scope(seed_active_pointers=False)
+            scope = ensure_default_scope(boot=True)
             default_scope_created = scope.created_realm or scope.created_workspace
         except Exception:
             default_scope_created = False

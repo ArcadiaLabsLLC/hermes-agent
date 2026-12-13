@@ -124,7 +124,7 @@ def test_the_first_new_chat_with_an_unseated_agent_places_it_in_the_default_work
     from agent_runtime.agents import reuse_or_place
     from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     result = _create()["result"]
 
     instance_id, refusal = reuse_or_place(result["persona_id"])

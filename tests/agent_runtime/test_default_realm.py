@@ -23,7 +23,7 @@ def test_the_default_is_realm_default_until_set_then_the_chosen_realm_and_falls_
     lone = realms.create(name="Lone")
     realms.set_active(lone.id)
     assert default_realm_id() == lone.id
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     assert default_realm_id() == DEFAULT_REALM_ID
     team = realms.create(name="Team")
     first = _rpc("runtime.realm.set_default", realm_id=team.id)["result"]

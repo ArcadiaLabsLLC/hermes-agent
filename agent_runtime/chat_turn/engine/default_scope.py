@@ -35,7 +35,7 @@ class DefaultScope:
 
 
 def ensure_default_scope(
-    *, agent_ids: list[str] | None = None, seed_active_pointers: bool = True
+    *, agent_ids: list[str] | None = None, boot: bool = False
 ) -> DefaultScope:
     """Materialize the launcher's durable local baseline scope.
 
@@ -45,12 +45,10 @@ def ensure_default_scope(
     operator state is preserved: ids, roster edits, names, sibling workspaces,
     and a valid active server realm/workspace are never overwritten.
 
-    ``seed_active_pointers=False`` is the serve-boot form
-    (RT-SERVE-BOOT-DEFAULT-SCOPE): the baseline is materialized and selectable,
-    but neither active pointer is written. A boot is not an operator intent: it
-    must never pull an operator off a workspace they chose (even one whose realm
-    pointer was never set), and a pointer it stamped would supersede an older
-    pending ``use`` intent under the activation compare-and-set.
+    ``boot=True`` is the serve-boot form: it parks only pointers that are empty
+    (``_park_empty_pointers``), so a store a serve start made opens its realm's
+    default workspace (RT-PKG-A-FRESH-INSTALL-OPENS-ITS-REALMS-DEFAULT-WORKSPACE-ITSELF)
+    while a workspace an operator chose is never moved.
     """
 
     realm_store = RealmStore()
@@ -162,7 +160,8 @@ def ensure_default_scope(
         created_workspace=created_workspace,
         adopted_legacy_realm=adopted_legacy_realm,
     )
-    if not seed_active_pointers:
+    if boot:
+        _park_empty_pointers(realm_store, workspace_store, realm=realm)
         return result
     active_realm_id = realm_store.active_id()
     if active_realm_id is None or not _realm_exists(realm_store, active_realm_id):
@@ -181,6 +180,44 @@ def ensure_default_scope(
         workspace_store.set_active(workspace.id)
 
     return result
+
+
+#: The basis a boot parks a pointer under: older than any intent an operator can
+#: issue, so a ``use`` that reaches the store after the boot always wins the
+#: activation compare-and-set, however long ago it was issued.
+_BOOT_PARK_BASIS = "1970-01-01T00:00:00+00:00"
+
+
+def _park_empty_pointers(
+    realm_store: RealmStore, workspace_store: WorkspaceStore, *, realm: Realm
+) -> None:
+    """A boot's park: fill the active pointers only where they are empty.
+
+    A set workspace pointer is the operator's, wherever it points (even with
+    no realm pointer), so nothing moves. Otherwise an empty realm pointer
+    takes the default realm, and the active realm's default workspace takes the
+    empty workspace pointer. Both writes go through ``set_active``, so the
+    ``realm.activated`` / ``workspace.activated`` events (and with them the
+    ``runtime.lists.changed`` notices) publish the park, under
+    :data:`_BOOT_PARK_BASIS`; a pointer an operator cleared under a basis of
+    their own refuses the park as ``superseded``.
+    """
+
+    if workspace_store.active_id() is not None:
+        return
+    active_realm_id = realm_store.active_id()
+    if active_realm_id is None:
+        realm_store.set_active(realm.id, issued_at=_BOOT_PARK_BASIS)
+        active_realm_id = realm_store.active_id()
+    active_realm = _get_scoped(realm_store, active_realm_id) if active_realm_id else None
+    if active_realm is None or not active_realm.default_workspace_id:
+        return
+    if _workspace_belongs_to_realm(
+        workspace_store, active_realm.default_workspace_id, active_realm.id
+    ):
+        workspace_store.set_active(
+            active_realm.default_workspace_id, issued_at=_BOOT_PARK_BASIS
+        )
 
 
 def preview_default_scope_migration() -> dict:

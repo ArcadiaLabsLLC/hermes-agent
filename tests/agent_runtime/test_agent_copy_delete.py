@@ -57,7 +57,7 @@ def _copy(name: str = "QA Agent copy") -> dict:
     reply = _rpc("runtime.agent.create", rid=name, persona_id="qa", display_name=name,
                  idempotency_key=f"key-{name}")
     persona = AgentStore().get(reply["result"]["persona_id"])
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     instance_id, refusal = reuse_or_place(persona.id)
     assert refusal is None, refusal
     return {"persona": persona, "instance_id": instance_id, "home": Path(get_profile_dir(persona.hermes_profile))}

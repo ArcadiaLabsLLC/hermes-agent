@@ -43,7 +43,7 @@ def _stored_ids() -> set[str]:
 
 def test_an_operator_bare_send_places_in_the_default_workspace():
     """Kill-mutation: answer the hidden copy instead of ``reuse_or_place`` → red."""
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     instance_id, refusal = _resolve()
     assert refusal is None and instance_id and instance_id != HIDDEN
     placed = PersonaInstanceStore().get(instance_id)
@@ -58,7 +58,7 @@ def test_an_operator_bare_send_continues_the_adopted_copy():
     from agent_runtime.agents import adopt_global_rows
     from tests.agent_runtime.test_global_row_adoption import _seed
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     _seed(HIDDEN, persona_id=DEV, default_chat_session_id=f"persona_chat_{HIDDEN}_0123456789ab")
     assert adopt_global_rows(apply=True)[0]["fate"] == "adopted"
     assert _resolve() == (HIDDEN, None)
@@ -66,7 +66,7 @@ def test_an_operator_bare_send_continues_the_adopted_copy():
 
 def test_the_read_only_admission_places_nothing():
     """``place=False`` (``admit_turn_target``) answers "the turn places one" and writes no row."""
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     before = _stored_ids()
     assert _resolve(place=False) == (None, None)
     assert _stored_ids() == before
@@ -74,7 +74,7 @@ def test_the_read_only_admission_places_nothing():
 
 def test_an_agents_send_to_an_unplaced_persona_is_refused():
     """Kill-mutation: answer the hidden copy on the agent arm → red."""
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     before = _stored_ids()
     for overrides in ({"relay_chain_in": ("personainst_qa",)}, {"requested_by_session": "persona_chat_x_0123456789ab"}):
         instance_id, refusal = _resolve(**overrides)
@@ -90,7 +90,7 @@ def test_an_agents_send_is_refused_in_the_sending_turn(monkeypatch):
     from hermes_cli.harness_parts.persona import chat_turn_message
     from tools.agent_chat_tool import agent_chat_send
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     seen = []
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", lambda args: seen.append(args) or 0)
     token = relay_policy.RELAY_CHAIN.set(("personainst_qa",))
@@ -107,7 +107,7 @@ def test_an_operator_open_of_an_unplaced_agent_places_it():
     Kill-mutation: answer ``persona_instance_id_for`` in ``_cmd_persona_instance_open_new_chat`` → red."""
     from hermes_cli.harness_parts.persona.chat_open import _cmd_persona_instance_open_chat
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     payloads = []
     args = SimpleNamespace(
         persona_id=DEV, persona_instance_id=None, session_id=None, new_session=True, add_instance=False,
@@ -127,7 +127,7 @@ def test_an_open_naming_a_missing_hidden_copy_places_the_agent():
     ``_cmd_persona_instance_open_new_chat`` → refused ``persona_instance_not_found``, red."""
     from hermes_cli.harness_parts.persona.chat_open import _cmd_persona_instance_open_chat
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     opened = set()
     # Eternia sends the agent as ``persona:dev`` beside the id (read live); the id names the agent too.
     for n, persona in enumerate((DEV, f"persona:{DEV}")):
@@ -162,7 +162,7 @@ def test_an_operator_send_from_another_workspace_reuses_the_idle_default_instanc
     from tests.agent_runtime.office_seed import seed_workspace_record
     from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     other = seed_workspace_record("ws_other").id
     WorkspaceStore().set_active(other)
     idle = mint_placed_instance(DEV, workspace_id=DEFAULT_WORKSPACE_ID)
@@ -177,7 +177,7 @@ def test_a_refused_open_places_nothing():
     Kill-mutation: drop the key check before ``reuse_or_place`` in the open → red."""
     from hermes_cli.harness_parts.persona.chat_open import _cmd_persona_instance_open_chat
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     before = _stored_ids()
     payloads = []
     args = SimpleNamespace(
@@ -225,7 +225,7 @@ def test_a_new_chat_on_a_profile_agent_with_no_channel_places_it():
     not found: personainst_profile_base". With no row under the channel id the open means the agent and
     places it. Kill-mutations: answer None for every ``profile_`` candidate in
     ``_unplaced_hidden_copy_persona``, or drop ``and hidden_copy_of is None`` in ``_new_chat_target`` → red."""
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     persona_id = _discovered_profile_agent("base")
     channel = persona_instance_id_for(persona_id)
     opened = set()
@@ -244,7 +244,7 @@ def test_a_profile_agents_standing_channel_still_opens_as_itself():
     the roster does not hold is not placed and stays not found."""
     from tests.agent_runtime.test_global_row_adoption import _seed
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     persona_id = _discovered_profile_agent("alice")
     channel = persona_instance_id_for(persona_id)
     _seed(channel, persona_id=persona_id)

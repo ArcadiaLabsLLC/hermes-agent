@@ -472,7 +472,7 @@ def test_explicit_profile_creation_gets_its_own_identity_over_rpc(qa_persona):
     # so the Default workspace the serve boot makes has to exist.
     from agent_runtime.chat_turn import ensure_default_scope
 
-    ensure_default_scope(seed_active_pointers=False)
+    ensure_default_scope(boot=True)
     chat_reply = serve_rpc.handle_request({
         "jsonrpc": "2.0", "id": "chat", "method": "runtime.persona.instance.create",
         "params": {"persona_id": "qa", "display_name": "A new agent", "client_message_id": "existing-persona-chat"},
