@@ -462,12 +462,6 @@ sorts:
       archiving and event emission in single bodies.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/realms/sync/profile_artifact_sync.py
-    kind: needs rewrite
-    why: Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by 
-      branching instead of a typed result.
-    by: design sweep (fixtures, then read)
-  - paths:
       - hermes_cli/harness_parts/persona/chat_delete.py
       - hermes_cli/harness_parts/persona/chat_open.py
       - hermes_cli/harness_parts/persona/chat_turn_message.py
@@ -482,9 +476,6 @@ sorts:
     why: "Rebuilt 2026-12-11: the manager's operations are one table (_OPERATION_FIELDS, router-touching set) with a _check_<kind> / _run_<kind> step each; rpc.py is two handler tables (LIFECYCLE, SETUP) of tier, fields and handler."
     by: w1127m-hmdoors-providers-3
   - paths:
-      - agent_runtime/realms/sync/board_sync.py
-      - agent_runtime/realms/sync/office_sync.py
-      - agent_runtime/realms/sync/persona_config_sync.py
       - agent_runtime/vocabulary/sync_merge.py
     kind: needs rewrite
     why: Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on 
@@ -1649,16 +1640,6 @@ sorts:
     why: A low-layer re-key module imports upward from agent_runtime.state_patches, and import_layers_grandfathered.json lists it as a known offender.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/realms/sync/realm_sync/git.py
-    kind: needs rewrite
-    why: 757 lines holding authorization, clone/init, git plumbing, redaction and a retired shared-clone migration, with a _git body duplicated in build_stamp.py (duplicate_bodies_grandfathered.json).
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/realms/sync/realm_sync/pull.py
-    kind: needs rewrite
-    why: 871 lines holding the generic overwrite, the applier ordering, the secret scan and the ledger reconciliation, which are several jobs in one file.
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/realms/membership/default_realm.py
       - agent_runtime/realms/membership/realm_held.py
       - agent_runtime/realms/membership/realm_leave.py
@@ -2467,23 +2448,6 @@ sorts:
       closes (office subscribe moves off the hub first; fork-same-jobs.yaml frame-feeders).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/realms/sync/board_sync.py
-      - agent_runtime/realms/sync/flow_graph_sync.py
-      - agent_runtime/realms/sync/office_sync.py
-    kind: needs rewrite
-    why: Each carries a private copy of the realm baseline read and write (into realm_sync/document_family.py) and of
-      the conflict sidecar writer (into store_conflicts.park_conflict_sidecar), and board_sync keeps old-path aliases
-      to sync_merge (fork-same-jobs.yaml realm-baselines, conflict-sidecars, old-import-paths).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/realms/sync/persona_config_sync.py
-      - agent_runtime/realms/sync/persona_instance_sync/sidecars.py
-      - agent_runtime/realms/sync/profile_artifact_sync.py
-    kind: needs rewrite
-    why: Each carries a private copy of the realm baseline read and write that realm_sync/document_family.py already
-      owns (fork-same-jobs.yaml realm-baselines).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
       - agent_runtime/realms/rekey/realm_rekey_triggers.py
       - agent_runtime/serve_socket/target.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
@@ -2573,3 +2537,30 @@ sorts:
       live in upstream_doors/pet_art.py), and the seed defaults and copy-delete no longer import the CLI or
       state_patches.
     by: lane w1127m-hmdoors-agents-5, 2026-12-11
+  - paths:
+      - agent_runtime/realms/sync/board_sync.py
+      - agent_runtime/realms/sync/flow_graph_sync.py
+      - agent_runtime/realms/sync/office_sync.py
+      - agent_runtime/realms/sync/persona_config_sync.py
+      - agent_runtime/realms/sync/persona_instance_sync/sidecars.py
+      - agent_runtime/realms/sync/profile_artifact_sync.py
+      - agent_runtime/realms/sync/realm_sync/git_authorization.py
+      - agent_runtime/realms/sync/realm_sync/git_plumbing.py
+      - agent_runtime/realms/sync/realm_sync/git_redaction.py
+      - agent_runtime/realms/sync/realm_sync/pull.py
+      - agent_runtime/realms/sync/realm_sync/pull_accounting.py
+      - agent_runtime/realms/sync/realm_sync/pull_overwrite.py
+      - agent_runtime/realms/sync/realm_sync/secret_scan.py
+      - agent_runtime/realms/sync/realm_sync/sync_repo.py
+    kind: good
+    why: "Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): each realm family reads and writes its baseline through the store's read_sync_baseline/write_sync_baseline and parks conflicts through park_conflict_sidecar; board, office, flow-graph, persona-config and profile-file pulls apply one PullAction table of small handlers; profile files settle to a typed step per file and lost the old profiles/ layout; realm_sync's git is split into authorization, the sync repo, plumbing and redaction (the retired shared-clone migration deleted), and its pull into the applier order, the generic overwrite, the secret scan and the pull accounting."
+    by: lane w1127m-hmdoors-realms
+  - paths:
+      - agent_runtime/realms/membership/__init__.py
+      - agent_runtime/realms/publishing/__init__.py
+      - agent_runtime/realms/rekey/__init__.py
+      - agent_runtime/realms/revert/__init__.py
+      - agent_runtime/realms/sync/__init__.py
+    kind: good
+    why: "Each realms part's package: a docstring naming its modules, no behaviour."
+    by: lane w1127m-hmdoors-realms
