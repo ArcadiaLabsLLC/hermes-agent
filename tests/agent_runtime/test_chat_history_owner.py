@@ -157,3 +157,24 @@ def test_a_device_cannot_read_another_accounts_chat_trace(tmp_path, monkeypatch)
         assert trace["session_id"] == chats["a"]["session_id"]
     untagged = {"persona_instance_id": chats["untagged"]["persona_instance_id"]}
     assert "result" in _call("runtime.persona.chat.trace", untagged, _device(monkeypatch, ACCOUNT_B))
+
+
+def test_the_agent_list_says_role_profile_and_loaded_chat(tmp_path, monkeypatch):
+    """Row ``RT-PKG-THE-AGENT-LIST-ROWS-SAY-EACH-AGENTS-ROLE-PROFILE-AND-LOADED-CHAT``. Kill-mutations: keep
+    every pointer in ``roster.read_persona_instance_list`` -> account B reads A's chat id, red; drop the
+    ``owner_admits`` arm in ``chat_list.readable_chat_ids`` -> the same, red."""
+    chats = _three_chats(tmp_path, monkeypatch)
+    store = PersonaInstanceStore()
+
+    def rows(context: RpcContext) -> dict[str, dict]:
+        listed = _call("runtime.persona.instance.list", {}, context)["result"]["persona_instances"]
+        return {row["persona_instance_id"]: row for row in listed}
+
+    device_b = rows(_device(monkeypatch, ACCOUNT_B))
+    for label, chat in chats.items():
+        row, instance = device_b[chat["persona_instance_id"]], store.get(chat["persona_instance_id"])
+        assert (row["role"], row["profile_id"]) == (instance.role, instance.profile_id) != (None, None)
+        assert row["loaded_chat_session_id"] == (None if label == "a" else chat["session_id"])
+    console = rows(_console())
+    assert {console[chat["persona_instance_id"]]["loaded_chat_session_id"] for chat in chats.values()} == {
+        chat["session_id"] for chat in chats.values()}

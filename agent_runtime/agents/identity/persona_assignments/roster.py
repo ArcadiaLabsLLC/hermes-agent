@@ -79,7 +79,8 @@ def _persona_for(instance: PersonaInstance, personas_by_id: Mapping[str, AgentPe
     return personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
 
 
-def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str | None = None) -> list[dict[str, Any]]:
+def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str | None = None,
+                               client_scope: str | None = None) -> list[dict[str, Any]]:
     """The agent list one screen shows: lean rows (``persona_instance_list_row``), never the full row.
 
     One row per agent, named by its canonical id (``identity_lookup.instances_by_identity``), as the
@@ -87,7 +88,9 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
     workspace, in the frame's order. With *realm_id*: the offered agents placed in any workspace whose
     realm it is (archived ones too), in the frame's order (row RT-PKG-ETERNIA-LISTS-A-REALMS-AGENTS-WITH-ONE-CALL).
     Neither: the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated, newest first, never every
-    instance. Only the answered instances' rows are built."""
+    instance. Only the answered instances' rows are built. With *client_scope* (the account a paired
+    device acts as), a row's ``loaded_chat_session_id`` is null unless that account may read the chat
+    (``chats.readable_chat_ids``)."""
 
     # MUTATION: list ``(instance.id, instance)`` per stored record here and
     # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (it lists twice, once by its alias).
@@ -105,15 +108,22 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
         agents = sorted(
             agents, key=lambda agent: (to_jsonable(agent[1].updated_at) or "", agent[0]), reverse=True,
         )[:UNSCOPED_RECENT_INSTANCES]
+    from agent_runtime.chats import readable_chat_ids
+
     personas_by_id = runtime_personas_by_id()
     in_turn = instances_in_turn() if agents else frozenset()
-    # MUTATION: drop ``working`` and test_the_list_says_which_agent_is_mid_turn reddens.
-    return [
-        {**persona_instance_list_row(instance, _persona_for(instance, personas_by_id),
-                                     roster=ensure_persisted_personas, instance_id=agent_id),
-         "working": persona_instance_working(instance, in_turn, instance_id=agent_id)}
-        for agent_id, instance in agents
-    ]
+    readable = readable_chat_ids((instance.default_chat_session_id for _, instance in agents),
+                                 client_scope=client_scope)
+    rows = []
+    for agent_id, instance in agents:
+        row = persona_instance_list_row(instance, _persona_for(instance, personas_by_id),
+                                        roster=ensure_persisted_personas, instance_id=agent_id)
+        # MUTATION: keep every pointer here and test_the_agent_list_says_role_profile_and_loaded_chat reddens.
+        if row["loaded_chat_session_id"] not in readable:
+            row["loaded_chat_session_id"] = None
+        # MUTATION: drop ``working`` and test_the_list_says_which_agent_is_mid_turn reddens.
+        rows.append({**row, "working": persona_instance_working(instance, in_turn, instance_id=agent_id)})
+    return rows
 
 
 def read_persona_instance(instance_id: str) -> dict[str, Any] | None:

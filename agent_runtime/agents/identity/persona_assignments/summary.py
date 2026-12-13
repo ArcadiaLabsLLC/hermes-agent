@@ -117,11 +117,16 @@ def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona
 
 
 #: The fields of a lean ``runtime.persona.instance.list`` row: what an agent list row shows
-#: (name, state, model, portrait), the ids it keys and groups on, the recency it sorts by, and the
-#: instance's address (absent when this process has no machine identity).
+#: (name, state, model, portrait), the ids it keys and groups on (role and profile id included),
+#: the chat it has loaded (``loaded_chat_session_id``: the one chat pointer, null when the caller's
+#: account may not read that chat), the recency it sorts by, and the instance's address (absent when
+#: this process has no machine identity).
 PERSONA_INSTANCE_LIST_FIELDS = (
     "persona_instance_id",
     "persona_id",
+    "role",
+    "profile_id",
+    "loaded_chat_session_id",
     "display_name",
     "state",
     "effective_model",
@@ -149,6 +154,9 @@ def persona_instance_list_row(
     return {
         "persona_instance_id": instance_id,
         "persona_id": instance.persona_id,
+        "role": instance.role,
+        "profile_id": instance.profile_id or getattr(visibility_persona, "hermes_profile", None),
+        "loaded_chat_session_id": instance.default_chat_session_id,
         "display_name": instance.display_name,
         "state": _state_value(instance),
         # MUTATION: read ``instance.model`` here and test_an_instance_list_row_is_the_frames_row_for_that_id

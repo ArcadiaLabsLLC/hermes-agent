@@ -1108,7 +1108,8 @@
     ],
     "runtime.persona.instance.list": [
       "workspace_id",
-      "realm_id"
+      "realm_id",
+      "client_scope"
     ],
     "runtime.persona.instance.open_chat": [
       "persona_id",
@@ -1135,7 +1136,8 @@
       "workspace_id"
     ],
     "runtime.persona.instance.subscribe": [
-      "workspace_id"
+      "workspace_id",
+      "client_scope"
     ],
     "runtime.persona.toolset.approve": [
       "mode",

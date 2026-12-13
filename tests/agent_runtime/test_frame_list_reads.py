@@ -36,8 +36,12 @@ def _result(method: str, params: dict | None = None) -> dict:
 LIVE_FIELDS = {"working"}
 
 
+#: A lean key the frame row names otherwise: the loaded chat is the frame's ``default_chat_session_id``.
+_FRAME_KEY = {"loaded_chat_session_id": "default_chat_session_id"}
+
+
 def _lean_of(frame_row: dict, lean: dict) -> dict:
-    return {key: lean[key] if key in LIVE_FIELDS else frame_row.get(key) for key in lean}
+    return {key: lean[key] if key in LIVE_FIELDS else frame_row.get(_FRAME_KEY.get(key, key)) for key in lean}
 
 
 @pytest.fixture
@@ -87,7 +91,8 @@ def _frame() -> dict:
     return to_jsonable(build_snapshot())
 
 
-INSTANCE_LIST_FIELDS = {"persona_instance_id", "persona_id", "display_name", "state", "effective_model",
+INSTANCE_LIST_FIELDS = {"persona_instance_id", "persona_id", "role", "profile_id", "loaded_chat_session_id",
+                        "display_name", "state", "effective_model",
                         "character_assignment", "workspace_id", "updated_at", "address", "working"}
 
 

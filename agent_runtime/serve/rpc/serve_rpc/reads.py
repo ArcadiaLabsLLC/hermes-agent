@@ -17,15 +17,16 @@ With no scope a scoped list answers its 5 most recent rows, never everything:
 method (params)                  result                                       builder
 ================================ ============================================ ==========================================
 runtime.persona.instance.list    ``{persona_instances: [{                     ``persona_assignments.roster.
-(``workspace_id?`` or            persona_instance_id, persona_id,             read_persona_instance_list``
-``realm_id?``)
-                                 display_name, state,
+(``workspace_id?`` or            persona_instance_id, persona_id, role,       read_persona_instance_list``
+``realm_id?``,                   profile_id, loaded_chat_session_id,
+``client_scope?``)               display_name, state,
                                  effective_model, character_assignment,
                                  workspace_id, updated_at, address,
                                  working}]}`` — ``working`` is Hermes'
                                  busy verdict (active lane or a chat turn
                                  in flight); ``.subscribe``
-                                 (``workspace_id``) answers the same plus
+                                 (``workspace_id``, ``client_scope?``)
+                                 answers the same plus
                                  ``subscribed`` and pushes
                                  ``runtime.persona.instance.changed``;
                                  one row per agent, by canonical id; the
@@ -33,8 +34,10 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
                                  by ``realm_id``, the agents of every one
                                  of that realm's workspaces (an unknown
                                  realm is ``not_found``); unscoped, the 5
-                                 most recently updated; the
-                                 full row is ``runtime.persona.instance.detail``
+                                 most recently updated;
+                                 ``loaded_chat_session_id`` is null unless
+                                 the caller's account may read that chat;
+                                 the full row is ``runtime.persona.instance.detail``
                                  ``{instance_id}``'s ``persona_instance`` (the
                                  canonical id or an alias of it)
 runtime.persona.list             ``{agents: [{persona_id, display_name,       ``persona_templates.listing.
@@ -213,6 +216,9 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
     if not good or (realm_id is not None and workspace_id is not None):
         return err(rid, ERR_INVALID_PARAMS, f"{method_name} takes one scope: workspace_id or realm_id.",
                    {"reason": "invalid_params", "param": "realm_id"})
+    good, asker = _client_scope_param(params)
+    if not good:
+        return _bad_param(rid, "client_scope")
 
     def read() -> dict | None:
         from agent_runtime.agents import read_persona_instance_list
@@ -221,7 +227,8 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
         # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
         if realm_id is not None and not realm_exists(realm_id):
             return None
-        return {"persona_instances": read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id)}
+        return {"persona_instances": read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id,
+                                                                client_scope=asker)}
 
     if realm_id is None:
         return _list_read(rid, {}, context, method_name, read)  # type: ignore[arg-type]
@@ -244,6 +251,9 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     good, workspace_id = _id_param(params, "workspace_id", required=True)
     if not good:
         return _bad_param(rid, "workspace_id")
+    good, asker = _client_scope_param(params)
+    if not good:
+        return _bad_param(rid, "client_scope")
     from agent_runtime.serve.socket.instance_push import publish_instance_change  # noqa: F401 — loading the serve registers the push
     from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
@@ -256,7 +266,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
         from agent_runtime.agents import read_persona_instance_list
 
         return {"subscribed": True, "workspace_id": workspace_id,
-                "persona_instances": read_persona_instance_list(workspace_id=workspace_id)}
+                "persona_instances": read_persona_instance_list(workspace_id=workspace_id, client_scope=asker)}
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -382,11 +392,11 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
 
 #: The honoured ``params`` of the lean list and detail calls, published in the manifest's ``params`` block.
 READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.persona.instance.list": ("workspace_id", "realm_id"),
+    "runtime.persona.instance.list": ("workspace_id", "realm_id", "client_scope"),
     "runtime.workspace.list": ("realm_id", "limit"),
     "runtime.realm.list": ("limit",),
     "runtime.persona.instance.steering": ("workspace_id",),
-    "runtime.persona.instance.subscribe": ("workspace_id",),
+    "runtime.persona.instance.subscribe": ("workspace_id", "client_scope"),
     "runtime.persona.get": ("persona_id",),
     "runtime.workspace.get": ("workspace_id",),
     "runtime.realm.get": ("realm_id",),
