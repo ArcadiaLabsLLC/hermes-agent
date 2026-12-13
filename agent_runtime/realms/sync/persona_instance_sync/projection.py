@@ -1,6 +1,6 @@
 """The two pure halves: the publish projection (+ its hash) and the pull admission door.
 
-Map: ``agent_runtime/persona_instance_sync/__init__.py``.
+Map: ``agent_runtime/realms/sync/persona_instance_sync/__init__.py``.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.vocabulary import looks_like_persona_instance_id
-from .contract import (
+from agent_runtime.realms.sync.persona_instance_sync.contract import (
     PERSONA_INSTANCE_ALLOWED_KEYS,
     hash_spelled_body,
     PROJECTION_KIND,
@@ -229,7 +229,7 @@ def project_persona_instances(
     """
 
     from agent_runtime.agents import is_adopted_local_instance
-    from ..sync_admission import find_nonportable_values
+    from agent_runtime.realms.sync.sync_admission import find_nonportable_values
 
     records = records or {}
     instances: dict[str, dict[str, Any]] = {}
@@ -342,7 +342,7 @@ def valid_persona_instance_id(instance_id: str) -> bool:
     """
 
     from agent_runtime.install_roots import paths
-    from ..sync_admission import path_refusal
+    from agent_runtime.realms.sync.sync_admission import path_refusal
 
     text = str(instance_id or "")
     if not looks_like_persona_instance_id(text):
@@ -372,7 +372,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
     """
 
     from agent_runtime.agents import persona_instance_id_for
-    from ..sync_admission import Refusal, refuse_entity
+    from agent_runtime.realms.sync.sync_admission import Refusal, refuse_entity
 
     if not valid_persona_instance_id(instance_id):
         return Refusal(

@@ -174,7 +174,7 @@ def test_pull_admission_refuses_json_body_carrying_a_secret():
     """The pull-side per-entity guard shares the same object, so it closed with
     the gate."""
 
-    from agent_runtime.sync_admission import content_refusal
+    from agent_runtime.realms import content_refusal
 
     assert content_refusal(b'{"a": 1}') is None
     found = content_refusal(json.dumps(JSON_SECRET_ARTIFACTS["flat"]).encode("utf-8"))

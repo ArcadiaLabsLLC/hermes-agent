@@ -46,7 +46,7 @@ def settle_office_actor(workspace_id: str, actor_key: str, actor: OfficeActor | 
     realm has no baseline. Returns the realm settled, or ``None``."""
 
     from agent_runtime.vocabulary import NotFound
-    from agent_runtime.office_sync import _actor_key, read_office_baseline, write_office_baseline
+    from agent_runtime.realms.sync.office_sync import _actor_key, read_office_baseline, write_office_baseline
     from agent_runtime.store import WorkspaceStore
 
     try:
@@ -73,7 +73,7 @@ def settle_office_surface(baseline: dict[str, str], written: OfficeSurface) -> N
     "office layout changed" nobody made (RT-REALM-PULL-OF-A-NET-ZERO-DESK-DELETE-LEAVES-OFFICE-LAYOUT-CHANGED,
     folded into D11)."""
 
-    from agent_runtime.office_sync import _surface_key
+    from agent_runtime.realms.sync.office_sync import _surface_key
 
     baseline[_surface_key(written.workspace_id)] = office_models.office_content_hash(written)
 
@@ -86,7 +86,7 @@ def settle_flow_graph_scope(realm_id: str, owner_ids: Iterable[str]) -> list[str
     DRAWING, folded into D11). The drawing file is never touched. Returns the released graph ids."""
 
     from agent_runtime.board import owner_instance_id_of
-    from agent_runtime.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline, write_flow_graph_baseline
+    from agent_runtime.realms.sync.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline, write_flow_graph_baseline
 
     scope = set(owner_ids)
     baseline = read_flow_graph_baseline(realm_id)

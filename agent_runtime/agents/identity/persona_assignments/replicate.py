@@ -87,8 +87,8 @@ def replicate_instance(
     writing it again would be a second authority over one row.
     """
 
-    from agent_runtime.persona_instance_sync import cleared_travel_value
-    from agent_runtime.persona_instance_sync.contract import PERSONA_INSTANCE_TRAVEL_FIELDS
+    from agent_runtime.realms import cleared_travel_value
+    from agent_runtime.realms import PERSONA_INSTANCE_TRAVEL_FIELDS
 
     instance_id = str(body["id"])
     persona_id = str(body["persona_id"])

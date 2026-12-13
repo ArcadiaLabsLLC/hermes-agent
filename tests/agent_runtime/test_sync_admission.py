@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.sync_admission import (
+from agent_runtime.realms import (
     PROSE_KEYS,
     content_refusal,
     path_refusal,
@@ -122,7 +122,7 @@ def test_board_pull_refuses_a_secret_card_without_archiving_the_local_copy(
     reconcile, not treated as "absent remotely" — otherwise a hostile payload
     turns into a deletion of the member's own card."""
 
-    from agent_runtime.board_sync import apply_board_pull
+    from agent_runtime.realms import apply_board_pull
     from agent_runtime.board import BoardStore
     from agent_runtime.store import WorkspaceStore
 
@@ -166,7 +166,7 @@ def test_board_pull_refuses_a_secret_card_without_archiving_the_local_copy(
 
 
 def test_office_pull_refuses_a_machine_shaped_actor(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.office_sync import apply_office_pull
+    from agent_runtime.realms import apply_office_pull
     from agent_runtime.office import OfficeStore
     from agent_runtime.store import WorkspaceStore
 

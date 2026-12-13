@@ -33,7 +33,7 @@ Two adjacent defects are fixed in the same pass:
 
 (b) **Pull-side secret scanning had a hole.** ``_assert_no_secret_artifacts``
     only covers the artifacts the generic loop maps; every specialized applier
-    bypassed it. Closed by :mod:`agent_runtime.sync_admission`, which this lane
+    bypassed it. Closed by :mod:`agent_runtime.realms.sync.sync_admission`, which this lane
     and the board / office / skill lanes all now run.
 
 Design
@@ -187,7 +187,7 @@ def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[st
 
     from agent_runtime.devices import handle_for_bytes
     from agent_runtime.agents import ProfileAvatarRefused, portrait_png
-    from .sync_admission import content_refusal
+    from agent_runtime.realms.sync.sync_admission import content_refusal
 
     found = content_refusal(data)
     if found is not None or kind != "profile_portrait":
@@ -227,7 +227,7 @@ def read_remote_profile_files(
     published", never "removed".
     """
 
-    from .sync_admission import Refusal, path_refusal
+    from agent_runtime.realms.sync.sync_admission import Refusal, path_refusal
 
     subtree = Path(subtree)
     entries: dict[str, RemoteProfileFile] = {}

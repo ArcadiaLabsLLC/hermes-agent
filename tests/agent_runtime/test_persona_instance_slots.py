@@ -119,6 +119,6 @@ def test_an_older_assignment_is_refused_and_there_is_no_count_limit():
 
 
 def test_the_assignment_travels_with_the_persona_instance_family():
-    from agent_runtime.persona_instance_sync.contract import PERSONA_INSTANCE_ALLOWED_KEYS
+    from agent_runtime.realms import PERSONA_INSTANCE_ALLOWED_KEYS
 
     assert {"assigned_slots", "primary_slot", "slots_issued_at"} <= PERSONA_INSTANCE_ALLOWED_KEYS

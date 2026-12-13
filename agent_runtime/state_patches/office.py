@@ -64,7 +64,7 @@ def _office_actor_unpublished(actor: Any) -> bool | None:
 
     try:
         from agent_runtime.office import office_content_hash
-        from ..office_sync import read_office_baseline
+        from agent_runtime.realms import read_office_baseline
         from ..store import WorkspaceStore
 
         workspace = WorkspaceStore().get(str(getattr(actor, "workspace_id", "") or ""))

@@ -58,7 +58,7 @@ def decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
     every one it finds, clearing a stale pointer as it goes, so a row decodes as it
     is stored (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
     """
-    from agent_runtime.persona_instance_sync.contract import stored_instance_body
+    from agent_runtime.realms import stored_instance_body
 
     # A row written by an edition that stored the Project spelling (RT-WS-RECALL-RENAME-S2-FIELD).
     instance = from_jsonable(PersonaInstance, stored_instance_body(raw))
@@ -565,7 +565,7 @@ class PersonaInstanceStore:
                 # A character-only edit never writes a stale chat/profile row.
                 instance = decode_stored_instance(stored)
             elif isinstance(character_change, CharacterAssignmentReplication) and stored:
-                from agent_runtime.persona_instance_sync.contract import PERSONA_INSTANCE_TRAVEL_FIELDS
+                from agent_runtime.realms import PERSONA_INSTANCE_TRAVEL_FIELDS
                 fresh = decode_stored_instance(stored)
                 for name in PERSONA_INSTANCE_TRAVEL_FIELDS - {"id", "persona_id", "steered_by"}:
                     setattr(fresh, name, getattr(instance, name))

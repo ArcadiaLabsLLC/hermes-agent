@@ -15,7 +15,7 @@ from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import OfficeActor, OfficeItem
 from agent_runtime.office import OfficeStore
-from agent_runtime.office_sync import (
+from agent_runtime.realms import (
     apply_office_pull,
     read_office_baseline,
     update_office_baseline_after_sync,
@@ -85,7 +85,7 @@ def _write_remote_office(subtree, ws: str, actors: list[OfficeActor]) -> None:
 
 
 def test_board_classifier_is_the_shared_classifier():
-    from agent_runtime.board_sync import classify_board_pull
+    from agent_runtime.realms.sync.board_sync import classify_board_pull
     from agent_runtime.vocabulary import classify_three_way_pull
 
     assert classify_board_pull is classify_three_way_pull
@@ -603,8 +603,8 @@ def test_a_workspace_with_an_unreadable_actor_file_refuses_realm_publish_typed()
     the recorder convicts it on both.
     """
 
-    from agent_runtime import office_sync
-    from agent_runtime.office_sync import SYNC_UNKNOWABLE
+    from agent_runtime.realms import office_sync
+    from agent_runtime.realms import SYNC_UNKNOWABLE
 
     realm_id, ws = _make_realm_workspace()
     store = OfficeStore()
@@ -716,7 +716,7 @@ def test_a_workspace_with_an_unreadable_actor_file_converges_nothing_on_pull(tmp
     the file it could not read, and reports it as adopted — the counts red.
     """
 
-    from agent_runtime.office_sync import SYNC_UNKNOWABLE
+    from agent_runtime.realms import SYNC_UNKNOWABLE
 
     realm_id, ws = _make_realm_workspace()
     store = OfficeStore()

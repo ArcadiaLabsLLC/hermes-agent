@@ -26,7 +26,7 @@ from pathlib import Path
 
 from agent_runtime.install_roots import paths
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
-from agent_runtime.flow_graph_sync import update_flow_graph_baseline_after_publish
+from agent_runtime.realms import update_flow_graph_baseline_after_publish
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import _flow_graph_status_row, _resolve_artifacts_with_projection
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
@@ -149,7 +149,7 @@ def test_an_unpublished_map_lights_unpublished_changes(tmp_path):
     a ``store_drift`` family (no revert arm yet), so the flag must ask it
     directly — it used to read ``store_drift`` alone and said ``False`` over a
     map that was waiting to publish."""
-    from agent_runtime.map_sync import MapStore
+    from agent_runtime.realms import MapStore
 
     # A realm with NOTHING local to share — no desk, no canvas — so the flag's
     # baseline is honestly False and the map is the one variable changed.

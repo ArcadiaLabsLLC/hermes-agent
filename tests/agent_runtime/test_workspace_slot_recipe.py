@@ -21,7 +21,7 @@ from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import readiness
 from agent_runtime.workspaces import read_recipe
 from agent_runtime.workspaces import declare, load_document, write_document
-from agent_runtime.workspace_slots_sync import merge_documents
+from agent_runtime.realms import merge_documents
 
 CLONE_URL = "https://github.com/ArcadiaLabsLLC/EterniaLauncher.git"
 ISSUED = "2026-10-05T12:00:00+00:00"

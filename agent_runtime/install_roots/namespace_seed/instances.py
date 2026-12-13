@@ -130,7 +130,7 @@ def _decode_instance(path: Path) -> PersonaInstance | None:
     """The record at ``path`` through the model's decoder, or ``None`` when it is not one (or is misfiled)."""
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        from agent_runtime.persona_instance_sync.contract import stored_instance_body
+        from agent_runtime.realms import stored_instance_body
 
         record = from_jsonable(PersonaInstance, stored_instance_body(raw)) if isinstance(raw, dict) else None
     except (OSError, ValueError, TypeError, KeyError):

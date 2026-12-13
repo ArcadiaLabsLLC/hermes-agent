@@ -285,7 +285,7 @@ def test_a_skip_is_this_computers_alone(workspace, bound_launcher):
     (``machines.<me>``) -> the published document carries it, red."""
 
     from agent_runtime.store import WorkspaceStore as _Store
-    from agent_runtime.workspace_slots_sync import publish_artifacts
+    from agent_runtime.realms import publish_artifacts
 
     before = call("runtime.workspace.recipe.show", {"workspace_id": workspace})["result"]["slots"]["launcher"]["recipe"]
     reply = call("runtime.workspace.slot.env.set", {"workspace_id": workspace, "slot": "launcher", "issued_at": LATER,

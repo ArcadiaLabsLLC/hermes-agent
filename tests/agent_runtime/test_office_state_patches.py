@@ -373,7 +373,7 @@ def test_unpublished_derivation_reads_the_real_baseline(seeded_office, isolate_a
     """
 
     from agent_runtime.office import office_content_hash
-    from agent_runtime.office_sync import write_office_baseline
+    from agent_runtime.realms import write_office_baseline
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     realm = RealmStore().create(name="patch-realm")

@@ -145,7 +145,7 @@ def test_an_omitted_map_keeps_the_override_and_an_unassigned_slot_drops_it(tmp_p
 
 
 def test_the_toggles_travel_and_the_custom_path_stays_on_this_machine():
-    from agent_runtime.persona_instance_sync.contract import (
+    from agent_runtime.realms import (
         PERSONA_INSTANCE_ALLOWED_KEYS,
         PERSONA_INSTANCE_LOCAL_ONLY_KEYS,
     )

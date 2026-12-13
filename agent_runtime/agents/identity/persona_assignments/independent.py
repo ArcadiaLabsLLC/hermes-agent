@@ -24,7 +24,7 @@ from agent_runtime.chat_turn import resolve_persona_system_prompt_path
 from agent_runtime.vocabulary import is_secret_field_name
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents.identity.agent_store import AgentStore
-from agent_runtime.sync_admission import content_refusal, payload_refusal
+from agent_runtime.realms import content_refusal, payload_refusal
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
 from agent_runtime.agents.identity.persona_assignments.identity import persona_chat_session_id_for, persona_instance_id_for_placement
 

@@ -181,9 +181,9 @@ def _upstream_moved_rows(realm, workspaces, current: _Upstream, version: _Upstre
     see them — and they are exactly what "go back to X" has to move."""
 
     from agent_runtime.board import owner_instance_id_of
-    from agent_runtime.flow_graph_sync import read_remote_flow_graphs
-    from agent_runtime.persona_config_sync import read_remote_persona_defs
-    from agent_runtime.persona_instance_sync import read_remote_persona_instances
+    from agent_runtime.realms.sync.flow_graph_sync import read_remote_flow_graphs
+    from agent_runtime.realms.sync.persona_config_sync import read_remote_persona_defs
+    from agent_runtime.realms.sync.persona_instance_sync import read_remote_persona_instances
     from agent_runtime.skills import iter_skill_packages, skill_package_sync_hash
 
     rows: list[StoreDriftItem] = []
@@ -231,7 +231,7 @@ def _level_moved_rows(realm_id: str, current_subtree: Path, version_subtree: Pat
     that will not read on either side still pairs, so ``_restore_one`` refuses it
     as unreadable rather than treating it as absent."""
 
-    from agent_runtime.level_sync import level_document_hash, read_remote_levels
+    from agent_runtime.realms.sync.level_sync import level_document_hash, read_remote_levels
 
     def _hashes(subtree: Path) -> dict[str, str]:
         levels, refused = read_remote_levels(subtree)

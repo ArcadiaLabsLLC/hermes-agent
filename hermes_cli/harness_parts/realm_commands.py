@@ -298,7 +298,7 @@ def _cmd_realm_sync_held(args) -> int:
     the realm's skills folder and git merges it (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
     """
 
-    from agent_runtime.profile_artifact_sync import apply_profile_artifact_pull
+    from agent_runtime.realms import apply_profile_artifact_pull
 
     summary = apply_profile_artifact_pull(args.realm_id, _realm_sync_subtree(args.realm_id), dry_run=True)
     rows = [
@@ -316,7 +316,7 @@ def _cmd_realm_sync_resolve(args) -> int:
     ``--yes``-gated, and ``--dry-run`` writes nothing.
     """
 
-    from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
+    from agent_runtime.realms import ProfileArtifactResolveError
     from agent_runtime.realms import RecordHoldResolveError
 
     if not _require_yes(args):

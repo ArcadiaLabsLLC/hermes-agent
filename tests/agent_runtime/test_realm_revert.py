@@ -22,9 +22,9 @@ from agent_runtime.office import defaults as office_models
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.board import BoardStore
-from agent_runtime.board_sync import read_board_baseline, update_board_baseline_after_sync
+from agent_runtime.realms import read_board_baseline, update_board_baseline_after_sync
 from agent_runtime.office import OfficeStore
-from agent_runtime.office_sync import read_office_baseline, update_office_baseline_after_sync
+from agent_runtime.realms import read_office_baseline, update_office_baseline_after_sync
 from agent_runtime.realms import (
     FAMILIES,
     OUTCOME_ARCHIVED_LOCAL_ONLY,
@@ -654,7 +654,7 @@ def _publish_canvas(realm_id: str, subtree):
     baseline — the two halves a real publish does, so the drift walk starts at
     zero the way it does after one."""
 
-    from agent_runtime.flow_graph_sync import update_flow_graph_baseline_after_publish
+    from agent_runtime.realms import update_flow_graph_baseline_after_publish
     from agent_runtime.realms import _resolve_artifacts_with_projection
 
     projection = _resolve_artifacts_with_projection(realm_id).flow_graph_projection

@@ -46,7 +46,7 @@ import json
 
 from agent_runtime import serve_rpc
 from agent_runtime.install_roots import paths
-from agent_runtime.map_sync import MapStore
+from agent_runtime.realms import MapStore
 from tests.agent_runtime.test_serve_rpc_office import (
     SHUTDOWN,
     _reply,
@@ -366,8 +366,8 @@ def test_the_pull_door_is_not_gated_on_uniqueness():
     publish scan run, and it cannot raise ``name_taken`` because it never sees
     the catalogue."""
 
-    from agent_runtime.map_sync import MapStore as _Store
-    from agent_runtime.map_sync import validate_map_document
+    from agent_runtime.realms import MapStore as _Store
+    from agent_runtime.realms import validate_map_document
 
     _seed("map_island", document=_doc(name="island"))
 

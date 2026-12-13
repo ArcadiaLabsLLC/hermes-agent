@@ -205,7 +205,7 @@ def _adopted_beside_a_placed_desk() -> str:
 
 def test_an_adopted_agents_desk_is_not_published():
     """Kill-mutation: drop the stamp skip in ``_office_publish_scan`` → red."""
-    from agent_runtime.persona_instance_sync.projection import project_persona_instances
+    from agent_runtime.realms import project_persona_instances
     from agent_runtime.realms import _office_publish_scan
     from agent_runtime.store import WorkspaceStore
 

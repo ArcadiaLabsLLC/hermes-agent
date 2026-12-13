@@ -60,7 +60,7 @@ def _board_card_unpublished(card: Any) -> bool | None:
     try:
         from agent_runtime.board import board_content_hash
         from agent_runtime.board import BoardStore
-        from ..board_sync import read_board_baseline
+        from agent_runtime.realms import read_board_baseline
         from ..store import WorkspaceStore
 
         board_id = str(getattr(card, "board_id", "") or "")
@@ -91,7 +91,7 @@ def board_def_unpublished(board: Any) -> bool | None:
 
     try:
         from agent_runtime.board import board_content_hash
-        from ..board_sync import read_board_baseline
+        from agent_runtime.realms import read_board_baseline
         from ..store import WorkspaceStore
 
         workspace = WorkspaceStore().get(str(getattr(board, "workspace_id", "") or ""))

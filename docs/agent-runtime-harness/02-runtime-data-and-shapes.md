@@ -40,7 +40,7 @@ Directories present in the live root, with the module that owns each:
 | `prompt_observability_index.json` | `paths.py:468` | latest-pointer cache; **never authority** — a corrupt index falls back to a directory scan |
 | `agent_create_reservations/` | `paths.py:54` | recorded-progress receipts for `runtime.agent.create` |
 | `boards/`, `office/`, `workspaces/`, `realms/`, `agents/` | `paths.py:81,132,73,77,228` | Mission Board / Office / topology entities |
-| `levels/` | `paths.py:302`, `agent_runtime/level_sync.py` | one `<workspace token>.json` per workspace LEVEL — the launcher's `SceneSerializer` bytes VERBATIM. hermes validates only that it is UTF-8 JSON carrying a `version` and reformats nothing; realm-synced whole-document (adopt / converge / keep-local / HOLD) |
+| `levels/` | `paths.py:302`, `agent_runtime/realms/sync/level_sync.py` | one `<workspace token>.json` per workspace LEVEL — the launcher's `SceneSerializer` bytes VERBATIM. hermes validates only that it is UTF-8 JSON carrying a `version` and reformats nothing; realm-synced whole-document (adopt / converge / keep-local / HOLD) |
 | `flow_graphs/` | `checkpoint.py:62` | checkpoint flow graphs |
 | `realm_sync/`, `realm_sync_state/` | `realm_sync/git.py` (`_sync_repo_path`), `realm_sync/sidecar.py` (`realm_sync_sidecar_path`) | per-realm git worktrees + sync state |
 | `serve_read_model/` | `core_cache/vocabulary.py::CORE_CACHE_DIRNAME` | the persisted snapshot core (below) |

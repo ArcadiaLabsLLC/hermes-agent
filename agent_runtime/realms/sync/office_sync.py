@@ -592,7 +592,7 @@ def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | Non
     sidecars. Never a silent overwrite of local changes.
     """
 
-    from .sync_admission import refuse_entity
+    from agent_runtime.realms.sync.sync_admission import refuse_entity
 
     store = OfficeStore(event_log=event_log)
     baseline = read_office_baseline(realm_id)

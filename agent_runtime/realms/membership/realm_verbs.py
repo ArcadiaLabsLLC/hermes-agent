@@ -151,7 +151,7 @@ def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = Fa
     """Resolve ONE hold, dispatched on the key: ``record::<workspace|realm>:<id>`` is a workspace or realm
     record, ``<profile>:<path>`` a profile file. Raises the resolve error of the arm it took (``code`` names
     the refusal). A realm skill is never held: git merges its folder."""
-    from agent_runtime.profile_artifact_sync import resolve_profile_artifact
+    from agent_runtime.realms.sync.profile_artifact_sync import resolve_profile_artifact
 
     from agent_runtime.realms.sync.realm_sync.record_merge import RECORD_KEY_PREFIX, resolve_record_hold
 

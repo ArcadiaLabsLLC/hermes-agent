@@ -205,7 +205,7 @@ def boards_summary(board_store, workspaces, *, board_ids: frozenset[str] | None 
     same Decision-7 posture and baseline machinery ``_offices_summary`` uses."""
 
     from agent_runtime.board.defaults import board_content_hash
-    from agent_runtime.board_sync import read_board_baseline
+    from agent_runtime.realms import read_board_baseline
 
     workspace_ids = {getattr(w, "id", None) for w in workspaces}
     realm_by_workspace = {getattr(w, "id", None): getattr(w, "realm_id", None) for w in workspaces}

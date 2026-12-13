@@ -17,7 +17,7 @@ import subprocess
 from pathlib import Path
 
 from agent_runtime.install_roots import paths
-from agent_runtime.level_sync import LevelStore
+from agent_runtime.realms import LevelStore
 
 
 def _git(*args: str) -> None:

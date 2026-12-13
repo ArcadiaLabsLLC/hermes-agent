@@ -151,7 +151,7 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
     """
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.office_sync import OfficeSyncRefusal
+    from agent_runtime.realms.sync.office_sync import OfficeSyncRefusal
 
     from agent_runtime.agents import adopted_local_instance_ids
 
@@ -266,7 +266,7 @@ def _level_publish_scan(workspaces: list[Workspace]) -> LevelPublishScan:
     person the silence would keep it from.
     """
 
-    from agent_runtime.level_sync import LEVEL_FAMILY
+    from agent_runtime.realms.sync.level_sync import LEVEL_FAMILY
 
     return document_publish_scan(LEVEL_FAMILY, {paths.safe_path_token(ws.id) for ws in workspaces})
 
@@ -290,7 +290,7 @@ def _map_publish_scan() -> MapPublishScan:
     disk holds the broken file.
     """
 
-    from agent_runtime.map_sync import MAP_FAMILY
+    from agent_runtime.realms.sync.map_sync import MAP_FAMILY
 
     return document_publish_scan(MAP_FAMILY)
 

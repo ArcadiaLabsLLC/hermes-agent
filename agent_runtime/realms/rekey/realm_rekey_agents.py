@@ -103,7 +103,7 @@ def step_agents(root: Path, mapping: Any) -> None:
     team's rows are out of ``persona_instances/`` the generic steps can treat that folder as the local copy's.
     Re-run after a kill it mints only what is missing and parks only what is still in place."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_instance_sync.projection import project_persona_instance
+    from agent_runtime.realms.sync.persona_instance_sync.projection import project_persona_instance
     from agent_runtime.state_patches.persona_instance import emit_persona_instance_remove
 
     store = PersonaInstanceStore()
@@ -146,8 +146,8 @@ def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> lis
     was away would read as "both sides added it" and be held as a conflict. With it the team's body is adopted.
     Returns the ids restored."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_instance_sync.pull import _local_projection_hash
-    from agent_runtime.persona_instance_sync.sidecars import (
+    from agent_runtime.realms.sync.persona_instance_sync.pull import _local_projection_hash
+    from agent_runtime.realms.sync.persona_instance_sync.sidecars import (
         instance_baseline_key,
         read_persona_instance_baseline,
         write_persona_instance_baseline,

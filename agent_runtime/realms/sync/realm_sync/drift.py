@@ -170,31 +170,31 @@ class StoreDriftItem:
 
 
 def _board_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.board_sync import _board_key
+    from agent_runtime.realms.sync.board_sync import _board_key
 
     return _board_key(item.container)
 
 
 def _board_card_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.board_sync import _card_key
+    from agent_runtime.realms.sync.board_sync import _card_key
 
     return _card_key(item.container, item.item_key)
 
 
 def _office_surface_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.office_sync import _surface_key
+    from agent_runtime.realms.sync.office_sync import _surface_key
 
     return _surface_key(item.container)
 
 
 def _office_actor_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.office_sync import _actor_key
+    from agent_runtime.realms.sync.office_sync import _actor_key
 
     return _actor_key(item.container, item.item_key)
 
 
 def _persona_instance_drift_key(item: StoreDriftItem) -> str:
-    from agent_runtime.persona_instance_sync import instance_baseline_key
+    from agent_runtime.realms.sync.persona_instance_sync import instance_baseline_key
 
     # Keyed on the id ALONE, with no container in it, and that is the Option A
     # ruling showing through: one shared instance id realm-wide means the id is
@@ -216,7 +216,7 @@ def _persona_definition_drift_key(item: StoreDriftItem) -> str:
 
 
 def _flow_graph_drift_key(item: StoreDriftItem) -> str:
-    from agent_runtime.flow_graph_sync import flow_graph_baseline_key
+    from agent_runtime.realms.sync.flow_graph_sync import flow_graph_baseline_key
 
     # Same reasoning as the instance family's, one step further along: graph
     # identity IS the owner instance's id (``runtime:<id>``), so the key is
@@ -392,7 +392,7 @@ def _persona_definition_store_drift_items(
 
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.agents import ensure_persisted_personas
-    from agent_runtime.persona_config_sync import (
+    from agent_runtime.realms.sync.persona_config_sync import (
         local_persona_bodies,
         persona_def_hash,
         read_persona_config_baseline,
@@ -466,7 +466,7 @@ def _flow_graph_store_drift_items(
     """
 
     from agent_runtime.board import owner_instance_id_of
-    from agent_runtime.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
+    from agent_runtime.realms.sync.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
 
     projection = _flow_graph_projection(flow_graph_walk_scope(workspaces))
     baseline = read_flow_graph_baseline(realm_id)
@@ -519,14 +519,14 @@ def _persona_instance_store_drift_items(
     """
 
     from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance
-    from agent_runtime.persona_instance_sync import (
+    from agent_runtime.realms.sync.persona_instance_sync import (
         instance_baseline_key,
         persona_instance_def_hash,
         project_persona_instance,
         read_dropped_steering_ledger,
         read_persona_instance_baseline,
     )
-    from agent_runtime.persona_instance_sync.pull import body_as_pulled
+    from agent_runtime.realms.sync.persona_instance_sync.pull import body_as_pulled
 
     baseline = read_persona_instance_baseline(realm_id)
     ledger = read_dropped_steering_ledger(realm_id)
@@ -598,7 +598,7 @@ def _board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list
 
     from agent_runtime.board import defaults as board_models
     from agent_runtime.board import BoardStore
-    from agent_runtime.board_sync import read_board_baseline
+    from agent_runtime.realms.sync.board_sync import read_board_baseline
 
     workspace_ids = {ws.id for ws in workspaces}
     baseline = read_board_baseline(realm_id)
@@ -686,7 +686,7 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
 
     from agent_runtime.office import defaults as office_models
     from agent_runtime.office import OfficeStore
-    from agent_runtime.office_sync import _actor_key, _surface_key, read_office_baseline
+    from agent_runtime.realms.sync.office_sync import _actor_key, _surface_key, read_office_baseline
 
     from agent_runtime.agents import adopted_local_instance_ids
 

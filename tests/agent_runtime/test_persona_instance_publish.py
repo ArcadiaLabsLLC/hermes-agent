@@ -18,14 +18,8 @@ from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import paths
 from agent_runtime.office import OfficeStore
-from agent_runtime.persona_instance_sync import (
-    PROJECTION_KIND,
-    PROJECTION_RELATIVE_PATH,
-    instance_baseline_key,
-    persona_instance_def_hash,
-    read_persona_instance_baseline,
-    update_persona_instance_baseline_after_publish,
-)
+from agent_runtime.realms import instance_baseline_key, persona_instance_def_hash, read_persona_instance_baseline, update_persona_instance_baseline_after_publish
+from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.realms import (
     _kind_for_sync_path,
     _office_publish_scan,
@@ -265,7 +259,7 @@ def test_a_machine_local_row_is_never_published_even_when_a_desk_names_it():
     # The office walk already leaves the desk's machine-local instance out (``publish_scans``) ...
     assert resolved.instance_projection.instances == {}
     # ... and the projection refuses it on its own too, should a caller hand it the id.
-    from agent_runtime.persona_instance_sync import project_persona_instances
+    from agent_runtime.realms import project_persona_instances
 
     assert project_persona_instances(["personainst_dev"], records={row.id: row}).skipped_local == ["personainst_dev"]
     assert _published_instance_document(realm_id) is None
@@ -353,7 +347,7 @@ def test_a_publish_that_removes_an_agent_drops_it_from_the_baseline():
     ``update_persona_instance_baseline_after_publish`` (``baseline = read_persona_instance_baseline(realm_id)``)
     — the removed agent's key survives and ``instances_removed`` stays 1."""
 
-    from agent_runtime.persona_instance_sync import write_persona_instance_baseline
+    from agent_runtime.realms import write_persona_instance_baseline
     from agent_runtime.realms import publish_realm_sync
     from agent_runtime.realms.sync.realm_sync import realm_sync_status
 

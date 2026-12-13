@@ -97,7 +97,7 @@ def _refusal(rid: Any, reason: str, message: str, details: dict | None = None, r
 def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
     """Run one verb and render its typed refusal; anything untyped propagates."""
     from agent_runtime.vocabulary import NotFound
-    from agent_runtime.profile_artifact_sync import ProfileArtifactResolveError
+    from agent_runtime.realms import ProfileArtifactResolveError
     from agent_runtime.realms import RealmSyncError
     from agent_runtime.realms import RealmSelectionInvalid
     from agent_runtime.realms import RecordHoldResolveError

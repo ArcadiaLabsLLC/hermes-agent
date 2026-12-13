@@ -242,7 +242,7 @@ def _raw_active_config() -> dict[str, Any]:
     the runtime resolves definitions out of, so publish and pull are symmetric.
     """
 
-    from agent_runtime.persona_config_sync import load_raw_config
+    from agent_runtime.realms.sync.persona_config_sync import load_raw_config
 
     return load_raw_config()
 
@@ -289,7 +289,7 @@ def _persona_config_artifact(projection) -> RealmSyncArtifact:
     instead of losing their configuration.
     """
 
-    from agent_runtime.persona_config_sync import PROJECTION_RELATIVE_PATH
+    from agent_runtime.realms.sync.persona_config_sync import PROJECTION_RELATIVE_PATH
 
     config = get_config_path()
     return RealmSyncArtifact(
@@ -316,7 +316,7 @@ def _persona_instance_artifact(projection) -> RealmSyncArtifact:
     them.
     """
 
-    from agent_runtime.persona_instance_sync import PROJECTION_RELATIVE_PATH
+    from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_RELATIVE_PATH
 
     root = paths.persona_instances_dir()
     return RealmSyncArtifact(
@@ -355,7 +355,7 @@ def _flow_graph_artifact(projection) -> RealmSyncArtifact:
     lane reads ``content`` through ``read_bytes`` and never touches them.
     """
 
-    from agent_runtime.flow_graph_sync import FLOW_GRAPH_PROJECTION_RELATIVE_PATH
+    from agent_runtime.realms.sync.flow_graph_sync import FLOW_GRAPH_PROJECTION_RELATIVE_PATH
 
     root = paths.store_root() / "flow_graphs"
     return RealmSyncArtifact(
@@ -471,8 +471,8 @@ def _assert_portable_artifacts(artifacts: list[RealmSyncArtifact]) -> None:
     named in one typed error so an operator fixes them in a single pass.
     """
 
-    from agent_runtime.persona_config_sync import raw_persona_overrides
-    from agent_runtime.sync_admission import NONPORTABLE_HINT, find_nonportable_values
+    from agent_runtime.realms.sync.persona_config_sync import raw_persona_overrides
+    from agent_runtime.realms.sync.sync_admission import NONPORTABLE_HINT, find_nonportable_values
 
     offenders: list[dict[str, str]] = []
     for artifact in artifacts:

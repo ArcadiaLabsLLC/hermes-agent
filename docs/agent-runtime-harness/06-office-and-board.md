@@ -89,7 +89,7 @@ EterniaLauncher repo).
 > definition's `role`, the profile the pull's own artifact lane materialized, a
 > fresh idle `state`, a fresh durable chat root, `now()`); the argument for the
 > three-set spelling and the totality test that keeps it from rotting are in
-> `agent_runtime/persona_instance_sync.py`'s own module docstring, which is the
+> `agent_runtime/realms/sync/persona_instance_sync.py`'s own module docstring, which is the
 > authority. Architecture summary: doc 01 §Realms.
 >
 > **What the paragraph above still describes correctly.** Canonical channel rows

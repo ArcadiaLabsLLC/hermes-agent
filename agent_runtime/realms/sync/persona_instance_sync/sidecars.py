@@ -1,6 +1,6 @@
 """The never-synced files: the baseline, the dropped-steering ledger, the conflict parking; and the pulled projection read.
 
-Map: ``agent_runtime/persona_instance_sync/__init__.py``.
+Map: ``agent_runtime/realms/sync/persona_instance_sync/__init__.py``.
 """
 
 from __future__ import annotations
@@ -10,8 +10,8 @@ from typing import Any
 
 from agent_runtime.vocabulary import yaml_io
 
-from .contract import PROJECTION_RELATIVE_PATH
-from .projection import PersonaInstanceProjection, read_projection_document
+from agent_runtime.realms.sync.persona_instance_sync.contract import PROJECTION_RELATIVE_PATH
+from agent_runtime.realms.sync.persona_instance_sync.projection import PersonaInstanceProjection, read_projection_document
 
 __layer__ = "stores"
 

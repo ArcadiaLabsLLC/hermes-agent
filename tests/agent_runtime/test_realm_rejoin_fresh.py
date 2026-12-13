@@ -17,7 +17,7 @@ from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_instance_sync.sidecars import instance_conflict_path
+from agent_runtime.realms import instance_conflict_path
 from agent_runtime.realms import OWED_HANDLERS, RekeyState, read_rekey_journal, rekeyed_from
 from agent_runtime.realms import parked_agents_dir
 from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
@@ -246,7 +246,7 @@ def test_the_fresh_pull_takes_what_the_team_changed_in_a_shared_catalogue_and_ke
     conflicts, the team's newer map never arrives, red; keep the baselines at the re-key instead of the leave
     (read the live folder after the local-era sync) -> not reachable here without a local-era map publish:
     pinned by the order in ``owe_rekey`` only."""
-    from agent_runtime.map_sync import MapStore
+    from agent_runtime.realms import MapStore
     from tests.agent_runtime import test_realm_rekey_census as census
 
     publish = census.publish_realm_sync
@@ -328,11 +328,11 @@ class _Maps:
     key = "map_sync"
 
     def write(self, name, text):
-        from agent_runtime.map_sync import MapStore
+        from agent_runtime.realms import MapStore
         MapStore().write(f"map_{name}", _map(text))
 
     def read(self, name):
-        from agent_runtime.map_sync import MapStore
+        from agent_runtime.realms import MapStore
         return json.loads(MapStore().read(f"map_{name}"))["name"]
 
     def team_write(self, subtree, name, text):

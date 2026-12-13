@@ -27,7 +27,7 @@ from agent_runtime.office import OfficeStore
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents import AgentStore
-from agent_runtime.persona_config_sync import load_raw_config, raw_persona_overrides
+from agent_runtime.realms import load_raw_config, raw_persona_overrides
 from hermes_cli.config import get_config_path
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
 from utils import atomic_roundtrip_yaml_update

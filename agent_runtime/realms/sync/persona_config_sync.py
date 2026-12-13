@@ -866,7 +866,7 @@ def persona_def_admission_refusal(persona_id: str, remote_body: dict[str, Any]):
     """The shared ``sync_admission.Refusal`` for one incoming definition, or
     ``None`` — the door the pull holds, in the shape the revert lane reads."""
 
-    from .sync_admission import Refusal, refuse_entity
+    from agent_runtime.realms.sync.sync_admission import Refusal, refuse_entity
     from agent_runtime.agents import CharacterAssignmentRefused, validate_character_record
 
     try:

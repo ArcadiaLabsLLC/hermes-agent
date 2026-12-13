@@ -38,7 +38,7 @@ __all__ = [
 
 
 def _map_store():
-    from agent_runtime.map_sync import MapStore
+    from agent_runtime.realms import MapStore
 
     return MapStore()
 
@@ -64,7 +64,7 @@ def _map_row(map_id: str, raw: bytes | None, *, full: bool) -> dict:
     compare-and-set on two spellings of the same hash.
     """
 
-    from agent_runtime.map_sync import map_document_row
+    from agent_runtime.realms import map_document_row
 
     return map_document_row(map_id, raw, full=full)
 

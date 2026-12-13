@@ -43,8 +43,8 @@ def _refuse_flow_graph(body):
     """
 
     from agent_runtime.board import FlowGraphDocError, parse_flow_graph_doc
-    from agent_runtime.flow_graph_sync import REFUSAL_INVALID_REMOTE_DOCUMENT
-    from agent_runtime.sync_admission import Refusal
+    from agent_runtime.realms.sync.flow_graph_sync import REFUSAL_INVALID_REMOTE_DOCUMENT
+    from agent_runtime.realms.sync.sync_admission import Refusal
 
     graph_id = str((body or {}).get("graph_id") or "") if isinstance(body, dict) else ""
     try:
@@ -161,7 +161,7 @@ def _adopt_from_upstream(
         store.replicate_instance(entity, realm_id=str(realm_id or ""), adopt_existing=existing)
         # The realm's steering too, through the pull's phase-two door, and any dropped edge recorded
         # in the pull's ledger, so the baseline below is the one the next pull agrees with.
-        from agent_runtime.persona_instance_sync.pull import settle_reverted_instance
+        from agent_runtime.realms.sync.persona_instance_sync.pull import settle_reverted_instance
 
         settle_reverted_instance(str(realm_id or ""), store, item.item_key, entity)
         return
@@ -242,7 +242,7 @@ def _apply_persona_def(item: StoreDriftItem, entity, action, **_stores: Any) -> 
     # and ARCHIVE_LOCAL is refused by the table, so this is the adopt —
     # the pull's own door, which writes the record through
     # ``AgentStore.save`` and never deletes a persona.
-    from agent_runtime.persona_config_sync import adopt_persona_def
+    from agent_runtime.realms.sync.persona_config_sync import adopt_persona_def
 
     adopt_persona_def(item.item_key, entity)
 
@@ -297,21 +297,21 @@ def _current_content_hash(item: StoreDriftItem, *, office_store, board_store) ->
     """
 
     if item.family == DRIFT_FAMILY_PERSONA_DEFINITION:
-        from agent_runtime.persona_config_sync import local_persona_bodies, persona_def_hash
+        from agent_runtime.realms.sync.persona_config_sync import local_persona_bodies, persona_def_hash
 
         # What a publish would now ship for this persona — the same body the
         # drift walk hashes, so a reverted row reads ``local == baseline``.
         return persona_def_hash(local_persona_bodies([item.item_key])[item.item_key])
     if item.family == DRIFT_FAMILY_FLOW_GRAPH:
         from agent_runtime.board import FlowGraphStore
-        from agent_runtime.flow_graph_sync import flow_graph_def_hash, project_flow_graph
+        from agent_runtime.realms.sync.flow_graph_sync import flow_graph_def_hash, project_flow_graph
 
         return flow_graph_def_hash(
             project_flow_graph(FlowGraphStore().get(item.item_key), dropped=[])
         )
     if item.family == DRIFT_FAMILY_PERSONA_INSTANCE:
         from agent_runtime.agents import PersonaInstanceStore
-        from agent_runtime.persona_instance_sync import persona_instance_def_hash, project_persona_instance
+        from agent_runtime.realms.sync.persona_instance_sync import persona_instance_def_hash, project_persona_instance
 
         return persona_instance_def_hash(
             project_persona_instance(PersonaInstanceStore().get(item.item_key))
@@ -336,13 +336,13 @@ def instance_baseline_after_revert(item: Any, realm_id: str | None) -> str:
     test_a_real_edit_reverted_leaves_the_baseline_the_next_pull_agrees_with reddens."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_instance_sync import (
+    from agent_runtime.realms.sync.persona_instance_sync import (
         persona_instance_def_hash,
         project_persona_instance,
         read_dropped_steering_ledger,
     )
-    from agent_runtime.persona_instance_sync.pull import body_as_pulled
-    from agent_runtime.persona_instance_sync.sidecars import instance_baseline_key
+    from agent_runtime.realms.sync.persona_instance_sync.pull import body_as_pulled
+    from agent_runtime.realms.sync.persona_instance_sync.sidecars import instance_baseline_key
 
     body = project_persona_instance(PersonaInstanceStore().get(item.item_key))
     local = persona_instance_def_hash(body)

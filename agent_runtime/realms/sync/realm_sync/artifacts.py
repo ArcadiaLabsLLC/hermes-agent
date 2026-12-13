@@ -188,7 +188,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     artifacts.extend(lens_recipe_scan.artifacts)
     # The repo-slot documents (build plan §3.1), one per workspace of this realm,
     # copied verbatim; the pull side merges them key-wise.
-    from agent_runtime.workspace_slots_sync import publish_artifacts as _workspace_slot_artifacts
+    from agent_runtime.realms.sync.workspace_slots_sync import publish_artifacts as _workspace_slot_artifacts
 
     artifacts.extend(_workspace_slot_artifacts(workspaces))
     # Personas referenced by synced office placements travel with the office
@@ -215,7 +215,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     # pruned to exactly the personas above. Replaces the per-profile raw
     # ``config.yaml`` artifact that used to leak the base seed and every
     # machine-shaped MCP/env/path value on it.
-    from agent_runtime.persona_config_sync import project_persona_definitions, stored_persona_ids
+    from agent_runtime.realms.sync.persona_config_sync import project_persona_definitions, stored_persona_ids
 
     projection = project_persona_definitions(
         published_persona_ids,
@@ -282,7 +282,7 @@ def _flow_graph_projection(instance_ids: list[str]):
     """
 
     from agent_runtime.board import FlowGraphStore
-    from agent_runtime.flow_graph_sync import graph_id_for_owner, project_flow_graphs
+    from agent_runtime.realms.sync.flow_graph_sync import graph_id_for_owner, project_flow_graphs
 
     wanted = [str(item) for item in (instance_ids or [])]
     try:
@@ -306,7 +306,7 @@ def _persona_instance_projection(instance_ids: list[str]):
     """
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.persona_instance_sync import project_persona_instances
+    from agent_runtime.realms.sync.persona_instance_sync import project_persona_instances
 
     wanted = [str(item) for item in (instance_ids or [])]
     try:
@@ -324,8 +324,8 @@ def _with_pulled_steering(projection, realm_id: str):
     never strips a steering edge from the team's copy, and the publish compare the status flag asks sees
     nothing waiting for an agent nobody touched (RT-REALM-PULL-SHOWS-AN-UNTOUCHED-AGENT-AS-CHANGED)."""
 
-    from agent_runtime.persona_instance_sync import read_dropped_steering_ledger, read_persona_instance_baseline
-    from agent_runtime.persona_instance_sync.pull import body_as_pulled
+    from agent_runtime.realms.sync.persona_instance_sync import read_dropped_steering_ledger, read_persona_instance_baseline
+    from agent_runtime.realms.sync.persona_instance_sync.pull import body_as_pulled
 
     ledger = read_dropped_steering_ledger(realm_id)
     if not ledger:

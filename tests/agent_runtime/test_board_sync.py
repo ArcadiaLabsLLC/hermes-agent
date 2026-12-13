@@ -13,14 +13,8 @@ import pytest
 from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import paths
 from agent_runtime.board import BoardStore
-from agent_runtime.board_sync import (
-    BoardPullAction,
-    apply_board_pull,
-    classify_board_pull,
-    read_board_baseline,
-    update_board_baseline_after_sync,
-    write_board_baseline,
-)
+from agent_runtime.realms import apply_board_pull, read_board_baseline, update_board_baseline_after_sync, write_board_baseline
+from agent_runtime.realms.sync.board_sync import BoardPullAction, classify_board_pull
 from agent_runtime.realms import (
     RealmSyncError,
     _any_store_drift,

@@ -554,7 +554,7 @@ office actors and never instances, so a pulled placement was born with an actor
 key and no `persona_instances/` row and the launcher badged it "Not linked here".
 The lane that closes it is one more family applier, and nothing else:
 
-- **The projection.** `agent_runtime/persona_instance_sync.py` splits the
+- **The projection.** `agent_runtime/realms/sync/persona_instance_sync.py` splits the
   32-field `PersonaInstance` record into three disjoint sets whose union is every
   dataclass field — `PERSONA_INSTANCE_ALLOWED_KEYS` (14, travels),
   `PERSONA_INSTANCE_DERIVED_KEYS` (6, re-derived by the mint), and
@@ -652,7 +652,7 @@ door: `grep flow_graph` matched nothing in `realm_sync.py`,
 with a working agent and a blank chart. The operator ruled REPLICATE — *nodes,
 layout and non-owner edges travel in the same sync the steering already rides;
 authored work silently missing on a replica is worse than the sync cost* — and
-`agent_runtime/flow_graph_sync.py` is the fourth projection, built on the
+`agent_runtime/realms/sync/flow_graph_sync.py` is the fourth projection, built on the
 instance family's pattern rather than beside it:
 
 - **What travels** is `nodes[]` (`id`, `x`, `y`, `agent` — the `x`/`y` ARE the

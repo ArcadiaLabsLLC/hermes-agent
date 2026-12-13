@@ -24,15 +24,8 @@ from pathlib import Path
 import pytest
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.persona_config_sync import (
-    PROJECTION_KIND,
-    PROJECTION_RELATIVE_PATH,
-    apply_persona_config_pull,
-    persona_def_hash,
-    read_persona_config_baseline,
-    read_remote_persona_defs,
-    write_persona_config_baseline,
-)
+from agent_runtime.realms import apply_persona_config_pull, persona_def_hash, read_persona_config_baseline, read_remote_persona_defs, write_persona_config_baseline
+from agent_runtime.realms.sync.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.realms import pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 from hermes_constants import get_config_path

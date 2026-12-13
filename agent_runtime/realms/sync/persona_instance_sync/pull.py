@@ -1,6 +1,6 @@
 """``apply_persona_instance_pull`` — the mint door — and its per-row helpers.
 
-Map: ``agent_runtime/persona_instance_sync/__init__.py``.
+Map: ``agent_runtime/realms/sync/persona_instance_sync/__init__.py``.
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
-from ..sync_admission import Refusal
+from agent_runtime.realms.sync.sync_admission import Refusal
 from agent_runtime.vocabulary import (
     REASON_ARCHIVE_VS_EDIT,
     REASON_ARCHIVED_LOCAL,
@@ -16,10 +16,10 @@ from agent_runtime.vocabulary import (
     PullAction,
     classify_three_way_pull,
 )
-from .contract import PROJECTION_RELATIVE_PATH, PersonaInstancePullSummary, canonical_instance_body
-from .projection import persona_instance_def_hash, project_persona_instance, refuse_persona_instance
+from agent_runtime.realms.sync.persona_instance_sync.contract import PROJECTION_RELATIVE_PATH, PersonaInstancePullSummary, canonical_instance_body
+from agent_runtime.realms.sync.persona_instance_sync.projection import persona_instance_def_hash, project_persona_instance, refuse_persona_instance
 from agent_runtime.store import park_conflict_sidecar
-from .sidecars import (
+from agent_runtime.realms.sync.persona_instance_sync.sidecars import (
     instance_baseline_key,
     instance_conflict_path,
     read_dropped_steering_ledger,

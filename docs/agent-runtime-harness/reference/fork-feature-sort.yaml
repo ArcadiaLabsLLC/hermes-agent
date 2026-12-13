@@ -471,7 +471,7 @@ sorts:
       archiving and event emission in single bodies.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/profile_artifact_sync.py
+      - agent_runtime/realms/sync/profile_artifact_sync.py
     kind: needs rewrite
     why: Single functions of 110 to 170 lines nested up to five deep decide a readiness or sync outcome by 
       branching instead of a typed result.
@@ -491,10 +491,10 @@ sorts:
     why: "Rebuilt 2026-12-11: the manager's operations are one table (_OPERATION_FIELDS, router-touching set) with a _check_<kind> / _run_<kind> step each; rpc.py is two handler tables (LIFECYCLE, SETUP) of tier, fields and handler."
     by: w1127m-hmdoors-providers-3
   - paths:
-      - agent_runtime/board_sync.py
-      - agent_runtime/office_sync.py
+      - agent_runtime/realms/sync/board_sync.py
+      - agent_runtime/realms/sync/office_sync.py
+      - agent_runtime/realms/sync/persona_config_sync.py
       - agent_runtime/vocabulary/sync_merge.py
-      - agent_runtime/persona_config_sync.py
     kind: needs rewrite
     why: Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on 
       a typed enum.
@@ -1668,14 +1668,6 @@ sorts:
     why: 871 lines holding the generic overwrite, the applier ordering, the secret scan and the ledger reconciliation, which are several jobs in one file.
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/flow_graph_sync.py
-      - agent_runtime/level_sync.py
-      - agent_runtime/map_sync.py
-      - agent_runtime/persona_instance_sync/__init__.py
-      - agent_runtime/persona_instance_sync/contract.py
-      - agent_runtime/persona_instance_sync/projection.py
-      - agent_runtime/persona_instance_sync/pull.py
-      - agent_runtime/persona_instance_sync/sidecars.py
       - agent_runtime/realms/membership/default_realm.py
       - agent_runtime/realms/membership/realm_held.py
       - agent_runtime/realms/membership/realm_leave.py
@@ -1691,6 +1683,14 @@ sorts:
       - agent_runtime/realms/revert/realm_revert_level.py
       - agent_runtime/realms/revert/realm_revert_version.py
       - agent_runtime/realms/revert/realm_revert_writes.py
+      - agent_runtime/realms/sync/flow_graph_sync.py
+      - agent_runtime/realms/sync/level_sync.py
+      - agent_runtime/realms/sync/map_sync.py
+      - agent_runtime/realms/sync/persona_instance_sync/__init__.py
+      - agent_runtime/realms/sync/persona_instance_sync/contract.py
+      - agent_runtime/realms/sync/persona_instance_sync/projection.py
+      - agent_runtime/realms/sync/persona_instance_sync/pull.py
+      - agent_runtime/realms/sync/persona_instance_sync/sidecars.py
       - agent_runtime/realms/sync/realm_sync/__init__.py
       - agent_runtime/realms/sync/realm_sync/adoption.py
       - agent_runtime/realms/sync/realm_sync/artifacts.py
@@ -1719,10 +1719,10 @@ sorts:
       - agent_runtime/realms/sync/realm_sync/sidecar.py
       - agent_runtime/realms/sync/realm_sync/status.py
       - agent_runtime/realms/sync/realm_sync/workspace_changes.py
-      - agent_runtime/sync_admission.py
+      - agent_runtime/realms/sync/sync_admission.py
+      - agent_runtime/realms/sync/workspace_slots_sync.py
       - agent_runtime/vocabulary/sync_take.py
       - agent_runtime/vocabulary/sync_text.py
-      - agent_runtime/workspace_slots_sync.py
     kind: good
     why: Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door.
     by: sort sweep (w1127m-hmsort1)
@@ -2475,18 +2475,18 @@ sorts:
       closes (office subscribe moves off the hub first; fork-same-jobs.yaml frame-feeders).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/board_sync.py
-      - agent_runtime/office_sync.py
-      - agent_runtime/flow_graph_sync.py
+      - agent_runtime/realms/sync/board_sync.py
+      - agent_runtime/realms/sync/flow_graph_sync.py
+      - agent_runtime/realms/sync/office_sync.py
     kind: needs rewrite
     why: Each carries a private copy of the realm baseline read and write (into realm_sync/document_family.py) and of
       the conflict sidecar writer (into store_conflicts.park_conflict_sidecar), and board_sync keeps old-path aliases
       to sync_merge (fork-same-jobs.yaml realm-baselines, conflict-sidecars, old-import-paths).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/persona_config_sync.py
-      - agent_runtime/profile_artifact_sync.py
-      - agent_runtime/persona_instance_sync/sidecars.py
+      - agent_runtime/realms/sync/persona_config_sync.py
+      - agent_runtime/realms/sync/persona_instance_sync/sidecars.py
+      - agent_runtime/realms/sync/profile_artifact_sync.py
     kind: needs rewrite
     why: Each carries a private copy of the realm baseline read and write that realm_sync/document_family.py already
       owns (fork-same-jobs.yaml realm-baselines).

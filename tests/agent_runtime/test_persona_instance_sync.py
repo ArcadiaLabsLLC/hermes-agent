@@ -22,27 +22,8 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.persona_instance_sync import (
-    PERSONA_INSTANCE_ALLOWED_KEYS,
-    PERSONA_INSTANCE_DERIVED_KEYS,
-    PERSONA_INSTANCE_LOCAL_ONLY_KEYS,
-    PERSONA_INSTANCE_NEVER_TRAVELS_KEYS,
-    PERSONA_INSTANCE_TRAVEL_FIELDS,
-    PROJECTION_KIND,
-    PROJECTION_RELATIVE_PATH,
-    REFUSAL_CANONICAL_CHANNEL,
-    REFUSAL_INCOMPLETE,
-    REFUSAL_INVALID_INSTANCE_ID,
-    REFUSAL_STEERING_SHAPE,
-    REFUSAL_UNEXPECTED_KEY,
-    cleared_travel_value,
-    persona_instance_def_hash,
-    project_persona_instance,
-    project_persona_instances,
-    read_projection_document,
-    refuse_persona_instance,
-    valid_persona_instance_id,
-)
+from agent_runtime.realms import PERSONA_INSTANCE_ALLOWED_KEYS, PERSONA_INSTANCE_DERIVED_KEYS, PERSONA_INSTANCE_LOCAL_ONLY_KEYS, PERSONA_INSTANCE_NEVER_TRAVELS_KEYS, PERSONA_INSTANCE_TRAVEL_FIELDS, REFUSAL_CANONICAL_CHANNEL, REFUSAL_INCOMPLETE, REFUSAL_INVALID_INSTANCE_ID, REFUSAL_STEERING_SHAPE, REFUSAL_UNEXPECTED_KEY, cleared_travel_value, persona_instance_def_hash, project_persona_instance, project_persona_instances, read_projection_document, refuse_persona_instance, valid_persona_instance_id
+from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.vocabulary import WorkerSessionState
 
 
@@ -96,7 +77,7 @@ def test_every_persona_instance_field_is_classified():
     assert unclassified == set(), (
         f"unclassified PersonaInstance field(s): {sorted(unclassified)} — decide "
         "whether each travels, is re-derived on mint, or is local-only, and add "
-        "it to the matching set in agent_runtime/persona_instance_sync/contract.py"
+        "it to the matching set in agent_runtime/realms/sync/persona_instance_sync/contract.py"
     )
 
     invented = (
@@ -364,7 +345,7 @@ def test_the_door_scans_display_name_because_an_instance_body_is_all_wiring():
     here would leave the one authored free-text field on the record as an
     unscanned channel for a machine path."""
 
-    from agent_runtime.sync_admission import PROSE_KEYS
+    from agent_runtime.realms import PROSE_KEYS
 
     assert "display_name" in PROSE_KEYS, "the shared default exempts it; this lane must not"
     refusal = refuse_persona_instance(
@@ -507,7 +488,7 @@ def test_the_wire_value_of_every_shape_and_the_refusal_of_an_exotic_one():
     §6.2): each registered shape travels as its own shape, and an exotic value is
     DROPPED with accounting rather than stringified."""
 
-    from agent_runtime.persona_instance_sync.projection import _wire_value
+    from agent_runtime.realms import _wire_value
 
     issued = datetime(2026, 8, 31, 12, 0, 0, tzinfo=UTC)
     assert _wire_value(issued) == "2026-08-31T12:00:00.000000Z"

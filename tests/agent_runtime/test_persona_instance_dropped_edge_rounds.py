@@ -15,7 +15,7 @@ minted and the realm's steering, and the drift walk, the publish projection and 
 from __future__ import annotations
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_instance_sync import (
+from agent_runtime.realms import (
     apply_persona_instance_pull,
     instance_baseline_key,
     persona_instance_def_hash,
@@ -53,7 +53,7 @@ def _baseline(realm_id: str) -> str | None:
 
 
 def _local_hash() -> str:
-    from agent_runtime.persona_instance_sync import project_persona_instance
+    from agent_runtime.realms import project_persona_instance
 
     return persona_instance_def_hash(project_persona_instance(PersonaInstanceStore().get(INSTANCE_ID)))
 

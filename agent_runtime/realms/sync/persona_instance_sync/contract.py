@@ -1,6 +1,6 @@
 """The persona-instance sync contract: the three key sets, the projection constants, the refusal codes, the pull summary.
 
-Map: ``agent_runtime/persona_instance_sync/__init__.py``.
+Map: ``agent_runtime/realms/sync/persona_instance_sync/__init__.py``.
 """
 
 from __future__ import annotations

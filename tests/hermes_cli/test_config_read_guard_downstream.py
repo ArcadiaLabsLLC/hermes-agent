@@ -1,7 +1,7 @@
 """The fork's half of ``tests/hermes_cli/test_config_read_guard.py`` (lane CARRY2A).
 
 The upstream guard is byte-identical to upstream and runs unmarked since
-2026-09-29: ``agent_runtime/persona_config_sync.py`` no longer reads a realm
+2026-09-29: ``agent_runtime/realms/sync/persona_config_sync.py`` no longer reads a realm
 ``config.yaml`` raw (``3ef9469649``, one authority for persona definitions), so the
 fork's allowlist entry and its strict xfail were retired together.
 

@@ -24,13 +24,8 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.persona_instance_sync import (
-    PROJECTION_KIND,
-    PROJECTION_RELATIVE_PATH,
-    apply_persona_instance_pull,
-    instance_baseline_key,
-    read_persona_instance_baseline,
-)
+from agent_runtime.realms import apply_persona_instance_pull, instance_baseline_key, read_persona_instance_baseline
+from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.realms import (
     OUTCOME_ARCHIVED_LOCAL_ONLY,
     OUTCOME_BASELINE_DROPPED,

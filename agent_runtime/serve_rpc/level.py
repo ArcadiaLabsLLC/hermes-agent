@@ -84,7 +84,7 @@ def _runtime_level_get(
     adapter and is filed as a queue row rather than decided here.
     """
 
-    from agent_runtime.level_sync import LevelStore, level_document_row
+    from agent_runtime.realms import LevelStore, level_document_row
 
     workspace_id, refusal = _level_workspace_id_or_error(rid, params)
     if refusal is not None:
@@ -137,7 +137,7 @@ def _runtime_level_set(
     a half-authored environment into a git repo, where the cost is permanent.
     """
 
-    from agent_runtime.level_sync import (
+    from agent_runtime.realms import (
         LevelDocumentError,
         LevelStore,
         level_document_row,
@@ -246,7 +246,7 @@ def _runtime_level_clear(
     level" is publishing, not clearing.
     """
 
-    from agent_runtime.level_sync import (
+    from agent_runtime.realms import (
         LevelStore,
         level_expectation_matches,
         stored_level_sha256,

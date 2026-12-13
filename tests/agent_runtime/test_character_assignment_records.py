@@ -145,7 +145,7 @@ def test_unknown_future_record_is_unavailable_and_survives_unrelated_save(charac
 
 
 def test_realm_adoption_preserves_local_state_and_old_peer_omission(character_records):
-    from agent_runtime.persona_instance_sync import project_persona_instance
+    from agent_runtime.realms import project_persona_instance
 
     _, instance = character_records
     store = PersonaInstanceStore()

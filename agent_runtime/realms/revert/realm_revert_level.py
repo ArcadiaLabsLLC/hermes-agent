@@ -30,7 +30,7 @@ __layer__ = "lanes"
 def read_level_upstream(subtree: Path) -> tuple[dict[str, bytes], set[str]]:
     """``(levels by workspace token, tokens whose published file will not read)``."""
 
-    from agent_runtime.level_sync import read_remote_levels
+    from agent_runtime.realms.sync.level_sync import read_remote_levels
 
     levels, refused = read_remote_levels(subtree)
     return levels, {str(row.get("key")) for row in refused}
@@ -58,7 +58,7 @@ def apply_level(item: Any, entity: Any, action: Any, *, realm_id: str | None, **
 
     from utils import atomic_write_bytes
 
-    from agent_runtime.level_sync import LevelStore
+    from agent_runtime.realms.sync.level_sync import LevelStore
     from agent_runtime.realms.revert.realm_revert import RevertAction
 
     store = LevelStore()
@@ -79,7 +79,7 @@ def apply_level(item: Any, entity: Any, action: Any, *, realm_id: str | None, **
 def level_content_hash(item: Any) -> str:
     """The store's post-write bytes, hashed as the drift walk and the publish hash them."""
 
-    from agent_runtime.level_sync import LevelStore, level_document_hash
+    from agent_runtime.realms.sync.level_sync import LevelStore, level_document_hash
 
     raw = LevelStore().read(item.item_key)
     if raw is None:

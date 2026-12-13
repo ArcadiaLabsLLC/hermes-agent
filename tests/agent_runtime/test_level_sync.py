@@ -22,21 +22,8 @@ import json
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.level_sync import (
-    MAX_LEVEL_DOCUMENT_BYTES,
-    REFUSAL_MISSING_VERSION,
-    REFUSAL_NOT_AN_OBJECT,
-    REFUSAL_TOO_LARGE,
-    REFUSAL_UNREADABLE_DOCUMENT,
-    LevelDocumentError,
-    LevelStore,
-    apply_level_pull,
-    level_baseline_key,
-    level_document_hash,
-    published_relative_path,
-    read_level_baseline,
-    write_level_baseline,
-)
+from agent_runtime.realms import MAX_LEVEL_DOCUMENT_BYTES, REFUSAL_MISSING_VERSION, REFUSAL_NOT_AN_OBJECT, REFUSAL_TOO_LARGE, REFUSAL_UNREADABLE_DOCUMENT, LevelDocumentError, LevelStore, apply_level_pull, level_baseline_key, level_document_hash, read_level_baseline, write_level_baseline
+from agent_runtime.realms.sync.level_sync import published_relative_path
 
 WS = "ws_launcher"
 
@@ -68,7 +55,7 @@ def _publish(tmp_path, **levels: bytes):
 
 
 def test_a_document_with_a_version_is_accepted_and_one_without_is_refused_by_name():
-    from agent_runtime.level_sync import validate_level_document
+    from agent_runtime.realms import validate_level_document
 
     assert validate_level_document(_document())["version"] == 6
 
@@ -90,7 +77,7 @@ def test_a_boolean_version_is_not_a_version():
     through a naive numeric check — and a document whose version is a boolean is
     one no store on the other end can compare against its supported version."""
 
-    from agent_runtime.level_sync import validate_level_document
+    from agent_runtime.realms import validate_level_document
 
     with pytest.raises(LevelDocumentError) as exc:
         validate_level_document(b'{"version": true}')
@@ -100,7 +87,7 @@ def test_a_boolean_version_is_not_a_version():
 def test_a_document_larger_than_the_stores_bound_is_refused_before_it_is_parsed():
     oversized = b'{"version": 6, "pad": "' + b"x" * MAX_LEVEL_DOCUMENT_BYTES + b'"}'
 
-    from agent_runtime.level_sync import validate_level_document
+    from agent_runtime.realms import validate_level_document
 
     with pytest.raises(LevelDocumentError) as exc:
         validate_level_document(oversized)

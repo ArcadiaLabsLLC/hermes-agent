@@ -1054,7 +1054,7 @@ def test_status_surfaces_store_drift_and_unpublished_changes(
 ):
     from agent_runtime.board import defaults as board_models
     from agent_runtime.board import BoardStore
-    from agent_runtime.board_sync import update_board_baseline_after_sync
+    from agent_runtime.realms import update_board_baseline_after_sync
 
     realm, _repo = _realm_with_repo(tmp_path)
     ws = WorkspaceStore().create(name="Board WS", realm_id=realm.id)

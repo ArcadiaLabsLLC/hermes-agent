@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline, write_flow_graph_baseline
+from agent_runtime.realms import flow_graph_baseline_key, read_flow_graph_baseline, write_flow_graph_baseline
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import revert_realm_sync
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync

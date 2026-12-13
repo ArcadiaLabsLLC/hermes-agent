@@ -157,7 +157,7 @@ def _held_profile_artifacts(realm: Realm, repo: Path) -> list[str]:
     decision table, and never a write from the status path.
     """
 
-    from agent_runtime.profile_artifact_sync import apply_profile_artifact_pull
+    from agent_runtime.realms.sync.profile_artifact_sync import apply_profile_artifact_pull
 
     try:
         summary = apply_profile_artifact_pull(realm.id, _realm_subtree(repo, realm.id), dry_run=True)

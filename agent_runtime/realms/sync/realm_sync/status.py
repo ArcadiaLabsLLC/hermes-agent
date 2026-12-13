@@ -431,7 +431,7 @@ def _map_status_row(realm_id: str) -> dict[str, Any]:
     follow-up with its own row, exactly as the level family's is.
     """
 
-    from agent_runtime.map_sync import MAP_FAMILY
+    from agent_runtime.realms.sync.map_sync import MAP_FAMILY
     from agent_runtime.realms.sync.realm_sync.document_family import document_status_row
 
     return document_status_row(MAP_FAMILY, realm_id, _map_publish_scan())
@@ -475,7 +475,7 @@ def _level_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[str, A
     two walks.
     """
 
-    from agent_runtime.level_sync import LEVEL_FAMILY
+    from agent_runtime.realms.sync.level_sync import LEVEL_FAMILY
     from agent_runtime.realms.sync.realm_sync.document_family import document_status_row
 
     return document_status_row(LEVEL_FAMILY, realm_id, _level_publish_scan(workspaces))
@@ -502,7 +502,7 @@ def _flow_graph_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[s
     arithmetic in two shapes, never two walks.
     """
 
-    from agent_runtime.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
+    from agent_runtime.realms.sync.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
 
     scan = _office_publish_scan(workspaces)
     projection = _flow_graph_projection(scan.instance_ids)

@@ -230,7 +230,7 @@ def _refuse_remote_cards(board_id: str, remote_cards: dict, summary: BoardPullSu
     """The pulled cards the admission door refuses, one by one: each is named on *summary* and taken
     out of *remote_cards*; the ids are returned."""
 
-    from .sync_admission import refuse_entity
+    from agent_runtime.realms.sync.sync_admission import refuse_entity
 
     refused: set[str] = set()
     for card_id in sorted(remote_cards):
@@ -249,7 +249,7 @@ def apply_board_pull(realm_id: str, subtree: Path, *, event_log: EventLog | None
     silent overwrite of local changes.
     """
 
-    from .sync_admission import refuse_entity
+    from agent_runtime.realms.sync.sync_admission import refuse_entity
 
     store = BoardStore(event_log=event_log)
     baseline = read_board_baseline(realm_id)

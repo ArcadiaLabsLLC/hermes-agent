@@ -145,7 +145,7 @@ def _seed_conflict(
     """
 
     from agent_runtime.vocabulary import OfficeActor, OfficeItem
-    from agent_runtime.office_sync import _write_conflict_sidecar
+    from agent_runtime.realms import _write_conflict_sidecar
 
     remote = None
     if remote_key is not None:

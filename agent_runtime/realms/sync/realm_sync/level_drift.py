@@ -36,7 +36,7 @@ LEVEL_DRIFT_COUNTS = (
 
 
 def level_drift_key(item: StoreDriftItem) -> str:
-    from agent_runtime.level_sync import level_baseline_key
+    from agent_runtime.realms.sync.level_sync import level_baseline_key
 
     return level_baseline_key(item.item_key)
 
@@ -61,7 +61,7 @@ def level_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[
       adopt the realm's copy around the hold — the skill family's rule.
     """
 
-    from agent_runtime.level_sync import LevelStore, level_baseline_key, read_level_baseline
+    from agent_runtime.realms.sync.level_sync import LevelStore, level_baseline_key, read_level_baseline
     from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
     from agent_runtime.realms.sync.realm_sync.publish_scans import _level_publish_scan
 

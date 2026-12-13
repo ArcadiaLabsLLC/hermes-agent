@@ -190,7 +190,7 @@ def _offices_summary(office_store, workspaces, realms=()) -> OfficesProjection:
     """
 
     from agent_runtime.office import classify_orphaned_office_workspace
-    from ..office_sync import read_office_baseline
+    from agent_runtime.realms import read_office_baseline
     from ..store import DELETED_WORKSPACE_LEDGER_CAP
 
     workspace_ids = {getattr(w, "id", None) for w in workspaces}
