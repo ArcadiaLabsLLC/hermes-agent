@@ -25,7 +25,7 @@ from typing import Any
 __layer__ = "stores"
 
 __all__ = ["CHAT_LIST_MOVES", "announce_chat_deleted", "announce_chat_list_move", "announce_saved_chat_move",
-           "announce_stored_chat_renamed", "stored_chat_delete_notice"]
+           "announce_stored_chat_renamed", "listed_chat_owner", "stored_chat_delete_notice"]
 
 #: ``persona_chat.metadata_updated``'s ``change_kind`` -> the ``change`` word the chats list push says.
 #: ``created`` is the mint; ``auto_title_updated`` is the turn's automatic title (``chat_turn_commit.settle``); the
@@ -93,6 +93,23 @@ def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str
         return None
     persona_id = chat_session_model_config(session_db, session_id).get("persona_id")
     return instance_id, persona_id if isinstance(persona_id, str) else None, owner
+
+
+def listed_chat_owner(session_id: str) -> tuple[str, str | None] | None:
+    """``(persona_instance_id, owner)`` of a saved session that is a listed agent chat whose owner reads
+    (``None`` for an untagged chat), read off the chat store opened READ; else ``None`` (not a listed chat,
+    an owner that does not read, or no store)."""
+
+    from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
+
+    opened = open_chat_session_db(access=SessionDbAccess.READ)
+    if opened is None:
+        return None
+    try:
+        chat = _listed_chat(opened, session_id)
+    finally:
+        opened.close()
+    return None if chat is None else (chat[0], chat[2])
 
 
 def announce_saved_chat_move(session_db: Any, session_id: str, change_kind: str) -> bool:

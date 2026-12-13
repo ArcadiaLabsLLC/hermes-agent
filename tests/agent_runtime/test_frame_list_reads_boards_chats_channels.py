@@ -163,8 +163,8 @@ def test_one_agents_chat_list_is_its_own_chats(two_agents_chatting):
     rows = _result("runtime.persona.chat.list", {"persona_instance_id": DEV})["chats"]
 
     assert [row["session_id"] for row in rows] == ["chat_dev_1"]
-    assert set(rows[0]) == {"session_id", "persona_instance_id", "title", "state", "updated_at", "clarify_token",
-                            "holder_retired"}
+    assert set(rows[0]) == {"session_id", "persona_instance_id", "title", "state", "updated_at", "runtime_state",
+                            "clarify_token", "holder_retired"}
     assert rows[0] == _lean_of(by_session["chat_dev_1"], rows[0])
 
 

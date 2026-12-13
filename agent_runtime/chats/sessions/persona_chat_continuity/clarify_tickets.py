@@ -11,6 +11,7 @@ from typing import Any, Iterator
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, write_json_atomic
 
+from agent_runtime.chats.sessions.chat_activity import ChatActivity, tell_chat_activity
 from agent_runtime.chats.sessions.persona_chat_continuity.clarify_index import CLARIFY_TICKET_OPEN, ClarifyTicketIndex, expired
 
 __layer__ = "stores"
@@ -184,6 +185,7 @@ class PersonaChatClarifyTicketStore:
                 self.index.add(root, token, float(record["created_at"]))
         except OSError:  # pragma: no cover - defensive; the ticket is what matters
             pass
+        tell_chat_activity(root, ChatActivity.ASKED, record["persona_instance_id"])
         return token
 
     def resolve(self, token: str | None) -> dict[str, Any] | None:
@@ -232,7 +234,8 @@ class PersonaChatClarifyTicketStore:
             return None
         message_id = safe_assignment_text(client_message_id, limit=240) or None
         already = record.get("answered_by_client_message_id")
-        if record.get("state") == CLARIFY_TICKET_OPEN:
+        was_open = record.get("state") == CLARIFY_TICKET_OPEN
+        if was_open:
             record["state"] = CLARIFY_TICKET_ANSWERED
         elif already and message_id and already != message_id:
             record["state"] = CLARIFY_TICKET_REBOUND
@@ -255,6 +258,9 @@ class PersonaChatClarifyTicketStore:
                 )
             except OSError:  # pragma: no cover - defensive
                 pass
+        if was_open:
+            tell_chat_activity(str(record.get("chat_session_id") or ""), ChatActivity.ANSWERED,
+                               record.get("persona_instance_id"))
         return record
 
     def dismiss(self, token: str | None, *, chat_session_id: str | None) -> tuple[str, dict[str, Any] | None]:
@@ -297,6 +303,7 @@ class PersonaChatClarifyTicketStore:
             })
         except OSError:  # pragma: no cover - the agent misses one line; the ticket is what matters
             pass
+        tell_chat_activity(root, ChatActivity.ANSWERED, record.get("persona_instance_id"))
         return DISMISS_DISMISSED, record
 
     def _dismissal_note_path(self, chat_session_id: str) -> Path:

@@ -195,3 +195,41 @@ def test_a_chat_deleted_from_the_command_line_is_heard_as_deleted(placed_agent):
 
     assert heard == [(chat, "deleted")]
     assert heard_by_stranger == []
+
+
+def test_the_chat_list_says_running_and_waiting(placed_agent):  # noqa: F811
+    """Row RT-PKG-THE-CHAT-LIST-SAYS-WHICH-CHATS-ARE-RUNNING-OR-WAITING-ON-A-QUESTION-AND-TELLS-WHEN-THAT-CHANGES.
+    KILLING MUTATIONS: drop the registry's busy notice (``runtime_registry._record_transition``) -> no turn
+    notices, red; publish with no owner (``list_changes._chat_activity``) -> the other account hears them, red;
+    drop ``runtime_state`` from ``CHAT_LIST_FIELDS`` -> the list cannot say busy, red."""
+
+    from agent_runtime.chats import (PersonaChatClarifyTicketStore, initialize_persona_chat_runtime_registry,
+                                     reset_persona_chat_runtime_registry)
+
+    instance = placed_agent["persona_instance_id"]
+    chat = create(placed_agent, "running")
+
+    def row() -> dict:
+        rows = _verb("runtime.persona.chat.list", {"persona_instance_id": instance, "client_scope": OWNER})
+        return next(item for item in rows["result"]["chats"] if item["session_id"] == chat)
+
+    registry = initialize_persona_chat_runtime_registry()
+    watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
+    tickets = PersonaChatClarifyTicketStore()
+    try:
+        registry.transition(chat, "busy")
+        busy = row()["runtime_state"]
+        registry.transition(chat, "hot")
+        token = tickets.mint(chat_session_id=chat, persona_instance_id=instance, question="Ship it?")
+        waiting = row()["clarify_token"]
+        assert tickets.dismiss(token, chat_session_id=chat)[0] == "dismissed"
+        heard, heard_by_stranger = watcher.wait_for(4), stranger.moves()
+    finally:
+        release_all("w")
+        release_all("s")
+        reset_persona_chat_runtime_registry()
+
+    assert (busy, waiting) == ("busy", token)
+    assert row()["clarify_token"] is None
+    assert heard == [(chat, "turn_started"), (chat, "turn_ended"), (chat, "asked"), (chat, "answered")]
+    assert heard_by_stranger == []

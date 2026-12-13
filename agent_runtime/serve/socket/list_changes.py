@@ -22,7 +22,11 @@ chats          ``persona_instance_id``, ``session_id``,        a new chat of the
                ``change``                                      (``created``), or a listed chat was
                                                                ``deleted``, ``archived``,
                                                                ``unarchived``, ``renamed`` or
-                                                               ``titled`` (its automatic title);
+                                                               ``titled`` (its automatic title); or
+                                                               a turn of it started or ended
+                                                               (``turn_started``, ``turn_ended``),
+                                                               or its question was ``asked`` or
+                                                               ``answered`` (answered or dismissed);
                                                                ``runtime.persona.chat.list``
 =============  ==============================================  =======================================
 
@@ -32,6 +36,10 @@ command line), so it is read off the event log, not a listener: the writes annou
 and :func:`follow_chat_moves` tails the log from the first subscription until the last one leaves, every
 :data:`CHAT_FOLLOW_POLL_SECONDS` (row RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED).
 
+A turn's start and end and a question asked or answered happen in this process (the serve runs the turns): the
+continuity registry and the clarify-ticket store tell ``chats.add_chat_activity_listener``'s listeners, and
+:func:`_chat_activity` publishes the notice for a listed chat whose owner reads.
+
 A ``chats`` notice reaches only the connections whose account may read that chat (its recorded owner rides
 the publish's facts, ``serve_workspace_subscriptions.OWNER_FACT``); the other kinds name nothing an account owns.
 
@@ -40,7 +48,7 @@ stores' own write points, which call DOWN into listener lists (``store_events``,
 ``persona_instance_changes``); this lane registers into them when it loads, in the process that holds the
 subscribers (``runtime.lists.subscribe``). With no subscriber it reads and sends nothing. It is not built
 from the frame, so it outlives it (``RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL``).
-Not sent: a workspace's last activity moving (a turn), a folder slot change, and the identity
+Not sent: a workspace's last activity moving, a folder slot change, and the identity
 reconciler's archive of a legacy-id or orphan row (``persona_instance_identity``: no offered list row moves).
 """
 
@@ -53,6 +61,7 @@ from enum import StrEnum
 from typing import Any
 
 from agent_runtime.agents import add_listing_listener
+from agent_runtime.chats import add_chat_activity_listener
 from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT
 from agent_runtime.store import add_store_event_listener
 
@@ -170,5 +179,20 @@ def _follow(offset: int) -> None:
         stop.wait(CHAT_FOLLOW_POLL_SECONDS)
 
 
+def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | None) -> None:
+    """A turn started or ended, or a question was asked or answered, in a chat: one ``chats`` notice to the
+    chat's readers, when it is a listed chat whose owner reads (an owner-less notice would reach every account)."""
+
+    from agent_runtime.chats import listed_chat_owner
+
+    if not session_id or not LIST_SUBSCRIPTIONS.has_subscribers():
+        return
+    # MUTATION: publish with no owner here and test_the_chat_list_says_running_and_waiting's other account hears it.
+    if (chat := listed_chat_owner(session_id)) is None:
+        return
+    publish_chat_change(chat[0], session_id, str(change), chat[1])  # the chat's recorded holder, as the list names it
+
+
 add_store_event_listener(_store_event)
 add_listing_listener(_agent_listing)
+add_chat_activity_listener(_chat_activity)

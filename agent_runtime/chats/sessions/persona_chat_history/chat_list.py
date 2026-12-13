@@ -79,13 +79,14 @@ def chat_list_session_db(session_db: Any | None = None) -> Iterator[Any | None]:
 
 
 #: The fields a chat list row shows; the rest of the frame's row is the chat's own reads
-#: (``runtime.persona.chat.history``). ``clarify_token`` is the waiting-for-your-answer flag:
-#: the chat's waiting question's token, or ``None``. ``holder_retired`` says the agent copy that held
+#: (``runtime.persona.chat.history``). ``runtime_state`` is the continuity registry's word for the chat
+#: (``cold``, ``hot``, ``busy`` while a turn runs, ``failed``; ``unknown`` outside the serve).
+#: ``clarify_token`` is the waiting-for-your-answer flag: the chat's waiting question's token, or ``None``. ``holder_retired`` says the agent copy that held
 #: the chat was retired (the frame row's flag, ``summary.HistorySummary``): opening it moves it onto a
 #: live copy. Whether a remembered chat is still stored is that chat's own read
 #: (``runtime.operator.conversation.read`` answers ``session_not_found``), never a list flag.
-CHAT_LIST_FIELDS = ("session_id", "persona_instance_id", "title", "state", "updated_at", "clarify_token",
-                    "holder_retired")
+CHAT_LIST_FIELDS = ("session_id", "persona_instance_id", "title", "state", "updated_at", "runtime_state",
+                    "clarify_token", "holder_retired")
 
 #: How many chats an unscoped ``runtime.persona.chat.list`` answers: the most recently
 #: active, across agents (owner 2026-12-03: "i'd add the recent 5 ids because it's like a

@@ -399,6 +399,12 @@ class PersonaChatRuntimeRegistry:
             "state": state,
             "transition": transition or previous.get("transition"),
         }
+        was_busy, is_busy = previous.get("state") == "busy", state == "busy"
+        # MUTATION: drop this and test_the_chat_list_says_running_and_waiting hears no turn notices.
+        if was_busy != is_busy:
+            from agent_runtime.chats.sessions.chat_activity import ChatActivity, tell_chat_activity
+
+            tell_chat_activity(root_session_id, ChatActivity.TURN_STARTED if is_busy else ChatActivity.TURN_ENDED)
 
     def close(self) -> None:
         """Retire every resident resource before replacing or disabling this owner."""
