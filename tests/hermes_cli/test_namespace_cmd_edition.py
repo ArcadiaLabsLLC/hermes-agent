@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from hermes_cli import steward
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 from hermes_cli import namespace_cmd
 
 QA = "stagec-smoke"

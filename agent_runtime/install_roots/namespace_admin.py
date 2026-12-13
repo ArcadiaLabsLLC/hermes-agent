@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from hermes_cli._namespace_bootstrap import (
+from hermes_cli.fork_install import (
     ENV,
     MANIFEST_NAME,
     Layout,

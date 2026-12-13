@@ -89,7 +89,7 @@ _CHECKOUTS = frozenset({CHECKOUT_MATCHES, CHECKOUT_REMOTE_MISMATCH, CHECKOUT_NOT
 _PROBES = frozenset({PROBE_SET, PROBE_MISSING, PROBE_UNKNOWN})
 _ROW_KEYS = frozenset({"status", "bound", "checkout", "tools", "env_keys", "dotenv", "unknowns", "adopted_existing_root"})
 _VERSION_RE = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
-#: A report's ``namespace`` field: a namespace id (``hermes_cli._namespace_bootstrap`` charset) or ``base``.
+#: A report's ``namespace`` field: a namespace id (``hermes_cli.fork_install.namespace_bootstrap`` charset) or ``base``.
 _NAMESPACE_FIELD_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,47}")
 _KEY_RE = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
 

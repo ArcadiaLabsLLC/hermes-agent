@@ -1729,7 +1729,7 @@ sorts:
   - paths:
       - agent_runtime/install_roots/namespace_admin.py
     kind: needs rewrite
-    why: "Where a serve leaves its marks is the caller's ServeEvidence now, so it imports no serve (lane w1127m-hmdoors-install-roots-3). Left: the store-epoch guard and restamp (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE) and its _namespace_bootstrap import, upward into install-and-update until RT-PKG-THE-NAMESPACE-BOOTSTRAP-MOVES-BEHIND-THE-INSTALL-DOOR-AT-THE-NEXT-PIN-BUMP."
+    why: "Where a serve leaves its marks is the caller's ServeEvidence now, so it imports no serve (lane w1127m-hmdoors-install-roots-3). Left: the store-epoch guard and restamp (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE) and its namespace_bootstrap import, upward into install-and-update until RT-PKG-THE-NAMESPACE-BOOTSTRAP-MOVES-BEHIND-THE-INSTALL-DOOR-AT-THE-NEXT-PIN-BUMP."
     by: lane w1127m-hmdoors-install-roots-3
   # work
   - paths:
@@ -2393,7 +2393,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # install-and-update
   - paths:
-      - hermes_cli/_namespace_bootstrap.py
+      - hermes_cli/fork_install/namespace_bootstrap.py
     kind: needs rewrite
     why: "A 697-line file holding the namespace id rules, layout, the CLI pre-parse, the QA provider pool lookup and manifest writing, with a module-level path-length cache."
     by: design sweep (w1127m-hmsort1)

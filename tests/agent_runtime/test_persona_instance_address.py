@@ -69,7 +69,7 @@ def test_every_agent_list_and_detail_row_carries_its_address(seeded):  # noqa: F
 def test_an_agents_address_names_the_namespace_it_is_read_in(monkeypatch):
     """The namespace segment is the data root the instance lives in; the base root prints ``base``."""
 
-    from hermes_cli._namespace_bootstrap import BASE_ID
+    from hermes_cli.fork_install.namespace_bootstrap import BASE_ID
 
     base = install_roots.persona_instance_address("personainst_dev_agent_1")
     assert base is not None and base.get(address.Kind.NAMESPACE) == BASE_ID

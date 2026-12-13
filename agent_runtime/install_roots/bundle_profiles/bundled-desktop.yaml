@@ -129,7 +129,7 @@ packaging:
     # Profile namespaces (RT-NAMESPACE-IN-BUNDLE-CLOSURE): a player's bundled Hermes must honour
     # HERMES_NAMESPACE and answer `hermes namespace probe` (the launcher's pre-spawn check), so the
     # resolver and the CLI are roots, not only whatever hermes_cli.main happens to import today.
-    - hermes_cli._namespace_bootstrap
+    - hermes_cli.fork_install.namespace_bootstrap
     - hermes_cli.namespace_cmd
     - agent_runtime.install_roots.namespace
     - agent_runtime.install_roots.namespace_admin

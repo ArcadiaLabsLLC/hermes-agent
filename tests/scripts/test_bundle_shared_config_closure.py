@@ -25,7 +25,7 @@ import pytest
 
 from agent_runtime.install_roots import load_profile
 from agent_runtime.vocabulary import apply_harness_process_env_defaults
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 
 LAZY = "HERMES_DISABLE_LAZY_INSTALLS"
 

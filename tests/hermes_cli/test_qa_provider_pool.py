@@ -1,4 +1,4 @@
-"""The QA provider pool (``hermes_cli/_namespace_bootstrap.py::qa_provider_pool_home``) — row
+"""The QA provider pool (``hermes_cli/fork_install/namespace_bootstrap.py::qa_provider_pool_home``) — row
 RT-QA-SHARED-PROVIDER-POOL, owner ruling 2026-11-06: every QA lane runs its own namespace, and every
 QA namespace in one QA folder shares ONE provider credential pool.
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 
 REPO = Path(__file__).resolve().parents[2]
 POOL = "stagec-smoke"
@@ -180,7 +180,7 @@ def test_a_lane_reads_the_sign_in_the_pool_holds(base: Path, folder: Path, monke
 
 _HOLD_LOCK = """
 import sys
-from hermes_cli import _namespace_bootstrap as ns
+from hermes_cli.fork_install import namespace_bootstrap as ns
 ns.long_paths_enabled = lambda: True
 ns.apply_cli_namespace(["hermes", "version"])
 from hermes_cli.auth import _auth_store_lock

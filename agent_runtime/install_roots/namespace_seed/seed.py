@@ -33,7 +33,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from hermes_cli._namespace_bootstrap import (
+from hermes_cli.fork_install import (
     BASE_ID,
     MANIFEST_NAME,
     ORIGIN_ACCOUNT,

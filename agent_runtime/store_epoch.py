@@ -14,7 +14,7 @@ records which epoch last shaped it and a build that reads an older shape refuses
 * :func:`decide` is the verdict table; :func:`guard` applies it to a manifest and stamps on an open.
 * ``python -m agent_runtime.store_epoch`` prints ``{"schema": 1, "store_epoch": N}`` for the release lane.
 
-Stdlib only and importable before any store I/O: ``hermes_cli._namespace_bootstrap`` loads this file
+Stdlib only and importable before any store I/O: ``hermes_cli.fork_install.namespace_bootstrap`` loads this file
 without importing the ``agent_runtime`` package (whose ``__init__`` imports the models), so it must
 never import from ``agent_runtime``.
 """
@@ -457,7 +457,7 @@ EXIT_REFUSED = 2
 
 def namespace_decision(env: Mapping[str, str], *, write: bool = True) -> Decision:
     """The decision for the namespace *env* names (``unscoped`` for the base root)."""
-    from hermes_cli._namespace_bootstrap import layout, namespace_stamp
+    from hermes_cli.fork_install import layout, namespace_stamp
 
     ns_id = namespace_stamp(env)
     manifest = layout(ns_id, env, long_paths=True).manifest_path if ns_id else None
