@@ -59,10 +59,12 @@ from agent_runtime.patch_coverage import (
     batch_is_patch_coverable,
     event_is_patch_coverable,
 )
+from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.state_patches import (
     OFFICE_ACTOR_ENTITY,
     OFFICE_SURFACE_ENTITY,
+    OFFICE_SURFACE_PATCH_FIELDS,
     office_actor_patch_id,
 )
 from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_UPSERT, SCOPE_ENTITY, STATE_PATCHED_EVENT_TYPE
@@ -249,6 +251,45 @@ def test_each_actor_patch_carries_its_own_revision(seeded_office, set_delta_patc
         f"{WORKSPACE}/personainst_qa_agent_0001": 3,
         f"{WORKSPACE}/personainst_dev_agent_0001": 2,
     }
+
+
+def test_office_actor_patch_is_small_against_the_office_row(seeded_office, set_delta_patches):
+    """The measurement the granularity decision was made on, pinned.
+
+    Surface granularity (``changed`` = the whole office row) would put the
+    ``actors`` list in one value against a 3584-byte per-value budget; the live
+    canvas already spends 2845 of it on four actors. Actor granularity spends
+    ~700 regardless of how many desks the office holds. If this ratio ever
+    collapses, the entity choice needs re-deciding — it does not silently
+    degrade, it silently stops being worth doing.
+    """
+
+    from agent_runtime.office import office_summary_row
+
+    set_delta_patches(True)
+    before = _log_end()
+    seeded_office.upsert_actor(WORKSPACE, _actor_payload("qa", x=1.5, y=9.25))
+    patch = next(
+        e.payload
+        for _, e in EventLog().iter_from_offset(before)
+        if e.type == STATE_PATCHED_EVENT_TYPE
+    )
+
+    def size(value) -> int:
+        return len(json.dumps(value, ensure_ascii=False, default=str).encode("utf-8"))
+
+    surface = seeded_office.get_surface(WORKSPACE)
+    whole_office_row = office_summary_row(
+        surface,
+        seeded_office.scan_actors(WORKSPACE).actors,
+        actors_unreadable=0,
+        conflict_guessed_keys=(),
+    )
+
+    assert size(patch) < EVENT_PAYLOAD_LIMIT_BYTES
+    # The actor row is a fraction of the office row it sits inside, at TWO
+    # actors — and the office row grows with every desk while this does not.
+    assert size(patch["changed"]) * 2 < size(whole_office_row)
 
 
 def test_unpublished_is_recomputed_and_omitted_without_a_realm(
@@ -1179,6 +1220,34 @@ def test_a_folder_write_emits_a_subset_patch_before_its_domain_event(
     assert payload["changed"]["folders"] == list(
         seeded_office.get_surface(WORKSPACE).folders
     )
+
+
+def test_the_surface_patch_carries_exactly_what_a_full_rebuild_would(
+    seeded_office, set_delta_patches
+):
+    """FIDELITY, against the snapshot's own row builder rather than a literal.
+
+    The fold merges these three keys onto the office row the client holds, and a
+    rebuild recomputes the whole row. If the patch's values ever disagreed with
+    ``office_summary_row``'s, a folded core and a rebuilt one would render
+    different folders for the same surface and only one of them would be right.
+    """
+
+    from agent_runtime.office import office_summary_row
+
+    set_delta_patches(True)
+    before = _log_end()
+    seeded_office.update_surface(WORKSPACE, folders=["Ops"])
+
+    payload = _surface_patches([e for _, e in EventLog().iter_from_offset(before)])[0]
+    rebuilt = office_summary_row(
+        seeded_office.get_surface(WORKSPACE),
+        seeded_office.scan_actors(WORKSPACE).actors,
+        actors_unreadable=0,
+        conflict_guessed_keys=(),
+    )
+    for field in OFFICE_SURFACE_PATCH_FIELDS:
+        assert payload["changed"][field] == rebuilt[field], field
 
 
 def test_a_folder_write_that_AUTHORED_the_office_emits_no_patch(

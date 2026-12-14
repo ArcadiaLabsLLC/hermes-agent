@@ -559,14 +559,14 @@ a sidecar carrying the fingerprint of every input the build read; the next proce
 inputs again. The read path, in order:
 
 1. `build_snapshot` calls `core_cache.consult(caller=...)` **before the coalescer**
-   (`snapshot/build.py:105`) — a ~50 ms stat check with no shared state, which behind the build
+   (`snapshot/build.py`) — a ~50 ms stat check with no shared state, which behind the build
    lock would serialize the cheap answer behind an expensive build.
-2. `consult` returns immediately unless `lane_armed()` (`core_cache/decision.py:136-137`). The riders
+2. `consult` returns immediately unless `lane_armed()` (`core_cache/decision.py`). The riders
    of one boot share ONE judgement and each still emits its own receipt.
 3. Match → `label_core(source="cache")` and
    `snapshot_core_cache core_source=cache caller=… inputs=… fingerprint=… offset=…`. It
    deliberately does NOT emit `snapshot_build_core role=led`: there was no build.
-4. Miss → `_log_demote` with a reason from the `DEMOTE_*` vocabulary (`core_cache/decision.py:75`).
+4. Miss → `_log_demote` with a reason from the `DEMOTE_*` vocabulary (`core_cache/decision.py`).
    `absent` is the one reason NOT logged — the ordinary cold start would print a line on every
    build in every process — so **a census must not read "no demote line" as "no demote."**
 5. A cache hit ALSO starts `maybe_start_shadow_validation` (`agent_runtime/snapshot/build.py::_serve_cached`): the full build
@@ -587,7 +587,7 @@ cannot touch: two shipped incidents came from writers that mutate durable state 
 event at all, and an offset key cannot see them at any price.
 
 A mismatch does not mean a blank canvas: `take_stale_first_core` serves the last persisted core
-**labeled stale** while the build runs (`core_cache/lane.py:354`, `agent_runtime/stream/session.py::stream_frames`). The one-shot
+**labeled stale** while the build runs (`core_cache/lane.py`, `agent_runtime/stream/session.py::stream_frames`). The one-shot
 belongs to the SUBSCRIBER, not the process — derived at producer-build time by
 `serve.py::_room_wants_stale_first`  — because a boot starts two `stream_frames`
 generators and the module-global version handed the allowance to whichever raced first. A
@@ -612,7 +612,7 @@ points at it, and lands by replacing ONE small pointer file (`live.json`). Atomi
 single replace; a crash at any earlier point leaves a directory the pointer never named,
 invisible to every reader and reaped by the next write-back.
 
-Receipts are indexed, not merely emitted: the channel table at `core_cache/__init__.py:68-83` lists every
+Receipts are indexed, not merely emitted: the channel table at `core_cache/__init__.py` lists every
 token, its second channel and its census rule; `test_core_cache_channel_table.py` drives BOTH
 directions (a token no row names, a row naming a token no writer emits); and
 `core_cache_census.py` executes those rules as code (`scripts/core_cache_demote_census.py`).
@@ -728,8 +728,7 @@ residue above, exactly as predicted. That re-take stays owed
 
 ## Stage 10 — demote builds and same-offset core reuse
 
-`agent_runtime/demote_core_reuse.py`, consumed only by `agent_runtime/stream/session.py::stream_frames` (`:1038`,
-`:1064`, `:1122`). The waste: three `snapshot_build reason=demote role=led` lines at the SAME
+`agent_runtime/demote_core_reuse.py`, consumed only by `agent_runtime/stream/session.py::stream_frames`. The waste: three `snapshot_build reason=demote role=led` lines at the SAME
 offset 89961793 on 2026-08-22 10:50, `build_ms` 3017 / 3210 / 2388, identical fingerprint.
 `build_snapshot`'s coalescer cannot merge them — it is deliberately strict, and a caller
 arriving mid-build waits for the NEXT build rather than riding the in-flight one. That rule is
@@ -878,7 +877,7 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
    cache harder** (`planned/core-cache-input-closure.md` (the relocated module docstring)).
 8. **The fingerprint decides cache validity, full stop.** No event-tail replay, ever.
 9. **Adding a receipt to the core-cache lane means adding a ROW to the channel table**, and the
-   test drives both directions (`core_cache/__init__.py:84-88`).
+   test drives both directions (`core_cache/__init__.py`).
 10. **Turns serialize per chat ROOT, not per process** (run-serialization S5, 2026-10-16).
     `operator_turn_policy.OperatorTurn.scopes` holds `profile_runner.workdir.root_run_lock` for the whole
     run; another root runs alongside, including while one waits on an operator approval.

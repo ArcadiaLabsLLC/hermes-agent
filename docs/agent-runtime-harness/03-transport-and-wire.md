@@ -1535,7 +1535,7 @@ any realm still bound under a member-access mark written before this rule (`make
 
 ## 3. The mission-control stream
 
-`agent_runtime/stream/session.py::stream_frames` (the whole function at `:1221`) is the single producer body.
+`agent_runtime/stream/session.py::stream_frames` (the whole function) was the single producer body.
 It yields exactly one `hydrate`, then tails the event log from that frame's
 `watermark.event_offset` (`_resume_offset`, `:305`) emitting `patch`, full-core
 `delta`, and `heartbeat` frames. **An unknown resume position is not byte 0**:
@@ -2009,7 +2009,7 @@ fixture landing, and a hermes-only half of one is exactly the failure this repo
 already paid for: hermes green, the launcher's byte-compare red on every push.
 So the readiness-split attribution went to a LOG RECEIPT (`sections_top` on
 `snapshot_build_core`) and `agents_readiness` kept its exact span, meaning and
-key (`agent_runtime/snapshot/sections.py:140-153`). The same discipline keeps
+key (`agent_runtime/snapshot/sections.py`). The same discipline keeps
 `correlation_id` an UNREGISTERED optional payload key — the contract hash
 derives from the registry rows alone, so registering it would shift
 `decision_contract_hash` inside every generated core.

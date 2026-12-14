@@ -1586,6 +1586,28 @@ def test_the_scan_separates_guessed_conflict_keys_from_read_ones():
 # ── a refused upsert authors nothing (the ensure_surface/office_lock order) ──
 
 
+def test_the_row_builder_refuses_to_default_the_guess_list():
+    """The same "never silently zero" rule ``actors_unreadable`` is declared
+    under, applied to the list beside it: a caller that genuinely holds no
+    conflict scan has to say ``conflict_guessed_keys=()`` out loud.
+
+    *Mutation:* give the parameter a ``()`` default. Every caller that forgets
+    it then silently claims none of its keys are guesses — which is precisely
+    the claim the bare ``.keys`` list used to make, back where it belongs and
+    impossible to notice.
+    """
+
+    import inspect
+
+    from agent_runtime.office import office_summary_row
+
+    param = inspect.signature(office_summary_row).parameters["conflict_guessed_keys"]
+    assert param.kind is inspect.Parameter.KEYWORD_ONLY
+    assert param.default is inspect.Parameter.empty
+    with pytest.raises(TypeError):
+        office_summary_row(object(), [], actors_unreadable=0)
+
+
 def test_a_refused_upsert_leaves_no_office_behind_on_a_surfaceless_workspace():
     """The surface is authored by a placement that HAPPENS, not by one attempted.
 

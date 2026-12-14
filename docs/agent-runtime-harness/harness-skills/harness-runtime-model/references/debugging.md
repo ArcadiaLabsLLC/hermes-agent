@@ -13,7 +13,7 @@ harness truth, **start with the parity envelope — do not code-spelunk**:
 Two version numbers, measured live **2026-08-28** — read them, do not quote them:
 
 - `.parity.contract_version` = **54** (`SNAPSHOT_CONTRACT_VERSION`,
-  `agent_runtime/snapshot/context.py:49`). It is a cross-repo lockstep with the Launcher's
+  `agent_runtime/snapshot/context.py`). It is a cross-repo lockstep with the Launcher's
   `kSupportedMissionContractVersion`, stated in exactly one test
   (`test_snapshot_contract_version_authority.py`) with an AST gate failing any other test
   that states it — so it moves only by deliberate review, and it moves.

@@ -59,10 +59,10 @@ the create receipt (`agent_create_phases.py:23-24`) then inherited verbatim.
    passes `first_chunk_at=None` rather than a zero when no first chunk was seen
    (the fork's `ttfb=` log token that said the same was retired 2026-09-24 as a
    duplicate of it); `_log_agents_readiness_split`
-   (`snapshot/build_log.py:208-227`) prints nothing when the section never ran, and two
+   (`snapshot/build_log.py`) prints nothing when the section never ran, and two
    honest zeros when it ran and cost nothing. **Absent-as-zero is the canonical
    lie of this codebase** — it is how a census once MEASURED A FALSE ZERO
-   (`core_cache/__init__.py:59-62`).
+   (`core_cache/__init__.py`).
 2. **Monotonic only.** `time.monotonic` / `time.perf_counter` by construction,
    never a wall-clock delta: `BootTimeline` (`boot_timeline.py:16-17`),
    `TurnPhaseMarks` (`mission_chat_phases.py:29-32`), `ProviderDispatchTiming`
@@ -78,7 +78,7 @@ the create receipt (`agent_create_phases.py:23-24`) then inherited verbatim.
    aids behind a flag: the phases block rides persists the turn already performs
    (`:37-39`), the snapshot receipts ride the ordinary `Logger` family so
    `hermes serve` lands them in `agent.log` with no extra flag
-   (`snapshot/build_log.py:57-58`, `agent_runtime/stream/vocabulary.py`), and the launcher's lines reach
+   (`snapshot/build_log.py`, `agent_runtime/stream/vocabulary.py`), and the launcher's lines reach
    the diag tee in release too.
 5. **Never subtract wall stamps across processes.** `anchored_at` is the single
    wall stamp on a turn record, and exists only for eyeballing the turn against
@@ -104,7 +104,7 @@ the create receipt (`agent_create_phases.py:23-24`) then inherited verbatim.
    request_assembled` is hermes, `request_assembled → provider_first_byte` is
    the client plus the wire.
 8. **One authority per span.** A second measurement is a second authority, and
-   the two will drift. `build_receipt_facts` (`snapshot/receipts.py:253-265`) READS
+   the two will drift. `build_receipt_facts` (`snapshot/receipts.py`) READS
    `build_ms` off the envelope the build stamped rather than re-timing it;
    `snapshot_build`'s deprecated `elapsed_ms=` carries the identical value as
    `waited_ms=` (`agent_runtime/stream/vocabulary.py`); `agent_create_phases` repeats
@@ -174,7 +174,7 @@ goldens AND by the launcher's mirror of them — so two extra keys there is a
 cross-stack fixture landing. Not theory: the `agents_readiness` split was first
 written as two `sections_ms` keys and had to be pulled back out (`0e4567f5fd`,
 2026-08-21), leaving hermes green and the launcher's producer-contract
-byte-compare red on every push in between. Argument at `snapshot/sections.py:140-153`;
+byte-compare red on every push in between. Argument at `snapshot/sections.py`;
 `agent_create_phases.py:14-21` cites it as why the create's spans are a log line
 instead. The exception that proves the rule: `phases` on the create's RPC result
 and on the turn record are client-visible, but both are additive keys on
@@ -191,7 +191,7 @@ what the fixture mirror below enforces.
 | `chat_turn_duplicate_refused request= twin= verb= client_message_id=` | `DUPLICATE_REFUSED_RECEIPT` in `hermes_cli/harness_parts/serve/request_pool.py` | a chat turn presented again (same `--client-message-id`) while another worker of this serve runs it: no handler ran, the request was answered `chat_turn_duplicate_in_flight` (exit 2); `tests/agent_runtime/test_pool_starve_downstream.py` |
 | `chat_turn_accept_to_anchor request=… queue_ms=… link_ms=… dispatch_ms=… total_ms=… turn=…` | `ACCEPT_TO_ANCHOR_RECEIPT` in `agent_runtime/chat_turn/engine/turn_activity.py`, emitted by `admitted_turn` at the handler anchor | one line per turn that came through the serve's pool: where accept -> anchor went (`queue` behind other work, `link` the Launcher app-function bind, `dispatch` the argv parse and imports). `turn=` (h-perf-guard) is the client message id; a line written before it joins its turn record on the anchor instant. `hermes harness observe turn-timing`; `tests/agent_runtime/test_turn_timing_census_downstream.py`, `test_pool_starve_downstream.py` |
 | `snapshot_build reason=… waited_ms=… elapsed_ms=… build_ms=… role=… caller=… generation=… offset=… events=…` (+`sections_top=`, +`core_source=`, then `pid=` last) | `agent_runtime/stream/build_policy.py::_log_snapshot_build` | operator grep; a launcher in the field still parses `elapsed_ms` (`agent_runtime/stream/frames.py`); `tests/agent_runtime/test_stream_build_timing_log.py` |
-| `snapshot_agents_readiness walk_ms=… tool_visibility_ms=… walked=… pid=…` | const `snapshot/build_log.py:178-180`, emitted in `_log_agents_readiness_split` (`:183`) | joins `snapshot_build_core` on `pid`; pinned by regex at `tests/agent_runtime/test_agents_readiness_attribution.py:51` |
+| `snapshot_agents_readiness walk_ms=… tool_visibility_ms=… walked=… pid=…` | const `snapshot/build_log.py`, emitted in `_log_agents_readiness_split` | joins `snapshot_build_core` on `pid`; pinned by regex at `tests/agent_runtime/test_agents_readiness_attribution.py` |
 | `stream_attach op=… purpose=… … pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied` | boot-investigation join (third `pid=`-bearing family) |
 | `stream_denied lane=… reason=… connection=… client=… transport=… tier=… pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied`, emitted from `serve.py::_deny_subscribe`  | the other half of `stream_attach`: WHICH of the six subscribe refusals closed a lane, and on which connection. Added because a cockpit's stream to a second machine died 7 ms after its subscribe on 2026-09-04 and neither machine held the reason (R-D26); `tests/agent_runtime/test_serve_socket_lane.py` |
 | `snapshot_core_cache …` / `snapshot_core_cache_write …` / `snapshot_core_shadow …` / `snapshot_core_cache_lane_closed …` | `agent_runtime/core_cache/` — see the channel table below | `agent_runtime/core_cache_census.py` via `scripts/core_cache_demote_census.py` |
@@ -213,11 +213,11 @@ what the fixture mirror below enforces.
 
 `snapshot_build_core` is ONE line per ACTUAL build, emitted by the caller that
 ran it, on the thread that paid for it, before its waiters are notified
-(`snapshot/build.py:208-215`). Every other line about a build is a WAIT
+(`snapshot/build.py`). Every other line about a build is a WAIT
 (`stream.py`'s `snapshot_build`). Until the two were separated, the 2026-08-17
 boot's "three concurrent builds" were one build plus two riders logging their
 waits, and the most expensive build of that boot — the serve prewarm — logged
-nothing at all (`snapshot/build_log.py:34-41`). A build that raised logs nothing: "the
+nothing at all (`snapshot/build_log.py`). A build that raised logs nothing: "the
 exception is the receipt" (`:685-686`). An injected-store (fixture) build emits
 no receipt (`:570-573`). `sections_top` (the top three) and, since 2026-10-18, `sections` (EVERY section, same order and format; RT-SECTIONS-TOP-PRINTS-THREE) ride every `snapshot_build_core`, and a
 WAIT line only when the build under it crossed `BUILD_SECTIONS_WAIT_THRESHOLD_MS`
@@ -303,7 +303,7 @@ processes, scratch home, box at 100 % CPU from parallel lanes) on 2026-10-19.
 
 ### The core-cache family and its census
 
-`agent_runtime/core_cache/__init__.py:42-85` is **the authority** — a per-receipt
+`agent_runtime/core_cache/__init__.py` is **the authority** — a per-receipt
 channel table naming, for every line, its family token, whether a second channel
 (the `parity` envelope) carries the same fact, and the census rules a counter
 must honour. Not duplicated here; amend it there.
@@ -332,10 +332,10 @@ only trace is the ABSENCE of a line and "no demote line" must never be read as
 `fingerprint_unavailable` and `build_stamp_unknown` are emitted by the write
 lane and the read lane alike, so grep the family token with the reason, never
 the reason alone. The census that executes those rules is code, not prose:
-`agent_runtime/core_cache_census.py` (family token at `:97`), driven by
+`agent_runtime/core_cache_census.py`, driven by
 `scripts/core_cache_demote_census.py` — exit `0` reported, `1` **nothing parsed
 or log unreadable (a failure, not a pass)**, `2` a demote named a path the
-runtime itself writes, the self-perturbation finding it exists for (`:10-25`).
+runtime itself writes, the self-perturbation finding it exists for.
 
 ### Serve request lanes: who asked, and every request counted
 
@@ -794,7 +794,7 @@ the audited key separately, both watched failing before the tool is trusted
 (`mission_boot_receipt_audit.dart`); the demote census exits `1` on an
 empty scan, because `absent` is deliberately unlogged and a `0` there would be
 indistinguishable from a healthy runtime — "exactly how a self-invalidating
-cache went unnoticed for months" (`scripts/core_cache_demote_census.py:13-19`).
+cache went unnoticed for months" (`scripts/core_cache_demote_census.py`).
 
 ## The swallow audit, and what it changed
 
@@ -805,7 +805,7 @@ not by trusting the audit's own status.**
 | finding | then | now |
 |---|---|---|
 | `serve_rpc.py` baseline `or 0` — an unreadable event log became watermark 0, killing the sink's baseline gate and re-opening the resync↔restart loop | `baseline_offset = int(...) or 0` | typed absence: `baseline_offset = event_offset_of(watermark)` then an explicit `is None` arm — `agent_runtime/serve/rpc/serve_rpc/office_read.py:277-278` |
-| empty `patches` shipped as a `patch` frame — the client advanced its watermark having folded nothing | coverable ⇒ promoted | promotion now also requires `batch_carries_patch_rows(batch)`; the honest answer for a pair-less batch is the full core — `agent_runtime/stream/build_policy.py::log_stream_denied`, argued at `:673-700` |
+| empty `patches` shipped as a `patch` frame — the client advanced its watermark having folded nothing | coverable ⇒ promoted | promotion now also requires `batch_carries_patch_rows(batch)`; the honest answer for a pair-less batch is the full core — `agent_runtime/stream/build_policy.py::log_stream_denied` |
 | `office_surface` could never satisfy the office scope gate, so every folder-only patch frame was dropped with no patch and no resync | `entity == OFFICE_ACTOR_ENTITY` and a slash-prefixed id | one predicate: `office_patch_scope(patch) == workspace_id` — `agent_runtime/serve/socket/office_frame_feed.py` (`office_patch_sink`) |
 | `_usage_lane_detected` — a credential fault DELETED the lane from the Limits panel, and an empty envelope rendered as a positive claim that no provider is signed in | `except Exception: return False` | three outcomes, not two: true / false / **raise**, with the raise caught per provider and the lane emitted `unavailable` naming the exception class — `hermes_cli/harness_parts/usage/detect.py::_usage_lane_detected`, `hermes_cli/harness_parts/usage/commands.py::build_account_usage` |
 
@@ -826,16 +826,16 @@ drift.
 ## Invariants
 
 1. **A receipt's format string is a contract.** Most are pinned by a test that
-   greps the prefix or regex (`test_snapshot_build_logging.py:758`,
-   `test_agents_readiness_attribution.py:51`, `test_persona_prewarm.py:481`,
+   greps the prefix or regex (`test_snapshot_build_logging.py`,
+   `test_agents_readiness_attribution.py`, `test_persona_prewarm.py:481`,
    `test_agent_create_subphases.py:152`, `test_core_cache_channel_table.py`).
 2. **`pid=` is last; variable-length tails are last.** `generations=`, `diff=`
    and `_lane_closed`'s free-form detail span go last because nothing can be
    field-parsed after them (paths may contain spaces).
 3. **Every receipt leads with a family token**, then `key=value`. A census greps
-   tokens, never the prose after them (`core_cache/__init__.py:46-50`).
+   tokens, never the prose after them (`core_cache/__init__.py`).
 4. **Observability must never be the reason something fails.** Instruments are
-   defensive by construction (`snapshot/receipts.py:234-236`), the boot-timeline
+   defensive by construction (`snapshot/receipts.py`), the boot-timeline
    annotation is wrapped in a bare `except` (`serve.py`), and
    `log_create_subphases` never raises and never measures
    (`agent_create_phases.py:230`).
@@ -854,7 +854,7 @@ drift.
   → `archive/observability-consumer-runner.md` (parked 2026-10-27)
 * **Residual split, named rather than fixed:** the cache line says `stale=true`
   while the payload says `parity.core_stale` / `parity.freshness.state` — a
-  consumer contract predating the lane (`core_cache/__init__.py:74`). A census reads both.
+  consumer contract predating the lane (`core_cache/__init__.py`). A census reads both.
 * **`reason=absent` has no receipt by design**, so demote counts are lower
   bounds; nothing lifts that without a line per build, per process.
 * **The new-chat first-send rejection is still open.** `[MissionChatOutcome]`
@@ -878,7 +878,7 @@ All others under `archive/2026-08-22-pre-consolidation/`:
 * `MISSION_BOOT_WINDOW_PLAN_2026-08-17.md`, `EG0_2_RECEIPTS_2026-08-17.md` — the
   receipts they specified are censused above at their live formats.
 * `14-snapshot-core-build-performance.md` — build/cache receipts moved here;
-  `core_cache/__init__.py:42-85` holds the channel table.
+  `core_cache/__init__.py` holds the channel table.
 * `MC_DROPS_SNAPSHOT_CACHE_INVESTIGATION_2026-08-18.md` — origin of MCF-53 and
   MCF-54(ii); both are now encoded rules (`generation_residue` exists, the
   zero-scan exits exist).

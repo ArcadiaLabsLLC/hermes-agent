@@ -41,7 +41,7 @@ Directories present in the live root, with the module that owns each:
 | `agent_create_reservations/` | `paths.py:54` | recorded-progress receipts for `runtime.agent.create` |
 | `boards/`, `office/`, `workspaces/`, `realms/`, `agents/` | `paths.py:81,132,73,77,228` | Mission Board / Office / topology entities |
 | `levels/` | `paths.py:302`, `agent_runtime/realms/sync/level_sync.py` | one `<workspace token>.json` per workspace LEVEL — the launcher's `SceneSerializer` bytes VERBATIM. hermes validates only that it is UTF-8 JSON carrying a `version` and reformats nothing; realm-synced whole-document (adopt / converge / keep-local / HOLD) |
-| `flow_graphs/` | `checkpoint.py:64` | checkpoint flow graphs |
+| `flow_graphs/` | `checkpoint.py` | checkpoint flow graphs |
 | `realm_sync/`, `realm_sync_state/` | `realm_sync/git.py` (`sync_repo_path`), `realm_sync/sidecar.py` (`realm_sync_sidecar_path`) | per-realm git worktrees + sync state |
 | `serve_read_model/` | `core_cache/vocabulary.py::CORE_CACHE_DIRNAME` | the persisted snapshot core (below) |
 | `derived_cache/` | `paths.py::DERIVED_CACHE_DIRNAME` | derived per-machine caches a new process reads instead of redoing work: `skill_frontmatter.json` (parsed SKILL.md frontmatter keyed by file stamp, `parse_cache.DiskTier`, flushed on the idle keeper's tick; D1.05 CF-2). Out of the core fingerprint and of realm sync by that constant |
@@ -327,7 +327,7 @@ database through `chat_session_db.chat_session_db_read_scope`, which opens it wi
 ## The snapshot core
 
 A **core** is one dict: the whole read model for the runtime, built by
-`build_snapshot()` (`snapshot/build.py:49`) from the three storage families above.
+`build_snapshot()` (`snapshot/build.py`) from the three storage families above.
 Top-level sections include `summary`, `runtime_default`, `runtime_config`,
 `migration`, `prompt_observability`, `repo_scopes`, `workspaces`, `realms`,
 `boards` / `boards_unreadable`, `offices` / `offices_unreadable`,
@@ -335,10 +335,10 @@ Top-level sections include `summary`, `runtime_default`, `runtime_config`,
 
 Seven sections are timed and land in `parity.sections_ms`: `events`,
 `agents_readiness`, `prompt_observability`, `boards_offices`, `running_work`,
-`persona_chat`, `parity` (`snapshot/sections.py:89-218,1030,1097`).
+`persona_chat`, `parity` (`snapshot/sections.py,1030,1097`).
 
 `parity` is the frame's self-describing provenance envelope
-(`snapshot/envelope.py:329-357`), keyed in build order: `contract_version`,
+(`snapshot/envelope.py`), keyed in build order: `contract_version`,
 `generated_at`, `redaction_mode`, `redaction_observed`, `build_ms`,
 `sections_ms`, `snapshot_bytes`, `event_log_bytes`, `projection_age_ms`,
 `watermark`, `runtime_root`, `resolution`, `profile`, `capabilities`,
@@ -356,7 +356,7 @@ boot job that drives it (`agent_runtime/stream/session.py::stream_frames`) — b
 watermark and the stream tails from exactly that offset
 (`agent_runtime/snapshot/build.py::build_snapshot`). Roles:
 `BUILD_ROLE_LED` / `RODE` / `SHARED_NEXT` / `CACHE` / `REUSED`
-(`snapshot/receipts.py:136-165`).
+(`snapshot/receipts.py`).
 
 `agent_runtime/demote_core_reuse.py` adds a second, *sequential* saving: one
 demote build's core reused by the next demote build **at the same event offset**.
@@ -366,7 +366,7 @@ an in-flight build is not.
 ### The build receipt
 
 One line per **actual** build, emitted by the caller that ran it
-(`_log_snapshot_build_core`, `snapshot/build_log.py:33`); every other line about a build
+(`_log_snapshot_build_core`, `snapshot/build_log.py`); every other line about a build
 is a *wait*. Format, pinned:
 
 ```
@@ -379,7 +379,7 @@ sections as `name:ms`, sorted cost-descending then by name, so consecutive boots
 of the same shape print the same string and a diff means the shape moved
 (`snapshot/receipts.py::_sections_top`). A sibling receipt splits the misleading `agents_readiness`
 number into its two halves: `snapshot_agents_readiness walk_ms=%d
-tool_visibility_ms=%d walked=%d pid=%d` (`snapshot/build_log.py:88`). The often-quoted numbers for
+tool_visibility_ms=%d walked=%d pid=%d` (`snapshot/build_log.py`). The often-quoted numbers for
 that split — 4,001 ms first build (3,054 tool visibility / 947 walk) against
 183 ms steady state (36 / 146) — are the **bench from `25cd488d33`'s commit
 body**, 5 personas against the operator's profiles root, and appear in no live
@@ -1201,12 +1201,12 @@ retired and this one is live.
 
 **A pair is a core plus the fingerprint of every input the build read.** The
 on-disk unit is a trio inside a generation directory: `core.json`,
-`sidecar.json`, `entries.json` (`core_cache/vocabulary.py:87-100`). The sidecar carries
+`sidecar.json`, `entries.json` (`core_cache/vocabulary.py`). The sidecar carries
 the digest and the cheap facts read on every consult; `entries.json` holds the
 full stat set the digest summarises, in its own file so the cheap half of the
 judgement does not pay for the diagnostic half. `live.json` is a pointer naming
 the live generation and is **the one file whose replacement publishes a
-write-back** (`core_cache/vocabulary.py:111-115`) — a pointer, not a directory rename,
+write-back** (`core_cache/vocabulary.py`) — a pointer, not a directory rename,
 because between two renames there is no live generation at all.
 
 Live pair (2026-08-22 15:46), sidecar verbatim:
@@ -1237,11 +1237,11 @@ into the match decision (`planned/core-cache-input-closure.md` (the relocated mo
 SQLite is the one mtime-blind case covered explicitly: a WAL commit that has not
 checkpointed leaves `state.db`'s mtime untouched, so the `-wal` and `-journal`
 siblings are fingerprinted beside it, under a mask that stops *reading* the
-database from looking like *writing* it (`core_cache/vocabulary.py:713-768`).
+database from looking like *writing* it (`core_cache/vocabulary.py`).
 
 **Demote** is the read-side outcome: a persisted pair that is not served. Every
 demote emits `snapshot_core_cache core_source=rebuilt caller=… reason=…`; the ten
-reasons are enumerated at `core_cache/vocabulary.py:147-179`. `absent` is deliberately *not*
+reasons are enumerated at `core_cache/vocabulary.py`. `absent` is deliberately *not*
 logged, so a census must never read "no demote line" as "no demote". Read entry
 point `core_cache.consult()` (`:3112`); write-back `core_cache.write_back()`
 (`:1708`), one unit by MCF-21 — a torn trio is unrepresentable.
