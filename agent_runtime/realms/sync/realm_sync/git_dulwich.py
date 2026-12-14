@@ -35,7 +35,7 @@ from dulwich import porcelain
 from dulwich.client import GitClient, HTTPUnauthorized, LocalGitClient, Urllib3HttpGitClient
 from dulwich.config import ConfigDict
 from dulwich.diff_tree import tree_changes
-from dulwich.errors import GitProtocolError, HangupException, NotGitRepository
+from dulwich.errors import GitProtocolError, HangupException, NotGitRepository, WorkingTreeModifiedError
 from dulwich.graph import can_fast_forward, find_merge_base
 from dulwich.index import ConflictedIndexEntry, IndexEntry, commit_tree, update_working_tree
 from dulwich.object_store import tree_lookup_path
@@ -659,18 +659,24 @@ class DulwichSyncGit:
                 raise _failure(step, "fatal: Not possible to fast-forward, aborting.")
             self._move_to(repo, head, theirs, branch, step)
 
+    def _update_checkout(self, repo: Repo, old_tree: bytes | None, new_tree: bytes, step: Sequence[str]) -> None:
+        """Compare files as Git stages them, including the realm's text=auto eol=lf pin."""
+        _refuse_untracked_overwrite(repo, self.repo, old_tree, new_tree, step)
+        try:
+            # The existing checkout determines whether local changes would be lost.
+            update_working_tree(repo, old_tree, new_tree,
+                                change_iterator=tree_changes(repo.object_store, old_tree, new_tree),
+                                blob_normalizer=repo.get_blob_normalizer(tree=old_tree),
+                                allow_overwrite_modified=False)
+        except (OSError, ValueError, WorkingTreeModifiedError) as exc:
+            raise _failure(step, f"error: Your local changes would be overwritten: {exc}") from exc
+
     def _move_to(self, repo: Repo, head: bytes | None, theirs: bytes, branch: bytes | None, step: Sequence[str]) -> None:
         """Check ``theirs`` out over ``head`` (never over a modified file) and move the branch to it."""
 
         old_tree = repo[head].tree if head is not None else None
         new_tree = repo[theirs].tree
-        _refuse_untracked_overwrite(repo, self.repo, old_tree, new_tree, step)
-        try:
-            update_working_tree(repo, old_tree, new_tree,
-                                change_iterator=tree_changes(repo.object_store, old_tree, new_tree),
-                                allow_overwrite_modified=False)
-        except (OSError, ValueError) as exc:
-            raise _failure(step, f"error: Your local changes would be overwritten: {exc}") from exc
+        self._update_checkout(repo, old_tree, new_tree, step)
         if branch is None:
             repo.refs[b"HEAD"] = theirs
         elif not repo.refs.set_if_equals(branch, head, theirs):
@@ -713,13 +719,7 @@ class DulwichSyncGit:
         merged, conflicts = merger.merge_trees(base_tree, repo[repo[head].tree], repo[repo[theirs].tree])
         repo.object_store.add_object(merged)
         head_tree = repo[head].tree
-        _refuse_untracked_overwrite(repo, self.repo, head_tree, merged.id, step)
-        try:
-            update_working_tree(repo, head_tree, merged.id,
-                                change_iterator=tree_changes(repo.object_store, head_tree, merged.id),
-                                allow_overwrite_modified=False)
-        except (OSError, ValueError) as exc:
-            raise _failure(step, f"error: Your local changes would be overwritten by merge: {exc}") from exc
+        self._update_checkout(repo, head_tree, merged.id, step)
         dropped = tuple(sorted(_s(path) for path in merger.dropped))
         if conflicts:
             index = repo.open_index()

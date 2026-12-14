@@ -274,6 +274,31 @@ def test_pull_fast_forward_takes_the_teammates_commit(tmp_path, remote):
     assert (repo / "realms/r/b.txt").read_text(encoding="utf-8") == "b\n"
 
 
+@pytest.mark.parametrize("diverged", [False, True], ids=["fast-forward", "merge"])
+def test_pull_respects_text_attributes_and_keeps_real_local_edits(tmp_path, remote, diverged):
+    _teammate_publishes(tmp_path, remote, ".gitattributes", "* text=auto eol=lf\n")
+    repo = _clone(tmp_path, remote)
+    git = sync_git(repo)
+    if diverged:
+        _member_commits(repo, "other.txt", "member\n")
+    pull = git.merge_remote_theirs if diverged else git.pull_fast_forward
+    path = "realms/r/a.txt"
+    _teammate_publishes(tmp_path, remote, path, "two\n")
+    tracked = repo / path
+    before = git.resolve("HEAD")
+    tracked.write_bytes(b"unpublished\n")
+    with pytest.raises(RealmSyncError):
+        pull(None)
+    assert tracked.read_bytes() == b"unpublished\n"
+    assert git.resolve("HEAD") == before
+
+    tracked.write_bytes(b"one\r\n")
+    _sh(repo, "add", "--", path)
+    assert _sh(repo, "status", "--porcelain") == ""
+    pull(None)
+    assert tracked.read_bytes() == b"two\n"
+
+
 def test_merge_remote_theirs_takes_theirs_on_the_same_line(tmp_path, remote):
     repo = _clone(tmp_path, remote)
     _teammate_publishes(tmp_path, remote, "realms/r/a.txt", "theirs\n")
