@@ -154,6 +154,9 @@ EXPECTED_RESULT_KEYS = {
     "revision",
     "updated_at",
     "items",
+    "conflict_actor_keys",
+    "conflict_guessed_keys",
+    "conflict_kinds",
     "actors_truncated",
     # EG-1.5: the second way this projection can be short. ``actors_truncated``
     # counts a cut the runtime CHOSE; this one counts actor files that exist and

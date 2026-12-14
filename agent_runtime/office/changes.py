@@ -2,7 +2,7 @@
 
 :func:`notify_office_change` is called once per office write that changed the floor, after the write and under its
 lock, by the store's write lanes: an actor placed, moved or archived (``actor_writes``, ``archive``, ``adoption``),
-a surface's folders written (``surface_writes``, ``adoption``), a sync conflict resolved (``conflicts``), a surface
+a surface's folders written (``surface_writes``, ``adoption``), a sync hold parked or cleared (``conflicts``), a surface
 archived (``archive``).
 
 It imports nothing above it. The serve registers ``serve_workspace_subscriptions.publish_office_change`` here (on
