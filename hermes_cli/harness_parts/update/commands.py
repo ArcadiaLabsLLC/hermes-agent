@@ -10,15 +10,33 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
+from agent_runtime.upstream_doors import (
+    update_backup_outcome,
+    update_base_git_cmd,
+    update_begin_receipt_and_plan,
+    update_checkout_move,
+    update_complete_source,
+    update_desktop_present,
+    update_git_operation_in_progress,
+    update_git_run,
+    update_interrupted_pull_marker,
+    update_is_object_id,
+    update_map_ssl_cert_file,
+    update_pause_gateways,
+    update_pre_move_backup,
+    update_project_root,
+    update_refuse_before_commit_point,
+    update_resolve_options,
+    update_resume_paused_gateways,
+    update_snapshot_stage,
+    update_source_completion_request,
+)
 from agent_runtime.vocabulary import emit_json
-from hermes_cli import update_cmd as updater
 from hermes_cli import update_cmd_commit as commit
 from hermes_cli import update_receipt
-from hermes_cli._early_recovery import git_operation_in_progress, interrupted_pull_marker, is_object_id
 from hermes_cli.fork_install import assess_history, has_fork_ancestry, preserve_update_tips
 from hermes_cli.gitlock import fetch_with_partial_clone_recovery
 from hermes_cli.update_cmd_check import tracking_refspec
-from hermes_cli.update_cmd_pause_gate import _checkout_move
 from hermes_cli.update_contract import evaluate_update_admission
 from hermes_cli.update_lock import UpdateLock
 from hermes_cli.update_owning_install import owning_install_root, retarget_to_owning_install
@@ -44,7 +62,7 @@ class _Checkout:
     git: list[str]
 
     def run(self, *args: str, network: bool = False) -> str:
-        result = updater._git_run(self.git, list(args), self.root, network=network)
+        result = update_git_run(self.git, list(args), self.root, network=network)
         if result.returncode:
             if result.stderr:
                 print(result.stderr.rstrip(), file=sys.stderr)
@@ -52,15 +70,15 @@ class _Checkout:
         return result.stdout.rstrip()
 
     def check_clean(self) -> None:
-        if git_operation_in_progress(self.root) or interrupted_pull_marker(self.root).exists():
+        if update_git_operation_in_progress(self.root) or update_interrupted_pull_marker(self.root).exists():
             raise _Refusal("git_in_progress", "Finish or recover the pending Git operation before updating.")
         if self.run("status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none"):
             raise _Refusal("dirty_checkout", "Save or remove uncommitted checkout changes before updating.")
 
     def fetch(self, branch: str) -> None:
-        updater._map_ssl_cert_file_for_git(self.git)
+        update_map_ssl_cert_file(self.git)
         result = fetch_with_partial_clone_recovery(
-            lambda git, args: updater._git_run(git, args, self.root, network=True),
+            lambda git, args: update_git_run(git, args, self.root, network=True),
             self.git, ["fetch", "--no-tags", "origin", tracking_refspec("origin", branch)], self.root,
         )
         if result.returncode:
@@ -81,7 +99,7 @@ def _admit(root: Path) -> _Checkout:
         raise _Refusal(refusal.code, refusal.message)
     if not (root / ".git").exists():
         raise _Refusal("not_source_checkout", "This installation does not have a Git source checkout.")
-    checkout = _Checkout(root, updater._base_git_cmd())
+    checkout = _Checkout(root, update_base_git_cmd())
     if Path(checkout.run("rev-parse", "--show-toplevel")).resolve() != root:
         raise _Refusal("wrong_checkout", "This command is outside the selected Hermes checkout.")
     return checkout
@@ -100,7 +118,7 @@ def _inspect_origin_update(checkout: _Checkout, response: dict, *, expected=None
         head=history.head, target=history.target_head, ahead=history.local_only,
         behind=history.remote_only, relationship=history.relationship,
     )
-    if not is_object_id(history.head) or not is_object_id(history.target_head):
+    if not update_is_object_id(history.head) or not update_is_object_id(history.target_head):
         raise _Refusal("revision_unavailable", "The current or origin revision could not be verified.")
     if _source_branch(checkout) != branch or (expected and history.head != expected.expected_head):
         raise _Refusal("head_moved", "The checked-out branch or revision changed. Check again.")
@@ -137,7 +155,7 @@ def _move(checkout: _Checkout, response: dict, history, mode: str, paused) -> No
     if reason := commit.arm_commit_point(git, root, target, pre=head, target=target, stash=None):
         raise _Refusal("commit_point_refused", reason)
     try:
-        with _checkout_move(paused, target):
+        with update_checkout_move(paused, target):
             if mode == _PRESERVE_AND_RESET:
                 checkout.run("reset", "--keep", target)
             else:
@@ -153,38 +171,36 @@ def _move(checkout: _Checkout, response: dict, history, mode: str, paused) -> No
             commit.owe_restore_of(root, head)
         raise
     response["applied_revision"] = target
-    interrupted_pull_marker(root).unlink(missing_ok=True)
+    update_interrupted_pull_marker(root).unlink(missing_ok=True)
 
 
 def _apply_checked(checkout: _Checkout, response: dict, args, history) -> None:
     if args.mode not in response["allowed_modes"]:
         raise _Refusal("mode_refused", "The requested action does not apply to this checkout's current history.")
     root, git = checkout.root, checkout.git
-    opts = updater._resolve_update_options(SimpleNamespace(yes=True), False)
+    opts = update_resolve_options(SimpleNamespace(yes=True), False)
     commit.record_run_start(git, root)
-    updater._refuse_before_commit_point(git, history.target_head, None)
-    plan = updater._begin_update_receipt_and_plan(args)
+    update_refuse_before_commit_point(git, history.target_head, None)
+    plan = update_begin_receipt_and_plan(args)
     backup_args = SimpleNamespace(yes=True)
-    snapshot = updater._m()._run_pre_update_backup(backup_args)
-    updater._record_pre_update_backup_outcome(backup_args, snapshot)
-    updater._record_snapshot_stage(backup_args, snapshot)
+    snapshot = update_pre_move_backup(backup_args)
+    update_backup_outcome(backup_args, snapshot)
+    update_snapshot_stage(backup_args, snapshot)
     desktop_dir = root / "apps" / "desktop"
-    main = updater._m()
-    desktop = (main._desktop_packaged_executable(desktop_dir) is not None
-               or main._desktop_dist_exists(desktop_dir) or bool(main._installed_desktop_apps()))
-    paused = updater._pause_gateways_for_update(opts)
+    desktop = update_desktop_present(desktop_dir)
+    paused = update_pause_gateways(opts)
     request = None
     try:
-        request = updater._source_completion_request(opts, plan, snapshot, paused, desktop, False)
+        request = update_source_completion_request(opts, plan, snapshot, paused, desktop, False)
         request.update(branch=response["branch"], expected_sha=history.target_head, apply_mode=args.mode)
         response["update_id"] = request["receipt"]["update_id"]
         _move(checkout, response, history, args.mode, paused)
-        updater._complete_source_update(request)
+        update_complete_source(request)
         if (not update_receipt.committed_success() or completion_pending_path(root).exists()
                 or checkout.run("rev-parse", "HEAD") != history.target_head):
             raise _Refusal("completion_unverified", "Code moved, but Hermes could not verify completion. See its update receipt.")
     finally:
-        updater._resume_paused_gateways_at_exit(paused, request)
+        update_resume_paused_gateways(paused, request)
 
 
 @contextmanager
@@ -206,7 +222,7 @@ def _progress_to_stderr():
 
 
 def _run_source_update_command(args, *, applying: bool) -> int:
-    code_root = updater._m().PROJECT_ROOT.resolve()
+    code_root = update_project_root().resolve()
     owner = owning_install_root(code_root)
     root = owner or code_root
     response = {
@@ -217,7 +233,7 @@ def _run_source_update_command(args, *, applying: bool) -> int:
     refusal = None
     try:
         if applying:
-            if (not is_object_id(args.expected_head) or not is_object_id(args.expected_target)
+            if (not update_is_object_id(args.expected_head) or not update_is_object_id(args.expected_target)
                     or not Path(args.expected_checkout).is_absolute()):
                 raise _Refusal("invalid_expectation", "Apply requires the checkout path and full revisions returned by check.")
             if Path(args.expected_checkout).resolve() != root:

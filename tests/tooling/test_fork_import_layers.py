@@ -15,7 +15,8 @@ Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
   merely spelled); the source walk only ENUMERATES which modules declare one.
 * No harness part imports ``hermes_cli.harness`` (grandfathered sites shrink).
 * No fork module imports a ``_private`` name from an upstream module (the
-  second-door rule made mechanical; grandfathered sites shrink).
+  second-door rule made mechanical; grandfathered sites shrink). The update
+  door alone has an exact dependency contract, also resolved at release merge.
 * The fork's features only import DOWNWARD through their layers on the fork
   feature map (``docs/agent-runtime-harness/reference/fork-features.yaml``; a
   part has its feature's), function-body imports counted and ``TYPE_CHECKING``
@@ -39,6 +40,7 @@ import pytest
 
 from scripts import god_file_domain_layers as domain
 from scripts import god_file_probe as probe
+from scripts import god_file_update_door as update_door
 from tests._fork_scope import is_fork_authored
 
 pytestmark = pytest.mark.gate
@@ -65,6 +67,26 @@ def test_no_new_site(census, key):
 def test_a_fixed_site_loses_its_row(census, key):
     drift = _arm(census, key)
     assert not drift.stale, "delete these rows — the site is gone:\n" + drift.render()
+
+
+def test_update_door_uses_exactly_its_declared_upstream_dependencies():
+    drift = probe.update_door_drift()
+    assert not drift.red, drift.render()
+
+
+@pytest.mark.parametrize("original,replacement", [
+    ("_installed_desktop_apps", "_other_apps"),
+    ("_run_pre_update_backup", "_other_backup"),
+])
+def test_update_door_detects_a_changed_indirect_main_hook(tmp_path, original, replacement):
+    """A renamed _m() hook is both an undeclared read and a stale dependency."""
+    path = tmp_path / update_door.DOOR
+    path.parent.mkdir(parents=True)
+    source = (probe.ROOT / update_door.DOOR).read_text(encoding="utf-8")
+    path.write_text(source.replace(original, replacement), encoding="utf-8")
+    drift = probe.update_door_drift(tmp_path)
+    assert drift.new == [f"{update_door.DOOR}|hermes_cli.main|{replacement}"]
+    assert drift.stale == [f"{update_door.DOOR}|hermes_cli.main|{original}"]
 
 
 @pytest.fixture(scope="module")
