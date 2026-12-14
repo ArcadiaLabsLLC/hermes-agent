@@ -1272,8 +1272,7 @@ def test_the_open_chat_helper_can_never_fail_an_open(monkeypatch):
 
 
 def test_the_actor_prewarm_runs_last_on_the_one_prewarm_thread():
-    """Third, behind the read-model build the launcher's canvas waits on and
-    behind the provider warmup whose SDK import every construction would
+    """Behind the provider warmup whose SDK import every construction would
     otherwise pay itself.
 
     *Killing mutation:* reorder the step tuple. *Probed field:* the recorder's
@@ -1293,13 +1292,12 @@ def test_the_actor_prewarm_runs_last_on_the_one_prewarm_thread():
         iter(['{"id":"1","op":"shutdown"}']),
         io.StringIO(),
         dispatch=lambda argv: 0,
-        snapshot_prewarm=lambda: order.append("snapshot"),
         provider_prewarm=lambda: order.append("provider"),
         actor_prewarm=_actor,
     )
 
     assert done.wait(10)
-    assert order == ["snapshot", "provider", "actor"]
+    assert order == ["provider", "actor"]
 
 
 def test_the_loop_starts_the_thread_for_an_actor_prewarm_alone():

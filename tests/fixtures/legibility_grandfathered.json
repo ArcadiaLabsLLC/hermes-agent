@@ -39,11 +39,6 @@
    "depth": 5,
    "lines": 84,
    "unit": "scripts/doc_cite_report.py|run"
-  },
-  {
-   "depth": 2,
-   "lines": 188,
-   "unit": "scripts/generate_agent_runtime_stream_fixtures.py|_build_agent_create_frames"
   }
  ],
  "max_depth": 4,

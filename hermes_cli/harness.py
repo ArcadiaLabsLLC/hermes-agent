@@ -42,7 +42,7 @@ __all__ = ["build_cli_parser", "build_parser", "emit_harness_error"]  # noqa: F8
 
 
 def _harness_entry(fn):
-    """Wrap one harness handler: run the start-time setup, capture the fingerprint home, and
+    """Wrap one harness handler: run the start-time setup and
     render an exception escaping the handler as the harness error envelope (exit code from
     ``emit_harness_error``). Idempotent."""
 
@@ -65,11 +65,6 @@ def _harness_entry(fn):
         from hermes_cli.harness_parts.start_time_setup import run_start_time_setup
 
         run_start_time_setup()
-        # The core cache's fingerprint home, captured BEFORE the command runs
-        # (HC-1); the instrument and its reasons live in ``core_cache.home``.
-        from agent_runtime.core_cache.home import capture_for_harness_command
-
-        capture_for_harness_command(args)
         try:
             return fn(args, *rest, **kwargs)
         except Exception as exc:

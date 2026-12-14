@@ -30,14 +30,11 @@ of emitting them (plan #60).
 
 from __future__ import annotations
 
-import io
-import json
 import logging
 import os
 import re
 import threading
 import time
-from argparse import Namespace
 
 import pytest
 
@@ -367,34 +364,6 @@ def test_the_role_matrix_names_the_leader_the_rider_and_the_sharer(
     assert len(_led_records(build_log)) == 2
 
 
-def test_the_prewarm_names_itself_on_the_line_it_used_to_never_emit(
-    monkeypatch, build_log
-):
-    """The serve prewarm is the most expensive build of a cold boot and had no
-    line anywhere; every line in the window belonged to a caller that rode it.
-
-    *Mutation:* drop the ``build_info`` seed from the prewarm. *Probe:*
-    ``caller=prewarm`` on the receipt — an unseeded build prints
-    ``caller=unknown``, which is exactly the boot this stage is closing.
-    """
-
-    from hermes_cli.harness_parts import serve as serve_mod
-
-    monkeypatch.setattr(
-        snapshot_mod.build,
-        "_build_snapshot_uncoalesced",
-        lambda **_kwargs: _core(build_ms=21400),
-    )
-
-    serve_mod.boot._prewarm_read_model_snapshot()
-
-    receipts = _lines(build_log, _CORE_PREFIX)
-    assert len(receipts) == 1
-    assert receipts[0]["role"] == "led"
-    assert receipts[0]["caller"] == "prewarm"
-    assert receipts[0]["build_ms"] == "21400"
-
-
 # ── 3. the wait line stops impersonating the build ──────────────────────────
 
 
@@ -507,139 +476,6 @@ def test_sections_ride_a_wait_line_only_when_the_build_was_slow(
 
 
 # ── 4. the attachments say so ───────────────────────────────────────────────
-
-
-def test_the_socket_subscribe_logs_its_attachment(build_log):
-    """``{"op":"subscribe"}`` is one of three ways to attach to the shared
-    producer, and none of them said so in the child's own log — which is how
-    the boot's third stream rider stayed unidentified."""
-
-    from hermes_cli.harness_parts.serve import serve_loop
-
-    def _factory():
-        return iter([{"type": "hydrate", "index": 0}])
-
-    out = io.StringIO()
-    requests = [
-        json.dumps({"op": "subscribe", "lane": "stream"}) + "\n",
-        json.dumps({"op": "shutdown"}) + "\n",
-    ]
-    assert (
-        serve_loop(
-            iter(requests),
-            out,
-            dispatch=lambda argv: 0,
-            stream_source_factory=_factory,
-        )
-        == 0
-    )
-
-    attaches = _lines(build_log, _ATTACH_PREFIX)
-    assert len(attaches) == 1, [r.getMessage() for r in build_log.records]
-    assert attaches[0]["op"] == "subscribe"
-    assert attaches[0]["purpose"] == "stream_lane"
-    assert attaches[0]["connection"] == "stdio"
-    assert attaches[0]["pid"] == str(os.getpid())
-
-
-def test_the_hub_producer_names_itself_the_caller(monkeypatch, build_log):
-    """Every build the shared producer pays for is billed to ``hub``, not to
-    whichever subscriber triggered the restart: one producer, N subscribers.
-
-    *Mutation:* drop the ``caller="hub"`` argument. *Probe:* the recorded kwarg
-    — the default is ``cli``, i.e. a terminal, which is a false census entry.
-    """
-
-    from hermes_cli.harness_parts.serve import serve_loop
-
-    seen: list[dict] = []
-
-    def fake_stream_frames(**kwargs):
-        seen.append(kwargs)
-        return iter([{"type": "hydrate"}])
-
-    monkeypatch.setattr(stream_mod, "stream_frames", fake_stream_frames)
-
-    out = io.StringIO()
-    requests = [
-        json.dumps({"op": "subscribe", "lane": "stream"}) + "\n",
-        json.dumps({"op": "shutdown"}) + "\n",
-    ]
-    assert serve_loop(iter(requests), out, dispatch=lambda argv: 0) == 0
-
-    assert _wait_for(lambda: bool(seen))
-    assert seen[0]["caller"] == "hub"
-
-
-def test_the_cli_stream_command_logs_its_attachment(monkeypatch, build_log):
-    """A terminal tailing the stream is a full subscriber of the same producer
-    and paid for builds nobody could attribute to it."""
-
-    from hermes_cli.harness_parts import runtime_commands
-
-    monkeypatch.setattr(stream_mod, "stream_frames", lambda **kwargs: iter(()))
-
-    assert (
-        runtime_commands._cmd_stream(
-            Namespace(
-                poll_interval=0.01,
-                heartbeat_interval=60,
-                delta_debounce_ms=0,
-                max_frames=1,
-                resync=False,
-                fold_entities=None,
-            )
-        )
-        == 0
-    )
-
-    attaches = _lines(build_log, _ATTACH_PREFIX)
-    assert len(attaches) == 1
-    assert attaches[0]["op"] == "harness_stream"
-    assert attaches[0]["purpose"] == "cli_stream"
-    assert attaches[0]["pid"] == str(os.getpid())
-
-
-@pytest.mark.parametrize("cancel", [False, True], ids=["returned", "cancelled"])
-def test_a_serve_side_argv_reader_names_its_request_and_logs_its_end(monkeypatch, build_log, cancel):
-    """Runtime row 2026-10-15: four ``cli_stream`` attaches beside the hub, two still
-    framing turns minutes later, and no line said whose they were or whether they
-    ended. The attach now names the serve request and connection, and a detach
-    line closes it with the frame count and why it ended."""
-
-    from types import SimpleNamespace
-
-    from agent_runtime.serve import request_cancel_scope
-    from hermes_cli.harness_parts import runtime_commands
-    from hermes_cli.harness_parts.serve import frames as serve_frames
-
-    monkeypatch.setattr(stream_mod, "stream_frames", lambda **kwargs: iter(({"a": 1}, {"b": 2})))
-    rid_token = serve_frames._request_id.set("req-6")
-    loopback = SimpleNamespace(key="conn-3", transport="socket", authenticated=True)
-    sink_token = serve_frames._request_sink.set(SimpleNamespace(_target=loopback))
-    # The line names the connection by its routing key (``RpcCaller.route_owner``).
-    owner = "machine:unproven:not_proven/namespace:unproven/local_console/conn-3"
-    event = threading.Event()
-    if cancel:
-        event.set()
-    try:
-        with request_cancel_scope(event):
-            code = runtime_commands._cmd_stream(
-                Namespace(poll_interval=0.01, heartbeat_interval=60, delta_debounce_ms=0,
-                          max_frames=None, resync=False, fold_entities=None)
-            )
-    finally:
-        serve_frames._request_sink.reset(sink_token)
-        serve_frames._request_id.reset(rid_token)
-
-    assert code == 0
-    attach = _lines(build_log, _ATTACH_PREFIX)
-    detach = _lines(build_log, "stream_detach ")
-    assert len(attach) == 1 and len(detach) == 1, [r.getMessage() for r in build_log.records]
-    assert (attach[0]["request"], attach[0]["connection"], attach[0]["max_frames"]) == ("req-6", owner, "-")
-    assert (detach[0]["request"], detach[0]["connection"]) == ("req-6", owner)
-    assert detach[0]["frames"] == "2"
-    assert detach[0]["end"] == ("cancelled" if cancel else "returned")
 
 
 # ── 5. the join key: one pid across the three families (BO-3) ───────────────

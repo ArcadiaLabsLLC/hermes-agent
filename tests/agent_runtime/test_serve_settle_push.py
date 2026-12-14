@@ -26,7 +26,7 @@ from tests.agent_runtime.test_serve_socket_lane import (
     client,
     running_serve,
 )
-from tests.agent_runtime.test_serve_stream_lane_parity import _stdio_serve
+from tests.agent_runtime.test_serve_socket_lane import _stdio_serve
 
 CMID = "cm-settle-1"
 SESSION = "sess-settle-1"
@@ -44,22 +44,6 @@ REFUSAL = {
     "persona_instance_id": "personainst_exact_sibling",
     "persona_id": "shared-persona",
 }
-
-
-class _DeclaredProducerFailure(RuntimeError):
-    code = "stream_store_unreadable"
-    fix_hint = "repair the event log named in the service log"
-
-
-def _raising_stream():
-    def _factory():
-        def _generate():
-            yield {"type": "hydrate", "index": 0}
-            raise _DeclaredProducerFailure("boom")
-
-        return _generate()
-
-    return _factory
 
 
 def _refusing_turn(argv):
@@ -81,19 +65,12 @@ def _settled_frames(sink):
     return [frame for frame in sink.frames() if frame.get("event") == "turn_settled"]
 
 
-# ── the push survives a raising stream producer ─────────────────────────────
+# ── the push reaches a socket client ─────────────────────────────────────────
 
 
-def test_a_settle_reaches_a_socket_client_while_the_stream_producer_is_raising():
-    with running_serve(dispatch=_refusing_turn, stream_source_factory=_raising_stream()) as handle:
+def test_a_settle_reaches_a_socket_client():
+    with running_serve(dispatch=_refusing_turn) as handle:
         with client(handle, name="launcher") as (connection, _hello):
-            connection.send({"op": "subscribe", "lane": "stream"})
-            dropped = _read_until(connection, "subscription_dropped")
-            # The drop frame carries what the producer's exception declared.
-            assert dropped["reason"] == "producer_error:_DeclaredProducerFailure"
-            assert dropped["refusal_class"] == "stream_store_unreadable"
-            assert dropped["fix_hint"] == "repair the event log named in the service log"
-
             connection.send({"id": "turn-1", "argv": TURN_ARGV})
             exit_frame = _read_until(connection, "exit")
             assert exit_frame["code"] == 1
@@ -118,24 +95,6 @@ def test_a_settle_reaches_a_socket_client_while_the_stream_producer_is_raising()
             acked = _read_until(connection, "settle_acked")
             assert acked["retired"] is True
             assert read_settle(settled["settle_id"]).state == STATE_ACKED
-
-
-def test_a_bare_producer_failure_keeps_the_historical_drop_shape():
-    """Positive control for the drop keys: an exception that declares nothing adds nothing."""
-
-    def _bare():
-        def _generate():
-            yield {"type": "hydrate", "index": 0}
-            raise RuntimeError("boom")
-
-        return _generate()
-
-    with running_serve(stream_source_factory=lambda: _bare()) as handle:
-        with client(handle, name="launcher") as (connection, _hello):
-            connection.send({"op": "subscribe", "lane": "stream"})
-            dropped = _read_until(connection, "subscription_dropped")
-            assert dropped["reason"] == "producer_error:RuntimeError"
-            assert "refusal_class" not in dropped and "fix_hint" not in dropped
 
 
 # ── re-send, undelivered, ack, duplicate ack (through the serve) ────────────

@@ -6,8 +6,8 @@ from agent_runtime.prompt_observability import (
     attach_prompt_observability_turn_results,
     load_workspace_agents_context,
     mission_chat_prompt_observability,
-    snapshot_prompt_observability,
 )
+from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime.prompt_observability.context_files import (
     _attach_context_file_prompt_contributions,
     _attach_skills_prompt_contribution,
@@ -451,7 +451,7 @@ def test_snapshot_omits_mission_hud_even_for_a_bound_task(monkeypatch):
         current_task_id="task_live",
         goal_id="goal_1",
     )
-    snapshot = snapshot_prompt_observability(
+    snapshot = prompt_observability_section(
         personas=[persona],
         persona_instances=[instance],
     )
@@ -468,7 +468,7 @@ def test_snapshot_omits_mission_hud_for_unbound_instance(monkeypatch):
     monkeypatch.setattr(po.context_store, "load_latest_prompt_observability_contexts", list)
     persona = SimpleNamespace(id="dev", hermes_profile="dev", display_name="Dev", role="dev")
     instance = SimpleNamespace(id="personainst_dev", persona_id="dev", session_id="s")
-    snapshot = snapshot_prompt_observability(
+    snapshot = prompt_observability_section(
         personas=[persona],
         persona_instances=[instance],
     )
@@ -480,7 +480,7 @@ def test_snapshot_empty_roster_omits_compiled_flow_and_persona_context(monkeypat
 
     monkeypatch.setattr(po.catalog_store, "load_latest_prompt_observability_contexts", list)
     monkeypatch.setattr(po.context_store, "load_latest_prompt_observability_contexts", list)
-    snapshot = snapshot_prompt_observability(
+    snapshot = prompt_observability_section(
         personas=[
             SimpleNamespace(
                 id="custom_research_lead",
@@ -515,7 +515,7 @@ def test_snapshot_includes_situational_hud_for_instance(monkeypatch):
         state="idle",
         mode="configured",
     )
-    snapshot = snapshot_prompt_observability(
+    snapshot = prompt_observability_section(
         personas=[persona],
         persona_instances=[instance],
         realm="default",
@@ -530,7 +530,7 @@ def test_snapshot_prompt_observability_takes_no_daemon():
     # DC-HUD-DAEMON-PARAM: the kwarg only threaded ``None`` into the HUD, which
     # never read it; a caller still passing it fails loudly.
     with pytest.raises(TypeError):
-        snapshot_prompt_observability(personas=[], persona_instances=[], daemon=None)
+        prompt_observability_section(personas=[], persona_instances=[], daemon=None)
 
 
 def test_snapshot_situational_hud_without_daemon_scope_still_carries_lane(monkeypatch):
@@ -550,7 +550,7 @@ def test_snapshot_situational_hud_without_daemon_scope_still_carries_lane(monkey
         state="idle",
         mode="configured",
     )
-    snapshot = snapshot_prompt_observability(
+    snapshot = prompt_observability_section(
         personas=[persona], persona_instances=[instance]
     )
     situational = snapshot["chat_contexts"][0]["situational_hud"]

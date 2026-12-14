@@ -42,7 +42,7 @@ settle_commands     lanes   ``harness serve settles`` / ``settles rearm``: the
                             argv fallback over the settle outbox (D2.05)
 queued_turns        lanes   a queued chat turn's stream on the control channel
                             (the busy-root send queue's runner policy)
-subscriptions       lanes   ``SubscriptionLanes``: stream hub, fold room, sockets
+subscriptions       lanes   ``SubscriptionLanes``: per-connection sinks, disconnect, socket teardown
 handle_message      lanes   ``MessageHandling`` and the ``OP_HANDLERS`` table
 session             lanes   ``ServeSession``: fields, boot order, liveness;
                             ``serve_loop`` (builds a session, runs it)
@@ -77,7 +77,6 @@ from hermes_cli.harness_parts.serve.constants import (
     DEFAULT_POOL_SIZE,
     DRAINING_EXIT_CODE,
     DRAIN_TIMEOUT_EXIT_CODE,
-    FINGERPRINT_HOME_BOOT_SITE,
     GATEWAY_TRANSPORT,
     OPS_CONTRACT_VERSION,
     OPS_EVERY_TRANSPORT,
@@ -128,8 +127,6 @@ from hermes_cli.harness_parts.serve.subscriptions import (
 from hermes_cli.harness_parts.serve.handle_message import (
     OP_HANDLERS,
     MessageHandling,
-    SubscribeOptions,
-    parse_subscribe_options,
 )
 from hermes_cli.harness_parts.serve.session import (
     ServeSession,
@@ -163,7 +160,6 @@ __all__ = [
     "END_REASON_UNCAUGHT_PREFIX",
     "END_REASON_UNKNOWN",
     "END_REASON_VOCABULARY",
-    "FINGERPRINT_HOME_BOOT_SITE",
     "GATEWAY_OUTCOME_SOCKET_UNAVAILABLE",
     "GATEWAY_TRANSPORT",
     "HELLO_OP",
@@ -191,7 +187,6 @@ __all__ = [
     "MessageHandling",
     "ServeSession",
     "ServeShell",
-    "SubscribeOptions",
     "SubscriptionLanes",
     "configure_app_folder",
     "current_serve_request_id",
@@ -200,7 +195,6 @@ __all__ = [
     "gateway_listen_config",
     "install_harness_skills_at_boot",
     "ops_manifest",
-    "parse_subscribe_options",
     "serve_loop",
     "start_gateway_listener",
 ]

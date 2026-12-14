@@ -247,20 +247,3 @@ def test_an_unreadable_room_is_the_conservative_hot_window_rule():
     assert _counted_outside_the_turn(room=_broken) == 0
 
 
-def test_the_serve_room_folds_the_overlay_only_when_every_subscriber_declares_it(monkeypatch):
-    from types import SimpleNamespace
-
-    from hermes_cli.harness_parts.serve import subscriptions
-
-    owner = next(
-        cls for cls in vars(subscriptions).values()
-        if isinstance(cls, type) and "_room_folds_turn_overlay" in vars(cls)
-    )
-
-    def _room(*declarations):
-        fake = SimpleNamespace(_room_fold_declarations=lambda: list(declarations))
-        return owner._room_folds_turn_overlay(fake)
-
-    assert _room() is False, "an empty room is not a room that folds anything"
-    assert _room({"persona_chat_turn"}, {"persona_chat_turn", "office_actor"}) is True
-    assert _room({"persona_chat_turn"}, None) is False, "a client that said nothing folds the historical set"

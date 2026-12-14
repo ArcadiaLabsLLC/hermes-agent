@@ -96,7 +96,6 @@
         "board",
         "builds",
         "characters",
-        "checkpoint",
         "config",
         "contracts",
         "doctor",
@@ -122,9 +121,7 @@
         "roots",
         "serve",
         "skills",
-        "snapshot",
         "status",
-        "stream",
         "update",
         "usage",
         "verify",
@@ -3263,124 +3260,6 @@
         "harness",
         "characters",
         "turnaround"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
-    "harness checkpoint": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "checkpoint"
-      ],
-      "positionals": [],
-      "subcommands": [
-        "classes",
-        "fetch"
-      ]
-    },
-    "harness checkpoint classes": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "checkpoint",
-        "classes"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
-    "harness checkpoint fetch": {
-      "exclusive_groups": [],
-      "options": {
-        "--classes": {
-          "action": "store",
-          "canonical": "--classes",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--max-rows": {
-          "action": "store",
-          "canonical": "--max-rows",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": "int"
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "checkpoint",
-        "fetch"
       ],
       "positionals": [],
       "subcommands": []
@@ -13961,49 +13840,6 @@
       "positionals": [],
       "subcommands": []
     },
-    "harness snapshot": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--only": {
-          "action": "store",
-          "canonical": "--only",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": "parse_snapshot_sections"
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "snapshot"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
     "harness status": {
       "exclusive_groups": [],
       "options": {
@@ -14043,81 +13879,6 @@
       "path": [
         "harness",
         "status"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
-    "harness stream": {
-      "exclusive_groups": [],
-      "options": {
-        "--delta-debounce-ms": {
-          "action": "store",
-          "canonical": "--delta-debounce-ms",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": "int"
-        },
-        "--fold-entities": {
-          "action": "store",
-          "canonical": "--fold-entities",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--heartbeat-interval": {
-          "action": "store",
-          "canonical": "--heartbeat-interval",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": "float"
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--max-frames": {
-          "action": "store",
-          "canonical": "--max-frames",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": "int"
-        },
-        "--poll-interval": {
-          "action": "store",
-          "canonical": "--poll-interval",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": "float"
-        },
-        "--resync": {
-          "action": "store_true",
-          "canonical": "--resync",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "stream"
       ],
       "positionals": [],
       "subcommands": []

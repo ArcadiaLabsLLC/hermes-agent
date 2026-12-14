@@ -108,16 +108,13 @@ PHASE_LABELS: dict[str, frozenset[str]] = {
 #: turn of an unchanged chat reuses the bundle and builds none. ``1`` is the
 #: honest cost of the first turn after any keyed input moved; anything above ``1``
 #: means something is re-resolving what the bundle was supposed to hold.
-#: ``prewarm_overlapped`` is chat-turn-prep Stage 6's CP-2 recorder and is
-#: sampled exactly the way ``builds_overlapped`` is — spans on one monotonic
-#: clock, intersected with the turn's own window. It answers the question
-#: ``builds_overlapped`` leaves open: on 2026-09-07 a chat-open actor prewarm
+#: ``prewarm_overlapped`` is chat-turn-prep Stage 6's CP-2 recorder — spans on one
+#: monotonic clock, intersected with the turn's own window: on 2026-09-07 a chat-open actor prewarm
 #: for the operator's own root ran 5,750 ms across the whole of a turn's
 #: pre-admit span, and nothing on the record could say so. ``None`` (absent)
 #: for a process that has never constructed one; ``0`` is a finding.
 PHASE_COUNTERS: tuple[str, ...] = (
     "registry_probe_rounds",
-    "builds_overlapped",
     "visibility_bundle_builds",
     "prewarm_overlapped",
 )
@@ -157,7 +154,6 @@ _BLOCK_ORDER: tuple[str, ...] = (
     "projected",
     "registry_probe_rounds",
     "visibility_bundle_builds",
-    "builds_overlapped",
     "prewarm_overlapped",
 )
 

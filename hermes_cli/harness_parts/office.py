@@ -65,7 +65,7 @@ def _office_actor_row(actor, *, full: bool = False, summary: dict | None = None)
     """
 
     if summary is None:
-        from agent_runtime.snapshot.offices import office_actor_summary_row
+        from agent_runtime.office import office_actor_summary_row
 
         summary = office_actor_summary_row(actor, unpublished=None)
     row = {
@@ -102,7 +102,7 @@ def _office_surface_row(store, workspace_id: str, *, full: bool = False, surface
     Function-local builder import: see the module header on part namespaces.
     """
 
-    from agent_runtime.snapshot.offices import office_summary_row
+    from agent_runtime.office import office_summary_row
 
     if surface is None:
         surface = store.get_surface(workspace_id)

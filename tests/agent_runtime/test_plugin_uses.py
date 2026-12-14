@@ -282,5 +282,5 @@ def test_the_serves_warm_up_loads_only_home_agents_plugins(monkeypatch):
     monkeypatch.setattr(boot, "_home_agent_toolsets", lambda: ["skills", "file"])
     monkeypatch.setattr("agent_runtime.upstream_doors.load_openai_cls", lambda: None)
     monkeypatch.setattr("agent_runtime.chat_turn.warmup.first_turn_warmup.warm_process_once_costs", dict)
-    boot._provider_warm_steps()
+    boot._prewarm_provider_runtime()
     assert asked == [{"enabled_toolsets": ["skills", "file"], "quiet_mode": True}]

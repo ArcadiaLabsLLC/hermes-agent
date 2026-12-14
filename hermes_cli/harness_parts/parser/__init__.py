@@ -9,11 +9,11 @@ Modules (all wiring; each holds one ``add_<family>(subs)`` per family and binds
 its ``func=`` handlers BY NAME through ``lazy`` — the tree imports no handler):
 
 * ``machine`` — init, roots, gateway, status/providers/usage/doctor/health/verify,
-  config, migrate, observe, contracts, worktree, install-harness-skills, snapshot,
-  stream, serve (with its two lazy ``_cmd_serve*`` trampolines), work, builds;
+  config, migrate, observe, contracts, worktree, install-harness-skills,
+  serve (with its two lazy ``_cmd_serve*`` trampolines), work, builds;
 * ``scope`` — workspace, realm;
 * ``auth`` — non-interactive provider setup over native credential handlers;
-* ``surfaces`` — flow, checkpoint, skills, prompt-context, board, office, level, map;
+* ``surfaces`` — flow, skills, prompt-context, board, office, level, map;
 * ``persona`` — persona, mission-chat, persona-instance, query, agent;
 * ``characters`` — pets, characters;
 * ``common_args`` — the stage42 globals and the coordinator permission flags.
@@ -46,9 +46,7 @@ from .machine import (
     add_providers,
     add_roots,
     add_serve,
-    add_snapshot,
     add_status,
-    add_stream,
     add_usage,
     add_verify,
     add_work,
@@ -61,7 +59,6 @@ from .lazy import LazyHandlerParser
 from .update import add_update
 from .surfaces import (
     add_board,
-    add_checkpoint,
     add_flow,
     add_level,
     add_map,
@@ -84,7 +81,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_workspace,
     add_realm,
     add_flow,
-    add_checkpoint,
     add_skills,
     add_prompt_context,
     add_board,
@@ -108,8 +104,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_query,
     add_agent,
     add_install_harness_skills,
-    add_snapshot,
-    add_stream,
     add_serve,
     add_work,
     add_builds,

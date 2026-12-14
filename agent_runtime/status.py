@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import time
-
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary.event_contracts import CONTRACT_SCHEMA_VERSION, contract_hash
@@ -9,7 +7,6 @@ from .dirty_state import build_dirty_state
 from agent_runtime.store import CachedEventLog, EventLog
 from agent_runtime.observability import build_observability
 from agent_runtime.chats import operator_channel_summary
-from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.agents import PersonaInstanceStore, active_persona_instance_agent_summaries, persona_instance_summary
 from agent_runtime.chats import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, persona_chat_history_summary, persona_chat_trace_summary
 from agent_runtime.agents import is_runtime_persona
@@ -20,7 +17,6 @@ from agent_runtime.vocabulary.states import RunState
 from .store import ACTIVE_RUN_STATES, IncidentStore, RunStore
 from agent_runtime.agents import AgentStore
 from .chats import chat_session_db_read_scope
-from .snapshot import parity_envelope
 from agent_runtime.install_roots import runtime_resolution_scope
 
 __layer__ = "lanes"
@@ -41,7 +37,6 @@ def build_status(run_store: RunStore | None = None, incident_store: IncidentStor
 
 
 def _build_status_in_runtime_scope(run_store: RunStore | None = None, incident_store: IncidentStore | None = None, agent_store: AgentStore | None = None, event_log: EventLog | None = None, *, session_db) -> dict:
-    _build_started = time.perf_counter()
     run_store = run_store or RunStore()
     incident_store = incident_store or IncidentStore()
     agent_store = agent_store or AgentStore()
@@ -146,43 +141,20 @@ def _build_status_in_runtime_scope(run_store: RunStore | None = None, incident_s
         data["delivery_drain"] = delivery_drain_status()
     except Exception:
         data["delivery_drain"] = {"live": False, "source": "absent"}
-    history_accountant = ProjectionAccountant("persona_chat_history")
-    trace_accountant = ProjectionAccountant("persona_chat_trace")
     data["persona_chat_history"] = persona_chat_history_summary(
         persona_instances=instances,
         session_db=session_db,
         message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-        accountant=history_accountant,
     )
     data["persona_chat_trace"] = persona_chat_trace_summary(
         persona_instances=instances,
         event_log=event_log,
         message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-        accountant=trace_accountant,
     )
     data["operator_channels"] = operator_channel_summary(
         persona_instances=instances,
         persona_chat_history=data["persona_chat_history"],
         persona_chat_trace=data["persona_chat_trace"],
-    )
-    completeness = {
-        "persona_chat_history": history_accountant.summary(),
-        "persona_chat_trace": trace_accountant.summary(),
-    }
-    drop_samples = history_accountant.drop_samples() + trace_accountant.drop_samples()
-    # AX2 (2026-08-31): the ``persona_assignments`` block left this verb with
-    # the snapshot's. `harness status` was never the launcher's contract
-    # boundary — the two consumers read `runtime_health` / `agents` by name —
-    # and this block was a second projection of a store nothing reads,
-    # re-listing every row on every status call. The store itself is retired
-    # since (RT-FULL-PERSONAASSIGNMENTSTORE, 2026-10-25).
-    data["parity"] = parity_envelope(
-        data,
-        build_started=_build_started,
-        last_event=recent_events[-1] if recent_events else None,
-        recent_events=recent_events,
-        completeness=completeness,
-        drop_samples=drop_samples,
     )
     return data
 

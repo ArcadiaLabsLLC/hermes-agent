@@ -785,7 +785,7 @@ def test_serve_boot_survives_an_anchor_that_raises():
 
 
 def test_serve_loop_without_injection_publishes_nothing():
-    """The snapshot_prewarm contract: unit-test invocations of the loop must
+    """The prewarms' injection contract: unit-test invocations of the loop must
     never reach the machine-global platform-default config."""
 
     frames = _serve_frames(None)

@@ -194,28 +194,6 @@ def test_a_devices_and_a_peers_hello_says_access_and_the_consoles_does_not():
     assert _access_block(_Conn(transport="socket")) == {}
 
 
-def test_access_off_refuses_a_device_the_office_stream():
-    """Mutation: drop the ``access_off`` refusal in ``_op_subscribe`` -> the device watches the office, red."""
-    from hermes_cli.harness_parts.serve.handle_message import MessageHandling
-
-    class _Session:
-        drain_state = "stop-here"  # a subscribe that got past the access check is denied ``draining``
-
-        def __init__(self) -> None:
-            self.denied: list[str] = []
-
-        def _deny_subscribe(self, sink, connection, lane, reason, **_):
-            self.denied.append(reason)
-
-    _access(False)
-    session = _Session()
-    MessageHandling._op_subscribe(session, {"op": "subscribe", "lane": "stream"}, None, _Conn(**_PHONE_CONN))
-    assert session.denied == [REASON_ACCESS_OFF]
-    _access(True)
-    MessageHandling._op_subscribe(session, {"op": "subscribe", "lane": "stream"}, None, _Conn(**_PHONE_CONN))
-    assert session.denied == [REASON_ACCESS_OFF, "draining"]
-
-
 def test_the_serve_sessions_door_closes_remote_callers_on_both_listeners():
     """Mutation: leave ``gateway_server`` out of ``drop_session_remote_callers``'s pair -> the gateway's
     device stays open, red."""

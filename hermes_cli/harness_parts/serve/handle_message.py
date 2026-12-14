@@ -44,61 +44,7 @@ __layer__ = "lanes"
 __all__ = [
     "OP_HANDLERS",
     "MessageHandling",
-    "SubscribeOptions",
-    "parse_subscribe_options",
 ]
-
-
-class SubscribeOptions:
-    """A subscribe frame's two optional declarations, validated once.
-
-    ``declared`` is the patch-fold capability set (``None`` = the client said
-    nothing, which is NOT the empty set); ``resume_requested`` /
-    ``resume_offset`` are the watermark resume.
-    """
-
-    __slots__ = ("declared", "resume_offset", "resume_requested")
-
-    def __init__(self, declared: Any, resume_requested: bool, resume_offset: Any) -> None:
-        self.declared = declared
-        self.resume_requested = resume_requested
-        self.resume_offset = resume_offset
-
-
-def parse_subscribe_options(message: dict[str, Any]) -> tuple[SubscribeOptions | None, str | None]:
-    """``(options, None)``, or ``(None, refusal_reason)`` for a malformed option.
-
-    Optional patch-fold capability declaration. ABSENT means the client said
-    nothing — the historical {persona_instance, incident} — which is what every
-    client in the field sends and is exactly today's wire. Present-but-malformed
-    is REFUSED rather than quietly read as absent: a client that meant to narrow
-    the set and was silently widened back to the historical one would get
-    patches it cannot fold, which is the precise failure this negotiation exists
-    to prevent.
-
-    Optional watermark RESUME. Same discipline: absent means the client asked
-    for nothing (and gets the hydrate it always got, with no ``resume`` key
-    anywhere on the ack, so a subscribe that predates this parameter is answered
-    byte-identically); present-but-malformed is REFUSED rather than read as
-    absent, because a client that meant to resume and was silently re-baselined
-    would pay the megabyte it asked not to and have nothing to grep for.
-    """
-
-    declared_raw = message.get("fold_entities")
-    declared: Any = None
-    if declared_raw is not None:
-        if not isinstance(declared_raw, list) or not all(
-            isinstance(name, str) and name.strip() for name in declared_raw
-        ):
-            return None, "invalid_fold_entities"
-        declared = frozenset(name.strip() for name in declared_raw)
-    resume_raw = message.get("resume")
-    resume_offset: Any = None
-    if resume_raw is not None:
-        if not isinstance(resume_raw, dict):
-            return None, "invalid_resume"
-        resume_offset = resume_raw.get("event_offset")
-    return SubscribeOptions(declared, resume_raw is not None, resume_offset), None
 
 
 class MessageHandling:
@@ -265,264 +211,21 @@ class MessageHandling:
     def _op_subscribe(
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
-        lane = message.get("lane", "stream")
-        if lane != "stream":
-            self._deny_subscribe(sink, connection, lane, "unsupported_lane")
-            return None
-        if getattr(connection, "device_kind", None) == "channel":  # a bot relays chat; it never watches the office
-            self._deny_subscribe(sink, connection, "stream", "channel_credential")
-            return None
-        if _access_block(connection).get("access") is False:  # "Allow access" off: the office is not yours to watch
-            self._deny_subscribe(sink, connection, "stream", "access_off")
-            return None
-        if self.drain_state is not None:
-            self._deny_subscribe(sink, connection, "stream", "draining")
-            return None
-        options, refusal = parse_subscribe_options(message)
-        if options is None:
-            self._deny_subscribe(sink, connection, "stream", refusal)
-            return None
-        declared_fold_entities = options.declared
-        key = self._owner_of(connection)
-        hub = self._ensure_stream_hub()
-        if hub.has(key):
-            # ``at`` separates the two branches that share this reason,
-            # and they are different diagnoses: HERE the key was already
-            # attached before this frame arrived (a resubscribe, or a
-            # subscription the last generation never released), while the
-            # ``hub_join`` one below lost a race to a concurrent
-            # subscribe. The frame cannot tell them apart — the launcher
-            # switches on ``reason`` and that contract is fixed — so the
-            # log is the only place the difference can live.
-            self._deny_subscribe(
-                sink, connection, "stream", "already_subscribed", at="precheck"
-            )
-            return None
-        # Recorded BEFORE ``hub.subscribe``: that call starts the new
-        # producer generation, which reads this table to decide what it
-        # may promote. Recorded after, this subscriber's declaration
-        # would not reach the very producer its own subscribe created.
-        with self.lane_lock:
-            self.stream_fold_entities[key] = declared_fold_entities
-        # THIS subscriber's own answer, not the room's. Per-subscriber
-        # promotion made the room's intersection the wrong thing to echo
-        # on a PER-CONNECTION ack: what this client will actually be
-        # handed a patch for is its own declaration, because the fan-out
-        # resolves each envelope against it. The room's floor is still
-        # echoed — on the hydrate, which is one frame fanned to everyone
-        # and can only honestly carry a value true for all of them.
-        #
-        # For a single subscriber the two are the same set, which is why
-        # the byte-pinned `subscribed.json` capture does not move.
-        from agent_runtime.patch_coverage import normalize_fold_entities
+        """Every subscribe is refused: the serve carries no push lane.
 
-        accepted_entities = sorted(
-            normalize_fold_entities(declared_fold_entities)
-        )
-        # The resume decision, taken AFTER this connection's declaration
-        # is recorded and BEFORE the hub join, which is the only window
-        # where both facts are true: the span is judged against what this
-        # client says it folds, and the producer that will feed it can
-        # already see the narrowed room (`stream_frames` re-reads the
-        # room per drain pass — see `_room` there, which is what makes a
-        # restart-free join safe at all).
-        resume = self._resolve_resume(options)
-        self._join_stream(sink, connection, key, hub, options, accepted_entities, resume)
-        return None
+        The whole-frame stream lane is retired (row
+        RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL);
+        Eternia reads by call and takes the per-call pushes. A subscribe gets the
+        refusal an unknown lane always got, and ``ops.subscribe_lanes`` is empty.
+        """
 
-    @staticmethod
-    def _resolve_resume(options: SubscribeOptions) -> Any:
-        """The resume span for a subscribe that asked for one; None otherwise."""
-
-        if not options.resume_requested:
-            return None
-        from agent_runtime.stream_resume import resolve_stream_resume
-
-        try:
-            return resolve_stream_resume(
-                options.resume_offset, fold_entities=options.declared
-            )
-        except Exception as exc:  # never fatal
-            # A resume that cannot be COMPUTED must still leave the
-            # client subscribed. The hydrate is the answer to every
-            # question this path could have answered more cheaply, so
-            # a failure here costs bytes and never a lane.
-            from agent_runtime.stream_resume import StreamResume
-
-            return StreamResume(
-                honored=False,
-                reason=f"resume_failed:{type(exc).__name__}",
-            )
-
-    def _on_stream_drop(
-        self, sink: Any, connection: Any, key: str, reason: str, stats: dict[str, Any]
-    ) -> None:
-        # Typed, never silent: an unsubscribed client that was told
-        # nothing would keep folding a stream that stopped arriving
-        # and believe itself current.
-        #
-        # The buffer is bounded TWICE — by frame count and by bytes
-        # — so the drop has to say WHICH bound tripped and carry
-        # both sets of numbers. The hub measures all of this and
-        # this frame used to throw it away, reporting a count
-        # against a `buffer_limit` read from the CONFIG rather than
-        # from the hub (None whenever it was left at the default).
-        # A client told only `backpressure` cannot tell one that
-        # fell 256 heartbeats behind from one that pinned 32 MiB,
-        # which is the difference between resubscribing and fixing
-        # its reader.
-        self._emit_safely(
-            sink,
-            {
-                "event": "subscription_dropped",
-                "lane": "stream",
-                "reason": reason,
-                "bound": stats.get("drop_bound"),
-                "frames_delivered": stats.get("frames_delivered"),
-                "frames_discarded": stats.get("frames_discarded"),
-                "bytes_discarded": stats.get("bytes_discarded"),
-                "buffer_limit": stats.get("frame_limit"),
-                "byte_limit": stats.get("byte_limit"),
-                # Present ONLY when the producer's exception declared them, so
-                # every other drop keeps its exact byte shape (settle-push
-                # contract, 2026-10-10).
-                **(stats.get("drop_refusal") or {}),
-            },
-        )
-        self._release_subscription(connection)
-        self._service_log(
-            {
-                "event": "serve_stream_subscription_dropped",
-                "boot_id": self.boot_id,
-                "connection": key,
-                "client": getattr(connection, "client", None),
-                "reason": reason,
-                "bound": stats.get("drop_bound"),
-                "frames_discarded": stats.get("frames_discarded"),
-                "bytes_discarded": stats.get("bytes_discarded"),
-            }
-        )
-
-    def _join_stream(
-        self,
-        sink: Any,
-        connection: Any,
-        key: str,
-        hub: Any,
-        options: SubscribeOptions,
-        accepted_entities: list[str],
-        resume: Any,
-    ) -> None:
-        raw_sink = connection.emit if connection is not None else self.frames.emit
-        # ONE line per attachment, in the serve child's OWN log. The
-        # subscriber census of the 2026-08-17 boot had to be
-        # reconstructed from timestamps and still left one rider
-        # unidentified, because nothing on any attach path said so —
-        # every line in the window described a BUILD, and the builds
-        # were what the census was trying to explain (plan EG-2.1).
-        from agent_runtime.stream import log_stream_attach
-
-        log_stream_attach(
-            op="subscribe",
-            purpose="stream_lane",
-            connection=key,
-            client=getattr(connection, "client", None),
-            fold_entities=",".join(accepted_entities) or "-",
-        )
-        # The ACK precedes the subscription, deliberately. The producer
-        # starts pushing the moment ``subscribe`` returns, so acking
-        # afterwards would let the hydrate overtake the ack — and a
-        # client reading "everything up to my ack is a reply to
-        # something else" would discard its own baseline.
-        if connection is not None:
-            connection.subscribed = True
-        ack: dict[str, Any] = {
-            "event": "subscribed",
-            "lane": "stream",
-            "connection": key,
-            "buffer_limit": hub.stats().get("buffer_limit"),
-            # What the producer will actually promote FOR THIS
-            # CLIENT. It used to be able to come back narrower than
-            # asked because another subscriber folded less; per
-            # subscriber promotion retired that — a room that
-            # disagrees now ships both halves and each pump takes
-            # its own. So this is the client's own declaration,
-            # normalized (an absent one resolving to the historical
-            # set, which is the answer it always got).
-            "fold_entities": accepted_entities,
-        }
-        # Present ONLY when a resume was asked for, so the ack a client
-        # that asked for nothing receives is byte-for-byte the one it
-        # received before this lane existed — which is what keeps the
-        # launcher's `subscribed.json` capture from moving.
-        if resume is not None:
-            ack["resume"] = resume.payload()
-        sink.emit(ack)
-        honored = resume is not None and resume.honored
-        # The catch-up span, on THIS connection's own sink, between the
-        # ack and the join. Both edges matter: after the ack, because a
-        # client reads everything before its ack as a reply to something
-        # else; before the join, because the hub's first frame has to be
-        # able to CHAIN onto the last of these.
-        #
-        # A honoured resume with zero frames is the whole feature working
-        # — the client was already current and is sent nothing at all,
-        # where it used to be sent the core.
-        for frame in resume.frames if honored else ():
-            self._emit_safely(sink, frame)
-        if not hub.subscribe(
-            key,
-            sink=raw_sink,
-            on_drop=partial(self._on_stream_drop, sink, connection, key),
-            # A honoured resume attaches to the RUNNING producer instead
-            # of restarting it, and that is the half that actually saves
-            # the megabyte: a restart re-baselines the room, so a resume
-            # that restarted would hand this client the very hydrate it
-            # just proved it did not need — and charge every other
-            # subscriber a fresh full core for the privilege.
-            #
-            # Safe because `stream_frames` re-reads the room per drain
-            # pass: a producer that has not been restarted still NOTICES
-            # this subscriber's declaration and splits for it. The hub's
-            # own floor still starts a producer when none is running, so
-            # a resume into an empty room is not a subscription attached
-            # to nothing.
-            restart_producer=not honored,
-            # What this pump resolves a split frame against. Passing the
-            # RAW declaration rather than the normalized one keeps
-            # "said nothing" distinguishable all the way down, exactly
-            # as `parse_fold_entities_option` argues at the other end.
-            declared=options.declared,
-        ):
-            # Lost a race with another subscribe for the same key. Say
-            # so rather than leave a client believing it is attached.
-            if connection is not None:
-                connection.subscribed = False
-            # The declaration is deliberately LEFT in place. This branch
-            # means another subscribe for the same key won the race, so
-            # that key IS attached — dropping its declaration here could
-            # only WIDEN the lane under a subscriber that never asked
-            # for the wider set, which is the failure direction. A stale
-            # entry can only ever narrow, and ``_release_subscription``
-            # (or the lane close) clears it.
-            self._deny_subscribe(
-                sink, connection, "stream", "already_subscribed", at="hub_join"
-            )
-
-    def _op_unsubscribe(
-        self, message: dict[str, Any], sink: Any, connection: Any
-    ) -> str | None:
-        key = self._owner_of(connection)
-        with self.lane_lock:
-            hub = self.stream_hub
-        was_subscribed = hub is not None and hub.has(key)
-        self._release_subscription(connection)
+        # MUTATION: join a stream here (or emit a {"type": "hydrate"} frame) and
+        # tests/agent_runtime/test_serve_sends_no_frame.py reddens.
         sink.emit(
             {
-                "event": "unsubscribed",
-                "lane": "stream",
-                "connection": key,
-                "was_subscribed": was_subscribed,
+                "event": "subscribe_denied",
+                "lane": message.get("lane", "stream"),
+                "reason": "unsupported_lane",
             }
         )
         return None
@@ -1169,11 +872,6 @@ class MessageHandling:
             }
         else:
             payload["gateway"] = {"enabled": False, "outcome": self.gateway_block.get("outcome")}
-        with self.lane_lock:
-            hub = self.stream_hub
-        payload["subscriptions"] = (
-            hub.stats() if hub is not None else {"subscribers": 0}
-        )
         return payload
 
     def _handle_socket_line(self, line: str, connection: Any) -> None:
@@ -1203,7 +901,6 @@ OP_HANDLERS: Final[Mapping[str, Callable[..., str | None]]] = MappingProxyType(
         "shutdown": MessageHandling._op_shutdown,
         "stacks": MessageHandling._op_stacks,
         "subscribe": MessageHandling._op_subscribe,
-        "unsubscribe": MessageHandling._op_unsubscribe,
         "version": MessageHandling._op_version,
     }
 )

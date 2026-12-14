@@ -23,8 +23,7 @@ declaration.
 
 from __future__ import annotations
 
-import argparse
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 
 import pytest
 
@@ -463,45 +462,6 @@ def test_the_hydrate_echoes_the_accepted_set_and_stays_silent_with_the_flag_off(
 # --------------------------------------------------------------------------- #
 # The stdio flag, parsed and threaded end to end
 # --------------------------------------------------------------------------- #
-def test_the_flag_parses_and_reaches_stream_frames(monkeypatch, capsys):
-    """``harness stream --fold-entities`` → ``stream_frames(fold_entities=…)``.
-
-    Driven through the real parser and the real command function, because the
-    two failure modes worth catching are a flag that parses into an attribute
-    nobody reads and a command that reads an attribute the parser never sets.
-    """
-
-    import agent_runtime.stream as stream_module
-    from hermes_cli.harness import build_parser
-
-    seen: dict[str, object] = {}
-
-    def _fake_stream_frames(**kwargs):
-        seen.update(kwargs)
-        return iter(())
-
-    monkeypatch.setattr(stream_module, "stream_frames", _fake_stream_frames)
-
-    parser = argparse.ArgumentParser()
-    build_parser(parser.add_subparsers(dest="command"))
-
-    args = parser.parse_args(
-        ["harness", "stream", "--fold-entities", "persona_instance, office_actor", "--max-frames", "1"]
-    )
-    assert args.fold_entities == "persona_instance, office_actor"
-    assert args.func(args) == 0
-    assert seen["fold_entities"] == frozenset({"persona_instance", "office_actor"})
-
-    # And the absence of the flag stays ABSENT all the way down — the historical
-    # default is resolved by the producer, never guessed at the CLI boundary.
-    seen.clear()
-    bare = parser.parse_args(["harness", "stream", "--max-frames", "1"])
-    assert bare.fold_entities is None
-    assert bare.func(bare) == 0
-    assert seen["fold_entities"] is None
-    capsys.readouterr()
-
-
 def test_the_comma_option_keeps_absent_and_empty_apart():
     assert parse_fold_entities_option(None) is None
     assert parse_fold_entities_option("") == frozenset()

@@ -2034,13 +2034,6 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # prompt-observability
   - paths:
-      - agent_runtime/prompt_observability/snapshot_frame.py
-    kind: dead
-    dead: legacy
-    into: "the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)"
-    why: "Builds the prompt_observability section of the whole-state snapshot frame, which per-fact reads replace."
-    by: legacy sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/prompt_observability/skills_resolver.py
     kind: needs rewrite
     why: "Keeps _TURN_SHARED_CATALOG and _catalog_refresh as module-level mutable globals (allowlist, reason owed), so per-profile catalog state is shared in one process; 542 lines."
@@ -2288,7 +2281,6 @@ sorts:
       - hermes_cli/harness_parts/characters/payloads.py
       - hermes_cli/harness_parts/characters/steps.py
       - hermes_cli/harness_parts/chat_turn_argv.py
-      - hermes_cli/harness_parts/checkpoint_commands.py
       - hermes_cli/harness_parts/doctor_commands.py
       - hermes_cli/harness_parts/flow_commands.py
       - hermes_cli/harness_parts/gateway_commands/__init__.py
@@ -2374,7 +2366,6 @@ sorts:
       - hermes_cli/harness_parts/skills_commands.py
       - hermes_cli/harness_parts/skills_pending_commands.py
       - hermes_cli/harness_parts/start_time_setup.py
-      - hermes_cli/harness_parts/stream_relay.py
       - hermes_cli/harness_parts/usage/__init__.py
       - hermes_cli/harness_parts/usage/commands.py
       - hermes_cli/harness_parts/usage/detect.py

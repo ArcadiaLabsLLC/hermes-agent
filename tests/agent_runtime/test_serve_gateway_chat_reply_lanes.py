@@ -309,8 +309,6 @@ class _Recorder:
                 "at_ms": round(self.since_start_ms(at)),
                 "type": frame.get("type"),
                 "event": frame.get("event"),
-                "events": _event_types_of(frame),
-                "running_work": (frame.get("core") or {}).get("running_work"),
             }
             for at, frame in self.frames()[-32:]
         ]
@@ -323,120 +321,11 @@ class _Recorder:
         return (at - self.started_at) * 1000.0
 
 
-def _is_stream(frame: dict) -> bool:
-    """A STREAM frame: the ones carrying a top-level ``type``.
-
-    Serve's own frames are keyed on ``event``, so this is the same split the
-    stream contract tells a consumer to make and the same one
-    ``test_serve_stream_lane_parity._stream_frames_from`` uses.
-    """
-
-    return bool(frame.get("type")) and "event" not in frame
-
-
 def _request_frame(request_id: str):
     def _predicate(frame: dict) -> bool:
         return frame.get("id") == request_id and "event" in frame
 
     return _predicate
-
-
-def _carries_running_chat_turn(turn_request_id: str):
-    """A stream frame whose projection holds a RUNNING row for this turn."""
-
-    work_id = f"chat_turn:{turn_request_id}"
-
-    def _predicate(frame: dict) -> bool:
-        if not _is_stream(frame):
-            return False
-        core = frame.get("core")
-        running = core.get("running_work") if isinstance(core, dict) else None
-        rows = running.get("rows") if isinstance(running, dict) else None
-        return any(
-            isinstance(row, dict)
-            and row.get("work_id") == work_id
-            and row.get("status") == "running"
-            for row in rows or []
-        )
-
-    return _predicate
-
-
-def _event_types_of(frame: dict) -> list[str]:
-    """Every event type a frame NAMES — the single-event ``entity`` and, on a
-    coalesced batch, each row of ``events``."""
-
-    found: list[str] = []
-    entity = frame.get("entity")
-    if isinstance(entity, dict):
-        event = entity.get("event")
-        if isinstance(event, dict) and isinstance(event.get("type"), str):
-            found.append(event["type"])
-    for event in frame.get("events") or []:
-        if isinstance(event, dict):
-            inner = event.get("event")
-            if isinstance(inner, dict) and isinstance(inner.get("type"), str):
-                found.append(inner["type"])
-    return found
-
-
-def _publishes_the_start(turn_request_id: str):
-    """A frame that NAMES the turn's own start event AND carries its row.
-
-    Both halves, and the conjunction is the whole point. "A frame carrying the
-    row" alone does not prove the turn published anything: with
-    ``new_session: true`` the runtime also appends ``persona_instance.created``
-    and ``persona_instance.chat_opened`` around the same moment, and a core
-    built for one of THOSE can pick the row up if the write-ahead happened to
-    land first. That is precisely the race C1h measured — it passed on some runs
-    and timed out on others. Requiring the frame to name
-    ``persona_chat.turn_started`` asks the question this stage actually owns:
-    did the turn's OWN publish put the row in front of a subscriber.
-    """
-
-    carries = _carries_running_chat_turn(turn_request_id)
-
-    def _predicate(frame: dict) -> bool:
-        return carries(frame) and "persona_chat.turn_started" in _event_types_of(frame)
-
-    return _predicate
-
-
-def _publishes_the_end(turn_request_id: str):
-    """A frame that names the turn's end event and no longer holds its row.
-
-    The ``running_work`` section must be PRESENT: a frame without one (a
-    ``patch``, or a hydrate that predates the store) says nothing about running
-    work, which is a different fact from "this turn is over" and must not be
-    allowed to answer for the end publish.
-    """
-
-    work_id = f"chat_turn:{turn_request_id}"
-
-    def _predicate(frame: dict) -> bool:
-        if not _is_stream(frame):
-            return False
-        if "persona_chat.turn_ended" not in _event_types_of(frame):
-            return False
-        core = frame.get("core")
-        running = core.get("running_work") if isinstance(core, dict) else None
-        if not isinstance(running, dict):
-            return False
-        rows = running.get("rows")
-        # The turn is no longer RUNNING: an ended turn stays a while as ended work
-        # (RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE).
-        return not any(
-            isinstance(row, dict) and row.get("work_id") == work_id and not row.get("finished_at")
-            for row in rows or []
-        )
-
-    return _predicate
-
-
-def _stream_payload(frame: dict) -> dict:
-    """A stream frame IS its payload on this lane — there is no envelope."""
-
-    return frame
 
 
 @pytest.mark.timeout(300)
@@ -445,9 +334,9 @@ def test_a_device_tier_turn_reports_which_lane_carries_its_start_and_reply(
 ):
     """THE measurement. Everything asserted here was observed on this harness.
 
-    Read the ``LANE REPORT`` this test prints (``-s``) beside the field notes:
-    it lists every frame that arrived on the connection, in order, with the
-    milliseconds since the subscription was established.
+    The whole turn rides the per-request lane of the connection that sent it;
+    the serve pushes no whole-frame stream (row
+    RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL).
     """
 
     instance_id = placed_agent["persona_instance_id"]
@@ -461,26 +350,9 @@ def test_a_device_tier_turn_reports_which_lane_carries_its_start_and_reply(
             recorder = _Recorder(connection)
             recorder.start()
             try:
-                # (a) the stream subscription, on the SAME connection the turn
-                #     will be sent on. One connection is the honest arrangement:
-                #     it is what the launcher holds, and it is the only one in
-                #     which "which lane arrived first" is a fair question.
-                connection.send({"op": "subscribe", "lane": "stream"})
-                subscribed_at, subscribed = recorder.wait_for(
-                    lambda frame: frame.get("event") == "subscribed",
-                    what="the stream subscription ack",
-                )
-                assert subscribed["lane"] == "stream"
-                hydrate_at, hydrate = recorder.wait_for(
-                    lambda frame: _is_stream(frame)
-                    and _stream_payload(frame).get("type") == "hydrate",
-                    what="the stream lane's hydrate",
-                )
-
                 # (b) the turn, over the method lane, as a remote console sends
                 #     it. ``new_session`` so the runtime mints the root — the
                 #     shape C5's operator proof uses.
-                sent_at = time.monotonic()
                 connection.send(
                     {
                         "jsonrpc": "2.0",
@@ -510,27 +382,18 @@ def test_a_device_tier_turn_reports_which_lane_carries_its_start_and_reply(
                 assert request_id
 
                 # (d) WHICH LANE. Wait for the turn to finish on the per-request
-                #     lane — its ``exit`` frame is the one unambiguous end — and
-                #     then give the stream lane a bounded, generous window to
-                #     say anything about the turn at all.
+                #     lane — its ``exit`` frame is the one unambiguous end.
                 exit_at, exit_frame = recorder.wait_for(
                     lambda frame: frame.get("id") == request_id
                     and frame.get("event") == "exit",
                     what="the turn's exit on the per-request lane",
                     timeout=120.0,
                 )
-                _settle_stream(recorder, seconds=3.0)
             finally:
                 recorder.stop()
 
     per_request = recorder.matching(_request_frame(request_id))
-    stream_frames = recorder.matching(_is_stream)
     payload = _payload_of(per_request)
-
-    said = _stream_says_about(
-        stream_frames, session_id=(payload or {}).get("session_id", ""), request_id=request_id
-    )
-    _print_lane_report(recorder, request_id=request_id, sent_at=sent_at, said=said)
 
     # ── (a) the per-request frame lane: it carried the whole turn ────────────
     assert exit_frame["code"] == 0, payload
@@ -575,38 +438,6 @@ def test_a_device_tier_turn_reports_which_lane_carries_its_start_and_reply(
     # the greeting a paired device gates on still says what it said.
     assert hello["rpc"]["contract"] == RPC_CONTRACT_VERSION
 
-    # ── (b) the stream lane ─────────────────────────────────────────────────
-    # Recorded rather than hoped for, and asserted only where it is STABLE at
-    # this speed. Whether a ``running_work`` row for the turn was sampled
-    # depends on whether a poll landed inside a turn that took ~500 ms; that
-    # question is asked properly by the slow measurement below, where the turn
-    # is provably still running while the lane is sampling. Asserting emptiness
-    # here would be asserting a race.
-    assert stream_frames, "the stream lane delivered nothing at all"
-    assert hydrate is not None and hydrate_at >= subscribed_at
-    # The turn's ROOT is named on this lane, so a second subscriber learns which
-    # conversation moved.
-    assert said["named_the_session"] is True, said
-    # And these two are the findings C1l has to build its receipt around: the
-    # reply TEXT never rides this lane, and the ``request_id`` the ack returned
-    # is not a key anything on it can be joined by.
-    assert said["carried_the_reply_text"] is False, said
-    assert said["named_the_request_id"] is False, said
-
-
-def _settle_stream(recorder: _Recorder, *, seconds: float) -> None:
-    """Let the stream lane's poll cadence run out after the turn is over.
-
-    The hub polls the event log; a delta the turn caused can legitimately arrive
-    after the turn's own exit frame. Waiting a bounded, generous window is the
-    difference between "the stream lane carried nothing" and "the test asked too
-    early", and only the first of those is a finding.
-    """
-
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        time.sleep(0.05)
-
 
 def _payload_of(per_request: list[tuple[float, dict]]) -> dict | None:
     """The ``--json`` payload parsed out of the request's ``line`` frames."""
@@ -628,400 +459,3 @@ def _payload_of(per_request: list[tuple[float, dict]]) -> dict | None:
     return None
 
 
-def _stream_says_about(
-    stream_frames: list[tuple[float, dict]], *, session_id: str, request_id: str
-) -> dict:
-    """What the stream lane published about this turn. Facts, not a verdict.
-
-    Read against the frame shape the committed goldens pin
-    (``tests/fixtures/stream_frames/``): a frame carries a top-level ``type``,
-    a delta carries ``op`` / ``entity`` / ``coalesced_count``, and the
-    projection — ``running_work`` included — hangs under ``core``.
-    """
-
-    reply_seen = False
-    session_seen = False
-    request_id_seen = False
-    running_rows: list[dict] = []
-    running_sections = 0
-    running_row_kinds: list[str] = []
-    delta_ops: list[str] = []
-    event_types: list[str] = []
-    for _at, frame in stream_frames:
-        rendered = json.dumps(frame)
-        if SCRIPTED_REPLY in rendered:
-            reply_seen = True
-        if session_id and session_id in rendered:
-            session_seen = True
-        if request_id in rendered:
-            request_id_seen = True
-        op = frame.get("op")
-        if isinstance(op, str):
-            delta_ops.append(op)
-        # ONE extraction, shared with the two publish predicates. The version
-        # inlined here read ``type`` off the top of each ``events`` row, where
-        # ``_delta_entity`` does not put it, so a coalesced batch's types went
-        # unreported — which is exactly the kind of quiet under-reporting a
-        # measurement file must not have.
-        event_types.extend(_event_types_of(frame))
-        core = frame.get("core")
-        running = core.get("running_work") if isinstance(core, dict) else None
-        if isinstance(running, dict):
-            running_sections += 1
-        rows = running.get("rows") if isinstance(running, dict) else None
-        for row in rows or []:
-            if not isinstance(row, dict):
-                continue
-            running_row_kinds.append(str(row.get("kind")))
-            if row.get("kind") == "chat_turn":
-                running_rows.append(row)
-    return {
-        "frame_count": len(stream_frames),
-        "frame_types": [frame.get("type") for _at, frame in stream_frames],
-        "carried_the_reply_text": reply_seen,
-        "named_the_session": session_seen,
-        "named_the_request_id": request_id_seen,
-        # Both numbers, because "no chat_turn row" and "no running_work section
-        # was published at all" are different findings and only one of them is
-        # about chat.
-        "frames_carrying_a_running_work_section": running_sections,
-        "running_work_row_kinds": sorted(set(running_row_kinds)),
-        "running_work_chat_turn_rows": running_rows,
-        "delta_ops": sorted(set(delta_ops)),
-        "event_types": sorted(set(event_types)),
-    }
-
-
-def _print_lane_report(
-    recorder: _Recorder, *, request_id: str, sent_at: float, said: dict
-) -> None:
-    """The measurement, in the form the field notes quote."""
-
-    print("\n=== LANE REPORT (ms from the stream subscription) ===")
-    for at, frame in recorder.frames():
-        if _is_stream(frame):
-            payload = _stream_payload(frame)
-            what = f"stream/{payload.get('type')} watermark={payload.get('watermark')}"
-        elif frame.get("id") == request_id:
-            what = f"per-request/{frame.get('event')} id={request_id}"
-        else:
-            what = f"{frame.get('event') or 'rpc-reply'} id={frame.get('id')}"
-        marker = " <- turn sent" if at >= sent_at > at - 0.0005 else ""
-        print(f"  {recorder.since_start_ms(at):9.1f} ms  {what}{marker}")
-    print(f"  (turn sent at {recorder.since_start_ms(sent_at):.1f} ms)")
-    print("=== WHAT THE STREAM LANE SAID ABOUT THIS TURN ===")
-    for key, value in said.items():
-        print(f"  {key}: {value}")
-
-
-#: The BOUND on how long the slow measurement holds its turn open. Long enough to
-#: cross several of the hub's poll cycles (the fast turn above finished inside
-#: one), bounded so the file stays under its wall. The test releases the turn as
-#: soon as it has read the in-flight start row (lane h2-sleep: the fixed 12 s
-#: dwell was 12.0 s of sleep per run), so the bound is only paid on a failure.
-SLOW_TURN_SECONDS = 12.0
-
-#: ONE publish interval of the serve hub's producer, from ``stream_frames``'
-#: own defaults: ``poll_interval_seconds`` 0.25 + ``delta_debounce_seconds``
-#: 0.2. A frame also costs the core build the delta carries, which is real work
-#: on a real serve and is not a constant, so the deadlines below are multiples
-#: of this rather than the number itself.
-_PUBLISH_INTERVAL_SECONDS = 0.45
-
-#: How long the turn's OWN start publish gets to put a row on the lane, measured
-#: from the ACK. Half the dwell, and the reason it is not one publish interval is
-#: a measured fact worth stating: the ack is returned when the turn is ACCEPTED,
-#: and the row cannot exist until the write-ahead record lands, which is after
-#: the session mint, the chat open and the actor prewarm — 1.4–1.9 s of real
-#: work in this fixture. So this bound says "promptly, and by a margin that
-#: cannot be the turn's end"; :data:`_START_ROW_ELAPSED_CEILING_SECONDS` is the
-#: one that says "within a publish interval of the row becoming real".
-_START_ROW_ACK_CEILING_SECONDS = SLOW_TURN_SECONDS / 2
-
-#: The tight bound, read off the ROW rather than off the clock: the turn's own
-#: ``elapsed_seconds`` at the moment the frame carrying it was built. Anchored on
-#: the write-ahead stamp, so it measures exactly the gap this stage closed — one
-#: publish interval, one core build, and an integer floor. Before C1h-bis no
-#: frame carried the row at all inside the dwell.
-#:
-#: 4, not 3, since h-chatperf (2026-10-03): a core build now stands aside for
-#: the turn's pre-admit window (``agent_runtime.snapshot_turn_yield``, owner
-#: ruling: builds beside a live turn are a bug), so the build that carries the
-#: row starts once the row is published rather than having run during the
-#: assembly. Measured on this fixture: start row +4.26-4.36 s after the ack on
-#: main, +4.56-4.94 s with the hold -- the integer floor of the row's elapsed
-#: moved from 3 to 3-4. Still one publish interval plus one core build.
-_START_ROW_ELAPSED_CEILING_SECONDS = 4
-
-#: How long the END publish gets to retire the row, measured from the turn's exit
-#: frame. A small multiple of one publish interval: by the exit the journal has
-#: already made its terminal transition, so this is the hub's latency and
-#: nothing else.
-_END_ROW_DEADLINE_SECONDS = 8 * _PUBLISH_INTERVAL_SECONDS
-
-
-#: How long the LOADED-SUITE measurement lets its turn run: until the test
-#: releases it, bounded only as a hang. The start frame is waited for while the
-#: turn is provably still in flight, so "it arrived before the turn ended" is a
-#: fact the test arranges rather than a race against :data:`SLOW_TURN_SECONDS`.
-_HELD_TURN_HANG_SECONDS = 120.0
-
-#: The hang bound on the two publish waits of the loaded-suite measurement. Not
-#: a latency claim: the claims are the idle-box file's
-#: (``test_serve_gateway_chat_reply_lanes_timing.py``), which keeps the three
-#: ceilings above unchanged.
-#:
-#: What the start frame waits on, traced (w1115c-h2, the event log, the hub's
-#: build lines and the recorder on one clock): the turn's own pre-start work —
-#: accept-to-anchor, the ``new_session`` mint, model and context build — then
-#: ``persona_chat.turn_started``; then the hub's demote deferral, a fixed
-#: 3.5 s hold while a turn is admitted (``snapshot_build_deferred reason=demote
-#: bound_ms=3500``); then one core build. On a quiet box that is
-#: 0.35 s + 3.5 s + 0.1 s, the measured +4.3 s. With the run pinned to eight
-#: CPUs beside a 40-loop hog the pre-start work alone took 6.0 s, so the event
-#: the frame is built from did not exist until the 6 s ceiling had passed —
-#: the red seen in three full suites at load 50-67
-#: (FH-CHAT-REPLY-LANES-START-FRAME-WAIT-RED-UNDER-LOAD). The frame was right;
-#: only the clock was wrong, so this file waits on the turn's hold instead.
-_PUBLISH_HANG_SECONDS = 90.0
-
-
-@pytest.fixture
-def slow_scripted_model(monkeypatch, scripted_model):
-    """The same scripted agent, holding its turn open across poll cycles."""
-
-    monkeypatch.setattr(_ScriptedAgent, "dwell_seconds", SLOW_TURN_SECONDS)
-    release = threading.Event()
-    monkeypatch.setattr(_ScriptedAgent, "dwell_release", release)
-    return release
-
-
-@pytest.fixture
-def held_scripted_model(monkeypatch, scripted_model):
-    """The scripted agent, holding its turn until the test releases it."""
-
-    monkeypatch.setattr(_ScriptedAgent, "dwell_seconds", _HELD_TURN_HANG_SECONDS)
-    release = threading.Event()
-    monkeypatch.setattr(_ScriptedAgent, "dwell_release", release)
-    return release
-
-
-def _run_a_slow_turn(
-    placed_agent: dict,
-    release: threading.Event,
-    *,
-    start_within: float,
-    end_within: float,
-) -> dict:
-    """Send one slow turn from a paired console and record both of its publishes.
-
-    The turn is held open by ``release`` until the start frame has been read, so
-    the in-flight reading is taken while the turn is provably running.
-    """
-
-    instance_id = placed_agent["persona_instance_id"]
-    credential = pair_device(name="the mac")
-
-    with running_serve(dispatch=dispatch_argv) as handle:
-        with device_client(handle, credential) as (connection, _hello):
-            recorder = _Recorder(connection)
-            recorder.start()
-            try:
-                connection.send({"op": "subscribe", "lane": "stream"})
-                recorder.wait_for(
-                    lambda frame: frame.get("event") == "subscribed",
-                    what="the stream subscription ack",
-                )
-                recorder.wait_for(
-                    lambda frame: _is_stream(frame) and frame.get("type") == "hydrate",
-                    what="the stream lane's hydrate",
-                )
-
-                sent_at = time.monotonic()
-                connection.send(
-                    {
-                        "jsonrpc": "2.0",
-                        "id": "slow-turn-1",
-                        "method": "runtime.chat.message",
-                        "params": {
-                            "turn_request_id": "slow-gesture-1",
-                            "persona_id": PERSONA,
-                            "persona_instance_id": instance_id,
-                            "message": "hello from Windows, slowly",
-                            "new_session": True,
-                        },
-                    }
-                )
-                ack_at, ack = recorder.wait_for(
-                    lambda frame: frame.get("id") == "slow-turn-1",
-                    what="the chat turn ack",
-                )
-                assert "error" not in ack, ack
-                request_id = ack["result"]["request_id"]
-
-                # (1) THE START, on the turn's own account. No forcing write:
-                # nothing else touches this runtime between the ack and the row,
-                # so a frame carrying it can only have come from the turn's own
-                # ``persona_chat.turn_started`` append. Before C1h-bis this wait
-                # timed out for the whole dwell.
-                started_at, _start_frame = recorder.wait_for(
-                    _publishes_the_start("slow-gesture-1"),
-                    what="the frame that publishes this turn's own start row",
-                    timeout=start_within,
-                )
-                in_flight = recorder.matching(_is_stream)
-                exited_early = recorder.matching(
-                    lambda frame: frame.get("id") == request_id
-                    and frame.get("event") == "exit"
-                )
-                # The in-flight reading is taken; the turn may end now.
-                release.set()
-
-                exit_at, _exit_frame = recorder.wait_for(
-                    lambda frame: frame.get("id") == request_id
-                    and frame.get("event") == "exit",
-                    what="the slow turn's exit",
-                    timeout=180.0,
-                )
-                # (2) THE END. The row has to be RETIRED on the lane, not merely
-                # stop being republished: a second console paints a pending
-                # bubble off this row and needs a frame that no longer carries
-                # it. Identified by the turn's own end event for the same reason
-                # the start is — an empty projection on an unrelated frame is
-                # not this turn's end being published.
-                ended_at, _end_frame = recorder.wait_for(
-                    _publishes_the_end("slow-gesture-1"),
-                    what="the frame that publishes this turn's end",
-                    timeout=end_within,
-                )
-                _settle_stream(recorder, seconds=3.0)
-            finally:
-                # A failed wait must not leave the scripted turn holding the
-                # serve's shutdown for the rest of its bound.
-                release.set()
-                recorder.stop()
-
-    per_request = recorder.matching(_request_frame(request_id))
-    payload = _payload_of(per_request)
-    assert payload is not None and payload["ok"] is True, payload
-    assert payload["reply"] == SCRIPTED_REPLY
-    mid = _stream_says_about(
-        in_flight, session_id=payload["session_id"], request_id=request_id
-    )
-    whole = _stream_says_about(
-        recorder.matching(_is_stream),
-        session_id=payload["session_id"],
-        request_id=request_id,
-    )
-    start_row_ms = (started_at - ack_at) * 1000.0
-    end_row_ms = (ended_at - exit_at) * 1000.0
-    print("\n=== WHILE THE TURN WAS STILL RUNNING ===")
-    print(f"  start row on the stream lane: +{start_row_ms:.0f} ms after the ack")
-    print(f"                               (+{(started_at - sent_at) * 1000.0:.0f} ms after the send)")
-    print(f"  row retired on the stream lane: +{end_row_ms:.0f} ms after the exit")
-    for key, value in mid.items():
-        print(f"  {key}: {value}")
-    print("=== OVER THE WHOLE TURN ===")
-    for key, value in whole.items():
-        print(f"  {key}: {value}")
-    return {
-        "instance_id": instance_id,
-        "persona_id": placed_agent["persona_id"],
-        "payload": payload,
-        "exited_early": exited_early,
-        "mid": mid,
-        "whole": whole,
-        "start_row_ms": start_row_ms,
-        "end_row_ms": end_row_ms,
-    }
-
-
-def _assert_the_turn_published_its_own_start_and_end(run: dict) -> None:
-    """What the lane carries for a running turn. Facts, at any speed."""
-
-    assert not run["exited_early"], "the projection was taken after the turn had ended"
-    mid, whole, payload = run["mid"], run["whole"], run["payload"]
-
-    # ── the finding ─────────────────────────────────────────────────────────
-    # A turn that is still running IS in the projection the stream lane
-    # publishes, as a ``running_work`` row — and since C1h-bis the turn itself
-    # is what puts a frame carrying it on the lane, so a second console CAN
-    # paint a pending bubble for a turn it did not start without waiting for an
-    # unrelated write.
-    rows = mid["running_work_chat_turn_rows"]
-    assert rows, mid
-    row = rows[-1]
-    assert row["status"] == "running"
-    # The join key, and it is the LAUNCHER'S OWN: ``work_id`` is
-    # ``chat_turn:<turn_request_id>``, the id the console minted and sent — not
-    # the server-minted ``request_id``, which never appears on this lane at all.
-    # R-C3's reply receipt therefore joins on the value the send already holds.
-    assert row["work_id"] == "chat_turn:slow-gesture-1"
-    assert row["owner"]["session_id"] == payload["session_id"]
-    assert row["owner"]["persona_instance_id"] == run["instance_id"]
-    # C1h measured this field NULL beside the two above it. A console rendering
-    # "who is talking" reads it, so it is asserted rather than described.
-    # The placed agent's own id: since 2a82ef38d5 the create verb mints an agent of its own from the
-    # roster persona it names, so this is not ``PERSONA``.
-    assert row["owner"]["persona_id"] == run["persona_id"]
-
-    # And the two publishes are on the record as the turn's OWN, by type.
-    assert "persona_chat.turn_started" in whole["event_types"], whole
-    assert "persona_chat.turn_ended" in whole["event_types"], whole
-
-    # What the lane still does NOT carry, at any speed: the reply text, and the
-    # ack's ``request_id``.
-    assert whole["carried_the_reply_text"] is False, whole
-    assert whole["named_the_request_id"] is False, whole
-
-
-@pytest.mark.timeout(300)
-def test_a_running_turn_publishes_its_own_start_and_end_on_the_stream_lane(
-    gateway_on, placed_agent, held_scripted_model, capfd
-):
-    """The other half of the measurement, and the one C1l's shape turns on.
-
-    The fast turn above finished inside a single hub publish, so its empty
-    ``running_work`` was not evidence: "the row is never published" and "nobody
-    published while it existed" are the same observation at that speed. This
-    holds the turn open until it has read what it needs and asks the question of
-    a turn that is provably in flight.
-
-    **What this asserted before C1h-bis, and why it had to.** The stream hub is
-    EVENT-DRIVEN — it publishes when the event log moves — and a chat turn
-    running a model appended nothing of its own between its write-ahead record
-    and its projection commit. So simply waiting for the row during a slow turn
-    passed on some runs and timed out on others, and that instability was the
-    finding rather than a flake to tune away: the row was in the projection and
-    no frame carried it. The test therefore FORCED publishes — up to five real
-    ``runtime.agent.create`` calls across the dwell, the shape of an operator
-    moving the office while a turn runs — and asked what the projection said at a
-    moment it chose. The C1h field notes keep that measurement (a row sampled
-    +3187 ms into a turn, ``owner.persona_id`` null) as history.
-
-    **What it asserts now.** The turn publishes on its own account
-    (``persona_chat.turn_started`` at the write-ahead,
-    ``persona_chat.turn_ended`` when it leaves the in-flight set — see
-    ``agent_runtime.chat_turn.engine.chat_turn_presence``), so the forcing writes are GONE and
-    nothing else moves the event log inside this test's windows. A frame that
-    NAMES the turn's own start and carries its running row must arrive while the
-    turn is still held open, and a frame naming its end must then retire the
-    row. Before C1h-bis no frame could match the first predicate at all, so the
-    turn's hold, not a clock, is what this waits on.
-
-    **How fast** is the idle-box file's question
-    (``test_serve_gateway_chat_reply_lanes_timing.py``), under the owner's
-    2026-10-10 ruling that timing budgets run only on an idle box: it runs this
-    same turn against the three ceilings above, unchanged.
-
-    A SECOND console watching the same runtime (the Mac's own launcher, which is
-    exactly C5's arrangement) has only this lane.
-    """
-
-    run = _run_a_slow_turn(
-        placed_agent,
-        held_scripted_model,
-        start_within=_PUBLISH_HANG_SECONDS,
-        end_within=_PUBLISH_HANG_SECONDS,
-    )
-    _assert_the_turn_published_its_own_start_and_end(run)

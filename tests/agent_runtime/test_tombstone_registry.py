@@ -4455,6 +4455,14 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "INVALID_CLIENT_SCOPE",
         "OWNER_CHANGED",
         scope=("agent_runtime.lens.store_owner",),
+    ),    *rows(
+        "s-w1127m-hmframe1",
+        "HEAD",
+        Form.MODULE,
+        "RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL: the "
+        "`harness checkpoint` verbs and the `harness stream` relay left with the snapshot frame",
+        "hermes_cli.harness_parts.checkpoint_commands",
+        "hermes_cli.harness_parts.stream_relay",
     ),
 )
 

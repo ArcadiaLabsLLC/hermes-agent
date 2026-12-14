@@ -48,7 +48,6 @@ from ..chat_admission import (
     _prewarm_constructions_overlapped,
     _registry_probe_rounds,
     _safe_pre_admit_timings,
-    _snapshot_builds_overlapped,
     _turn_skill_resolver,
     _visibility_bundle_builds,
     _visibility_bundle_rebuild_components,
@@ -801,13 +800,7 @@ class _RunPhases:
         # Which construction the flag reports (RT-TURN-AGENT-INIT-COLD-ALWAYS-TRUE): a turn with no
         # resident registry reads cold every time, and says so here.
         turn_phases.label("agent_init_source", _agent_init_source(_profile_timing))
-        turn_phases.count(
-            "builds_overlapped",
-            _snapshot_builds_overlapped(
-                turn_phases, until_ms=turn_phases.get("stream_done")
-            ),
-        )
-        # chat-turn-prep Stage 6 (CP-2): the other competitor for the same GIL.
+        # chat-turn-prep Stage 6 (CP-2): a competitor for the turn's GIL.
         # §0.2 measured a chat-open actor prewarm for the operator's OWN root
         # running 5,750 ms across the entire pre-admit span of turn 1, with the
         # record saying nothing about it. Recorded here, decided on nowhere.

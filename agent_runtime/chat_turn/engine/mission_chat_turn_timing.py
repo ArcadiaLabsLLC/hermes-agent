@@ -45,7 +45,6 @@ TURN_TIMING_KEY = "timing"
 _TIMING_FROM_PHASES: tuple[tuple[str, str], ...] = (
     ("request_assembled_ms", "request_assembled"),
     ("provider_first_byte_ms", "provider_first_byte"),
-    ("builds_overlapped", "builds_overlapped"),
     # chat-turn-prep Stage 6 item 1 — the PRE-ADMIT half. RO-7's first cut
     # projected the provider boundary and the post-admit durations, which is
     # everything EXCEPT the span the operator's "twice as slow as the Mac"
@@ -81,7 +80,7 @@ _TIMING_FROM_PHASES: tuple[tuple[str, str], ...] = (
 #: The wire keys above that are COUNTS rather than elapsed ms, and therefore
 #: take the count ceiling. A set beside the pairs so the projection has one
 #: place to ask instead of a name comparison inline.
-_TIMING_COUNT_KEYS = frozenset({"builds_overlapped", "visibility_bundle_builds"})
+_TIMING_COUNT_KEYS = frozenset({"visibility_bundle_builds"})
 
 #: wire key → the ``profile_timing`` key it copies. The ``profile_`` prefix is
 #: the runner's own namespacing (``profile_runner._profile_status_callback``);
@@ -147,7 +146,6 @@ TURN_TIMING_ORDER: tuple[str, ...] = (
     "provider_first_byte_ms",
     "provider_dispatch_ms",
     "stream_consume_ms",
-    "builds_overlapped",
     _TIMING_REUSED_KEY,
     "context_built_ms",
     "observability_built_ms",

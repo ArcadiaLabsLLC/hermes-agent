@@ -20,6 +20,7 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``archive``: archival: orphaned surfaces, the actors of a retired instance, the one lock-held actor archive.
 - ``store``: ``OfficeStore``, the single write chokepoint for the Mission Office domain.
 - ``prefabs``: user prefabs: a profile's shelf of saved group fragments, stored verbatim.
+- ``rows``: the CLI's office rows: one actor, one surface (the actor projection bound and its accounting).
 
 Entry points (what calls in): ``OfficeStore`` (the single write chokepoint for
 the Mission Office domain: every office verb, the office RPC lane, realm sync
@@ -42,6 +43,7 @@ module          layer   owns
 locations       models  the office's file locations under the store root
 defaults        models  the default surface factory, the semantic content hash, the vocabulary constants
 models          models  scans, typed outcomes, the position-policy hook, caps
+rows            models  the CLI's actor and surface rows
 normalize       policy  write-time payload normalization, display-name checks
 noop            policy  the content-equal no-op rule, ``WriteOutcome``
 layout_policy   policy  where a placement goes when nobody pointed at the floor
@@ -95,6 +97,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "next_free_slot": "agent_runtime.office.layout_policy",
     "occupied_positions": "agent_runtime.office.layout_policy",
     "office_actor_path": "agent_runtime.office.locations",
+    "office_actor_summary_row": "agent_runtime.office.rows",
     "office_actor_wire_row": "agent_runtime.office.defaults",
     "office_actors_dir": "agent_runtime.office.locations",
     "office_archive_dir": "agent_runtime.office.locations",
@@ -109,6 +112,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "office_realm_held_path": "agent_runtime.office.locations",
     "office_root": "agent_runtime.office.locations",
     "office_surface_archive_root": "agent_runtime.office.locations",
+    "office_summary_row": "agent_runtime.office.rows",
     "office_surface_path": "agent_runtime.office.locations",
     "OfficeStore": "agent_runtime.office.store",
     "ORPHANED_OFFICE_REASON_UNKNOWN": "agent_runtime.office.defaults",

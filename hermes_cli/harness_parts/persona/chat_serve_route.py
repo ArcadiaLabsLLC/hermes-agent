@@ -5,8 +5,7 @@ that shell's ``HERMES_HOME``: on 2026-10-09 a Claude session sending
 ``--persona neko_supervisor`` under the root home resolved the ``neko`` profile
 with no Codex login and exited 2, while the serve one socket away held the right
 home and credentials. So a parsed CLI send now rides the serve's argv lane — the
-same door ``harness query`` (``hermes_cli/harness_parts/query_serve_route.py``) and
-``harness stream`` (``hermes_cli/harness_parts/stream_relay.py``) use: resolve the
+same door ``harness query`` (``hermes_cli/harness_parts/query_serve_route.py``) uses: resolve the
 socket target and token, hello, send ``{id, argv}``, copy the ``line`` frames to
 stdout until the ``exit`` frame, and return its code. The serve runs the very
 handler this process would have run, inside its own home.
@@ -27,8 +26,6 @@ import os
 import sys
 from typing import Any, TextIO
 
-from hermes_cli.harness_parts.stream_relay import write_relay_line
-
 __layer__ = "lanes"
 __all__ = [
     "NOT_FORWARDED",
@@ -40,6 +37,17 @@ __all__ = [
 ]
 
 SEND_CLIENT_NAME = "harness-chat-send"
+
+def _write_line(out: TextIO, line: str) -> bool:
+    """One relayed line to ``out``; False when the consumer is gone."""
+
+    try:
+        out.write(line + "\n")
+        out.flush()
+        return True
+    except (BrokenPipeError, OSError, ValueError):
+        return False
+
 
 #: Bounds the dial and the hello only; the turn itself runs as long as it runs.
 _DIAL_SECONDS = 10.0
@@ -182,8 +190,8 @@ def relay_send_via_serve(args: Any, *, out: TextIO | None = None) -> int | None:
         outcome = relay_argv(
             send_argv(args),
             client=SEND_CLIENT_NAME,
-            sink=lambda line: write_relay_line(sink, line),
-            err_sink=lambda line: write_relay_line(sys.stderr, line),
+            sink=lambda line: _write_line(sink, line),
+            err_sink=lambda line: _write_line(sys.stderr, line),
             dial_seconds=_DIAL_SECONDS,
             read_lap_seconds=_READ_LAP_SECONDS,
             request_prefix="chat-send",
@@ -192,7 +200,7 @@ def relay_send_via_serve(args: Any, *, out: TextIO | None = None) -> int | None:
         )
     except KeyboardInterrupt:
         rid = sent[0] if sent else "(not sent)"
-        write_relay_line(sys.stderr, f"mission-chat message: detached; the serve keeps request {rid}")
+        _write_line(sys.stderr, f"mission-chat message: detached; the serve keeps request {rid}")
         return 130
     if outcome.runs_locally(FallbackPolicy.TURN_HANDOFF):
         reason = outcome.reason
@@ -205,11 +213,11 @@ def relay_send_via_serve(args: Any, *, out: TextIO | None = None) -> int | None:
         return int(outcome.code or 0)
     reason, rid = outcome.reason, outcome.request_id
     if reason == "serve_closed_connection":
-        write_relay_line(sys.stderr, f"mission-chat message: serve closed request {rid}")
+        _write_line(sys.stderr, f"mission-chat message: serve closed request {rid}")
     elif reason.startswith("transport_failed:"):
-        write_relay_line(sys.stderr, f"mission-chat message: serve lane broke: {reason.split(':', 1)[1]}")
+        _write_line(sys.stderr, f"mission-chat message: serve lane broke: {reason.split(':', 1)[1]}")
     else:
-        write_relay_line(sys.stderr, f"mission-chat message: serve error: {reason}")
+        _write_line(sys.stderr, f"mission-chat message: serve error: {reason}")
     return 1
 
 

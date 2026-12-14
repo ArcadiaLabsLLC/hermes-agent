@@ -4,7 +4,7 @@ The fields are what ``serve_loop``'s closures used to capture; the methods are
 those closures, on modules by what they do: this one (boot order, the end
 reason, the registry row, the stdio owner), ``boot_phases`` (the boot steps
 between the stdio swap and ``ready``), ``handle_message`` (the op table and the
-dispatcher), ``lanes`` (the pool), ``subscriptions`` (the stream hub and the
+dispatcher), ``lanes`` (the pool), ``subscriptions`` (the
 socket lanes' plumbing), ``drain``, ``settle_push`` and ``liveness`` (the
 ``busy`` frame, the pump, the per-request silence report). ``serve_loop`` builds one and
 runs it; nothing else constructs one.
@@ -17,7 +17,6 @@ class docstring.
 
 from __future__ import annotations
 
-import inspect
 import json
 import os
 import sys
@@ -39,7 +38,6 @@ from hermes_cli.harness_parts.serve.constants import (
     DEFAULT_DRAIN_DEADLINE_SECONDS,
     DEFAULT_POOL_SIZE,
     DRAIN_TIMEOUT_EXIT_CODE,
-    FINGERPRINT_HOME_BOOT_SITE,
     READER_STOP,
     SERVE_SCHEMA_VERSION,
 )
@@ -118,11 +116,6 @@ class ServeSession(
     (``test_serve_ended_sidecar_child_e2e.py``), which is the only honest seam
     for "what happens when this process is killed" anyway.
 
-    ``stream_source_factory`` is the shared subscription producer, likewise
-    injectable: the default builds the real ``agent_runtime.stream``
-    generator, and a test hands over a finite fake so a subscription test costs
-    milliseconds instead of a projection build.
-
     ``drain_wakeup`` and ``hard_exit`` are the two process-level levers the
     drain needs and a unit test must not be given: the first unblocks a reader
     parked on an idle pipe once the drain has finished (the real entry point
@@ -131,30 +124,26 @@ class ServeSession(
     return: ``concurrent.futures`` registers an atexit hook that JOINS every
     worker thread, so an interpreter carrying a stuck worker hangs on the way
     out — which is the same "forever" the deadline exists to bound. Both are
-    injected and OFF by default, the same contract as ``snapshot_prewarm`` and
+    injected and OFF by default, the same contract as the prewarms and
     ``root_anchor``, so ``serve_loop``'s own tests observe the frames and the
     return code without ever exiting the test process.
 
     ``boot_timeline`` is the caller's already-running :class:`BootTimeline`
     (``_cmd_serve`` starts one at the process's first hermes instruction, so
     ``interpreter_ms`` covers the import tax); the loop starts its own when a
-    caller supplies none. ``snapshot_prewarm`` is the post-``ready`` warmup
-    policy — injected, and OFF unless the real entry point turns it on, so the
-    loop's own unit tests never fire a multi-second projection build.
+    caller supplies none.
 
-    ``provider_prewarm`` is the chat turn's one-time costs (lazy OpenAI SDK
+    ``provider_prewarm`` is the post-``ready`` warmup of the chat turn's one-time costs (lazy OpenAI SDK
     import, SSL context / CA verification, tool-definition registry) and takes
     the SAME injection contract for the same reason — it was an unconditional
     ``Thread.start()`` in this loop, which meant every unit test of the loop
-    imported the OpenAI SDK. It runs on the snapshot prewarm's thread, after it
-    (EG-3.2); see the comment at the thread start below for why the ordering is
-    the whole stage.
+    imported the OpenAI SDK. It runs on the prewarm thread, first.
 
     ``actor_prewarm`` is the persona-chat resident-actor pass and rides the same
-    thread THIRD, on the same injection contract: it queues real agent
+    thread SECOND, on the same injection contract: it queues real agent
     constructions, so a loop unit test must never fire it by default.
 
-    ``toolset_census`` rides it FOURTH and last (tool-visibility split, slice 2):
+    ``toolset_census`` rides it THIRD and last (tool-visibility split, slice 2):
     one ``toolset_census`` log line naming plugin toolsets no persona declares.
     Last because the provider warmup has already discovered plugins by then, and
     injected because a loop unit test must not run plugin discovery.
@@ -184,7 +173,6 @@ class ServeSession(
         read_cache_max_age: float = _READ_CACHE_MAX_AGE_SECONDS,
         liveness_pump_interval_seconds: float = 5.0,
         boot_timeline: Any = None,
-        snapshot_prewarm: Callable[[], None] | None = None,
         provider_prewarm: Callable[[], None] | None = None,
         actor_prewarm: Callable[[], None] | None = None,
         toolset_census: Callable[[], Any] | None = None,
@@ -201,9 +189,6 @@ class ServeSession(
         socket_lane: bool = False,
         service: bool = False,
         record_end_reason: bool = False,
-        stream_source_factory: Callable[[], Any] | None = None,
-        stream_buffer_limit: int | None = None,
-        stream_byte_limit: int | None = None,
         parent_pid: int | None = None,
         shell: ServeShell | None = None,
     ) -> None:
@@ -224,7 +209,6 @@ class ServeSession(
         self.read_cache_max_age = read_cache_max_age
         self.liveness_pump_interval_seconds = liveness_pump_interval_seconds
         self.boot_timeline = boot_timeline
-        self.snapshot_prewarm = snapshot_prewarm
         self.provider_prewarm = provider_prewarm
         self.actor_prewarm = actor_prewarm
         self.toolset_census = toolset_census
@@ -239,9 +223,6 @@ class ServeSession(
         self.socket_lane = socket_lane
         self.service = service
         self.record_end_reason = record_end_reason
-        self.stream_source_factory = stream_source_factory
-        self.stream_buffer_limit = stream_buffer_limit
-        self.stream_byte_limit = stream_byte_limit
         #: ``--parent-pid``: the process that owns this runtime (a bundled Launcher). When it
         #: exits — a crash included — the runtime drains itself. ``None``: nothing is watched
         #: until a launcher beats. Each ``launcher_beat`` re-targets the watch to its pid
@@ -313,12 +294,6 @@ class ServeSession(
                 self.launcher_watchdog.stop()
             sys.stdout, sys.stderr = self.original_stdout, self.original_stderr
             try:
-                from agent_runtime.snapshot_worker.executor import unbind as unbind_snapshot_worker
-
-                unbind_snapshot_worker()
-            except Exception:  # pragma: no cover - shutdown is best effort
-                pass
-            try:
                 if self.discussion_owner is not None:
                     self.discussion_owner.close()
             finally:
@@ -377,63 +352,14 @@ class ServeSession(
                 "boot": self.timeline.stamps(),
             }
         )
-        # ── The fingerprint home, captured HERE and nowhere later (HC-1) ─────────
+        # ── THIS SERVE'S OWN HERMES HOME, captured HERE and nowhere later ──────────
         #
-        # WHY THIS INSTANT, named against what is on either side of it.
-        #
-        # BEFORE: process creation, the interpreter + hermes import tax, and
-        # ``hermes_cli.main._apply_profile_override`` — which is where HERMES_HOME
-        # is resolved from --profile / the active-profile marker, at main's MODULE
-        # import, long before this command was dispatched. HERMES_HEAD_HOME is the
-        # launcher's spawn env and is likewise fixed by now. So the two authorities
-        # ``get_hermes_head_home`` reads are already final at this line; there is no
-        # earlier point in this process where they are BOTH valid.
-        #
-        # AFTER: everything that could take a fingerprint, and everything that could
-        # install a context-local home override. Specifically — the root runtime
-        # config load, the chat-session registry, the chat-head publish, the root
-        # anchor, the store-root resolve, the service foundations, the orphaned-turn
-        # and dispatch sweeps, the ready frame, the prewarm thread (whose first act
-        # is a full read-model build), and every dispatched request after it. A
-        # persona scope can only exist inside one of those, so a capture here cannot
-        # be taken under one.
-        #
-        # THE DEFECT THIS RETIRES. ``resolved_fingerprint_home`` is capture-once but
-        # was LAZY, so the capture instant was whichever build or consult won the
-        # race — and on a persona turn that is a thread with
-        # ``persona_profile_context``'s override live. The install this runs on has
-        # ONE profile and still demoted ``reason=home_mismatch`` on three callers in
-        # a single boot, twice (2026-08-21 16:04:32, 2026-08-22 13:36), each time
-        # followed by a cold 7.6s build.
-        #
-        # COST, measured rather than assumed: importing ``core_cache`` here is 93ms
-        # cold, of which ~90ms is its dependency set (paths, dispatch_delivery,
-        # parity, serve_auth, the registry modules, serve_socket) — every one of which the
-        # boot below imports anyway, before ``ready``. The module itself is 2.5ms.
-        # This moves the import earlier; it does not add it.
-        #
-        # The declaration is a SEPARATE call on purpose — see
-        # ``core_cache.declare_fingerprint_home_boot_site``. It is what makes a boot
-        # that stops capturing SAY so, instead of silently going back to lazy.
-        from agent_runtime.core_cache import home as _core_cache
-
-        _core_cache.declare_fingerprint_home_boot_site(FINGERPRINT_HOME_BOOT_SITE)
-        _core_cache.capture_fingerprint_home()
-        # THIS SERVE'S OWN HERMES HOME, captured at the same instant and for the
-        # same reason — and then handed to every argv request below (see ``_run``).
-        #
-        # The fingerprint capture above protects the snapshot cache's closure from a
-        # concurrent persona scope. This protects the REQUESTS. Same mechanism, same
-        # boot instant, different victim, and it is worth stating why one capture
-        # cannot serve both: ``capture_fingerprint_home`` resolves through
-        # ``get_hermes_head_home()`` and reports whether that answer was
-        # authoritative, because a cache key must know when its home is a guess. A
-        # request does not want the head — under an operator-supplied
-        # ``HERMES_HEAD_HOME`` (the launcher sets it so the Mission Control
-        # transcript store stays put while ``HERMES_HOME`` selects a profile) the
-        # head and the runtime home are DIFFERENT directories on purpose, and an
-        # argv request belongs to the runtime one. So this reads ``get_hermes_home``
-        # directly.
+        # Before anything that could install a context-local home override (the
+        # registry, the anchor, the sweeps, the ready frame, the prewarm thread and
+        # every dispatched request), then handed to every argv request below (see
+        # ``_run``). It reads ``get_hermes_home`` (the runtime home), not the head:
+        # under an operator-supplied ``HERMES_HEAD_HOME`` the two are different
+        # directories on purpose, and an argv request belongs to the runtime one.
         #
         # WHAT IT FIXES (measured 2026-08-27, operator's screen). This process is
         # booted onto one home and then runs ``persona_chat_actor_prewarm`` over
@@ -510,8 +436,7 @@ class ServeSession(
         with self.inflight_lock:
             if self._suggestions is None:
                 self._suggestions = ConsoleSuggestions(self.serve_suggestion_home, probe=suggestion_process_probe(),
-                                                       install_id=suggestion_install_id,
-                                                       observe=self._observe_suggestion_changes)
+                                                       install_id=suggestion_install_id)
             return self._suggestions
 
     def _provider_signins_service(self):
@@ -530,13 +455,6 @@ class ServeSession(
                 self._speech = SpeechService()
             return self._speech
 
-    def _observe_suggestion_changes(self, callback, dropped):
-        hub = self._ensure_stream_hub()
-        key = "console-suggestions-source"
-        hub.subscribe(key, sink=callback, on_drop=lambda reason, stats: dropped(),
-                      restart_producer=False, declared=self._promoted_fold_entities())
-        return lambda: hub.unsubscribe(key)
-
     def _boot_anchor_and_skills(self) -> None:
         # Publish the machine root anchor: `agent_runtime.store_root` into the
         # PLATFORM DEFAULT home's config.yaml, so a later ambient process (no
@@ -545,7 +463,7 @@ class ServeSession(
         # of the %LOCALAPPDATA% shadow runtime (the 2026-08-12 ambient
         # chat-history incident: `ok: true, count: 0` from the wrong root).
         # Injected and OFF unless the real entry point turns it on — the same
-        # contract as ``snapshot_prewarm`` — so the loop's unit tests can never
+        # contract as the prewarms — so the loop's unit tests can never
         # write the machine-global config. Best effort by contract, but ACCOUNTED:
         # the typed outcome is emitted as its own frame either way, because a
         # silent skip here is exactly the false-all-clear class the anchor
@@ -602,27 +520,10 @@ class ServeSession(
                 )
         self.timeline.mark("skill_install_ms")
 
-    @property
-    def read_build_context(self) -> Any:
-        """The serve's one ``SnapshotBuildContext``, made on first use."""
-
-        with self._read_build_context_lock:
-            if self._read_build_context is None:
-                from agent_runtime.snapshot.context import SnapshotBuildContext
-
-                self._read_build_context = SnapshotBuildContext()
-            return self._read_build_context
-
     def _init_request_state(self) -> None:
         self.stdout_proxy = _LineFrameProxy(self.frames, "line")
         self.stderr_proxy = _LineFrameProxy(self.frames, "stderr")
         self.read_cache = _PollResponseCache(self.read_cache_max_age)
-        # Built on the first cached read, not here: importing the snapshot package
-        # costs ~0.3 s that the boot paid before registering
-        # (RT-FU-A-COLD-HARNESS-SERVE-REGISTERS-SECONDS-SOONER), and no read can
-        # arrive before ``ready``.
-        self._read_build_context: Any = None
-        self._read_build_context_lock = threading.Lock()
 
         self.inflight: dict[str, _ArgvRequest] = {}
         # Futures by request id so ``{"op":"cancel"}`` can drop work that is
@@ -685,31 +586,20 @@ class ServeSession(
         #: loopback lane — the gateway lane is not a separate ownership question, it
         #: is the same dispatcher answering on a second door, so a serve that lost
         #: the per-root lock must not open one either. It shares the loopback lane's
-        #: lock, its pool, its stream hub and its drain; what it does not share is
+        #: lock, its pool and its drain; what it does not share is
         #: the credential (per device, not per root) and the encryption (TLS).
         self.gateway_server: Any = None
         #: The reverse lanes (``reverse_lanes.open_reverse_lanes``): a paired phone's
         #: parked lane and its splice when this serve is the computer, and the lanes this
         #: engine dialled when it is the phone. Opened beside the pool, on every serve.
         self.reverse_lanes: Any = None
-        #: The ONE stream producer, built on the first ``subscribe`` and stopped
-        #: when the last subscriber leaves. Never per client: a delta batch rebuilds
-        #: a full snapshot core, so N generators would cost N of them.
-        self.stream_hub: Any = None
-        #: ONE lock over all three lane handles above. They used to be swapped by
+        #: ONE lock over the lane handles above. They used to be swapped by
         #: bare ``nonlocal`` assignment from the drain path, the shutdown path, and
         #: the EOF path — three threads racing an unsynchronised read-modify-write
         #: on the objects whose whole job is to be released exactly once. Held for
         #: the SWAP only, never across a join: the point is that two closers cannot
         #: both take the same handle, not that teardown is serialised.
         self.lane_lock = threading.Lock()
-        #: Per-subscriber patch-fold declarations: connection key → the entity
-        #: classes that client said it can fold, or None when it said nothing (which
-        #: is NOT the empty set — see ``patch_coverage.HISTORICAL_FOLD_ENTITIES``).
-        #: Guarded by ``lane_lock`` because the producer thread reads it while a
-        #: request thread is writing it. The producer is SHARED, so what it may
-        #: promote is the INTERSECTION over this table, not any one client's answer.
-        self.stream_fold_entities: dict[str, Any] = {}
 
     def _swap_stdio(self) -> None:
         self.original_stdout, self.original_stderr = sys.stdout, sys.stderr
@@ -914,25 +804,6 @@ class ServeSession(
 
         self.connection_sinks: dict[str, _SafeSink] = {}
         self.connection_sinks_lock = threading.Lock()
-
-        #: Does an INJECTED source factory want the negotiated fold set? Answered
-        #: once, by signature — never by calling it and catching ``TypeError``,
-        #: which would swallow a TypeError raised INSIDE a zero-arg factory and
-        #: retry it at a different arity (the reasoning ``serve_stream_hub``
-        #: records for its own stop-event probe, one seam up).
-        self.stream_factory_takes_fold_entities = False
-        if self.stream_source_factory is not None:
-            try:
-                inspect.signature(self.stream_source_factory).bind(frozenset())
-                self.stream_factory_takes_fold_entities = True
-            except (TypeError, ValueError):
-                self.stream_factory_takes_fold_entities = False
-
-        # D2.06: the same room answers whether a core build may stand aside for
-        # a whole admitted turn (every subscriber folds `persona_chat_turn`).
-        from agent_runtime.snapshot_turn_yield import bind_turn_overlay_room
-
-        bind_turn_overlay_room(self._room_folds_turn_overlay)
 
     def _start_pool_and_accepting(self) -> None:
 

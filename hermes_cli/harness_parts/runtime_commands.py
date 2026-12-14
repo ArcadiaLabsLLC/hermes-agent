@@ -1,4 +1,4 @@
-# Runtime/task/lane/worker/stream command bodies live here to keep harness.py focused on CLI wiring.
+# Runtime/task/lane/worker command bodies live here to keep harness.py focused on CLI wiring.
 # `harness work` lives in work_commands.py and `harness verify` in verify_commands.py
 # (the H2 sheet split, lane h10b-refac 2026-09-29).
 
@@ -8,8 +8,6 @@
 
 from __future__ import annotations
 
-import json
-import sys
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import emit_json
@@ -31,11 +29,8 @@ __all__ = [
     "_cmd_persona_chat_history",
     "_cmd_persona_instance_chat_bindings",
     "_cmd_persona_instance_reconcile",
-    "_cmd_snapshot",
     "_cmd_status",
-    "_cmd_stream",
     "_cmd_worktree_reap",
-    "parse_snapshot_sections",
 ]
 
 
@@ -503,176 +498,6 @@ def _cmd_persona_chat_tool_io(args) -> int:
             else:
                 print(f"{kind}: unavailable ({half.get('error_kind') or 'error'})")
     return 0 if data.get("ok") else 2
-
-
-#: The ONE value ``parity.frame_source`` can now carry, and the reason it still
-#: rides the envelope at all.
-#:
-#: STAGE 6 (2026-08-22) retired the ``read_model.db`` cache lane, so the three
-#: sources this field used to distinguish — ``built`` / ``cache`` /
-#: ``cache_miss_rebuilt`` — collapse to one: every frame is BUILT. The key is
-#: kept because removing a key from the envelope is a contract change, and the
-#: additive wire rule cuts only one way; a consumer that branches on
-#: ``frame_source`` keeps reading the value it always read on this path.
-#:
-#: It is NOT a constant masquerading as a measurement: the serve lane stamps its
-#: own provenance onto the same envelope through ``core_cache.label_core``
-#: (``core_source`` / ``core_stale``), which is where "where did this core come
-#: from" is answered for the path that actually has more than one answer.
-_SNAPSHOT_FRAME_SOURCE = "built"
-
-
-def _cmd_snapshot(args) -> int:
-    # Function-local import, like the rest of this file.
-    from agent_runtime.snapshot.build import build_snapshot
-
-    # STAGE 6: this used to go through ``read_model.resolve_snapshot_frame``,
-    # which built the full core FIRST and only then decided whether to serve a
-    # cached frame instead — so ``FrameSource.CACHE`` cost one full build plus a
-    # database read, and the database it read was never populated on any machine
-    # that had not run this verb by hand. Straight to the builder now.
-    frame = build_snapshot()
-    parity = frame.get("parity")
-    if not isinstance(parity, dict):
-        parity = {}
-        frame["parity"] = parity
-    parity["frame_source"] = _SNAPSHOT_FRAME_SOURCE
-    sections = getattr(args, "only", None)
-    if sections is not None:
-        # Checked against the BUILT frame's own keys, not a list typed here: the
-        # builder adds keys in several passes, and a copy of that set would be
-        # free to disagree with it. The price is one build per refused request.
-        unknown = [name for name in sections if name not in frame]
-        if unknown:
-            from hermes_cli.harness_support import emit_harness_error
-
-            # ``message=`` passes the text whole: the default path cuts at 300
-            # characters, which drops most of the section list — the one part
-            # the caller needs to correct the request. Frame keys are code
-            # identifiers, never user data or paths.
-            refusal = (
-                f"unknown snapshot section(s): {', '.join(unknown)}; "
-                f"the frame's sections are: {', '.join(sorted(frame))}"
-            )
-            return emit_harness_error(
-                ValueError(refusal), args=args, message=refusal, reason="unknown_snapshot_section"
-            )
-        frame = {name: frame[name] for name in frame if name in sections}
-    print(
-        emit_json(frame)
-        if args.json
-        else f"snapshot built (frame_source={_SNAPSHOT_FRAME_SOURCE})"
-    )
-    return 0
-
-
-def parse_snapshot_sections(raw: str) -> tuple[str, ...]:
-    """``--only`` value → the requested top-level frame keys, deduplicated, in the order given.
-
-    An empty selection (``--only ""`` / ``--only ,``) is refused at parse time: an
-    empty frame is never what a caller meant. Whether each name EXISTS is decided
-    against the built frame in :func:`_cmd_snapshot`.
-    """
-
-    import argparse
-
-    names = tuple(dict.fromkeys(part.strip() for part in str(raw).split(",") if part.strip()))
-    if not names:
-        raise argparse.ArgumentTypeError("--only needs at least one section name")
-    return names
-
-
-def _cmd_stream(args) -> int:
-    from agent_runtime.patch_coverage import parse_fold_entities_option
-    from agent_runtime.stream import log_stream_attach, log_stream_detach, stream_frames
-    from agent_runtime.vocabulary import to_jsonable
-
-    from hermes_cli.harness_parts.serve.frames import current_serve_request_id
-
-    # A standalone process rides the live serve's build instead of paying a
-    # second cold core (h-boot-pileup; see ``stream_relay``). Inside the serve
-    # the request id is bound and the serve IS the builder.
-    if current_serve_request_id() is None:
-        from hermes_cli.harness_parts.stream_relay import relay_stream_via_serve
-
-        relayed = relay_stream_via_serve(args)
-        if relayed is not None:
-            return relayed
-
-    # The third attachment path, named like the other two (EG-2.1). A terminal
-    # tailing the stream is a full subscriber of the same producer, and it paid
-    # for builds nobody could attribute to it: the serve child's log showed the
-    # builds and never the attachments.
-    # Which serve request and connection the reader belongs to, on the attach AND
-    # the detach line: a reader that outlived its client (runtime row 2026-10-15,
-    # four attaches beside the hub, two still framing turns minutes later) is
-    # otherwise unattributable from the log.
-    from hermes_cli.harness_parts.serve.queued_turn_origin import send_origin
-
-    reader = {
-        "request": current_serve_request_id(),
-        "connection": send_origin().get("owner"),
-        "max_frames": getattr(args, "max_frames", None),
-    }
-    log_stream_attach(
-        op="harness_stream",
-        purpose="cli_stream",
-        resync=bool(getattr(args, "resync", False)),
-        **reader,
-    )
-    frames_written = 0
-    end = "returned"
-    try:
-        for frame in stream_frames(
-            poll_interval_seconds=float(getattr(args, "poll_interval", 0.25) or 0.25),
-            heartbeat_interval_seconds=float(getattr(args, "heartbeat_interval", 5.0) or 5.0),
-            # 0 disables the settle window; None/absent (old Namespace shapes)
-            # keeps the coalescing default.
-            delta_debounce_seconds=max(
-                0.0, float(getattr(args, "delta_debounce_ms", 200) or 0) / 1000.0
-            ),
-            max_frames=getattr(args, "max_frames", None),
-            # S6: a reconnecting client that lost its fold base asks for a fresh
-            # full-core baseline before it folds any patch (else it would fold
-            # onto stale/absent state). Off by default → normal patch/delta lane.
-            resync=bool(getattr(args, "resync", False)),
-            # The client's fold-capability declaration. ``getattr`` defaults to
-            # None — an old Namespace shape without the flag says NOTHING, which
-            # resolves to the historical {persona_instance, incident} and is
-            # exactly today's wire. An empty STRING is a different statement
-            # ("I fold nothing") and `parse_fold_entities_option` keeps the two
-            # apart all the way down.
-            fold_entities=parse_fold_entities_option(getattr(args, "fold_entities", None)),
-            # Explicit rather than defaulted: this IS the caller the default was
-            # named for, and stating it here is what keeps the default from
-            # becoming a place a second caller can hide.
-            caller="cli",
-            # The argv lane exists to feed a consumer that PAINTS — the
-            # launcher's read model, or an operator's terminal. Unconditionally
-            # True: whether this particular request has ROOM for a stale frame
-            # ahead of the authoritative one is a budget question, and
-            # ``stream_frames`` owns it (``_is_one_shot``) so the rule holds for
-            # every caller rather than only for the one that happens to parse
-            # ``--max-frames``.
-            wants_stale_first=True,
-        ):
-            sys.stdout.write(json.dumps(to_jsonable(frame), ensure_ascii=False, separators=(",", ":")) + "\n")
-            sys.stdout.flush()
-            frames_written += 1
-    except KeyboardInterrupt:
-        end = "interrupted"
-        return 0
-    except BaseException as exc:
-        end = f"raised:{type(exc).__name__}"
-        raise
-    finally:
-        from agent_runtime.serve import request_cancelled
-
-        if end == "returned" and request_cancelled():
-            end = "cancelled"
-        log_stream_detach(op="harness_stream", purpose="cli_stream", end=end,
-                          frames=frames_written, **reader)
-    return 0
 
 
 # STAGE 6 (2026-08-22): ``_cmd_rebuild_read_model`` and ``_cmd_read_projection``

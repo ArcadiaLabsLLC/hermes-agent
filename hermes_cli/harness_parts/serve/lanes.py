@@ -370,13 +370,7 @@ class ArgvLanes:
                 if stopped:
                     state.code = 130
                     return
-                if state.cache_key is not None:
-                    from agent_runtime.snapshot.context import snapshot_build_context_scope
-
-                    with snapshot_build_context_scope(self.read_build_context):
-                        state.code = self.dispatch(list(request.argv))
-                else:
-                    state.code = self.dispatch(list(request.argv))
+                state.code = self.dispatch(list(request.argv))
         except ArgvRootUnsupported as exc:
             # RL-24, refused before a parser existed. Ordered ABOVE the
             # generic ``SystemExit`` arm because both of RL-24's new types

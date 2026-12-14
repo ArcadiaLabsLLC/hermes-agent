@@ -19,7 +19,7 @@ from agent_runtime.chat_turn import chat_turn_settle_path
 from agent_runtime.chat_turn import STATE_ACKED, STATE_PENDING, STATE_UNDELIVERED, RearmResult, SettledTurnOutcome as TurnOutcome, ack_settle, due_settles, note_push, read_settle, rearm_settle, record_settle, resolve_settle_id, settle_id_for, settles_listing
 from hermes_time import now
 from tests.agent_runtime.test_serve_settle_push import _settled_frames, _wait
-from tests.agent_runtime.test_serve_stream_lane_parity import _stdio_serve
+from tests.agent_runtime.test_serve_socket_lane import _stdio_serve
 
 CMID = "cm-rearm-1"
 SESSION = "sess-rearm-1"

@@ -90,16 +90,13 @@ def test_the_manifest_setup_is_the_function_the_plugin_registers(plugin_loads):
     assert named is original and seen == ["the parser"]
 
 
-def test_a_harness_verb_runs_the_start_time_setup_before_its_handler(start_time_calls, monkeypatch):
-    monkeypatch.setattr("agent_runtime.core_cache.home.capture_for_harness_command",
-                        lambda args: start_time_calls.append("capture"))
-
+def test_a_harness_verb_runs_the_start_time_setup_before_its_handler(start_time_calls):
     def handler(args):
         start_time_calls.append("handler")
         return 3
 
     assert harness_mod._harness_entry(handler)("args") == 3
-    assert start_time_calls == ["start_time", "capture", "handler"]
+    assert start_time_calls == ["start_time", "handler"]
 
 
 @pytest.fixture

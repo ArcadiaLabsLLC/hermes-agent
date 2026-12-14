@@ -48,7 +48,7 @@ SEGMENTS: tuple[tuple[str, str, str], ...] = (
 #: as a hermes regression.
 PROVIDER_SPANS: frozenset[str] = frozenset({"request_sent_to_headers", "headers_to_first_byte"})
 #: Counters off the same ``phases`` block: any value over the baseline is a regression.
-COUNTS: tuple[str, ...] = ("visibility_bundle_builds", "builds_overlapped", "prewarm_overlapped")
+COUNTS: tuple[str, ...] = ("visibility_bundle_builds", "prewarm_overlapped")
 #: ``[MissionChatTiming]`` keys (launcher ``agent_console_turn_timeline.dart``), ``_ms`` dropped.
 LAUNCHER_SPANS: tuple[str, ...] = (
     "enqueue_to_dispatch", "send_to_admit", "admit_to_first_delta", "first_delta_to_end", "end_to_settle",

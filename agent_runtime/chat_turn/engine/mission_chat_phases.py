@@ -146,7 +146,7 @@ class TurnPhaseMarks:
     def anchor_monotonic(self) -> float:
         """The raw monotonic origin, for callers that must compare SPANS.
 
-        Stage 4's ``builds_overlapped`` needs "did this build's span intersect
+        ``prewarm_overlapped`` needs "did this construction's span intersect
         the turn's?", which is an interval question and cannot be answered from
         elapsed-ms alone. Exposed deliberately and used only for that.
         """

@@ -38,19 +38,11 @@ boot's own store reads would have taken it.
 
 from __future__ import annotations
 
-import io
-import json
 import logging
 from types import SimpleNamespace
 
-import pytest
-
 from agent_runtime import core_cache
 from tests._downstream import _seams
-from hermes_cli.harness_parts.serve import FINGERPRINT_HOME_BOOT_SITE, serve_loop
-
-
-SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"
 
 
 def _warnings(caplog) -> list[str]:
@@ -122,132 +114,6 @@ def test_the_eager_capture_is_what_silences_it(caplog):
     state = _seams.fingerprint_home_capture()
     assert state.eager is True
     assert state.boot_site == "probe:declared_and_captured"
-
-
-# --------------------------------------------------------------------------- #
-# 1. The serve captures at the NAMED instant — gate 2
-# --------------------------------------------------------------------------- #
-class _StateAtEachFrame:
-    """Records the capture state at the moment each boot frame is written.
-
-    The writer is the only place a test can stand INSIDE the boot sequence
-    without reaching into it: ``_FrameWriter`` emits one frame per ``write``, so
-    a frame arriving here means every statement before its emit has run and no
-    statement after it has.
-    """
-
-    def __init__(self) -> None:
-        self.out = io.StringIO()
-        self.at: dict[str, _seams.FingerprintHomeCapture] = {}
-
-    def write(self, payload: str):
-        for event in ("booting", "ready"):
-            if f'"event": "{event}"' in payload and event not in self.at:
-                self.at[event] = _seams.fingerprint_home_capture()
-        return self.out.write(payload)
-
-    def flush(self):
-        return self.out.flush()
-
-
-def test_the_serve_captures_the_fingerprint_home_at_the_named_boot_instant(caplog):
-    """GATE 2. The capture instant is a point in the boot sequence, asserted from
-    both sides of it.
-
-    ``booting`` is emitted before any heavy boot work; the capture is the first
-    statement after it. So at the ``booting`` write there is nothing captured, and
-    at the ``ready`` write there is a capture that names itself EAGER and names
-    this site. A regression to lazy first-use fails the second half — either with
-    no capture at all (nothing in the boot happened to fingerprint) or with
-    ``eager is False`` (something did).
-    """
-
-    watcher = _StateAtEachFrame()
-
-    with caplog.at_level(logging.WARNING, logger="agent_runtime.core_cache"):
-        assert serve_loop(iter([SHUTDOWN]), watcher, dispatch=lambda argv: 0) == 0
-
-    assert set(watcher.at) == {"booting", "ready"}, watcher.at
-    assert watcher.at["booting"].home is None, (
-        "the fingerprint home was already captured when the booting frame was "
-        "written — the capture instant moved EARLIER than the frame that is "
-        f"supposed to precede it: {watcher.at['booting']}"
-    )
-    ready = watcher.at["ready"]
-    assert ready.home is not None, (
-        "the serve reached its ready frame with no fingerprint home captured. "
-        "The eager capture at the named boot instant is gone, so the next build "
-        "or consult will take it — on whatever thread wins, under whatever "
-        "persona scope is live there. That is the home_mismatch defect."
-    )
-    assert ready.eager is True, (
-        "the home was captured LAZILY during boot rather than at the declared "
-        f"instant: {ready}"
-    )
-    assert ready.boot_site == FINGERPRINT_HOME_BOOT_SITE, ready
-    assert _warnings(caplog) == [], _warnings(caplog)
-
-
-def test_the_capture_precedes_the_prewarm_that_builds_the_read_model(caplog):
-    """The prewarm's first act is a full read-model build, i.e. the largest
-    fingerprint this process will ever take. Observed from inside the injected
-    prewarm rather than after ``serve_loop`` returns, because "captured by the
-    time the loop exits" is satisfied by the build itself capturing."""
-
-    seen: list[_seams.FingerprintHomeCapture] = []
-
-    def prewarm() -> None:
-        seen.append(_seams.fingerprint_home_capture())
-
-    with caplog.at_level(logging.WARNING, logger="agent_runtime.core_cache"):
-        assert (
-            serve_loop(
-                iter([SHUTDOWN]),
-                io.StringIO(),
-                dispatch=lambda argv: 0,
-                snapshot_prewarm=prewarm,
-            )
-            == 0
-        )
-
-    assert seen, "the injected prewarm never ran, so this case measured nothing"
-    assert seen[0].eager is True and seen[0].home is not None, seen[0]
-    assert seen[0].boot_site == FINGERPRINT_HOME_BOOT_SITE, seen[0]
-    assert _warnings(caplog) == []
-
-
-def test_the_serve_captures_the_home_the_process_resolved(two_profiles_for_capture):
-    """Non-vacuity for the capture itself: it must record the process's OWN head
-    home, not merely record something. Driven on a root whose two profiles are
-    distinguishable, so a capture that read the wrong authority is visible."""
-
-    watcher = _StateAtEachFrame()
-    assert serve_loop(iter([SHUTDOWN]), watcher, dispatch=lambda argv: 0) == 0
-
-    assert watcher.at["ready"].home == two_profiles_for_capture.head, watcher.at
-
-
-@pytest.fixture
-def two_profiles_for_capture(tmp_path, monkeypatch):
-    """A two-profile root with an EXPLICIT head, which is the launcher's layout.
-
-    ``HERMES_HEAD_HOME`` is set here (unlike the closure file's fixture, which
-    deliberately drives the weaker unauthoritative shape) because this file is
-    about the operator's install: the launcher spawns serve with both variables
-    pointing at the base profile.
-    """
-
-    root = tmp_path / "hermes"
-    head = root / "profiles" / "head"
-    other = root / "profiles" / "other"
-    for home in (head, other):
-        home.mkdir(parents=True, exist_ok=True)
-        (home / "config.yaml").write_text("skills:\n  external_dirs: []\n", "utf-8")
-    monkeypatch.setenv("HERMES_HOME", str(head))
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
-    _seams.reset_fingerprint_home()
-    yield SimpleNamespace(root=root, head=head, other=other)
-    _seams.reset_fingerprint_home()
 
 
 # --------------------------------------------------------------------------- #

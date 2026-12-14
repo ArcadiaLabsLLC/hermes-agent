@@ -245,7 +245,7 @@ def publish_store_root_anchor(
 
     Called once from the ``harness serve`` boot (injected — see
     ``serve_loop``'s ``root_anchor`` parameter), with the same "off unless the
-    real entry point turns it on" contract as ``snapshot_prewarm``, so no unit
+    real entry point turns it on" contract as the prewarms, so no unit
     test of the loop can touch the machine-global platform-default config.
 
     Two independent declarations, each fully accounted in the returned report:

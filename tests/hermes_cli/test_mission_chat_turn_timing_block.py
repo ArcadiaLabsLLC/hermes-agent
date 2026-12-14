@@ -28,7 +28,6 @@ import pytest
 
 from hermes_cli.harness_parts.persona import chat_turn_message
 
-from agent_runtime import snapshot_build_ledger
 from agent_runtime.chat_turn import TURN_PHASES_KEY, TURN_TIMING_KEY, TURN_TIMING_ORDER, turn_timing_block
 from agent_runtime.chat_turn import TURN_PROFILE_TIMING_KEY
 
@@ -114,22 +113,12 @@ def _drive_capturing(monkeypatch, capsys, provider, *, turn_id, stream=True):
 # --------------------------------------------------------------------------- #
 @pytest.fixture
 def timed_payload(monkeypatch, capsys, isolate_agent_runtime_root, scripted_marks):
-    # A snapshot build that OVERLAPS this turn, so ``builds_overlapped`` is a
-    # measurement rather than the honest ``None`` a process which has never led
-    # a build reports. The span is in the SCRIPTED clock's frame (the turn's
-    # anchor is 0.0 under ``scripted_marks``), which is what makes the count
-    # deterministic instead of a race with a real builder.
-    snapshot_build_ledger.reset_for_tests()
-    snapshot_build_ledger.record_build(started=0.5, ended=2.0)
-    try:
-        _code, payload = _drive_capturing(
-            monkeypatch,
-            capsys,
-            _streaming_provider(profile_timing=_RUNNER_TIMING),
-            turn_id="timing_block_ok",
-        )
-    finally:
-        snapshot_build_ledger.reset_for_tests()
+    _code, payload = _drive_capturing(
+        monkeypatch,
+        capsys,
+        _streaming_provider(profile_timing=_RUNNER_TIMING),
+        turn_id="timing_block_ok",
+    )
     return payload, _record_on_disk(isolate_agent_runtime_root, "timing_block_ok")
 
 
@@ -155,10 +144,9 @@ def test_the_terminal_payload_carries_the_whole_timing_block(timed_payload):
     assert block["mcp_admission_ms"] == 3_207
     assert block["agent_construct_ms"] == 4_012
     # The two that come from the record's own marks rather than the runner's
-    # namespace: elapsed ms off the turn's anchor, and the Stage-4 count.
+    # namespace: elapsed ms off the turn's anchor.
     assert isinstance(block["request_assembled_ms"], int)
     assert isinstance(block["provider_first_byte_ms"], int)
-    assert block["builds_overlapped"] == 1
 
 
 def test_the_pre_admit_split_reaches_the_payload_the_operator_greps(timed_payload):
@@ -337,7 +325,6 @@ def test_the_projection_reads_both_instruments_and_renames_neither_wrongly():
         phases={
             "request_assembled": 1_762,
             "provider_first_byte": 7_800,
-            "builds_overlapped": 3,
         },
         profile_timing={
             "profile_conversation_turn_context_ms": 4_730,
@@ -353,7 +340,6 @@ def test_the_projection_reads_both_instruments_and_renames_neither_wrongly():
         "provider_first_byte_ms": 7_800,
         "provider_dispatch_ms": 1_542,
         "stream_consume_ms": 594,
-        "builds_overlapped": 3,
         "resident_actor_reused": False,
     }
     # The order a person reads a turn in, not the order the sources are in —
@@ -363,15 +349,15 @@ def test_the_projection_reads_both_instruments_and_renames_neither_wrongly():
 
 
 def test_a_zero_that_was_MEASURED_survives():
-    """The mirror of the absence rule. ``builds_overlapped: 0`` is a finding —
-    builds happened in this process and none touched this turn — and dropping
-    it as falsy would delete the answer to the question it was added for."""
+    """The mirror of the absence rule. ``visibility_bundle_builds: 0`` is a finding —
+    the turn reused its bundle — and dropping it as falsy would delete the answer
+    to the question it was added for."""
 
     block = turn_timing_block(
-        phases={"builds_overlapped": 0}, profile_timing={"resident_actor_reused": 0}
+        phases={"visibility_bundle_builds": 0}, profile_timing={"resident_actor_reused": 0}
     )
 
-    assert block == {"builds_overlapped": 0, "resident_actor_reused": False}
+    assert block == {"resident_actor_reused": False, "visibility_bundle_builds": 0}
 
 
 def test_nothing_measured_is_no_block_at_all():
@@ -467,16 +453,15 @@ def test_the_new_keys_did_not_displace_the_old_ones():
     position relative to the others, so a consumer written against the
     pre-Stage-6 block reads the payload exactly as before."""
 
-    assert TURN_TIMING_ORDER[:7] == (
+    assert TURN_TIMING_ORDER[:6] == (
         "turn_context_ms",
         "request_assembled_ms",
         "provider_first_byte_ms",
         "provider_dispatch_ms",
         "stream_consume_ms",
-        "builds_overlapped",
         "resident_actor_reused",
     )
-    assert set(TURN_TIMING_ORDER[7:13]) == {
+    assert set(TURN_TIMING_ORDER[6:12]) == {
         "context_built_ms",
         "observability_built_ms",
         "write_ahead_ms",
@@ -485,9 +470,9 @@ def test_the_new_keys_did_not_displace_the_old_ones():
         "runtime_resolve_ms",
     }
     # The first-turn split (2026-10-01), appended after Stage 6 the same way.
-    assert TURN_TIMING_ORDER[13:15] == ("mcp_admission_ms", "agent_construct_ms")
+    assert TURN_TIMING_ORDER[12:14] == ("mcp_admission_ms", "agent_construct_ms")
     # The provider span's stamps (h-chatperf, 2026-10-03), appended in turn order.
-    assert TURN_TIMING_ORDER[15:-1] == (
+    assert TURN_TIMING_ORDER[14:-1] == (
         "conversation_started_ms",
         "turn_context_built_ms",
         "preflight_done_ms",

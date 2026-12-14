@@ -169,12 +169,3 @@ def test_a_connected_channel_is_stopped_at_its_next_call_once_the_switch_goes_of
     assert reply["error"]["data"]["reason"] == "external_access_off", reply
 
 
-def test_a_channel_cannot_hold_the_office_stream(gateway_on, switch):
-    _record(switch, NAMESPACE)
-    credential = _channel_credential()
-    with running_serve() as handle:
-        with device_client(handle, credential) as (connection, reply):
-            assert reply["event"] == "hello_ok", reply
-            connection.send({"op": "subscribe", "lane": "stream"})
-            frame = connection.read_frame()
-    assert frame["event"] == "subscribe_denied" and frame["reason"] == "channel_credential", frame

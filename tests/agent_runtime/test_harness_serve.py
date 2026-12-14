@@ -348,8 +348,8 @@ def test_read_model_cache_never_replays_failed_builds():
 
     frames = _run(
         [
-            _request("p1", ["harness", "snapshot", "--json"]),
-            _request("p2", ["harness", "snapshot", "--json"]),
+            _request("p1", ["harness", "status", "--json"]),
+            _request("p2", ["harness", "status", "--json"]),
             SHUTDOWN,
         ],
         dispatch=dispatch,
@@ -383,7 +383,7 @@ def test_read_model_cache_ignores_non_poll_commands():
         fingerprint=lambda: ("stable",),
     )
 
-    assert len(calls) == 2  # only the status/snapshot poll lanes cache
+    assert len(calls) == 2  # only the status poll lane caches
 
 
 def test_real_dispatch_status_json(isolate_agent_runtime_root):
@@ -923,14 +923,12 @@ def test_a_slow_boot_phase_shows_up_in_its_own_stamp(monkeypatch):
     assert stamps["orphaned_turn_sweep_ms"] < 200
 
 
-# ── Read-model prewarm (T2) ─────────────────────────────────────────────────
+# ── The prewarm thread ──────────────────────────────────────────────────────
 
 
-def test_the_snapshot_prewarm_starts_before_ready_is_announced():
-    """Only the build that STARTED FIRST can be shared. The launcher's first
-    request lands within milliseconds of ``ready``, so a prewarm started after
-    that frame loses the race and queues a redundant second build behind the
-    request it was supposed to spare."""
+def test_the_prewarm_starts_before_ready_is_announced():
+    """The launcher's first request lands within milliseconds of ``ready``; the
+    prewarm thread is handed its work before that frame."""
 
     started = threading.Event()
     ready_seen = threading.Event()
@@ -962,7 +960,7 @@ def test_the_snapshot_prewarm_starts_before_ready_is_announced():
             iter([SHUTDOWN]),
             _WatchingWriter(),
             dispatch=dispatch,
-            snapshot_prewarm=prewarm,
+            provider_prewarm=prewarm,
         )
         == 0
     )
@@ -1009,9 +1007,8 @@ def test_the_serve_entry_point_wires_the_real_prewarm_and_timeline(monkeypatch):
         pool_size = 4
 
     assert serve_mod._cmd_serve(_Args()) == 0
-    assert captured["snapshot_prewarm"] is serve_boot._prewarm_read_model_snapshot_in_worker
     # EG-3.2's injectable-parameter contract (HC-H3): the provider warmup is
-    # policy the entry point supplies, exactly like the read-model one. Pinned
+    # policy the entry point supplies. Pinned
     # here because the loop's default is OFF — a wiring that forgot it would ship
     # a serve whose first chat turn pays the whole SDK import inline, with every
     # loop test still green.
@@ -1024,7 +1021,7 @@ def test_the_serve_entry_point_wires_the_real_prewarm_and_timeline(monkeypatch):
     )
 
 
-# ── Provider prewarm follows the first build (EG-3.2 = HY-H2 = HC-H3) ───────
+# ── The prewarm steps run in order on one thread (EG-3.2 = HY-H2 = HC-H3) ───
 
 
 def _wait_for(predicate, timeout: float = 10.0) -> bool:
@@ -1036,8 +1033,8 @@ def _wait_for(predicate, timeout: float = 10.0) -> bool:
     return False
 
 
-def _gated_prewarm_run(*, snapshot_raises: bool = False):
-    """Drive ``serve_loop`` to ``ready`` with the read-model prewarm GATED.
+def _gated_prewarm_run(*, first_raises: bool = False):
+    """Drive ``serve_loop`` to ``ready`` with the FIRST prewarm step (the provider warmup) GATED.
 
     The gate is the test's, and nothing in the loop can release it — which is
     what makes "the provider prewarm has not started" an observation rather than
@@ -1049,13 +1046,13 @@ def _gated_prewarm_run(*, snapshot_raises: bool = False):
     provider_calls: list[str] = []
     out = io.StringIO()
 
-    def snapshot_prewarm():
+    def provider_prewarm():
         entered.set()
-        if snapshot_raises:
-            raise RuntimeError("the build blew up")
+        if first_raises:
+            raise RuntimeError("the warmup blew up")
         assert gate.wait(10)
 
-    def provider_prewarm():
+    def actor_prewarm():
         provider_calls.append("provider")
 
     result: dict = {}
@@ -1065,8 +1062,8 @@ def _gated_prewarm_run(*, snapshot_raises: bool = False):
             iter([SHUTDOWN]),
             out,
             dispatch=lambda argv: 0,
-            snapshot_prewarm=snapshot_prewarm,
             provider_prewarm=provider_prewarm,
+            actor_prewarm=actor_prewarm,
         )
 
     loop = threading.Thread(target=run, name="eg32-serve-loop")
@@ -1075,16 +1072,11 @@ def _gated_prewarm_run(*, snapshot_raises: bool = False):
     return gate, provider_calls, out, loop, result
 
 
-def test_the_provider_prewarm_does_not_begin_until_the_snapshot_prewarm_returns():
-    """The first build gets the process to itself.
+def test_the_next_prewarm_step_does_not_begin_until_the_first_returns():
+    """The steps run one after another on one thread: the actor prewarm's agent
+    constructions start only after the provider warmup paid the SDK import.
 
-    Two daemon threads used to race from ``ready``: the read-model build the
-    launcher's canvas waits on, and ~5-8s of provider warmup CPU (SDK import, SSL
-    context, tool registry) which under the GIL was subtracted from it. Nothing
-    the provider warmup produces is consumable before the canvas is
-    authoritative.
-
-    *Killing mutation:* restore the two parallel threads. *Probed field:* the
+    *Killing mutation:* start each step on its own thread. *Probed field:* the
     recorder's LENGTH at the gated instant — the fake the test owns cannot be
     un-appended, and the mutant cannot release the gate. No elapsed-ms assertion
     exists here or anywhere in this stage.
@@ -1132,28 +1124,14 @@ def test_ready_is_emitted_before_either_prewarm_completes():
         gate.set()
 
 
-def test_a_failed_build_still_warms_the_providers():
-    """Sequential must not mean conditional. The steps are isolated, so a build
-    that raised still leaves the first chat turn warm — the property the two
-    independent threads had for free and a naive `then` would have silently
-    dropped."""
+def test_a_failed_step_still_runs_the_next():
+    """Sequential must not mean conditional: the steps are isolated, so a step
+    that raised still lets the next one run."""
 
-    gate, provider_calls, _out, loop, result = _gated_prewarm_run(snapshot_raises=True)
+    gate, provider_calls, _out, loop, result = _gated_prewarm_run(first_raises=True)
     gate.set()
     assert _wait_for(lambda: provider_calls == ["provider"])
     loop.join(10)
     assert result["code"] == 0
 
 
-def test_a_failing_prewarm_never_takes_the_runtime_down(monkeypatch):
-    from hermes_cli.harness_parts.serve import boot as serve_mod
-    from agent_runtime import snapshot as snapshot_mod
-
-    def boom(**_kwargs):
-        raise RuntimeError("store torn mid-read")
-
-    # ``_prewarm_read_model_snapshot`` imports it from ``snapshot.build`` — patched there.
-    monkeypatch.setattr(snapshot_mod.build, "build_snapshot", boom)
-
-    # Best effort by contract: it swallows, logs, and the serve keeps serving.
-    serve_mod._prewarm_read_model_snapshot()

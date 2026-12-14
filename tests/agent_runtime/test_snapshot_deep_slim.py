@@ -18,6 +18,7 @@ operator-channel transcript eviction went with the same cut and is pinned by
 
 from __future__ import annotations
 
+from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime import prompt_observability as po
 from agent_runtime import snapshot as snapshot_module
 from agent_runtime.agents import persona_instance_detail_for_id
@@ -59,7 +60,7 @@ def test_surviving_on_demand_detail_lane_misses_honestly(isolate_agent_runtime_r
 # Slice 3 — skills-catalog table leaves the frame.
 # --------------------------------------------------------------------------- #
 def test_skills_catalogs_table_evicted_and_resolvable(isolate_agent_runtime_root):
-    section = po.snapshot_prompt_observability(personas=[], persona_instances=[])
+    section = prompt_observability_section(personas=[], persona_instances=[])
     assert "skills_catalogs" not in section
     ref = section["skills_catalogs_ref"]
     assert ref["evicted"] is True
@@ -120,7 +121,7 @@ def test_chat_contexts_evicts_historical_rows(isolate_agent_runtime_root):
             "profile": "ghost",
         }
     )
-    section = po.snapshot_prompt_observability(personas=[], persona_instances=[])
+    section = prompt_observability_section(personas=[], persona_instances=[])
     ids = {row.get("persona_instance_id") for row in section["chat_contexts"]}
     assert "personainst_departed" not in ids
     ref = section["chat_contexts_ref"]
@@ -152,7 +153,7 @@ def test_chat_contexts_keeps_live_roster_row(isolate_agent_runtime_root):
         current_task_id=None,
         goal_id=None,
     )
-    section = po.snapshot_prompt_observability(personas=[persona], persona_instances=[live])
+    section = prompt_observability_section(personas=[persona], persona_instances=[live])
     ids = {row.get("persona_instance_id") for row in section["chat_contexts"]}
     assert "personainst_live_keep" in ids, "a live roster instance's row must be kept"
     assert "personainst_departed_keep" not in ids, "a departed instance's row is evicted"

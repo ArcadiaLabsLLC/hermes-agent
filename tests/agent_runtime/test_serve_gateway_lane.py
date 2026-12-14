@@ -1274,33 +1274,6 @@ def _replay_connection_keys(monkeypatch, *keys: str) -> None:
     )
 
 
-def _stream_frames_until(connection: ServeSocketClient, kind: str, *, limit: int = 4000) -> list[dict]:
-    frames = []
-    for _ in range(limit):
-        frame = connection.read_frame()
-        if frame is None:
-            raise AssertionError(f"connection closed before a {kind!r} stream frame: {frames[-3:]}")
-        frames.append(frame)
-        if frame.get("type") == kind:
-            return frames
-    raise AssertionError(f"no {kind!r} stream frame within {limit} frames")
-
-
-def _gated_stream(gate: threading.Event):
-    def _factory():
-        def _generate():
-            index = 0
-            yield {"type": "hydrate", "index": index}
-            while not gate.is_set():
-                index += 1
-                time.sleep(0.005)
-                yield {"type": "delta", "index": index}
-
-        return _generate()
-
-    return _factory
-
-
 def test_a_device_and_the_local_app_on_one_connection_number_each_read_only_their_own_answers(
     gateway_on, monkeypatch
 ):
@@ -1333,41 +1306,31 @@ def test_a_device_and_the_local_app_on_one_connection_number_each_read_only_thei
     assert device_frames[device_events.index("error")]["error"] == "op_not_available_on_gateway"
 
 
-def test_the_local_app_leaving_its_connection_number_keeps_the_devices_stream(gateway_on, monkeypatch):
-    """MUTATION: ``_owner_of`` returns ``str(connection.key)`` again -> the leaver's teardown
-    unsubscribes the device, red. MUTATION: ``RpcContext.connection_key`` back to
-    ``getattr(connection, "key", None)`` -> the leaver's peer-directory subscription is filed
-    under the bare key and outlives it, red (both recorded in the landing commit)."""
+def test_the_local_app_leaving_its_connection_number_releases_only_its_own_subscription(gateway_on, monkeypatch):
+    """MUTATION: ``RpcContext.connection_key`` back to ``getattr(connection, "key", None)`` -> the
+    leaver's peer-directory subscription is filed under the bare key and outlives it, red."""
 
     from agent_runtime.serve import PEER_DIRECTORY_SUBSCRIPTIONS
 
     _replay_connection_keys(monkeypatch, "conn-1", "conn-1", "conn-2")
     credential = pair_device()
-    gate = threading.Event()
-    try:
-        with running_serve(stream_source_factory=_gated_stream(gate)) as handle:
-            with device_client(handle, credential) as (device, _reply):
-                device.send({"op": "subscribe", "lane": "stream"})
-                _frames_until(device, "subscribed")
-                baseline = len(PEER_DIRECTORY_SUBSCRIPTIONS._subs)
-                with loopback_client(handle) as leaver:
-                    subscribed = _rpc(leaver, "runtime.gateway.peers.subscribe")
-                    assert subscribed["result"]["subscribed"] is True, subscribed
-                    assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == baseline + 1
-                with loopback_client(handle) as probe:
-                    deadline = time.monotonic() + WAIT
-                    while True:
-                        probe.send({"op": "connections"})
-                        table = _frames_until(probe, "socket_connections")[-1]
-                        if table["count"] == 1 or time.monotonic() > deadline:
-                            break
-                        time.sleep(0.05)
-                    assert table["count"] == 1, table
-                    assert table["subscriptions"]["subscribers"] == 1, table["subscriptions"]
-                # The leaver's RPC subscription was filed and released under ONE routing key.
-                assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == baseline
-                before = _stream_frames_until(device, "delta")[-1]["index"]
-                later = _stream_frames_until(device, "delta")
-                assert later[-1]["index"] > before, (before, later[-3:])
-    finally:
-        gate.set()
+    with running_serve() as handle:
+        with device_client(handle, credential) as (device, _reply):
+            device.send({"op": "version"})
+            _frames_until(device, "version")
+            baseline = len(PEER_DIRECTORY_SUBSCRIPTIONS._subs)
+            with loopback_client(handle) as leaver:
+                subscribed = _rpc(leaver, "runtime.gateway.peers.subscribe")
+                assert subscribed["result"]["subscribed"] is True, subscribed
+                assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == baseline + 1
+            with loopback_client(handle) as probe:
+                deadline = time.monotonic() + WAIT
+                while True:
+                    probe.send({"op": "connections"})
+                    table = _frames_until(probe, "socket_connections")[-1]
+                    if table["count"] == 1 or time.monotonic() > deadline:
+                        break
+                    time.sleep(0.05)
+                assert table["count"] == 1, table
+            # The leaver's RPC subscription was filed and released under ONE routing key.
+            assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == baseline

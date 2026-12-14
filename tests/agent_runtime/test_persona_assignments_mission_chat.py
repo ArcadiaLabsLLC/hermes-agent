@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime.chats import persona_chat_session as chat_session
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
@@ -1701,7 +1702,7 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
     }
     prompt_observability.persist_prompt_observability_context(stale)
 
-    snapshot = prompt_observability.snapshot_prompt_observability(
+    snapshot = prompt_observability_section(
         personas=[],
         persona_instances=[
             PersonaInstance(

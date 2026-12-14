@@ -16,9 +16,8 @@ module  layer   owns
 ======  ======  ===============================================================
 model   models  the ``HEALTH_*`` vocabulary, ``DEFAULT_WORKTREE_MIN_AGE_SECONDS``,
                 the probe context, ``DoctorSection``, ``_error_text``
-probes  lanes   the six one-question probes (worktrees, event log, persona
-                binding, root-config misplacement, model authority, snapshot
-                null ids)
+probes  lanes   the five one-question probes (worktrees, event log, persona
+                binding, root-config misplacement, model authority)
 census  lanes   the roster/office join: the orphan and duplicate classifiers,
                 the per-workspace sweeps, ``_placement_census_report``
 run     lanes   ``run_harness_doctor``, the payload publish helpers, and
@@ -85,6 +84,10 @@ payload literal's comment, 2026-09-25):
     class that cannot be cleared is a finding class that stops being read.
     ``orphan_actors``, ``unplaced_rows`` and ``duplicate_placements`` are
     untouched — they are kind-agnostic and ask about ACTORS, not desks.
+    11: ``findings.snapshot_null_id_rows``, ``findings.snapshot_build`` and
+    ``summary.finding_counts.snapshot_null_id_rows`` are REMOVED with the
+    snapshot frame they inspected (row
+    RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL).
 
 Outside code imports ``agent_runtime.console``, never this folder.
 """

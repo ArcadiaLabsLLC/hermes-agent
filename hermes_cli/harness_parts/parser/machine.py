@@ -1,4 +1,4 @@
-"""The machine-level families: init, roots, gateway, the status/health/doctor reads, work, stream and serve.
+"""The machine-level families: init, roots, gateway, the status/health/doctor reads, work and serve.
 
 One ``add_<family>(subs)`` per ``hermes harness`` family, in the order the
 contract fixture lists them; ``parser.PARSER_FAMILIES`` is the only reader.
@@ -44,9 +44,7 @@ __all__ = [
     "add_providers",
     "add_roots",
     "add_serve",
-    "add_snapshot",
     "add_status",
-    "add_stream",
     "add_usage",
     "add_verify",
     "add_work",
@@ -474,61 +472,6 @@ def add_install_harness_skills(subs) -> None:
     skills.add_argument("--active-profile-only", action="store_true", help="Install all Harness skills only into the active Hermes profile")
     skills.add_argument("--json", action="store_true")
     skills.set_defaults(func=init_commands._cmd_install_harness_skills)
-
-
-def add_snapshot(subs) -> None:
-    """``hermes harness snapshot``."""
-    # STAGE 6 (2026-08-22): the help text read "Write redaction-safe
-    # snapshot.json" until the boot-cache writer it named (``snapshot.write_snapshot``)
-    # was deleted with the read-model lane. This verb BUILDS a frame and prints
-    # it; it writes no store state. The cache preference was resolved from
-    # config, never from argv, so there was no cache-lane flag to retire with
-    # the lane.
-    snap = subs.add_parser("snapshot", help="Build and print a redaction-safe runtime snapshot frame")
-    snap.add_argument("--json", action="store_true")
-    # HQ4 (2026-10-01): one slice instead of the whole ~900 KB frame. Absent, the
-    # full dump is printed exactly as before — Mission Control reads that.
-    snap.add_argument(
-        "--only",
-        type=runtime_commands.parse_snapshot_sections,
-        default=None,
-        metavar="SECTION[,SECTION...]",
-        help="Print only these top-level frame keys (e.g. agents,boards); an unknown key is refused "
-        "with the list of the frame's keys",
-    )
-    snap.set_defaults(func=runtime_commands._cmd_snapshot)
-
-
-def add_stream(subs) -> None:
-    """``hermes harness stream``."""
-    stream = subs.add_parser("stream", help="Emit Mission Control hydrate/delta frames as NDJSON")
-    stream.add_argument("--poll-interval", type=float, default=0.25)
-    stream.add_argument("--heartbeat-interval", type=float, default=5.0)
-    stream.add_argument(
-        "--delta-debounce-ms",
-        type=int,
-        default=200,
-        help="Settle window for coalescing an event burst into one delta frame (0 disables)",
-    )
-    stream.add_argument("--max-frames", type=int, default=None, help=argparse.SUPPRESS)
-    stream.add_argument(
-        "--resync",
-        action="store_true",
-        help="Force the first post-hydrate batch to a full core (S6: a reconnecting fold client re-baselining before it folds patches)",
-    )
-    stream.add_argument(
-        "--fold-entities",
-        default=None,
-        metavar="persona_instance,incident",
-        help=(
-            "Comma-separated entity classes THIS client can fold in place. A batch naming any "
-            "other entity is demoted to a full core rather than shipping a patch the client "
-            "would have to re-hydrate from. Omit the flag for the historical set "
-            "(persona_instance,incident) — exactly today's wire; pass an empty value to declare "
-            "that you fold nothing."
-        ),
-    )
-    stream.set_defaults(func=runtime_commands._cmd_stream)
 
 
 def add_serve(subs) -> None:

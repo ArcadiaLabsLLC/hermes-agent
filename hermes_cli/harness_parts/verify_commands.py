@@ -57,7 +57,6 @@ def _cmd_verify(args) -> int:
     }
     commands = [
         ("harness status", [sys.executable, "-m", "hermes_cli.main", "harness", "status", "--json"]),
-        ("harness snapshot", [sys.executable, "-m", "hermes_cli.main", "harness", "snapshot", "--json"]),
         ("harness config show", [sys.executable, "-m", "hermes_cli.main", "harness", "config", "show", "--json"]),
         ("harness migrate check", [sys.executable, "-m", "hermes_cli.main", "harness", "migrate", "--check", "--json"]),
     ]

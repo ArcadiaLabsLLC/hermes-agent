@@ -514,7 +514,6 @@ def test_the_gate_scanned_a_real_tree():
     for expected in (
         "context.py",
         "test_office_store.py",
-        "test_stream_contract_fixture.py",
     ):
         assert expected in names, f"{expected} is not in the scanned set"
 

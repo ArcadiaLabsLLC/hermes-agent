@@ -129,7 +129,7 @@ def test_the_serve_entry_point_wires_the_real_census(monkeypatch):
     assert captured.get("toolset_census") is log_serve_toolset_census
 
 
-def test_the_census_runs_fourth_and_last_on_the_one_prewarm_thread():
+def test_the_census_runs_last_on_the_one_prewarm_thread():
     """After the provider warmup has discovered the plugins, so the census reads a
     populated registry. Positive control: the census alone still gets a thread.
 
@@ -147,13 +147,12 @@ def test_the_census_runs_fourth_and_last_on_the_one_prewarm_thread():
         iter(['{"id":"1","op":"shutdown"}']),
         io.StringIO(),
         dispatch=lambda argv: 0,
-        snapshot_prewarm=lambda: order.append("snapshot"),
         provider_prewarm=lambda: order.append("provider"),
         actor_prewarm=lambda: order.append("actor"),
         toolset_census=lambda: (order.append("census"), done.set()),
     )
     assert done.wait(10)
-    assert order == ["snapshot", "provider", "actor", "census"]
+    assert order == ["provider", "actor", "census"]
 
     alone = threading.Event()
     serve_loop(

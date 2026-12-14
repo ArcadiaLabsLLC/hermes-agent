@@ -69,8 +69,7 @@ def test_status_projects_operator_channels_for_persona_instances(isolate_agent_r
     )
     assert "persona_chat_history" in s
     assert "persona_chat_trace" in s
-    assert "included" in s["parity"]["completeness"]["persona_chat_history"]
-    assert "included" in s["parity"]["completeness"]["persona_chat_trace"]
+    assert "parity" not in s
 
 
 def test_status_surfaces_lanes_repo_locks_and_retired_swarm_budget_shape(isolate_agent_runtime_root):

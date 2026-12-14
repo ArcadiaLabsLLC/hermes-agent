@@ -14,8 +14,6 @@ from hermes_cli.harness_parts.serve.constants import (
 from hermes_cli.harness_parts.serve.boot import (
     _prewarm_persona_chat_actors,
     _prewarm_provider_runtime,
-    _prewarm_read_model_snapshot,
-    _prewarm_read_model_snapshot_in_worker,
     install_harness_skills_at_boot,
 )
 from hermes_cli.harness_parts.serve.session import (
@@ -179,18 +177,16 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
             pool_size=getattr(args, "pool_size", DEFAULT_POOL_SIZE)
             or DEFAULT_POOL_SIZE,
             boot_timeline=timeline,
-            snapshot_prewarm=_prewarm_read_model_snapshot_in_worker,
-            # The production wiring for both warmups. The provider one is
-            # injected here rather than hardcoded in the loop (EG-3.2): it is
-            # policy, it now runs BEHIND the read-model build on one thread, and
-            # a loop unit test must not import the OpenAI SDK to observe a ready
+            # The production wiring for the warmups, first on one thread. Injected
+            # here rather than hardcoded in the loop (EG-3.2): it is policy, and a
+            # loop unit test must not import the OpenAI SDK to observe a ready
             # frame.
             provider_prewarm=_prewarm_provider_runtime,
-            # Third and last on that one thread. Injected here for the same
+            # Second on that one thread. Injected here for the same
             # reason the provider warmup is: it is policy, and a loop unit test
             # must not construct a persona agent to observe a ready frame.
             actor_prewarm=_prewarm_persona_chat_actors,
-            # Fourth and last on that thread (tool-visibility split, slice 2):
+            # Third and last on that thread (tool-visibility split, slice 2):
             # the boot's ``toolset_census`` log receipt. Injected for the same
             # reason — a loop unit test must not run plugin discovery.
             toolset_census=log_serve_toolset_census,

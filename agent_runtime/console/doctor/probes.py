@@ -1,4 +1,4 @@
-"""The six one-question probes: orphan worktrees, event log, persona binding, root-config misplacement, model authority, snapshot null ids.
+"""The five one-question probes: orphan worktrees, event log, persona binding, root-config misplacement, model authority.
 
 Map: ``agent_runtime/console/doctor/__init__.py``.
 """
@@ -222,48 +222,4 @@ def _model_authority_report(_context: _DoctorProbeContext | None = None) -> dict
         "persona_pins": pins,
         "divergent": override.get("model_state") == OVERRIDE_STATE_SHADOWING,
         "notices": notices,
-    }
-
-
-def _snapshot_null_id_report(context: _DoctorProbeContext) -> dict[str, Any]:
-    """Null-id rows observed in the frame, plus whether the frame built at all.
-
-    A build CRASH used to be returned as one ``snapshot_null_id_rows`` defect —
-    the counter naming a defect class nobody observed, sending an investigator
-    hunting null-id rows in a frame that never existed. The two facts are now
-    separate: the defect list only ever holds rows actually inspected, and the
-    build outcome rides its own ``snapshot_build`` section as ``unknown`` + the
-    error, which clears the report's ``ok`` without inventing a finding.
-
-    They are two PAYLOAD keys from this one probe — ``rows`` and ``build`` —
-    published by the table, which is why the section still contributes exactly
-    one ``health`` and one count.
-    """
-
-    try:
-        snapshot = context.snapshot_builder()
-    except Exception as exc:
-        build = {
-            "health": HEALTH_UNKNOWN,
-            "observed": False,
-            "error": _error_text(exc),
-        }
-        return {"health": HEALTH_UNKNOWN, "rows": [], "build": build}
-    expected = {
-        "agents": "persona_id",
-        "persona_instances": "persona_instance_id",
-    }
-    defects: list[dict[str, Any]] = []
-    for collection, id_key in expected.items():
-        rows = snapshot.get(collection)
-        if not isinstance(rows, list):
-            continue
-        for index, row in enumerate(rows):
-            if isinstance(row, dict) and not row.get(id_key):
-                defects.append({"collection": collection, "index": index, "id_key": id_key})
-    health = HEALTH_DEFECT if defects else HEALTH_OK
-    return {
-        "health": health,
-        "rows": defects,
-        "build": {"health": health, "observed": True},
     }

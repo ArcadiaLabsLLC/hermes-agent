@@ -8,7 +8,6 @@
   "_refuse: agent_runtime/agents/characters/charsheet/fake_draftsman.py, agent_runtime/running_work/dispatch/agent_chat_remote.py",
   "_resolve: agent_runtime/install_roots/process_stamp.py, scripts/doc_cite_report.py",
   "_safe_text: agent_runtime/agents/identity/persona_templates/rows.py, agent_runtime/store/events.py, agent_runtime/vocabulary/projection_accountant.py",
-  "_walk: agent_runtime/providers/local_llama/engine.py, hermes_cli/harness_parts/characters/payload_contract.py, scripts/dump_cli_contract.py",
-  "_write_manifest: agent_runtime/store/event_rotation.py, scripts/generate_agent_runtime_stream_fixtures.py"
+  "_walk: agent_runtime/providers/local_llama/engine.py, hermes_cli/harness_parts/characters/payload_contract.py, scripts/dump_cli_contract.py"
  ]
 }

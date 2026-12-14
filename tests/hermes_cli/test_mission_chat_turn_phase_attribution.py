@@ -240,30 +240,6 @@ def test_the_fixture_build_is_actually_inside_the_turn_window(attributed_turn):
 
 
 @pytest.mark.parametrize("attributed_turn", [(_INSIDE_BUILD,)], indirect=True)
-def test_a_build_inside_the_turn_window_is_counted(attributed_turn):
-    assert attributed_turn["builds_overlapped"] == 1
-
-
-@pytest.mark.parametrize("attributed_turn", [(_OUTSIDE_BUILD,)], indirect=True)
-def test_a_build_shifted_outside_the_turn_window_is_not_counted(attributed_turn):
-    """The named sabotage for this stage, as a permanent row.
-
-    Same ledger, same turn, one build moved off the window: the count must fall
-    to a hard ``0``. If it stayed at 1 the counter would be measuring "a build
-    happened at some point", which acquits or convicts nothing.
-    """
-
-    assert attributed_turn["builds_overlapped"] == 0
-
-
-@pytest.mark.parametrize(
-    "attributed_turn", [(_INSIDE_BUILD, _OUTSIDE_BUILD)], indirect=True
-)
-def test_only_the_overlapping_build_of_a_mixed_ledger_is_counted(attributed_turn):
-    assert attributed_turn["builds_overlapped"] == 1
-
-
-@pytest.mark.parametrize("attributed_turn", [(_INSIDE_BUILD,)], indirect=True)
 def test_the_turn_records_the_registry_probe_rounds_it_paid_for(attributed_turn):
     """Baseline at the anchor, second read at ``agent_ready``: 11 - 7."""
 

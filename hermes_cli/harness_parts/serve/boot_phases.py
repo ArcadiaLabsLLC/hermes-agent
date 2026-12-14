@@ -955,8 +955,8 @@ class BootPhases:
             # rather than as a failure.
             "rpc": rpc_manifest(),
             # The OP lane's half of the same promise (TC-1/C-1). ``ready`` is
-            # stdio's greeting, so this is where a stdio client learns that
-            # ``{"op":"subscribe","lane":"stream"}`` is carried here rather than
+            # stdio's greeting, so this is where a stdio client learns which
+            # ops (and ``subscribe_lanes``) this runtime carries rather than
             # having to send one and read the answer's tea leaves.
             "ops": ops_manifest(transport="stdio", service=self.service),
         }
@@ -972,56 +972,23 @@ class BootPhases:
             self.ready_frame["boot_timeline"] = self.timeline.stamps()
         except Exception:
             pass
-        # Read-model warmup starts BEFORE ``ready`` is announced, unlike the
-        # provider warmup below. The launcher's first request lands within
-        # milliseconds of this frame, and only the build that STARTED FIRST can
-        # be shared: if the request wins the race it leads its own build and
-        # the warmup then queues a second, redundant one behind it. Starting a
-        # daemon thread costs microseconds, so ``ready`` is not delayed.
-        #
-        # ONE thread, and the provider warmup runs on it AFTER the build (EG-3.2,
-        # two independent investigations reaching the same fix: HY-H2 = HC-H3).
-        # It used to be a second daemon thread started just after ``ready``, and
-        # under the GIL its ~5-8s of CPU — OpenAI SDK import, SSL context, and
-        # since BW-H3 the ``model_tools`` import plus the discovery/check_fn storm
-        # — was subtracted from the build the launcher's canvas is waiting on.
-        # Nothing it warms is consumable before that canvas is authoritative: its
-        # purpose is the FIRST CHAT TURN's latency, which is after.
-        #
-        # The brief's one-line version of this fix — reorder the two
-        # ``Thread.start()`` calls — was REFUSED as a no-op by both sources
-        # independently: starts issued microseconds apart schedule nothing, and
-        # the provider prewarm reached ``model_tools`` ~5s in either way.
-        #
-        # Named cost, carried rather than hidden: a chat turn sent inside the (now
-        # shorter) boot window pays the cold SDK import inline, exactly as every
-        # turn did before the prewarm existed — best effort by the prewarm's own
-        # contract. If receipts show first-turn misses, the refinement is
-        # "provider prewarm starts at first-request-enqueue OR build-completion,
-        # whichever is first", not a revert.
-        # Since 2026-08-23 a THIRD step rides the same thread, last: the
-        # persona-chat actor prewarm (Stage 2 of `planned/chat-turn-prep-cost`).
-        # Last on purpose — it queues agent constructions, and a construction
-        # that runs after the provider warmup does not pay the SDK import it
-        # would otherwise pay itself. It only QUEUES here; the constructions run
-        # on that module's own worker, which stands down for any live turn.
-        # A FOURTH step, last of all since 2026-10-08 (tool-visibility split,
-        # slice 2): the ``toolset_census`` log receipt — plugin toolsets no
-        # persona declares. Last because the provider warmup has discovered the
-        # plugins by then; a log line, never a key on the ``ready`` frame.
+        # The warmups start BEFORE ``ready`` is announced, on ONE daemon thread,
+        # in order: the chat turn's one-time provider costs, the persona-chat actor
+        # prewarm (it queues agent constructions, which then skip the SDK import),
+        # and last the ``toolset_census`` log receipt (the provider warmup has
+        # discovered the plugins by then). Starting a daemon thread costs
+        # microseconds, so ``ready`` is not delayed.
         toolset_census = getattr(self, "toolset_census", None)
         if (
-            self.snapshot_prewarm is not None
-            or self.provider_prewarm is not None
+            self.provider_prewarm is not None
             or self.actor_prewarm is not None
             or toolset_census is not None
         ):
 
             def _prewarm_worker() -> None:
-                # Sequential, and each step isolated: a build that raised must
-                # still leave the providers warm (HY-H2), and an injected fake
-                # that raises must not silently cancel the step after it.
-                for step in (self.snapshot_prewarm, self.provider_prewarm, self.actor_prewarm, toolset_census):
+                # Sequential, and each step isolated: an injected fake that
+                # raises must not silently cancel the step after it.
+                for step in (self.provider_prewarm, self.actor_prewarm, toolset_census):
                     if step is None:
                         continue
                     try:
@@ -1056,11 +1023,6 @@ class BootPhases:
             )
         except Exception:
             pass
-        # (Both warmups run on the single thread started just before the ready
-        # frame above — the read-model build first, then the chat turn's one-time
-        # costs. The invariant the two-thread arrangement was written to protect
-        # is now provable rather than raced: the build cannot queue behind the
-        # ~3s SDK import, because that import has not started yet.)
         # A busy serve must never look dead. The launcher's stream watchdog
         # keys on "no frames for N seconds", and when pool workers are deep in
         # chat-turn work the infinite `stream` request's generator can starve

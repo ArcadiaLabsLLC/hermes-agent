@@ -314,45 +314,6 @@ def test_a_window_with_no_receipts_is_a_failure_not_a_pass():
     assert "UNMEASURED" in text, text
 
 
-def test_the_script_exits_non_zero_on_an_unmeasured_window(tmp_path, capsys):
-    """The exit code is the part a checklist or a QA lane actually reads."""
-
-    from scripts.core_cache_demote_census import (
-        EXIT_OK,
-        EXIT_SELF_PERTURBATION,
-        EXIT_UNMEASURED,
-        main,
-    )
-
-    empty = tmp_path / "agent.log"
-    empty.write_text("2026-08-01 10:00:00 INFO x: unrelated\n", encoding="utf-8")
-    assert main(["--log", str(empty)]) == EXIT_UNMEASURED
-
-    missing = tmp_path / "not-here.log"
-    assert main(["--log", str(missing)]) == EXIT_UNMEASURED
-
-    perturbing = tmp_path / "perturbing.log"
-    perturbing.write_text(
-        "2026-08-21 15:33:01 INFO agent_runtime.core_cache: snapshot_core_cache "
-        f"core_source={core_cache.CORE_SOURCE_REBUILT} caller=hub "
-        f"reason={core_cache.DEMOTE_FINGERPRINT_MISMATCH} inputs=23107 "
-        f"{core_cache._diff_detail(core_cache.DIFF_SCOPE_LAST_PAIR, ['C:/s/' + DRAIN_STATE_FILENAME])}\n",
-        encoding="utf-8",
-    )
-    assert main(["--log", str(perturbing)]) == EXIT_SELF_PERTURBATION
-
-    churn = tmp_path / "churn.log"
-    churn.write_text(
-        "2026-08-21 15:33:01 INFO agent_runtime.core_cache: snapshot_core_cache "
-        f"core_source={core_cache.CORE_SOURCE_REBUILT} caller=hub "
-        f"reason={core_cache.DEMOTE_FINGERPRINT_MISMATCH} inputs=23107 "
-        f"{core_cache._diff_detail(core_cache.DIFF_SCOPE_LAST_PAIR, ['C:/s/workspaces/w.json'])}\n",
-        encoding="utf-8",
-    )
-    assert main(["--log", str(churn)]) == EXIT_OK
-    capsys.readouterr()
-
-
 # --------------------------------------------------------------------------- #
 # 5. the census parses what the producer emits — driven end-to-end
 # --------------------------------------------------------------------------- #
@@ -455,37 +416,6 @@ def _lazy_capture_lines(caplog, site: str) -> list[str]:
     finally:
         _seams.reset_fingerprint_home()
     return [record.getMessage() for record in caplog.records]
-
-
-def test_a_lazy_fingerprint_home_capture_is_counted_and_is_the_verdict(caplog, tmp_path, capsys):
-    """Plan core-cache-home-capture-timing, HC-3: the census counted ``reason=home_mismatch`` (the
-    judging side) and not ``fingerprint_home_lazy_capture`` (the producing side, a boot earlier).
-
-    *Kill:* drop the lazy-capture branch from ``census_demotes``. The receipt is then neither a
-    demote nor a hit, the count is 0 and the verdict falls to ``no_demote_lines_parsed``.
-    """
-
-    from agent_runtime.core_cache_census import VERDICT_HOME_LAZY_CAPTURE
-    from scripts.core_cache_demote_census import EXIT_HOME_LAZY_CAPTURE, main
-
-    lines = _lazy_capture_lines(caplog, "probe:census_lazy")
-    assert len(lines) == 1, lines
-    churn = _churn_line()
-
-    alone = census_demotes(lines)
-    assert alone["home_lazy_capture"] == {"lines": 1, "sites": {"probe:census_lazy": 1}}
-    assert alone["verdict"] == VERDICT_HOME_LAZY_CAPTURE and alone["demotes_parsed"] == 0
-    assert "UNMEASURED" in format_census(alone)
-
-    # A lazy capture outranks store churn: churn alone would read "working as designed".
-    mixed = census_demotes(lines + churn)
-    assert mixed["verdict"] == VERDICT_HOME_LAZY_CAPTURE
-    assert "HOME LAZY CAPTURE" in format_census(mixed)
-
-    log = tmp_path / "agent.log"
-    log.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    assert main(["--log", str(log)]) == EXIT_HOME_LAZY_CAPTURE
-    capsys.readouterr()
 
 
 def test_without_a_lazy_receipt_the_family_reads_zero_and_changes_nothing(caplog):

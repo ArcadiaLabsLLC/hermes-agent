@@ -36,7 +36,6 @@ __all__ = [
     "_prewarm_constructions_overlapped",
     "_registry_probe_rounds",
     "_safe_pre_admit_timings",
-    "_snapshot_builds_overlapped",
     "_turn_skill_resolver",
     "_visibility_bundle_builds",
     "_visibility_bundle_diff_cursor",
@@ -697,9 +696,8 @@ def _safe_pre_admit_timings(value):
 
 def _prewarm_constructions_overlapped(marks, *, until_ms):
     """chat-turn-prep Stage 6: chat-actor prewarms whose span intersects
-    ``anchor → until_ms``. The same window, the same clock and the same
-    absent-never-zero rule as :func:`_snapshot_builds_overlapped` — the two
-    receipts differ only in which competitor for the GIL they count.
+    ``anchor → until_ms``, on the anchor's own monotonic clock. Absent, never
+    zero, for a window that was never marked.
 
     The window's near end IS the admitted window's near end: ``admitted_turn()``
     is entered in the same statement that takes this anchor, so "ran inside the
@@ -713,35 +711,6 @@ def _prewarm_constructions_overlapped(marks, *, until_ms):
 
         anchor = marks.anchor_monotonic
         return persona_chat_actor_prewarm.overlapping_constructions(
-            start=anchor, end=anchor + (float(until_ms) / 1000.0)
-        )
-    except Exception:
-        return None
-
-
-def _snapshot_builds_overlapped(marks, *, until_ms):
-    """Stage 4: snapshot builds whose span intersects ``anchor → until_ms``.
-
-    ``until_ms`` is a mark off the same monotonic anchor (``stream_done``), so
-    the window is reconstructed on the build ledger's own clock — never from
-    wall stamps, and never across processes.
-
-    Returns ``None`` — leaving the key ABSENT — for a window that was never
-    marked (the turn did not reach ``stream_done``) or for a process that has
-    never led a build and therefore cannot see the lane. A ``0`` from here is a
-    real measurement: builds happened in this process and none of them touched
-    this turn. That distinction is the entire point of the counter, because the
-    warm sample turn stayed fast WITH a concurrent build and the remedy
-    decision turns on whether that generalizes.
-    """
-
-    if until_ms is None:
-        return None
-    try:
-        from agent_runtime import snapshot_build_ledger
-
-        anchor = marks.anchor_monotonic
-        return snapshot_build_ledger.overlapping_builds(
             start=anchor, end=anchor + (float(until_ms) / 1000.0)
         )
     except Exception:

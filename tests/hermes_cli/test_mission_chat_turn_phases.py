@@ -383,14 +383,14 @@ def test_the_dead_turn_still_records_what_it_DID_reach(dead_before_provider):
 
 
 def test_the_dead_turn_carries_no_stage_four_counters(dead_before_provider):
-    """``builds_overlapped`` is defined over anchor → stream_done.
+    """``prewarm_overlapped`` is defined over anchor → stream_done.
 
     No ``stream_done`` means no window, and no window means no count — not a
     zero. A zero here would claim "no builds overlapped this turn", which is a
     finding nobody made.
     """
 
-    assert "builds_overlapped" not in dead_before_provider[TURN_PHASES_KEY]
+    assert "prewarm_overlapped" not in dead_before_provider[TURN_PHASES_KEY]
 
 
 # --------------------------------------------------------------------------- #
@@ -1085,7 +1085,7 @@ def test_a_v3_records_phase_block_survives_the_READ_boundary(tmp_path, monkeypat
                     "anchored_at": "2026-08-21T21:17:43.400000Z",
                     "request_received": 0,
                     "provider_first_byte": 5400,
-                    "builds_overlapped": 0,
+                    "prewarm_overlapped": 0,
                 },
             }
         },
@@ -1094,7 +1094,7 @@ def test_a_v3_records_phase_block_survives_the_READ_boundary(tmp_path, monkeypat
     assert phases["provider_first_byte"] == 5400
     # A real zero survives; it is a measurement, and the sanitizer's job is to
     # drop the unreadable, never to prune the honest.
-    assert phases["builds_overlapped"] == 0
+    assert phases["prewarm_overlapped"] == 0
     assert "stream_done" not in phases
 
 

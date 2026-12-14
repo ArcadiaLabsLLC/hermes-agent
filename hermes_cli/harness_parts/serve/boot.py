@@ -1,11 +1,12 @@
 """Boot-time helpers the loop and ``_cmd_serve`` call once: logging repoint, the boot
-fault seam, the runtime-state fingerprint, the three prewarms, the skill install and the
+fault seam, the runtime-state fingerprint, the prewarms, the skill install and the
 import-tax annotation.
 """
 
 from __future__ import annotations
 
 import os
+import stat
 from typing import Any
 
 from hermes_cli.harness_parts.serve.constants import (
@@ -23,8 +24,6 @@ __all__ = [
     "_maybe_inject_boot_fault",
     "_prewarm_persona_chat_actors",
     "_prewarm_provider_runtime",
-    "_prewarm_read_model_snapshot",
-    "_prewarm_read_model_snapshot_in_worker",
     "_repoint_logging_root_stderr",
     "_runtime_state_fingerprint",
     "_stat_board_tree",
@@ -258,21 +257,9 @@ def _runtime_state_fingerprint() -> tuple | None:
         # also stops the poll loop from opening — and potentially creating — a
         # database just to read its own filename.
         from agent_runtime.chats import chat_session_db_path
-        from agent_runtime.core_cache.walk import sqlite_fingerprint_triples
 
-        # Keyed through the SHARED SQLite authority, not a raw stat of the three
-        # siblings, since 2026-08-21. SQLite deletes the WAL on a clean
-        # last-close and re-creates it EMPTY on the next open, so under the raw
-        # stat this entry flipped between ``-1/-1`` and a fresh ``mtime_ns``
-        # every time any process merely OPENED the chat database — keeping this
-        # cache permanently cold for reasons that were never content. That is
-        # the defect the 2026-08-09 analysis named; the mask that answers it has
-        # existed in ``core_cache`` since MC-3b and had simply never been
-        # propagated to the two poll lanes. A real commit still moves this
-        # entry: uncheckpointed the WAL is non-empty and keyed in full,
-        # checkpointed the frames are in ``state.db`` whose own triple is here.
         db_path = str(chat_session_db_path())
-        for suffix, mtime_ns, size in sqlite_fingerprint_triples(db_path):
+        for suffix, mtime_ns, size in _sqlite_fingerprint_triples(db_path):
             parts.append((db_path + suffix, mtime_ns, size))
     except Exception:
         # Chat persistence unavailable → its absence is itself stable.
@@ -280,125 +267,41 @@ def _runtime_state_fingerprint() -> tuple | None:
     return tuple(parts)
 
 
-def _prewarm_read_model_snapshot() -> None:
-    """Build ONE read-model core in the background right after ``ready``.
+#: The SQLite files one database is: the main file, its WAL and its rollback journal.
+_DB_SIBLINGS = ("", "-wal", "-journal")
+_WAL_SIBLING = "-wal"
 
-    A fresh serve child's first snapshot build costs ~7.5s against ~2.2s warm
-    (measured 2026-08-09, B4/B11): ~5s of that is per-process cache fill —
-    YAML parse cache, tool-visibility memos, skill resolution, the event tail.
-    Serve is long-lived, so paying it on a daemon thread the moment the child
-    is ready takes it off whichever request would otherwise have been first.
 
-    Since EG-3.1 this build is also the process's cache CONSULTATION and, when it
-    demotes, its write-back: ``build_snapshot`` stats every build input and either
-    loads the persisted core (~2 s, ``core_source=cache``) or rebuilds and
-    persists what it built under ``<store_root>/serve_read_model/``. So the
-    prewarm is no longer read-only — it is the fastest place in the boot to
-    discover which of the two this child is paying for. It still writes no STORE
-    state (it never called ``write_snapshot``, the ``snapshot.json`` boot-cache
-    writer — and Stage 6 deleted that writer outright, so the bypass this line
-    used to describe is now the only behaviour there is), and the cache write is
-    best-effort by contract. Concurrency is
-    handled by the builder's own coalescing — a real request arriving mid-build
-    joins it (hydrate) or waits and shares the next one; it never double-builds.
-    Best effort by contract: a failure here surfaces on the first real request
-    exactly as it would have without the prewarm.
+def _sqlite_fingerprint_triples(db_path: str) -> tuple[tuple[str, int, int], ...]:
+    """``(suffix, mtime_ns, size)`` per sibling of one SQLite database.
 
-    ``build_info={"caller": "prewarm"}`` is what makes this build appear in the
-    log at all. It is the most expensive build of a cold boot and, until the
-    builder learned to emit its own receipt, it was the only one with no line
-    anywhere: every ``snapshot_build`` line in the boot window belonged to a
-    caller that RODE it, which is how one build came to look like three
-    (plan EG-2.1). Naming the caller here costs a dict.
+    An absent file keys ``-1/-1`` and a directory ``-2/-2``. A WAL with no frames
+    (absent or empty) keys ``0/0``: SQLite deletes the WAL at the last clean close
+    and re-creates it EMPTY on the next open, so under a raw stat the entry flipped
+    every time any process merely OPENED the chat database and the poll response
+    cache stayed cold for reasons that were never content. A real commit still
+    moves the key: uncheckpointed the WAL is non-empty and keyed in full,
+    checkpointed the frames are in the main file, whose own triple is here.
     """
 
-    try:
-        from agent_runtime.snapshot.build import build_snapshot
-
-        build_snapshot(build_info={"caller": "prewarm", "reason": "boot"})
-    except Exception:
-        import logging as _logging
-
-        _logging.getLogger(__name__).debug(
-            "serve snapshot prewarm did not complete", exc_info=True
-        )
-
-
-def _prewarm_read_model_snapshot_in_worker() -> None:
-    """The serve's production prewarm: bind the resident snapshot worker, then prewarm.
-
-    Plan snapshot-offproc S2: bound here, so the cold prewarm build is the worker's
-    first and the boot pays it once, as before; off where
-    ``snapshot.subprocess_worker`` is off. The serve session unbinds it at teardown.
-    A separate step so a caller of :func:`_prewarm_read_model_snapshot` (a unit
-    test) never starts a process.
-    """
-
-    bound = False
-    try:
-        from agent_runtime.snapshot_worker.executor import bind
-
-        bound = bool(bind())
-    except Exception:
-        import logging as _logging
-
-        _logging.getLogger(__name__).warning(
-            "snapshot worker bind failed; building in process", exc_info=True
-        )
-    if bound:
-        # RT-PREWARM-BUILD-AGENTS-READINESS-COLD S1: the cold build now runs in the
-        # WORKER's interpreter, so this process's own one-time costs (tool and
-        # plugin imports, ~3-5 s cold) no longer contend with it for a GIL and
-        # need not wait 5-13 s behind it — a turn sent in that window paid them
-        # itself (live 2026-10-25 P1: send-prep 7,723 ms, cpu 7,390). In process
-        # (no worker) the order stays sequential, for the reason below.
-        _start_concurrent_provider_warm()
-    _prewarm_read_model_snapshot()
-
-
-#: The provider warm started beside a worker-bound build, joined by the
-#: sequential step that would otherwise have run it (so the actor prewarm still
-#: starts only after it, the order ``_prewarm_persona_chat_actors`` relies on).
-_CONCURRENT_PROVIDER_WARM: dict[str, Any] = {"thread": None}
-
-
-def _reset_concurrent_provider_warm_for_tests() -> None:
-    _CONCURRENT_PROVIDER_WARM["thread"] = None
-
-
-def _register_concurrent_provider_warm_state() -> None:
-    from agent_runtime.vocabulary import register_process_state
-
-    register_process_state(
-        __name__, _reset_concurrent_provider_warm_for_tests, holds=("_CONCURRENT_PROVIDER_WARM",)
-    )
-
-
-_register_concurrent_provider_warm_state()
-
-
-def _start_concurrent_provider_warm() -> None:
-    import threading
-
-    if _CONCURRENT_PROVIDER_WARM["thread"] is not None:
-        return
-    thread = threading.Thread(target=_provider_warm_steps, name="harness-serve-provider-warm", daemon=True)
-    _CONCURRENT_PROVIDER_WARM["thread"] = thread
-    thread.start()
+    triples: list[tuple[str, int, int]] = []
+    for suffix in _DB_SIBLINGS:
+        try:
+            st = os.stat(db_path + suffix)
+        except OSError:
+            mtime_ns, size = -1, -1
+        else:
+            if stat.S_ISDIR(st.st_mode):
+                mtime_ns, size = -2, -2
+            else:
+                mtime_ns, size = int(st.st_mtime_ns), int(st.st_size)
+        if suffix == _WAL_SIBLING and size <= 0:
+            mtime_ns, size = 0, 0
+        triples.append((suffix, mtime_ns, size))
+    return tuple(triples)
 
 
 def _prewarm_provider_runtime() -> None:
-    """The sequential provider-warm step: join the concurrent warm when the
-    worker-bound prewarm started one, else run the warm here."""
-
-    thread = _CONCURRENT_PROVIDER_WARM["thread"]
-    if thread is not None:
-        thread.join()
-        return
-    _provider_warm_steps()
-
-
-def _provider_warm_steps() -> None:
     """Best-effort warmup of the per-process one-time costs a chat turn pays.
 
     Runs on a daemon thread right after the ready frame. Each step is

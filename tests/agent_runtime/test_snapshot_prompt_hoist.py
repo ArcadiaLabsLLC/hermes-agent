@@ -21,6 +21,7 @@ import json
 
 import pytest
 
+from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime import prompt_observability as po
 from tests.agent_runtime.snapshot_bytes import snapshot_size_budget
 
@@ -368,7 +369,7 @@ def test_snapshot_evicts_layer_bodies_while_disk_keeps_them(
         }
     )
 
-    section = po.snapshot_prompt_observability(
+    section = prompt_observability_section(
         personas=[],
         persona_instances=[_profile_instance("persona_chat_alice")],
     )
@@ -412,7 +413,7 @@ def test_layer_body_eviction_is_the_frame_shrink_it_claims():
 
 
 # --------------------------------------------------------------------------- #
-# Integration through snapshot_prompt_observability + ref→content parity.
+# Integration through prompt_observability_section + ref→content parity.
 # --------------------------------------------------------------------------- #
 def _profile_instance(session_id: str):
     from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
@@ -453,7 +454,7 @@ def _persist_alice_row(context_id: str = "ctx_alice"):
 
 def test_snapshot_prompt_observability_hoists_by_default(isolate_agent_runtime_root):
     _persist_alice_row()
-    section = po.snapshot_prompt_observability(
+    section = prompt_observability_section(
         personas=[],
         persona_instances=[_profile_instance("persona_chat_alice")],
     )
@@ -489,7 +490,7 @@ def test_the_builders_own_sub_spans_never_reach_the_FRAME():
     ``delta_agent_create_narrow_profile`` fixture the first time the stage ran.
 
     *Killing mutation:* drop the ``_evict_builder_timings`` call from
-    ``snapshot_prompt_observability`` and the producer-contract check goes red
+    ``prompt_observability_section`` and the producer-contract check goes red
     on a fixture nobody edited.
     """
 
@@ -555,7 +556,7 @@ def test_fresh_live_context_advertises_only_collectable_catalog_refs(
     )
     catalogs = {}
 
-    section = po.snapshot_prompt_observability(
+    section = prompt_observability_section(
         personas=[persona],
         persona_instances=[instance],
         catalog_sink=catalogs,
@@ -573,7 +574,7 @@ def test_hoisted_refs_resolve_to_the_persisted_lists(isolate_agent_runtime_root)
     # byte-for-byte. (S7-B: the hoisted shape is the only shape; parity is proven
     # against the known persisted input, not a legacy inline frame build.)
     _persist_alice_row()
-    hoisted = po.snapshot_prompt_observability(
+    hoisted = prompt_observability_section(
         personas=[], persona_instances=[_profile_instance("persona_chat_alice")]
     )
     hoisted_row = next(r for r in hoisted["chat_contexts"] if r["context_id"] == "ctx_alice")
@@ -646,7 +647,7 @@ def test_a_per_profile_instances_lineage_is_read_from_its_own_head(isolate_agent
     instance.chat_head_home, instance.chat_head_kind = str(alice), kind
     process = SessionDB(db_path=base / "state.db")
     try:
-        section = po.snapshot_prompt_observability(personas=[], persona_instances=[instance], session_db=process)
+        section = prompt_observability_section(personas=[], persona_instances=[instance], session_db=process)
     finally:
         process.close()
     row = next(r for r in section["chat_contexts"] if r.get("persona_instance_id") == instance.id)

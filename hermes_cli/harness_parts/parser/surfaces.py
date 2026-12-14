@@ -1,4 +1,4 @@
-"""The Mission Control surface families: flow, checkpoint, skills, prompt-context, board, office, level, map.
+"""The Mission Control surface families: flow, skills, prompt-context, board, office, level, map.
 
 One ``add_<family>(subs)`` per ``hermes harness`` family, in the order the
 contract fixture lists them; ``parser.PARSER_FAMILIES`` is the only reader.
@@ -12,7 +12,6 @@ from .common_args import _add_stage42_global_args
 from .lazy import lazy_module
 
 board_commands = lazy_module("hermes_cli.harness_parts.board")
-checkpoint_commands = lazy_module("hermes_cli.harness_parts.checkpoint_commands")
 flow_commands = lazy_module("hermes_cli.harness_parts.flow_commands")
 level_commands = lazy_module("hermes_cli.harness_parts.level")
 map_commands = lazy_module("hermes_cli.harness_parts.map")
@@ -24,7 +23,6 @@ skills_pending_commands = lazy_module("hermes_cli.harness_parts.skills_pending_c
 __layer__ = "wiring"
 __all__ = [
     "add_board",
-    "add_checkpoint",
     "add_flow",
     "add_level",
     "add_map",
@@ -51,38 +49,6 @@ def add_flow(subs) -> None:
     flow_list = flow_subs.add_parser("list", help="List stored flow-graph doc ids")
     flow_list.add_argument("--json", action="store_true")
     flow_list.set_defaults(func=flow_commands._cmd_flow_list)
-
-
-def add_checkpoint(subs) -> None:
-    """``hermes harness checkpoint``."""
-    checkpoint = subs.add_parser(
-        "checkpoint",
-        help="Per-actor read-model checkpoint: bundle the on-disk entity-class stores into a keyed transport envelope (the store IS the checkpoint)",
-    )
-    checkpoint_subs = checkpoint.add_subparsers(dest="checkpoint_command", required=True)
-    checkpoint_fetch = checkpoint_subs.add_parser(
-        "fetch",
-        help="Bundle the per-actor store files into a keyed checkpoint envelope (entity class -> actor id -> row read verbatim); read-only, writes nothing",
-    )
-    checkpoint_fetch.add_argument(
-        "--classes",
-        default=None,
-        help="Comma-separated entity-class filter (default: all discovered classes); absent/unknown names are accounted in requested_absent",
-    )
-    checkpoint_fetch.add_argument(
-        "--max-rows",
-        type=int,
-        default=None,
-        help="Optional per-class row cap; truncation is accounted ({truncated,total,returned}), never silent",
-    )
-    checkpoint_fetch.add_argument("--json", action="store_true")
-    checkpoint_fetch.set_defaults(func=checkpoint_commands._cmd_checkpoint_fetch)
-    checkpoint_classes = checkpoint_subs.add_parser(
-        "classes",
-        help="List discovered entity classes with per-class actor counts and byte sizes (stat only; contents not read)",
-    )
-    checkpoint_classes.add_argument("--json", action="store_true")
-    checkpoint_classes.set_defaults(func=checkpoint_commands._cmd_checkpoint_classes)
 
 
 def add_skills(subs) -> None:

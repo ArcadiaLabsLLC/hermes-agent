@@ -64,7 +64,6 @@ class _DoctorProbeContext:
     worktree_min_age_seconds: int
     include_worktrees: bool
     event_log: EventLog
-    snapshot_builder: Callable[[], dict[str, Any]]
 
 
 @dataclass(frozen=True)
@@ -83,17 +82,13 @@ class DoctorSection:
       ceremony, not clarity.
     * ``publish`` — where its report lands in the payload, as
       ``(dotted destination, key inside the report)``. ``None`` publishes the
-      whole report dict; a key publishes that member, which is how
-      ``snapshot_null_id_rows`` (the row list) and ``snapshot_build`` (whether
-      the frame built at all) stay two payload keys from one probe.
+      whole report dict; a key publishes that member.
     * ``counts`` — the ``summary.finding_counts`` entries it contributes, as
       ``(count name, list key inside the report)``. A count is an OBSERVATION:
       an unexamined section's counts are ``None``, never ``0`` — see
       :func:`run_harness_doctor`.
     * ``detail_source`` — the dotted payload path whose ``error`` the CLI
-      prints beside a non-ok section. Usually the section's own report; the
-      exception is ``snapshot_null_id_rows``, a bare list whose build outcome
-      lives one key over.
+      prints beside a non-ok section: the section's own report.
     """
 
     name: str

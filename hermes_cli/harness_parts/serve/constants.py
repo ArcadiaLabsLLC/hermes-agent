@@ -228,36 +228,12 @@ because the socket lane is injected and OFF unless ``_cmd_serve`` turns it on.
              ``handshake_throttled`` describe the SERVER's state and never do —
              charging them made a blocked window extend itself forever, so a
              client with the right credential could not recover.
-- subscribe: ``{"op":"subscribe","lane":"stream"}`` pushes the SAME hydrate /
-             delta / heartbeat frames ``harness stream`` produces, from ONE
-             shared producer fanned out to every subscriber (a per-batch
-             snapshot rebuild is why it is not one generator per client). A
-             subscriber that outruns its bounded buffer gets
-             ``{"event":"subscription_dropped","reason":"backpressure",…}`` and
-             is unsubscribed — never silently stalled, and never able to wedge
-             the producer or another subscriber. ``{"op":"unsubscribe"}`` ends
-             it cleanly, and so does a disconnect.
-             An optional ``"fold_entities":["persona_instance",…]`` declares
-             which entity classes THIS client can fold in place; the producer
-             promotes a coalesced batch to a small ``patch`` frame only for
-             declared entities and demotes anything else to the full core it
-             would have sent anyway. Omitting it means the historical
-             ``{persona_instance, incident}`` — exactly today's wire, so an
-             un-updated client is unaffected. The producer is SHARED, so the
-             ACCEPTED set is the intersection over every attached subscriber and
-             is echoed on the ``subscribed`` ack (and on the hydrate) rather than
-             left for the client to assume. A malformed declaration is refused
-             with ``{"event":"subscribe_denied","reason":"invalid_fold_entities"}``
-             instead of being silently read as absent.
-             The frames a subscriber receives are the argv stream's frames,
-             not a second contract: byte parity against
-             ``harness stream --fold-entities …`` over one seeded root and one
-             scripted event sequence is a contract test
-             (``tests/agent_runtime/test_serve_stream_lane_parity.py``).
-             Whether THIS runtime carries the lane is answerable before
-             subscribing — see ``"ops"`` / :func:`ops_manifest`.
+- subscribe: refused for every lane
+             (``{"event":"subscribe_denied","reason":"unsupported_lane"}``): the
+             whole-frame stream lane is retired and ``ops.subscribe_lanes`` is
+             empty. Pushes are the per-call feeds of the method lane.
 - connections: ``{"op":"connections"}`` → ``{"event":"socket_connections",…}``
-             (count, and per client: name, build, subscribed, connected_at,
+             (count, and per client: name, build, connected_at,
              frames and bytes pushed). The same block rides the ``version``
              reply, so "who is attached to this runtime" is answerable from the
              handshake a client already performs.
@@ -317,7 +293,6 @@ __all__ = [
     "DEFAULT_POOL_SIZE",
     "DRAINING_EXIT_CODE",
     "DRAIN_TIMEOUT_EXIT_CODE",
-    "FINGERPRINT_HOME_BOOT_SITE",
     "GATEWAY_TRANSPORT",
     "HELLO_OP",
     "OPS",
@@ -348,15 +323,6 @@ __all__ = [
 
 SERVE_SCHEMA_VERSION = 1
 DEFAULT_POOL_SIZE = 4
-
-#: The NAMED boot instant at which this serve captures the core cache's
-#: fingerprint home (HC-1). A constant rather than a literal at the call site
-#: because it is a two-ended contract: it is what
-#: ``core_cache.RECEIPT_FINGERPRINT_HOME_LAZY_CAPTURE`` prints as ``site=`` when
-#: the capture did NOT happen here, and it is what the regression pin asserts the
-#: capture instant to be. The spelling names the frame it follows, so a boot log
-#: and the receipt can be read against each other without consulting this file.
-FINGERPRINT_HOME_BOOT_SITE = "serve_loop:booting_frame_emitted"
 
 # ── The OP lane's advertisement (TC-1/C-1) ───────────────────────────────────
 #
@@ -427,7 +393,6 @@ OPS_EVERY_TRANSPORT: Final[tuple[str, ...]] = (
     "settle_ack",
     "stacks",
     "subscribe",
-    "unsubscribe",
     "version",
 )
 
@@ -483,11 +448,11 @@ OPS_GATEWAY_DENIED: tuple[str, ...] = (
     "connections", "drain", "drain_if_idle", "drain_for_restart", "launcher_beat", "play_sessions_ack", "play_sessions_pending",
     "settle_ack", "stacks")
 
-#: The push lanes ``{"op":"subscribe","lane":…}`` accepts. ONE today, and the
-#: value EG-4.2's launcher gate reads: the argv stream stays the backstop until
-#: a runtime says this word, because the launcher must never unilaterally switch
-#: onto a lane the runtime it is attached to does not carry.
-SUBSCRIBE_LANES: tuple[str, ...] = ("stream",)
+#: The push lanes ``{"op":"subscribe","lane":…}`` accepts: none. The whole-frame
+#: stream lane is retired (row
+#: RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL);
+#: every subscribe is refused ``unsupported_lane``.
+SUBSCRIBE_LANES: tuple[str, ...] = ()
 
 
 # ── Drain ────────────────────────────────────────────────────────────────────
@@ -604,8 +569,8 @@ _LONG_RUN_COMMANDS = (
 # ── Poll response cache (follow-up slice 1 of the serve design doc) ──────────
 #
 # NOT the serve core cache (``<store_root>/serve_read_model/``). This is a
-# per-serve-loop replay cache for the stdout payload of the two read-only poll
-# commands.
+# per-serve-loop replay cache for the stdout payload of the read-only poll
+# command.
 #
 # The disambiguation used to name a THIRD thing, ``agent_runtime/read_model.py``,
 # because "read model" meant three unrelated things in this repo. Stage 6
@@ -614,9 +579,8 @@ _LONG_RUN_COMMANDS = (
 # and has nothing to do with either cache's contents. That naming trap is the
 # reason this comment survives the module it used to warn about.
 #
-# The Launcher polls `harness status --json` / `harness snapshot --json` on a
-# fixed cadence; each build recomputes the full projection (~1.7s status /
-# ~7s snapshot warm) even when NOTHING changed. Serve is a warm process, so it
+# The Launcher polls `harness status --json` on a fixed cadence; each build
+# recomputes the full projection (~1.7s warm) even when NOTHING changed. Serve is a warm process, so it
 # caches the exact stdout payload of these read-only requests keyed by a
 # runtime-state fingerprint (the sequence check) and replays it while the
 # fingerprint holds.
@@ -637,7 +601,6 @@ _LONG_RUN_COMMANDS = (
 
 _CACHEABLE_ARGV: dict[tuple[str, ...], str] = {
     ("harness", "status", "--json"): "status",
-    ("harness", "snapshot", "--json"): "snapshot",
 }
 _READ_CACHE_MAX_AGE_SECONDS = 20.0
 

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-from argparse import Namespace
 
 from hermes_time import now
 
@@ -10,7 +8,6 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.stream import delta_frame, hydrate_frame, stream_frames
 from tests.agent_runtime.stream_liveness_helpers import drain_boot_liveness
-from hermes_cli.harness_parts import runtime_commands
 
 
 def test_hydrate_frame_carries_snapshot_contract(isolate_agent_runtime_root):
@@ -101,21 +98,6 @@ def test_delta_frame_masks_a_secret_inside_a_tuple_and_ships_the_tuple_as_a_list
     )
 
     assert frame["entity"]["event"]["payload"]["output"] == ["API_TOKEN=[redacted]", "all good"]
-
-def test_harness_stream_command_outputs_ndjson(isolate_agent_runtime_root, capsys):
-    assert (
-        runtime_commands._cmd_stream(
-            Namespace(poll_interval=0.01, heartbeat_interval=0.01, max_frames=1)
-        )
-        == 0
-    )
-
-    lines = capsys.readouterr().out.splitlines()
-    assert len(lines) == 1
-    payload = json.loads(lines[0])
-    assert payload["type"] == "hydrate"
-    assert payload["schema_version"] == 1
-
 
 # ── an unknown resume position must not tail from the head of the log ──────
 #

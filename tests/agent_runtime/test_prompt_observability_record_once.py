@@ -24,6 +24,7 @@ import copy
 import json
 import os
 
+from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime.prompt_observability import prompt_observability_dir, prompt_observability_catalogs_dir, prompt_observability_archive_dir, prompt_observability_index_path
 from agent_runtime import prompt_observability as po
 
@@ -480,7 +481,7 @@ def _seed_store(*, legacy_shape: bool) -> None:
 
 
 def _build_frame_section() -> dict:
-    return po.snapshot_prompt_observability(
+    return prompt_observability_section(
         personas=[_persona()],
         persona_instances=[_instance("personainst_live", "sess_current")],
     )
@@ -602,7 +603,7 @@ def test_frame_read_is_roster_sized(isolate_agent_runtime_root):
     total_live_files = len(list(prompt_observability_dir().glob("*.json")))
     assert total_live_files == 12
 
-    section = po.snapshot_prompt_observability(
+    section = prompt_observability_section(
         personas=[_persona()],
         persona_instances=[
             _instance("personainst_l0", "sess_l0"),
@@ -644,7 +645,7 @@ def test_frame_read_excludes_old_sessions_for_live_instance(isolate_agent_runtim
         mtime=1_700_000_100.0,
     )
 
-    section = po.snapshot_prompt_observability(
+    section = prompt_observability_section(
         personas=[_persona()],
         persona_instances=[_instance("personainst_live", "sess_current")],
     )
@@ -664,7 +665,7 @@ def test_deleted_indexed_file_typed_miss_fallback_then_heal(isolate_agent_runtim
     (prompt_observability_dir() / "ctx_l0_r1.json").unlink()
 
     # Phase 1 — typed miss, correct output via the glob fallback (read-only).
-    section = po.snapshot_prompt_observability(
+    section = prompt_observability_section(
         personas=[_persona()],
         persona_instances=[_instance("personainst_l0", "sess_l0")],
     )
@@ -691,7 +692,7 @@ def test_deleted_indexed_file_typed_miss_fallback_then_heal(isolate_agent_runtim
     assert "ctx_l0_r1" not in lane0["context_ids"], "the dangling pointer must be healed away"
 
     # Phase 3 — the read path is back on the index lane, no misses.
-    section = po.snapshot_prompt_observability(
+    section = prompt_observability_section(
         personas=[_persona()],
         persona_instances=[_instance("personainst_l0", "sess_l0")],
     )
@@ -705,7 +706,7 @@ def test_corrupt_index_falls_back_then_heals_at_next_persist(isolate_agent_runti
     prompt_observability_index_path().write_text("{corrupt", encoding="utf-8")
 
     # Read: typed fallback, correct output, NO write (the read path never heals).
-    section = po.snapshot_prompt_observability(
+    section = prompt_observability_section(
         personas=[_persona()],
         persona_instances=[_instance("personainst_l0", "sess_l0")],
     )

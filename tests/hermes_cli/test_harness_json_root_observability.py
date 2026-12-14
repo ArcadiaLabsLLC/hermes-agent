@@ -126,8 +126,6 @@ LEDGER: dict[str, str] = {
         "_cmd_board_card_add", "_cmd_board_card_edit", "_cmd_board_card_move",
         "_cmd_board_card_archive", "_cmd_board_card_restore",
         "_cmd_board_resolve_conflict",
-        # harness_parts/checkpoint_commands.py
-        "_cmd_checkpoint_fetch", "_cmd_checkpoint_classes",
         # harness_parts/flow_commands.py
         "_cmd_flow_set", "_cmd_flow_show", "_cmd_flow_list",
         # harness_parts/office.py
@@ -184,13 +182,6 @@ LEDGER.update(
 )
 LEDGER.update(
     {
-        # The snapshot frame carries the builder's OWN block —
-        # ``parity.resolution`` (agent_runtime/snapshot.py) — for both the CLI
-        # print and the serve/read-model cache lanes. A second top-level copy
-        # of the same answer on the same wire would be the S48 duplication
-        # class, so the verb is exempt rather than double-stamped. Pinned by
-        # test_snapshot_frame_already_carries_parity_resolution below.
-        "_cmd_snapshot": "frame carries parity.resolution from the builder",
         # ``verify`` packets have stated ``runtime_root`` / ``hermes_home`` /
         # ``hermes_profile`` at top level since inception — historically the
         # ONE verb that said which root it checked.
@@ -198,7 +189,7 @@ LEDGER.update(
         # ``agent_runtime.chats.live_log.chat_verbs.turn_audit`` answers with its own
         # ``namespace`` block (kind, id, store_root, machine install id), the
         # audit's statement of which store answered; a second ``resolution``
-        # beside it would be the same duplication ``_cmd_snapshot`` avoids.
+        # beside it would duplicate the answer on one wire (the S48 class).
         "_cmd_mission_chat_audit": "envelope carries turn_audit's namespace block, store_root included",
     }
 )
@@ -487,25 +478,3 @@ def test_ledger_does_not_rot():
         )
 
 
-def test_snapshot_frame_already_carries_parity_resolution():
-    """The ``_cmd_snapshot`` ledger reason is a claim about the producer; pin
-    it at the producer so the exemption cannot outlive the block."""
-
-    # The snapshot builder is a package since lane R3; its modules read as one text.
-    import agent_runtime.snapshot as snapshot_package
-    from tests._downstream.split_package_source import package_source
-
-    snapshot_source = package_source(snapshot_package)
-    tree = ast.parse(snapshot_source)
-    stamped = any(
-        isinstance(node, ast.Dict)
-        and any(
-            isinstance(key, ast.Constant) and key.value == "resolution"
-            for key in node.keys
-        )
-        for node in ast.walk(tree)
-    )
-    assert stamped, (
-        "agent_runtime/snapshot.py no longer stamps a 'resolution' key — the "
-        "_cmd_snapshot LEDGER exemption is stale; attach the block in the verb"
-    )

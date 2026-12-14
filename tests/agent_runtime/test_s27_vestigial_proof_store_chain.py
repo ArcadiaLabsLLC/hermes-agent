@@ -5,7 +5,7 @@ survived across five signatures because it spanned three modules and every hop
 threaded it through without ever reading it:
 
     snapshot.build_snapshot -> _build_snapshot_uncoalesced
-        -> prompt_observability.snapshot_prompt_observability
+        -> prompt_observability.agent_section.prompt_observability_section
             -> runtime_hud.resolve_situational_hud            (never read)
 Zero production call sites passed anything but ``None``; the terminal consumer
 had no body reference at all. A parameter that only ever carries ``None`` into a
@@ -24,7 +24,7 @@ import pkgutil
 
 from agent_runtime import prompt_observability, snapshot
 from agent_runtime import console as runtime_hud
-from agent_runtime.prompt_observability import snapshot_frame
+from agent_runtime.prompt_observability import agent_section
 
 #: ``prompt_observability`` is a package since lane R2's MOVE: the absence scan
 #: reads every module in it, not the ``__init__`` that only re-exports.
@@ -37,7 +37,7 @@ PROMPT_OBSERVABILITY_MODULES = tuple(
 PROOF_STORE_FREE_SIGNATURES = (
     (snapshot, "build_snapshot"),
     (snapshot, "_build_snapshot_uncoalesced"),
-    (snapshot_frame, "snapshot_prompt_observability"),
+    (agent_section, "prompt_observability_section"),
     (runtime_hud, "resolve_situational_hud"),
     (runtime_hud, "situational_hud_for_instance"),
 )

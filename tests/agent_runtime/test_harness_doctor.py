@@ -46,7 +46,7 @@ def test_harness_doctor_flags_shadowing_model_authority(isolate_agent_runtime_ro
         "      model: gpt-5.3-codex-spark\n",
     )
 
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=lambda: {"runs": [], "tasks": []})
+    report = run_harness_doctor(include_worktrees=False)
 
     authority = report["model_authority"]
     assert authority["available"] is True
@@ -67,7 +67,7 @@ def test_harness_doctor_flags_a_redundant_model_override(isolate_agent_runtime_r
         "model:\n  default: gpt-5.6-luna\nagent_runtime:\n  default_model: gpt-5.6-luna\n",
     )
 
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=lambda: {"runs": [], "tasks": []})
+    report = run_harness_doctor(include_worktrees=False)
 
     authority = report["model_authority"]
     assert authority["harness_override"]["model_state"] == "redundant"
@@ -78,7 +78,7 @@ def test_harness_doctor_flags_a_redundant_model_override(isolate_agent_runtime_r
 def test_harness_doctor_model_authority_clean_when_only_top_level(isolate_agent_runtime_root, tmp_path, monkeypatch):
     _write_config(monkeypatch, tmp_path, "model:\n  default: gpt-5.6-luna\n")
 
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=lambda: {"runs": [], "tasks": []})
+    report = run_harness_doctor(include_worktrees=False)
 
     authority = report["model_authority"]
     assert authority["divergent"] is False
@@ -87,46 +87,17 @@ def test_harness_doctor_model_authority_clean_when_only_top_level(isolate_agent_
     assert authority["resolved"]["model"] == "gpt-5.6-luna"
 
 
-def test_harness_doctor_reports_snapshot_null_ids(isolate_agent_runtime_root):
-    report = run_harness_doctor(
-        include_worktrees=False,
-        snapshot_builder=lambda: {"persona_instances": [{"persona_instance_id": None}]},
-    )
-
-    counts = report["summary"]["finding_counts"]
-    assert counts["snapshot_null_id_rows"] == 1
-    assert set(counts) == {
-        "orphan_worktrees",
-        "snapshot_null_id_rows",
-        "misplaced_root_only_keys",
-        # The census contributes THREE counts, because they are three verdicts:
-        # an orphan actor is a defect, an unplaced row is a legal state of a
-        # supported door, and a duplicate placement is two live actors claiming
-        # one item id. A fourth, ``desk_litter``, left on 2026-09-18 with the
-        # agent/desk pairing it counted (schema 10).
-        "orphan_actors",
-        "unplaced_rows",
-        "duplicate_placements",
-    }
-    assert report["findings"]["snapshot_null_id_rows"] == [
-        {"collection": "persona_instances", "index": 0, "id_key": "persona_instance_id"}
-    ]
-    assert report["mode"] == {"fix": False, "dry_run": False}
-
-
 def test_harness_doctor_fix_is_idempotent(isolate_agent_runtime_root):
     dry = run_harness_doctor(
         fix=True,
         dry_run=True,
         include_worktrees=False,
-        snapshot_builder=dict,
     )
     assert dry["repairs"] == {"worktrees_reaped": [], "dry_run": True}
 
     fixed = run_harness_doctor(
         fix=True,
         include_worktrees=False,
-        snapshot_builder=dict,
     )
 
     assert fixed["repairs"] == {"worktrees_reaped": [], "dry_run": False}
@@ -134,11 +105,9 @@ def test_harness_doctor_fix_is_idempotent(isolate_agent_runtime_root):
     again = run_harness_doctor(
         fix=True,
         include_worktrees=False,
-        snapshot_builder=dict,
     )
     assert again["summary"]["finding_counts"] == {
         "orphan_worktrees": 0,
-        "snapshot_null_id_rows": 0,
         "misplaced_root_only_keys": 0,
         "orphan_actors": 0,
         "unplaced_rows": 0,
@@ -165,7 +134,6 @@ def test_harness_doctor_rejects_the_removed_mission_era_parameters(isolate_agent
         with pytest.raises(TypeError):
             run_harness_doctor(
                 include_worktrees=False,
-                snapshot_builder=dict,
                 **{kwarg: 1},
             )
     params = set(inspect.signature(run_harness_doctor).parameters)
@@ -175,7 +143,6 @@ def test_harness_doctor_rejects_the_removed_mission_era_parameters(isolate_agent
         "worktree_min_age_seconds",
         "include_worktrees",
         "event_log",
-        "snapshot_builder",
     }
 
 
@@ -210,7 +177,7 @@ def test_harness_doctor_verdict_spans_the_persona_binding_section(
         lambda *_a, **_k: {"dev": _diverged_binding()},
     )
 
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=dict)
+    report = run_harness_doctor(include_worktrees=False)
 
     assert report["persona_binding"]["diverged_count"] == 1
     assert report["persona_binding"]["health"] == "defect"
@@ -235,7 +202,7 @@ def test_harness_doctor_reports_an_unexamined_section_instead_of_an_all_clear(
 
     monkeypatch.setattr("agent_runtime.console.doctor.probes.event_log_health", _boom)
 
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=dict)
+    report = run_harness_doctor(include_worktrees=False)
 
     assert report["findings"]["event_log"]["health"] == "unknown"
     assert "share violation" in report["findings"]["event_log"]["error"]
@@ -253,37 +220,11 @@ def test_harness_doctor_model_authority_error_is_unknown_not_ok(
         lambda *_a, **_k: (_ for _ in ()).throw(ValueError("config.yaml is not a mapping")),
     )
 
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=dict)
+    report = run_harness_doctor(include_worktrees=False)
 
     assert report["model_authority"]["available"] is False
     assert report["model_authority"]["health"] == "unknown"
     assert "model_authority" in report["summary"]["unexamined_sections"]
-    assert report["ok"] is False
-
-
-def test_harness_doctor_snapshot_crash_is_not_counted_as_a_null_id_row(
-    isolate_agent_runtime_root,
-):
-    """A build CRASH must not be reported as an observation of null-id rows.
-
-    It used to be returned as one ``snapshot_null_id_rows`` defect, so the
-    counter named a defect class nobody looked for and sent the investigator
-    hunting null ids in a frame that never built.
-    """
-
-    def _builder():
-        raise RuntimeError("snapshot build exploded")
-
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=_builder)
-
-    assert report["findings"]["snapshot_null_id_rows"] == []
-    # ``None`` — the class was not observed. A ``0`` here would be the same lie
-    # in the other direction.
-    assert report["summary"]["finding_counts"]["snapshot_null_id_rows"] is None
-    assert report["findings"]["snapshot_build"]["health"] == "unknown"
-    assert report["findings"]["snapshot_build"]["observed"] is False
-    assert "snapshot build exploded" in report["findings"]["snapshot_build"]["error"]
-    assert report["summary"]["needs_fix"] is False
     assert report["ok"] is False
 
 
@@ -292,12 +233,10 @@ def test_harness_doctor_clean_runtime_still_reads_ok(isolate_agent_runtime_root)
 
     report = run_harness_doctor(
         include_worktrees=False,
-        snapshot_builder=lambda: {"agents": [{"persona_id": "dev"}]},
     )
 
     assert report["summary"]["section_health"] == {
         "orphan_worktrees": "ok",
-        "snapshot_null_id_rows": "ok",
         "event_log": "ok",
         "model_authority": "ok",
         "persona_binding": "ok",
@@ -313,7 +252,6 @@ def test_harness_doctor_thresholds_and_findings_carry_no_mission_rows(isolate_ag
         fix=True,
         dry_run=True,
         include_worktrees=False,
-        snapshot_builder=dict,
     )
 
     assert set(report["thresholds"]) == {"worktree_min_age_seconds", "include_worktrees"}
@@ -369,7 +307,7 @@ def test_one_table_row_is_the_whole_cost_of_a_new_doctor_section(
         (*harness_doctor.run.DOCTOR_SECTIONS, _synthetic_section()),
     )
 
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=dict)
+    report = run_harness_doctor(include_worktrees=False)
 
     # 1: section_health.  2: finding_counts.  3: the payload placement.
     assert report["summary"]["section_health"]["synthetic_probe"] == "defect"
@@ -412,36 +350,12 @@ def test_an_unexamined_section_counts_none_from_the_same_table_row(
         (*harness_doctor.run.DOCTOR_SECTIONS, unknown),
     )
 
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=dict)
+    report = run_harness_doctor(include_worktrees=False)
 
     assert report["summary"]["finding_counts"]["synthetic_widgets"] is None
     assert "synthetic_probe" in report["summary"]["unexamined_sections"]
     assert report["summary"]["needs_fix"] is False
     assert report["ok"] is False
-
-
-def test_a_section_may_publish_two_payload_keys_from_one_probe(
-    isolate_agent_runtime_root,
-):
-    """``snapshot_null_id_rows`` and ``snapshot_build``: one probe, two keys.
-
-    The row list and "did the frame build at all" are two different facts and
-    stay two payload keys — but ONE section, contributing one health and one
-    count. This is the case the table's per-key ``publish`` exists for, so it is
-    pinned rather than left as an implementation detail of one entry.
-    """
-
-    report = run_harness_doctor(
-        include_worktrees=False,
-        snapshot_builder=lambda: {"agents": [{"persona_id": None}]},
-    )
-
-    assert report["findings"]["snapshot_null_id_rows"] == [
-        {"collection": "agents", "index": 0, "id_key": "persona_id"}
-    ]
-    assert report["findings"]["snapshot_build"] == {"health": "defect", "observed": True}
-    assert report["summary"]["finding_counts"]["snapshot_null_id_rows"] == 1
-    assert report["summary"]["section_health"]["snapshot_null_id_rows"] == "defect"
 
 
 # ── the roster/office placement census (plan D8) ──────────────────────────────
@@ -502,7 +416,6 @@ def _seed_office(workspace_id: str):
 def _census(**kwargs):
     report = run_harness_doctor(
         include_worktrees=False,
-        snapshot_builder=dict,
         **kwargs,
     )
     return report, report["findings"]["placement_census"]
@@ -885,8 +798,7 @@ def test_a_workspace_of_generic_desks_produces_no_census_finding_at_all(
     Observed: ``assert 'desk_litter' not in {...}`` on the census, and the
     ``finding_counts`` set equality reds with a fourth member. Two sibling
     rosters in this file reddened on the same mutation
-    (``test_harness_doctor_reports_snapshot_null_ids``,
-    ``test_harness_doctor_fix_is_idempotent``), which is the section table
+    (``test_harness_doctor_fix_is_idempotent`` and a sibling since retired), which is the section table
     working as designed — one declaration, four derived rosters.
     """
 
@@ -926,7 +838,6 @@ def test_a_workspace_of_generic_desks_produces_no_census_finding_at_all(
     assert "desk_litter" not in report["summary"]["finding_counts"]
     assert set(report["summary"]["finding_counts"]) == {
         "orphan_worktrees",
-        "snapshot_null_id_rows",
         "misplaced_root_only_keys",
         "orphan_actors",
         "unplaced_rows",
@@ -1371,11 +1282,14 @@ def test_the_doctor_report_declares_its_schema_version(isolate_agent_runtime_roo
     counted. The first non-additive change this payload has made — which is
     precisely the shape a consumer keying off a version number has to be told
     about, and the reason a removal moves the version rather than riding along.
+
+    11: the snapshot null-id section (``findings.snapshot_null_id_rows``,
+    ``findings.snapshot_build`` and its count) left with the snapshot frame.
     """
 
-    report = run_harness_doctor(include_worktrees=False, snapshot_builder=dict)
+    report = run_harness_doctor(include_worktrees=False)
 
-    assert report["schema_version"] == 10
+    assert report["schema_version"] == 11
 
 
 # ── H-H4: which orphan, keyed on facts the store holds ───────────────────────

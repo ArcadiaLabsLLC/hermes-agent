@@ -569,7 +569,7 @@ def _verify_against_a_temp_repo(tmp_path, monkeypatch) -> Path:
 def test_harness_verify_skip_tests_emits_proof_packet(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     repo = _verify_against_a_temp_repo(tmp_path, monkeypatch)
-    # The packet's shape is the subject; the four sub-commands are each a cold
+    # The packet's shape is the subject; the three sub-commands are each a cold
     # ``hermes_cli.main`` boot (well past the 30 s test bound together), and the
     # runner itself is pinned by test_run_verify_command_survives_non_cp1252_bytes_in_child_output.
     from hermes_cli.harness_parts import verify_commands
@@ -591,7 +591,7 @@ def test_harness_verify_skip_tests_emits_proof_packet(tmp_path, monkeypatch, cap
     assert packet["runtime_root"] == str(tmp_path / "runtime")
     assert packet["harness_repo"]["path"] == str(repo) and packet["harness_repo"]["git_head"]
     assert packet["harness_repo"]["dirty"] is False
-    assert {item["label"] for item in packet["commands"]} >= {"harness status", "harness snapshot", "harness config show"}
+    assert {item["label"] for item in packet["commands"]} >= {"harness status", "harness config show"}
     assert packet["tests"] == []
     assert packet["runtime_config"]["validation"]["ok"] is True
     assert all(command[1:3] == ["-m", "hermes_cli.main"] for command in spawned)
@@ -648,7 +648,7 @@ def test_harness_parser_has_no_import_kanban():
         raise AssertionError("import-kanban unexpectedly parsed")
 
 
-def test_harness_cli_init_status_observe_snapshot_e2e(tmp_path, monkeypatch, capsys):
+def test_harness_cli_init_status_observe_e2e(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
 
     init_args = parser().parse_args(["harness", "init", "--json"])
@@ -657,18 +657,11 @@ def test_harness_cli_init_status_observe_snapshot_e2e(tmp_path, monkeypatch, cap
     for argv in [
         ["harness", "status", "--json"],
         ["harness", "observe", "--json"],
-        ["harness", "snapshot", "--json"],
     ]:
         args = parser().parse_args(argv)
         assert args.func(args) == 0
 
     assert capsys.readouterr().out
-    # Stage 6 (duplicate-implementation retirement): `harness snapshot` no
-    # longer writes ANY store state — write_snapshot and the snapshot.json
-    # boot cache went with the read_model.db lane (the launcher's cold-paint
-    # reader was retired at MC-7/P11). The inverse of the old assertion is
-    # the contract now.
-    assert not (tmp_path / "runtime" / "snapshot.json").exists()
 
 
 def _seed_rebind_fixture(tmp_path, monkeypatch):

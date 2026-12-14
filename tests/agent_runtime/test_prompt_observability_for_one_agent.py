@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime import prompt_observability as po
 from agent_runtime.serve.rpc.serve_rpc import console_operations as rpc
 from agent_runtime.serve import method_tier
@@ -33,8 +34,8 @@ def test_one_agent_builds_only_that_agents_row(isolate_agent_runtime_root):
     personas = [_persona("dev"), _persona("ops")]
     roster = [_instance("dev"), _instance("ops")]
 
-    whole = po.snapshot_prompt_observability(personas=personas, persona_instances=roster)
-    one = po.snapshot_prompt_observability(personas=personas, persona_instances=roster,
+    whole = prompt_observability_section(personas=personas, persona_instances=roster)
+    one = prompt_observability_section(personas=personas, persona_instances=roster,
                                            only_instance_id="personainst_ops")
 
     assert _rows_by_instance(whole) == {"personainst_dev", "personainst_ops"}
@@ -54,7 +55,7 @@ def test_one_agents_read_loads_no_other_lanes_persisted_row(isolate_agent_runtim
     })
     roster = [_instance("dev"), _instance("ops")]
 
-    one = po.snapshot_prompt_observability(personas=[_persona("dev"), _persona("ops")],
+    one = prompt_observability_section(personas=[_persona("dev"), _persona("ops")],
                                            persona_instances=roster, only_instance_id="personainst_ops")
 
     assert "ctx_dev_turn" not in {row.get("context_id") for row in one["chat_contexts"]}

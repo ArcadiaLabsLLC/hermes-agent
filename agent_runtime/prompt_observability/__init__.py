@@ -1,13 +1,13 @@
 """The prompt-observability package: what the model was sent, what it cost, and where a reader finds it.
 
 Owner doc: ``docs/agent-runtime-harness/07-observability.md``. This file re-exports
-the names production importers take (``snapshot``, the chat turn commit, the
+the names production importers take (the serve's reads, the chat turn commit, the
 harness CLI); import anything else from the module that owns it, and patch a
 name in the module that LOOKS IT UP.
 
 Entry points (lanes): ``mission_chat`` (the chat turn's row), ``turn_results``
-(what the finished turn adds; the slim final-frame copy), ``snapshot_frame`` (the
-snapshot's section).
+(what the finished turn adds; the slim final-frame copy), ``agent_section`` (one
+agent's section, built on demand).
 
 Modules, by layer (lowest first; a module imports only its own layer or lower):
 
@@ -25,7 +25,7 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
   ``skills_resolver`` (which skills a persona reaches; the installed-catalog
   memo and ``warm_skill_catalog``, a first-turn warm step the harness hands chat-turn), ``skills_context`` (the available and used skill rows), ``installed_skills``
   (the installed catalog on its own: the lean list and one skill's row, no agent asked).
-* lanes — ``mission_chat``, ``turn_results``, ``snapshot_frame``, ``agent_section`` (one agent's section, built on demand), ``revision`` (one agent's prompt
+* lanes — ``mission_chat``, ``turn_results``, ``agent_section`` (one agent's section, built on demand), ``revision`` (one agent's prompt
   revision token, ``runtime.prompt_observability.revision``).
 
 Stores written: ``prompt_observability_dir`` / ``_index_path`` /
@@ -54,7 +54,6 @@ from .mission_chat import mission_chat_prompt_observability
 from .revision import read_prompt_revision
 from .safe_views import turn_usage_from_result
 from .skills_resolver import _SkillObservabilityResolver, warm_skill_catalog
-from .snapshot_frame import snapshot_prompt_observability
 from .spans import PROMPT_OBSERVABILITY_TIMINGS_KEY
 from .turn_results import attach_prompt_observability_turn_results, slim_chat_final_observability
 from .workspace_agents import load_workspace_agents_context
@@ -80,7 +79,6 @@ __all__ = [
     "read_prompt_revision",
     "skills_catalog_by_hash",
     "slim_chat_final_observability",
-    "snapshot_prompt_observability",
     "turn_usage_from_result",
     "warm_skill_catalog",
 ]

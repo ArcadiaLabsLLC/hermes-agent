@@ -231,10 +231,9 @@ def test_board_full_row_accounts_its_card_bound(fixture_store, monkeypatch):
 
 
 def test_office_full_row_accounts_its_actor_bound(fixture_store, monkeypatch):
-    from agent_runtime import snapshot
+    from agent_runtime.office import rows
 
-    monkeypatch.setattr(snapshot.offices, "MAX_OFFICE_ACTORS_PROJECTED", 1)
-    monkeypatch.setattr(snapshot, "MAX_OFFICE_ACTORS_PROJECTED", 1)
+    monkeypatch.setattr(rows, "MAX_OFFICE_ACTORS_PROJECTED", 1)
     office, workspace = fixture_store["office"], fixture_store["workspace"]
     for name in ("bob", "carol"):
         office.upsert_actor(
@@ -566,11 +565,11 @@ def test_board_and_card_rows_delegate_to_the_snapshot_builders(fixture_store, mo
     assert board_commands.card_row(fixture_store["card"])["priority"] == "FROM-BUILDER"
 
 
-def test_office_rows_delegate_to_the_snapshot_builders(fixture_store, monkeypatch):
-    from agent_runtime import snapshot
+def test_office_rows_delegate_to_the_office_row_builders(fixture_store, monkeypatch):
+    import agent_runtime.office as office_door
 
-    real_surface = snapshot.office_summary_row
-    real_actor = snapshot.office_actor_summary_row
+    real_surface = office_door.office_summary_row
+    real_actor = office_door.office_actor_summary_row
 
     def _tagged_surface(surface, actors, **kwargs):
         row = real_surface(surface, actors, **kwargs)
@@ -582,9 +581,9 @@ def test_office_rows_delegate_to_the_snapshot_builders(fixture_store, monkeypatc
         row["persona_id"] = "FROM-BUILDER"
         return row
 
-    # harness_parts.office imports both from ``snapshot.offices`` inside the row builders.
-    monkeypatch.setattr(snapshot.offices, "office_summary_row", _tagged_surface)
-    monkeypatch.setattr(snapshot.offices, "office_actor_summary_row", _tagged_actor)
+    # harness_parts.office imports both from the office door inside the row builders.
+    monkeypatch.setattr(office_door, "office_summary_row", _tagged_surface)
+    monkeypatch.setattr(office_door, "office_actor_summary_row", _tagged_actor)
     office, workspace = fixture_store["office"], fixture_store["workspace"]
     assert office_commands._office_surface_row(office, workspace.id)["folders"] == ["FROM-BUILDER"]
     assert office_commands._office_actor_row(fixture_store["actor"])["persona_id"] == "FROM-BUILDER"

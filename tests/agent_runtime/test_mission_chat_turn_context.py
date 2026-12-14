@@ -25,6 +25,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime.workspaces import LaneWorkspace
 from agent_runtime.chat_turn import TAIL_BUDGET_BYTES, TAIL_CAPABILITY, TAIL_CLARIFY_DISMISSED, TAIL_MCP_ADMISSION, TAIL_TURN_BUDGET, MissionChatTurnResolvers, build_mission_chat_turn_context
 from agent_runtime.console import CAPABILITY_HUD_KEY, HUD_FIELDS, render_capability_block, render_situational_hud_block
@@ -1269,14 +1270,14 @@ def test_a_READINESS_walk_does_not_move_the_chat_lane_BUNDLE_config_revisions(
 
 
 def _prompt_observability_walk_gate(monkeypatch, walked_home):
-    """Park a REAL ``snapshot_prompt_observability`` build inside its binding.
+    """Park a REAL ``prompt_observability_section`` build inside its binding.
 
     The sibling of ``_readiness_walk_gate``, one snapshot section over. The gate
     is ``prompt_observability.skills_resolver._installed_skill_catalog``, the first call the
     per-persona body makes INSIDE ``skill_profile_context`` on a cache miss (a
     fresh ``_SkillObservabilityResolver`` guarantees the miss).
 
-    Driven through ``snapshot_prompt_observability`` rather than through
+    Driven through ``prompt_observability_section`` rather than through
     ``mission_chat_prompt_observability`` directly: the loop over the roster IS
     the lane that bills ``prompt_observability:4520`` on a cold build, and it is
     what puts this binding on the builder thread once per persona instance.
@@ -1321,7 +1322,7 @@ def _prompt_observability_walk_gate(monkeypatch, walked_home):
 
     def _run():
         section.append(
-            prompt_observability.snapshot_prompt_observability(
+            prompt_observability_section(
                 personas=[persona], persona_instances=[instance]
             )
         )
@@ -1334,7 +1335,7 @@ def test_a_PROMPT_OBSERVABILITY_build_does_not_change_what_a_turn_RESOLVES(
 ):
     """The readiness walk's sibling, on the section that costs four times as much.
 
-    ``snapshot_prompt_observability`` enters a persona profile binding once per
+    ``prompt_observability_section`` enters a persona profile binding once per
     roster instance on the snapshot builder thread, holding no
     ``WORKDIR_LOCK`` — the identical hazard, and a wider window
     (``sections_top=prompt_observability:4520`` against ``agents_readiness:4366``
