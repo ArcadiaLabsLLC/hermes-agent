@@ -407,6 +407,46 @@ def test_a_second_machine_never_joins_a_repository_that_is_not_a_personal_brain(
     assert _git(host.bare(name), "log", "-1", "--format=%s", "main").strip() == "other"
 
 
+def test_personal_join_never_replaces_an_existing_sibling(workspace, host, monkeypatch):
+    _private_repos(host, monkeypatch)
+    ws = board.PERSONAL_BOARD_ID
+    host.make(brain_naming.PERSONAL_REPO_NAME)
+    local = default_brain.ensure_default_brain(ws, issued_at=ISSUED)
+    sibling = local.checkout.with_name("brain-remote")
+    sibling.mkdir()
+    sentinel = sibling / "keep"
+    sentinel.write_bytes(b"other checkout")
+
+    with pytest.raises(WorkRefused) as refused:
+        brain_promotion.promote_default_brain(ws, issued_at=LATER)
+
+    assert refused.value.reason is Reason.WORKTREE_DIRTY
+    assert sentinel.read_bytes() == b"other checkout"
+    assert board.default_board(ws) == local
+
+
+def test_personal_join_keeps_the_local_binding_until_the_fold_succeeds(workspace, host, tmp_path, monkeypatch):
+    _private_repos(host, monkeypatch)
+    ws = board.PERSONAL_BOARD_ID
+    _promoted(ws)
+    _become_a_second_machine(ws, tmp_path)
+    local = default_brain.ensure_default_brain(ws, issued_at=LATER)
+    target = local.checkout.with_name("brain-remote")
+
+    def refuse_fold(adopted, source, workspace_id):
+        assert board.default_board(ws) == source == local
+        assert adopted.checkout == adopted.read_root == target and not adopted.local
+        raise WorkRefused(Reason.PUSH_REFUSED, "refused fold")
+
+    monkeypatch.setattr(brain_promotion, "_append_rows", refuse_fold)
+    with pytest.raises(WorkRefused) as refused:
+        brain_promotion.promote_default_brain(ws, issued_at=LATER)
+
+    assert refused.value.reason is Reason.PUSH_REFUSED
+    assert board.default_board(ws) == local
+    assert not target.exists()
+
+
 def test_second_machine_with_a_local_brain_folds_its_rows_into_the_adopted_brain(workspace, host, tmp_path):
     """RT-WORK-ADOPTED-BRAIN-BESIDE-LOCAL: a machine that made its own local brain before the declaration synced
     in folds the local rows into the adopted ``brain`` once, in ONE commit, IDs kept; one ``brain`` board is
