@@ -176,6 +176,7 @@ class OfficeStore:
 
     # conflicts
     scan_conflicts = conflicts_lane.scan_conflicts
+    park_hold = conflicts_lane.park_hold
     resolve_conflict = conflicts_lane.resolve_conflict
     retire_hold = conflicts_lane.retire_hold
     _guard_no_conflict = conflicts_lane._guard_no_conflict

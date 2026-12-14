@@ -1201,6 +1201,20 @@ read by `scan_conflicts` (the one sidecar reader) off the sidecar's `remote_acto
 branches on. A guessed key gets no kind. Additive: an older Eternia ignores it, and
 Eternia's desk-conflict dialog reads it to say "deleted" or "changed".
 
+**Office realm-sync holds on RPC revision 4.** `runtime.office.get` and the
+`runtime.office.subscribe` baseline read `conflict_actor_keys`,
+`conflict_guessed_keys`, and `conflict_kinds` from one workspace's sidecar
+scan under the office lock. A guessed key is diagnostic. An actionable key
+comes from the sidecar and is passed to `runtime.office.resolve_conflict`
+with the workspace and the operator's `take` choice.
+
+Subscribe installs the watch before taking the baseline. A successfully
+parked, resolved, or retired hold wakes that workspace's subscribers on the
+same serve with `runtime.office.patch` and `{workspace_id}`. The subscriber
+re-reads the workspace, including the empty conflict collections after the
+last hold clears. A pull whose hold cannot be written reports it under
+`office_sync.holds_failed` and keeps the local actor and baseline.
+
 **The `unplaced_persona_instance` warning (2026-10-18, RT-SNAPSHOT-UNPLACED-INSTANCE).**
 `_offices_summary` also gathers, per workspace, the instances an ARCHIVED actor of that
 office was bound to and no live actor there still is (`scan_actors(include_archived=True)`,

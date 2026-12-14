@@ -66,7 +66,7 @@ def park_conflict_sidecar(
     remote_hash: str | None,
     kind: str | None = None,
     remote_field: str = "remote_body",
-) -> None:
+) -> bool:
     """Park the body a HOLD refused to adopt: ``{schema_version, **ids, kind, local_hash, remote_hash,
     <remote_field>: remote_body}``.
 
@@ -74,8 +74,8 @@ def park_conflict_sidecar(
     (``realm_id`` + ``graph_id``, ``board_id`` + ``card_id``, ...), ``kind`` is left out when the family records
     none, and ``remote_field`` names the remote body's key (``remote_card``, ``remote_actor``).
 
-    Best-effort: a sidecar this machine cannot write is not a reason to clobber
-    the row the hold exists to protect, so a write fault is swallowed.
+    Return whether this write succeeded. A failed write leaves the local
+    document untouched and may leave an earlier sidecar in place.
     """
     payload: dict[str, Any] = {"schema_version": 1, **ids}
     if kind is not None:
@@ -83,8 +83,9 @@ def park_conflict_sidecar(
     payload.update({"local_hash": local_hash, "remote_hash": remote_hash, remote_field: remote_body})
     try:
         atomic_json_write(path, payload, indent=2, sort_keys=True)
-    except Exception:  # the HOLD stands with or without its receipt
-        pass
+    except Exception:  # a sidecar write failure does not authorize overwriting the local row
+        return False
+    return True
 
 
 def check_revision(current: int | None, expected: int | None) -> None:

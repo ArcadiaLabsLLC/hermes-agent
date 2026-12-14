@@ -7,8 +7,8 @@ The pure classifier is the SHARED ``sync_merge.classify_three_way_pull`` (lifted
 from board_sync when this module became its second consumer). Change is
 detected against a NEVER-synced baseline sidecar (semantic content hash H,
 timestamps excluded — so the deterministic default surface converges instead of
-conflicting). Conflicts are never silent: a sidecar in ``conflicts/`` + a
-snapshot parity warning + an explicit ``office resolve-conflict`` verb.
+conflicting). A durable hold appears on the workspace's office read and
+wakes its subscribers so an operator can resolve it.
 
 Office files are excluded from the generic realm-sync pull overwrite
 (``_destination_for_sync_path`` returns None for ``store/office/*``); this
@@ -24,7 +24,7 @@ from typing import Any, Callable, Mapping, NamedTuple
 from agent_runtime.office import defaults as office_models
 from agent_runtime.realms.locations import office_baseline_path
 from agent_runtime.office import office_conflict_path
-from agent_runtime.store import EventLog, park_conflict_sidecar, read_sync_baseline, write_sync_baseline
+from agent_runtime.store import EventLog, read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime.office import ActorScan, OfficeStore
 from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
@@ -273,6 +273,9 @@ class OfficePullSummary:
     #: workspace, the actor key and why (``edit_vs_remove``: edited here, deleted by the team), so a pull that
     #: met a teammate's delete says which desk (TASK-REALM-DELETE-MEETS-AN-EDIT). Additive.
     held: list[dict[str, str]] = None  # type: ignore[assignment]
+    #: Conflicts whose sidecars this pull could not persist. The local actor
+    #: and its baseline were kept, so a later pull can try again.
+    holds_failed: list[dict[str, str]] = None  # type: ignore[assignment]
     #: Holds an earlier pull left that this pull RETIRED because the key is no longer a conflict (review
     #: w1118a.40 D17). Additive.
     holds_retired: list[dict[str, str]] = None  # type: ignore[assignment]
@@ -285,6 +288,7 @@ class OfficePullSummary:
             "archived": self.archived,
             "conflicts": self.conflicts,
             "held": list(self.held or []),
+            "holds_failed": list(self.holds_failed or []),
             "holds_retired": list(self.holds_retired or []),
             "workspaces": list(self.workspaces or []),
             "refused": list(self.refused or []),
@@ -548,17 +552,19 @@ def _actor_archive_local(row: _ActorRow) -> None:
 
 
 def _actor_conflict(row: _ActorRow) -> None:
-    park_conflict_sidecar(
-        office_conflict_path(row.workspace_id, row.actor_key),
-        ids={"workspace_id": row.workspace_id, "actor_key": row.actor_key},
+    hold = {"workspace_id": row.workspace_id, "actor_key": row.actor_key, "kind": row.decision.reason}
+    if not row.store.park_hold(
+        row.workspace_id,
+        row.actor_key,
         kind=row.decision.reason,
-        remote_field="remote_actor",
-        remote_body=to_jsonable(row.remote_actor) if row.remote_actor is not None else None,
+        remote_actor=row.remote_actor,
         local_hash=row.local_hash,
         remote_hash=row.remote_hash,
-    )
+    ):
+        row.summary.holds_failed.append(hold)
+        return
     row.summary.conflicts += 1
-    row.summary.held.append({"workspace_id": row.workspace_id, "actor_key": row.actor_key, "kind": row.decision.reason})
+    row.summary.held.append(hold)
 
 
 #: The actor arm's routing: the classifier's typed action -> its handler. An action missing here is a
@@ -594,7 +600,8 @@ def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | Non
     store = OfficeStore(event_log=event_log)
     baseline = read_office_baseline(realm_id)
     summary = OfficePullSummary(
-        workspaces=[], refused=[], unknowable=[], delete_fenced=[], archive_outcomes=[], held=[], holds_retired=[]
+        workspaces=[], refused=[], unknowable=[], delete_fenced=[], archive_outcomes=[], held=[], holds_failed=[],
+        holds_retired=[],
     )
     office_root = subtree / "store" / "office"
     if not office_root.exists():

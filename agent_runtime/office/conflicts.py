@@ -19,8 +19,8 @@ from agent_runtime.vocabulary import OfficeActor
 from agent_runtime.office.files import _write_actor
 from agent_runtime.office.models import ConflictScan, ConflictTeamSide, OfficeActorOutcome
 from agent_runtime.office.normalize import _safe_actor_ref
-from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
-from agent_runtime.store import archive_conflict_sidecar, guard_no_conflict
+from agent_runtime.vocabulary import from_jsonable, read_json, safe_id, to_jsonable
+from agent_runtime.store import archive_conflict_sidecar, guard_no_conflict, park_conflict_sidecar
 from agent_runtime.vocabulary import SyncTake
 from agent_runtime.office.changes import notify_office_change
 
@@ -31,6 +31,7 @@ __layer__ = "stores"
 
 __all__ = [
     "_guard_no_conflict",
+    "park_hold",
     "resolve_conflict",
     "retire_hold",
     "scan_conflicts",
@@ -96,6 +97,32 @@ def scan_conflicts(store: OfficeStore, workspace_id: str) -> ConflictScan:
         # MUTATION: drop this line and test_a_held_desk_says_what_the_teammate_did reddens.
         kinds[key] = ConflictTeamSide.of_sidecar(payload)
     return ConflictScan(keys, outcomes, kinds)
+
+
+def park_hold(
+    store: OfficeStore,
+    workspace_id: str,
+    actor_key: str,
+    *,
+    kind: str,
+    remote_actor: OfficeActor | None,
+    local_hash: str | None,
+    remote_hash: str | None,
+) -> bool:
+    """Persist a pull's hold and tell this office's watchers when it lands."""
+    with office_lock(workspace_id):
+        written = park_conflict_sidecar(
+            office_conflict_path(workspace_id, actor_key),
+            ids={"workspace_id": workspace_id, "actor_key": actor_key},
+            kind=kind,
+            remote_field="remote_actor",
+            remote_body=to_jsonable(remote_actor),
+            local_hash=local_hash,
+            remote_hash=remote_hash,
+        )
+        if written:
+            notify_office_change(workspace_id)
+    return written
 
 
 def resolve_conflict(

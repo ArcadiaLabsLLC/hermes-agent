@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import TIER_READ
 
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
@@ -84,7 +85,10 @@ def _runtime_office_get(
     ``null`` when the actor is class-keyed), ``revision`` (the owning actor's,
     and the token ``runtime.office.upsert`` guards on), ``folder``, ``position``,
     ``scale``, ``display_name``, ``pet_slug``; plus surface-level ``folders``,
-    ``revision``, ``updated_at``.
+    ``revision``, ``updated_at``. The unresolved realm-sync holds are
+    ``conflict_actor_keys``, the diagnostic-only ``conflict_guessed_keys``
+    subset, and ``conflict_kinds`` (the team's changed or removed disposition).
+    The wire keys are pinned in ``tests/agent_runtime/test_serve_rpc_office.py``.
 
     ``persona_instance_id`` is the actor's, not the item's — an actor file is
     the binding unit (all of one agent's placements plus its coupled desk live
@@ -115,7 +119,8 @@ def _runtime_office_get(
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:
         return workspace_id_required(rid)
-    projection = _office_projection(workspace_id)
+    with office_lock(workspace_id):
+        projection = _office_projection(workspace_id)
     if projection is None:
         # NOT an empty projection. `office show` answers an unauthored office
         # with an honest empty because a CLI reader is a human who can see the
@@ -130,12 +135,12 @@ def _office_projection(workspace_id: str) -> dict | None:
     """The canvas projection for one workspace, or None when it does not exist.
 
     Extracted so ``runtime.office.subscribe``'s BASELINE is not a second
-    derivation of the same thing. A subscribe whose baseline could disagree
+    derivation of the same thing. The caller holds the workspace's office lock.
+    A subscribe whose baseline could disagree
     with a ``get`` would put the client back in the state this whole lane
     exists to end — two readers of one truth, differing silently.
     """
 
-    from agent_runtime.install_roots import paths  # store_root side of the read
     from agent_runtime.office import office_item_wire_row
     from agent_runtime.office import OfficeStore
     from agent_runtime.vocabulary import to_jsonable
@@ -151,6 +156,7 @@ def _office_projection(workspace_id: str) -> dict | None:
     # dropped its unreadable files made that subtraction answer 0 — a projection
     # shortened by the platform, describing itself as complete.
     scan = store.scan_actors(workspace_id)
+    conflicts = store.scan_conflicts(workspace_id)
     actors = scan.actors
     projected = actors[:MAX_OFFICE_ACTORS_PROJECTED]
 
@@ -172,6 +178,9 @@ def _office_projection(workspace_id: str) -> dict | None:
         "revision": surface.revision,
         "updated_at": to_jsonable(surface.updated_at),
         "items": items,
+        "conflict_actor_keys": conflicts.keys,
+        "conflict_guessed_keys": conflicts.guessed_keys,
+        "conflict_kinds": {key: str(kind) for key, kind in conflicts.kinds.items()},
         # Accounted, never silent. Zero on every real workspace today; a cut
         # that read as a smaller office would be indistinguishable from actors
         # having been removed.
@@ -215,7 +224,6 @@ def _runtime_office_subscribe(
         OFFICE_SUBSCRIPTIONS,
         publish_office_change,
     )
-    from agent_runtime.store import office_lock
 
     # The serve hears the office move by registering its push on the office's listener list (once; idempotent).
     add_office_change_listener(publish_office_change)

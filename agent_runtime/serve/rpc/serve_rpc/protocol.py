@@ -185,7 +185,8 @@ RPC_CONTRACT_VERSION = 1
 #       abort) and each lane's (stop), ``{offered, reason, detail}``, and a stop
 #       of a lane whose stop is already asked refuses (2026-12-10,
 #       RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW).
-RPC_REVISION = 3
+#   4 — the office read and subscription baseline carry unresolved realm-sync holds.
+RPC_REVISION = 4
 
 
 JSONRPC_VERSION = "2.0"
