@@ -131,47 +131,6 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def _operator_client_scope(persona_id: str) -> str | None:
-    """The client scope the operator's chat with *persona_id* records, or ``None`` (RT-LENS-ALERT-CHAT-NO-CLIENT-SCOPE).
-
-    An Episode's chat is minted by no client, so it carried no ``client_scope`` and a scoped operator
-    client's conversation directory never listed it: Eternia's Lens receipt "Open chat" could not open
-    it. The operator who reads this persona's Episodes is the client that owns the current chat of the
-    persona's placed instance (``placed_instance_for``; its ``default_chat_session_id``), never a hidden
-    copy nothing mints any more; the Episode chat is stamped with that owner. No placed instance, no
-    current chat, an unscoped one, or any read failure: ``None``, minted unscoped as before.
-    """
-
-    from agent_runtime.agents import placed_instance_for
-    from agent_runtime.chats import existing_chat_session
-
-    try:
-        # MUTATION: read persona_instance_id_for(persona_id) here and
-        # test_a_lens_episode_takes_the_owner_of_the_placed_instances_chat reddens.
-        instance = placed_instance_for(persona_id)
-        session_id = str(getattr(instance, "default_chat_session_id", None) or "")
-        if not session_id:
-            return None
-        with existing_chat_session(session_id=session_id) as session:
-            return session.owner
-    except Exception:  # the scope is a listing courtesy: a failed read never blocks the Episode
-        logger.debug("lens: no operator client scope for %s", persona_id, exc_info=True)
-        return None
-
-
-def _monitor_client_scope(monitor_id: str) -> str | None:
-    """The account that sealed the monitor (RT-LENS-EPISODE-CHAT-OWNED-BY-THE-MONITORS-ACCOUNT), or
-    ``None``: a monitor sealed before it, or by an unscoped operator, falls back to the borrow."""
-
-    from .store_owner import monitor_client_scope
-
-    try:
-        return monitor_client_scope(monitor_id)
-    except Exception:  # a listing courtesy, as the borrow is: a failed read never blocks the Episode
-        logger.debug("lens: no recorded owner for monitor %s", monitor_id, exc_info=True)
-        return None
-
-
 def _open_episode_chat(persona_id: str, episode: Episode, turn_key: str, mode: str | None = None
                        ) -> tuple[str | None, dict[str, Any]]:
     """Mint the Episode's own chat (never selected over the operator's), titled, held ``read_only``
@@ -183,21 +142,23 @@ def _open_episode_chat(persona_id: str, episode: Episode, turn_key: str, mode: s
 
     from agent_runtime.chats import perform_persona_instance_open_chat
     from agent_runtime.chat_tools import ChatToolPermissionStore
-    from agent_runtime.vocabulary import (
+    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
+    from .store_owner import monitor_client_scope
+    from .store_values import LensStoreError
 
-    # Titled BY the mint (one door), never re-titled after it; owned by the account that sealed the
-        PERMISSION_MODE_READ_ONLY,
-    )
-    # monitor, else the operator's current-chat client, so its conversation directory lists it
-    # (RT-LENS-EPISODE-CHAT-OWNED-BY-THE-MONITORS-ACCOUNT, RT-LENS-ALERT-CHAT-NO-CLIENT-SCOPE).
-    owner = _monitor_client_scope(episode.monitor_id) or _operator_client_scope(persona_id)
+    # Never borrow an account from the persona's selected chat. An absent owner
+    # is operator-only, and failure to read the monitor cannot mint anything.
+    try:
+        owner = monitor_client_scope(episode.monitor_id)
+    except LensStoreError:
+        return None, {"ok": False, "error_kind": "monitor_not_found"}
     outcome = perform_persona_instance_open_chat({
         "persona_id": persona_id, "new_session": True,
         "idempotency_key": f"{lens_client_message_id(turn_key)}:chat",
         "requested_by": lens_requested_by(episode.id, episode.monitor_id),
         "title": episode_title(episode),
         **({"client_scope": owner} if owner is not None else {}),
-    }, select_session=False)
+    }, select_session=False, lens_monitor_id=episode.monitor_id)
     if outcome.refusal is not None:
         return None, {"ok": False, "error_kind": str((outcome.refusal.data or {}).get("reason") or "open_chat_refused")}
     session_id = str((outcome.result or {}).get("session_id") or "")
@@ -229,12 +190,17 @@ def forge_episode_turn(*, manifest: dict[str, Any], episode: Episode, message: s
         if session_id is None:
             return False, refused
     else:
+        from agent_runtime.chats import episode_chat_matches
         from agent_runtime.chat_tools import ChatToolPermissionStore
+        from .store_owner import monitor_client_scope
 
+        if not episode_chat_matches(session_id, episode.monitor_id, monitor_client_scope(episode.monitor_id)):
+            return False, {"ok": False, "error_kind": "episode_chat_mismatch"}
         ChatToolPermissionStore().set(persona_id=manifest["persona_id"], session_id=session_id,
                                       mode=permission_mode or TOOL_ADMISSION_READ_ONLY,
                                       reason=f"unattended Lens follow-up turn ({episode.id})", source=_PERMISSION_SOURCE)
     args = SimpleNamespace(
+        _lens_monitor_id=episode.monitor_id,
         persona_id=manifest["persona_id"],
         persona_instance_id=None,
         session_id=session_id,
@@ -401,7 +367,10 @@ class LensForge:
             if body is None:
                 return "follow_up_failed:episode_not_found"
             episode = Episode.from_json(json.loads(body))
-            session_id = store.receipt(episode_id).get("session_id")
+            receipt = store.receipt(episode_id)
+            if episode.monitor_id != monitor_id or receipt["monitor_id"] != monitor_id:
+                return "follow_up_failed:episode_not_found"
+            session_id = receipt.get("session_id")
             if not session_id:
                 return "follow_up_failed:episode_has_no_chat"
             arguments = proposal["arguments"] or {}

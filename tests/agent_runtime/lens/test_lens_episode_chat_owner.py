@@ -1,107 +1,30 @@
-"""RT-LENS-ALERT-CHAT-NO-CLIENT-SCOPE: an Episode's chat is owned by the operator's client.
-
-The chat a Lens Episode opens for its unattended turn was minted with no ``client_scope``, so the
-operator client's conversation directory never listed it and Eternia's Lens receipt "Open chat"
-could not open it (Eternia w1108a-live-a §3). It now carries the client scope of the persona's
-current chat — the operator who reads that persona — and stays unscoped when there is none.
-"""
+"""A Lens episode inherits the monitor's first owner. An operator-only episode stays private."""
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chats import persona_open_chat
-from agent_runtime.chat_tools import tool_permissions
+from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
+
+from agent_runtime import chats
 from agent_runtime.lens import trigger
-from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats.sessions.persona_chat_history import messages
+from tests.agent_runtime.test_instance_conversation_owner import chat_head
+from tests.agent_runtime.test_instance_history import create, read_history
+from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, qa_persona
+from tests.agent_runtime.test_subscription_account_filter import connections, _subscribe_all
 
 SCOPE = "a" * 64
-
-
-def _episode():
-    return SimpleNamespace(id="ep_1", monitor_id="mon_1", rule_id="alert", sequence=1)
-
-
-def _capture_mint(monkeypatch) -> list[dict]:
-    minted: list[dict] = []
-
-    def mint(params, *, select_session):
-        minted.append(dict(params))
-        return SimpleNamespace(refusal=None, result={"session_id": "persona_chat_lens_1"})
-
-    monkeypatch.setattr(persona_open_chat, "perform_persona_instance_open_chat", mint)
-    monkeypatch.setattr(tool_permissions.ChatToolPermissionStore, "set", lambda self, **kw: None)
-    monkeypatch.setattr(trigger, "episode_title", lambda episode: "mon · alert · #1")
-    return minted
-
-
-@pytest.mark.parametrize("owner", [SCOPE, None])
-def test_the_episode_chat_is_minted_with_the_operators_scope_or_none(monkeypatch, owner):
-    minted = _capture_mint(monkeypatch)
-    monkeypatch.setattr(trigger, "_operator_client_scope", lambda persona_id: owner)
-
-    session_id, refused = trigger._open_episode_chat("profile_base", _episode(), "ep_1")
-
-    assert (session_id, refused) == ("persona_chat_lens_1", {})
-    assert minted[-1].get("client_scope") == owner
-    assert ("client_scope" in minted[-1]) is (owner is not None)
-
-
-def _instance(monkeypatch, session_id):
-    seen: list[str] = []
-
-    def get(self, instance_id):
-        seen.append(instance_id)
-        return SimpleNamespace(default_chat_session_id=session_id)
-
-    monkeypatch.setattr(PersonaInstanceStore, "__init__", lambda self, *a, **kw: None)
-    monkeypatch.setattr(PersonaInstanceStore, "get", get)
-    return seen
-
-
-def _session_owner(monkeypatch, owner, *, fails=False):
-    read: list[str] = []
-
-    @contextmanager
-    def existing(*, session_id, client_scope=None):
-        read.append(session_id)
-        if fails:
-            raise messages.ChatSessionReadRefused({"ok": False, "error_kind": "session_not_found"})
-        yield SimpleNamespace(owner=owner)
-
-    monkeypatch.setattr(messages, "existing_chat_session", existing)
-    return read
-
-
-def test_the_operator_scope_is_the_canonical_instances_current_chat_owner(monkeypatch):
-    seen = _instance(monkeypatch, "persona_chat_personainst_profile_base_7ae1189a")
-    read = _session_owner(monkeypatch, SCOPE)
-
-    assert trigger._operator_client_scope("profile_base") == SCOPE
-    assert seen == ["personainst_profile_base"]
-    assert read == ["persona_chat_personainst_profile_base_7ae1189a"]
-
-
-def test_no_current_chat_or_a_failed_read_is_unscoped(monkeypatch):
-    _instance(monkeypatch, None)
-    read = _session_owner(monkeypatch, SCOPE)
-    assert trigger._operator_client_scope("profile_base") is None
-    assert read == []
-
-    _instance(monkeypatch, "persona_chat_gone")
-    _session_owner(monkeypatch, SCOPE, fails=True)
-    assert trigger._operator_client_scope("profile_base") is None
-
-
-# --- RT-LENS-EPISODE-CHAT-OWNED-BY-THE-MONITORS-ACCOUNT ---------------------------------------------
-# A monitor records the account that sealed it; its Episode chats open for that account even when the
-# account had no chat with the persona yet. Only a scope the server verified for the seal is stored.
-
 OTHER = "b" * 64
+
+
+@pytest.fixture
+def placed_agent(qa_persona):
+    ensure_default_scope(boot=True)
+    instance = mint_placed_instance(PERSONA, workspace_id=DEFAULT_WORKSPACE_ID)
+    return {"persona_instance_id": instance.id}
 
 
 def _manifest(monitor_id="status") -> dict:
@@ -134,42 +57,174 @@ def _seal(params: dict, *, device_scope=None, device=False) -> dict:
         channel._device_identity = original
 
 
-def _created(monitor_id="status") -> None:
-    assert _call("runtime.lens.create", {"manifest": _manifest(monitor_id)})["result"]["state"] == "draft"
+def _created(monitor_id="status", *, owner=SCOPE) -> None:
+    params = {"manifest": _manifest(monitor_id)}
+    if owner is not None:
+        params["client_scope"] = owner
+    assert _call("runtime.lens.create", params)["result"]["state"] == "draft"
 
 
-def test_a_monitor_sealed_by_a_scoped_client_mints_episode_chats_for_that_account(monkeypatch):
+def _episode(monitor_id="status"):
+    return SimpleNamespace(id="ep_1", monitor_id=monitor_id, rule_id="alert", ordinal=1)
+
+
+def _mint(owner):
+    _created(owner=owner)
+    assert "result" in _seal({"monitor_id": "status"})
+    session, refused = trigger._open_episode_chat(PERSONA, _episode(), "ep_1")
+    assert session and not refused, refused
+    return session
+
+
+@pytest.mark.parametrize("owner", [None, SCOPE])
+def test_episode_never_borrows_the_personas_current_chat_owner(placed_agent, owner):
+    # M17: borrowing the selected chat's OTHER digest gives it the unowned monitor's episode.
+    from agent_runtime.agents import placed_instance_for
+
+    selected = create(placed_agent, "other-chat", owner=OTHER)
+    assert placed_instance_for(PERSONA).default_chat_session_id == selected
+    session = _mint(owner)
+    assert chats.episode_chat_matches(session, "status", owner)
+    assert not chats.episode_chat_matches(session, "status", OTHER)
+    assert not chats.episode_chat_matches(session, "another-monitor", owner)
+    with chats.existing_chat_session(session_id=session) as stored:
+        assert stored.owner == owner
+    assert trigger._open_episode_chat(PERSONA, _episode(), "ep_1") == (session, {})
+
+
+@pytest.mark.parametrize("owner", [None, SCOPE])
+def test_episode_directory_reads_and_pushes_follow_the_monitor(placed_agent, connections, owner):
+    # M13: treating an operator-only audience as an ordinary untagged chat exposes it to B.
+    from agent_runtime.serve import LISTS_CHANGED_METHOD
+
+    _subscribe_all(connections, "runtime.lists.subscribe")
+    session = _mint(owner)
+
+    def heard(who):
+        notices = connections[who].heard(LISTS_CHANGED_METHOD)
+        return [item for item in notices if item.get("session_id") == session]
+
+    connections["operator"].wait_for_chat(session)
+    assert heard("operator")
+    assert all("client_scope" not in frame and "lens_monitor_id" not in frame for frame in heard("operator"))
+    assert bool(heard("a")) is (owner == SCOPE)
+    assert not heard("b")
+    assert chats.read_persona_chat(session) is not None
+    for account in (SCOPE, OTHER):
+        allowed = account == owner
+        assert (chats.chat_owner_refusal(session, account) is None) is allowed
+        assert (chats.read_persona_chat(session, client_scope=account) is not None) is allowed
+        rows = chats.read_persona_chat_list(client_scope=account)
+        assert (session in {row["session_id"] for row in rows}) is allowed
+        page = read_history(client_scope=account, all_accounts=True)["result"]["conversations"]
+        assert (session in {row["session_id"] for row in page}) is allowed
+
+
+def test_a_missing_monitor_never_opens_a_chat(placed_agent):
+    before = chats.read_persona_chat_list()
+    assert trigger._open_episode_chat(PERSONA, _episode(), "ep_1") == (
+        None, {"ok": False, "error_kind": "monitor_not_found"})
+    assert chats.read_persona_chat_list() == before
+
+
+def test_follow_up_refuses_repointed_receipt_before_permissions_or_turn(placed_agent, monkeypatch):
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+
     _created()
-    assert _seal({"monitor_id": "status", "client_scope": SCOPE})["result"]["sealed"]["revision"] == 1
-    minted = _capture_mint(monkeypatch)
-    # The persona has no current chat: the borrow finds no owner (the row's live symptom).
-    monkeypatch.setattr(trigger, "_operator_client_scope", lambda persona_id: None)
-
-    episode = SimpleNamespace(id="ep_1", monitor_id="status", rule_id="alert", sequence=1)
-    assert trigger._open_episode_chat("profile_base", episode, "ep_1") == ("persona_chat_lens_1", {})
-    assert minted[-1]["client_scope"] == SCOPE
+    other_chat = create(placed_agent, "other-chat", owner=OTHER)
+    monkeypatch.setattr(ChatToolPermissionStore, "set", lambda *a, **kw: pytest.fail("changed another chat"))
+    assert trigger.forge_episode_turn(manifest={"persona_id": PERSONA}, episode=_episode(),
+                                      message="do it", session_id=other_chat) == (
+        False, {"ok": False, "error_kind": "episode_chat_mismatch"})
 
 
-def test_the_sealing_account_wins_over_the_persona_current_chat_owner(monkeypatch):
-    _created()
-    _seal({"monitor_id": "status", "client_scope": SCOPE})
-    minted = _capture_mint(monkeypatch)
-    monkeypatch.setattr(trigger, "_operator_client_scope", lambda persona_id: OTHER)
+def test_live_tool_identity_requires_a_verified_sender_and_private_transcript(placed_agent, qa_persona):
+    from agent_runtime.agents.identity.mission_chat_turn_inputs import MissionChatTurn
+    from agent_runtime.agents.identity.persona_runtime import _session_fields
+    from agent_runtime.chat_turn import AgentRunRequest, lens_turn_scope, live_turn
+    from agent_runtime.vocabulary import bind_persona_turn_agent
 
-    episode = SimpleNamespace(id="ep_1", monitor_id="status", rule_id="alert", sequence=1)
-    trigger._open_episode_chat("profile_base", episode, "ep_1")
-    assert minted[-1]["client_scope"] == SCOPE
+    def scope_for(session, **args):
+        with chats.existing_chat_session(session_id=session) as stored:
+            account = chats.verified_turn_account(stored.db, session, SimpleNamespace(**args))
+        turn = MissionChatTurn(persona=qa_persona, message="read", session_id=session, turn_account=account,
+                               persona_instance_id=placed_agent["persona_instance_id"])
+        request = AgentRunRequest(profile=None, **_session_fields(turn))
+        agent = SimpleNamespace(_persona_chat_root_session_id=session, _persona_chat_turn_id="live")
+        with bind_persona_turn_agent(agent):
+            assert lens_turn_scope() is None
+            with live_turn(agent=agent, turn_id="live", session_id=session, request=request,
+                           persona_instance_id=turn.persona_instance_id):
+                result = lens_turn_scope()
+                with bind_persona_turn_agent(SimpleNamespace(**vars(agent))):
+                    assert lens_turn_scope() is None
+            assert lens_turn_scope() is None
+            with live_turn(agent=agent, turn_id="later", session_id=session, request=request,
+                           persona_instance_id=turn.persona_instance_id):
+                assert lens_turn_scope() is None
+        return result
+
+    ordinary = create(placed_agent, "untagged", owner=None)
+    assert scope_for(ordinary, client_scope=OTHER) is None
+    assert scope_for(ordinary, requested_by="lens:ep_1:status") is None
+    assert scope_for(ordinary, _lens_monitor_id="status") is None
+    owned = create(placed_agent, "a", owner=SCOPE)
+    assert scope_for(owned, client_scope=OTHER) is None
+    assert scope_for(owned, client_scope=SCOPE) == (SCOPE,)
+    assert scope_for(owned) is None
+    episode = _mint(None)
+    assert scope_for(episode, _lens_monitor_id="status") == (None,)
+    assert scope_for(episode, _lens_monitor_id="other") is None
+    assert scope_for(episode, client_scope=OTHER) is None
+    assert scope_for(episode) is None
 
 
-def test_an_unscoped_seal_keeps_the_current_chat_fallback(monkeypatch):
-    _created()
-    _seal({"monitor_id": "status"})
-    minted = _capture_mint(monkeypatch)
-    monkeypatch.setattr(trigger, "_operator_client_scope", lambda persona_id: OTHER)
+def test_scoped_automated_turn_cannot_write_operator_tool_results(placed_agent):
+    episode = _mint(SCOPE)
+    with chats.existing_chat_session(session_id=episode) as stored:
+        assert chats.verified_turn_account(stored.db, episode, SimpleNamespace()) is None
+        forge = SimpleNamespace(_lens_monitor_id="status")
+        assert chats.verified_turn_account(stored.db, episode, forge) == (SCOPE,)
 
-    episode = SimpleNamespace(id="ep_1", monitor_id="status", rule_id="alert", sequence=1)
-    trigger._open_episode_chat("profile_base", episode, "ep_1")
-    assert minted[-1]["client_scope"] == OTHER
+
+@pytest.mark.parametrize("owner", [None, SCOPE])
+def test_boot_repairs_only_corroborated_legacy_episode_chats(placed_agent, owner):
+    from contextlib import closing
+
+    from agent_runtime.lens import LensStore, migrate_episode_chat_owners
+    from agent_runtime.running_work import build_lens_episode_marker
+    from tests.agent_runtime.lens.test_lens_exit_door import _receipt
+
+    _created(owner=owner)
+    assert "result" in _seal({"monitor_id": "status"})
+
+    def legacy(key):
+        # The old non-selecting mint, carrying a borrowed chat owner and no monitor stamp.
+        params = {"persona_id": PERSONA, **placed_agent, "idempotency_key": key, "new_session": True,
+                  "client_scope": OTHER, "lens_monitor_id": "injected"}
+        outcome = chats.perform_persona_instance_open_chat(params, select_session=False)
+        assert outcome.refusal is None
+        return outcome.result["session_id"]
+
+    retained = legacy("lens-episode-ep_1:chat")
+    ordinary = legacy("ordinary")
+    expired = legacy("folded")
+    store = LensStore()
+    assert store.save_receipt({**_receipt("ep_1"), "session_id": retained})
+    assert store.save_receipt({**_receipt("stale"), "session_id": ordinary})
+    with closing(chats.default_persona_session_db()) as db:
+        db.append_message(expired, role="user", content="expired", finish_reason=build_lens_episode_marker("expired"))
+        assert "lens_monitor_id" not in str(db.get_session(retained)["model_config"])
+        db.create_session("old-compression-tip", source="tool_compression_tip", parent_session_id=retained)
+        db.end_session(retained, "compression")
+    assert migrate_episode_chat_owners() == 2
+    assert migrate_episode_chat_owners() == 0
+    assert chats.episode_chat_matches(retained, "status", owner)
+    assert chats.chat_owner_refusal(ordinary, OTHER) is None
+    assert chats.chat_owner_refusal(ordinary, SCOPE) is not None
+    for sid in (retained, "old-compression-tip", expired):
+        assert chats.chat_owner_refusal(sid, OTHER) is not None
+        assert (chats.chat_owner_refusal(sid, SCOPE) is None) is (sid != expired and owner == SCOPE)
 
 
 def test_a_malformed_scope_is_refused_and_nothing_is_sealed():
@@ -187,7 +242,7 @@ def test_a_scoped_reseal_never_moves_another_accounts_monitor():
     _seal({"monitor_id": "status", "client_scope": SCOPE})
     _created()  # the next revision's draft
     refused = _seal({"monitor_id": "status", "client_scope": OTHER})["error"]
-    assert refused["data"] == {"reason": "conversation_owner_changed", "detail": ""}
+    assert refused["data"] == {"reason": "monitor_not_found", "detail": ""}
     assert monitor_client_scope("status") == SCOPE
     # An unscoped native operator's re-seal keeps the recorded owner rather than clearing it.
     assert _seal({"monitor_id": "status"})["result"]["sealed"]["revision"] == 2
@@ -204,7 +259,7 @@ def test_a_paired_device_is_held_to_its_pairing_scope():
     # A device whose pairing bound no account is refused, naming one or not.
     refused = _seal({"monitor_id": "status", "client_scope": SCOPE}, device=True, device_scope=None)["error"]
     assert refused["data"] == {"reason": "device_account_unbound", "detail": ""}
-    assert monitor_client_scope("status") is None
-    # Naming nothing: the pairing's own scope is what is recorded.
+    assert monitor_client_scope("status") == SCOPE
+    # Naming nothing uses the pairing digest already recorded on the draft.
     assert _seal({"monitor_id": "status"}, device=True, device_scope=SCOPE)["result"]["sealed"]["revision"] == 1
     assert monitor_client_scope("status") == SCOPE

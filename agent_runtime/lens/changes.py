@@ -9,7 +9,7 @@
 * ``action`` — an owner answered a proposal or an undo attempt finished;
 * ``ingress`` — a monitor route was registered or revoked, or the home listener bind changed (no monitor);
 * ``recipe`` — :func:`lens.recipe_shelf.announce` (a recipe shared, withdrawn or added) and a realm pull that
-  changed the shelf (:func:`lens.recipe_shelf.apply_lens_recipe_pull`), naming no monitor.
+  changed the shelf (:func:`lens.recipe_shelf.apply_lens_recipe_pull`). Adoption is a private notice naming the monitor. Shelf edits name none.
 
 It imports nothing above it. The serve registers ``serve_workspace_subscriptions.publish_lens_change`` here (on
 ``runtime.lens.subscribe``), which pushes ``runtime.lens.changed`` to the connections that subscribed (rows RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME,
@@ -28,14 +28,13 @@ __all__ = ["UNREADABLE_OWNER", "add_lens_change_listener", "lens_changed"]
 logger = logging.getLogger(__name__)
 
 #: (kind: monitor | episode | receipt | reading | recipe | action | ingress, store_revision, monitor_id or None, the monitor's recorded owner) -> None.
-#: The owner is the account that sealed the monitor (``None``: none, or no monitor named; :data:`UNREADABLE_OWNER`
+#: The owner is the account that created the draft (``None``: none, or no monitor named; :data:`UNREADABLE_OWNER`
 #: when it could not be read, which no account rule admits), so the push reaches only its readers.
 LensChangeListener = Callable[[str, int, "str | None", "str | None"], None]
 
 _LISTENERS: list[LensChangeListener] = []
 
-#: A monitor owner that could not be read: not an account scope, so the push's owner rule admits only the
-#: unscoped operator (``serve_workspace_subscriptions.watch_as_account`` fails closed on it).
+#: An invalid digest. No subscriber can infer authority from a failed lookup.
 UNREADABLE_OWNER = "unreadable"
 
 

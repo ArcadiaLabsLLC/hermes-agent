@@ -28,6 +28,7 @@ class ObservationRows:
         is the monitor's sealed revision as the row is written (W1 provenance; NULL when none is sealed)."""
 
         with self._db() as conn:
+            self.require_parent(conn, monitor_id)
             # The counter outlives retention, so a sequence is never reused after a fold.
             conn.execute("INSERT INTO feed_sequences VALUES (?, ?, 1) ON CONFLICT (monitor_id, feed_id) "
                          "DO UPDATE SET last = last + 1", (monitor_id, feed_id))
@@ -48,6 +49,7 @@ class ObservationRows:
         if not self.exists():
             return []
         with self._db() as conn:
+            self.require_parent(conn, monitor_id)
             rows = conn.execute(
                 "SELECT sequence, observed_ms, received_ms, value, reason, http_status FROM observations "
                 "WHERE monitor_id = ? AND feed_id = ? AND observed_ms >= ? AND observed_ms < ? "
@@ -63,6 +65,7 @@ class ObservationRows:
         if not self.exists():
             return None
         with self._db() as conn:
+            self.require_parent(conn, monitor_id)
             row = conn.execute(
                 "SELECT sequence, observed_ms, value, reason, http_status FROM observations "
                 "WHERE monitor_id = ? AND feed_id = ? ORDER BY sequence DESC LIMIT 1", (monitor_id, feed_id)).fetchone()
@@ -76,6 +79,7 @@ class ObservationRows:
         if not self.exists():
             return []
         with self._db() as conn:
+            self.require_parent(conn, monitor_id)
             rows = conn.execute("SELECT minute_ms, samples, gaps, minimum, maximum, total FROM rollups "
                                 "WHERE monitor_id = ? AND feed_id = ? ORDER BY minute_ms",
                                 (monitor_id, feed_id)).fetchall()

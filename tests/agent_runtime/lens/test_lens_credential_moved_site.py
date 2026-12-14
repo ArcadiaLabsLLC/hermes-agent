@@ -78,8 +78,8 @@ def test_a_moved_draft_is_signed_in_before_seal_and_the_sealed_revision_keeps_it
     saved = _ok("runtime.lens.credential.set", {**SET, "secret": NEW_SECRET, **draft})
     assert (saved["set"], saved["host"]) == (True, ELSEWHERE_HOST)  # the store's word, off the draft
     assert _sign_ins() == ([("api", True, HOME_HOST)], [("api", True, ELSEWHERE_HOST)])
-    assert resolve_credential("k", host=HOME_HOST).secret == SECRET  # the running revision is untouched
-    assert resolve_credential("k", host=ELSEWHERE_HOST).secret == NEW_SECRET
+    assert resolve_credential("k", owner=None, host=HOME_HOST).secret == SECRET  # the running revision is untouched
+    assert resolve_credential("k", owner=None, host=ELSEWHERE_HOST).secret == NEW_SECRET
 
     # Each site gets its own secret and no other: one read of each manifest.
     for manifest in (_manifest("status"), _manifest("status", _feed(ELSEWHERE))):
@@ -91,7 +91,7 @@ def test_a_moved_draft_is_signed_in_before_seal_and_the_sealed_revision_keeps_it
     rotated = _ok("runtime.lens.credential.set", {**SET, "secret": "rotated-home-value", "monitor_id": "status",
                                                   "revision": "sealed"})
     assert rotated["host"] == HOME_HOST
-    assert resolve_credential("k", host=ELSEWHERE_HOST).secret == NEW_SECRET
+    assert resolve_credential("k", owner=None, host=ELSEWHERE_HOST).secret == NEW_SECRET
 
     _ok("runtime.lens.seal", {"monitor_id": "status"})
     assert _sign_ins() == ([("api", True, ELSEWHERE_HOST)], None)  # sealed and reading at once
@@ -108,7 +108,7 @@ def test_a_site_no_live_manifest_names_loses_its_sign_in_at_the_next_save():
     _ok("runtime.lens.seal", {"monitor_id": "status"})  # nothing names HOME any more
     _ok("runtime.lens.credential.set", {**SET, "secret": NEW_SECRET})
     assert held() == [ELSEWHERE_HOST]
-    assert resolve_credential("k", host=HOME_HOST) is CredentialRefusal.HOST_MISMATCH
+    assert resolve_credential("k", owner=None, host=HOME_HOST) is CredentialRefusal.HOST_MISMATCH
 
 
 @pytest.mark.parametrize(("params", "reason"), [
@@ -129,4 +129,4 @@ def test_a_sign_in_for_a_manifest_that_is_not_there_is_refused_and_saves_nothing
     _ok("runtime.lens.create", {"manifest": _manifest("draft-only")})
     _ok("runtime.lens.create", {"manifest": _manifest("other-ref", _feed(credential_ref="another"))})
     assert _reason("runtime.lens.credential.set", {**SET, "secret": SECRET, **params}) == reason
-    assert resolve_credential("k", host=HOME_HOST) is CredentialRefusal.MISSING
+    assert resolve_credential("k", owner=None, host=HOME_HOST) is CredentialRefusal.MISSING

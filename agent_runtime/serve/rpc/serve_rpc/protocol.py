@@ -188,7 +188,9 @@ RPC_CONTRACT_VERSION = 1
 #   4 — the office read and subscription baseline carry unresolved realm-sync holds.
 #   5 — runtime.local_llama.status offers server and per-model operations;
 #       runtime.local_llama.config.get publishes the validating field constraints.
-RPC_REVISION = 5
+#   6 — every Lens verb and subscription accepts client_scope. Drafts are
+#       owned at creation and account reads carry a private revision.
+RPC_REVISION = 6
 
 
 JSONRPC_VERSION = "2.0"

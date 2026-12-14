@@ -55,14 +55,14 @@ __layer__ = "lanes"
 
 __all__ = [
     "CREATE_CONVERSATION_METHOD",
-    "ChannelChatInstanceMissing",
     "INSTALLATION_CHANGED",
     "INVALID_CONVERSATION_OWNER",
     "KILL_ACTIVE_RETIRED",
     "MISSION_CHAT_DOOR_UNBOUND",
+    "OPEN_CHAT_METHOD",
     "OPEN_CHAT_PAYLOAD_MISSING",
     "PERSONA_ID_REQUIRED",
-    "OPEN_CHAT_METHOD",
+    "ChannelChatInstanceMissing",
     "PersonaOpenChatOutcome",
     "PersonaOpenChatRefusal",
     "open_channel_chat",
@@ -211,7 +211,8 @@ def _open_chat_args(
 
 
 def perform_persona_instance_open_chat(
-    params: dict, *, caller: Any | None = None, select_session: bool = True
+    params: dict, *, caller: Any | None = None, select_session: bool = True,
+    lens_monitor_id: str | None = None,
 ) -> PersonaOpenChatOutcome:
     """The method lane's door onto ``harness persona instance open-chat``.
 
@@ -289,6 +290,7 @@ def perform_persona_instance_open_chat(
 
     args = _open_chat_args(params, persona_id, owner, caller)
     args.select_session = select_session
+    args.lens_monitor_id = lens_monitor_id  # Internal keyword only, never from RPC parameters.
 
     # Through the mission-chat door's open-chat slot (lane W3-B), never the
     # CLI namespace: the door installs ``args.payload_sink`` and hands back the

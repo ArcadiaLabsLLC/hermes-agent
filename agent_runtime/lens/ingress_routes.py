@@ -3,7 +3,7 @@
 Plan ``p10-agent-2026-10-19.md`` §5.4 L3.1. A route belongs to one SEALED monitor
 and names how its body reads (``kind``: ``alertmanager`` | ``grafana`` |
 ``generic``) and which of the monitor's ``push`` feeds it may write (``mapping``).
-It is the operator's own declaration: a route never writes a feed the sealed
+Only callers admitted by the monitor owner rule can manage its routes: a route never writes a feed the sealed
 manifest does not declare as ``push``, so the poller and a route never share a feed.
 
 Mapping, by kind (canonical form; :func:`read_route_mapping`):
@@ -216,29 +216,30 @@ def read_route_mapping(kind: IngressKind, mapping: Any, push_feeds: list[str]) -
 
 
 def register_route(monitor_id: str, kind: Any, mapping: Any = None, *, auth: Any = None,
-                   store: LensStore | None = None, now: datetime | None = None) -> dict[str, Any]:
+                   store: LensStore, now: datetime | None = None) -> dict[str, Any]:
     """Mint a route into ``monitor_id``'s push feeds. Returns ``{route_id, url, secret, ...}``;
     the secret is in this answer and nowhere else the wire can read. ``auth`` is
     ``hmac`` (default) or ``bearer`` (:func:`_read_auth`)."""
 
     from .credentials import set_credential
 
-    store = store or LensStore()
     monitor_id = opaque_id(monitor_id)
     ingress_kind = enum_value(kind, IngressKind)
     mode = _read_auth(auth, ingress_kind)
-    canonical = read_route_mapping(ingress_kind, mapping, _push_feeds(store, monitor_id))
-    route_id = secrets.token_hex(12)
-    secret = SECRET_PREFIX + base64.b64encode(secrets.token_bytes(32)).decode("ascii")
-    route = {"route_id": route_id, "monitor_id": monitor_id, "kind": ingress_kind.value,
-             "secret_ref": secret_ref_for(route_id), "mapping": canonical, "auth": mode.value,
-             "created_ms": to_ms(now or datetime.now(UTC))}
-    set_credential(route["secret_ref"], scheme="bearer", secret=secret, host=None, now=now)
-    try:
-        store.save_route(route)
-    except LensStoreError:
-        _forget(route["secret_ref"])
-        raise
+    with store.locked():
+        owner = store.owner_of(monitor_id)
+        canonical = read_route_mapping(ingress_kind, mapping, _push_feeds(store, monitor_id))
+        route_id = secrets.token_hex(12)
+        secret = SECRET_PREFIX + base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+        route = {"route_id": route_id, "monitor_id": monitor_id, "kind": ingress_kind.value,
+                 "secret_ref": secret_ref_for(route_id), "mapping": canonical, "auth": mode.value,
+                 "created_ms": to_ms(now or datetime.now(UTC))}
+        set_credential(route["secret_ref"], owner=owner, scheme="bearer", secret=secret, host=None, now=now)
+        try:
+            store.save_route(route)
+        except LensStoreError:
+            _forget(route["secret_ref"], owner=owner)
+            raise
     _sync_listener(store)
     store.announce_change("ingress", route["monitor_id"])
     return {**public_route(route), "secret": secret}
@@ -250,10 +251,10 @@ def _sync_listener(store: LensStore) -> None:
     sync_ingress(store)
 
 
-def _forget(ref: str) -> None:
+def _forget(ref: str, *, owner: str | None) -> None:
     from .credentials import forget_credential
 
-    forget_credential(ref)
+    forget_credential(ref, owner=owner)
 
 
 def public_route(route: dict[str, Any], *, address: tuple[str, int] | None = None) -> dict[str, Any]:
@@ -266,22 +267,28 @@ def public_route(route: dict[str, Any], *, address: tuple[str, int] | None = Non
             "created_ms": route["created_ms"], "url": route_url(route["route_id"], address)}
 
 
-def ingress_route_list(monitor_id: str | None = None) -> dict[str, Any]:
+def ingress_route_list(monitor_id: str | None = None, *, store: LensStore) -> dict[str, Any]:
     """Existing routes and the auth choices for a new route, including on an empty shelf."""
     from .ingress import ingress_state
 
     address = ingress_address()
-    routes = LensStore().routes(monitor_id=None if monitor_id is None else opaque_id(monitor_id))
-    return {"routes": [public_route(route, address=address) for route in routes], "listener": ingress_state(),
+    routes = store.routes(monitor_id=None if monitor_id is None else opaque_id(monitor_id))
+    state = ingress_state()
+    if not routes and store.principal.scope is not None:
+        # Listener activity alone could reveal routes belonging to other accounts.
+        state.update(listening=False, bound_since_ms=None, bind_error=None)
+    return {"routes": [public_route(route, address=address) for route in routes], "listener": state,
             "auth_choices": {kind.value: _auth_choices(kind, address[0]) for kind in IngressKind}}
 
 
-def revoke_route(route_id: str, *, store: LensStore | None = None) -> dict[str, Any]:
+def revoke_route(route_id: str, *, store: LensStore) -> dict[str, Any]:
     """Delete the route and forget its secret; a POST to it is ``unknown_route`` from now on."""
 
-    store = store or LensStore()
-    route = store.delete_route(opaque_id(route_id))
-    _forget(route["secret_ref"])
+    with store.locked():
+        route = store.route(opaque_id(route_id))
+        owner = store.owner_of(route["monitor_id"])
+        _forget(route["secret_ref"], owner=owner)
+        store.delete_route(route_id)
     _sync_listener(store)
     store.announce_change("ingress", route["monitor_id"])
     return {**public_route(route), "revoked": True}

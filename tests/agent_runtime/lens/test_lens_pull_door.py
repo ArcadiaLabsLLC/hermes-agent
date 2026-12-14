@@ -121,7 +121,7 @@ def test_a_profile_that_does_not_declare_lens_never_reaches_lens_read(bundled_pe
     assert LENS_TOOLSET not in HARNESS_CORE_INCLUDES
 
 
-def test_lens_read_answers_latest_and_a_bounded_range_with_explicit_gaps():
+def test_lens_read_answers_latest_and_a_bounded_range_with_explicit_gaps(operator_turn):
     from agent_runtime.lens.tool import TOOL_SERIES_ROWS, handle_lens_read, read_lens
 
     store = _sealed()
@@ -173,7 +173,7 @@ def _proposal(**feed_overrides) -> dict:
             "automation": {"level": "notify", "when": "always", "daily_turn_cap": 4}}
 
 
-def test_lens_propose_previews_for_real_and_stores_a_draft_it_never_seals(monkeypatch):
+def test_lens_propose_previews_for_real_and_stores_a_draft_it_never_seals(monkeypatch, operator_turn):
     import httpx
 
     from agent_runtime.lens import poller
@@ -320,7 +320,7 @@ def test_a_command_outside_the_allow_list_never_runs_and_no_shell_reads_its_argv
     monkeypatch.chdir(tmp_path)
     allowed = [sys.executable, "-c", "print(7)", "x&echo>lens_marker"]
     feed = _feed("command_allowlisted", {"argv": allowed, "allow": [allowed], "extract": "$"})
-    assert read_feed_source(feed, sealed=True).value == 7.0
+    assert read_feed_source(feed, owner=None, sealed=True).value == 7.0
     assert not (tmp_path / "lens_marker").exists(), "a shell ran the argv's tail"
 
     writer = [sys.executable, "-c", "open('lens_marker','w').write('1');print(1)"]
@@ -330,10 +330,10 @@ def test_a_command_outside_the_allow_list_never_runs_and_no_shell_reads_its_argv
     assert command.read(planted, headers={}).reason.value == "command_refused"
     assert not (tmp_path / "lens_marker").exists()
 
-    assert read_feed_source(feed).reason.value == "not_sealed", "a preview never runs a command"
+    assert read_feed_source(feed, owner=None).reason.value == "not_sealed", "a preview never runs a command"
     json_out = [sys.executable, "-c", "print('{\"queue\":{\"depth\":12}}')"]
     selected = _feed("command_allowlisted", {"argv": json_out, "allow": [json_out], "extract": "$.queue.depth"})
-    assert read_feed_source(selected, sealed=True).value == 12.0
+    assert read_feed_source(selected, owner=None, sealed=True).value == 12.0
 
 
 def test_prometheus_through_kube_proxy_reads_the_service_proxy_on_loopback():
@@ -350,11 +350,11 @@ def test_prometheus_through_kube_proxy_reads_the_service_proxy_on_loopback():
 
     feed = _feed("prometheus", {"via": "kube_proxy", "namespace": "monitoring", "service": "prometheus-k8s",
                                 "port": 9090, "query": "up"})
-    assert read_feed_source(feed, client=_client(handler)).value == 3.0
+    assert read_feed_source(feed, owner=None, client=_client(handler)).value == 3.0
     assert seen == ["http://127.0.0.1:8001/api/v1/namespaces/monitoring/services/prometheus-k8s:9090/proxy"
                     "/api/v1/query?query=up"]
     loopback = _feed("prometheus", {"base_url": "http://127.0.0.1:9090", "query": "up"})
-    assert read_feed_source(loopback, client=_client(handler)).reason.value == "private_address_refused"
+    assert read_feed_source(loopback, owner=None, client=_client(handler)).reason.value == "private_address_refused"
 
 
 def _propose_as(persona: str | None, monitor_id: str, store: LensStore) -> dict:
@@ -420,7 +420,7 @@ def test_an_untouched_proposal_expires_and_an_adopted_one_does_not(monkeypatch, 
 DAILY_AT_EIGHT = {"every_ms": 86_400_000, "offset_ms": 28_800_000, "brief": "look for new listings of CPU 9000"}
 
 
-def test_lens_propose_drafts_a_schedule_and_refuses_one_on_a_notify_monitor():
+def test_lens_propose_drafts_a_schedule_and_refuses_one_on_a_notify_monitor(operator_turn):
     # Kill: ``propose_monitor`` stops forwarding ``schedule`` -> the draft carries none, red.
     # Kill: drop ``schedule`` from the accepted keys -> the proposal is refused unknown_key, red.
     import httpx
@@ -468,7 +468,7 @@ def _rpc(method: str, params: dict) -> dict:
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 
 
-def test_a_money_best_of_proposal_must_justify_every_member():
+def test_a_money_best_of_proposal_must_justify_every_member(operator_turn):
     # Kill: ``_equivalence_evidence`` returns {} for a money group -> the bare proposal drafts, red.
     import httpx
 

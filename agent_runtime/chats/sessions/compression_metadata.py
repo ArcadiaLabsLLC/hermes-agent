@@ -7,7 +7,7 @@ __layer__ = "policy"
 #: mint: a child without it would read as untagged, open to every account
 #: (``conversation_owner.require_session_owner``; row
 #: ``RT-PKG-A-COMPRESSED-CHATS-CONTINUATION-CARRIES-ITS-ACCOUNT``).
-CHILD_INHERITED_KEYS = ("client_scope", "mission_chat_root_id", "persona_instance_id", "source")
+CHILD_INHERITED_KEYS = ("client_scope", "lens_monitor_id", "mission_chat_root_id", "persona_instance_id", "source")
 
 
 def child_model_config(agent):

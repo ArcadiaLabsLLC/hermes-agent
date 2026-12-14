@@ -109,6 +109,7 @@ def record_action(store: LensStore, *, episode_id: str, monitor_id: str, turn_id
                   verdict: str | None, decided_by: str | None, result: str, why: str | None, undoable: bool,
                   created_ms: int, tool_call_id: str | None = None,
                   undo_handle: dict[str, Any] | None = None) -> dict[str, Any]:
+    store.principal.require_operator()
     kept = None
     if result == ActionResult.PROPOSED:
         text = json.dumps(arguments, sort_keys=True, default=str)
@@ -127,6 +128,7 @@ def record_action(store: LensStore, *, episode_id: str, monitor_id: str, turn_id
 def finish_action(store: LensStore, action_id: str, *, result: str, finished_ms: int) -> None:
     """A running (allowed) call's end: ``ran`` or ``failed``."""
 
+    store.principal.require_operator()
     with store.connection() as conn:
         conn.execute("UPDATE lens_actions SET result = ?, finished_ms = ? WHERE action_id = ? AND result = ?",
                      (result, int(finished_ms), action_id, ActionResult.RUNNING))
@@ -135,6 +137,7 @@ def finish_action(store: LensStore, action_id: str, *, result: str, finished_ms:
 def set_after_digest(store: LensStore, action_id: str, digest: str) -> None:
     """The bytes a ``ran`` file write left on disk (sha256), kept on its receipt."""
 
+    store.principal.require_operator()
     with store.connection() as conn:
         conn.execute("UPDATE lens_actions SET after_digest = ? WHERE action_id = ? AND result = ?",
                      (digest, action_id, ActionResult.RAN))
@@ -148,6 +151,7 @@ def own_text_digest(store: LensStore, *, monitor_id: str, path: str) -> str | No
     hash now; another monitor's later write, an undo or a failed write here answers None.
     """
 
+    store.principal.require_operator()
     if not store.exists():
         return None
     with store.connection() as conn:
@@ -172,7 +176,8 @@ def action_page(store: LensStore, params: dict) -> dict[str, Any]:
     selection = enum_value(m.get("filter", "all"), ActionFilter)
     limit = bounded_int(m.get("limit", 32), minimum=1, maximum=MAXIMUM_ACTIONS_PAGE)
     cursor = optional(m.get("cursor"), opaque_id)
-    where, args = [], []
+    visible, owners = store.principal.predicate("monitor_id")
+    where, args = [visible], list(owners)
     for clause, value in (("episode_id = ?", optional(m.get("episode_id"), digest_value)),
                           ("monitor_id = ?", optional(m.get("monitor_id"), opaque_id)),
                           (IN_WORKSPACE, workspace_param(m))):
@@ -187,9 +192,11 @@ def action_page(store: LensStore, params: dict) -> dict[str, Any]:
         where.append(f"result IN ({', '.join('?' for _ in PROPOSAL_RESULTS)})")
         args.extend(PROPOSAL_RESULTS)
     if cursor is not None:
-        where.append("(created_ms, rowid) < (SELECT created_ms, rowid FROM lens_actions WHERE action_id = ?)")
-        args.append(cursor)
-    clause = f" WHERE {' AND '.join(where)}" if where else ""
+        # A foreign cursor must behave like an unknown one, even between two visible rows.
+        where.append("(created_ms, rowid) < (SELECT created_ms, rowid FROM lens_actions "
+                     f"WHERE action_id = ? AND {visible})")
+        args.extend((cursor, *owners))
+    clause = f" WHERE {' AND '.join(where)}"
     rows = []
     if store.exists():
         with store.connection() as conn:
@@ -204,12 +211,16 @@ def action_page(store: LensStore, params: dict) -> dict[str, Any]:
     return {"actions": page, "next_cursor": page[-1]["action_id"] if len(rows) > limit else None}
 
 
-def action(store: LensStore, action_id: str) -> dict[str, Any] | None:
-    if not store.exists():
-        return None
-    with store.connection() as conn:
-        row = conn.execute(f"SELECT {', '.join(_COLUMNS)} FROM lens_actions WHERE action_id = ?",
-                           (action_id,)).fetchone()
+def action(store: LensStore, action_id: str, *, conn: sqlite3.Connection | None = None) -> dict[str, Any] | None:
+    """Look up an admitted action. Writers supply their claiming transaction."""
+    if conn is None:
+        if not store.exists():
+            return None
+        with store.connection() as opened:
+            return action(store, action_id, conn=opened)
+    visible, owners = store.principal.predicate("monitor_id")
+    row = conn.execute(f"SELECT {', '.join(_COLUMNS)} FROM lens_actions WHERE action_id = ? AND {visible}",
+                       (action_id, *owners)).fetchone()
     return None if row is None else _json(row)
 
 
@@ -228,14 +239,16 @@ def answer_proposal(store: LensStore, action_id: str, *, approve: bool, now_ms: 
 
     from .store_values import LensStoreError, StoreRefusal
 
-    found = action(store, action_id)
-    if found is None or found["result"] not in PROPOSAL_RESULTS:
-        raise LensStoreError(StoreRefusal.PROPOSAL_NOT_FOUND)
     result = ActionResult.APPROVED if approve else ActionResult.DENIED
     with store.connection() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        found = action(store, action_id, conn=conn)
+        if found is None or found["result"] not in PROPOSAL_RESULTS:
+            raise LensStoreError(StoreRefusal.PROPOSAL_NOT_FOUND)
         changed = conn.execute("UPDATE lens_actions SET result = ?, answered_ms = ?, finished_ms = ? "
-                               f"WHERE action_id = ? AND {_OPEN_PROPOSAL}",
-                               (result, int(now_ms), int(now_ms), action_id, now_ms - PROPOSAL_TTL_MS)).rowcount
+                               f"WHERE action_id = ? AND monitor_id = ? AND {_OPEN_PROPOSAL}",
+                               (result, int(now_ms), int(now_ms), action_id, found["monitor_id"],
+                                now_ms - PROPOSAL_TTL_MS)).rowcount
     if not changed:
         raise LensStoreError(StoreRefusal.PROPOSAL_SETTLED)
     store.announce_change("action", found["monitor_id"])
@@ -245,6 +258,7 @@ def answer_proposal(store: LensStore, action_id: str, *, approve: bool, now_ms: 
 def expire_proposals(store: LensStore, now_ms: int) -> int:
     """Every proposal unanswered for :data:`PROPOSAL_TTL_MS` becomes ``expired``; how many did."""
 
+    store.principal.require_operator()
     if not store.exists():
         return 0
     with store.connection() as conn:
@@ -264,6 +278,7 @@ def follow_up_turn_id(episode_id: str, action_id: str) -> str:
 def claim_follow_ups(store: LensStore) -> list[dict[str, Any]]:
     """The approved proposals still owed their follow-up turn, each claimed once (``follow_up_turn_id``)."""
 
+    store.principal.require_operator()
     if not store.exists():
         return []
     claimed = []

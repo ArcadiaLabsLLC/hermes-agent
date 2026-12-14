@@ -201,7 +201,7 @@ def _surfaces(store: LensStore) -> str:
 
 def test_a_resolved_credential_reaches_the_request_and_no_stored_row_or_read_surface():
     case = _redaction_case()
-    set_credential("status-token", scheme="bearer", secret=SECRET, host=HOST, now=T0)
+    set_credential("status-token", owner=None, scheme="bearer", secret=SECRET, host=HOST, now=T0)
     store = _enabled_store(_manifest(_feed(credential_ref="status-token")))
     seen = []
 
@@ -227,28 +227,29 @@ def test_a_resolved_credential_reaches_the_request_and_no_stored_row_or_read_sur
     for form in _secret_forms():
         assert form.encode() not in stored
         assert form not in surfaces
-    assert credential_status("status-token", host=HOST) == {"ref": "status-token", "set": True, "host": HOST,
-                                                 "rotated_at": "2026-10-16T12:00:00.000Z"}
+    assert credential_status("status-token", owner=None, host=HOST) == {
+        "ref": "status-token", "set": True, "host": HOST, "rotated_at": "2026-10-16T12:00:00.000Z",
+    }
 
 
 def test_a_reference_this_home_does_not_hold_is_a_gap_and_no_request(monkeypatch, tmp_path):
-    set_credential("status-token", scheme="bearer", secret=SECRET, host=HOST)
+    set_credential("status-token", owner=None, scheme="bearer", secret=SECRET, host=HOST)
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "other-persona-home"))
-    assert resolve_credential("status-token", host=HOST) is CredentialRefusal.MISSING  # another home's row is not this home's
+    assert resolve_credential("status-token", owner=None, host=HOST) is CredentialRefusal.MISSING
 
     calls = []
-    result = read_feed_source(_feed(credential_ref="status-token"),
+    result = read_feed_source(_feed(credential_ref="status-token"), owner=None,
                               client=_client(lambda r: calls.append(r) or httpx.Response(200, json={"cpu": 1})),
                               resolver=lambda host: PUBLIC)
     assert (result.value, result.reason.value, calls) == (None, "credential_missing", [])
 
 
 def test_basic_credentials_send_the_pair_and_the_status_never_carries_the_value():
-    status = set_credential("db", scheme="basic", secret=SECRET, username="watcher", host=HOST)
+    status = set_credential("db", owner=None, scheme="basic", secret=SECRET, username="watcher", host=HOST)
     assert SECRET not in json.dumps(status)
-    headers = resolve_credential("db", host=HOST).headers()
+    headers = resolve_credential("db", owner=None, host=HOST).headers()
     assert headers["Authorization"] == "Basic " + base64.b64encode(f"watcher:{SECRET}".encode()).decode()
-    assert SECRET not in repr(resolve_credential("db", host=HOST))
+    assert SECRET not in repr(resolve_credential("db", owner=None, host=HOST))
 
 
 # --- the source edge --------------------------------------------------------------
@@ -262,13 +263,13 @@ def test_basic_credentials_send_the_pair_and_the_status_never_carries_the_value(
 ])
 def test_private_addresses_need_the_feed_to_opt_in(address, opted_in, reason):
     feed = _feed(**({"allow_private_network": True} if opted_in else {}))
-    result = read_feed_source(feed, client=_client(lambda r: httpx.Response(200, json={"cpu": 1})),
+    result = read_feed_source(feed, owner=None, client=_client(lambda r: httpx.Response(200, json={"cpu": 1})),
                               resolver=lambda host: [address])
     assert result.reason.value == reason
 
 
 def test_a_redirect_is_never_followed():
-    result = read_feed_source(_feed(), client=_client(
+    result = read_feed_source(_feed(), owner=None, client=_client(
         lambda r: httpx.Response(302, headers={"location": "http://127.0.0.1/"})), resolver=lambda host: PUBLIC)
     assert (result.value, result.reason.value, result.http_status) == (None, "redirect_refused", 302)
 
@@ -288,7 +289,7 @@ def test_prometheus_instant_query_shapes(data, outcome):
         assert request.url.path == "/api/v1/query" and request.url.params["query"] == "up"
         return httpx.Response(200, json={"status": "success", "data": data})
 
-    result = read_feed_source(feed, client=_client(handler), resolver=lambda host: PUBLIC)
+    result = read_feed_source(feed, owner=None, client=_client(handler), resolver=lambda host: PUBLIC)
     assert (result.value, result.reason.value) == outcome
 
 

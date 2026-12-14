@@ -5344,6 +5344,306 @@
         "-q",
         "tests/agent_runtime/test_machine_local_privacy.py::test_a_shared_child_keeps_only_public_references_in_the_published_git_tree"
       ]
+    },
+    {
+      "id": "lens-owner-01-omit-owner",
+      "path": "agent_runtime/lens/store_monitors.py",
+      "symbol": "MonitorRows.create",
+      "operator": "omit-owner",
+      "find": "else None, workspace_id, recipe_hash, owner))",
+      "replace": "else None, workspace_id, recipe_hash, None))",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_first_draft_names_its_account_and_only_that_account_hears_it"
+      ]
+    },
+    {
+      "id": "lens-owner-02-skip-replacement-check",
+      "path": "agent_runtime/lens/store_monitors.py",
+      "symbol": "MonitorRows.create",
+      "operator": "skip-replacement-check",
+      "find": "self.principal.require_owner(owner)",
+      "replace": "pass",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_replacement_and_lifecycle_denied_before_commit"
+      ]
+    },
+    {
+      "id": "lens-owner-03-first-sealer",
+      "path": "agent_runtime/lens/store_monitors.py",
+      "symbol": "MonitorRows.seal",
+      "operator": "first-sealer",
+      "find": "row = self._required(conn, monitor_id)\n            if row[\"state\"]",
+      "replace": "row = self._row(conn, monitor_id)\n            conn.execute(\"UPDATE monitors SET client_scope = ? WHERE monitor_id = ? AND client_scope IS NULL\", (self.principal.scope, monitor_id))\n            if row[\"state\"]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_an_unattributed_draft_can_never_be_taken_over_at_seal"
+      ]
+    },
+    {
+      "id": "lens-owner-04-erase-on-edit",
+      "path": "agent_runtime/lens/store_monitors.py",
+      "symbol": "MonitorRows.create",
+      "operator": "erase-on-edit",
+      "find": "UPDATE monitors SET draft = ?, updated_ms = ?, proposed = 0",
+      "replace": "UPDATE monitors SET client_scope = NULL, draft = ?, updated_ms = ?, proposed = 0",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_operator_edits_and_reseals_without_changing_the_owner"
+      ]
+    },
+    {
+      "id": "lens-owner-05-forget-turn",
+      "path": "agent_runtime/lens/tool.py",
+      "symbol": "_turn_store",
+      "operator": "forget-turn",
+      "find": "return LensStore(principal=LensPrincipal(identity[0]))",
+      "replace": "return LensStore()",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_live_tool_proposal_uses_the_verified_turn_before_preview"
+      ]
+    },
+    {
+      "id": "lens-owner-06-overwrite-adopted",
+      "path": "agent_runtime/lens/store_monitors.py",
+      "symbol": "MonitorRows.create",
+      "operator": "overwrite-adopted",
+      "find": "self.principal.require_owner(owner)",
+      "replace": "if recipe_hash is None:\n                    self.principal.require_owner(owner)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_recipe_adoption_is_private_and_cannot_replace_another_draft"
+      ]
+    },
+    {
+      "id": "lens-owner-07-unfiltered-list",
+      "path": "agent_runtime/lens/store_monitors.py",
+      "symbol": "MonitorRows.owned_monitors",
+      "operator": "unfiltered-list",
+      "find": "visible, args = self.principal.predicate(\"monitor_id\")",
+      "replace": "visible, args = \"1\", ()",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_workspace_is_never_an_owner_or_a_home_wide_counter"
+      ]
+    },
+    {
+      "id": "lens-owner-08-limit-before-owner",
+      "path": "agent_runtime/lens/store_receipts.py",
+      "symbol": "ReceiptRows.receipts",
+      "operator": "limit-before-owner",
+      "find": "clauses, args = [visible], list(owners)",
+      "replace": "clauses, args = [\"1\"], []",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_children.py::test_account_filter_precedes_counts_limits_and_cursor_lookup"
+      ]
+    },
+    {
+      "id": "lens-owner-09-allow-foreign-artifact",
+      "path": "agent_runtime/lens/artifacts.py",
+      "symbol": "read_artifact",
+      "operator": "allow-foreign-artifact",
+      "find": "if store.principal.scope is not None:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_children.py::test_guessed_episode_and_monitor_ids_disclose_no_receipt_artifact_or_series"
+      ]
+    },
+    {
+      "id": "lens-owner-10-decide-as-operator",
+      "path": "agent_runtime/lens/store_actions.py",
+      "symbol": "answer_proposal",
+      "operator": "decide-as-operator",
+      "find": "found = action(store, action_id, conn=conn)",
+      "replace": "found = action(LensStore(), action_id, conn=conn)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_children.py::test_proposal_answer_checks_owner_before_the_write_or_follow_up"
+      ]
+    },
+    {
+      "id": "lens-owner-11-undo-as-operator",
+      "path": "agent_runtime/lens/undo.py",
+      "symbol": "undo",
+      "operator": "undo-as-operator",
+      "find": "found = action(store, action_id, conn=conn)",
+      "replace": "found = action(LensStore(), action_id, conn=conn)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_children.py::test_undo_checks_owner_before_claiming_a_receipt_or_touching_the_file"
+      ]
+    },
+    {
+      "id": "lens-owner-12-remove-watch-filter",
+      "path": "agent_runtime/serve/rpc/serve_rpc/lens.py",
+      "symbol": "_runtime_lens_subscribe",
+      "operator": "remove-watch-filter",
+      "find": "LENS_WATCH_KEY, store.principal.accepts_change",
+      "replace": "LENS_WATCH_KEY, None",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_first_draft_names_its_account_and_only_that_account_hears_it"
+      ]
+    },
+    {
+      "id": "lens-owner-13a-admit-unattributed",
+      "path": "agent_runtime/lens/store_owner.py",
+      "symbol": "LensPrincipal.admits",
+      "operator": "admit-unattributed",
+      "find": "return self.scope is None or self.scope == owner",
+      "replace": "return self.scope is None or owner is None or self.scope == owner",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_an_unattributed_draft_can_never_be_taken_over_at_seal"
+      ]
+    },
+    {
+      "id": "lens-owner-13b-expose-operator-chat",
+      "path": "agent_runtime/chats/sessions/conversation_owner.py",
+      "symbol": "owner_admits",
+      "operator": "expose-operator-chat",
+      "find": "if owner == _OPERATOR_ONLY:\n        return client_scope(expected) is None",
+      "replace": "if owner == _OPERATOR_ONLY:\n        return True",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_episode_chat_owner.py::test_episode_directory_reads_and_pushes_follow_the_monitor"
+      ]
+    },
+    {
+      "id": "lens-owner-14-share-credentials",
+      "path": "agent_runtime/lens/credentials.py",
+      "symbol": "_sign_ins",
+      "operator": "share-credentials",
+      "find": "return unscoped if owner is None else document.setdefault(\"accounts\", {}).setdefault(owner, {})",
+      "replace": "return unscoped",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_credential_host.py::test_a_peer_cannot_discover_or_preview_another_owners_sign_in"
+      ]
+    },
+    {
+      "id": "lens-owner-15-rotate-global",
+      "path": "agent_runtime/lens/credentials.py",
+      "symbol": "set_credential",
+      "operator": "rotate-global",
+      "find": "with _edit_sign_ins(owner) as rows:\n        # Never prune",
+      "replace": "with _edit_sign_ins(None) as rows:\n        # Never prune",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_credential_host.py::test_rotation_and_polling_keep_same_host_sign_ins_separate"
+      ]
+    },
+    {
+      "id": "lens-owner-16-list-every-route",
+      "path": "agent_runtime/lens/store_routes.py",
+      "symbol": "RouteRows.routes",
+      "operator": "list-every-route",
+      "find": "visible, args = self.principal.predicate(\"monitor_id\")",
+      "replace": "visible, args = \"1\", ()",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_push_door.py::test_account_routes_and_their_secrets_follow_the_monitor_owner"
+      ]
+    },
+    {
+      "id": "lens-owner-17-borrow-chat-owner",
+      "path": "agent_runtime/lens/trigger.py",
+      "symbol": "_open_episode_chat",
+      "operator": "borrow-chat-owner",
+      "find": "owner = monitor_client_scope(episode.monitor_id)",
+      "replace": "owner = monitor_client_scope(episode.monitor_id) or \"b\" * 64",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_episode_chat_owner.py::test_episode_never_borrows_the_personas_current_chat_owner"
+      ]
+    },
+    {
+      "id": "lens-owner-18a-disclose-global-revision",
+      "path": "agent_runtime/lens/revision.py",
+      "symbol": "read_visible_revision",
+      "operator": "disclose-global-revision",
+      "find": "if owner is None:\n        return read_store_revision(path)",
+      "replace": "if True:\n        return read_store_revision(path)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_workspace_is_never_an_owner_or_a_home_wide_counter"
+      ]
+    },
+    {
+      "id": "lens-owner-18b-unfiltered-replay",
+      "path": "agent_runtime/serve/rpc/serve_rpc/events_after.py",
+      "symbol": "_runtime_events_after",
+      "operator": "unfiltered-replay",
+      "find": "return store.admits_event(event.payload)",
+      "replace": "return True",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_replay_filters_before_page_limit_and_omits_global_revision"
+      ]
     }
   ]
 }

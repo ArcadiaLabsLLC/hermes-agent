@@ -24,7 +24,9 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.chats.locations import persona_chat_mint_receipts_dir
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import (
+    ConversationOwnerError, require_episode_owner, require_session_owner,
+)
 from agent_runtime.running_work import superseded_session_id
 from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
 from agent_runtime.chats.sessions.persona_chat_mints import PersonaChatMintTransaction, reserve_persona_chat_mint
@@ -72,6 +74,7 @@ def mint_chat_root(
     select: bool = True,
     dispatched_from: dict[str, Any] | None = None,
     client_scope: str | None = None,
+    lens_monitor_id: str | None = None,
 ) -> MintedChatRoot:
     """Reserve-then-create one persona instance chat root, idempotently.
 
@@ -117,6 +120,7 @@ def mint_chat_root(
         select=select,
         dispatched_from=dispatched_from,
         client_scope=client_scope,
+        lens_monitor_id=lens_monitor_id,
     ).run()
 
 
@@ -159,6 +163,7 @@ class ChatRootMint:
         select: bool,
         dispatched_from: dict[str, Any] | None,
         client_scope: str | None,
+        lens_monitor_id: str | None = None,
     ) -> None:
         self.instance_store = instance_store
         self.session_db = session_db
@@ -169,6 +174,7 @@ class ChatRootMint:
         self.select = bool(select)
         self.dispatched_from = dispatched_from
         self.client_scope = client_scope
+        self.lens_monitor_id = lens_monitor_id
         self.bind_target_id = ""
         self.transaction: PersonaChatMintTransaction | None = None
         self.root = ""
@@ -238,6 +244,8 @@ class ChatRootMint:
         if persisted is None:
             raise ConversationOwnerError("session_not_found")
         require_session_owner(persisted, self.client_scope)
+        if self.lens_monitor_id is not None:
+            require_episode_owner(persisted, self.lens_monitor_id, self.client_scope)
         self.instance = self.instance_store.get(self.bind_target_id)
         return self.result(_stored_dispatch_lineage(self.session_db, self.root))
 
@@ -289,6 +297,7 @@ class ChatRootMint:
                 persona_id=self.persona_id,
                 required=True,
                 client_scope=self.client_scope,
+                lens_monitor_id=self.lens_monitor_id,
                 independent=not self.select,
             )
         except Exception:
@@ -314,6 +323,7 @@ class ChatRootMint:
                 self.root,
                 self.persona_id,
                 client_scope=self.client_scope,
+                lens_monitor_id=self.lens_monitor_id,
                 independent=not self.select,
             ),
             "mission_chat_root_id": self.root,

@@ -36,7 +36,8 @@ class MonitorRows:
         return conn.execute("SELECT * FROM monitors WHERE monitor_id = ?", (monitor_id,)).fetchone()
 
     def create(self, manifest: Any, *, proposal: bool = False, proposer: str | None = None,
-               workspace_id: str | None = None, recipe_hash: str | None = None) -> dict[str, Any]:
+               workspace_id: str | None = None, recipe_hash: str | None = None,
+               repair_digest: str | None = None, evidence: dict | None = None) -> dict[str, Any]:
         """Write ``manifest`` as the monitor's DRAFT (new, or over an existing draft).
 
         ``proposal`` (``lens_propose``): a NEW monitor is also refused ``proposals_full`` while
@@ -53,59 +54,98 @@ class MonitorRows:
 
         doc = read_manifest(manifest)
         with self._db() as conn:
-            _expire_proposals(conn, now_ms())
+            # A deferred SQLite transaction starts only at the first write. Reserve
+            # the writer before inspecting the id, including across serve processes.
+            conn.execute("BEGIN IMMEDIATE")
             row = self._row(conn, doc["monitor_id"])
+            owner = self.principal.scope if row is None else row["client_scope"]
+            if row is not None:
+                self.principal.require_owner(owner)
+            elif repair_digest is not None:
+                raise LensStoreError(StoreRefusal.NOT_FOUND)
+            _expire_proposals(conn, now_ms(), self.principal)
+            if row is not None:
+                row = self._row(conn, doc["monitor_id"])
             if row is None:
+                if owner is not None and _has_detached_data(conn, doc["monitor_id"]):
+                    raise LensStoreError(StoreRefusal.NOT_FOUND)
                 live = conn.execute("SELECT COUNT(*) FROM monitors WHERE state != ?", (MonitorState.RETIRED.value,))
                 if live.fetchone()[0] >= MAXIMUM_MONITORS:
                     raise LensStoreError(StoreRefusal.CAPACITY)
                 if proposal:
                     _proposal_room(conn, proposer)
                 conn.execute("INSERT INTO monitors (monitor_id, state, draft, updated_ms, proposed, proposed_by, "
-                             "workspace_id, draft_recipe_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                             "workspace_id, draft_recipe_hash, client_scope) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                              (doc["monitor_id"], MonitorState.DRAFT.value, canonical_bytes(doc), now_ms(),
-                              int(proposal), proposer if proposal else None, workspace_id, recipe_hash))
+                              int(proposal), proposer if proposal else None, workspace_id, recipe_hash, owner))
             elif row["state"] == MonitorState.RETIRED.value:
                 raise LensStoreError(StoreRefusal.RETIRED)
             elif recipe_hash is not None and row["workspace_id"] != workspace_id:
                 raise LensStoreError(StoreRefusal.EXISTS)
             elif proposal:
+                if repair_digest is None:
+                    raise LensStoreError(StoreRefusal.EXISTS)
+                if row["digest"] != repair_digest or row["draft"] is not None:
+                    raise LensStoreError(StoreRefusal.DRAFT_PENDING)
                 conn.execute("UPDATE monitors SET draft = ?, updated_ms = ? WHERE monitor_id = ?",
                              (canonical_bytes(doc), now_ms(), doc["monitor_id"]))
             else:  # the operator's write adopts a proposal: never expired, never a persona's share
                 conn.execute("UPDATE monitors SET draft = ?, updated_ms = ?, proposed = 0, proposed_by = NULL, "
                              "draft_recipe_hash = COALESCE(?, draft_recipe_hash) WHERE monitor_id = ?",
                              (canonical_bytes(doc), now_ms(), recipe_hash, doc["monitor_id"]))
-        self._changed("lens.monitor.changed", monitor_id=doc["monitor_id"], change="draft")
+            if evidence:
+                from .store_proposals import write_evidence, draft_digest
+
+                write_evidence(conn, doc["monitor_id"], draft_digest(doc), evidence)
+        self._changed("lens.monitor.changed", owner=owner, monitor_id=doc["monitor_id"], change="draft")
         return self.get(doc["monitor_id"])
 
-    def seal(self, monitor_id: str, *, client_scope: str | None = None) -> dict[str, Any]:
-        """Freeze the draft as the next revision. ``client_scope``: the account the server verified
-        for the sealing request (``conversation_owner.checked_client_scope``), recorded as the monitor's owner.
-        A recipe's draft hands its mark to the revision it becomes; any other draft leaves the mark."""
-
-        from .store_owner import owner_for_seal
-
+    def seal(self, monitor_id: str) -> dict[str, Any]:
+        """Freeze a draft without ever assigning or changing its owner."""
         with self._db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = self._required(conn, monitor_id)
+            if row["state"] == MonitorState.RETIRED.value:
+                raise LensStoreError(StoreRefusal.RETIRED)
             if row["draft"] is None:
                 raise LensStoreError(StoreRefusal.NO_DRAFT)
-            owner = owner_for_seal(row, client_scope)
             sealed = seal_manifest(json.loads(row["draft"]), revision=int(row["revision"]) + 1)
             conn.execute("UPDATE monitors SET revision = ?, digest = ?, body = ?, draft = NULL, updated_ms = ?, "
-                         "client_scope = ?, recipe_hash = COALESCE(draft_recipe_hash, recipe_hash), "
+                         "recipe_hash = COALESCE(draft_recipe_hash, recipe_hash), "
                          "draft_recipe_hash = NULL WHERE monitor_id = ?",
-                         (sealed.revision, sealed.digest, sealed.body, now_ms(), owner, monitor_id))
-        self._changed("lens.monitor.changed", monitor_id=monitor_id, change="sealed", revision=sealed.revision)
+                         (sealed.revision, sealed.digest, sealed.body, now_ms(), monitor_id))
+        self._changed("lens.monitor.changed", owner=row["client_scope"], monitor_id=monitor_id, change="sealed", revision=sealed.revision)
         return self.get(monitor_id)
 
-    def mark_shared(self, monitor_id: str, recipe_hash: str) -> None:
+    def preview_owner(self, monitor_id: str, *, new_only: bool = False) -> str | None:
+        """An unsaved preview uses the caller. An edit uses the recorded owner."""
+        if self.exists():
+            with self._db() as conn:
+                row = self._row(conn, monitor_id)
+                if row is not None:
+                    self.principal.require_owner(row["client_scope"])
+                    if new_only:
+                        raise LensStoreError(StoreRefusal.EXISTS)
+                    return row["client_scope"]
+        return self.principal.scope
+
+    def require_publisher(self, monitor_id: str, digest: str) -> None:
+        """A downloaded recipe or a local adoption is never proof of publication."""
+        with self._db() as conn:
+            self._required(conn, monitor_id)
+            if not conn.execute("SELECT 1 FROM lens_publications WHERE monitor_id = ? AND digest = ?",
+                                (monitor_id, digest)).fetchone():
+                raise LensStoreError(StoreRefusal.NOT_FOUND)
+
+    def mark_shared(self, monitor_id: str, recipe_hash: str, *, withdrawn: bool = False) -> None:
         """Record that this monitor's sealed revision IS the workspace's shared recipe of that hash
         (``runtime.lens.recipe.share``, the publisher's own monitor). Changes nothing else."""
 
         with self._db() as conn:
             self._required(conn, monitor_id)
-            conn.execute("UPDATE monitors SET recipe_hash = ? WHERE monitor_id = ?", (recipe_hash, monitor_id))
+            conn.execute("INSERT OR REPLACE INTO lens_publications VALUES (?, ?)", (monitor_id, recipe_hash))
+            if not withdrawn:
+                conn.execute("UPDATE monitors SET recipe_hash = ? WHERE monitor_id = ?", (recipe_hash, monitor_id))
 
     def drop_draft(self, monitor_id: str) -> dict[str, Any]:
         """Forget a SEALED monitor's pending next-revision draft; the sealed revision and its
@@ -114,6 +154,7 @@ class MonitorRows:
         discards that proposal."""
 
         with self._db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = self._required(conn, monitor_id)
             if row["state"] == MonitorState.RETIRED.value:
                 raise LensStoreError(StoreRefusal.RETIRED)
@@ -123,11 +164,12 @@ class MonitorRows:
                 raise LensStoreError(StoreRefusal.NOT_SEALED)
             conn.execute("UPDATE monitors SET draft = NULL, draft_recipe_hash = NULL, updated_ms = ? "
                          "WHERE monitor_id = ?", (now_ms(), monitor_id))
-        self._changed("lens.monitor.changed", monitor_id=monitor_id, change="draft_dropped")
+        self._changed("lens.monitor.changed", owner=row["client_scope"], monitor_id=monitor_id, change="draft_dropped")
         return self.get(monitor_id)
 
     def set_state(self, monitor_id: str, state: MonitorState) -> dict[str, Any]:
         with self._db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = self._required(conn, monitor_id)
             if row["state"] == MonitorState.RETIRED.value:
                 raise LensStoreError(StoreRefusal.RETIRED)
@@ -135,7 +177,7 @@ class MonitorRows:
                 raise LensStoreError(StoreRefusal.NOT_SEALED)
             conn.execute("UPDATE monitors SET state = ?, updated_ms = ? WHERE monitor_id = ?",
                          (state.value, now_ms(), monitor_id))
-        self._changed("lens.monitor.changed", monitor_id=monitor_id, change="state", state=state.value)
+        self._changed("lens.monitor.changed", owner=row["client_scope"], monitor_id=monitor_id, change="state", state=state.value)
         if state is MonitorState.RETIRED:  # stopped for good: its open Episodes can never move again
             from .store_scope import close_orphans
 
@@ -146,6 +188,7 @@ class MonitorRows:
         row = self._row(conn, monitor_id)
         if row is None:
             raise LensStoreError(StoreRefusal.NOT_FOUND)
+        self.principal.require_owner(row["client_scope"])
         return row
 
     def sealed(self, monitor_id: str) -> SealedManifest | None:
@@ -178,17 +221,38 @@ class MonitorRows:
         }
 
     def monitors(self, *, states: tuple[MonitorState, ...] | None = None) -> list[dict[str, Any]]:
+        return [monitor for _, monitor in self.owned_monitors(states=states)]
+
+    def owned_monitors(self, *, states: tuple[MonitorState, ...] | None = None
+                       ) -> list[tuple[str | None, dict[str, Any]]]:
+        """Read owners beside manifests in one snapshot. Never put a digest in a wire summary."""
         if not self.exists():
             return []
         with self._db() as conn:
             conn.row_factory = sqlite3.Row
-            rows = conn.execute("SELECT * FROM monitors ORDER BY monitor_id").fetchall()
+            visible, args = self.principal.predicate("monitor_id")
+            rows = conn.execute(f"SELECT * FROM monitors WHERE {visible} ORDER BY monitor_id", args).fetchall()
         wanted = None if states is None else {s.value for s in states}
-        return [self._summary(row) for row in rows if wanted is None or row["state"] in wanted]
+        return [(row["client_scope"], self._summary(row)) for row in rows
+                if (wanted is None or row["state"] in wanted)
+                and (self.principal.scope is not None or self.principal.admits(row["client_scope"]))]
 
 
 #: A proposal still waiting for the operator: proposed, never sealed, not retired.
 _OPEN_PROPOSALS = "FROM monitors WHERE proposed = 1 AND body IS NULL AND state = 'draft'"
+
+
+def _has_detached_data(conn: sqlite3.Connection, monitor_id: str) -> bool:
+    """An orphan cannot be claimed by reusing its id, even after retention."""
+    tables = ("episodes", "receipts", "receipt_rollups", "lens_actions", "ingress_routes", "observations",
+              "feed_sequences", "rollups", "episode_spend", "lens_publications", "feed_shapes", "proposal_evidence",
+              "digest_windows", "schedule_arming")
+    present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if "budget_limits" in present and conn.execute(
+            "SELECT 1 FROM budget_limits WHERE scope = ?", ("monitor:" + monitor_id,)).fetchone():
+        return True
+    return any(conn.execute(f"SELECT 1 FROM {table} WHERE monitor_id = ? LIMIT 1", (monitor_id,)).fetchone()
+               for table in tables if table in present)
 
 
 def _proposal_room(conn: sqlite3.Connection, proposer: str | None) -> None:
@@ -203,11 +267,13 @@ def _proposal_room(conn: sqlite3.Connection, proposer: str | None) -> None:
         raise LensStoreError(StoreRefusal.PROPOSALS_FULL)
 
 
-def _expire_proposals(conn: sqlite3.Connection, now_ms: int) -> None:
+def _expire_proposals(conn: sqlite3.Connection, now_ms: int, principal) -> None:
     """Retire every open proposal untouched for :data:`PROPOSAL_TTL_MS`."""
 
-    expired = [row[0] for row in conn.execute(f"SELECT monitor_id {_OPEN_PROPOSALS} AND updated_ms < ?",
-                                              (now_ms - PROPOSAL_TTL_MS,))]
+    visible, args = principal.predicate("monitor_id")
+    expired = [row[0] for row in conn.execute(
+        f"SELECT monitor_id {_OPEN_PROPOSALS} AND updated_ms < ? AND {visible}",
+        (now_ms - PROPOSAL_TTL_MS, *args))]
     if not expired:
         return
     conn.executemany("UPDATE monitors SET state = ?, updated_ms = ? WHERE monitor_id = ?",
@@ -223,5 +289,7 @@ def rekey_recipe_marks(conn: sqlite3.Connection, pairs: list[tuple[str, str]]) -
 
     if not pairs:
         return
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'lens_publications'").fetchone():
+        conn.executemany("UPDATE lens_publications SET digest = ? WHERE digest = ?", pairs)
     conn.executemany("UPDATE monitors SET recipe_hash = ? WHERE recipe_hash = ?", pairs)
     conn.executemany("UPDATE monitors SET draft_recipe_hash = ? WHERE draft_recipe_hash = ?", pairs)

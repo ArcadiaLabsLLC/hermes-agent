@@ -1,68 +1,105 @@
-"""The account a monitor belongs to (row ``RT-LENS-EPISODE-CHAT-OWNED-BY-THE-MONITORS-ACCOUNT``).
+"""Lens principals and the single admission rule for monitor rows, children and pushes.
 
-An Episode's chat is minted by no client, so it borrowed the client scope of the persona's current
-chat (``trigger._operator_client_scope``). A monitor sealed by an account that had no chat with
-the persona yet minted its Episode chats unscoped, and that account's Lens receipt "Open chat" was
-then refused as another account's. The monitor now records the scope of the account that SEALED
-it (``monitors.client_scope``), and the trigger stamps that first.
-
-The stored scope is account authority: whatever it names is the account every later Episode chat
-is filed under. So only a scope the server verified for the sealing request is stored
-(``conversation_owner.checked_client_scope``, the one rule Lens and every chat verb share): the
-request's own ``client_scope`` (the opaque launcher digest, never a credential), and for a paired
-DEVICE caller, the scope bound at its pairing — a device that names any other scope is refused. A re-seal by a scoped client never moves
-a monitor recorded for another account (``conversation_owner_changed``); an unscoped native
-operator's re-seal keeps the recorded owner, as ``require_session_owner`` lets an unscoped caller
-keep its authority without adopting anything.
+A verified local operator has no scope. An account must match a recorded,
+well-formed owner. A missing monitor or unreadable owner confers no authority.
 """
 
-from __future__ import annotations
-
-import sqlite3
+import re
+from dataclasses import dataclass
 from enum import Enum
 
+from .store_values import LensStoreError, StoreRefusal
 from .wire_value import LensRefusal
 
 __layer__ = "stores"
 
-class OwnerRefusal(str, Enum):
-    """Why a seal's account scope is refused: the words ``conversation_owner`` already speaks."""
 
+class OwnerRefusal(str, Enum):
+    """Why a caller's account scope is refused: the words ``conversation_owner`` already speaks."""
+
+    TURN_UNBOUND = "lens_turn_unbound"
+    OPERATOR_REQUIRED = "lens_operator_required"
     INVALID_CLIENT_SCOPE = "invalid_client_scope"
-    OWNER_CHANGED = "conversation_owner_changed"
     DEVICE_UNBOUND = "device_account_unbound"
     DEVICE_MISMATCH = "device_account_mismatch"
 
 
 class LensOwnerError(LensRefusal):
-    """The sealing request's scope refused: ``reason`` is an :class:`OwnerRefusal`."""
+    """The request's scope refused: ``reason`` is an :class:`OwnerRefusal`."""
 
     reasons = OwnerRefusal
     summary = "Invalid conversation owner."
 
 
-def owner_for_seal(row: sqlite3.Row, scope: str | None) -> str | None:
-    """The owner the monitor keeps after a seal by ``scope``; refuses taking another account's."""
+def _valid_owner(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
-    from .store_values import LensStoreError, StoreRefusal
 
-    recorded = row["client_scope"]
-    if scope is None:
-        return recorded
-    if recorded is not None and recorded != scope:
-        raise LensStoreError(StoreRefusal.OWNER_CHANGED)
-    return scope
+@dataclass(frozen=True, slots=True)
+class LensPrincipal:
+    """Created only at verified caller boundaries. No implicit unscoped constructor."""
+
+    scope: str | None
+
+    def __post_init__(self) -> None:
+        if self.scope is not None and not _valid_owner(self.scope):
+            raise LensOwnerError(OwnerRefusal.INVALID_CLIENT_SCOPE)
+
+    def admits(self, owner: object) -> bool:
+        if owner is not None and not _valid_owner(owner):
+            return False
+        return self.scope is None or self.scope == owner
+
+    def require_owner(self, owner: str | None) -> None:
+        if not self.admits(owner):
+            raise LensStoreError(StoreRefusal.NOT_FOUND)
+
+    def require_operator(self) -> None:
+        if self.scope is not None:
+            raise LensOwnerError(OwnerRefusal.OPERATOR_REQUIRED)
+
+    def predicate(self, column: str) -> tuple[str, tuple[str, ...]]:
+        """SQL form of admission, before grouping, cursors and limits. Column is code-owned."""
+        if self.scope is None:
+            return "1", ()
+        return f"{column} IN (SELECT monitor_id FROM monitors WHERE client_scope = ?)", (self.scope,)
+
+    def accepts_change(self, facts: dict) -> bool:
+        if facts.get("shared_recipe") is True:
+            return True
+        return "client_scope" in facts and self.admits(facts["client_scope"])
 
 
 def monitor_client_scope(monitor_id: str) -> str | None:
-    """The account the monitor was sealed by, or ``None`` (never sealed by a scoped client, gone,
-    or any read failure — the caller falls back to the persona's current chat)."""
+    """Read the immutable owner. Missing records and failures never mean operator."""
+    from .store import LensStore
 
+    return LensStore().owner_of(monitor_id)
+
+
+def migrate_episode_chat_owners() -> int:
+    """Before serving, reconcile pre-ownership chats against Lens's own receipts.
+
+    A receipt wins only with independent proof from the chat store. Older
+    receipts may already be folded, so the chat door also quarantines known
+    episode transcripts for which there is no longer an authoritative owner.
+    """
+    from agent_runtime.chats import restore_episode_ownership
     from .store import LensStore
 
     store = LensStore()
     if not store.exists():
-        return None
-    with store._db() as conn:
-        row = store._row(conn, monitor_id)
-    return None if row is None else row["client_scope"]
+        return 0
+    receipts = {}
+    with store.connection() as conn:
+        for session, episode, turn, monitor, owner in conn.execute(
+            "SELECT r.session_id, r.episode_id, r.turn_id, m.monitor_id, m.client_scope "
+            "FROM receipts r LEFT JOIN monitors m ON r.monitor_id=m.monitor_id "
+            "WHERE r.session_id IS NOT NULL"
+        ):
+            if not monitor or (owner is not None and not _valid_owner(owner)):
+                monitor, owner = "", None
+            receipts[session] = (episode, turn + ":chat", monitor, owner)
+        if not receipts and not conn.execute("SELECT 1 FROM receipt_rollups LIMIT 1").fetchone():
+            return 0
+    return restore_episode_ownership(receipts)
