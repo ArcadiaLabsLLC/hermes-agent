@@ -23,9 +23,10 @@ Which vocabularies are in a file's REACH is the probe's
 from __future__ import annotations
 
 import ast
+import os
 from collections import deque
 from dataclasses import dataclass, field
-from functools import lru_cache, cache
+from functools import cache
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping
 from weakref import WeakKeyDictionary
@@ -83,11 +84,29 @@ def resolve_from(path: str, node: ast.ImportFrom) -> str:
 
 
 @cache
+def _module_entries(directory: Path) -> frozenset[str]:
+    """Use the spelling on disk even when the host accepts a different case."""
+    return frozenset(os.listdir(directory))
+
+
+def _exact_module_file(root: Path, candidate: str) -> bool:
+    # A facade constant such as MODEL_ROUTE is distinct from model_route.py.
+    if not (root / candidate).is_file():
+        return False
+    directory = root
+    for part in candidate.split("/"):
+        if part not in _module_entries(directory):
+            return False
+        directory /= part
+    return True
+
+
+@cache
 def module_path(root: Path, dotted: str) -> str | None:
     """The repo file a dotted module resolves to, or None (stdlib, third party, a name)."""
     stem = dotted.replace(".", "/")
     for candidate in (f"{stem}.py", f"{stem}/__init__.py"):
-        if dotted and (root / candidate).is_file():
+        if dotted and _exact_module_file(root, candidate):
             return candidate
     return None
 

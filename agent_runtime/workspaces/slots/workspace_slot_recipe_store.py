@@ -102,14 +102,9 @@ def _slot_checklist(workspace_id: str | None, name: str, slot: dict[str, Any], r
             "recipe": recipe_block(workspace_id, name, slot, runs), "runs": runs}
 
 
-def show_recipe(workspace_id: str) -> dict[str, Any]:
-    """Every live slot of the workspace, with its readiness and its repository recipe on THIS machine.
+def read_recipe_checklist(workspace_id: str) -> dict[str, Any]:
+    """Project this machine’s reports and recorded runs for every live slot."""
 
-    A run a watcher missed (serve restarted) is settled first, so it reads ended, not running."""
-
-    from agent_runtime.workspaces.slots.workspace_slot_setup import settle_runs
-
-    settle_runs(workspace_id)
     document = load_document(workspace_id)
     machine = known_machine_id()
     mine = _my_report(document, machine)
@@ -141,4 +136,4 @@ def show_script(workspace_id: str | None, slot: str) -> dict[str, Any]:
     return {"slot": slot, "platform": read.platform, "commit": checkout_commit(path), **shown}
 
 
-__all__ = ["bound_recipe", "recipe_block", "set_recipe", "show_recipe", "show_script"]
+__all__ = ["bound_recipe", "recipe_block", "set_recipe", "read_recipe_checklist", "show_script"]

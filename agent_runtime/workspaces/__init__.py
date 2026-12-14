@@ -170,7 +170,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "settle_runs": "agent_runtime.workspaces.slots.workspace_slot_setup",
     "show": "agent_runtime.workspaces.slots.workspace_slot_fills",
     "show_instance_slots": "agent_runtime.workspaces.slots.persona_slots",
-    "show_recipe": "agent_runtime.workspaces.slots.workspace_slot_recipe_store",
+    "show_recipe": "agent_runtime.workspaces.slots.workspace_slot_setup",
     "show_script": "agent_runtime.workspaces.slots.workspace_slot_recipe_store",
     "slot_census": "agent_runtime.workspaces.slots.workspace_slot_fills",
     "slot_context_for_prompt": "agent_runtime.workspaces.slots.persona_slots",
