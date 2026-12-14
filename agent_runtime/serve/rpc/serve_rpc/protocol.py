@@ -188,7 +188,8 @@ RPC_CONTRACT_VERSION = 1
 #   4 — the office read and subscription baseline carry unresolved realm-sync holds.
 #   5 — runtime.local_llama.status offers server and per-model operations;
 #       runtime.local_llama.config.get publishes the validating field constraints.
-RPC_REVISION = 5
+#   6 — the desktop gateway reports listener snapshots and applies saved settings live.
+RPC_REVISION = 6
 
 
 JSONRPC_VERSION = "2.0"
