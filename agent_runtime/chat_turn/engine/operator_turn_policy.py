@@ -144,6 +144,13 @@ class OperatorTurn:
             adopt_actor(self, agent)
             log_turn_effort(self.request, self.agent, reused=bool(self.timing.get("resident_actor_reused")))
             bind_chat_root(self)
+            if self.request.scoped_skill_index:
+                from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import prepare_persona_skill_prompt
+
+                prepare_persona_skill_prompt(
+                    self.agent, system_message=self.request.system_message,
+                    conversation_history=self.request.conversation_history,
+                )
             mcp_scope.enter_context(bound_tool_block(
                 _blocked_tool_names_for_run(self.request),
                 session_ids=(getattr(self.agent, "session_id", None), self.request.session_id),
@@ -195,6 +202,10 @@ class OperatorTurn:
 
         try:
             self.yield_point("agent_acquired")
+            if self.request.scoped_skill_index:
+                from agent_runtime.skills import bind_persona_skill_selection
+
+                bind_persona_skill_selection(self.agent)
             stash_prewarmed_system_prompt(self.agent, self.request.system_message, self.timing)
             self.yield_point("system_prompt_stashed")
             warm_first_turn_paths(

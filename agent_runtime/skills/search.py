@@ -1,11 +1,14 @@
 """Downstream compact skill search over installed skills and the existing hub."""
 import json
+import logging
 from typing import Any, Dict, List, Set
 from tools import skills_tool as _st
 from tools.registry import tool_error
 from tools.skills_hub_search import create_source_router, unified_search
 
 __layer__ = "stores"
+
+logger = logging.getLogger(__name__)
 
 
 def _skill_identifier(skill: dict[str, Any]) -> str:
@@ -16,6 +19,44 @@ def _skill_identifier(skill: dict[str, Any]) -> str:
     name = str(skill.get("name") or "").strip()
     category = str(skill.get("category") or "").strip().strip("/")
     return f"{category}/{name}" if category else name
+
+
+def _installed_skills() -> list[dict[str, Any]]:
+    """Use the disk catalog and the enabled plugin registry's qualified identifiers."""
+    from agent.skill_utils import (
+        get_disabled_skill_names, skill_matches_apps, skill_matches_environment, skill_matches_platform,
+    )
+    from agent_runtime.skills.policy import current_skill_runtime_context, skill_frontmatter_runtime_compatibility
+    from hermes_cli.plugins import discover_plugins, get_plugin_manager
+
+    installed = _st.find_all_skills()
+    try:
+        discover_plugins()
+        disabled = get_disabled_skill_names()
+        surface, root_node_mode = current_skill_runtime_context()
+        manager = get_plugin_manager()
+        for metadata in manager.list_plugin_skill_metadata():
+            name, frontmatter = metadata["name"], metadata["frontmatter"]
+            manifest = manager.find_plugin_skill(name)
+            if name in disabled or manifest is None or not manifest.is_file():
+                continue
+            if not (skill_matches_platform(frontmatter) and skill_matches_environment(frontmatter)
+                    and skill_matches_apps(frontmatter)):
+                continue
+            if surface and not skill_frontmatter_runtime_compatibility(
+                frontmatter, surface=surface, root_node_mode=root_node_mode,
+            ).get("compatible"):
+                continue
+            extra = frontmatter.get("metadata")
+            hermes = extra.get("hermes") if isinstance(extra, dict) else None
+            tags = (hermes.get("tags") if isinstance(hermes, dict) else None) or frontmatter.get("tags")
+            if isinstance(tags, str):
+                tags = tags.split(",")
+            tags = [str(tag).strip() for tag in tags] if isinstance(tags, list) else []
+            installed.append({**metadata, "identifier": name, "tags": tags})
+    except Exception:
+        logger.debug("Plugin skill search metadata unavailable", exc_info=True)
+    return installed
 
 
 def _installed_skill_matches(skill: dict[str, Any], query: str) -> bool:
@@ -45,7 +86,7 @@ def _compact_tags(value: Any, *, max_tags: int = 20, max_len: int = 64) -> list[
 def _compact_installed_skill_result(skill: dict[str, Any]) -> dict[str, Any]:
     return {
         "name": _compact_text(skill.get("name", ""), _st.MAX_NAME_LENGTH),
-        "identifier": _compact_text(_skill_identifier(skill), 256),
+        "identifier": _skill_identifier(skill),
         "source": "installed",
         "description": _compact_text(skill.get("description", ""), _st.MAX_DESCRIPTION_LENGTH),
         "installed": True,
@@ -115,7 +156,7 @@ def skill_search(
         if include_installed or normalized_source == "installed":
             installed = [
                 skill
-                for skill in _st.find_all_skills()
+                for skill in _installed_skills()
                 if _installed_skill_matches(skill, normalized_query)
             ]
             for skill in _st.sort_skills(installed):

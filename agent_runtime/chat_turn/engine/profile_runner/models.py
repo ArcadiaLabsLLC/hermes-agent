@@ -34,9 +34,8 @@ class AgentRunRequest:
     #: re-assembled off the eager array onto the bridge listing. None/empty on every other lane.
     chat_lane_defer_tools: list[str] | None = None
     skills: list[str] | None = None
-    # h-prompt S3: the skills whose index categories stay in full on a chat-lane
-    # agent (``agent_runtime.chat_tools.chat_lane_skill_index``); None leaves the index unscoped.
-    chat_lane_index_skills: tuple[str, ...] | None = None
+    # Persona chats offer the resolved pointers and core, including when skills is empty.
+    scoped_skill_index: bool = False
     session_id: str | None = None
     # Codex cache-scope routing hint (header-only), DISTINCT from ``session_id``.
     # The persona-chat lane's ``session_id`` is the chat's native tip, which

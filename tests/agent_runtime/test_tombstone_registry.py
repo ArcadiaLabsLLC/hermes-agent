@@ -296,6 +296,10 @@ _RECORDS = tuple(f"agent_runtime.vocabulary.{m}" for m in (
     "board_records", "event_model", "office_records", "persona_records", "place_records", "run_records"))
 
 TOMBSTONES: tuple[Tombstone, ...] = (
+    *rows("codex-persona-skills", "HEAD", Form.ATTR,
+        "Persona chat selects resolved pointers directly, retiring its category selector.",
+        "apply_chat_lane_skill_scope", "chat_lane_index_skills",
+        scope=("agent_runtime.chat_tools", "agent_runtime.chat_tools.chat_lane_skill_index")),
     *rows("suggestion-separation", "2bcb797836", Form.ATTR,
         "Cleaner moved to shared suggestions; Console only binds the host route.",
         "clean_suggestion", scope=("agent_runtime.console.drafts.generation",)),

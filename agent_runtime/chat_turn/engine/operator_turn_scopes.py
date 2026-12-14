@@ -33,9 +33,12 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
         tool_execution_scope,
     )
     from agent_runtime.chat_tools import terminal_envelope_scope
-    from agent_runtime.skills import skill_pointer_scope, skill_pointers, skill_runtime_scope
+    from agent_runtime.skills import CORE_SKILL_POINTERS, skill_pointer_scope, skill_pointers, skill_runtime_scope
     from agent_runtime.chats import session_approval_scope
 
+    pointers = skill_pointers(request.skills)
+    if request.scoped_skill_index:
+        pointers = skill_pointers((*CORE_SKILL_POINTERS, *pointers))
     with (
         # Run-serialization S5: a run starts only between workspace writers, then
         # holds ITS ROOT's lock — another chat root runs alongside it, including
@@ -73,7 +76,7 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
         # The agent's skill pointers (``request.skills``: its effective list and its workspace's): a name
         # one of them points at resolves in that pointer's folder for the whole run, ``skill_view`` included.
         # MUTATION: bind () here and test_a_realm_pointed_skill_loads_from_the_realm_folder_in_a_turn reddens.
-        skill_pointer_scope(skill_pointers(request.skills)),
+        skill_pointer_scope(pointers),
         # The admitted MCP registry scope belongs to THIS run. Entered last
         # so it unwinds FIRST — teardown therefore runs while the run still
         # holds its root lock and is still inside persona_profile_context,

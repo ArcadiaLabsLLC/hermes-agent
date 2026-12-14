@@ -67,6 +67,7 @@ def world(runtime, monkeypatch, tmp_path):
                                                                           if s in seen.rejected})
     monkeypatch.setattr(chat_lane_skill_index, "compact_skill_categories",
                         lambda keep, roots=None: frozenset.intersection(*(seen.compact[s] for s in keep)))
+    seen.compact["parent-skill"] = frozenset({"a", "b", "c"})
     monkeypatch.setattr(native, "steer_child",
                         lambda params, text, request_id: seen.steers.append((text, request_id)) or "queued")
     token = bind_transport(transport)
@@ -119,7 +120,7 @@ def test_mixed_child_params_are_invalid(world):
 
 
 def test_lend_writes_the_record_sets_the_childs_compact_categories_and_steers(world):
-    world.owner["agent"] = SimpleNamespace(**{COMPACT_ATTR: frozenset({"a", "b", "c"})})
+    world.owner["agent"] = SimpleNamespace(_persona_skill_selection=(("parent-skill", None, None),))
     reply = worker_skills.lend_method("r", _params(world, skills=["git"], mode="lend", request_id="l1"))["result"]["data"]
     assert reply == {"target": "child:child-1", "skills_lent": ["git"], "effective": "next_turn", "steered": True}
     assert skill_lends.lent_to("child:child-1") == ("git",)
@@ -129,7 +130,7 @@ def test_lend_writes_the_record_sets_the_childs_compact_categories_and_steers(wo
 
 
 def test_revoke_removes_the_record_and_recomputes(world):
-    world.owner["agent"] = SimpleNamespace(**{COMPACT_ATTR: frozenset({"a", "b", "c"})})
+    world.owner["agent"] = SimpleNamespace(_persona_skill_selection=(("parent-skill", None, None),))
     worker_skills.lend_method("r", _params(world, skills=["git"], request_id="l1"))
     reply = worker_skills.lend_method("r", _params(world, skills=["git"], mode="revoke", request_id="l2"))
     assert reply["result"]["data"]["skills_lent"] == [] and skill_lends.lent_to("child:child-1") == ()

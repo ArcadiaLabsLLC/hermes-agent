@@ -42,6 +42,11 @@ def _rendered_skills_prompt_chars(agent) -> int | None:
     empty, or anything is unmeasurable — never a fabricated number."""
 
     try:
+        from agent_runtime.skills import skills_index_block
+
+        if getattr(agent, "_persona_skill_selection", None) is not None:
+            prompt = getattr(agent, "_cached_system_prompt", None)
+            return len(block) if isinstance(prompt, str) and (block := skills_index_block(prompt)) else None
         valid = getattr(agent, "valid_tool_names", None)
         if not valid:
             return None
@@ -93,7 +98,6 @@ _PROMPT_SURFACE_LOG_KEYS = (
     "system_chars", "skills_entries", "hud_chars", "deferred", "unavailable",
 )
 
-_SKILL_ENTRY_RE = re.compile(r"^    - \S", re.MULTILINE)
 _HUD_RE = re.compile(r"<runtime_context>.*?</runtime_context>", re.DOTALL)
 
 
@@ -114,7 +118,9 @@ def _prompt_surface(
             # embedded deferred-tool listing and its framing sentence.
             _, _, listing = str(function.get("description") or "").partition("\n\n")
             listing_chars = len(listing)
-    index = re.search(r"<available_skills>.*?</available_skills>", system_prompt, re.DOTALL)
+    from agent.skills_index_delta import index_entries
+
+    index = index_entries(system_prompt)
     hud = _HUD_RE.search(user_message or "")
     return {
         "schema_version": 1,
@@ -125,7 +131,7 @@ def _prompt_surface(
         ),
         "listing_chars": listing_chars,
         "system_chars": len(system_prompt),
-        "skills_entries": len(_SKILL_ENTRY_RE.findall(index.group(0))) if index else 0,
+        "skills_entries": len(index),
         "hud_chars": len(hud.group(0)) if hud else 0,
         "user_chars": len(user_message or ""),
         "chars_per_token": 4,

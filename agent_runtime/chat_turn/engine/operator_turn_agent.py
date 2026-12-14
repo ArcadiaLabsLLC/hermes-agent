@@ -113,9 +113,6 @@ def construct_agent(turn: OperatorTurn) -> Any:
         session_db=runner._session_db if turn.resident_writer is None else turn.resident_writer,
         **turn.turn_state,
     )
-    from agent_runtime.chat_tools import apply_chat_lane_skill_scope
-
-    apply_chat_lane_skill_scope(built, request.chat_lane_index_skills)
     apply_chat_speed(turn, built)
     turn.timing["agent_construct_ms"] = _emit_request_timing(
         request, "agent_construct", construct_started

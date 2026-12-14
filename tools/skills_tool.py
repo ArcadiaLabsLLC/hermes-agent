@@ -528,6 +528,12 @@ def locate_skill(name: str, local_category_name: Optional[str], roots):
     same-root identical-copy ranking, quarantine gate, not-found listing. ``(error_json, skill_dir,
     skill_md)``; skill_md set iff no error."""
     from agent.skill_utils import AMBIGUOUS_SKILL_PREFIX, TIER_PROJECT, pick_skill_candidate, skill_candidate_rank
+    from agent_runtime.skills import pointed_skill_resolution
+
+    if (pointed := pointed_skill_resolution(name)) is not None:
+        if pointed.candidate is not None:
+            return None, pointed.candidate.skill_dir, pointed.candidate.skill_md
+        return _fail(f"Pointed skill '{name}' is {pointed.status}.", resolution_status=pointed.status), None, None
     all_dirs = [d for _t, d in roots]
     if not all_dirs:
         return _fail(

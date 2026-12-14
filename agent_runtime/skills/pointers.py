@@ -144,7 +144,8 @@ def current_skill_pointers() -> tuple[SkillPointer, ...]:
     return _TURN_POINTERS.get()
 
 
-def _pointed_resolution(name: str) -> SkillResolution | None:
+def pointed_skill_resolution(name: str) -> SkillResolution | None:
+    """Resolve the exact pointer in scope, or leave an unpointed name to the normal catalog."""
     """The scope's answer for ``name``: None when no bound pointer names it (it resolves as before)."""
     pointed = [pointer for pointer in _TURN_POINTERS.get() if pointer.skill == name]
     if not pointed:
@@ -156,7 +157,7 @@ def _pointed_resolution(name: str) -> SkillResolution | None:
     return SkillResolution(name, resolution.status, resolution.candidates)
 
 
-register_pointer_lookup(_pointed_resolution)
+register_pointer_lookup(pointed_skill_resolution)
 
 
 __all__ = [

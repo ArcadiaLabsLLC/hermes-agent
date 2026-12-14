@@ -6,7 +6,6 @@ from typing import Callable
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_tools import ChatLaneBundle, resolve_chat_lane_bundle as chat_lane_bundle
 from agent_runtime.providers import persona_cache_scope_id
-from agent_runtime.chat_tools import chat_lane_index_skills
 from agent_runtime.skills import agent_skill_pointers
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.providers import turn_api_mode
@@ -241,7 +240,7 @@ def _lane_fields(turn: MissionChatTurn, lane: MissionChatLane) -> dict:
         # test_a_realm_skill_loaded_mid_chat_resolves_on_the_chat_turn reddens.
         "skills": [str(pointer) for pointer in agent_skill_pointers(
             persona.skills, _instance_workspace_id(turn.persona_instance_id))],
-        "chat_lane_index_skills": chat_lane_index_skills(persona, bundle.operating_skills),
+        "scoped_skill_index": True,
         "runtime_root": paths.store_root(),
         "workdir": Path(workdir.path) if workdir.grounded else None,
     }

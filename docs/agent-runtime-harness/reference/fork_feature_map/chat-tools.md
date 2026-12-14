@@ -11,7 +11,7 @@ Decides which tools and toolsets an agent's turn sees and may call, which comman
 - **terminal** (The agent's terminal): The terminal safety envelope, its timeouts, and guards against risky commands.
 - **file-tools** (Fork file-tool helpers): File identity, version clocks and long-call bookkeeping for the file and MCP tools.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 858; good 55 / 11,906; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 858; good 55 / 11,846; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
@@ -25,7 +25,7 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 
 - Waits on: chat-turn, install-roots, mcp, running-work, skills, store, upstream-doors, vocabulary.
 - Waited on by: install-and-update.
-- Uses (links): vocabulary (101), mcp (23), install-roots (12), chat-turn (9), store (9), skills (8), upstream-doors (4), running-work (2), install-and-update (1, up).
+- Uses (links): vocabulary (101), mcp (23), install-roots (12), chat-turn (9), store (9), skills (7), upstream-doors (4), running-work (2), install-and-update (1, up).
 - Used by (links): install-and-update (1).
 
 ### Upward edges it owns
@@ -46,7 +46,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_tools/chat_lane_bundle.py` | scope | 660 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/chat_lane_defer.py` | scope | 41 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/chat_lane_scope.py` | scope | 414 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
-| `agent_runtime/chat_tools/chat_lane_skill_index.py` | scope | 111 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
+| `agent_runtime/chat_tools/chat_lane_skill_index.py` | scope | 51 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/chat_lane_tool_form.py` | scope | 401 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/chat_lane_toolsets.py` | scope | 485 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/coordinator_permissions.py` | permissions | 164 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |

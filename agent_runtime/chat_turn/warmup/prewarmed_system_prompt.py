@@ -55,6 +55,34 @@ DISCARD_REASONS = (
 PREWARM_SYSTEM_PROMPT_BUILD_MS = "prewarm_system_prompt_build_ms"
 
 
+def prepare_persona_skill_prompt(
+    agent: Any, *, system_message: str | None = None, conversation_history: Any = None,
+) -> None:
+    """Use the current turn's pointers on both a warm actor and a restored session."""
+    from agent_runtime.chat_turn.engine.surface_prompt_note import prompt_in_force
+    from agent_runtime.skills import bind_persona_skill_selection, persona_skills_prompt, skills_index_block
+    from agent_runtime.upstream_doors import agent_session_store
+
+    bind_persona_skill_selection(agent)
+    held = vars(agent).get(_STASH)
+    stored = prompt_in_force(agent)
+    if held is None and not stored:
+        return
+    expected = skills_index_block(persona_skills_prompt(agent) or "")
+    if isinstance(held, tuple) and len(held) == 2 and skills_index_block(held[1]) != expected:
+        vars(agent).pop(_STASH, None)
+    if stored and skills_index_block(stored) != expected:
+        store = agent_session_store(agent)
+        if store is not None:
+            store.sessions.request_prompt_refresh(agent.session_id)
+        elif getattr(agent, "_cached_system_prompt", None):
+            # An embedded actor can keep a warm prompt without a session writer.
+            # Rebuild that in-memory prompt through the same refresh routine.
+            from agent.prompt_refresh import rebuild_for_refresh
+
+            rebuild_for_refresh(agent, system_message, conversation_history, epoch=0)
+
+
 def stash_prewarmed_system_prompt(
     agent: Any, system_message: Optional[str], timing: dict[str, Any]
 ) -> bool:
@@ -71,7 +99,11 @@ def stash_prewarmed_system_prompt(
         return False
     held = vars(agent).get(_STASH)
     if isinstance(held, tuple) and held[0] == system_message:
-        return False
+        from agent_runtime.skills import persona_skills_prompt, skills_index_block
+
+        selected = persona_skills_prompt(agent)
+        if selected is None or skills_index_block(held[1]) == skills_index_block(selected):
+            return False
     started = time.perf_counter()
     try:
         prompt = agent._build_system_prompt(system_message)

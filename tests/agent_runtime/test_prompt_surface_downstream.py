@@ -2,8 +2,7 @@
 
 Plan: ``docs/agent-runtime-harness/archive/prompt-surface-2026-10-05.md``.
 
-* S3 — the chat lane names its persona's skill categories; every other category
-  renders names-only (``agent_runtime.chat_tools.chat_lane_skill_index``).
+* S3 — prewarm and the live persona turn both request the scoped skill index.
 * S4 — ``agent_runtime.mission_chat.lean_operative_rules`` (root config, default
   OFF) serves the deduped rules; the threading bullets live in
   ``agent_chat_send``'s describe doc.
@@ -17,17 +16,11 @@ helpers, so they agree; the end-to-end check rides the real prewarm assembly.
 from __future__ import annotations
 from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
-from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.providers.cache_routing import apply_persona_cache_routing, persona_cache_scope_id
-from agent_runtime.chat_tools.chat_lane_skill_index import (
-    COMPACT_ATTR,
-    apply_chat_lane_skill_scope,
-    chat_lane_index_skills,
-    compact_skill_categories,
-)
+from agent_runtime.chat_tools import compact_skill_categories
 from agent_runtime.chat_turn import LEAN_OPERATIVE_RULES, mission_chat_operative_rules
 from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.chat_turn import AgentRunResult
@@ -53,25 +46,6 @@ def test_compact_categories_are_every_top_category_without_a_kept_skill(tmp_path
     demote = compact_skill_categories(["plans", "harness-mission-lead"], roots=[root])
 
     assert demote == frozenset({"creative"})
-
-
-def test_a_persona_with_no_declared_skills_is_not_scoped():
-    assert chat_lane_index_skills(SimpleNamespace(skills=[]), ["launcher-mcp-operations"]) is None
-    assert chat_lane_index_skills(SimpleNamespace(skills=["local/b", "local/a"]), ["c", "a"]) == ("a", "b", "c")
-
-
-def test_apply_stamps_the_attribute_and_none_leaves_the_agent_alone(tmp_path, monkeypatch):
-    root = tmp_path / "skills"
-    _skill(root, "creative/comic", "comic")
-    _skill(root, "dev/plans", "plans")
-    monkeypatch.setattr("agent.skill_utils.get_all_skills_dirs", lambda: [root])
-
-    scoped, unscoped = SimpleNamespace(), SimpleNamespace()
-    apply_chat_lane_skill_scope(scoped, ("plans",))
-    apply_chat_lane_skill_scope(unscoped, None)
-
-    assert getattr(scoped, COMPACT_ATTR) == frozenset({"creative"})
-    assert not hasattr(unscoped, COMPACT_ATTR)
 
 
 # ── S6 ──────────────────────────────────────────────────────────────────────
@@ -132,7 +106,7 @@ def test_two_chats_of_one_instance_share_a_bucket_and_two_instances_never_do(tmp
 def test_the_turn_carries_the_persona_index_skills():
     neko = next(p for p in sample_personas() if p.id == "neko_supervisor")
     request = _turn_request(neko, instance_id="personainst_neko_1", chat="chat-1")
-    assert request.chat_lane_index_skills == chat_lane_index_skills(neko, ())
+    assert request.scoped_skill_index and request.skills == neko.skills
 
 
 def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled_persona_profiles, monkeypatch):
@@ -140,7 +114,6 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     message through the turn's own helpers — flag off and flag on."""
 
     from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
-    from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.agents import mission_chat_surface_message
@@ -154,8 +127,7 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
         request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
         assert request.cache_scope_id == persona_cache_scope_id(instance.id, root)
         assert request.cache_scope_id.startswith("persona_chat:")
-        operating = chat_lane_bundle(persona, session_id=root).operating_skills
-        assert request.chat_lane_index_skills == chat_lane_index_skills(persona, operating)
+        assert request.scoped_skill_index and request.skills == persona.skills
         assert request.system_message == mission_chat_surface_message(
             persona, "", workspace_agents_content=prewarm_module._first_turn_workspace(chat_turn_resolvers(), persona, instance).content
         )

@@ -1392,6 +1392,7 @@ sorts:
       - agent_runtime/skills/inspection.py
       - agent_runtime/skills/install.py
       - agent_runtime/skills/search.py
+      - agent_runtime/skills/selection.py
       - agent_runtime/skills/view_result.py
     kind: good
     why: "Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found."

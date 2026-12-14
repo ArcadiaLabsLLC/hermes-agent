@@ -1254,6 +1254,9 @@ def build_skills_system_prompt(
     available_tools: set[str] | None = None, available_toolsets: set[str] | None = None,
     compact_categories: frozenset[str] | None = None, skills_dir_override: Path | None = None,
     skill_surface: str | None = None, skill_root_node_mode: bool | None = None,
+    *,
+    selection: tuple[tuple[str, Path, Path], ...] | None = None,
+    discovery_hint: str = "",
 ) -> str:
     """Compact skill index for the system prompt.
 
@@ -1262,6 +1265,8 @@ def build_skills_system_prompt(
     ``compact_categories`` (coding posture) demotes categories to a names-only line — nothing is ever hidden.
     ``skills_dir_override`` makes home resolution EXPLICIT: a build thread that never bound the HERMES_HOME
     ContextVar would otherwise leak the default profile's skills into a bot's prompt.
+    An explicit selection supplies already-resolved (load name, root, manifest) entries.
+    Empty selects no entries. Selection affects only this prompt.
     """
     skill_surface, skill_root_node_mode = resolve_skill_runtime_defaults(skill_surface, skill_root_node_mode)
 
@@ -1277,6 +1282,11 @@ def build_skills_system_prompt(
     else:
         skills_dir = get_skills_dir()
     try:
+        if selection is not None:
+            return _build_selected_skills_index(
+                selection, available_tools, available_toolsets, compact_categories,
+                skill_surface, bool(skill_root_node_mode), discovery_hint,
+            )
         # Every non-local root as (tier, dir) in the shared precedence order: trusted project dirs (cwd/trust
         # are session-stable, so byte-stable), skills.create_dir, skills.external_dirs.
         extra_roots = [(t, d) for t, d in get_skill_search_roots(skills_dir)  # fork: the shared skills root is TIER_LOCAL too,
@@ -1320,9 +1330,12 @@ def _label_visible_entries(visible_entries: list[dict], skills_by_category: dict
 def _render_skills_index(
     skills_by_category: dict[str, list[tuple[str, str]]],
     compact_categories: frozenset[str] | None, available_tools: set[str] | None, unloadable: list[str] = (),
+    *, discovery_hint: str = "",
 ) -> str:
     """Render the ## Skills block; "" when there is nothing to list. *unloadable* names (different skills
     sharing a name AND relative path within one tier — one root or several) get a rename note instead of a row skill_view would refuse."""
+    if discovery_hint and not skills_by_category:
+        return f"## Skills\n<available_skills>\n{discovery_hint}\n</available_skills>"
     if not skills_by_category:
         return ""
     # Demoted categories collapse to one names-only line. NEVER drop entries — agent-created skills are the
@@ -1354,6 +1367,8 @@ def _render_skills_index(
         if len(rows) > 1:
             index_lines.append(f"  {category}:")
         index_lines.extend(f"{indent}- {name}: {desc}" if desc else f"{indent}- {name}" for name, desc in rows.items())
+    if discovery_hint:
+        index_lines.append(discovery_hint)
     from agent.oneshot_footprint import ONESHOT_SKILLS_LOAD_GUIDANCE, is_single_query_session
     if is_single_query_session():
         return (
@@ -1491,6 +1506,63 @@ def _build_skills_system_prompt_inner(
         while len(_SKILLS_PROMPT_CACHE) > _SKILLS_PROMPT_CACHE_MAX:
             _SKILLS_PROMPT_CACHE.popitem(last=False)
     return result
+
+
+def _build_selected_skills_index(
+    selection: tuple[tuple[str, Path, Path], ...],
+    available_tools: set[str] | None,
+    available_toolsets: set[str] | None,
+    compact_categories: frozenset[str] | None,
+    skill_surface: str | None,
+    skill_root_node_mode: bool,
+    discovery_hint: str,
+) -> str:
+    """Filter resolved candidates through the index's existing offer-time policy."""
+    from agent.skill_utils import is_disabled_entry
+    from agent_runtime.skills import cached_skill_frontmatter
+
+    platform = _current_session_platform_hint() or None
+    disabled = get_disabled_skill_names(platform)
+    rows: list[tuple[str, str, str]] = []
+    for load_name, root, manifest in selection:
+        if not manifest.is_file():
+            continue
+        frontmatter = cached_skill_frontmatter(manifest)
+        if not (skill_matches_platform(frontmatter) and skill_matches_environment(frontmatter)
+                and skill_matches_apps(frontmatter)):
+            continue
+        if skill_surface and not skill_frontmatter_runtime_compatibility(
+            frontmatter, surface=skill_surface, root_node_mode=skill_root_node_mode,
+        ).get("compatible"):
+            continue
+        if not _skill_should_show(extract_skill_conditions(frontmatter), available_tools, available_toolsets, platform):
+            continue
+        entry = _build_snapshot_entry(manifest, root, frontmatter, extract_skill_description(frontmatter))
+        if entry["skill_name"] in disabled or is_disabled_entry(
+            {**entry, "name": _entry_name(entry), "load_name": load_name}, disabled,
+        ):
+            continue
+        rows.append((entry["category"], load_name, entry["description"]))
+    # Key the already filtered rows, so host eligibility is reevaluated even
+    # when a manifest is unchanged. A selected build never uses the full snapshot.
+    cache_key = (
+        "selected", selection, tuple(rows), None if available_tools is None else frozenset(available_tools),
+        compact_categories, discovery_hint, _oneshot_prompt_variant(),
+    )
+    with _SKILLS_PROMPT_CACHE_LOCK:
+        if cache_key in _SKILLS_PROMPT_CACHE:
+            _SKILLS_PROMPT_CACHE.move_to_end(cache_key)
+            return _SKILLS_PROMPT_CACHE[cache_key]
+        categories: dict[str, list[tuple[str, str]]] = {}
+        for category, name, description in rows:
+            categories.setdefault(category, []).append((name, description))
+        result = _render_skills_index(
+            categories, compact_categories, available_tools, discovery_hint=discovery_hint,
+        )
+        _SKILLS_PROMPT_CACHE[cache_key] = result
+        while len(_SKILLS_PROMPT_CACHE) > _SKILLS_PROMPT_CACHE_MAX:
+            _SKILLS_PROMPT_CACHE.popitem(last=False)
+        return result
 
 
 def _truncate_content(

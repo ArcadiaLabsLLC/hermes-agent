@@ -712,7 +712,7 @@ def _prewarm_request(
         # The tip and the revision the FIRST turn will pass to ``acquire``, read from the same helpers that turn
         # calls; a chat written between this read and that turn rebuilds, which is correct — its history moved.
         session_id=persona_chat_native_tip(session_db, root),
-        **_prompt_surface_kwargs(persona, instance, root, lane_bundle),
+        **_prompt_surface_kwargs(instance, root, lane_bundle),
         tool_execution_scope_id=root,
         root_chat_session_id=root,
         persona_chat_runtime_registry=persona_chat_runtime_registry(),
@@ -1133,20 +1133,19 @@ def _first_turn_workspace(
     return _FirstTurnWorkspace(content, receipt, workdir)
 
 
-def _prompt_surface_kwargs(persona: Any, instance: Any, root: str, lane_bundle: Any) -> dict[str, Any]:
+def _prompt_surface_kwargs(instance: Any, root: str, lane_bundle: Any) -> dict[str, Any]:
     """The prompt-surface inputs the first turn passes, from the turn's own setters (h-prompt S1/S3/S6).
 
-    The deferred tools, the persona's skills index and the instance-scoped prompt
+    The deferred tools, the persona's skill selection and the instance-scoped prompt
     cache key -- each from the one helper the turn path uses, so the warmed actor's
     request matches the first turn's byte for byte."""
 
     from agent_runtime.providers import persona_cache_scope_id
-    from agent_runtime.chat_tools import chat_lane_index_skills
 
     return {
         "chat_lane_defer_tools": list(lane_bundle.defer_tools),
         "cache_scope_id": persona_cache_scope_id(getattr(instance, "id", None), root),
-        "chat_lane_index_skills": chat_lane_index_skills(persona, lane_bundle.operating_skills),
+        "scoped_skill_index": True,
     }
 
 

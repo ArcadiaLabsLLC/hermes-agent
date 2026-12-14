@@ -244,10 +244,12 @@ def _rescope(child: dict, lent: tuple[str, ...]) -> None:
 
     owner = child.get("owner_session_record") or {}
     parent = owner.get("agent") if isinstance(owner, dict) else None
-    scoped = getattr(parent, COMPACT_ATTR, None)
-    if not isinstance(scoped, frozenset):
+    from agent_runtime.skills import persona_skill_selection_names
+
+    selected = persona_skill_selection_names(parent)
+    if selected is None:
         return
-    compact = scoped & compact_skill_categories(lent) if lent else frozenset()
+    compact = compact_skill_categories((*selected, *lent)) if lent else frozenset()
     setattr(child["agent"], COMPACT_ATTR, compact)
 
 

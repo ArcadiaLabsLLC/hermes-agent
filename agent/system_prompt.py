@@ -327,6 +327,9 @@ def _tool_guidance_block(agent: Any) -> Optional[str]:
 def _skills_prompt(agent: Any) -> str:
     """Skills index (empty without skills tools).  Focus mode demotes non-coding
     categories to names-only — never hidden, every name stays visible."""
+    from agent_runtime.skills import persona_skills_prompt
+    if (selected := persona_skills_prompt(agent, skills_dir_override=_agent_skills_dir(agent))) is not None:
+        return selected
     if not any(name in agent.valid_tool_names for name in ['skills_list', 'skill_view', 'skill_manage']):
         return ""
     from tools import schemas as tool_schemas
