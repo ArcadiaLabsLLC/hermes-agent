@@ -72,10 +72,12 @@ def test_status_keeps_every_field_an_operator_can_still_learn_from(isolate_agent
         "agents",
         "observability",
         # (`runtime_instances` left with RT-WRITERLESS-GOAL-STATUS-KEYS: writer-less since S53.)
-        "parity",
         "event_contract_hash",
     ):
         assert key in data, f"S21 dropped a live status field: {key}"
+    # `parity` was the snapshot frame's envelope; it left with the frame
+    # (RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL).
+    assert "parity" not in data
     # RETARGETED at S56 (2026-08-01), not deleted: `lanes` was pinned here as a
     # live top-level status field. It was a verbatim duplicate of
     # `runtime_instances["lanes"]`, so S56 took the top-level copy off the wire
