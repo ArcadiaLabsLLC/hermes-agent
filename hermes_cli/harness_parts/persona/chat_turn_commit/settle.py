@@ -35,13 +35,13 @@ from ..chat_events import (
     _publish_persona_chat_metadata_event,
     _publish_persona_chat_projection_event,
 )
+from ..chat_text import _redact_persona_chat_text
 from ..chat_history_writes import (
     _append_persona_operator_turn,
     _chat_turn_tool_names,
     _persona_chat_existing_turn,
     _mirror_persona_chat_message,
     _persona_chat_fault_injection,
-    _redact_persona_chat_text,
     stored_turn_row_ids,
 )
 from ..chat_reply_stamps import _stamp_reply_media, _stamp_turn_visibility

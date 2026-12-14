@@ -6,6 +6,8 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 reasons: every Work refusal (one ``Reason`` enum) and ``WorkRefused``;
 models: the value types the lower layers share (``Verdict``, ``Brief``, ``Domain``, ``Claimant``);
 grammar: the Python twin of the launcher's ``WorkQueueRowParser`` and the pure one-line row edit;
+tasks: task rules and status transitions;
+sibling_queues: sibling checkout discovery, queue reads and commit checks;
 queue_notes: the shared live and archive note layout on disk and in a Git tree;
 board: a workspace's boards (one per live slot) and the rows read from them;
 default_brain: the brain a workspace with no repo brain gets;

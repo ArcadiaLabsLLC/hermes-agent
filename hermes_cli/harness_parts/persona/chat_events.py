@@ -302,7 +302,7 @@ class _ChatProtocolV2Emitter:
         self._spoken = None
         if self._emit_frames and prepare_spoken_reply:
             from agent_runtime.speech import SpokenReply
-            from .chat_history_writes import _redact_persona_chat_text
+            from .chat_text import _redact_persona_chat_text
 
             self._spoken = SpokenReply(display_text=_redact_persona_chat_text)
         self._sentence_index = 0

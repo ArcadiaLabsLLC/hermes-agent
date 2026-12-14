@@ -18,13 +18,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from agent_runtime.work.boards.work_store.grammar import (
+    ARCHIVE_DIR, is_queue_archive,
     RECOMMEND, SEPARATOR, STATUS, Op, OutcomeKind, Row, apply, archive_note_for, archive_note_text, find, parse_note,
     parse_outcome, split_segments,
 )
-from agent_runtime.work.boards.work_store.queue_notes import note_label
+from agent_runtime.work.boards.work_store.queue_notes import note_label, note_paths
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.tasks import (
-    BRAIN_QUEUE_DIRS, archived_rows, owning_task, siblings_visible, subtasks_of, task_status_after_close,
+    BRAIN_QUEUE_DIRS, owning_task, siblings_visible, subtasks_of, task_status_after_close,
 )
 from agent_runtime.work.boards.work_store.wake import OWN_BRAIN, unblocked_segment, wake_dependents
 
@@ -162,6 +163,14 @@ def follow_up_lines(task: Row, rows: list[Row]) -> list[str]:
             *(f"  `{row.ref.id}` — {row.title} ({row.ref.slot}, {note_label(row.ref.note)})" for row in found)]
 
 
+def archived_rows(brain_queue_dir: Path) -> list[Row]:
+    """Every row of the ``type: queue-archive`` notes beside ``brain_queue_dir`` (``<brain>/80 — Archive/Queues``)."""
+
+    archive = brain_queue_dir.parent / ARCHIVE_DIR
+    return [row for path in note_paths(archive) if is_queue_archive(text := path.read_text(encoding="utf-8"))
+            for row in parse_note(text, slot="", note=path.relative_to(archive).as_posix(), archived=True)]
+
+
 def _close_task(queue_dir: Path, closed: Row, task: Row, texts: dict[Path, str],
                 archives: dict[Path, str], payload: dict, siblings: dict[str, list[Row]], who: str, *, visible: bool,
                 today: str, own: str) -> list[str]:
@@ -239,7 +248,7 @@ def close_and_step(queue_dir: Path, note: Path, texts: dict[Path, str], row_id: 
     line archived with ``payload``'s outcome (``Op.CLOSE``), every row of this brain BLOCKED on it woken or
     re-pointed (:func:`agent_runtime.work.boards.work_store.wake.wake_dependents`; ``wake=False`` leaves them, ``stranded``),
     then the task of the closed row and of every woken row stepped (D3 amended, D7). ``siblings`` are the sibling
-    brains' live rows (:func:`agent_runtime.work.boards.work_store.tasks.sibling_rows`): a task in one is that brain's to move.
+    brains' live rows (:func:`agent_runtime.work.boards.work_store.sibling_queues.sibling_rows`): a task in one is that brain's to move.
     ``visible`` says whether every brain a task's subtasks may live in was read (default: both siblings were,
     :func:`agent_runtime.work.boards.work_store.tasks.siblings_visible`; :func:`brain_siblings` for a brain that is not
     hermes's) — a task is archived, or BLOCKED on its waiting subtasks, only then. ``own`` is which of

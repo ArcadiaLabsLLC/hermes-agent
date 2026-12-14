@@ -14,7 +14,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.vocabulary import run_git
-from agent_runtime.work import grammar, tasks
+from agent_runtime.work import grammar, sibling_rows, tasks
+from agent_runtime.work.boards.work_store.sibling_queues import _origin_blobs
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "work_queue"
 
@@ -166,13 +167,13 @@ def test_sibling_rows_reads_both_brains_beside_a_worktree_and_origin_main_when_i
     _git(launcher, "update-ref", "refs/remotes/origin/main", "HEAD")
     _git(launcher, "reset", "-q", "--hard", "HEAD~1")
     write_subtask("alpha/local.md", "L-LOCAL")
-    found = tasks.sibling_rows(lane, environ={})
+    found = sibling_rows(lane, environ={})
     assert tasks.siblings_visible(found)
     assert {r.ref.id: r.ref.note for r in found["launcher"]} == {
         "L-NEW": "q.md", "LAUNCHER-T": "q.md", "L-LOCAL": "alpha/local.md",
         "L-ALPHA": "alpha/task.md", "L-BETA": "beta/task.md", "L-UPPER": "beta/month.MD"}
     assert [r.task for r in found["backend"]] == ["backend"]
-    assert tasks.sibling_rows(tmp_path / "lanes" / "nowhere", environ={}) == {}
+    assert sibling_rows(tmp_path / "lanes" / "nowhere", environ={}) == {}
 
 
 def test_origin_blobs_reads_every_note_in_one_batch_as_one_cat_file_each_would(tmp_path: Path) -> None:
@@ -194,9 +195,9 @@ def test_origin_blobs_reads_every_note_in_one_batch_as_one_cat_file_each_would(t
     asked = ["q dir/no such.md", "q dir/a b.md", "q dir", "q dir/empty.md", "q dir/c.md"]
     one_each = {p: run_git(["cat-file", "blob", f"origin/main:{p}"], repo=repo) for p in asked}
     expected = {p: shown.stdout for p, shown in one_each.items() if shown.returncode == 0 and p != "q dir"}
-    assert tasks._origin_blobs(repo, asked) == expected
+    assert _origin_blobs(repo, asked) == expected
     assert expected == {"q dir/a b.md": "one\ntwo\n", "q dir/empty.md": "", "q dir/c.md": "é three\n"}
-    assert tasks._origin_blobs(repo, []) == {}
+    assert _origin_blobs(repo, []) == {}
 
 
 def test_write_task_defects_holds_only_the_rows_a_write_changes() -> None:

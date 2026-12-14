@@ -8,10 +8,10 @@ exception-wrapped and never directly asserted, so a regression would fail silent
 
 import pytest
 
+from hermes_cli.harness_parts.persona.chat_text import _redact_persona_chat_text
 from hermes_cli.harness_parts.persona.chat_history_writes import (
     _append_persona_assistant_text,
     _append_persona_operator_turn,
-    _redact_persona_chat_text,
     _update_persona_chat_token_counts,
 )
 from hermes_cli.harness_parts.persona.chat_open import _ensure_persona_chat_session
