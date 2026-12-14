@@ -121,7 +121,9 @@ def test_the_walk_finds_the_manifests_it_exists_to_gate():
 
     manifests = _manifests()
 
-    assert len(manifests) >= 3, (
+    # 2, not 3: the stream_frames family left with the snapshot frame
+    # (RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL).
+    assert len(manifests) >= 2, (
         "`git ls-files -- '*/MANIFEST.sha256'` found fewer families than this "
         f"repo carried when the gate was written: {manifests}"
     )
