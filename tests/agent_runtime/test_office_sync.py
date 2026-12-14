@@ -316,19 +316,6 @@ def _office_events(mark: int) -> list:
     return [evt for evt in _events_since(mark) if str(evt.type).startswith("office.")]
 
 
-def _actor_patches(mark: int, workspace_id: str) -> list:
-    from agent_runtime.state_patches import office_patch_scope
-    from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
-
-    return [
-        evt
-        for evt in _events_since(mark)
-        if evt.type == STATE_PATCHED_EVENT_TYPE
-        and (evt.payload or {}).get("entity") == "office_actor"
-        and office_patch_scope(evt.payload or {}) == workspace_id
-    ]
-
-
 def test_adopting_a_remote_actor_emits_the_same_pair_the_archive_arm_does(tmp_path):
     """The H1 defect in one test: a pull that GIVES you a desk was invisible to
     every live consumer while a pull that TOOK one away was not."""
@@ -337,16 +324,22 @@ def test_adopting_a_remote_actor_emits_the_same_pair_the_archive_arm_does(tmp_pa
     subtree = tmp_path / "subtree"
     _write_remote_office(subtree, ws, [_remote_actor(ws, "dev")])
 
+    from agent_runtime.office import add_office_change_listener, remove_office_change_listener
+
+    heard: list[str] = []
+    add_office_change_listener(heard.append)
     mark = _event_mark()
-    summary = apply_office_pull(realm_id, subtree)
+    try:
+        summary = apply_office_pull(realm_id, subtree)
+    finally:
+        remove_office_change_listener(heard.append)
     assert summary.adopted == 1
 
     upserted = [evt for evt in _office_events(mark) if evt.type == "office.actor.upserted"]
     assert [evt.payload.get("actor_key") for evt in upserted] == ["dev"]
     assert upserted[0].payload.get("workspace_id") == ws
-    # …and its paired patch, without which the covered domain event would ship a
-    # patch frame with an EMPTY patches list.
-    assert len(_actor_patches(mark, ws)) == 1
+    # …and the office's subscribers hear it (``runtime.office.patch``).
+    assert ws in heard
 
 
 def test_the_adopted_row_keeps_the_remote_revision_and_names_the_sync(tmp_path):
@@ -399,8 +392,8 @@ def test_the_archive_arms_events_are_unchanged(tmp_path):
 
 
 def test_adopting_a_remote_surface_emits_for_a_workspace_that_already_had_one(tmp_path):
-    """The surface half. A CREATE stays on the full-core lane (no patch), which is
-    the same ruling ``update_surface`` rides."""
+    """The surface half. A CREATE rides ``office.surface.created`` alone, the same
+    ruling ``update_surface`` rides."""
 
     realm_id, ws = _make_realm_workspace()
     subtree = tmp_path / "subtree"

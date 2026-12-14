@@ -512,60 +512,22 @@ def test_a_missing_workspace_id_spends_the_same_reason_every_office_verb_does():
 # ── the producer chokepoint, unchanged ──────────────────────────────────────
 
 
-def test_the_rpc_archive_reaches_the_same_chokepoint_the_cli_does(monkeypatch):
-    """THE ANTI-DRIFT PIN behind "this stage needs no producer change".
+def test_the_rpc_archive_reaches_the_same_chokepoint_the_cli_does():
+    """THE ANTI-DRIFT PIN: a remove over JSON-RPC archives through ``OfficeStore``'s one chokepoint, so the
+    office's subscribers hear it (``runtime.office.patch``) and the domain event lands."""
 
-    O-H1 put the paired ``office_actor`` remove patch inside
-    ``_archive_actor_locked`` and O-H3 covered ``office.actor.removed``. Both
-    live UNDER ``OfficeStore``, so a remove that arrives over JSON-RPC gets
-    them for free — and this test is what stops that being an assumption. It
-    drives the archive entirely through the RPC lane and asserts the batch the
-    store produced is foldable for a lifecycle-declared client and still
-    demotes for a fielded one.
-
-    Both directions on the SAME batch, deliberately: a coverage assertion that
-    only shows promotion is green against a classifier that promotes
-    everything.
-    """
-
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.office import add_office_change_listener, remove_office_change_listener
     from agent_runtime.store import EventLog
-    from agent_runtime.patch_coverage import (
-        HISTORICAL_FOLD_ENTITIES,
-        OFFICE_ACTOR_LIFECYCLE_CAPABILITY,
-        batch_is_patch_coverable,
-    )
-    from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY
-    from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
-
-    def _loader(*args, **kwargs):
-        cfg = load_agent_runtime_config(*args, **kwargs)
-        cfg.read_model.delta_patches = True
-        return cfg
-
-    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     _seed()
     before = max((o for o, _ in EventLog().iter_from_offset(0)), default=0)
-
-    reply = _remove("r-fold", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
+    heard: list[str] = []
+    add_office_change_listener(heard.append)
+    try:
+        reply = _remove("r-fold", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE})
+    finally:
+        remove_office_change_listener(heard.append)
     assert "error" not in reply, reply
-
-    batch = [e for _, e in EventLog().iter_from_offset(before)]
-    types = [e.type for e in batch]
+    assert heard == [WORKSPACE]
+    types = [e.type for _, e in EventLog().iter_from_offset(before)]
     assert "office.actor.removed" in types, types
-
-    rows = [e.payload for e in batch if e.type == STATE_PATCHED_EVENT_TYPE]
-    assert [(r["entity"], r["op"]) for r in rows] == [
-        (OFFICE_ACTOR_ENTITY, "remove")
-    ], rows
-
-    widened = HISTORICAL_FOLD_ENTITIES | {
-        OFFICE_ACTOR_ENTITY,
-        OFFICE_ACTOR_LIFECYCLE_CAPABILITY,
-    }
-    assert batch_is_patch_coverable(batch, fold_entities=widened), types
-    # A fielded launcher keeps today's wire: the office remove is token-gated.
-    assert not batch_is_patch_coverable(
-        batch, fold_entities=HISTORICAL_FOLD_ENTITIES | {OFFICE_ACTOR_ENTITY}
-    )

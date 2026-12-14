@@ -1,8 +1,8 @@
 """``harness persona instance open-chat --correlation-id`` (correlation-id plan
 P2, row RT-CORRELATION-ID-CI3-ACCEPTANCE).
 
-The token rides ``persona_instance.chat_opened`` and its paired ``state.patched``
-row on the ``--session-id`` rebind, and an absent flag leaves both byte-identical.
+The token rides ``persona_instance.chat_opened`` on the ``--session-id`` rebind,
+and an absent flag leaves it byte-identical.
 (The ``--add-instance`` mint branch this file also pinned is retired:
 RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT.)
 
@@ -19,7 +19,6 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import EventLog
-from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
 from hermes_cli.harness_parts.persona import chat_open, lifecycle_commands
 
 TOKEN = "g-office-open-1"
@@ -133,14 +132,9 @@ def _rebind(capsys, instance, *extra: str) -> tuple[int, dict]:
     return code, json.loads(capsys.readouterr().out)
 
 
-def _opened_pair(events) -> tuple[dict, dict]:
+def _opened(events) -> dict:
     (opened,) = [e.payload for e in events if e.type == "persona_instance.chat_opened"]
-    (patch,) = [
-        e.payload
-        for e in events
-        if e.type == STATE_PATCHED_EVENT_TYPE and e.payload.get("entity") == "persona_instance"
-    ]
-    return opened, patch
+    return opened
 
 
 def test_the_session_rebind_carries_the_token(capsys):
@@ -148,19 +142,17 @@ def test_the_session_rebind_carries_the_token(capsys):
     before = _log_end()
     code, data = _rebind(capsys, instance, "--correlation-id", TOKEN)
     assert code == 0, data
-    opened, patch = _opened_pair(_since(before))
+    opened = _opened(_since(before))
     assert opened["correlation_id"] == TOKEN
-    assert patch["correlation_id"] == TOKEN
 
 
-def test_no_flag_leaves_the_event_and_row_without_the_key(capsys):
+def test_no_flag_leaves_the_event_without_the_key(capsys):
     instance = _placed()
     before = _log_end()
     code, data = _rebind(capsys, instance)
     assert code == 0, data
-    opened, patch = _opened_pair(_since(before))
+    opened = _opened(_since(before))
     assert "correlation_id" not in opened
-    assert "correlation_id" not in patch
 
 
 def test_an_illegal_token_degrades_to_no_token_never_rides_the_wire(capsys):
@@ -168,6 +160,5 @@ def test_an_illegal_token_degrades_to_no_token_never_rides_the_wire(capsys):
     before = _log_end()
     code, data = _rebind(capsys, instance, "--correlation-id", "x" * 300)
     assert code == 0, data
-    opened, patch = _opened_pair(_since(before))
+    opened = _opened(_since(before))
     assert "correlation_id" not in opened
-    assert "correlation_id" not in patch

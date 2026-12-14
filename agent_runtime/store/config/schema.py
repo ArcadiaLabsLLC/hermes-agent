@@ -134,10 +134,10 @@ class AgentRuntimeConfig(RuntimeConfig):
 #: leaf-keyed shape STAYS — not because ``read_model`` still needs it, but
 #: because it is the correct shape for any block whose leaves resolve at
 #: different scopes, and re-deriving that after the next such block appears is
-#: how the original defect got in. ``delta_patches`` remains the one live leaf
-#: and the one root-only row.
+#: how the original defect got in. ``delta_patches`` went with the frame's patch
+#: rows (row RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL),
+#: so ``read_model`` has no root-only leaf left.
 ROOT_ONLY_CONFIG_KEYS: tuple[tuple[tuple[str, ...], str], ...] = (
-    (("read_model", "delta_patches"), "agent_runtime.store.delta_patches_enabled"),
     (("mcp_admission",), "agent_runtime.mcp.admission.admission_config"),
     (("personas", "*", "chat_lane_restore_toolsets"), "agent_runtime.store.config.chat_lane_restore_toolsets"),
     (("personas", "*", "chat_lane_defer_tools"), "agent_runtime.store.config.chat_lane_defer_tools"),

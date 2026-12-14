@@ -11,16 +11,23 @@ from agent_runtime.agents.characters.character_assignment import (
 )
 from agent_runtime.agents.create.bundled_agents.resolve import prepare_save, resolve_record
 from agent_runtime.agents.locations import agents_dir, agent_path
-from agent_runtime.store import EventLog, _list_models, _read_model, _write_model, agent_record_write_lock
+from agent_runtime.store import EventLog, _list_models, _read_model, _write_model, agent_record_write_lock, emit_store_event
 from agent_runtime.vocabulary import AgentPersona, from_jsonable, read_json, to_jsonable
 
 __layer__ = "stores"
 
 
-def _read_back(persona: AgentPersona) -> AgentPersona:
-    """``persona`` as :meth:`AgentStore.get` will read it after the write — without the disk."""
+def _ready_a_new_agent_copy(persona: AgentPersona) -> None:
+    """Making an agent copy is opening it (``readiness_demand.mark_readied``): its list row is walked from now on.
 
-    return resolve_record(from_jsonable(AgentPersona, json.loads(json.dumps(to_jsonable(persona), sort_keys=True))))
+    Asked of ``persona`` as :meth:`AgentStore.get` reads it back (the same serde round trip, in memory)."""
+
+    from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy, is_runtime_persona
+    from agent_runtime.chat_turn import mark_readied
+
+    persona = resolve_record(from_jsonable(AgentPersona, json.loads(json.dumps(to_jsonable(persona), sort_keys=True))))
+    if is_agent_copy(persona) and is_runtime_persona(persona):
+        mark_readied(persona.id)
 
 
 class AgentStore:
@@ -60,29 +67,17 @@ class AgentStore:
                 from hermes_constants import get_config_path
                 from utils import atomic_roundtrip_yaml_update
                 atomic_roundtrip_yaml_update(get_config_path(), f"agent_runtime.personas.{persona.id}.character_assignment", persona.character_assignment)
-            from agent_runtime.agents.identity.persona_patch import prepare_persona_updated
-
-            # The event rides beside its ``persona`` patch (row
-            # RT-FU-ADDING-AN-AGENT-SENDS-EVERY-OPEN-ETERNIA-A-FULL-REFRESH): a first
-            # record is projected as the core would read it back; anything else
-            # pairs with a refresh. Projected BEFORE the write (row
-            # RT-FU-ADDING-AN-AGENT-CAN-STILL-SEND-A-FULL-REFRESH-FROM-A-SCOPE-RECONCILE):
-            # the readiness walk takes seconds cold, and a record that waits that
-            # long for its event is an event-less ``scope`` move to the stream
-            # watchdog. The read-back is the same serde round trip, in memory.
-            # MUTATION: pass ``created=None`` here and
-            # test_an_agent_create_ships_its_new_persona_as_a_patch reddens.
-            update = prepare_persona_updated(
-                persona_id=persona.id,
-                display_name=persona.display_name,
-                created=_read_back(persona) if not stored and not config_only else None,
-            )
+            first_record = not stored and not config_only
             if not config_only:
                 _write_model(path, persona)
-        # Only appends: the record and its two events land back to back.
-        # MUTATION: move the ``prepare_persona_updated`` call below ``_write_model``
-        # and test_an_agent_create_projects_its_row_before_its_record_lands reddens.
-        update.append(self.event_log)
+        if first_record:
+            _ready_a_new_agent_copy(persona)
+        emit_store_event(
+            self.event_log,
+            "persona.updated",
+            {"persona_id": persona.id, "display_name": persona.display_name},
+            domain="store",
+        )
         return persona
 
     # A record that references a shipped agent loads with the build's definition

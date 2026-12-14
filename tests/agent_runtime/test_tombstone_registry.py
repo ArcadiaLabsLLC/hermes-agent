@@ -4455,6 +4455,23 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "agent_runtime.stream_resume",
         "agent_runtime.turn_section_reuse",
     ),
+    *rows(
+        "s-w1127m-hmframe1",
+        "HEAD",
+        Form.MODULE,
+        "RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL slice 3: the frame's "
+        "`state.patched` rows, their builders, the coverage classifier and every store's writer of them left "
+        "with the frame (these MODULE rows stand in for the s54 and s66 ATTR rows scoped inside state_patches)",
+        "agent_runtime.state_patches",
+        "agent_runtime.patch_coverage",
+        "agent_runtime.store.state_patch_rows",
+        "agent_runtime.store.state_patch_words",
+        "agent_runtime.office.patches",
+        "agent_runtime.board.patches",
+        "agent_runtime.agents.identity.persona_patch",
+        "agent_runtime.chat_turn.engine.turn_section_read",
+        "agent_runtime.observability.snapshot_build_census",
+    ),
 )
 
 

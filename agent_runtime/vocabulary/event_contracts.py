@@ -224,8 +224,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # / left the ``running_work`` terminal rows. Emitter:
     # ``agent_runtime.running_work.running.process_presence._on_lifecycle``, called by the
     # additive ``ProcessRegistry.add_lifecycle_listener`` seam after the checkpoint
-    # write. NOT covered domain events (they ride beside no ``state.patched``); a
-    # batch of only these rides the ``running_work`` section frame.
+    # write.
     "running_work.process_started": EventContract("running_work.process_started", "Background process started", ("process_session_id", "work_id", "pid", "command", "owner_task_id", "started_at"), ()),
     "running_work.process_ended": EventContract("running_work.process_ended", "Background process left the running set", ("process_session_id", "work_id", "pid", "command", "owner_task_id", "started_at", "exit_code", "completion_reason"), ()),
     # RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE: a chat's approval was raised / left the
@@ -378,9 +377,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # operation: it moves the persona authority through ``AgentStore.save`` AND
     # cascades every ``persona_instance.profile_id`` projection, so the payload
     # names each moved row (bounded; the overflow is accounted in
-    # ``instances_truncated``, never dropped silently). Deliberately NOT added to
-    # ``patch_coverage.COVERED_DOMAIN_EVENT_TYPES`` — a rebind batch must degrade
-    # to a full core, not ship a patch frame that folds nothing.
+    # ``instances_truncated``, never dropped silently).
     "persona.profile_rebound": EventContract(
         "persona.profile_rebound",
         "Persona rebound to a different Hermes profile",
@@ -405,35 +402,6 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # slipped the Stage 12 rule. Advances the watermark so gated consumers
     # converge; every occurrence names a producer bug to fix at the source.
     "state.reconciled": EventContract("state.reconciled", "Read model reconciled after event-less write", ("fingerprint",), ("source",)),
-    # S7-A read-model producer: an op-based, WIRE-LEVEL state-patch entry.
-    # Payload is ``{entity, id, op, changed?}`` where op ∈ {upsert, remove,
-    # refresh}. ``upsert`` carries ``changed`` — the projected wire fields the
-    # mutation affected (derived dependents recomputed), sized to the 4KB cap
-    # (oversize values become accounted {oversize,bytes} markers; an unavoidable
-    # overflow degrades the op to ``refresh``). ``remove``/``refresh`` carry no
-    # ``changed``. ``entity``/``id``/``op`` are the summary fields every emission
-    # carries; ``changed`` is optional (detail). ``seq``/``ts`` ride the EventLog
-    # envelope, not the payload. Emitted only when ``read_model.delta_patches``
-    # is on — which it now SHIPS as (runtime_config.SHIPPED_DELTA_PATCHES); an
-    # operator's explicit root-config ``false`` is what makes this type absent.
-    #
-    # ``created`` (2026-08-16, office fold-promotion plan §V4) is the second
-    # optional key: a boolean on an ``upsert`` meaning the row was ABSENT before
-    # the write, so a fold must insert rather than merge. It exists so
-    # ``patch_coverage`` can gate the widened ops behind a capability token, and
-    # it now rides TWO entities:
-    #
-    # * ``office_actor`` (§V4) — the fold inserts on absent unconditionally
-    #   there, because every office upsert already carries the complete row, so
-    #   the stamp is purely the coverage gate and the launcher ignores it.
-    # * ``persona_instance`` (D3, §10.3) — here the launcher READS it: persona
-    #   upserts are subsets, so insert-on-absent must happen only for the
-    #   complete-row create, and ``patch_without_target`` must survive for
-    #   everything else. Same key, one additional reader.
-    #
-    # Optional rather than summary because most patches are not create rows and
-    # a required key would make every existing emission invalid.
-    "state.patched": EventContract("state.patched", "State patched", ("entity", "id", "op"), ("changed", "created")),
     # The LIVE orphan-worktree janitor (delivery_directive.reap_orphan_worktrees,
     # two production callers: harness_doctor and the `worktree reap` CLI verb).
     # Emitted but never registered, so every destructive reap appended nothing —

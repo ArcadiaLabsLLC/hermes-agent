@@ -141,11 +141,11 @@ def _correlation_id(raw: Any) -> str | None:
 
     One spelling on purpose: the create half and the retire half of a single
     operator gesture must accept or reject the identical token, or a launcher
-    that mints one id for both would find it on one patch and not the other —
+    that mints one id for both would find it on one event and not the other —
     which is the two-correlation-spaces defect in a subtler dress.
 
     ``safe_assignment_text`` is the LOOSER of the two fences this token passes.
-    The payload-side ``normalize_correlation_id`` in ``state_patches`` is the
+    The payload-side ``store.normalize_correlation_id`` is the
     strict one and drops anything this lets through, so an illegal id reaches no
     event payload however it got here — this cap only decides what the ACK
     echoes.
@@ -362,13 +362,13 @@ def perform_agent_retire(
 
     ``correlation_id`` is the LEVEL-MUTATION join, and it was this verb's alone
     to be missing (S8b). ``runtime.agent.create``, ``runtime.office.*`` and
-    ``runtime.persona.prewarm`` all thread the gesture token onto the patches
+    ``runtime.persona.prewarm`` all thread the gesture token onto the events
     they emit; a retire emitted ``office.actor.removed`` with no token, so one
     operator gesture's create half and delete half lived in two correlation
     spaces and no single grep joined them. It rides through
     ``PersonaInstanceStore.retire`` → ``_archive_office_placements`` →
     ``OfficeStore.archive_actors_for_instance`` → ``remove_actor`` → the
-    ``office.actor.removed`` event AND the ``state.patched`` remove row, and it
+    ``office.actor.removed`` event, and it
     is echoed here — present on the ack ONLY when the caller sent one, so a call
     without it is byte-identical to before the key existed.
 

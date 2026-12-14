@@ -1,4 +1,4 @@
-"""Serving metadata crosses the snapshot, patch and next-turn model owners."""
+"""Serving metadata crosses the snapshot and next-turn model owners."""
 from dataclasses import replace
 
 import pytest
@@ -7,7 +7,6 @@ from agent.reasoning_effort import route_supported_efforts
 from agent_runtime.providers.reasoning import reasoning_capabilities
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.chats.sessions.persona_chat_session import _chat_effective_model_payload
-from agent_runtime.state_patches.persona_instance import project_persona_instance_wire_fields
 from agent_runtime.providers.reasoning_control_catalog import cached_control_capabilities, record_control_catalog
 from hermes_cli.models_reasoning_caps import _seed_reasoning_caps
 from tests.agent_runtime.test_persona_set_model import _persona, _cfg, _two_instances
@@ -35,13 +34,9 @@ def test_arbitrary_future_model_catalog_drives_transport_and_read_model(monkeypa
     summary = persona_instance_summary(store.get(first.id), persona)
     assert summary["reasoning_capabilities"]["levels"] == list(caps.levels)
     assert summary["reasoning_supported"] is True
-    # The patch projection resolves the same stored persona, and provider-only
-    # writes recompute its capabilities instead of carrying the former route.
-    monkeypatch.setattr("agent_runtime.state_patches.persona_instance._resolve_persona_for", lambda _: persona)
-    changed = project_persona_instance_wire_fields(store.get(first.id), ["provider"])
-    assert changed["reasoning_capabilities"] == summary["reasoning_capabilities"]
+    # A provider-only write recomputes the row's capabilities instead of carrying the former route.
     store.update_profile(second.id, provider="unreported-provider")
-    shifted = project_persona_instance_wire_fields(store.get(second.id), ["provider"])
+    shifted = persona_instance_summary(store.get(second.id), persona)
     assert shifted["reasoning_capabilities"]["state"] == "unknown"
     assert shifted["reasoning_supported"] is False
     assert persona_instance_summary(store.get(first.id), persona)["reasoning_capabilities"] == summary["reasoning_capabilities"]

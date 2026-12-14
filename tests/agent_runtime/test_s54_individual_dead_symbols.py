@@ -151,7 +151,6 @@ REMOVED = {
     "agent_runtime.prompt_observability.context_files": ("_mission_chat_template_prompt_chars",),
     "agent_runtime.prompt_observability.context_store": ("load_final_model_input_for_context",),
     "agent_runtime.install_roots.runtime_resolution": ("assert_pinned", "_normalized_path"),
-    "agent_runtime.state_patches": ("emit_task_refresh",),
 }
 
 #: module -> names on the SAME module (often the same line) that must survive.

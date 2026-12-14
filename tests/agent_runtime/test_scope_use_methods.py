@@ -415,35 +415,16 @@ def test_the_method_and_the_shared_function_agree(scope):
     assert reply["result"] == to_jsonable(direct)
 
 
-def test_the_method_lane_inherits_WS1s_scope_patch_for_free(scope, monkeypatch):
-    """The cross-lane property, asserted rather than assumed.
+def test_the_method_lane_switches_through_the_store_chokepoint(scope):
+    """The cross-lane property, asserted rather than assumed: a switch carried by the method lane goes through
+    ``WorkspaceStore.set_active`` like a switch carried by argv, so it appends the same activation events.
 
-    WS1 put the ``scope`` patch emission INSIDE ``WorkspaceStore.set_active`` —
-    the store chokepoint — and this lane's shared implementation goes through
-    that same call. So a switch carried by the method lane produces the same
-    patch a switch carried by argv produces, with no WS4 code knowing the patch
-    exists. Had either lane instead emitted from its own handler, this would be
-    the test that failed.
-
-    FOUR events since the straddle ruling (2026-09-01), not two: ``ws_b``
-    belongs to realm B and the realm pointer starts cleared, so the applied
-    workspace selection pulls the realm pointer after it — the second half of
-    ``scope_activation``'s never-straddle invariant. Both writes go through
-    their store's ``set_active``, which is exactly what this test is about: the
-    new arm inherited the patch for free too, and the LAST row carries the
-    settled pair.
+    TWO events since the straddle ruling (2026-09-01): ``ws_b`` belongs to realm B and the realm pointer starts
+    cleared, so the applied workspace selection pulls the realm pointer after it — the second half of
+    ``scope_activation``'s never-straddle invariant.
     """
 
-    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
-    from agent_runtime.store import SCOPE_ENTITY, SCOPE_PATCH_ID, STATE_PATCHED_EVENT_TYPE
-
-    def _loader(*args, **kwargs):
-        cfg = load_agent_runtime_config(*args, **kwargs)
-        cfg.read_model.delta_patches = True
-        return cfg
-
-    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     log = EventLog()
     before = len(log.tail(200))
@@ -454,19 +435,9 @@ def test_the_method_lane_inherits_WS1s_scope_patch_for_free(scope, monkeypatch):
     ][before:]
 
     assert reply["result"]["applied"] is True
-    assert [event["type"] for event in emitted] == [
-        STATE_PATCHED_EVENT_TYPE,
-        "workspace.activated",
-        STATE_PATCHED_EVENT_TYPE,
-        "realm.activated",
-    ]
-    assert emitted[0]["payload"]["entity"] == SCOPE_ENTITY
-    assert emitted[0]["payload"]["id"] == SCOPE_PATCH_ID
-    assert emitted[0]["payload"]["changed"]["active_workspace_id"] == scope["ws_b"].id
-    assert emitted[-2]["payload"]["changed"] == {
-        "active_workspace_id": scope["ws_b"].id,
-        "active_realm_id": scope["realm_b"].id,
-    }
+    assert [event["type"] for event in emitted] == ["workspace.activated", "realm.activated"]
+    assert emitted[0]["payload"]["workspace_id"] == scope["ws_b"].id
+    assert emitted[1]["payload"]["realm_id"] == scope["realm_b"].id
 
 
 def test_activate_realm_is_the_only_place_the_reconcile_is_spelled(scope):
@@ -511,33 +482,12 @@ def test_a_STAMPED_realm_switch_still_reconciles_the_workspace_under_it(scope):
     assert WorkspaceStore().active_id() == scope["ws_b"].id
 
 
-def test_a_realm_switch_emits_a_scope_patch_whose_LAST_row_carries_both_new_pointers(
-    scope, monkeypatch
-):
-    """The wire shape the launcher's fold consumes, pinned at the producer.
+def test_a_realm_switch_activates_the_realm_then_its_workspace(scope):
+    """A realm switch is TWO store writes: the realm pointer moves, then the workspace pointer follows it into
+    the new realm. Order matters: a producer that emitted them the other way round, or omitted the second,
+    would leave a reader holding a straddled scope."""
 
-    A realm switch is TWO store writes, so it emits TWO ``scope`` rows in one
-    coalesced batch — the field receipt reads ``fold_applied 2 of 2 rows
-    (scope x2)``. The first is mid-reconcile: the realm pointer has moved and
-    the workspace pointer has not, so it names a workspace in the realm the
-    operator just LEFT. Only the second is the settled pair.
-
-    The launcher folds them in order and the last one wins, so the claim that
-    matters is about ORDER and about the final row's contents — a producer that
-    emitted them the other way round, or that omitted the second, would leave
-    every fielded client holding a straddled scope with no receipt anywhere.
-    """
-
-    from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.store import EventLog
-    from agent_runtime.store import SCOPE_ENTITY, STATE_PATCHED_EVENT_TYPE
-
-    def _loader(*args, **kwargs):
-        cfg = load_agent_runtime_config(*args, **kwargs)
-        cfg.read_model.delta_patches = True
-        return cfg
-
-    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
 
     WorkspaceStore().set_active(scope["ws_a"].id)
     log = EventLog()
@@ -550,25 +500,6 @@ def test_a_realm_switch_emits_a_scope_patch_whose_LAST_row_carries_both_new_poin
         for event in log.tail(200)
     ][before:]
     assert reply["result"]["applied"] is True
-    assert [event["type"] for event in emitted] == [
-        STATE_PATCHED_EVENT_TYPE,
-        "realm.activated",
-        STATE_PATCHED_EVENT_TYPE,
-        "workspace.activated",
-    ]
-    scope_rows = [
-        event["payload"]
-        for event in emitted
-        if event["payload"].get("entity") == SCOPE_ENTITY
-    ]
-    assert len(scope_rows) == 2
-    # Non-vacuity: the two rows genuinely differ, so "the last one wins" is a
-    # claim with something behind it.
-    assert scope_rows[0]["changed"] == {
-        "active_workspace_id": scope["ws_a"].id,
-        "active_realm_id": scope["realm_b"].id,
-    }
-    assert scope_rows[-1]["changed"] == {
-        "active_workspace_id": scope["ws_b"].id,
-        "active_realm_id": scope["realm_b"].id,
-    }
+    assert [event["type"] for event in emitted] == ["realm.activated", "workspace.activated"]
+    assert emitted[0]["payload"]["realm_id"] == scope["realm_b"].id
+    assert emitted[1]["payload"]["workspace_id"] == scope["ws_b"].id

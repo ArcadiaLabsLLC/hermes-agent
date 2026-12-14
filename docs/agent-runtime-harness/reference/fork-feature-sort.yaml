@@ -36,28 +36,6 @@ sorts:
       the new shape, which the owner's rule says should simply stop working and be redone.
     by: legacy sweep
   - paths:
-      - agent_runtime/observability/snapshot_build_census.py
-    kind: dead
-    dead: legacy
-    into: the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
-    why: Builds, schedules and measures the one whole-state frame that the plan retires once Eternia reads 
-      each fact by its own call.
-    by: legacy sweep
-  - paths:
-      - agent_runtime/patch_coverage.py
-      - agent_runtime/state_patches/board.py
-      - agent_runtime/state_patches/office.py
-      - agent_runtime/board/patches.py
-      - agent_runtime/office/patches.py
-      - agent_runtime/agents/identity/persona_patch.py
-      - agent_runtime/state_patches/persona_instance.py
-    kind: dead
-    dead: legacy
-    into: the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
-    why: Sends the v1 full-frame and v2 patch frames over the stream, the push half of the whole-state frame 
-      that per-call reads replace.
-    by: legacy sweep
-  - paths:
       - agent_runtime/store/locks.py
     kind: good
     why: The store's catalogue of named cross-process lock files under the install's lock folder, each held through
@@ -170,8 +148,8 @@ sorts:
       - agent_runtime/office/store.py
     kind: good
     why: The office store's reads, event append and class, with each verb family bound on from its lane module;
-      it imports no state_patches itself (re-read by w1127m-hmdoors-places). Its five patch-lane bindings go
-      with office/patches.py when the whole frame retires.
+      it imports no state_patches itself (re-read by w1127m-hmdoors-places). Its five patch-lane bindings went
+      with office/patches.py (hmframe1 slice 3).
     by: w1127m-hmdoors-places
   - paths:
       - agent_runtime/board/models.py
@@ -534,16 +512,6 @@ sorts:
     why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT)."
     by: w1127m-hmdoors-devices2
   - paths:
-      - agent_runtime/patch_coverage.py
-      - agent_runtime/agents/identity/persona_assignments/chat_binding.py
-      - agent_runtime/agents/identity/persona_assignments/replicate.py
-      - agent_runtime/agents/identity/persona_assignments/store.py
-      - agent_runtime/store/base.py
-    kind: needs rewrite
-    why: Stores import state_patches (up to eleven references), so storage writes and patch-stream emission 
-      are interwoven rather than one directed layer.
-    by: design sweep (fixtures, then read)
-  - paths:
       - agent_runtime/status.py
     kind: needs rewrite
     why: Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot 
@@ -693,16 +661,6 @@ sorts:
     why: "The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour."
     by: lane w1127m-hmdoors-install-roots
   # store
-  - paths:
-      - agent_runtime/store/state_patch_rows.py
-    kind: good
-    why: "moved down from snapshot's state_patches by w1127m-hmdoors-store: the patch row writer every store appends with (the delta-patch switch, emit_state_patch, and the active-scope row the store writes inside its own activation)."
-    by: lane w1127m-hmdoors-store
-  - paths:
-      - agent_runtime/store/state_patch_words.py
-    kind: good
-    why: "moved down from snapshot's state_patches by w1127m-hmdoors-store: the words of the patch row every store appends with (ops, scope row, size budget, correlation-id fence, build_state_patch)."
-    by: lane w1127m-hmdoors-store
   - paths:
       - agent_runtime/store/config/report.py
       - agent_runtime/store/counts.py
@@ -1115,7 +1073,7 @@ sorts:
   - paths:
       - agent_runtime/chat_turn/warmup/persona_prewarm.py
     kind: good
-    why: "process state declared by w1127m-hmdoors-chat-turn: the queue and the readied-publish set live in one _PersonaPrewarms owner on the shared PrewarmWorker (the duplicate drain/worker bodies are gone); no state_patches import is left"
+    why: "process state declared by w1127m-hmdoors-chat-turn: the queue lives in one _PersonaPrewarms owner on the shared PrewarmWorker (the duplicate drain/worker bodies are gone; the readied-publish set went with the frame's patch rows); no state_patches import is left"
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chat_turn/warmup/prewarm_worker.py
@@ -1902,9 +1860,8 @@ sorts:
   - paths:
       - agent_runtime/chat_turn/engine/gateway/recovery_history.py
       - agent_runtime/chat_turn/engine/gateway/session_execution.py
-      - agent_runtime/chat_turn/engine/turn_section_read.py
     kind: good
-    why: "The upward edges are gone: the gateway modules read upstream's private tui_gateway names only through agent_runtime/upstream_doors (S5, FH-UP rows), and turn_section_read takes the session scope and yield point from the snapshot instead of importing it (S4a) (w1127m-hmdoors-chat-turn)."
+    why: "The upward edges are gone: the gateway modules read upstream's private tui_gateway names only through agent_runtime/upstream_doors (S5, FH-UP rows) (w1127m-hmdoors-chat-turn)."
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/serve/rpc/gateway/rendered_contracts.py
@@ -2035,15 +1992,6 @@ sorts:
     why: "Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached."
     by: sort sweep (w1127m-hmsort1)
   # snapshot
-  - paths:
-      - agent_runtime/state_patches/__init__.py
-      - agent_runtime/state_patches/models.py
-      - agent_runtime/state_patches/payload.py
-    kind: dead
-    dead: legacy
-    into: "the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)"
-    why: "Each builds, reuses, checkpoints or patches the whole-state frame (frame re-exports, offices frame projection, demote core reuse, per-actor checkpoint bundle, state.patched ops) that per-fact reads replace."
-    by: legacy sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/docs/mission_control_chat_parity_stages.md
     kind: needs rewrite

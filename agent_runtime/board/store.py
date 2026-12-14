@@ -25,7 +25,6 @@ from agent_runtime.store import check_revision
 from agent_runtime.store import emit_store_event
 import agent_runtime.board.adopt as adopt
 from agent_runtime.board.card_mechanics import CardOrdering, IdempotencyReceipts
-from agent_runtime.board.patches import board_flag, emit_card_patch, emit_card_remove, emit_card_restore, emit_rebalance_patches
 from agent_runtime.board.files import _write_board, _write_card, archive_card_locked, board_id_of_archived_card, guard_card_conflict, locate_card, scan_active_cards, scan_archived_cards
 from agent_runtime.board.models import VERB_ADD_CARD, VERB_EDIT_CARD, VERB_MOVE_CARD, BoardScan, CardScan, _safe_actor, _safe_checklist, _safe_labels, _safe_text, _safe_title, _sort_cards
 
@@ -39,14 +38,9 @@ class BoardStore:
     # --- event emission (single chokepoint) ------------------------------
 
     def _ordering(self, board_id: str) -> CardOrdering:
-        """The board's ordering, wired to this store's event append and its
-        rebalance producer (one ``board_card`` row per rewritten card)."""
+        """The board's ordering, wired to this store's event append."""
 
-        return CardOrdering(
-            board_id,
-            self._emit,
-            patch=lambda cards: emit_rebalance_patches(self, board_id, cards),
-        )
+        return CardOrdering(board_id, self._emit)
 
     def _emit(self, event_type: str, **payload: Any) -> None:
         emit_store_event(self.event_log, event_type, payload, domain="board")
@@ -271,7 +265,6 @@ class BoardStore:
                 updated_by=actor,
             )
             _write_card(card)
-            emit_card_patch(self, card, created=True)
             self._emit(
                 "board.card.created",
                 board_id=card.board_id,
@@ -334,7 +327,6 @@ class BoardStore:
             card.updated_at = now()
             card.updated_by = _safe_actor(updated_by)
             _write_card(card)
-            emit_card_patch(self, card)
             self._emit(
                 "board.card.edited",
                 board_id=card.board_id,
@@ -380,7 +372,6 @@ class BoardStore:
             card.updated_at = now()
             card.updated_by = _safe_actor(updated_by)
             _write_card(card)
-            emit_card_patch(self, card)
             self._emit(
                 "board.card.moved",
                 board_id=card.board_id,
@@ -420,7 +411,6 @@ class BoardStore:
         with board_lock(board_id):
             board = self.get(board_id)
             card = self.get_card(card_id, board_id=board_id)
-            flag_before = board_flag(board)
             archive_card_locked(
                 board,
                 card,
@@ -428,12 +418,6 @@ class BoardStore:
                 updated_by=updated_by,
                 emit=self._emit,
                 record_tombstone=record_tombstone,
-                patch=lambda archived: emit_card_remove(
-                    self,
-                    archived,
-                    ledger_recorded=record_tombstone,
-                    board_flag_before=flag_before,
-                ),
             )
             archived = from_jsonable(BoardCard, read_json(board_archived_card_path(board_id, card_id)))
         return archived
@@ -448,7 +432,6 @@ class BoardStore:
                 raise NotFound(f"card:{card_id}")
             card = from_jsonable(BoardCard, read_json(archive_path))
             board = self.get(board_id)
-            flag_before = board_flag(board)
             # Re-home to a valid column (its old column may have been deleted).
             if not any(col.column_id == card.column_id for col in board.columns):
                 landing = board_models.first_queued_column(board)
@@ -465,7 +448,6 @@ class BoardStore:
                 board.archived_card_ids = [cid for cid in board.archived_card_ids if cid != card.card_id]
                 board.updated_at = now()
                 _write_board(board)
-            emit_card_restore(self, card, board_flag_before=flag_before)
             self._emit("board.card.restored", board_id=board_id, card_id=card.card_id, column_id=card.column_id)
         return self.get_card(card_id, board_id=board_id)
 

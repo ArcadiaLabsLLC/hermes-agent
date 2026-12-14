@@ -385,8 +385,8 @@ def _runtime_agent_retire(
          office_archive_failures: [{actor_key, workspace_id, error}],
          already_retired, correlation_id?}
 
-    ``correlation_id`` (S8b) rides onto the ``office.actor.removed`` event and
-    the ``state.patched`` remove row this call produces, and is echoed on the
+    ``correlation_id`` (S8b) rides onto the ``office.actor.removed`` event this
+    call produces, and is echoed on the
     ack when sent. Until it existed this was the ONLY level-mutating verb with
     no gesture token, so a launcher's create half and delete half could not be
     joined by one grep — see ``agent_retire.perform_agent_retire``.

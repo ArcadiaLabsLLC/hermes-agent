@@ -17,8 +17,6 @@ carrying a de-registered type still read back fine. What does change is
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 
 from agent_runtime.vocabulary import contract_hash, contract_manifest, event_catalog
 from agent_runtime.store import ALLOWED_EVENT_TYPES
@@ -142,6 +140,9 @@ REMOVED_EVENT_TYPES = frozenset(
         "persona_instance.attributed",
         "incident.opened",
         "incident.closed",
+        # hmframe1 slice 3 (RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL):
+        # the frame's patch rows and every writer of them are deleted.
+        "state.patched",
     }
 )
 
@@ -284,6 +285,10 @@ REMOVED_EVENT_TYPES = frozenset(
 # ``running_work.approval_raised`` / ``running_work.approval_settled``, a chat's approval entering /
 # leaving the gateway queue (``agent_runtime.running_work.running.approval_presence``). Red at 78 on that
 # commit and moved deliberately.
+# 80 again (lane w1127m-hmframe1 slice 3, 2026-12-14, row
+# RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL): ``state.patched`` de-registered
+# with its writers. The registry had reached 81 on main with this pin unmoved (red on main before this lane);
+# the removal brings the real registry back to 80.
 SURVIVING_EVENT_COUNT = 80
 
 
@@ -343,22 +348,3 @@ def test_the_near_miss_survivors_stay_registered():
         "state.reconciled",
     }
     assert survivors <= ALLOWED_EVENT_TYPES
-
-
-def test_the_cross_repo_stream_fixtures_still_match_their_manifest():
-    """The Launcher folds these exact bytes; pruning contracts must not move them."""
-
-    import hashlib
-
-    fixtures = Path(__file__).resolve().parents[1] / "fixtures" / "stream_frames"
-    entries = dict(
-        reversed(line.split("  ", 1))
-        for line in (fixtures / "MANIFEST.sha256").read_text(encoding="utf-8").strip().splitlines()
-    )
-    name = "patch_coverage_manifest.json"
-    assert hashlib.sha256((fixtures / name).read_bytes()).hexdigest() == entries[name]
-    # The golden still names task.transition as a NOT-foldable chokepoint. That is
-    # a classifier label, not an emission, so de-registering the type leaves the
-    # cross-stack bytes untouched.
-    manifest = json.loads((fixtures / name).read_text(encoding="utf-8"))
-    assert any(case["chokepoint"] == "task.transition" for case in manifest["cases"])

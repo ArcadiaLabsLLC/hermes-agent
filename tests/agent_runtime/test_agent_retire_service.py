@@ -375,13 +375,9 @@ def test_the_gesture_token_rides_the_office_removal_event_and_its_patch_row(
     reply names the gesture and the wire the operator actually greps does not,
     which is the defect wearing the fix's costume. So this asserts the WIRE.
 
-    BOTH halves of the emitted pair, on ``test_correlation_id``'s standing rule:
-    the office push lane forwards ``state.patched`` rows and the stream lane's
-    demote carries the DOMAIN events, so a token on only one of them leaves
-    whichever lane the client actually took joining by timestamp.
     """
 
-    from agent_runtime.store import CORRELATION_ID_KEY, PATCH_OP_REMOVE
+    from agent_runtime.store import CORRELATION_ID_KEY
 
     placed = _place()
     actor_key = placed["actor_key"]
@@ -397,14 +393,8 @@ def test_the_gesture_token_rides_the_office_removal_event_and_its_patch_row(
     assert outcome.result["archived_actor_keys"] == [actor_key]
 
     removed = _payloads("office.actor.removed")
-    rows = [
-        payload
-        for payload in _payloads("state.patched")
-        if payload.get("op") == PATCH_OP_REMOVE and payload.get("entity") == "office_actor"
-    ]
-    # Exactly one archive happened, and it is attributable on both lanes.
+    # Exactly one archive happened, and it is attributable.
     assert [payload.get(CORRELATION_ID_KEY) for payload in removed] == [GESTURE]
-    assert [payload.get(CORRELATION_ID_KEY) for payload in rows] == [GESTURE]
     # ANTI-VACUITY: the token is on the payload for the actor that actually left,
     # not on some unrelated row that happened to be last.
     assert [payload.get("actor_key") for payload in removed] == [actor_key]

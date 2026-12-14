@@ -38,14 +38,6 @@ def _no_process_store(monkeypatch):
     monkeypatch.setattr(paths, "store_root", refuse)
 
 
-def test_snapshot_builds_reads_the_lanes_agent_log(lane: Path, capsys):
-    args = Namespace(since="1h", log=None, qa_namespace_root=str(lane), json=True)
-    assert observe_commands._cmd_observe_snapshot_builds(args) == 0
-    report = json.loads(capsys.readouterr().out)
-    assert report["window"]["files"] == [str(lane / "profiles" / "base" / "logs" / "agent.log")]
-    assert report["home"] == {"path": str(lane / "profiles" / "base"), "source": "--qa-namespace-root"}
-
-
 def test_turn_timing_reads_the_lanes_store_and_log(lane: Path, monkeypatch, capsys):
     import agent_runtime.observability.turn_timing_census as turn_timing_census
 
@@ -67,8 +59,9 @@ def test_turn_timing_reads_the_lanes_store_and_log(lane: Path, monkeypatch, caps
 def test_only_a_qa_lane_namespace_folder_is_read(tmp_path: Path, name: str, capsys):
     folder = tmp_path / "hermes-namespaces" / name
     folder.mkdir(parents=True)
-    args = Namespace(since="1h", log=None, qa_namespace_root=str(folder), json=True)
-    assert observe_commands._cmd_observe_snapshot_builds(args) == 2
+    args = Namespace(since="1h", log=None, launcher_log=None, baseline=None, qa_namespace_root=str(folder),
+                     json=True, check=False)
+    assert observe_commands._cmd_observe_turn_timing(args) == 2
     assert "QA lane namespace" in capsys.readouterr().err
 
 

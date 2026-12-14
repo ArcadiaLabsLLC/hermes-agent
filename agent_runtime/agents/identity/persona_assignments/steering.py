@@ -273,12 +273,12 @@ def _commit_steer(
     removed: list[str],
     detached: bool,
 ) -> None:
-    changed_fields: dict[str, Any] = {}
+    changed = False
     for attr, value in updates.items():
         if getattr(instance, attr) != value:
             setattr(instance, attr, value)
-            changed_fields[attr] = value
-    if not changed_fields:
+            changed = True
+    if not changed:
         return
     instance.updated_at = now()
     store._write(instance)
@@ -293,11 +293,6 @@ def _commit_steer(
             "detached": bool(detached),
         },
     )
-    # S6 producer: the flagship field-patch case. ``changed_fields`` is the
-    # exact set this steer mutation wrote (steered_by, plus
-    # goal_id/mode/current_task_id when the re-route changed them). Live
-    # unless read_model.delta_patches is explicitly off (it ships on).
-    store._emit_state_patch(instance, changed_fields)
 
 
 def _validate_no_steering_cycle(store: PersonaInstanceStore, persona_instance_id: str, parent_instance_id: str) -> None:

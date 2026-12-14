@@ -20,7 +20,7 @@ And that pin is not this package's alone — see THE WIDENING below. The ROOT
 That is not hypothetical. Three sites did it, and on 2026-08-17 the damage was
 found in the live tree (EG-0.1 / HC-H1):
 
-* ``test_office_state_patches.py:751`` dropped a projection cap and three lines
+* ``test_office_state_patches.py`` (since deleted) dropped a projection cap and three lines
   later wrote the live store — the leaked actor ``ws_office_patch_test`` sat at
   revision 67 in ``X:/Eternia/.hermes`` and climbed once per suite run;
 * ``test_persona_chat_continuity.py:156`` dropped an unlock stub and then took a
@@ -373,10 +373,9 @@ def test_the_gate_scanned_a_real_tree():
         "walker is misrooted"
     )
     names = {Path(p).name for p in scanned}
-    # The three files that HELD the defect. Each is also the file a regression
-    # would land in, so the gate must be able to see all three.
+    # The files that HELD the defect and still exist. Each is also the file a regression
+    # would land in, so the gate must be able to see them.
     for expected in (
-        "test_office_state_patches.py",
         "test_persona_chat_continuity.py",
         "test_mcp_admission_r2.py",
     ):
@@ -384,8 +383,8 @@ def test_the_gate_scanned_a_real_tree():
 
     # THE WIDENING's own anti-misrooting witness, and the reason the count
     # above cannot carry this alone: a walker that silently fell back to
-    # ``tests/agent_runtime`` would still find all three names above — all
-    # three live there — and a bare count floor only ever proves "many files",
+    # ``tests/agent_runtime`` would still find both names above — both
+    # live there — and a bare count floor only ever proves "many files",
     # never "the right files". These are the five converted sites, one per
     # newly admitted directory, matched on RELATIVE PATH so a same-named file
     # somewhere else cannot stand in for one of them. (v0.23.6 deleted the

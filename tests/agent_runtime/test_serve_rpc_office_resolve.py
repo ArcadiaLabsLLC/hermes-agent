@@ -997,237 +997,41 @@ def test_the_tombstone_arm_carries_the_token_and_the_store_shows_the_archive():
         assert _conflict_resolved_tokens(workspace) == [token]
 
 
-# ── the adopted row reaches the live lane ──────────────────────────────────
+# ── every arm reaches the live lane ─────────────────────────────────────────
 
 
-def _patch_rows(before: int):
-    from agent_runtime.store import EventLog
-    from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
+def _heard_during(call) -> list[str]:
+    from agent_runtime.office import add_office_change_listener, remove_office_change_listener
 
-    return [
-        event.payload
-        for _, event in EventLog().iter_from_offset(before)
-        if event.type == STATE_PATCHED_EVENT_TYPE
-    ]
-
-
-def _with_delta_patches(monkeypatch):
-    from agent_runtime.store import load_agent_runtime_config
-
-    def _loader(*args, **kwargs):
-        cfg = load_agent_runtime_config(*args, **kwargs)
-        cfg.read_model.delta_patches = True
-        return cfg
-
-    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
+    heard: list[str] = []
+    add_office_change_listener(heard.append)
+    try:
+        call()
+    finally:
+        remove_office_change_listener(heard.append)
+    return heard
 
 
-def test_the_adopt_arm_emits_the_actor_patch_its_archive_sibling_always_did(monkeypatch):
-    """RED-FIRST (2026-09-02).
+def test_every_resolve_arm_tells_the_office_subscribers():
+    """The adopt arm GIVES a desk and ``take="local"`` writes no actor at all, yet both move the office row
+    (the sidecar leaves ``conflict_actor_keys``), so both reach ``runtime.office.patch``'s listener.
 
-    ``resolve_conflict``'s ``take="remote"`` ADOPT arm wrote the peer's row with
-    a bare ``_write_actor`` and emitted no ``office_actor`` patch at all, while
-    its edit-vs-remove sibling one branch down archives through
-    ``_archive_actor_locked`` — which emits its paired ``remove`` even when the
-    DOMAIN event is suppressed. So a resolve that TOOK a desk away reached every
-    live consumer and a resolve that GAVE you one reached none: exactly the H1
-    asymmetry ``adopt_remote_actor`` closed for the pull lane one method up.
-
-    Asserted against the ADOPTED row rather than merely "a patch exists": the
-    peer's ``[9.0, 9.0]`` item position and the store's ``max(remote, 1) + 1``
-    revision both ride the patch, so a row built from the pre-resolve actor —
-    or from the wrong side of the sidecar — still reds.
-    """
-
-    from agent_runtime.store import EventLog
-    from agent_runtime.state_patches import (
-        OFFICE_ACTOR_ENTITY,
-        OFFICE_CONFLICT_ENTITY,
-        office_actor_patch_id,
-    )
-    from agent_runtime.store import PATCH_OP_REMOVE, PATCH_OP_UPSERT
-
-    _with_delta_patches(monkeypatch)
-    _seed()
-    _seed_conflict()
-    before = max((o for o, _ in EventLog().iter_from_offset(0)), default=0)
-
-    reply = _resolve(
-        "r-adopt-patch",
-        {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE, "take": "remote"},
-    )
-    assert "error" not in reply, reply
-
-    rows = _patch_rows(before)
-    # Since w12/l3 (2026-09-04) the ledger row rides beside the actor row: the
-    # resolve archives the conflict sidecar on every arm, and that departure is
-    # what ``office_conflict`` carries. Order is the store's emit order — the
-    # actor write first, the sidecar archive after it.
-    assert [(r["entity"], r["op"]) for r in rows] == [
-        (OFFICE_ACTOR_ENTITY, PATCH_OP_UPSERT),
-        (OFFICE_CONFLICT_ENTITY, PATCH_OP_REMOVE),
-    ], rows
-    row = rows[0]
-    assert row["id"] == office_actor_patch_id(WORKSPACE, QA_INSTANCE)
-    # The row this workspace now HAS, not the one it had: the store adopts the
-    # peer's revision as ``max(7, 1) + 1`` and the peer's desk sits at 9,9.
-    changed = row["changed"]
-    assert changed["revision"] == REMOTE_REVISION + 1
-    assert [item["position"] for item in changed["items"]] == [[9.0, 9.0]]
-    # A conflict sidecar can outlive its actor, so the adopt arm CAN land on an
-    # absent row. Here it does not, and the absent lifecycle marker says so —
-    # ``state_patch_is_office_lifecycle`` reads that key off the payload.
-    assert "created" not in row, row
-
-
-def test_take_local_writes_no_actor_but_still_moves_the_conflict_ledger(monkeypatch):
-    """The other half of the pair, and the arm that decided the SHAPE of the fix.
-
-    ``take="local"`` keeps the row it already had, so there is no actor write and
-    no ``office_actor`` patch. Until 2026-09-04 that was the second independent
-    reason the domain event had to stay uncovered — covering it would have
-    promoted a batch carrying nothing a client could fold.
-
-    It is also why the producer w12/l3 added pairs with the SIDECAR ARCHIVE
-    rather than with the actor write. This arm moves exactly one thing: the key
-    leaves ``conflict_actor_keys``. A producer hung off the write would have
-    fired on two arms out of three and left this one's conflict pill lit forever
-    — the failure ``patch_coverage``'s note named, arriving through the fix
-    meant to close it.
-    """
-
-    from agent_runtime.store import EventLog
-    from agent_runtime.state_patches import OFFICE_CONFLICT_ENTITY, office_actor_patch_id
-    from agent_runtime.store import PATCH_OP_REMOVE
-
-    _with_delta_patches(monkeypatch)
-    _seed()
-    _seed_conflict()
-    before = max((o for o, _ in EventLog().iter_from_offset(0)), default=0)
-
-    reply = _resolve(
-        "r-local-nopatch",
-        {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE, "take": "local"},
-    )
-    assert "error" not in reply, reply
-
-    rows = _patch_rows(before)
-    assert [(r["entity"], r["op"]) for r in rows] == [
-        (OFFICE_CONFLICT_ENTITY, PATCH_OP_REMOVE)
-    ], rows
-    assert rows[0]["id"] == office_actor_patch_id(WORKSPACE, QA_INSTANCE)
-    types = [e.type for _, e in EventLog().iter_from_offset(before)]
-    assert "office.actor.conflict_resolved" in types, types
-
-
-# ── coverage: what a today's client sees, and what a declaring one does ─────
-
-
-def test_a_resolve_batch_demotes_for_todays_client_and_promotes_for_a_declaring_one(
-    monkeypatch,
-):
-    """The coverage claim, pinned rather than asserted in prose — and INVERTED
-    on 2026-09-04 (w12/l3), which is why the history is kept.
-
-    This test asserted that a resolve batch demotes for EVERY client, and it was
-    right for three successive reasons. The first two are retired on the tests
-    above it. The third and best was the container row: every arm archives the
-    conflict SIDECAR, which takes the key out of the office row's
-    ``conflict_actor_keys``, and no ``office_actor`` patch carried that field, so
-    a covered batch would fold the resolved desk and leave the sync strip's
-    conflict pill lit for the rest of the session.
-
-    What changed is not the honesty rule but the WIRE: ``office_conflict`` is a
-    producer for that ledger, so the fact is now on a row and the event is
-    coverable. The assertion therefore splits rather than being deleted — a
-    client that declares every token this runtime knew YESTERDAY still demotes,
-    byte-for-byte, and only one that declares the new entity promotes. That
-    split IS the compatibility claim that let the hermes half land before the
-    launcher fold; a single "it promotes" assertion would have hidden it.
-
-    The tombstone arm is the POSITIVE CONTROL, and it is why this test covers two
-    scenarios instead of one. ``_archive_actor_locked`` emits its paired remove
-    patch even with the domain event suppressed, so that batch carries an actor
-    ``remove`` where the adopt arm carries an ``upsert`` — two different rows,
-    both riding the same ledger row, and both answering the declaration the same
-    way.
-    """
-
-    from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.store import EventLog
-    from agent_runtime.patch_coverage import (
-        HISTORICAL_FOLD_ENTITIES,
-        OFFICE_ACTOR_LIFECYCLE_CAPABILITY,
-        OFFICE_SURFACE_FOLD_CAPABILITY,
-        batch_is_patch_coverable,
-    )
-    from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY, OFFICE_CONFLICT_ENTITY
-    from agent_runtime.store import STATE_PATCHED_EVENT_TYPE
-
-    def _loader(*args, **kwargs):
-        cfg = load_agent_runtime_config(*args, **kwargs)
-        cfg.read_model.delta_patches = True
-        return cfg
-
-    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
+    MUTATION: drop the ``notify_office_change`` call after the sidecar archive in ``office.conflicts``
+    and the ``take="local"`` arm reds."""
 
     _seed()
     _seed_conflict()
-    before = max((o for o, _ in EventLog().iter_from_offset(0)), default=0)
+    replies: list[dict] = []
+    heard = _heard_during(lambda: replies.append(_resolve(
+        "r-adopt-notify", {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE, "take": "remote"})))
+    assert "error" not in replies[0], replies[0]
+    assert WORKSPACE in heard
 
-    reply = _resolve(
-        "r-cover",
-        {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE, "take": "remote"},
-    )
-    assert "error" not in reply, reply
-
-    batch = [e for _, e in EventLog().iter_from_offset(before)]
-    types = [e.type for e in batch]
-    assert "office.actor.conflict_resolved" in types, types
-    assert [
-        (e.payload["entity"], e.payload["op"])
-        for e in batch
-        if e.type == STATE_PATCHED_EVENT_TYPE
-    ] == [(OFFICE_ACTOR_ENTITY, "upsert"), (OFFICE_CONFLICT_ENTITY, "remove")], types
-
-    # Every token this runtime knew before w12/l3. A fielded launcher declares a
-    # SUBSET of this, so if the widest yesterday-client still demotes, so does
-    # every real one.
-    widened = HISTORICAL_FOLD_ENTITIES | {
-        OFFICE_ACTOR_ENTITY,
-        OFFICE_ACTOR_LIFECYCLE_CAPABILITY,
-        OFFICE_SURFACE_FOLD_CAPABILITY,
-    }
-    assert not batch_is_patch_coverable(batch, fold_entities=widened), types
-    assert batch_is_patch_coverable(
-        batch, fold_entities=widened | {OFFICE_CONFLICT_ENTITY}
-    ), types
-
-    # The positive control: the tombstone arm DOES emit a patch, so the producer
-    # is live in this run — and that batch demotes too.
-    tombstone_workspace = f"{WORKSPACE}_tombstone"
-    _seed(tombstone_workspace)
-    _seed_conflict(tombstone_workspace, remote_key=None)
-    before = max((o for o, _ in EventLog().iter_from_offset(0)), default=0)
-
-    reply = _resolve(
-        "r-cover-tomb",
-        {
-            "workspace_id": tombstone_workspace,
-            "actor_key": QA_INSTANCE,
-            "take": "remote",
-        },
-    )
-    assert "error" not in reply, reply
-
-    batch = [e for _, e in EventLog().iter_from_offset(before)]
-    types = [e.type for e in batch]
-    rows = [e.payload for e in batch if e.type == STATE_PATCHED_EVENT_TYPE]
-    assert [(r["entity"], r["op"]) for r in rows] == [
-        (OFFICE_ACTOR_ENTITY, "remove"),
-        (OFFICE_CONFLICT_ENTITY, "remove"),
-    ], rows
-    assert not batch_is_patch_coverable(batch, fold_entities=widened), types
-    assert batch_is_patch_coverable(
-        batch, fold_entities=widened | {OFFICE_CONFLICT_ENTITY}
-    ), types
+    local_workspace = f"{WORKSPACE}_local"
+    _seed(local_workspace)
+    _seed_conflict(local_workspace)
+    replies.clear()
+    heard = _heard_during(lambda: replies.append(_resolve(
+        "r-local-notify", {"workspace_id": local_workspace, "actor_key": QA_INSTANCE, "take": "local"})))
+    assert "error" not in replies[0], replies[0]
+    assert heard == [local_workspace]

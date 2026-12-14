@@ -342,19 +342,24 @@ def test_a_fresh_replica_reads_zero_drift_immediately(tmp_path):
     ]
 
 
-def test_the_mint_emits_a_delta_patch_on_the_event_log(tmp_path):
-    """Asserted on the EVENT LOG, not on the file, because the defect this
-    forbids is invisible to a file assertion: ``apply_board_pull`` writes cards
-    with raw atomic writes, so a pull that GIVES you a card reaches no live
-    consumer while one that ARCHIVES a card emits (open queue row). A replicated
-    instance that needs an app restart to appear has not been replicated."""
+def test_the_mint_reaches_the_live_agent_list_push(tmp_path, monkeypatch):
+    """Asserted on the live feed, not on the file, because the defect this
+    forbids is invisible to a file assertion: a replicated instance that needs an
+    app restart to appear has not been replicated. The instance store's listing
+    listeners (``persona_instance_changes``) are what ``runtime.lists.changed``
+    hears."""
 
+    from agent_runtime.agents.identity import persona_instance_changes
+
+    heard: list[tuple[str, tuple[str, ...]]] = []
+    monkeypatch.setattr(persona_instance_changes, "_LISTING_LISTENERS",
+                        [lambda instance_id, workspaces: heard.append((instance_id, workspaces))])
     realm_id, _ = _realm_workspace()
     _write_remote(tmp_path, _body())
     apply_persona_instance_pull(realm_id, tmp_path)
 
+    assert INSTANCE_ID in [instance_id for instance_id, _ in heard], "the mint reached no live consumer"
     types = [row["type"] for row in _events()]
-    assert "state.patched" in types, "the mint reached no live consumer"
     assert "persona_instance.replicated" in types
     # NOT the authored-create event: that means "this machine authored an agent"
     # to every consumer that reads it, and one pull would look like N creates.
@@ -365,22 +370,6 @@ def test_the_mint_emits_a_delta_patch_on_the_event_log(tmp_path):
     assert replicated[0]["payload"]["realm_id"] == realm_id
     assert replicated[0]["payload"]["persona_instance_id"] == INSTANCE_ID
     assert replicated[0]["payload"]["action"] == "replicated"
-
-    # Selected by ENTITY rather than taken as the first row. WS1 (2026-09-01)
-    # gave the active-scope pointer a patch of its own, and this file's fixture
-    # activates a workspace before it pulls — so the log's first ``state.patched``
-    # is now that setup's ``scope`` row. The claim here was never "the mint's
-    # patch is first"; it is "the mint emitted one", and saying so by name is
-    # what makes it stay true when another chokepoint starts emitting too.
-    patches = [row for row in _events("state.patched")]
-    patch = next(
-        row for row in patches if row["payload"]["entity"] == "persona_instance"
-    )
-    assert patch["payload"]["id"] == INSTANCE_ID
-    # A complete-row insert, not a merge onto a target the client does not hold:
-    # a replicated agent is a row nobody downstream has ever seen.
-    assert patch["payload"]["created"] is True
-    assert patch["payload"]["changed"]["display_name"] == "Neko"
 
 
 def test_replication_never_mints_a_tombstone(tmp_path):

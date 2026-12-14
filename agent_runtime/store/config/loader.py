@@ -274,7 +274,7 @@ def _profile_config_paths() -> list[Path]:
 def _key_present(raw: dict[str, Any], path: tuple[str, ...]) -> list[tuple[str, ...]]:
     """Concrete key paths PRESENT in ``raw`` matching ``path`` (``*`` = any key).
 
-    Presence, not truthiness: a profile that omits ``delta_patches`` parses
+    Presence, not truthiness: a profile that omits a boolean key parses
     identically to one that sets it ``false``, so a value check could not tell
     an operator's inert instruction from an absent one.
     """

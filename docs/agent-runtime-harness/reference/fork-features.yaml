@@ -687,7 +687,6 @@ features:
           - agent_runtime/board/files.py
           - agent_runtime/board/models.py
           - agent_runtime/board/order.py
-          - agent_runtime/board/patches.py
           - agent_runtime/board/rows.py
           - agent_runtime/board/store.py
           - agent_runtime/board/summary.py
@@ -982,15 +981,13 @@ features:
   - id: snapshot
     name: The snapshot frame
     does: >-
-      What is left of the snapshot frame once its builder and stream are gone: the patch
-      rows the write paths still emit, their coverage table and the parity watermark.
+      What is left of the snapshot frame once its builder, stream and patch rows are gone:
+      the parity watermark a read is taken at.
     layer: L3
-    home: agent_runtime/state_patches/
-    door: agent_runtime/state_patches/__init__.py
+    home: agent_runtime/parity.py
+    door: agent_runtime/parity.py
     truth: hermes
     paths:
-      - agent_runtime/state_patches/
-      - agent_runtime/patch_coverage.py
       - agent_runtime/parity.py
       - agent_runtime/docs/mission_control_chat_parity_stages.md
     rows: [RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL]

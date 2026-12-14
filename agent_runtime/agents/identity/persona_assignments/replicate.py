@@ -26,11 +26,6 @@ from agent_runtime.agents.identity.persona_assignments.errors import PersonaInst
 from agent_runtime.agents.identity.persona_assignments.identity import _coerce_travel_value, _MISSING_TRAVEL_FIELD, _profile_id_for_persona_or_template, _role_for_persona_or_template, persona_chat_session_id_for
 from agent_runtime.agents.identity.request_actor import REALM_SYNC_ACTOR, removal_activity
 from agent_runtime.vocabulary import dedupe_tokens, safe_assignment_text, safe_optional_token
-from agent_runtime.state_patches.persona_instance import (
-    emit_persona_instance_create,
-    emit_persona_instance_patch,
-    emit_persona_instance_remove,
-)
 from agent_runtime.vocabulary import WorkerSessionState
 
 if TYPE_CHECKING:
@@ -80,7 +75,6 @@ def replicate_instance(
       ``state`` / the durable chat root are this machine's answers, and an
       applier deriving them would be a second authority over what a
       persona-instance row means.
-    * the EVENT-then-patch ordering the rest of this store keeps.
 
     ``adopt_existing`` is the ADOPT arm: the row is already here and only
     the travelling surface moves. Every §1.2 field on it is preserved
@@ -98,12 +92,11 @@ def replicate_instance(
 
     instance_id = str(body["id"])
     persona_id = str(body["persona_id"])
+    created = adopt_existing is None
     if adopt_existing is not None:
         instance = replace(adopt_existing)
-        created = False
     else:
         instance = store._replica_row(instance_id, persona_id, body)
-        created = True
 
     # The travelling SURFACE, wholesale. A key the publisher cleared clears
     # here too — a locally stale override that outlived the upstream write
@@ -125,14 +118,6 @@ def replicate_instance(
         expected_record=existing_character,
         incoming_record=body.get("character_assignment", existing_character),
     ))
-    if created:
-        emit_persona_instance_create(store.event_log, instance)
-    else:
-        emit_persona_instance_patch(
-            store.event_log,
-            instance,
-            [*sorted(PERSONA_INSTANCE_TRAVEL_FIELDS - {"id", "persona_id"}), "updated_at"],
-        )
     # ``source``/``realm_id`` on the payload: the ``updated_by="realm_sync"``
     # precedent, so an operator reading the log can tell a peer's arrival
     # from their own click without joining against anything.
@@ -248,7 +233,6 @@ def retire_replica(
     if realm_id:
         payload["realm_id"] = str(realm_id)
     store._event("persona_instance.retired", instance, payload)
-    emit_persona_instance_remove(store.event_log, instance)
     return {
         "persona_instance_id": instance.id,
         "persona_id": instance.persona_id,
@@ -259,7 +243,7 @@ def retire_replica(
 
 def park_replica(store: PersonaInstanceStore, persona_instance_id: str, parked_dir: Path) -> PersonaInstance:
     """Move a live row whole into ``parked_dir`` (a realm re-key parks the team's agents there; never a retire,
-    whose archive would stop a re-join's pull bringing the agent back) and tell subscribers it left. Refuses
+    whose archive would stop a re-join's pull bringing the agent back). Refuses
     ``instance_active``, as :func:`retire_replica` does, while the row has a live run binding."""
 
     instance = store.get(persona_instance_id)
@@ -273,12 +257,11 @@ def park_replica(store: PersonaInstanceStore, persona_instance_id: str, parked_d
     live = persona_instance_path(persona_instance_id)
     parked_dir.mkdir(parents=True, exist_ok=True)
     shutil.move(str(live), str(parked_dir / live.name))
-    emit_persona_instance_remove(store.event_log, instance)
     return instance
 
 
 def unpark_replica(store: PersonaInstanceStore, parked_path: Path) -> PersonaInstance:
-    """Move a parked row back into the live folder, tell subscribers it is there, and return it."""
+    """Move a parked row back into the live folder and return it."""
 
     from agent_runtime.agents.identity.persona_assignments.store import decode_stored_instance
 
@@ -286,7 +269,6 @@ def unpark_replica(store: PersonaInstanceStore, parked_path: Path) -> PersonaIns
     live.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(parked_path), str(live))
     instance = decode_stored_instance(json.loads(live.read_text(encoding="utf-8")))
-    emit_persona_instance_create(store.event_log, instance)
     return instance
 
 
@@ -328,7 +310,6 @@ def apply_replicated_steering(
     instance.steered_by = applied
     instance.updated_at = now()
     store._write(instance)
-    emit_persona_instance_patch(store.event_log, instance, ["steered_by", "updated_at"])
     store._event(
         "persona_instance.replicated",
         instance,

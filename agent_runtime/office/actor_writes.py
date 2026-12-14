@@ -24,6 +24,7 @@ from agent_runtime.office.noop import WriteOutcome, unchanged
 from agent_runtime.office.normalize import _canonical_actor_key, _normalize_actor_persona_ref, _normalize_item, _safe_actor_ref, normalize_actor_kind
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from agent_runtime.store import check_revision
+from agent_runtime.office.changes import notify_office_change
 
 if TYPE_CHECKING:
     from agent_runtime.office.store import OfficeStore
@@ -195,7 +196,7 @@ def upsert_actor_outcome(
             # Write nothing, touch no ledger, emit no event.
             return WriteOutcome(actor, written=False)
         return _land_fenced_upsert(store, wsid, actor_key, actor, existing, archived_path, ts=ts, updated_by=updated_by,
-                                   item_count=len(items), correlation_id=correlation_id, scan=scan)
+                                   item_count=len(items), correlation_id=correlation_id)
 
 
 def _land_fenced_upsert(
@@ -210,7 +211,6 @@ def _land_fenced_upsert(
     updated_by: str,
     item_count: int,
     correlation_id: str | None,
-    scan: Any,
 ) -> WriteOutcome[OfficeActor]:
     """The write half of :func:`upsert_actor_outcome`, called under its ``office_lock`` once
     every fence has passed: the no-op check, then the surface creation and the write."""
@@ -224,8 +224,8 @@ def _land_fenced_upsert(
     # reentrant and the calling frame already holds it.
     surface = store._ensure_surface_locked(wsid, created_by=updated_by)
     _write_actor(actor)
-    _settle_written(store, surface, actor, actor_key, created=existing is None, archived_path=archived_path,
-                    ts=ts, item_count=item_count, correlation_id=correlation_id, scan=scan)
+    _settle_written(store, surface, actor, actor_key, archived_path=archived_path,
+                    ts=ts, item_count=item_count, correlation_id=correlation_id)
     return WriteOutcome(store.get_actor(wsid, actor_key), written=True)
 
 
@@ -314,11 +314,7 @@ class ActorUpsert:
 
 def _pre_write_scan(store: OfficeStore, wsid: str, *, unaimed: bool) -> ActorScan | None:
     """The upsert's one actor scan when a consumer BEFORE the write reads it, else ``None``."""
-    # ONE actor scan per upsert (RT-OFFICE-PATCH-LANE-SCANS-EVERY-UPSERT),
-    # taken here only for the unaimed lane's placement policy (which always
-    # reads the actor set) and threaded to it and the patch lane; otherwise
-    # the patch lane takes it after the write. Either way the directory is
-    # read once.
+    # Taken only for the unaimed lane's placement policy, which always reads the actor set.
     return store.scan_actors(wsid) if unaimed else None
 
 
@@ -410,47 +406,27 @@ def _settle_written(
     actor: OfficeActor,
     actor_key: str,
     *,
-    created: bool,
     archived_path: Path,
     ts: Any,
     item_count: int,
     correlation_id: str | None,
-    scan: ActorScan | None,
 ) -> None:
     """After the actor file is written, with ``office_lock`` held: the ledger
-    forgets a resurrected key, then the patch and the domain event go out."""
+    forgets a resurrected key, then the subscribers hear and the domain event goes out."""
     _forget_resurrected_key(surface, actor_key, archived_path, ts=ts)
-    _emit_upserted(
-        store,
-        actor,
-        created=created,
-        item_count=item_count,
-        correlation_id=correlation_id,
-        scan=None if scan is None else scan.with_written(actor),
-    )
+    _emit_upserted(store, actor, item_count=item_count, correlation_id=correlation_id)
 
 
 def _emit_upserted(
     store: OfficeStore,
     actor: OfficeActor,
     *,
-    created: bool,
     item_count: int,
     correlation_id: str | None,
-    scan: ActorScan | None = None,
 ) -> None:
-    """The patch and the domain event of one upsert, with ``office_lock`` held.
-
-    ``scan`` is the upsert's one scan already carrying ``actor``, or ``None``
-    when no pre-write consumer took one (the patch lane then takes it)."""
-    # INSIDE the lock, and from the actor object just written — see
-    # _emit_actor_patch for why both halves of that are load-bearing.
-    #
-    # ``created`` is ABSENCE of the live row, not absence of the key: a
-    # resurrection re-add is created=True because the row is missing from
-    # the client's list, which is the only question the fold's
-    # insert-on-absent asks.
-    store._emit_actor_patch(actor, created=created, correlation_id=correlation_id, scan=scan)
+    """The office's subscribers hear, then the domain event of one upsert goes out, with ``office_lock`` held."""
+    # MUTATION: drop this call and tests/agent_runtime/test_office_push_without_the_frame.py reddens.
+    notify_office_change(actor.workspace_id)
     store._emit(
         "office.actor.upserted",
         correlation_id,

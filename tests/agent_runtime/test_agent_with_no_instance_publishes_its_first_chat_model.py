@@ -83,13 +83,3 @@ def test_positive_control_an_agent_with_its_own_model_publishes_it(two_profiles)
 
     assert (row["effective_model"], row["effective_provider"]) == ("own-model-1", "own-provider")
     assert row["effective_model"] == _resolver_answer(persona)["effective_model"]
-
-
-def test_the_persona_state_patch_carries_the_same_answer(two_profiles):
-    """The persona patch is built by the same ``_agent_summary``, so Eternia reads one answer on both."""
-
-    from agent_runtime.agents import project_persona_wire_row
-
-    row = project_persona_wire_row(_persona())
-
-    assert (row["effective_model"], row["effective_provider"]) == (PROFILE_MODEL, PROFILE_PROVIDER)

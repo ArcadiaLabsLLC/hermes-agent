@@ -406,15 +406,6 @@ def add_observe(subs) -> None:
     observe.add_argument("--json", action="store_true")
     observe.set_defaults(func=runtime_commands._cmd_observe)
     observe_subs = observe.add_subparsers(dest="observe_command")
-    builds = observe_subs.add_parser(
-        "snapshot-builds",
-        help="Summarise snapshot builds from agent.log receipts: by trigger, time, executor, turns affected",
-    )
-    builds.add_argument("--since", default="1h", help="Window back from now: 90s, 30m, 2h, 1d (default 1h)")
-    builds.add_argument("--log", default=None, help="agent.log to read (default <HERMES_HOME>/logs/agent.log, rotations included)")
-    builds.add_argument("--qa-namespace-root", default=None, help="A QA lane namespace's folder (<QA folder>/hermes-namespaces/stagec-*) to read instead of this process's: its profiles/base/logs/agent.log and its agent-runtime store, read only; no namespace is resolved, so it works from outside the launcher")
-    builds.add_argument("--json", action="store_true")
-    builds.set_defaults(func=observe_commands._cmd_observe_snapshot_builds)
     timing = observe_subs.add_parser(
         "turn-timing",
         help="Each chat turn's spans (turn record, serve receipts, Launcher diag line) against a baseline; names spans over 1.5x",

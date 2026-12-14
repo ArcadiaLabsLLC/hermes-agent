@@ -1,6 +1,6 @@
 """Root-only config keys set in a PROFILE, where no reader ever looks.
 
-Four keys resolve through ``config.harness_root_config_path`` and never consult
+Some keys resolve through ``config.harness_root_config_path`` and never consult
 the active profile. YAML accepts them anywhere and profile-aware surfaces report
 them back, so a value written one layer below its reader looks applied and does
 nothing. This defect class has landed twice in three weeks, in both directions:
@@ -9,10 +9,9 @@ nothing. This defect class has landed twice in three weeks, in both directions:
   reader; that is why ``harness_root_config_path`` exists).
 * 2026-08-13 — the mirror image. ``read_model.delta_patches: true`` sat in
   ``profiles/base`` and ``profiles/alice`` while the reader correctly used the
-  root, which carried no ``read_model`` block. The S7-A patch producer stayed
-  dark for its whole life: one field change shipped an 822,671-byte delta
-  carrying an 864,241-byte full core, where the patch frame is 486 bytes.
-  ``harness status`` reported ``delta_patches: true`` the entire time.
+  root, which carried no ``read_model`` block, and ``harness status`` reported
+  ``delta_patches: true`` the entire time. (That key went with the frame's
+  patch rows; the tests here use a root-only ``mission_chat`` leaf.)
 
 The severity split is load-bearing and is asserted here: profile-only is a
 DEFECT (the instruction is inert), profile-and-root is a NOTICE (the live value
@@ -28,9 +27,9 @@ from agent_runtime.store import loader as cfgmod
 from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.console import HEALTH_DEFECT, HEALTH_NOTICE, HEALTH_OK, _root_config_misplacement_report
 
-ROOT_WITH_KEY = "agent_runtime:\n  read_model:\n    delta_patches: true\n"
+ROOT_WITH_KEY = "agent_runtime:\n  mission_chat:\n    lean_operative_rules: true\n"
 ROOT_WITHOUT_KEY = "agent_runtime:\n  redaction_mode: observe\n"
-PROFILE_WITH_KEY = "agent_runtime:\n  read_model:\n    delta_patches: true\n"
+PROFILE_WITH_KEY = "agent_runtime:\n  mission_chat:\n    lean_operative_rules: true\n"
 PROFILE_CLEAN = "agent_runtime:\n  redaction_mode: observe\n"
 
 
@@ -58,12 +57,12 @@ def test_profile_only_key_is_a_defect(tmp_path, monkeypatch):
     assert len(report["inert"]) == 1
     assert report["redundant"] == []
     row = report["inert"][0]
-    assert row["key"] == "agent_runtime.read_model.delta_patches"
+    assert row["key"] == "agent_runtime.mission_chat.lean_operative_rules"
     assert row["profile"] == "p1"
     assert row["set_in_root"] is False
     # The finding must name the reader, so a fix does not require re-deriving
     # which code path ignored the value.
-    assert "delta_patches_enabled" in row["read_only_by"]
+    assert "mission_chat_lean_operative_rules" in row["read_only_by"]
 
 
 def test_key_in_both_is_only_a_notice(tmp_path, monkeypatch):
@@ -86,30 +85,22 @@ def test_clean_profile_reports_ok(tmp_path, monkeypatch):
     assert report["misplaced"] == []
 
 
-def test_read_model_enabled_is_not_flagged(tmp_path, monkeypatch):
+def test_a_sibling_leaf_of_a_root_only_leaf_is_not_flagged(tmp_path, monkeypatch):
     """The rule keys on LEAVES, never on blocks, and this is the proof.
 
-    ``read_model`` WAS split across both loaders: ``read_model.enabled`` was read
-    profile-aware (``snapshot.py`` consulted the passed cfg) while
-    ``read_model.delta_patches`` is root-only, so a block-level rule would have
-    raised a false positive on every profile that set ``enabled`` — which was
-    most of them — and trained operators to ignore the finding.
-
-    Stage 6 (2026-08-22) removed the profile-aware half: ``read_model.enabled``
-    has no reader at all now. This test is KEPT and re-aimed rather than deleted,
-    because what it actually gates is the leaf-vs-block shape of the rule, and
-    that shape is still what stops the next split block from false-positiving.
-    Note the finding it asserts absent is also still the RIGHT one: a profile
-    setting a reader-less key is inert, but it is not MISPLACED — nothing would
-    have read it at the root either — and reporting it here would be answering a
-    different question than this doctor asks.
+    ``read_model`` WAS split across both loaders (``enabled`` read profile-aware,
+    ``delta_patches`` root-only), so a block-level rule would have raised a false
+    positive on every profile that set ``enabled`` and trained operators to ignore
+    the finding. ``mission_chat`` is split the same way today: only its listed
+    leaves are root-only, so a profile setting another ``mission_chat`` leaf must
+    not be flagged.
     """
 
     report = _arrange(
         tmp_path,
         monkeypatch,
         ROOT_WITH_KEY,
-        "agent_runtime:\n  read_model:\n    enabled: true\n",
+        "agent_runtime:\n  mission_chat:\n    some_profile_leaf: true\n",
     )
 
     assert report["health"] == HEALTH_OK
@@ -142,8 +133,7 @@ def test_every_declared_key_names_a_real_reader():
 
     Each entry pairs a key with the dotted path of the function that consumes
     it. A renamed or deleted reader leaves a table entry describing a rule
-    nobody enforces — the same "classifier naming a producer nobody has" shape
-    ``patch_coverage`` split its live/historical sets to prevent.
+    nobody enforces.
     """
 
     import importlib

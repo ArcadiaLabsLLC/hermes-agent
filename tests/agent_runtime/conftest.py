@@ -223,7 +223,7 @@ def isolate_agent_runtime_root(tmp_path, monkeypatch):
     does not drop "the patch this test made" — it unwinds the WHOLE stack,
     including the three pins below. Three tests did exactly that on 2026-08-17:
 
-    * ``test_office_state_patches.py:751`` — dropped the projection cap, and
+    * ``test_office_state_patches.py`` (since deleted) — dropped the projection cap, and
       three lines later wrote the OPERATOR's live store. The leaked actor
       ``ws_office_patch_test`` reached revision 67, climbing once per suite run;
     * ``test_persona_chat_continuity.py:156`` — dropped an unlock stub, then
@@ -296,11 +296,10 @@ def assert_root_config_resolution_is_hermetic(tmp_path, _hermetic_environment):
     anywhere, that the pin is load-bearing for this package.
 
     That matters here specifically. ``ROOT_ONLY_CONFIG_KEYS``
-    (``agent_runtime/store/config/schema.py:109``) names four readers —
-    ``store.delta_patches_enabled``, ``mcp_admission.admission_config``,
-    ``config.chat_lane_restore_toolsets``, ``config.mission_chat_workdir`` —
-    that resolve ONLY through the root config. If the root pin ever regresses,
-    those four silently start answering out of the operator's live
+    (``agent_runtime/store/config/schema.py``) names readers —
+    ``mcp_admission.admission_config``, ``config.chat_lane_restore_toolsets``,
+    ``config.mission_chat_workdir`` among them — that resolve ONLY through the
+    root config. If the root pin ever regresses, those readers silently start answering out of the operator's live
     ``config.yaml``, every one of them gates real behavior, and NOTHING in the
     suite goes red: the tests keep passing, against a different runtime. That
     is the failure mode this fixture converts into a loud one.

@@ -87,9 +87,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness flow set](#hermes-harness-flow-set)
 - [hermes harness flow show](#hermes-harness-flow-show)
 - [hermes harness flow list](#hermes-harness-flow-list)
-- [hermes harness checkpoint](#hermes-harness-checkpoint)
-- [hermes harness checkpoint fetch](#hermes-harness-checkpoint-fetch)
-- [hermes harness checkpoint classes](#hermes-harness-checkpoint-classes)
 - [hermes harness skills](#hermes-harness-skills)
 - [hermes harness skills inventory](#hermes-harness-skills-inventory)
 - [hermes harness skills link-external](#hermes-harness-skills-link-external)
@@ -172,7 +169,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness config show](#hermes-harness-config-show)
 - [hermes harness migrate](#hermes-harness-migrate)
 - [hermes harness observe](#hermes-harness-observe)
-- [hermes harness observe snapshot-builds](#hermes-harness-observe-snapshot-builds)
 - [hermes harness observe turn-timing](#hermes-harness-observe-turn-timing)
 - [hermes harness contracts](#hermes-harness-contracts)
 - [hermes harness contracts dump](#hermes-harness-contracts-dump)
@@ -187,8 +183,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness agent list](#hermes-harness-agent-list)
 - [hermes harness agent set-profile](#hermes-harness-agent-set-profile)
 - [hermes harness install-harness-skills](#hermes-harness-install-harness-skills)
-- [hermes harness snapshot](#hermes-harness-snapshot)
-- [hermes harness stream](#hermes-harness-stream)
 - [hermes harness serve](#hermes-harness-serve)
 - [hermes harness serve connect](#hermes-harness-serve-connect)
 - [hermes harness serve recover](#hermes-harness-serve-recover)
@@ -231,10 +225,10 @@ before changing state. Alias paths share the canonical command's flags.
 
 ```text
 usage: hermes harness [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color] [--fields FIELDS]
-                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters} ...
+                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters} ...
 
 positional arguments:
-  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,checkpoint,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,snapshot,stream,serve,work,builds,pets,characters}
+  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters}
     execution-identity  Identify this Hermes installation without starting a service
     auth                Connect a provider without a terminal prompt
     init                Initialize the harness store
@@ -246,8 +240,6 @@ positional arguments:
     realm               Manage Harness realms
     flow                Operator flow-graph documents: ingest the Launcher's authored agent map
                         whole and set the referenced instances' steering relations
-    checkpoint          Per-actor read-model checkpoint: bundle the on-disk entity-class stores into
-                        a keyed transport envelope (the store IS the checkpoint)
     skills              Inspect the shared skills substrate the Launcher's Skills console consumes
     prompt-context      S8: on-demand prompt-observability contexts (the frame ships only LIVE
                         persona instances' current-session rows; historical rows are fetched here)
@@ -282,8 +274,6 @@ positional arguments:
     agent               Inspect and rebind harness agent definitions
     install-harness-skills
                         Install versioned Harness skills into configured persona profiles
-    snapshot            Build and print a redaction-safe runtime snapshot frame
-    stream              Emit Mission Control hydrate/delta frames as NDJSON
     serve               Persistent NDJSON bridge: dispatch harness argv requests in one warm process
                         (Mission Control serve lane), on stdio and on the per-root localhost socket
     work                What is running now: processes, builds, sub-agents, agent requests, chat
@@ -1763,46 +1753,6 @@ options:
 
 ```text
 usage: hermes harness flow list [-h] [--json]
-
-options:
-  -h, --help  show this help message and exit
-  --json
-```
-
-## hermes harness checkpoint
-
-```text
-usage: hermes harness checkpoint [-h] {fetch,classes} ...
-
-positional arguments:
-  {fetch,classes}
-    fetch          Bundle the per-actor store files into a keyed checkpoint envelope (entity class
-                   -> actor id -> row read verbatim); read-only, writes nothing
-    classes        List discovered entity classes with per-class actor counts and byte sizes (stat
-                   only; contents not read)
-
-options:
-  -h, --help       show this help message and exit
-```
-
-## hermes harness checkpoint fetch
-
-```text
-usage: hermes harness checkpoint fetch [-h] [--classes CLASSES] [--max-rows MAX_ROWS] [--json]
-
-options:
-  -h, --help           show this help message and exit
-  --classes CLASSES    Comma-separated entity-class filter (default: all discovered classes);
-                       absent/unknown names are accounted in requested_absent
-  --max-rows MAX_ROWS  Optional per-class row cap; truncation is accounted
-                       ({truncated,total,returned}), never silent
-  --json
-```
-
-## hermes harness checkpoint classes
-
-```text
-usage: hermes harness checkpoint classes [-h] [--json]
 
 options:
   -h, --help  show this help message and exit
@@ -3478,35 +3428,15 @@ options:
 ## hermes harness observe
 
 ```text
-usage: hermes harness observe [-h] [--json] {snapshot-builds,turn-timing} ...
+usage: hermes harness observe [-h] [--json] {turn-timing} ...
 
 positional arguments:
-  {snapshot-builds,turn-timing}
-    snapshot-builds     Summarise snapshot builds from agent.log receipts: by trigger, time,
-                        executor, turns affected
-    turn-timing         Each chat turn's spans (turn record, serve receipts, Launcher diag line)
-                        against a baseline; names spans over 1.5x
+  {turn-timing}
+    turn-timing  Each chat turn's spans (turn record, serve receipts, Launcher diag line) against a
+                 baseline; names spans over 1.5x
 
 options:
-  -h, --help            show this help message and exit
-  --json
-```
-
-## hermes harness observe snapshot-builds
-
-```text
-usage: hermes harness observe snapshot-builds [-h] [--since SINCE] [--log LOG]
-                                              [--qa-namespace-root QA_NAMESPACE_ROOT] [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --since SINCE         Window back from now: 90s, 30m, 2h, 1d (default 1h)
-  --log LOG             agent.log to read (default <HERMES_HOME>/logs/agent.log, rotations included)
-  --qa-namespace-root QA_NAMESPACE_ROOT
-                        A QA lane namespace's folder (<QA folder>/hermes-namespaces/stagec-*) to
-                        read instead of this process's: its profiles/base/logs/agent.log and its
-                        agent-runtime store, read only; no namespace is resolved, so it works from
-                        outside the launcher
+  -h, --help     show this help message and exit
   --json
 ```
 
@@ -3733,44 +3663,6 @@ options:
   --active-profile-only
                         Install all Harness skills only into the active Hermes profile
   --json
-```
-
-## hermes harness snapshot
-
-```text
-usage: hermes harness snapshot [-h] [--json] [--only SECTION[,SECTION...]]
-
-options:
-  -h, --help            show this help message and exit
-  --json
-  --only SECTION[,SECTION...]
-                        Print only these top-level frame keys (e.g. agents,boards); an unknown key
-                        is refused with the list of the frame's keys
-```
-
-## hermes harness stream
-
-```text
-usage: hermes harness stream [-h] [--poll-interval POLL_INTERVAL]
-                             [--heartbeat-interval HEARTBEAT_INTERVAL]
-                             [--delta-debounce-ms DELTA_DEBOUNCE_MS] [--resync]
-                             [--fold-entities persona_instance,incident]
-
-options:
-  -h, --help            show this help message and exit
-  --poll-interval POLL_INTERVAL
-  --heartbeat-interval HEARTBEAT_INTERVAL
-  --delta-debounce-ms DELTA_DEBOUNCE_MS
-                        Settle window for coalescing an event burst into one delta frame (0
-                        disables)
-  --resync              Force the first post-hydrate batch to a full core (S6: a reconnecting fold
-                        client re-baselining before it folds patches)
-  --fold-entities persona_instance,incident
-                        Comma-separated entity classes THIS client can fold in place. A batch naming
-                        any other entity is demoted to a full core rather than shipping a patch the
-                        client would have to re-hydrate from. Omit the flag for the historical set
-                        (persona_instance,incident) — exactly today's wire; pass an empty value to
-                        declare that you fold nothing.
 ```
 
 ## hermes harness serve

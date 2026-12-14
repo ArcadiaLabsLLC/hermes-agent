@@ -141,32 +141,3 @@ def test_a_bare_open_never_makes_a_row_under_the_bare_id():
     assert "result" in _rpc({"persona_id": "dev", "session_id": chat})
     assert "result" in _rpc({"persona_id": "dev", "session_id": chat})
     assert BARE not in _dev_rows()
-
-
-def test_a_placements_batch_stays_patch_coverable(monkeypatch):
-    """The announce rides beside the create upsert as a covered domain event, so a placement's batch still
-    ships as a patch frame for a client that folds creates. Kill-mutation: drop ``persona_instance.created``
-    from ``patch_coverage.LIVE_COVERED_DOMAIN_EVENT_TYPES`` → red."""
-
-    from agent_runtime.agents import reuse_or_place
-    from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.patch_coverage import PERSONA_INSTANCE_CREATE_CAPABILITY, batch_is_patch_coverable
-
-    def _loader(*args, **kwargs):
-        cfg = load_agent_runtime_config(*args, **kwargs)
-        cfg.read_model.delta_patches = True
-        return cfg
-
-    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
-    ensure_default_scope(boot=True)
-    floor = len(_all_events())
-    _placed, refusal = reuse_or_place("dev")
-    assert refusal is None
-    batch = [
-        e for e in _all_events()[floor:]
-        if (e.type == "state.patched" and (e.payload or {}).get("entity") == "persona_instance")
-        or e.type in {"persona_instance.created", "persona_instance.chat_opened"}
-    ]
-    assert [e.type for e in batch].count("persona_instance.created") == 1
-    assert "state.patched" in [e.type for e in batch]
-    assert batch_is_patch_coverable(batch, fold_entities=["persona_instance", PERSONA_INSTANCE_CREATE_CAPABILITY])

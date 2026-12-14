@@ -12,7 +12,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.store import EventLog
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness_parts.persona.chat_turn_commit.settle import _SettlePhases
@@ -24,14 +23,6 @@ def _chat_instance(store: PersonaInstanceStore):
     return store.create_operator_chat(
         persona_id="profile:alice", display_name="Alice Agent", session_id="chat_alice"
     )
-
-
-def _patched_fields(event_log: EventLog, instance_id: str) -> list[dict]:
-    return [
-        event.payload.get("changed") or {}
-        for event in event_log.tail(10_000)
-        if event.type == "state.patched" and event.payload.get("id") == instance_id
-    ]
 
 
 def test_turn_settle_does_not_revert_a_model_pick_made_mid_turn(isolate_agent_runtime_root):
@@ -75,20 +66,6 @@ def test_whole_row_update_from_a_stale_copy_keeps_the_stored_override(isolate_ag
     assert written.model_override_issued_at == stored_clock
 
 
-def test_whole_row_update_that_moves_the_model_tier_ships_a_patch(isolate_agent_runtime_root):
-    event_log = EventLog()
-    store = PersonaInstanceStore(event_log=event_log)
-    instance = _chat_instance(store)
-    current = store.get(instance.id)
-    before = len(_patched_fields(event_log, instance.id))
-
-    current.model = "gpt-6-luna"
-    store.update(current)
-
-    patches = _patched_fields(event_log, instance.id)[before:]
-    assert any(patch.get("model") == "gpt-6-luna" for patch in patches)
-
-
 def test_patch_fields_writes_only_the_named_fields_onto_a_fresh_read(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
     instance = _chat_instance(store)
@@ -101,28 +78,3 @@ def test_patch_fields_writes_only_the_named_fields_onto_a_fresh_read(isolate_age
     assert written.skill_overrides == ["local/technical-writing"]
     with pytest.raises(AttributeError):
         store.patch_fields(instance.id, not_a_field=1)
-
-
-def test_patch_fields_announces_the_folded_fields_it_moved_and_nothing_else(isolate_agent_runtime_root):
-    """RT-FU-A-SEAT-MOVED-TO-A-COPY-IS-ANNOUNCED-UNDER-THE-COPY-AT-ONCE: a field the read model folds,
-    written through this door, ships in a ``state.patched`` (it moved silently before); a field the
-    fold does not carry, or a value that did not move, stays eventless.
-
-    MUTATION: drop the ``self._emit_state_patch(...)`` call in ``PersonaInstanceStore.patch_fields``
-    and this test reddens.
-    MUTATION: drop the ``getattr(instance, name) != value`` test (announce every named field) and the
-    unchanged-value half reddens."""
-
-    store, event_log = PersonaInstanceStore(), EventLog()
-    instance = _chat_instance(store)
-    before = len(_patched_fields(event_log, instance.id))
-
-    store.patch_fields(instance.id, display_name="Alice Renamed", role="reviewer", skill_manifest_hash="abc123")
-    patches = _patched_fields(event_log, instance.id)[before:]
-    assert len(patches) == 1
-    assert patches[0]["display_name"] == patches[0]["agent_profile_display_name"] == "Alice Renamed"
-    assert patches[0]["role"] == "reviewer"
-    assert "skill_manifest_hash" not in patches[0]
-
-    store.patch_fields(instance.id, display_name="Alice Renamed", skill_manifest_hash="def456")
-    assert _patched_fields(event_log, instance.id)[before + 1:] == []

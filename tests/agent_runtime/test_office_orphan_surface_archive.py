@@ -31,19 +31,10 @@ from __future__ import annotations
 import argparse
 import json
 
-import pytest
 
 from agent_runtime import office
 from agent_runtime.store import EventLog
 from agent_runtime.office import OfficeStore
-from agent_runtime.patch_coverage import (
-    HISTORICAL_FOLD_ENTITIES,
-    OFFICE_ACTOR_LIFECYCLE_CAPABILITY,
-    OFFICE_SURFACE_FOLD_CAPABILITY,
-    batch_is_patch_coverable,
-)
-from agent_runtime.state_patches import OFFICE_ACTOR_ENTITY, OFFICE_SURFACE_ENTITY
-from agent_runtime.store import PATCH_OP_REFRESH, STATE_PATCHED_EVENT_TYPE
 from agent_runtime.office import ORPHANED_OFFICE_REASON_UNKNOWN, ORPHANED_OFFICE_WORKSPACE_DELETED, ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED, classify_orphaned_office_workspace
 from agent_runtime.store import DELETED_WORKSPACE_LEDGER_CAP, WorkspaceStore
 from tests.agent_runtime.office_seed import (
@@ -111,8 +102,7 @@ def _run_verb(*argv: str) -> int:
 
 
 def _log_end() -> int:
-    # Verbatim from test_office_state_patches._log_end: the log's end offset, so
-    # ``iter_from_offset`` returns only the rows this test caused.
+    # The log's end offset, so ``iter_from_offset`` returns only the rows this test caused.
     return max((o for o, _ in EventLog().iter_from_offset(0)), default=0)
 
 
@@ -274,59 +264,6 @@ def test_dry_run_previews_the_archive_without_moving_anything(capsys):
     assert office.office_surface_path(GHOST).exists()
     assert not office.office_surface_archive_root().exists()
     assert [e.type for _, e in EventLog().iter_from_offset(before)] == []
-
-
-def test_the_archive_batch_can_never_be_promoted_to_a_patch_frame(capsys):
-    """THE fold fence, probed on the classifier rather than on a constant.
-
-    ``office.surface.updated`` — the domain event this archive rides — is patch
-    COVERED: it promises a folding client that an equivalent ``office_surface``
-    patch rides the same batch. An archive removes the offices row AND every
-    actor row under it and has no patch shape, so left alone that promise is a
-    silent loss: ``batch_is_patch_coverable`` is an ``all(...)`` with no
-    "at least one patch" requirement, so the batch would ship a patch frame with
-    an EMPTY patches list, the client would advance its watermark having folded
-    nothing, and the archived surface — and its chip — would stay forever.
-
-    The ``office_surface`` ``refresh`` beside it is what demotes the batch. So
-    the probe is ``batch_is_patch_coverable`` itself, asked with EVERY entity and
-    capability token declared — the most generous client that can exist. It must
-    still say no.
-    """
-
-    _seed_orphan()
-    before = _log_end()
-
-    assert _run_verb("office", "archive-surface", "--workspace", GHOST, "--json") == 0
-    capsys.readouterr()
-
-    events = [e for _, e in EventLog().iter_from_offset(before)]
-    types = [e.type for e in events]
-
-    updated = [e for e in events if e.type == "office.surface.updated"]
-    assert len(updated) == 1, types
-    assert updated[0].payload["change"] == "archived"
-    assert updated[0].payload["workspace_id"] == GHOST
-
-    patches = [e for e in events if e.type == STATE_PATCHED_EVENT_TYPE]
-    assert [p.payload["op"] for p in patches] == [PATCH_OP_REFRESH], [
-        p.payload for p in patches
-    ]
-    assert patches[0].payload["entity"] == OFFICE_SURFACE_ENTITY
-    assert patches[0].payload["id"] == GHOST
-
-    # The maximal client: every fold entity plus every capability token.
-    everything = HISTORICAL_FOLD_ENTITIES | {
-        OFFICE_SURFACE_ENTITY,
-        OFFICE_ACTOR_ENTITY,
-        OFFICE_SURFACE_FOLD_CAPABILITY,
-        OFFICE_ACTOR_LIFECYCLE_CAPABILITY,
-    }
-    assert not batch_is_patch_coverable(events, fold_entities=everything), types
-    # And the promise the demote is protecting really is a promise: the domain
-    # event on its own IS coverable for that client, which is the loss this
-    # test exists to keep impossible.
-    assert batch_is_patch_coverable(updated, fold_entities=everything)
 
 
 def test_the_verb_needs_a_workspace(capsys):

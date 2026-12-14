@@ -52,11 +52,8 @@ __layer__ = "lanes"
 #: rebind.
 #:
 #: Deliberately the ONLY event the cascade emits (no per-instance
-#: ``persona_instance.profile_updated``): that type is in
-#: ``patch_coverage.COVERED_DOMAIN_EVENT_TYPES``, so a batch carrying it without
-#: a paired ``state.patched`` would ship as a patch frame that folds nothing.
-#: ``persona.profile_rebound`` is uncovered, so the batch honestly degrades to a
-#: full-core rebuild, and this one event names every row the operation moved.
+#: ``persona_instance.profile_updated``): this one event names every row the
+#: operation moved.
 REBIND_EVENT_TYPE = "persona.profile_rebound"
 
 #: Terminal status of an apply. ``partially_applied`` = the persona authority

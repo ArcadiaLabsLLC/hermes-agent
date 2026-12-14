@@ -74,7 +74,7 @@ def test_t2_one_changed_field_writes_one_revision_and_two_events():
     assert outcome.written is True
     assert outcome.row.revision == live.revision + 1
     assert outcome.row.items[0].position != live.items[0].position
-    assert _event_count() == before_events + 2  # state.patched + office.actor.upserted
+    assert _event_count() == before_events + 1  # office.actor.upserted
 
     refoldered = copy.deepcopy(moved)
     refoldered["items"][1]["folder"] = "Ops"

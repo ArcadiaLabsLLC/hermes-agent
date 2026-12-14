@@ -28,26 +28,20 @@ from datetime import datetime, timedelta, timezone, UTC
 from agent_runtime.store import event_rotation
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
-from agent_runtime.store import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
 
 _TS = datetime(2026, 8, 27, 12, 0, 0, tzinfo=UTC)
 
 
-def _append_patch(index: int, entity: str = "persona_instance") -> int:
+def _append_event(index: int) -> int:
     log = EventLog()
     log.append(
         Event(
             ts=_TS + timedelta(seconds=index),
-            type=STATE_PATCHED_EVENT_TYPE,
+            type="persona.updated",
             task_id=None,
             run_id=None,
             persona_id=None,
-            payload={
-                "entity": entity,
-                "id": f"{entity}_{index}",
-                "op": PATCH_OP_UPSERT,
-                "changed": {"model": f"m{index}"},
-            },
+            payload={"persona_id": f"persona_{index}"},
         )
     )
     return event_rotation.log_end_offset()
@@ -57,7 +51,7 @@ def _append_patch(index: int, entity: str = "persona_instance") -> int:
 # The floor the journal can actually serve
 # --------------------------------------------------------------------------- #
 def test_a_pristine_journal_can_be_replayed_from_its_head():
-    _append_patch(0)
+    _append_event(0)
     assert event_rotation.resume_floor_offset() == 0
 
 

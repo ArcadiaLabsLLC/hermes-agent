@@ -305,7 +305,7 @@ class PhaseStop(Exception):
 def parse_correlation(args) -> str | None:
     """``--correlation``, fenced exactly as the RPC lane fences ``correlation_id``.
 
-    The SAME rule (``serve_rpc._correlation_id_param`` -> ``state_patches``),
+    The SAME rule (``serve_rpc._correlation_id_param`` -> ``store.correlation_ids``),
     read from the module that owns it rather than restated — R-IP17 says the
     grant id is one token and every party writes it, which is only true if every
     party agrees what a legal one looks like. Refused and never repaired: a

@@ -13,7 +13,6 @@ from agent_runtime.agents.identity.persona_assignments.errors import PersonaInst
 from agent_runtime.agents.identity.persona_assignments.retire_archive import new_retire_batch_dir
 from agent_runtime.agents.identity.request_actor import removal_activity, request_actor
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
-from agent_runtime.state_patches.persona_instance import emit_persona_instance_remove
 
 if TYPE_CHECKING:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -110,17 +109,13 @@ def retire(
         "activity": activity,
     }
     store._event("persona_instance.retired", instance, payload)
-    # S7-A producer: the retired row leaves the active frame, so the launcher
-    # deletes the keyed row (never renders it as a live idle agent). Live
-    # unless read_model.delta_patches is explicitly off (it ships on).
-    emit_persona_instance_remove(store.event_log, instance)
     # Prune-lane hook (mirrors close_for_task / the janitor): a retired
     # instance must not leave a phantom office desk. Best-effort; office
     # archival never fails the retire.
     #
     # The gesture's token rides INTO the office half (S8b). Before it, a
     # removal gesture's two verbs lived in two correlation spaces: the
-    # create/office writes stamped `correlation_id` on their patches and
+    # create/office writes stamped `correlation_id` on their events and
     # the retire's office removes stamped nothing, so one grep over the two
     # logs could not join the halves of a single operator action — the
     # exact defect EG-2.3 built the token to retire.

@@ -95,7 +95,6 @@ def update_profile(
     if inherit_skills and (clear_skills or skills is not None):
         raise ValueError("inherit_skills conflicts with skills/clear_skills")
     instance = store.get(persona_instance_id)
-    before_patch_fields = store._profile_patch_snapshot(instance)
     if clear_model_override and any(value is not None for value in (provider, model, api_mode, reasoning_effort)):
         raise ValueError("clear_model_override conflicts with provider/model/api_mode/reasoning_effort values")
     changed = _apply_model_lane(
@@ -114,7 +113,7 @@ def update_profile(
         instance, skills=skills, clear_skills=clear_skills, inherit_skills=inherit_skills
     )
     if changed:
-        _commit_profile_update(store, instance, before_patch_fields, requested_by=requested_by)
+        _commit_profile_update(store, instance, requested_by=requested_by)
     return store.get(instance.id)
 
 
@@ -256,12 +255,10 @@ def _apply_skills_lane(
 def _commit_profile_update(
     store: PersonaInstanceStore,
     instance: PersonaInstance,
-    before_patch_fields: dict[str, Any],
     *,
     requested_by: str | None,
 ) -> None:
-    """Write the row, append ``persona_instance.profile_updated``, and emit the
-    S6 patch of exactly the fields this call moved."""
+    """Write the row and append ``persona_instance.profile_updated``."""
     instance.updated_at = now()
     store._write(instance)
     payload: dict[str, Any] = {
@@ -283,18 +280,6 @@ def _commit_profile_update(
     if requested_by:
         payload["requested_by"] = str(requested_by)[:80]
     store._event("persona_instance.profile_updated", instance, payload)
-    # S6 producer: the persona-instance profile/model write funnel. Emit
-    # only the operator-editable fields this call actually changed. Live
-    # unless read_model.delta_patches is explicitly off (it ships on).
-    after_patch_fields = store._profile_patch_snapshot(instance)
-    store._emit_state_patch(
-        instance,
-        {
-            field_name: after_patch_fields[field_name]
-            for field_name in after_patch_fields
-            if after_patch_fields[field_name] != before_patch_fields.get(field_name)
-        },
-    )
 
 
 def set_backing_profile(store: PersonaInstanceStore, persona_instance_id: str, profile_id: str | None) -> PersonaInstance:
@@ -313,9 +298,7 @@ def set_backing_profile(store: PersonaInstanceStore, persona_instance_id: str, p
     same operation, refuses while any instance is in flight, and emits the
     single typed ``persona.profile_rebound`` event that accounts for every
     row this method touched. That is why no event is appended here: the
-    operation's event names each moved row, and it is deliberately an
-    UNCOVERED type (see ``patch_coverage``) so the batch degrades to a full
-    core rather than shipping a patch frame that folds nothing.
+    operation's event names each moved row.
     """
 
     instance = store.get(persona_instance_id)

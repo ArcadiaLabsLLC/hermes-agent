@@ -18,14 +18,12 @@ import pytest
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
-from agent_runtime.patch_coverage import batch_is_patch_coverable
 from agent_runtime.running_work import process_presence
 from agent_runtime.running_work import (
     EVENT_PROCESS_ENDED,
     EVENT_PROCESS_STARTED,
 )
 from agent_runtime.running_work import KIND_TERMINAL
-from agent_runtime.store import PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
 from terminal_backends.process_registry import ProcessRegistry
 
 
@@ -132,10 +130,7 @@ def _process_event(event_type: str) -> Event:
     )
 
 
-def test_both_types_are_declared_and_are_not_covered_domain_events():
-    """Killing mutation: add either type to ``COVERED_DOMAIN_EVENT_TYPES`` → a
-    process batch becomes patch-coverable and ships an empty patch frame."""
-
+def test_both_types_are_declared():
     catalog = event_catalog()
     assert EVENT_PROCESS_STARTED in catalog
     assert EVENT_PROCESS_ENDED in catalog
@@ -143,18 +138,6 @@ def test_both_types_are_declared_and_are_not_covered_domain_events():
     for event_type in (EVENT_PROCESS_STARTED, EVENT_PROCESS_ENDED):
         EventLog().append(_process_event(event_type))  # the contract accepts the payload
 
-    batch = [_process_event(EVENT_PROCESS_STARTED), _process_event(EVENT_PROCESS_ENDED)]
-    assert batch_is_patch_coverable(batch) is False
-    # The positive twin: a covered state.patched IS coverable under the same call.
-    patched = Event(
-        ts=datetime(2026, 10, 19, 12, 0, 0, tzinfo=UTC),
-        type=STATE_PATCHED_EVENT_TYPE,
-        task_id=None,
-        run_id=None,
-        persona_id=None,
-        payload={"entity": "persona_instance", "id": "personainst_a", "op": PATCH_OP_UPSERT, "changed": {"display_name": "A"}},
-    )
-    assert batch_is_patch_coverable([patched]) is True
 
 
 @pytest.mark.parametrize("phase", ["bogus", ""])

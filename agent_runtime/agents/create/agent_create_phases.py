@@ -37,24 +37,11 @@ from the launcher's ``mission_boot_timeline``:
 4. **release-visible.** Ordinary INFO logging, no flag. ``hermes serve`` lands
    it in ``<HERMES_HOME>/logs/agent.log`` with nothing extra turned on.
 
-**Nesting is deliberate and the order encodes it.** :data:`PHASE_ORDER` runs
-outer-to-inner within each block, and three of the keys are strict subsets of a
-fourth:
+**The order is the order a healthy mint passes through.** :data:`PHASE_ORDER`
+runs outer before inner.
 
-``create_patch_ms`` ⊃ ``wire_row_ms`` ⊃ {``permission_options_ms``,
-``chat_lane_scope_ms``, ``tool_visibility_ms``}
-
-Summing the printed keys therefore over-counts, and that is the correct trade:
-the whole point is to say how much of the create's cost the wire-row projection
-owns AND which of the projection's three reads owns it, and a flat partition
-could only answer one of those. A reader adding the numbers up is reading the
-line wrong; a reader comparing ``tool_visibility_ms`` against ``wire_row_ms``
-against ``instance_ms`` is reading it right.
-
-**Cost when nobody is recording.** Every span site is on a path other callers
-share — ``persona_instance_summary`` runs once per persona per snapshot build,
-seventeen times on the operator's roster — so the instrumentation must be free
-for them. It is: :func:`timed_create_subphase` reads one
+**Cost when nobody is recording.** A span site may sit on a path other callers
+share, so the instrumentation must be free for them. It is: :func:`timed_create_subphase` reads one
 :class:`~contextvars.ContextVar` and returns without touching the clock when no
 recorder is active. A recorder is only ever installed by
 ``perform_agent_create``, and a ``ContextVar`` is per-thread by construction, so
@@ -111,17 +98,6 @@ PHASE_ORDER: tuple[str, ...] = (
     "chat_root_ms",
     # ``open_chat``'s row write (``PersonaInstanceStore.update``).
     "instance_write_ms",
-    # ``emit_persona_instance_create`` end to end: projection, cap check, and the
-    # ``state.patched`` append.
-    "create_patch_ms",
-    # ``project_persona_instance_full_wire_row`` alone — the projection inside
-    # the patch emit, without the append.
-    "wire_row_ms",
-    # The three reads ``persona_instance_summary`` performs inside that
-    # projection, which is where the prewarm expects to have left its memos.
-    "permission_options_ms",
-    "chat_lane_scope_ms",
-    "tool_visibility_ms",
     # ``persona_instance.chat_opened`` — the plain domain-event append.
     "event_append_ms",
     # ``agent_create``'s own second store write, stamping ``spawned_by``.

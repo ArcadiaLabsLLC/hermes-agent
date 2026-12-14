@@ -5,9 +5,7 @@ One builder for both readers: the snapshot frame's ``boards`` /
 ``boards_unreadable`` (``SnapshotFrameBuild.boards_offices``) and
 ``runtime.board.list`` / ``runtime.board.get`` (``serve_rpc/reads.py``), so a call
 and the frame never answer two boards (RT-PKG-ETERNIA-LISTS-BOARDS-WITH-ONE-CALL). It moved down
-out of ``snapshot.boards``, which keeps only the frame's board parity warnings;
-the CLI rows (``rows``), the patch flags (``patches``) and the card patch
-(``state_patches.board``) build from here too.
+out of ``snapshot.boards``; the CLI rows (``rows``) build from here too.
 """
 
 from __future__ import annotations

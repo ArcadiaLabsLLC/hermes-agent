@@ -749,13 +749,12 @@ the reused envelope — `build_ms=0` would be a lie about a build that cost thre
 
 ## Stage 11 — agent-create phases
 
-`agent_runtime/agents/create/agent_create_phases.py`, receipt at `:88-89` —
+`agent_runtime/agents/create/agent_create_phases.py`, receipt at `:77-79` —
 `agent_create_phases persona=%s instance_ms=%d phases=%s pid=%d`.
 
-`PHASE_ORDER` (`:103-127`) is the authority and the nesting is encoded in the order:
-`bindable_ms`, `chat_root_ms`, `instance_write_ms`, `create_patch_ms`, `wire_row_ms`, then the
-three reads inside that projection (`permission_options_ms`, `chat_lane_scope_ms`,
-`tool_visibility_ms`), then `event_append_ms`, `spawned_by_write_ms`. A key absent from the
+`PHASE_ORDER` (`:92-105`) is the authority and the order is a healthy mint's:
+`bindable_ms`, `chat_root_ms`, `instance_write_ms`, `event_append_ms`, `spawned_by_write_ms`
+(the create's wire-row projection spans went with the frame's patch rows). A key absent from the
 tuple is a bug at the call site and `record` refuses it loudly rather than printing a span
 nothing documents; only what was recorded is rendered, never a default.
 

@@ -17,7 +17,6 @@ from agent_runtime.agents import persona_instance_path, persona_instances_archiv
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import persona_chat_history_summary
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_open,
@@ -28,7 +27,6 @@ from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _persona,
     _seed_run,
-    _TranscriptDB,
 )
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -456,10 +454,9 @@ def test_retire_cli_coordinator_operator_placed_needs_confirm(monkeypatch, capsy
 # nulls the same two fields and emits no ``chat_binding_cleared``.
 #
 # The claim was corrected rather than made true, because the retraction cannot
-# route through the clear without losing three properties it needs (restores
-# instead of clearing, must not raise inside a failure handler, must emit a
-# ``state.patched`` the clear does not emit) — the argument is spelled out in
-# ``clear_chat_session_binding``'s docstring.
+# route through the clear without losing two properties it needs (restores
+# instead of clearing, must not raise inside a failure handler) — the argument
+# is spelled out in ``clear_chat_session_binding``'s docstring.
 #
 # A corrected sentence is only worth what enforces it, so this is the fence: a
 # prose claim about "two paths" is checkable only if the count is checked. It
@@ -527,116 +524,6 @@ def test_only_two_paths_may_move_an_instances_chat_pointers():
         # keyed on the root identity it bound, and never raises.
         "rollback_chat_root_bind": {"default_chat_session_id"},
     }
-
-
-def test_the_two_unbind_paths_are_told_apart_by_what_they_emit():
-    """The reason they are allowed to stay separate, pinned as behaviour.
-
-    ``clear_chat_session_binding`` emits the domain event and NO
-    ``state.patched`` (``_event`` only appends to the log). The retraction emits
-    ``emit_persona_instance_patch`` and no domain event. Routing either through
-    the other silently changes what every connected launcher receives, so the
-    difference is asserted here rather than left as an assurance in a comment.
-
-    This is the SOURCE half of the difference. The tests at the bottom of
-    this file are the WIRE half -- what each shape actually costs a
-    connected client -- because a source grep cannot tell a deliberate
-    omission from a missing producer, and the question this asymmetry
-    provokes ("is the clear leaving every launcher stale?") is answerable
-    only from a run. It is not: the clear's event is uncovered, so its
-    batch ships the whole core.
-    """
-
-    import inspect
-
-    from agent_runtime.agents import PersonaInstanceStore
-
-    clear = inspect.getsource(PersonaInstanceStore.clear_chat_session_binding)
-    retract = inspect.getsource(PersonaInstanceStore.rollback_chat_root_bind)
-
-    body_of = lambda src: src.split('"""', 2)[-1]  # drop the docstring
-
-    assert "chat_binding_cleared" in body_of(clear)
-    assert "emit_persona_instance_patch" not in body_of(clear)
-
-    assert "emit_persona_instance_patch" in body_of(retract)
-    assert "chat_binding_cleared" not in body_of(retract)
-
-
-# -- what each unbind path costs a CONNECTED client --------------------------
-#
-# The source-level difference above was read as a defect: the clear moves
-# ``mode`` and the session trio on ``persona_instance_summary`` and emits no
-# ``state.patched``, so "every connected launcher keeps rendering the chat
-# pointer the store no longer holds until a full snapshot refresh". Driven,
-# that is not what happens -- the full snapshot refresh arrives in the SAME
-# frame, because the event the clear does emit is uncovered and demotes its own
-# batch. The tests below pin that, and pin the reason it must stay that way, so
-# the next reader of the source-level asymmetry gets the measurement instead of
-# re-deriving the wrong conclusion from it.
-
-
-def test_covering_the_clear_would_drop_the_chat_history_row_it_also_moves(
-    isolate_agent_runtime_root,
-):
-    """Why the demote is load-bearing rather than an un-done optimisation.
-
-    A clear does not only move ``persona_instance`` fields. The
-    ``persona_chat_history`` projection keys chat rows by
-    ``default_chat_session_id``, so nulling the pointer takes the instance's
-    chat row OUT of the section entirely -- and there is no
-    ``persona_chat_history`` patch entity for that departure to ride.
-
-    So the tempting symmetry with ``persona_instance.chat_opened`` (emit a
-    patch, add the event to the covered set, stop paying a full core per chat
-    delete) is a trade this wire cannot make yet: the promoted frame's only row
-    would be the persona-instance patch, and the chat row would sit on every
-    connected client for the rest of its session. The measurement is here so the
-    next person to notice the asymmetry finds the reason instead of the gap.
-    """
-
-    from agent_runtime.patch_coverage import (
-        COVERED_DOMAIN_EVENT_TYPES,
-        HISTORICAL_FOLD_ENTITIES,
-        normalize_fold_entities,
-    )
-
-    db = _TranscriptDB()
-    store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_history_move")
-    db.create_session("persona_chat_history_move", "agent_runtime_persona_chat")
-
-    before = persona_chat_history_summary(
-        persona_instances=[store.get(instance.id)],
-        session_db=db,
-    )
-    assert [row["session_id"] for row in before] == ["persona_chat_history_move"]
-
-    store.clear_chat_session_binding(
-        store.get(instance.id),
-        session_id="persona_chat_history_move",
-        reason="chat_deleted",
-    )
-
-    after = persona_chat_history_summary(
-        persona_instances=[store.get(instance.id)],
-        session_db=db,
-    )
-    assert after == [], (
-        "the chat-history row survived the clear; if that is now true the "
-        "derivability argument below has changed and must be re-audited"
-    )
-
-    # Nothing a fielded client folds can carry that departure incrementally...
-    declared = normalize_fold_entities(None)
-    assert declared == normalize_fold_entities(HISTORICAL_FOLD_ENTITIES)
-    assert "persona_chat_history" not in declared
-    # ...so the event must stay uncovered, or the row is dropped silently.
-    assert "persona_instance.chat_binding_cleared" not in COVERED_DOMAIN_EVENT_TYPES, (
-        "the clear's event was added to the covered set, but its "
-        "persona_chat_history row still has no patch entity to ride -- a "
-        "promoted batch drops the chat row from every connected client"
-    )
 
 
 def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_db(

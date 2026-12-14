@@ -1,16 +1,11 @@
 {
  "domain_upward": {
-  "agents|snapshot": 8,
-  "board|snapshot": 10,
   "chat-tools|install-and-update": 1,
-  "chats|serve": 5,
   "console|install-and-update": 1,
   "devices|install-and-update": 2,
-  "devices|serve": 2,
   "install-roots|install-and-update": 42,
   "install-roots|office": 1,
   "messaging|install-and-update": 1,
-  "office|snapshot": 6,
   "providers|install-and-update": 13,
   "serve|harness-cli": 14,
   "serve|install-and-update": 1,

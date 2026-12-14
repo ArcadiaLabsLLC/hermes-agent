@@ -250,12 +250,10 @@ def _archive_unbound_identity(store: PersonaInstanceStore, persona_id: str, prof
             os.replace(persona_file, archive / "persona.json")
         os.replace(home, archive / "profile")
     if retired_persona:
-        from agent_runtime.store import EventLog
-        from agent_runtime.agents.identity.persona_patch import emit_persona_updated
+        from agent_runtime.store import EventLog, emit_store_event
 
-        # The failed create's record is gone: a client that folded its create
-        # patch re-reads the catalog from the full core this refresh demotes to.
-        emit_persona_updated(EventLog(), persona_id=persona_id, display_name=None)
+        # The failed create's record is gone: the same cue ``AgentStore.save`` gives.
+        emit_store_event(EventLog(), "persona.updated", {"persona_id": persona_id, "display_name": None}, domain="store")
 
 
 def archive_failed_placement_identity(

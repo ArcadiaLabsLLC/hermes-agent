@@ -1,7 +1,7 @@
-"""``hermes harness observe snapshot-builds`` / ``turn-timing``: builds and turns in a window, from receipts.
+"""``hermes harness observe turn-timing``: turns in a window, from receipts.
 
-Read-only; the derivations are ``agent_runtime.observability``'s (``snapshot_build_census`` and
-``turn_timing_census``).
+Read-only; the derivations are ``agent_runtime.observability``'s (``turn_timing_census`` and
+``turn_latency_check``).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 from agent_runtime.install_roots import attach_root_observability
 
 __layer__ = "wiring"
-__all__ = ["_cmd_observe_snapshot_builds", "_cmd_observe_turn_check", "_cmd_observe_turn_timing", "qa_namespace_paths"]
+__all__ = ["_cmd_observe_turn_check", "_cmd_observe_turn_timing", "qa_namespace_paths"]
 
 
 def live_serve_home(store_root: Path) -> tuple[Path | None, int | None]:
@@ -49,42 +49,6 @@ def qa_namespace_paths(raw: str | None) -> tuple[Path, Path] | None:
     if not root.is_dir():
         raise ValueError(f"--qa-namespace-root {root} is not a folder")
     return root / "profiles" / BASE_PROFILE / "logs" / LOG_FILES["agent"], root / STORE_DIRNAME
-
-
-def _cmd_observe_snapshot_builds(args) -> int:
-    from agent_runtime.vocabulary import emit_json
-    from agent_runtime.observability import (
-        agent_log_path, census_builds, format_census, log_files, parse_duration, read_lines,
-    )
-
-    try:
-        window = parse_duration(getattr(args, "since", "1h") or "1h")
-    except ValueError as exc:
-        print(str(exc), file=sys.stderr)
-        return 2
-    from agent_runtime.install_roots import paths
-    from hermes_cli.logs import LOG_FILES
-
-    try:
-        qa = qa_namespace_paths(getattr(args, "qa_namespace_root", None))
-    except ValueError as exc:
-        print(str(exc), file=sys.stderr)
-        return 2
-    home, serve_pid = (None, None) if qa is not None else live_serve_home(paths.store_root())
-    if getattr(args, "log", None):
-        log, source = Path(args.log), "--log"
-    elif qa is not None:
-        log, source = qa[0], "--qa-namespace-root"
-    elif home is not None:
-        log, source = home / "logs" / LOG_FILES["agent"], f"live serve pid {serve_pid}"
-    else:
-        log, source = agent_log_path(), "no live serve; this CLI's profile"
-    files = log_files(log)
-    report = census_builds(read_lines(files), since=datetime.now() - window)
-    report["window"]["files"] = [str(path) for path in files]
-    report["home"] = {"path": str(log.parent.parent), "source": source}
-    print(emit_json(attach_root_observability(report)) if getattr(args, "json", False) else format_census(report))
-    return 0
 
 
 def _cmd_observe_turn_timing(args) -> int:

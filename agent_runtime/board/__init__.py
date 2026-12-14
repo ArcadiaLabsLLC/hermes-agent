@@ -13,7 +13,6 @@ The Mission Board
 - ``summary``: the boards as Eternia reads them: board rows with their card rows, and the boards that would not read.
 - ``rows``: the board's CLI row projections, re-keys of ``summary``'s builders.
 - ``store``: ``BoardStore``, the single write chokepoint for the Mission Board domain.
-- ``patches``: the board's ``state.patched`` producer, one ``board_card`` row per card write.
 
 Flow charts
 - ``flow_graph``: operator flow-graph documents, the authored agent map, ingested whole.
@@ -61,7 +60,6 @@ summary         stores  the board and card wire rows and the board list
 rows            stores  the CLI / method-twin row projections (``card_row``,
                         ``board_row``) — re-keys of ``summary``'s builders
 store           stores  ``BoardStore`` — the verbs; nothing imports it but the map
-patches         stores  the ``state.patched`` producer: one ``board_card`` row per card write, emitted inside the board lock
 flow_graph      stores  the authored agent map (the flow chart), ingested whole and kept per owner agent
 flow_graph_reads stores the saved flow charts read back: one chart, the charts holding an agent, which chart set each edge
 ==============  ======  =========================================================

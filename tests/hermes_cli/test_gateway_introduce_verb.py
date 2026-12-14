@@ -228,7 +228,7 @@ def test_introduce_stamps_the_correlation_on_the_envelope_and_refuses_an_unfit_t
 ):
     """R-IP17: the grant id is the correlation id and every party writes it.
     Every party can only write ONE token if every party agrees what a legal one
-    is, so the fence is the RPC lane's own (``state_patches``) rather than a
+    is, so the fence is the RPC lane's own (``store.correlation_ids``) rather than a
     second spelling — and an unfit token is REFUSED rather than repaired,
     because a sanitized id would print a value neither side used."""
 

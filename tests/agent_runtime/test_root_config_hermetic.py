@@ -1,11 +1,11 @@
 """ROOT-scope config resolution must never reach the operator's live runtime.
 
 ``agent_runtime`` has a whole class of policy — ``config.ROOT_ONLY_CONFIG_KEYS``
-(``agent_runtime/store/config/schema.py:109``) — that is read ONLY through
+(``agent_runtime/store/config/schema.py``) — that is read ONLY through
 ``config.harness_root_config_path()``, i.e. through ``HERMES_HOME`` as resolved
-by ``hermes_constants.get_default_hermes_root()``. Four live readers hang off
-it: ``store.delta_patches_enabled``, ``mcp_admission.admission_config``,
-``config.chat_lane_restore_toolsets``, ``config.mission_chat_workdir``.
+by ``hermes_constants.get_default_hermes_root()``. Live readers hang off it:
+``mcp_admission.admission_config``, ``config.chat_lane_restore_toolsets``,
+``config.mission_chat_workdir``, the ``mission_chat_*`` knobs.
 
 If that resolution ever escapes the sandbox, every one of those readers starts
 answering out of a ``config.yaml`` this repo does not control — and the suite
@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.store import harness_root_config_path, load_root_runtime_config
-from agent_runtime.store import delta_patches_enabled
+from agent_runtime.store import mission_chat_dispatch_max_concurrent
 from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_hermes_head_home
 
@@ -69,19 +69,16 @@ def test_root_config_file_does_not_exist_unless_a_test_wrote_it():
 
 
 def test_root_gated_reader_answers_from_the_shipped_default_not_a_live_file():
-    """``delta_patches_enabled()`` is the reader that actually got burned.
-
-    2026-08-13: the producer lane hung on ``agent_runtime.read_model.
-    delta_patches`` living in ONE untracked file on ONE machine. Pin the
-    property that makes the suite's answer reproducible on any machine: with no
-    root config present, the reader returns the SHIPPED default rather than
-    whatever an operator's file happens to say.
+    """2026-08-13: a root-only knob living in ONE untracked file on ONE machine got
+    burned. Pin the property that makes the suite's answer reproducible on any
+    machine: with no root config present, a root-gated reader returns the SHIPPED
+    default rather than whatever an operator's file happens to say.
     """
 
-    from agent_runtime.store import SHIPPED_DELTA_PATCHES
+    from agent_runtime.store import MissionChatConfig
 
     assert not harness_root_config_path().exists()
-    assert delta_patches_enabled() is SHIPPED_DELTA_PATCHES
+    assert mission_chat_dispatch_max_concurrent() == MissionChatConfig().dispatch_max_concurrent
 
 
 def test_live_operator_root_is_not_what_the_suite_reads():
@@ -226,12 +223,12 @@ def test_root_loader_is_reachable_and_reads_the_sandbox(tmp_path):
     path = harness_root_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        "agent_runtime:\n  read_model:\n    delta_patches: false\n", encoding="utf-8"
+        "agent_runtime:\n  mission_chat:\n    dispatch_max_concurrent: 7\n", encoding="utf-8"
     )
 
     cfg = load_root_runtime_config()
-    assert cfg.read_model.delta_patches is False
-    assert delta_patches_enabled() is False, (
+    assert cfg.mission_chat.dispatch_max_concurrent == 7
+    assert mission_chat_dispatch_max_concurrent() == 7, (
         "the sandbox root config was written and ignored — the reader resolves "
         "one path and loads another"
     )
@@ -268,17 +265,17 @@ def test_root_reader_is_immune_to_the_active_profile_redirect(tmp_path, monkeypa
     )
 
     (root / "config.yaml").write_text(
-        "agent_runtime:\n  read_model:\n    delta_patches: false\n", encoding="utf-8"
+        "agent_runtime:\n  mission_chat:\n    dispatch_max_concurrent: 7\n", encoding="utf-8"
     )
     (profile / "config.yaml").write_text(
-        "agent_runtime:\n  read_model:\n    delta_patches: true\n", encoding="utf-8"
+        "agent_runtime:\n  mission_chat:\n    dispatch_max_concurrent: 9\n", encoding="utf-8"
     )
 
-    assert load_root_runtime_config().read_model.delta_patches is False, (
+    assert load_root_runtime_config().mission_chat.dispatch_max_concurrent == 7, (
         "load_root_runtime_config() answered from profiles/alice/config.yaml — "
         "the sticky-active profile is shadowing harness-global policy again"
     )
-    assert delta_patches_enabled() is False, (
+    assert mission_chat_dispatch_max_concurrent() == 7, (
         "the ROOT_ONLY reader answered from the profile copy, which "
         "config.ROOT_ONLY_CONFIG_KEYS documents as inert"
     )

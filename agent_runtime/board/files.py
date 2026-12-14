@@ -143,15 +143,9 @@ def archive_card_locked(
     updated_by: str,
     emit: Callable[..., None] | None,
     record_tombstone: bool = True,
-    patch: Callable[[BoardCard], None] | None = None,
 ) -> None:
-    """Archive ``card`` under the caller's ``board_lock``.
-
-    ``patch`` is the store's ``board_card`` producer
-    (``patches.emit_card_remove``), called after every file write and BEFORE
-    the paired ``board.card.archived`` — the lock is what orders the two.
-    ``None`` for the silent realm-pull arm, which appends no event either.
-    """
+    """Archive ``card`` under the caller's ``board_lock``. ``emit`` is ``None`` for
+    the silent realm-pull arm, which appends no event."""
 
     card.state = "archived"
     card.revision += 1
@@ -175,8 +169,6 @@ def archive_card_locked(
         # MUTATION: skip this and test_realm_board_card_archived_by_a_pull's
         # "deleted himself" case reddens.
         realm_held.forget(board_realm_held_path(board.board_id), card.card_id)
-    if patch is not None:
-        patch(card)
     if emit is not None:
         emit(
             "board.card.archived",

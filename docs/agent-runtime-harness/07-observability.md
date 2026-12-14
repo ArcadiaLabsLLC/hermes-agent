@@ -108,7 +108,7 @@ the create receipt (`agent_create_phases.py:23-24`) then inherited verbatim.
    `build_ms` off the envelope the build stamped rather than re-timing it;
    `snapshot_build`'s deprecated `elapsed_ms=` carries the identical value as
    `waited_ms=` (`agent_runtime/stream/vocabulary.py`); `agent_create_phases` repeats
-   `instance_ms` from the RPC result (`agent_create_phases.py:83-87`).
+   `instance_ms` from the RPC result (`agent_create_phases.py:72-76`).
 
 **Rule 1 has a LIST form**: a list that was shortened is as much a silent zero
 as a phase that defaulted, so a row carrying a list must also carry every way
@@ -195,11 +195,11 @@ what the fixture mirror below enforces.
 | `stream_attach op=… purpose=… … pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied` | boot-investigation join (third `pid=`-bearing family) |
 | `stream_denied lane=… reason=… connection=… client=… transport=… tier=… pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied`, emitted from `serve.py::_deny_subscribe`  | the other half of `stream_attach`: WHICH of the six subscribe refusals closed a lane, and on which connection. Added because a cockpit's stream to a second machine died 7 ms after its subscribe on 2026-09-04 and neither machine held the reason (R-D26); `tests/agent_runtime/test_serve_socket_lane.py` |
 | `snapshot_core_cache …` / `snapshot_core_cache_write …` / `snapshot_core_shadow …` / `snapshot_core_cache_lane_closed …` | `agent_runtime/core_cache/` — see the channel table below | `agent_runtime/core_cache_census.py` via `scripts/core_cache_demote_census.py` |
-| `persona_prewarm done persona=… elapsed_ms=…` | const `PREWARM_DONE_RECEIPT` (`persona_prewarm.py:181`), emitted by `_worker` | pacing census; pinned at `tests/agent_runtime/test_persona_prewarm.py:491` |
+| `persona_prewarm done persona=… elapsed_ms=…` | const `PREWARM_DONE_RECEIPT` (`persona_prewarm.py:181`), emitted by `_worker` | pacing census; pinned at `tests/agent_runtime/test_persona_prewarm.py:484` |
 | `persona_chat_actor_prewarm root=… outcome=… elapsed_ms=…` | const `persona_chat_actor_prewarm.py` (`CHAT_ACTOR_PREWARM_DONE_RECEIPT`), emitted in `_drain` | did the chat's actor get built before its first message; format pinned at `tests/agent_runtime/test_persona_chat_actor_prewarm.py` |
 | `persona_chat_actor_prewarm pass candidates=… queued=… skipped=… elapsed_ms=…` | const `persona_chat_actor_prewarm.py` (`CHAT_ACTOR_PREWARM_PASS_RECEIPT`), emitted in `prewarm_chat_actors_on_boot` | one line per boot pass; the `candidates`/`queued` gap is `max_hot_sessions` doing its job |
 | `resident_signature_diff root=… components=…` | const `persona_chat_continuity.py` (`RESIDENT_SIGNATURE_DIFF_RECEIPT`), emitted in `PersonaChatRuntimeRegistry.acquire` | why a resident actor was NOT reused: the signature component NAMES that moved (never digests, never values — the components include prompt- and policy-adjacent material). Twin of the turn record's `resident_rebuild_component_<name>` flags; format pinned at `tests/agent_runtime/test_persona_chat_continuity.py` |
-| `agent_create_phases persona=… instance_ms=… phases=… pid=…` | const `agent_create_phases.py:88-90`, emitted `:232-237` | drop-latency attribution; pinned at `tests/agent_runtime/test_agent_create_subphases.py:152` |
+| `agent_create_phases persona=… instance_ms=… phases=… pid=…` | const `agent_create_phases.py:77-79`, emitted `:202-208` | drop-latency attribution; pinned at `tests/agent_runtime/test_agent_create_subphases.py:152` |
 | `harness serve boot timeline: <k=v …>` | `hermes_cli/harness_parts/serve/boot_phases.py::_announce_ready`, line built by `BootTimeline.log_line` (`agent_runtime/serve/registry/boot_timeline.py`) | operator grep; the same method also puts the timeline on the `ready` frame |
 | `API call #N: model=… provider=… in=… out=… total=… latency=…s[ cache=…][ ttfb=…s]` | `agent/conversation_loop.py:3473-3479` | provider-vs-hermes attribution; `tests/run_agent/test_api_call_ttfb.py` |
 | `stream_gap_receipt request=… model=… end=… gap_ms=… events=… kinds=… chunks=… bytes=… first_chunk_ms=… last_chunk_ms=… text_chunk_ms=… parse_first_ms=… parse_last_ms=… first_lag_ms=… max_lag_ms=… text_lag_ms=… stall_samples=… stall_max_ms=… stall_over50_ms=… output_tokens=… reasoning_tokens=… reasoning_summary_chars=… gap_ms_per_reasoning_token=…` | `agent_runtime/observability/stream_gap_receipt.py` (`STREAM_GAP_RECEIPT`), one line per streamed Codex request on its terminal event (just ahead of `API call #N`); byte stamps ride `install_transport_phase_trace` (the wrap goes on the first response after the receipt opens, any content type, and every hook reads the receipt off the httpx client -- h-send-window: all live receipts before it read `chunks=0`), parse stamps the fork seam in `run_codex_stream`'s `_on_event` | splits the first-event → first-text gap: no bytes in the window (`chunks=0`, late `text_chunk_ms`) is provider silence; counted `kinds` with ~0 lag is provider frames that are not reply text; large `max_lag_ms` or `stall_max_ms`/`stall_over50_ms` is this process (a GIL-starved reader or a slow parse). Window times are ms from the first parsed event; lag is a lower bound. `first_lag_ms` is the first event's own (a cold process pays the SDK's event-model build there). Offline cases in `tests/agent_runtime/test_stream_gap_receipt.py` |
@@ -241,15 +241,14 @@ on the serve's clock, worker or not. The worker's own build-time receipts
 (`snapshot_agents_readiness …`) come back in its reply and are written by the
 serve under the serve's `pid` (ruling R5), so the `pid` joins above are unchanged.
 
-`hermes harness observe snapshot-builds --since 2h [--json] [--log PATH]` derives,
-read-only, from `agent.log` and its rotations: builds (led / shadow), total and max
-`build_ms`, builds by trigger (`caller/reason`), the executor split (`unknown` for a
-line written before these fields existed), worker fallbacks, and the distinct turns
-affected (`agent_runtime/observability/snapshot_build_census.py::census_builds`).
+`hermes harness observe snapshot-builds` (the census over these build receipts) went with
+the frame's patch rows (row RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL):
+nothing writes its lines any more. The log reading it shared lives on in
+`agent_runtime/observability/agent_log_files.py` for `turn-timing`.
 
-On a QA serve both observe verbs take `--qa-namespace-root <QA folder>/hermes-namespaces/stagec-…`
+On a QA serve the observe verb takes `--qa-namespace-root <QA folder>/hermes-namespaces/stagec-…`
 (RT-OBSERVE-QA-LANE-NAMESPACE-REFUSED): `--namespace stagec-*` is refused from outside the launcher
-(only the signed-in account's namespace is reachable there), so the verbs read the lane's FOLDER
+(only the signed-in account's namespace is reachable there), so the verb reads the lane's FOLDER
 instead, resolving no namespace: its `profiles/base/logs/agent.log` and its `agent-runtime` store,
 read only, QA namespaces only (`hermes_cli/harness_parts/observe_commands.py::qa_namespace_paths`).
 That is the QA recipe for a perf row whose read is an observe verb; never grep `agent.log` by hand.
@@ -353,14 +352,12 @@ client sends none and an older serve ignores it (row
 
 ### Create, prewarm, boot
 
-`agent_create_phases` bills ten named spans of one mint — `bindable_ms`,
-`chat_root_ms`, `instance_write_ms`, `create_patch_ms`, `wire_row_ms`,
-`permission_options_ms`, `chat_lane_scope_ms`, `tool_visibility_ms`,
-`event_append_ms`, `spawned_by_write_ms` (`agent_create_phases.py:103-127`) —
-rendered `name:ms,name:ms` in that order, or the token `-` when nothing was
-recorded (`NO_PHASES`, `:96`), so a parser never has to tell "no such key" from
-"nothing ran". Spans ride a `ContextVar`, so a concurrent snapshot build on
-another thread cannot land in a create's receipt (`:60-62`).
+`agent_create_phases` bills five named spans of one mint — `bindable_ms`,
+`chat_root_ms`, `instance_write_ms`, `event_append_ms`, `spawned_by_write_ms`
+(`agent_create_phases.py:92-105`) — rendered `name:ms,name:ms` in that order, or
+the token `-` when nothing was recorded (`NO_PHASES`, `:85`), so a parser never
+has to tell "no such key" from "nothing ran". Spans ride a `ContextVar`, so a
+concurrent build on another thread cannot land in a create's receipt (`:44-48`).
 
 **`phases.skills_ms` is an ACK field, not a log line, and that is deliberate.**
 The create's third phase (05 §9) bills itself into `result["phases"]["skills_ms"]`

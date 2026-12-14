@@ -19,6 +19,7 @@ from agent_runtime.office.models import ARCHIVED_LEDGER_CAP
 from agent_runtime.vocabulary import merge_archived_ledgers_by_origin
 from agent_runtime.office.normalize import _safe_actor_ref
 from agent_runtime.vocabulary import safe_id
+from agent_runtime.office.changes import notify_office_change
 
 if TYPE_CHECKING:
     from agent_runtime.office.store import OfficeStore
@@ -83,10 +84,8 @@ def adopt_remote_surface(
     carries the fuller ledger back to the realm. That is the honest state:
     this install now holds a ledger the realm has not seen.
 
-    A CREATE emits only the domain ``office.surface.created`` and no patch —
-    the same ruling ``update_surface`` rides for the same reason (a client
-    that has never held this workspace answers a three-field subset with
-    ``patch_without_target`` and pays for the patch AND the core).
+    A CREATE emits only the domain ``office.surface.created``; a rewrite of an
+    existing surface tells the office's subscribers (``notify_office_change``).
     """
 
     wsid = safe_id(surface.workspace_id)
@@ -110,9 +109,7 @@ def adopt_remote_surface(
         _write_surface(surface)
         realm_held.write_realm_held(office_realm_held_path(wsid), held)
         if existed:
-            # INSIDE the lock and BEFORE the domain event, like every other
-            # emitter in this class — see ``_emit_surface_patch``.
-            store._emit_surface_patch(surface, correlation_id=correlation_id)
+            notify_office_change(wsid)
             store._emit(
                 "office.surface.updated",
                 correlation_id,
@@ -138,7 +135,7 @@ def adopt_remote_actor(
     puts a desk on somebody's canvas. Before H1 this was
     ``atomic_json_write(office_actor_path(...))`` inside
     ``apply_office_pull``, so an adopted desk was invisible to the office
-    subscribe lane, to the patch fold, and to anything tailing ``office.*``.
+    subscribe lane and to anything tailing ``office.*``.
 
     Three properties the raw write had and this verb must not lose, each
     pinned by a test rather than by this sentence:
@@ -178,12 +175,8 @@ def adopt_remote_actor(
     actor.workspace_id = wsid
     actor.updated_by = _safe_actor_ref(updated_by)
     with office_lock(wsid):
-        # ABSENCE of the live row, asked under the lock that will hold for
-        # the write — the same question ``upsert_actor`` asks, and the only
-        # one the fold's insert-on-absent cares about.
-        created = not store.actor_exists(wsid, actor.actor_key)
         _write_actor(actor)
-        store._emit_actor_patch(actor, created=created, correlation_id=correlation_id)
+        notify_office_change(wsid)
         store._emit(
             "office.actor.upserted",
             correlation_id,

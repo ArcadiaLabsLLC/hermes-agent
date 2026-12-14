@@ -287,21 +287,6 @@
       ]
     },
     {
-      "id": "the-patch-snapshot-collapses-none-onto-empty",
-      "path": "agent_runtime/agents/identity/persona_assignments/store.py",
-      "symbol": "PersonaInstanceStore._profile_patch_snapshot",
-      "operator": "collapse-the-tri-state-third-value",
-      "find": "            \"skill_overrides\": (\n                list(instance.skill_overrides) if instance.skill_overrides is not None else None\n            ),",
-      "replace": "            \"skill_overrides\": list(instance.skill_overrides or []),",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_state_patches.py::test_flag_on_inherit_skills_ships_a_null_skill_overrides_field"
-      ]
-    },
-    {
       "id": "s4-an-omitted-skill-flag-clears-every-instance-override",
       "path": "hermes_cli/harness_parts/persona/instance_commands.py",
       "symbol": "_cmd_persona_instance_update_profile",
@@ -1601,21 +1586,6 @@
       ]
     },
     {
-      "id": "ax5-the-projection-guard-goes-blind-to-a-short-read",
-      "path": "agent_runtime/office/patches.py",
-      "symbol": "_emit_actor_patch",
-      "operator": "demote-only-on-truncation",
-      "find": "            if scan.unreadable or len(scan.actors) > MAX_OFFICE_ACTORS_PROJECTED:",
-      "replace": "            if len(scan.actors) > MAX_OFFICE_ACTORS_PROJECTED:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_office_state_patches.py::test_a_workspace_that_reads_SHORT_keeps_the_honest_refresh_too"
-      ]
-    },
-    {
       "id": "ax6-an-unkeyed-remote-payload-leaves-no-trace",
       "path": "agent_runtime/realms/sync/office_sync.py",
       "symbol": "_read_remote_office",
@@ -2197,22 +2167,7 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_persona_instance_pull.py::test_the_mint_emits_a_delta_patch_on_the_event_log"
-      ]
-    },
-    {
-      "id": "ir-h3-the-mint-reaches-no-live-consumer",
-      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
-      "symbol": "replicate_instance",
-      "operator": "drop-the-delta-patch",
-      "find": "        if created:\n            emit_persona_instance_create(store.event_log, instance)\n        else:\n            emit_persona_instance_patch(",
-      "replace": "        if False:\n            emit_persona_instance_create(store.event_log, instance)\n        elif False:\n            emit_persona_instance_patch(",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_persona_instance_pull.py::test_the_mint_emits_a_delta_patch_on_the_event_log"
+        "tests/agent_runtime/test_persona_instance_pull.py::test_the_mint_reaches_the_live_agent_list_push"
       ]
     },
     {
@@ -2385,8 +2340,8 @@
       "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "retire_replica",
       "operator": "run-the-office-half",
-      "find": "        store._event(\"persona_instance.retired\", instance, payload)\n        emit_persona_instance_remove(store.event_log, instance)\n        return {\n            \"persona_instance_id\": instance.id,\n            \"persona_id\": instance.persona_id,\n            \"archive_path\": str(archived_path),",
-      "replace": "        store._event(\"persona_instance.retired\", instance, payload)\n        emit_persona_instance_remove(store.event_log, instance)\n        store._archive_office_placements(instance)\n        return {\n            \"persona_instance_id\": instance.id,\n            \"persona_id\": instance.persona_id,\n            \"archive_path\": str(archived_path),",
+      "find": "        store._event(\"persona_instance.retired\", instance, payload)\n        return {\n            \"persona_instance_id\": instance.id,\n            \"persona_id\": instance.persona_id,\n            \"archive_path\": str(archived_path),",
+      "replace": "        store._event(\"persona_instance.retired\", instance, payload)\n        store._archive_office_placements(instance)\n        return {\n            \"persona_instance_id\": instance.id,\n            \"persona_id\": instance.persona_id,\n            \"archive_path\": str(archived_path),",
       "test": [
         "{python}",
         "-m",
@@ -2408,66 +2363,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_persona_instance_drift.py::test_the_revert_table_is_total_over_the_new_family"
-      ]
-    },
-    {
-      "id": "iws-ws1-the-scope-patch-carries-only-the-pointer-that-moved",
-      "path": "agent_runtime/store/state_patch_rows.py",
-      "symbol": "emit_scope_patch",
-      "operator": "drop-the-unmoved-pointer-from-the-row",
-      "find": "    changed: dict[str, Any] = {\n        \"active_workspace_id\": safe_id(active_workspace_id),\n        \"active_realm_id\": safe_id(active_realm_id),\n    }",
-      "replace": "    changed: dict[str, Any] = {\n        \"active_workspace_id\": safe_id(active_workspace_id),\n    }",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_scope_patch_coverage.py::test_set_active_emits_the_scope_row_beside_its_domain_event"
-      ]
-    },
-    {
-      "id": "iws-ws1-a-cleared-pointer-leaves-the-row-as-an-absent-key",
-      "path": "agent_runtime/store/state_patch_rows.py",
-      "symbol": "emit_scope_patch",
-      "operator": "drop-null-pointers-from-the-payload",
-      "find": "        \"active_realm_id\": safe_id(active_realm_id),\n    }\n    return emit_state_patch(",
-      "replace": "        \"active_realm_id\": safe_id(active_realm_id),\n    }\n    changed = {k: v for k, v in changed.items() if v is not None}\n    return emit_state_patch(",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_scope_patch_coverage.py::test_a_cleared_pointer_is_a_null_on_the_wire_not_an_absent_key"
-      ]
-    },
-    {
-      "id": "iws-ws1-the-activate-events-free-ride-at-an-undeclaring-client",
-      "path": "agent_runtime/patch_coverage.py",
-      "symbol": "module",
-      "operator": "un-gate-the-paired-domain-events",
-      "find": "    \"workspace.activated\": SCOPE_ENTITY,\n    \"realm.activated\": SCOPE_ENTITY,\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_scope_patch_coverage.py::test_the_two_activate_events_are_covered_and_gated_on_the_scope_entity"
-      ]
-    },
-    {
-      "id": "iws-ws1-the-activation-write-emits-no-row-to-express-it",
-      "path": "agent_runtime/store/base.py",
-      "symbol": "apply_activation",
-      "operator": "drop-the-paired-patch-from-the-chokepoint",
-      "find": "    _emit_active_scope_patch(event_log)\n    payload = {key: value, \"name\": name} if value else {\"cleared\": True}",
-      "replace": "    payload = {key: value, \"name\": name} if value else {\"cleared\": True}",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_scope_patch_coverage.py::test_set_active_emits_the_scope_row_beside_its_domain_event"
       ]
     },
     {
@@ -3389,18 +3284,18 @@
       ]
     },
     {
-      "id": "sh-resolve-adopt-arm-writes-past-the-patch-lane",
+      "id": "hmframe1-a-local-resolve-tells-no-office-subscriber",
       "path": "agent_runtime/office/conflicts.py",
       "symbol": "resolve_conflict",
-      "operator": "drop-the-adopted-rows-patch",
-      "find": "                        store._emit_actor_patch(\n                            actor, created=created, correlation_id=correlation_id\n                        )",
-      "replace": "                        pass",
+      "operator": "drop-the-ledger-notify",
+      "find": "        _archive_actor_conflict_sidecar(wsid, actor_key)\n        # The conflict ledger moved on ALL THREE arms: the subscribers re-read the office.\n        notify_office_change(wsid)",
+      "replace": "        _archive_actor_conflict_sidecar(wsid, actor_key)",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_serve_rpc_office_resolve.py::test_the_adopt_arm_emits_the_actor_patch_its_archive_sibling_always_did"
+        "tests/agent_runtime/test_serve_rpc_office_resolve.py::test_every_resolve_arm_tells_the_office_subscribers"
       ]
     },
     {

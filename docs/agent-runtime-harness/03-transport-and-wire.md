@@ -1719,7 +1719,7 @@ than the `delta` it replaced — the consumer pays the patch and then a whole co
 anyway. So it declares: `hermes harness stream --fold-entities a,b`
 (`hermes_cli/harness_parts/parser/machine.py::add_stream`, parsed by
 `agent_runtime/patch_coverage.py::parse_fold_entities_option`)
-or `{"op":"subscribe","lane":"stream","fold_entities":[…]}` (`:2623-2631`).
+or `{"op":"subscribe","lane":"stream","fold_entities":[…]}`.
 Rules, all in `agent_runtime/patch_coverage.py`:
 
 - **Omitting the declaration means `HISTORICAL_FOLD_ENTITIES = {persona_instance,
@@ -1992,7 +1992,7 @@ the rest are hand-maintained and validated by shape + live-classifier agreement
 semantics over entities the seeded root does not contain. `patch_remove.json` is
 un-emittable today — the `incident.closed` remove fold, de-registered with its
 last writer, kept classifying by
-`patch_coverage.HISTORICAL_COVERED_DOMAIN_EVENT_TYPES` (`:204`).
+`patch_coverage.HISTORICAL_COVERED_DOMAIN_EVENT_TYPES`.
 
 **Update rule: these fixtures change only in a cross-stack change that lands
 hermes AND the launcher together** — regenerate, copy bytes, update both

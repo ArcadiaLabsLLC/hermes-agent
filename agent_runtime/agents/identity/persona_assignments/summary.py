@@ -10,7 +10,6 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.install_roots import persona_instance_address_field
-from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
 from agent_runtime.agents.characters.character_assignment import resolve_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template
@@ -67,24 +66,22 @@ __all__ = [
 
 def _chat_lane_tool_options(instance: PersonaInstance, visibility_persona: AgentPersona) -> Any:
     """The instance's chat-lane permission options, scoped as the chat lane scopes them."""
-    with timed_create_subphase("permission_options_ms"):
-        tool_options = permission_options_for_chat(
-            visibility_persona,
-            session_id=instance.default_chat_session_id,
-            task_id=instance.current_task_id,
-            goal_id=instance.goal_id,
-            runtime_root=instance.runtime_root,
-        )
+    tool_options = permission_options_for_chat(
+        visibility_persona,
+        session_id=instance.default_chat_session_id,
+        task_id=instance.current_task_id,
+        goal_id=instance.goal_id,
+        runtime_root=instance.runtime_root,
+    )
     # T9b: this preview is the persona instance's operator CHAT lane, so it
     # must reflect the chat-lane scoping (augmentation + cost cuts + restore
     # knob + registry hygiene) — not the raw effective_toolsets. Lazy import
     # avoids a module-load cycle; the chat-lane authority stays single.
     from agent_runtime.chat_tools import apply_chat_lane_tool_scope
 
-    with timed_create_subphase("chat_lane_scope_ms"):
-        apply_chat_lane_tool_scope(
-            visibility_persona, tool_options, session_id=instance.default_chat_session_id
-        )
+    apply_chat_lane_tool_scope(
+        visibility_persona, tool_options, session_id=instance.default_chat_session_id
+    )
     return tool_options
 
 
@@ -295,12 +292,11 @@ def persona_instance_summary(
         # single HUD authority now). The always-visible agents drawer renders only
         # the head SCALARS below, derived at emit from the same tool-visibility
         # resolution (never from the retired hud state).
-        with timed_create_subphase("tool_visibility_ms"):
-            tool_resolution = resolve_tool_visibility(
-                visibility_persona,
-                tool_options,
-                include_readiness=False,
-            )
+        tool_resolution = resolve_tool_visibility(
+            visibility_persona,
+            tool_options,
+            include_readiness=False,
+        )
         # Fallback follows the RUNTIME DEFAULT (see snapshot._agent_summary).
         summary["permission_mode"] = tool_resolution.get("permission_mode") or default_permission_mode()
         summary["mutation_boundary"] = tool_resolution["mutation_boundary"]

@@ -17,14 +17,6 @@ but the two properties that make the cut safe:
    RT-TASK-BOUND-MISSION-LANES; the launcher decodes it no more) —
    ``test_current_task_id_left_both_lanes`` pins that.
 
-2. **Both projection lanes moved together.** The full snapshot row and the
-   incremental ``state_patches`` row are separate producers of the same shape,
-   and the Launcher folds whatever wire fields a patch carries with NO allowlist.
-   Cutting only the snapshot copy would therefore let the first incremental
-   update re-add a key the rebuild had dropped. The ledger's entry named only the
-   snapshot; ``test_the_patch_lane_projects_no_key_the_snapshot_row_lacks`` is
-   the gate that makes that class impossible rather than merely noticed.
-
 The three writer-less fields that STAYED (``token_budget_used``,
 ``last_heartbeat_at``, ``current_assignment_id``) are pinned too, because "we
 kept it on purpose" is exactly the fact a later cleanup pass will otherwise
@@ -33,7 +25,6 @@ re-discover as debt and delete.
 
 from __future__ import annotations
 
-from agent_runtime import state_patches
 from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
 from agent_runtime.agents import persona_instance_summary
 from agent_runtime.agents import HELD_REASON_ACTIVE, classify_orphan_persona_instances
@@ -113,42 +104,14 @@ def test_the_alias_cut_kept_the_value():
 
 
 def test_current_task_id_left_both_lanes():
-    """RT-TASK-BOUND-WIRE-PRUNE: neither the snapshot row nor a patch carries it.
+    """RT-TASK-BOUND-WIRE-PRUNE: the row does not carry it.
 
     KILLING MUTATION: put ``"current_task_id": instance.current_task_id`` back in
-    ``persona_instance_summary`` -> red here (and the patch-lane parity test stays
-    green only because both lanes moved together).
+    ``persona_instance_summary`` -> red here.
     """
 
     instance = _instance(current_task_id="task_stored")
     assert "current_task_id" not in persona_instance_summary(instance)
-    assert "current_task_id" not in state_patches._persona_instance_wire_row(instance, None)
-    assert state_patches._PERSONA_INSTANCE_STORE_TO_WIRE["current_task_id"] == ()
-
-
-def test_the_patch_lane_projects_no_key_the_snapshot_row_lacks():
-    """The incremental lane may never carry a key the full rebuild dropped."""
-
-    instance = _instance(current_assignment_id="assign_live")
-    snapshot_keys = set(persona_instance_summary(instance))
-    patch_keys = set(state_patches._persona_instance_wire_row(instance, None))
-    extra = patch_keys - snapshot_keys
-    assert not extra, (
-        "state_patches would ADD these keys to a row the full snapshot no longer "
-        f"has; the launcher folds patch fields with no allowlist: {sorted(extra)}"
-    )
-
-
-def test_the_store_to_wire_map_names_only_projected_fields():
-    """Every wire field the steer map promises must actually be projected."""
-
-    projected = set(state_patches._persona_instance_wire_row(_instance(), None))
-    promised = {
-        field
-        for fields in state_patches._PERSONA_INSTANCE_STORE_TO_WIRE.values()
-        for field in fields
-    }
-    assert promised <= projected, sorted(promised - projected)
 
 
 def test_the_orphan_hold_still_protects_a_row_with_live_pointers():

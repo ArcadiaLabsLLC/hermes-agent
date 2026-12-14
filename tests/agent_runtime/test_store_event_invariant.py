@@ -23,10 +23,7 @@ import agent_runtime.store as store_module
 # Write primitives whose presence marks a function as a store writer.
 _WRITE_CALLS = {"_write_model", "atomic_json_write"}
 # Calls that count as coupling an event to the mutation.
-# ``emit_persona_updated`` appends ``persona.updated`` beside its paired
-# ``persona`` patch (agents/identity/persona_patch.py) — the one door for that event;
-# a first write projects first and appends after (``PreparedPersonaUpdated.append``).
-_EVENT_CALLS = {"append", "emit_store_event", "emit_persona_updated"}
+_EVENT_CALLS = {"append", "emit_store_event"}
 
 # Functions allowed to write WITHOUT appending an event, each with the reason
 # the exemption is sound. Adding a name here is a reviewed decision, not a

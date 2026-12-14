@@ -50,7 +50,6 @@ import agent_runtime.office.adoption as adoption_lane
 import agent_runtime.office.archive as archive_lane
 import agent_runtime.office.conflicts as conflicts_lane
 import agent_runtime.office.guards as guards_lane
-import agent_runtime.office.patches as patches_lane
 import agent_runtime.office.surface_writes as surface_writes_lane
 from agent_runtime.office.files import read_actor_dir
 from agent_runtime.office.models import ActorScan
@@ -83,9 +82,6 @@ class OfficeStore:
         what keeps a gestureless event byte-identical to before this key existed.
         """
 
-        # Function-local like every other ``state_patches`` reach in this
-        # package, so the patch module's import weight stays off the store's
-        # own import path.
         from agent_runtime.store import CORRELATION_ID_KEY, normalize_correlation_id
 
         token = normalize_correlation_id(correlation_id)
@@ -170,13 +166,6 @@ class OfficeStore:
     # ── lanes (composition): each binding makes a lane function a method, so
     # ``store.<name>(...)`` — and a test patching the class attribute — resolves
     # exactly as it did when the body lived here.
-
-    # patches
-    _emit_actor_patch = patches_lane._emit_actor_patch
-    _emit_surface_patch = patches_lane._emit_surface_patch
-    _emit_actor_remove_patch = patches_lane._emit_actor_remove_patch
-    _emit_conflict_resolved_patch = patches_lane._emit_conflict_resolved_patch
-    _emit_surface_refresh_patch = patches_lane._emit_surface_refresh_patch
 
     # surface_writes
     ensure_surface = surface_writes_lane.ensure_surface

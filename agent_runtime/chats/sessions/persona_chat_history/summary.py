@@ -45,9 +45,7 @@ def persona_chat_frame_history(*, timings: dict[str, int] | None = None, also_pi
                                **kwargs: Any) -> list[dict[str, Any]]:
     """The snapshot frame's chat history: :data:`FRAME_RECENT_CHATS` recent chats, live ones pinned.
 
-    The ONE call the core (``snapshot.sections``) and the ``persona_chat_turn`` overlay
-    (``turn_section_read``) make, so the overlay's ``omitted`` / ``evicted_roots`` are the
-    core's bound by construction (owner ruling 2026-11-22, lane w1122f-agentlist).
+    The bound the core (``snapshot.sections``) reads (owner ruling 2026-11-22, lane w1122f-agentlist).
 
     Every row carries ``clarify_token``: the chat's waiting question's token, or ``None``
     (RT-FU-THE-AGENT-LIST-SAYS-WHICH-CHATS-WAIT-FOR-YOUR-ANSWER). A chat with a waiting question

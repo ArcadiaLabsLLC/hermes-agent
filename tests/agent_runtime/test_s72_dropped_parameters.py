@@ -30,27 +30,14 @@ that genuinely reads those three, and it still does.
 ``_risk_if_ignored(kind, severity)`` — ``kind`` never loaded; the body
 branches on ``severity`` alone. A reader of the call site would reasonably
 believe the risk sentence is kind-specific. It is not.
-
-``emit_persona_instance_remove(reason=)`` — ``emit_state_patch`` has no field
-to carry a reason, so the caller computed ``safe_reason`` and handed it to a
-function that dropped it. The WHY travels on the paired domain event
-(``persona_instance.retired``), which does have a place for it. NOTE: the
-audit that found this said the caller-side edit could be deferred to a later
-stage. It could not — a caller passing a kwarg the callee no longer accepts is
-a ``TypeError`` at the one moment a persona instance retires. Both halves land
-together, and that is what the third test below pins.
 """
 
 from __future__ import annotations
 
-import ast
 import inspect
-import pathlib
 
 
-from agent_runtime import state_patches
 import agent_runtime.observability.health as observability
-from agent_runtime.agents import persona_assignments
 
 
 def test_risk_if_ignored_takes_only_what_it_branches_on():
@@ -62,35 +49,3 @@ def test_risk_if_ignored_takes_only_what_it_branches_on():
     )
 
 
-def test_persona_instance_remove_takes_no_reason_and_no_caller_passes_one():
-    """Both halves of the same fact, in one test, deliberately.
-
-    Splitting them is how the caller-side edit gets deferred to "a later
-    stage" and the retire path raises TypeError in between.
-    """
-
-    params = inspect.signature(state_patches.emit_persona_instance_remove).parameters
-    assert "reason" not in params, (
-        "emit_persona_instance_remove accepts `reason` again — `emit_state_patch` "
-        "has no field to carry it, so it can only be computed and discarded"
-    )
-    # AST, not a source grep: the question is whether any CALL passes a
-    # `reason` keyword, and a text scan cannot tell a call from the comment
-    # explaining why the kwarg went.
-    package_dir = pathlib.Path(persona_assignments.__file__).parent
-    trees = [ast.parse(path.read_text(encoding="utf-8")) for path in sorted(package_dir.glob("*.py"))]
-    calls = [
-        node
-        for tree in trees
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and (getattr(node.func, "id", None) or getattr(node.func, "attr", None))
-        == "emit_persona_instance_remove"
-    ]
-    assert calls, "no call site left — the retire path lost its remove patch"
-    for call in calls:
-        assert not any(kw.arg == "reason" for kw in call.keywords), (
-            "a caller passes `reason=` to emit_persona_instance_remove again. "
-            "The callee no longer accepts it, so this is a TypeError at the "
-            "moment a persona instance retires."
-        )

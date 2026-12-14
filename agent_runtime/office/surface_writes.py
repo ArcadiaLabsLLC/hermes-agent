@@ -21,6 +21,7 @@ from agent_runtime.office.noop import WriteOutcome, unchanged
 from agent_runtime.office.normalize import _normalize_folders, _safe_actor_ref
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.store import check_revision
+from agent_runtime.office.changes import notify_office_change
 
 if TYPE_CHECKING:
     from agent_runtime.office.store import OfficeStore
@@ -189,16 +190,8 @@ def update_surface_outcome(
     if not wsid:
         raise ValueError("invalid_request")
     # Read BEFORE the ensure below, because the ensure is what makes the
-    # answer stop being true. It decides whether this write gets an
-    # ``office_surface`` patch at all: a folder write that AUTHORED the
-    # office is a create as far as any reader is concerned, and the patch is
-    # a three-field SUBSET — a client that has never held this workspace
-    # would answer it ``patch_without_target`` and re-hydrate, paying the
-    # patch AND the core. That is not hypothetical: ``workspace_template``
-    # clones an office by calling ``ensure_surface`` and then this, and a
-    # template clone is exactly the case where no client holds the row.
-    # Creates stay full-core, which is the same ruling
-    # ``office.surface.created`` already rides.
+    # answer stop being true. A folder write that AUTHORED the office is a
+    # create: it rides ``office.surface.created`` and tells no subscriber.
     surface_existed = store.surface_exists(wsid)
     if not dry_run:
         store.ensure_surface(wsid, created_by=updated_by)
@@ -229,7 +222,7 @@ def update_surface_outcome(
             return WriteOutcome(live, written=False)
         _write_surface(surface)
         if surface_existed:
-            store._emit_surface_patch(surface, correlation_id=correlation_id)
+            notify_office_change(surface.workspace_id)
         store._emit(
             "office.surface.updated",
             correlation_id,

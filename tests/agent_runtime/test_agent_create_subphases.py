@@ -26,9 +26,8 @@ hermetic home, on this machine, with the ``check_fn`` cache deliberately holed:
 No test below asserts a millisecond, and none can reproduce those magnitudes:
 2,421 ms is the registry populate plus the whole toolset sweep, which is
 process-lifetime state a shared pytest session has already paid for and cannot
-safely un-pay (see :func:`rounds_per_projection_read`). The gates are the
-COUNTED mechanism instead — ``tools.registry``'s probe-round counter, attributed
-per projection read.
+safely un-pay. The gate is the COUNTED mechanism instead — ``tools.registry``'s
+probe-round counter.
 
 **The sweep half of that verdict was RETIRED on 2026-09-02, and the numbers
 above are historical from that date.** ``apply_chat_lane_tool_scope`` reached
@@ -36,9 +35,10 @@ the toolset sweep only through ``personas.all_registered_toolsets``, which asked
 ``get_available_toolsets()`` for a list of NAMES and paid one availability round
 per toolset for an ``available`` boolean it discarded; it now asks
 ``get_registered_toolset_names()``, identical key set, no probe. A create bills
-ZERO rounds to every one of the three reads, warmed or not, which is what
-:func:`test_a_mint_bills_no_probe_rounds_to_any_projection_read` asserts in
-place of the pair that measured the cost. The registry POPULATE — importing the
+ZERO rounds, warmed or not, which is what :func:`test_a_mint_bills_no_probe_rounds`
+asserts in place of the pair that measured the cost. Since the frame's patch rows
+went, a create projects no wire row at all, so the three projection reads are no
+longer on its path. The registry POPULATE — importing the
 38 modules under ``tools/`` — is untouched and is still the larger half of the
 2,421 ms; it is not counted by this instrument and never was. See
 ``docs/agent-runtime-harness/archive/serve-small-batch-field-notes-2026-09-02.md``
@@ -206,10 +206,6 @@ def test_a_completed_mint_emits_one_receipt_naming_its_persona_and_its_spans(
     assert set(spans) <= set(PHASE_ORDER)
     for key in (
         "chat_root_ms",
-        "create_patch_ms",
-        "wire_row_ms",
-        "chat_lane_scope_ms",
-        "tool_visibility_ms",
         "instance_write_ms",
         "spawned_by_write_ms",
     ):
@@ -237,12 +233,12 @@ def test_an_unentered_span_is_absent_from_the_receipt_never_a_zero():
 
     partial = CreateSubphases()
     partial.record("chat_root_ms", 0)
-    partial.record("tool_visibility_ms", 7)
+    partial.record("instance_write_ms", 7)
     # ``chat_root_ms`` RAN and cost under a millisecond: that zero is a
-    # measurement and must be printed. The eight spans that never ran must not
+    # measurement and must be printed. The spans that never ran must not
     # appear at all.
-    assert partial.formatted() == "chat_root_ms:0,tool_visibility_ms:7"
-    assert "permission_options_ms" not in partial.snapshot()
+    assert partial.formatted() == "chat_root_ms:0,instance_write_ms:7"
+    assert "bindable_ms" not in partial.snapshot()
 
 
 def test_a_span_entered_twice_sums_rather_than_reporting_only_its_last_visit():
@@ -251,9 +247,9 @@ def test_a_span_entered_twice_sums_rather_than_reporting_only_its_last_visit():
     bills twice instead of silently losing the first visit."""
 
     recorder = CreateSubphases()
-    recorder.record("wire_row_ms", 30)
-    recorder.record("wire_row_ms", 12)
-    assert recorder.snapshot()["wire_row_ms"] == 42
+    recorder.record("instance_write_ms", 30)
+    recorder.record("instance_write_ms", 12)
+    assert recorder.snapshot()["instance_write_ms"] == 42
 
 
 def test_an_undocumented_span_key_is_refused_at_the_call_site():
@@ -267,21 +263,20 @@ def test_an_undocumented_span_key_is_refused_at_the_call_site():
 
 
 def test_the_instrument_is_inert_for_every_caller_but_a_create():
-    """``persona_instance_summary`` runs once per persona per snapshot build.
-    The span sites on it must cost nothing when no create is recording, and —
+    """A span site must cost nothing when no create is recording, and —
     more importantly — must not leak a create's spans into a build that happens
     to run on the same thread afterwards."""
 
-    with agent_create_phases.timed_create_subphase("wire_row_ms"):
+    with agent_create_phases.timed_create_subphase("instance_write_ms"):
         pass  # no recorder installed: nothing to record into, and no raise
 
     with agent_create_phases.using_create_subphases(CreateSubphases()) as recorder:
-        with agent_create_phases.timed_create_subphase("wire_row_ms"):
+        with agent_create_phases.timed_create_subphase("instance_write_ms"):
             pass
-    assert "wire_row_ms" in recorder.snapshot()
+    assert "instance_write_ms" in recorder.snapshot()
 
     after = CreateSubphases()
-    with agent_create_phases.timed_create_subphase("wire_row_ms"):
+    with agent_create_phases.timed_create_subphase("instance_write_ms"):
         pass
     assert after.snapshot() == {}
 
@@ -289,75 +284,7 @@ def test_the_instrument_is_inert_for_every_caller_but_a_create():
 # ── the conviction ───────────────────────────────────────────────────────────
 
 
-@pytest.fixture
-def rounds_per_projection_read(monkeypatch):
-    """Bill each of the projection's three reads its own probe-round delta.
-
-    **Why counted rounds and not the receipt's milliseconds.** The receipt's
-    magnitudes are only separable in a genuinely COLD process — the 2,421 ms is
-    the registry populate plus the whole toolset sweep, and neither can be
-    undone mid-session (``invalidate_check_fn_cache()`` is real API that would
-    hand every later test in the run a cold re-probe of docker, playwright and
-    sockets; the ``import model_tools`` behind the registry cannot be unwound at
-    all). Inside a shared pytest process every span of an "unwarmed" create
-    measures single-digit milliseconds and a ranking between them would be
-    asserting scheduler noise.
-
-    The probe ROUND is the instrument that survives that, and it is the one this
-    lane already trusts (``test_persona_prewarm``'s whole gate is built on it).
-    One holed ``check_fn`` entry is enough to make the sweep run for real, and
-    attributing the resulting rounds to a NAMED read answers exactly the
-    question the receipt's milliseconds answer on a cold box: which of the
-    projection's three calls is the one paying.
-
-    Patched at the modules the create actually reaches through —
-    ``chat_lane_bundle`` (imported lazily inside ``persona_instance_summary``)
-    and ``persona_assignments`` (module-level import) — so a create routed some
-    other way would show up as an unattributed remainder rather than as a
-    silently passing zero.
-    """
-
-    from agent_runtime.agents import persona_assignments
-    from agent_runtime.chat_tools import chat_lane_bundle
-    from agent_runtime.chat_tools import tool_permissions
-
-    billed: dict[str, int] = {
-        "permission_options": 0,
-        "chat_lane_scope": 0,
-        "tool_visibility": 0,
-    }
-
-    def _billing(key: str, real):
-        def _wrapper(*args, **kwargs):
-            before = _probe_rounds()
-            try:
-                return real(*args, **kwargs)
-            finally:
-                billed[key] += _probe_rounds() - before
-
-        return _wrapper
-
-    monkeypatch.setattr(
-        persona_assignments.summary,
-        "permission_options_for_chat",
-        _billing("permission_options", tool_permissions.permission_options_for_chat),
-    )
-    monkeypatch.setattr(
-        chat_lane_bundle,
-        "apply_chat_lane_tool_scope",
-        _billing("chat_lane_scope", chat_lane_bundle.apply_chat_lane_tool_scope),
-    )
-    monkeypatch.setattr(
-        persona_assignments.summary,
-        "resolve_tool_visibility",
-        _billing("tool_visibility", persona_assignments.resolve_tool_visibility),
-    )
-    return billed
-
-
-def test_a_mint_bills_no_probe_rounds_to_any_projection_read(
-    seeded_workspace, persona_factory, evict_one_check_fn, rounds_per_projection_read, caplog
-):
+def test_a_mint_bills_no_probe_rounds(seeded_workspace, persona_factory, evict_one_check_fn, caplog):
     """WHERE THE UNWARMED COST LIVES — and since 2026-09-02 the answer is nowhere.
 
     This case replaces a PAIR. W3-H1 convicted ``apply_chat_lane_tool_scope`` as
@@ -375,13 +302,12 @@ def test_a_mint_bills_no_probe_rounds_to_any_projection_read(
     arm is what said so, which is the pair working exactly as designed.
 
     What is asserted now is the stronger statement neither could make: with the
-    shared ``check_fn`` cache deliberately HOLED, a create bills zero rounds to
-    all three named reads and zero overall. The eviction is still what stops it
+    shared ``check_fn`` cache deliberately HOLED, a create bills zero rounds
+    overall. The eviction is still what stops it
     being run-order dependent — without it the entry is warm from whatever ran
     earlier and this would pass on the old code too.
 
-    The span attribution the receipt carries is untouched and still asserted:
-    ``chat_lane_scope_ms >= tool_visibility_ms``. What the warm is still worth
+    What the warm is still worth
     is an open row for the 3a stage's owner — see
     ``archive/serve-small-batch-field-notes-2026-09-02.md`` §2; the per-persona
     readiness memo it fills is still pinned in ``test_persona_prewarm.py``.
@@ -399,18 +325,5 @@ def test_a_mint_bills_no_probe_rounds_to_any_projection_read(
     assert rounds == 0, (
         "a create against a HOLED check_fn cache ran "
         f"{rounds} availability probe rounds — the create path is asking for an "
-        f"availability verdict again (billed {rounds_per_projection_read}, "
-        f"spans {spans})"
+        f"availability verdict again (spans {spans})"
     )
-    assert rounds_per_projection_read == {
-        "permission_options": 0,
-        "chat_lane_scope": 0,
-        "tool_visibility": 0,
-    }, rounds_per_projection_read
-    # The receipt has to AGREE with the attribution, or the instrument the
-    # operator reads and the mechanism the gate counts have come apart.
-    # Scope and visibility are sibling spans inside wire_row_ms (PHASE_ORDER's
-    # documented nesting); neither sibling is required to outlast the other.
-    assert spans["wire_row_ms"] >= max(
-        spans["chat_lane_scope_ms"], spans["tool_visibility_ms"]
-    ), spans

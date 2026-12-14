@@ -30,7 +30,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import readiness_demand
-from agent_runtime.chat_turn import READINESS_NOT_CHECKED, home_agent_persona_id, readied_persona_ids
+from agent_runtime.chat_turn import home_agent_persona_id, readied_persona_ids
 
 
 def _persona(persona_id: str, profile: str | None = None):
@@ -75,7 +75,6 @@ def test_a_prewarm_readies_the_agent_for_every_later_build(three_agents, monkeyp
     outcome = persona_prewarm.request_persona_prewarm({"persona_id": "qa_helper"})
     assert outcome.refusal is None
     assert "qa_helper" in readied_persona_ids()
-    assert persona_prewarm._PREWARMS.publishes("qa_helper"), "the first ask publishes the readied row"
     persona_prewarm._PREWARMS.reset()
 
 
@@ -93,19 +92,6 @@ def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
     assert "error" not in reply
     assert "base" in readied_persona_ids()
     persona_prewarm._PREWARMS.reset()
-
-
-def test_the_readied_row_is_a_merge_carrying_the_walked_readiness(three_agents):
-    from agent_runtime.store import EventLog
-    from agent_runtime.agents import emit_persona_readied
-
-    log = EventLog()
-    assert emit_persona_readied(log, three_agents[1]) is True
-    patch = [event for event in log.tail(20) if event.type == "state.patched"][-1].payload
-    assert patch["entity"] == "persona" and patch["id"] == "base"
-    assert patch["op"] == "upsert" and not patch.get("created"), "a merge onto the held row"
-    assert patch["changed"]["profile_readiness"] != READINESS_NOT_CHECKED
-    assert patch["changed"]["home_agent"] is False
 
 
 def test_a_cold_build_loads_the_plugins_once(tmp_path, monkeypatch):

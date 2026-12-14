@@ -1,4 +1,4 @@
-"""Fill the per-persona memos a create's wire-row projection is about to hit.
+"""Fill the per-persona memos an agent's first row read is about to hit.
 
 Stage 3a of ``mission-control-agent-drop-latency-2026-08-21``. Stage 0 convicted
 C2 with numbers off the operator's own drop log: ``instance_ms`` for the FIRST
@@ -14,13 +14,14 @@ counted mechanism.)
 
 Where the milliseconds are
 --------------------------
-``perform_agent_create`` → ``PersonaInstanceStore.add_instance`` →
-``emit_persona_instance_create`` → ``project_persona_instance_full_wire_row``
-(``state_patches.persona_instance``) → ``persona_instance_summary``
+Historical chain (the create's wire-row projection went with the frame's patch
+rows, row RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL;
+the first read of the new agent's row through ``persona_instance_summary`` still
+hits the same memos): ``perform_agent_create`` → ``PersonaInstanceStore.add_instance`` →
+the create patch's wire row → ``persona_instance_summary``
 (``persona_assignments.py``) → ``resolve_tool_visibility``
-(``tool_visibility.py``). That last call is INLINE on the create's critical path
-— the RPC does not return until the wire row is projected — and on a cold
-persona type every expensive input of it misses its memo:
+(``tool_visibility.py``). On a cold persona type every expensive input of that
+last call misses its memo:
 
 * ``chat_tools.tool_names.cached_tool_names_for_toolsets`` — ``lru_cache(128)``,
   process lifetime;
@@ -144,9 +145,7 @@ RULED 2026-11-22 (owner): "only ready the first one in the drop down and then
 the rest on first message". The verb is now the readiness DEMAND
 (``readiness_demand.mark_readied``): Eternia sends it for the agent a person
 selects or opens, never for every agent of a frame, and a chat turn's first
-accepted message sends it for its agent. The first ask also publishes the
-agent's readied row (``agents.identity.persona_patch.emit_persona_readied``) once the
-warm is done. Row RT-FU-PERSONA-PREWARM-PAYS-SECONDS-FOR-EVERY-AGENT-TYPE.
+accepted message sends it for its agent. Row RT-FU-PERSONA-PREWARM-PAYS-SECONDS-FOR-EVERY-AGENT-TYPE.
 
 The worker is a daemon: a serve process shutting down must not wait on a cache
 fill, and there is nothing to flush.
@@ -342,7 +341,7 @@ def _wait_out_live_turns() -> int:
 
 
 def _warm_one(persona_id: str, persona: Any, _priority: int) -> str:
-    """The worker's unit: wait out live turns, warm one persona, publish its first readied row.
+    """The worker's unit: wait out live turns, warm one persona.
 
     Every failure is contained here: the caller is a JSON-RPC handler that has
     already answered, and a cache that did not fill costs latency, never
@@ -388,30 +387,11 @@ def _warm_one(persona_id: str, persona: Any, _priority: int) -> str:
         persona_id,
         int(max(0.0, time.monotonic() - started) * 1000),
     )
-    if _PREWARMS.take_publish(persona_id):
-        _publish_readied(persona)
     return DONE
 
 
-def _publish_readied(persona: Any) -> None:
-    """Send the agent's first readied row to every subscriber (``agents.identity.persona_patch``).
-
-    Best effort, like the warm: a row that did not go out leaves the agent "not
-    checked yet" until the next full core, which walks it (it is in the readied
-    set from now on).
-    """
-
-    try:
-        from agent_runtime.store import EventLog
-        from agent_runtime.agents import emit_persona_readied
-
-        emit_persona_readied(EventLog(), persona)
-    except Exception:
-        logger.warning("persona readied patch failed for %s", getattr(persona, "id", "?"), exc_info=True)
-
-
 class _PersonaPrewarms:
-    """This process's persona warms: the one worker and the agents whose warm publishes their readied row.
+    """This process's persona warms: the one worker.
 
     Process scope because the memos it fills are process-wide (one serve process
     serves one profile); keyed by persona id. The worker starts on the first
@@ -421,33 +401,16 @@ class _PersonaPrewarms:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self.worker = PrewarmWorker(_warm_one, name="persona-prewarm", autostart=True)
-        #: Agents whose warm is also their FIRST readying (``readiness_demand``): once the
-        #: warm is done, their readied row is published to every subscriber.
-        self._publish: set[str] = set()
 
-    def queue(self, persona_id: str, persona: Any, *, publish: bool) -> str:
+    def queue(self, persona_id: str, persona: Any) -> str:
         """Queue one warm; ``started`` or ``already_running``."""
 
-        if publish:
-            with self._lock:
-                self._publish.add(persona_id)
         return self.worker.request(persona_id, payload=persona)
-
-    def take_publish(self, persona_id: str) -> bool:
-        with self._lock:
-            publish = persona_id in self._publish
-            self._publish.discard(persona_id)
-        return publish
-
-    def publishes(self, persona_id: str) -> bool:
-        with self._lock:
-            return persona_id in self._publish
 
     def reset(self) -> None:
         self.worker.stop()
         with self._lock:
             self.worker = PrewarmWorker(_warm_one, name="persona-prewarm", autostart=True)
-            self._publish.clear()
 
 
 _PREWARMS = _PersonaPrewarms()
@@ -524,14 +487,13 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
         )
 
     # The demand (owner 2026-11-22): a prewarm is Eternia selecting or opening
-    # this agent, so from now on every build walks it. The first ask also
-    # publishes its readied row once the warm has filled the memos.
+    # this agent, so from now on every build walks it.
     # MUTATION: drop the ``mark_readied`` call and test_readiness_demand's
     # "a prewarm readies the agent for every later build" reddens.
     from agent_runtime.chat_turn.warmup.readiness_demand import mark_readied
 
-    first_ask = mark_readied(persona_id)
-    already = _PREWARMS.queue(persona_id, persona, publish=first_ask) == ALREADY_RUNNING
+    mark_readied(persona_id)
+    already = _PREWARMS.queue(persona_id, persona) == ALREADY_RUNNING
 
     result: dict[str, Any] = {
         "persona_id": persona_id,

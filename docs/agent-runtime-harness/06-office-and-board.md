@@ -943,11 +943,11 @@ row. When every event in a coalesced batch is *coverable*, the batch ships as a
 patch frame the launcher merges into its held core; when even one event is not,
 the whole batch demotes to a full core — a `build_snapshot()` the client waits
 on. `patch_coverage.py` is conservative by construction: one uncovered event
-demotes everything (`patch_coverage.py:25-40`).
+demotes everything (`patch_coverage.py`, its module docstring).
 
 Promotion is **negotiated per client** by capability tokens, not decided by the
 server alone. The office surface's own fold is `office_surface`
-(`state_patches/models.py:188`, `emit_office_surface_patch` at `state_patches/office.py:228`), gated on
+(`state_patches/models.py`, `emit_office_surface_patch` in `state_patches/office.py`), gated on
 `OFFICE_SURFACE_FOLD_CAPABILITY = "office_surface_fold"`
 (`agent_runtime/patch_coverage.py::OFFICE_SURFACE_FOLD_CAPABILITY`), which is what lets `office.surface.updated` join the
 covered set (`patch_coverage.LIVE_COVERED_DOMAIN_EVENT_TYPES`). It is a
@@ -960,7 +960,7 @@ the `runtime.office.subscribe` request, so the two lanes cannot drift.
 
 Where a surface write is genuinely unfoldable, hermes emits an accounted
 **refresh** instead of pretending: `emit_office_surface_refresh`
-(`state_patches/office.py:295`) exists because archiving an orphaned surface removes the
+(in `state_patches/office.py`) existed because archiving an orphaned surface removes the
 office row and every actor under it in one move, and a covered event with no patch
 beside it would ship an EMPTY patch list — advancing the client's watermark having
 folded nothing, keeping the archived surface and its chip forever.
@@ -1420,7 +1420,7 @@ revert lane's "writes nothing a pull could not have written" promise holds for
 four families through four store doors.
 
 One thing deliberately did not change: board events stay uncovered on the patch
-lane (`patch_coverage.py:33`), so what a pull now reaches is the honest
+lane (`patch_coverage.py`), so what a pull now reaches is the honest
 full-core delta, not a promotion.
 
 **The one field an adopt does NOT take verbatim is `archived_card_ids`** — it is

@@ -723,17 +723,13 @@ def test_upsert_dry_run_is_byte_identical_and_eventless():
     assert path.read_bytes() == before_bytes, "dry-run must not rewrite the actor file"
     assert _office_event_count() == before_events, "dry-run must emit no event"
 
-    # The real run mutates + emits. TWO events, not one: the S7-A office leg
-    # pairs every actor-only upsert with an ``office_actor`` ``state.patched``
-    # from inside the same lock (``OfficeStore._emit_actor_patch``). Asserted by
-    # TYPE rather than as ``+2`` so the pairing is the thing under test — a bare
-    # count would go green again if either half were replaced by an unrelated
-    # event.
+    # The real run mutates + emits its one domain event, asserted by TYPE so an
+    # unrelated event cannot stand in for it.
     real = store.upsert_actor(ws, changed)
     assert real.revision == 2
     assert path.read_bytes() != before_bytes
     emitted = [event.type for _, event in EventLog().iter_from_offset(0)][before_events:]
-    assert emitted == ["state.patched", "office.actor.upserted"]
+    assert emitted == ["office.actor.upserted"]
 
 
 def test_upsert_dry_run_on_fresh_office_creates_nothing():
@@ -773,19 +769,12 @@ def test_remove_dry_run_is_byte_identical_and_eventless():
     assert path.read_bytes() == before_bytes
     assert _office_event_count() == before_events
 
-    # The real run archives + emits. TWO events since 2026-08-16, for exactly
-    # the reason the sibling upsert test above states: an archive is now PAIRED
-    # with an ``office_actor`` ``state.patched`` (op ``remove``) from inside the
-    # same lock, so ``office.actor.removed`` can be covered without shipping a
-    # promoted frame whose office row never arrives (office fold-promotion plan
-    # §V2/O-H1). Asserted by TYPE rather than as ``+2``, matching the upsert
-    # test: a bare count goes green again if either half is replaced by an
-    # unrelated event.
+    # The real run archives + emits its one domain event, asserted by TYPE.
     removed = store.remove_actor(ws, "dev")
     assert removed.state == "archived"
     assert not store.actor_exists(ws, "dev")
     emitted = [event.type for _, event in EventLog().iter_from_offset(0)][before_events:]
-    assert emitted == ["state.patched", "office.actor.removed"]
+    assert emitted == ["office.actor.removed"]
 
 
 def test_restore_dry_run_is_byte_identical_and_eventless():
@@ -829,13 +818,9 @@ def test_set_folders_dry_run_is_byte_identical_and_eventless():
     updated = store.update_surface(ws, folders=["West Wing"])
     assert "West Wing" in updated.folders
     assert surface_path.read_bytes() != before_bytes
-    # TWO events, not one, since WV-H3 (2026-08-16): the ``office_surface``
-    # ``state.patched`` row rides inside the lock beside its domain event, which
-    # is what lets a folder-change batch be promoted instead of demoting the
-    # whole thing to a full core. The DRY RUN's count above is the assertion
-    # this test is about, and it is unchanged — a preview that logged either of
-    # them would be claiming a revision the store does not hold.
-    assert _office_event_count() == before_events + 2
+    # The DRY RUN's count above is the assertion this test is about — a preview
+    # that logged its event would be claiming a revision the store does not hold.
+    assert _office_event_count() == before_events + 1
 
 
 def test_resolve_conflict_dry_run_leaves_sidecar_and_is_eventless():
@@ -861,11 +846,7 @@ def test_resolve_conflict_dry_run_leaves_sidecar_and_is_eventless():
     resolved = store.resolve_conflict(ws, "dev", take="local")
     assert resolved is not None
     assert not sidecar.exists()
-    # TWO since w12/l3 (2026-09-04): the domain event, and the ``office_conflict``
-    # ``state.patched`` that carries the key leaving ``conflict_actor_keys``.
-    # ``take="local"`` writes no actor, so the ledger row is the whole of what
-    # this arm puts on the wire — which is exactly why it exists.
-    assert _office_event_count() == before_events + 2
+    assert _office_event_count() == before_events + 1
 
 
 # --------------------------------------------------------------------------- #

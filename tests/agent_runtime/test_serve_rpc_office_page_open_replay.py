@@ -57,11 +57,10 @@ def _revisions() -> dict[str, int]:
 
 
 def _events() -> int:
-    """The office's events: its domain events and the patches it publishes (a serve's first boot also
-    seeds the default realm and workspace, which is not an office write)."""
+    """The office's domain events (a serve's first boot also seeds the default realm and workspace, which is
+    not an office write)."""
 
-    return sum(1 for _, event in EventLog().iter_from_offset(0)
-               if event.type.startswith("office.") or event.type == "state.patched")
+    return sum(1 for _, event in EventLog().iter_from_offset(0) if event.type.startswith("office."))
 
 
 def _open_requests(n: int, revisions: dict[str, int]) -> list[dict]:
@@ -112,6 +111,6 @@ def test_t7_a_moved_actor_on_the_same_lane_writes_and_logs_noop_0(caplog):
                       "expect_revision": seeded["alpha"]}), SHUTDOWN])
     assert _reply(out, "move")["result"] == {"actor_key": "alpha", "revision": seeded["alpha"] + 1}
     assert _revisions() == {**seeded, "alpha": seeded["alpha"] + 1}
-    assert _events() == before + 2  # state.patched + office.actor.upserted
+    assert _events() == before + 1  # office.actor.upserted
     (line,) = [line for line in _write_lines(caplog) if "op=runtime.office.upsert " in line]
     assert re.search(r" noop=0(\s|$)", line), line

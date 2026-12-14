@@ -67,7 +67,7 @@ def test_t5_an_equal_list_with_a_stale_token_is_still_refused():
     assert _sha(ws) == before_sha
 
 
-def test_t6_adding_a_folder_writes_one_revision_a_patch_and_a_domain_event():
+def test_t6_adding_a_folder_writes_one_revision_and_a_domain_event():
     ws = _workspace()
     store = OfficeStore()
     live = store.ensure_surface(ws)
@@ -80,7 +80,6 @@ def test_t6_adding_a_folder_writes_one_revision_a_patch_and_a_domain_event():
     assert outcome.row.folders == ["Agents", "Desks", "Ops"]
     types = [event.type for event in _events()[before:]]
     assert "office.surface.updated" in types
-    assert "state.patched" in types
     # …and repeating that write is now the no-op.
     again = store.update_surface_outcome(ws, folders=["Ops", "Agents"])
     assert again.written is False

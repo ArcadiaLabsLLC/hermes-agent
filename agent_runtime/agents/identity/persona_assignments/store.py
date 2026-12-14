@@ -31,8 +31,6 @@ from agent_runtime.vocabulary import (
     safe_optional_token,
     to_jsonable,
 )
-from agent_runtime.state_patches.models import PERSONA_INSTANCE_FOLDED_STORE_FIELDS
-from agent_runtime.state_patches.persona_instance import emit_persona_instance_patch
 
 __layer__ = "stores"
 
@@ -184,8 +182,7 @@ class PersonaInstanceStore:
 
     #: The instance model-override tier, in one place. ``update_profile`` stamps
     #: all five together (``model_override_issued_at`` is the tier's CLOCK) and
-    #: emits ``persona_instance.profile_updated`` + ``state.patched``; the realm
-    #: replica door carries all five and emits too.
+    #: emits ``persona_instance.profile_updated``; the realm replica door carries all five.
     _MODEL_LANE_FIELDS: tuple[str, ...] = (
         "provider",
         "model",
@@ -208,17 +205,13 @@ class PersonaInstanceStore:
         So the tier's clock decides: when the row ON DISK carries a newer
         ``model_override_issued_at`` than the copy being written, the disk's
         five fields win and the stale copy's are dropped with a WARNING. A copy
-        whose clock matches (or is newer) writes as before, and a model-tier
-        field it does move ships a ``state.patched`` so no change to the tier
-        is ever invisible to the read model.
+        whose clock matches (or is newer) writes as before.
         """
 
         instance.updated_at = now()
-        moved = self._reconcile_model_lane_with_disk(instance)
+        self._reconcile_model_lane_with_disk(instance)
         self._keep_newer_slot_assignment(instance)
         self._write(instance)
-        if moved:
-            self._emit_state_patch(instance, {name: getattr(instance, name) for name in moved})
         return self.get(instance.id)
 
     def patch_fields(self, persona_instance_id: str, **fields: Any) -> PersonaInstance:
@@ -232,23 +225,11 @@ class PersonaInstanceStore:
         """
 
         instance = self.get(persona_instance_id)
-        moved: list[str] = []
         for name, value in fields.items():
             if not hasattr(instance, name):
                 raise AttributeError(f"PersonaInstance has no field {name!r}")
-            if getattr(instance, name) != value:
-                moved.append(name)
             setattr(instance, name, value)
-        written = self.update(instance)
-        # Every folded field this write moved ships in one ``state.patched``, so a seat moved to a
-        # copy (``agent_duplicate._repoint``) or renamed by a shipped update
-        # (``bundled_agents.resolve``) reads under its new agent at once. ``update`` already
-        # announces the model tier it moved.
-        announced = [name for name in moved
-                     if name in PERSONA_INSTANCE_FOLDED_STORE_FIELDS and name not in self._MODEL_LANE_FIELDS]
-        if announced:
-            self._emit_state_patch(written, {name: getattr(written, name) for name in announced})
-        return written
+        return self.update(instance)
 
     #: The repo-slot assignment (build plan §3.3) and its clock, ``slots_issued_at``.
     _SLOT_LANE_FIELDS: tuple[str, ...] = ("assigned_slots", "primary_slot", "slots_issued_at",
@@ -326,20 +307,10 @@ class PersonaInstanceStore:
 
     #: The STORE fields ``open_chat`` may move, in one place, named.
     #:
-    #: They were an anonymous pair of positional tuples until 2026-08-16, which
-    #: was enough while their only consumer was the idempotence test
-    #: (``before == after`` → observation, not mutation). The office
-    #: fold-promotion plan gave them a second consumer that needs the NAMES: the
-    #: paired ``state.patched`` must say WHICH fields moved, so the launcher
-    #: folds a field subset instead of taking a full core. Two parallel literal
-    #: tuples plus a third list of names is the shape that silently drifts, so
-    #: there is one authority and the tuples are built from it.
+    #: Their consumer is the idempotence test (``before == after`` →
+    #: observation, not mutation).
     #:
-    #: ``chat_head_home`` (and ``chat_head_kind`` beside it) is deliberately in
-    #: the list even though it projects to
-    #: no wire field: it must still count as a mutation for the idempotence gate
-    #: above, and ``_PERSONA_INSTANCE_STORE_TO_WIRE`` drops it at the projection
-    #: (an unmapped store field yields itself, and it is not in the wire row).
+    #: ``chat_head_home`` (and ``chat_head_kind`` beside it) count as a mutation for that gate.
     _OPEN_CHAT_TRACKED_STORE_FIELDS: tuple[str, ...] = (
         "display_name",
         "profile_id",
@@ -596,51 +567,10 @@ class PersonaInstanceStore:
 
     def set_character_assignment(self, instance_id: str, change: CharacterAssignmentChange) -> PersonaInstance:
         instance = self.get(instance_id)
-        instance = self._write(instance, character_change=change)
-        self._emit_state_patch(instance, {"character_assignment": instance.character_assignment})
-        return instance
+        return self._write(instance, character_change=change)
 
     def _event(self, event_type: str, instance: PersonaInstance, payload: dict[str, Any]) -> None:
         self.event_log.append(Event(ts=now(), type=event_type, task_id=instance.current_task_id, run_id=instance.active_run_id, persona_id=instance.persona_id, payload={**payload, "persona_instance_id": instance.id}))
-
-    @staticmethod
-    def _profile_patch_snapshot(instance: PersonaInstance) -> dict[str, Any]:
-        """Operator-editable runtime fields watched for S6 field-patch diffs.
-
-        Lists are copied so a before/after comparison is not fooled by in-place
-        mutation of the same underlying object.
-
-        ``skill_overrides`` keeps its ``None`` rather than collapsing to ``[]``,
-        because this dict's ONLY job is the ``!=`` that decides whether a field
-        moved, and those two values are the tri-state's two different answers
-        ("no skills" versus "follow the template"). Collapsed, the
-        ``--inherit-skills`` write diffed to nothing and shipped no
-        ``state.patched`` field at all, so a connected launcher went on
-        rendering the agent as customized until its next full snapshot."""
-
-        return {
-            "display_name": instance.display_name,
-            "current_chat_goal": instance.current_chat_goal,
-            "goal_id": instance.goal_id,
-            "current_task_id": instance.current_task_id,
-            "skill_overrides": (
-                list(instance.skill_overrides) if instance.skill_overrides is not None else None
-            ),
-            "provider": instance.provider,
-            "model": instance.model,
-            "api_mode": instance.api_mode,
-            "reasoning_effort": instance.reasoning_effort,
-        }
-
-    def _emit_state_patch(self, instance: PersonaInstance, changed: dict[str, Any]) -> None:
-        """Emit an ``upsert`` ``state.patched`` entry for a persona-instance
-        field change (S7-A producer; live unless ``read_model.delta_patches`` is
-        explicitly off — it ships on). The store field NAMES that changed drive a WIRE-LEVEL projection
-        (see :func:`emit_persona_instance_patch`) so the derived wire fields the
-        launcher reads (``effective_model`` / ``skills`` / the display-name
-        mirror / …) ship recomputed, not stale."""
-
-        emit_persona_instance_patch(self.event_log, instance, list(changed.keys()))
 
     # ── lanes (composition): each binding makes a lane function a method, so
     # ``store.<name>(...)`` — and a test patching the class attribute — resolves

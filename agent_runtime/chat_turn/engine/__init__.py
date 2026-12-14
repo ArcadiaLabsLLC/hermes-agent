@@ -120,7 +120,6 @@ budgets it, and pushes when it settles. Its modules:
   what.
 - ``turn_reasoning``: The reasoning effort a chat turn's agent sends, and the receipt saying where it came from.
 - ``turn_secrets``: Turn-scoped secrets held in the serve process, never in argv (RT-COURSE-TURN-SECRETS).
-- ``turn_section_read``: One chat root's ``persona_chat_turn`` sections, read by the core's own builders.
 - ``turn_stop``: Stop on a running reply, ONE function for every door and every starter (``RT-STOP-REACHES-EVERY-
   RUNNING-REPLY-THROUGH-ONE-SEAM``).
 - ``turn_token_budget``: A token and provider-call ceiling for ONE turn, checked between provider calls.

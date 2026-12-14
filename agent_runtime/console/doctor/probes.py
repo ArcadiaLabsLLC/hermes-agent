@@ -104,7 +104,7 @@ def _root_config_misplacement_report(_context: _DoctorProbeContext | None = None
     """Root-only config keys an operator set in a PROFILE, where nothing reads them.
 
     Four keys resolve through :func:`config.harness_root_config_path` and never
-    consult the active profile (``read_model.delta_patches``, ``mcp_admission``,
+    consult the active profile (``mcp_admission``,
     and the per-persona ``chat_lane_restore_toolsets`` / ``workdir``). YAML
     accepts them anywhere, and profile-aware surfaces like ``harness status``
     report them back, so a value written one layer below its reader looks

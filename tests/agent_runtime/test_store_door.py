@@ -62,23 +62,9 @@ def test_store_counts_status_is_the_wire_dict(isolate_agent_runtime_root):
     }
 
 
-def test_a_workspace_activation_writes_the_scope_row_just_before_its_event(monkeypatch):
-    # MUTATION: base._emit_active_scope_patch returns before calling emit_scope_patch -> red
-    from agent_runtime.store import (
-        SCOPE_ENTITY,
-        STATE_PATCHED_EVENT_TYPE,
-        EventLog,
-        RealmStore,
-        WorkspaceStore,
-        load_agent_runtime_config,
-    )
+def test_a_workspace_activation_appends_its_event_after_the_pointer_lands():
+    from agent_runtime.store import EventLog, RealmStore, WorkspaceStore
 
-    def patches_on(*args, **kwargs):
-        cfg = load_agent_runtime_config(*args, **kwargs)
-        cfg.read_model.delta_patches = True
-        return cfg
-
-    monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", patches_on)
     log = EventLog()
     realms = RealmStore(event_log=log)
     workspaces = WorkspaceStore(event_log=log)
@@ -90,6 +76,6 @@ def test_a_workspace_activation_writes_the_scope_row_just_before_its_event(monke
     workspaces.set_active(space.id)
 
     switch = log.tail(200)[before:]
-    assert [event.type for event in switch] == [STATE_PATCHED_EVENT_TYPE, "workspace.activated"]
-    assert switch[0].payload["entity"] == SCOPE_ENTITY
-    assert switch[0].payload["changed"] == {"active_workspace_id": space.id, "active_realm_id": realm.id}
+    assert [event.type for event in switch] == ["workspace.activated"]
+    assert switch[0].payload["workspace_id"] == space.id
+    assert workspaces.active_id() == space.id

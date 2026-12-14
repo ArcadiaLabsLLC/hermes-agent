@@ -136,7 +136,8 @@ CONTINUATION = re.compile(r"`:(\d+)(?:\s*-\s*(\d+))?\+?`")
 #: What a continuation inherits FROM: any mention of a Python path, with or
 #: without a line number of its own. Not ``CITE``, and the difference is
 #: measured — 03's sentence reads "hermes_cli/harness.py:1693, parsed by
-#: agent_runtime/patch_coverage.py::parse_fold_entities_option, :404", where
+#: agent_runtime/patch_coverage.py::parse_fold_entities_option, :404" (a module since
+#: deleted), where
 #: the ``::`` form carries no line and ``CITE`` skips it, so a rule
 #: reading only ``CITE`` hands ``:404`` to *harness.py* and invents a finding.
 #: The nearest preceding FILE the prose names is what a reader inherits, which

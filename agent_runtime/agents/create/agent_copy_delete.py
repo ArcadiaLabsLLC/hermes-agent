@@ -253,11 +253,10 @@ def delete_agent_copy(
         if correlation_id:
             receipt["correlation_id"] = correlation_id
         atomic_json_write(batch / _RECEIPT, receipt)
-    from agent_runtime.store import EventLog
-    from agent_runtime.agents.identity.persona_patch import emit_persona_updated
+    from agent_runtime.store import EventLog, emit_store_event
 
-    # The persona authority moved: the same cue ``AgentStore.save`` gives, so every
-    # roster-fed section re-reads and finds the copy gone. Its pair is a refresh:
-    # the departure takes the full core it always did.
-    emit_persona_updated(EventLog(), persona_id=persona_id, display_name=persona.display_name)
+    # The persona authority moved: the same cue ``AgentStore.save`` gives.
+    emit_store_event(
+        EventLog(), "persona.updated", {"persona_id": persona_id, "display_name": persona.display_name}, domain="store"
+    )
     return receipt

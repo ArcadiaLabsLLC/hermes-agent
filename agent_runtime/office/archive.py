@@ -21,6 +21,7 @@ from agent_runtime.office.models import ARCHIVED_LEDGER_CAP, OfficeActorOutcome
 from agent_runtime.office.normalize import _safe_actor_ref
 from agent_runtime.agents import request_actor
 from agent_runtime.vocabulary import safe_id
+from agent_runtime.office.changes import notify_office_change
 
 if TYPE_CHECKING:
     from agent_runtime.office.store import OfficeStore
@@ -137,19 +138,8 @@ def archive_orphaned_surface(
         destination.parent.mkdir(parents=True, exist_ok=True)
         office_dir(wsid).rename(destination)
         result["archived_as"] = destination.name
-        # The accounted degrade, emitted BEFORE the domain event and inside
-        # the lock, exactly like the two emitters above. ``office_surface``
-        # ``refresh`` says "this row is not expressible as a fold, re-fetch
-        # it", which is the truth: the offices row and every office_actor row
-        # under it left in one move and there is no remove-a-surface op on
-        # this wire. It is what demotes the batch to a full core — WITHOUT it
-        # the covered ``office.surface.updated`` below would be the only
-        # entry in an otherwise-coverable batch, shipping a patch frame with
-        # an EMPTY patches list: the client advances its watermark having
-        # folded nothing and keeps the archived surface, and its
-        # ``orphaned_office`` chip, forever. See
-        # ``state_patches.emit_office_surface_refresh``.
-        store._emit_surface_refresh_patch(surface.workspace_id)
+        # The surface left: the office's subscribers re-read it.
+        notify_office_change(surface.workspace_id)
         store._emit(
             "office.surface.updated",
             workspace_id=surface.workspace_id,
@@ -226,8 +216,8 @@ def archive_actors_for_instance(
     existing caller keeps reading exactly the two keys it read before.
 
     ``correlation_id`` is the RETIRE GESTURE's token, and it rides down to
-    each :meth:`remove_actor` so the ``office.actor.removed`` event and the
-    ``state.patched`` remove row this loop produces carry the same id the
+    each :meth:`remove_actor` so the ``office.actor.removed`` event this loop
+    produces carries the same id the
     operator's create half carried. It defaults to ``None``, which is what
     keeps the janitor/prune callers — who have no gesture behind them —
     byte-identical to before this parameter existed. A default of "mint one"
@@ -378,21 +368,11 @@ def _archive_actor_locked(
         # A delete made HERE is this machine's own from now on, even where the
         # realm had held the key: it must outlive a realm that drops it.
         realm_held.forget(office_realm_held_path(actor.workspace_id), actor.actor_key)
-    # The archive half of the lifecycle pair, INSIDE the lock and BEFORE the
-    # domain event — the same ordering ``upsert_actor`` uses, for the same
-    # monotonicity reason (see ``_emit_actor_patch``).
-    #
-    # It fires for ``emit=False`` too, and that is correct rather than an
-    # oversight: ``resolve_conflict``'s edit-vs-remove branch suppresses the
-    # DOMAIN event, but the row really did leave the office and a client that
-    # never heard so would render a desk the store no longer has. Until
-    # 2026-09-04 that batch demoted anyway on its own uncovered
-    # ``office.actor.conflict_resolved``, so the patch cost nothing there and
-    # was merely honest; since w12/l3 gave the conflict ledger a row and the
-    # event became coverable, this remove is the ONLY thing telling a folding
-    # client the desk went — which is what the paragraph above was insuring
-    # against, arriving.
-    store._emit_actor_remove_patch(actor, correlation_id=correlation_id)
+    # It fires for ``emit=False`` too: ``resolve_conflict``'s edit-vs-remove
+    # branch suppresses the DOMAIN event, but the row really did leave the
+    # office and a subscriber that never heard so would render a desk the
+    # store no longer has.
+    notify_office_change(actor.workspace_id)
     if emit:
         store._emit(
             "office.actor.removed",

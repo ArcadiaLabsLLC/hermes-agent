@@ -22,6 +22,7 @@ from agent_runtime.office.normalize import _safe_actor_ref
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id
 from agent_runtime.store import archive_conflict_sidecar, guard_no_conflict
 from agent_runtime.vocabulary import SyncTake
+from agent_runtime.office.changes import notify_office_change
 
 if TYPE_CHECKING:
     from agent_runtime.office.store import OfficeStore
@@ -116,23 +117,9 @@ def resolve_conflict(
     offered back as an unpublished change. Always archives the sidecar and
     emits ``office.actor.conflict_resolved``.
 
-    BOTH ``take="remote"`` arms also emit their ``office_actor`` patch — the
-    adopt arm an ``upsert``, the edit-vs-remove arm the ``remove``
-    ``_archive_actor_locked`` has always emitted. ``take="local"`` writes no
-    row and emits none.
-
-    Those actor rows were never the missing half. The resolution also
-    ARCHIVES the conflict sidecar, which takes the key out of the office
-    row's ``conflict_actor_keys``, and no ``office_actor`` patch carries that
-    field (the launcher's ``_applyOfficeActorPatch`` never writes it) — so a
-    covered batch would clear the desk and leave the sync strip's conflict
-    pill lit for the rest of the session. **That is what
-    :meth:`_emit_conflict_resolved_patch` now carries**, on all three arms,
-    which is why the archive is the thing it pairs with rather than the
-    write: ``take="local"`` moves the ledger and nothing else. The domain
-    event is coverable from 2026-09-04 (w12/l3), gated on the client
-    declaring ``office_conflict``. See ``patch_coverage`` for the ruling in
-    full.
+    Every arm tells the office's subscribers (``notify_office_change``): the
+    sidecar's archive moves the office row's ``conflict_actor_keys`` even when
+    ``take="local"`` writes no actor row.
 
     This arm writes a peer's row into the live directory like
     :meth:`adopt_remote_actor`, but it is an operator gesture whose whole
@@ -170,26 +157,9 @@ def resolve_conflict(
                 actor.updated_by = _safe_actor_ref(updated_by)
                 result_actor = actor
                 if not dry_run:
-                    # ABSENCE asked under the lock that is already held for
-                    # the write — the same question ``upsert_actor`` asks,
-                    # and the only one the fold's insert-on-absent cares
-                    # about. A resolve CAN land on an absent row: the
-                    # conflict sidecar outlives an archive of its own key.
-                    created = not store.actor_exists(wsid, actor.actor_key)
                     _write_actor(actor)
-                    # The half this arm was missing. Its sibling one branch
-                    # down archives through ``_archive_actor_locked``, which
-                    # emits its remove patch even with the domain event
-                    # suppressed — so a resolve that TOOK a desk away
-                    # reached every live consumer and a resolve that GAVE
-                    # you one reached none. Exactly the H1 asymmetry
-                    # ``adopt_remote_actor`` closed for the pull lane, on
-                    # the same lane, one method up. Inside the lock and
-                    # before the domain event, like every other emitter in
-                    # this class — see ``_emit_actor_patch``.
-                    store._emit_actor_patch(
-                        actor, created=created, correlation_id=correlation_id
-                    )
+                    # The desk the team's copy gave back: its subscribers re-read the office.
+                    notify_office_change(wsid)
                     # The team's copy is what this desk now holds, so its baseline says so — that ONE entry
                     # (RT-REALM-TAKING-THE-TEAMS-COPY-OF-A-HELD-DESK-LEAVES-UNPUBLISHED-CHANGES).
                     # MUTATION: drop this call and
@@ -205,12 +175,8 @@ def resolve_conflict(
             # nothing (matches the real return, incl. None for edit-vs-remove).
             return result_actor
         _archive_actor_conflict_sidecar(wsid, actor_key)
-        # The row the archive above moves, on ALL THREE arms — the fact that
-        # kept this method's domain event uncoverable. Before the domain
-        # event and inside the lock, like every emitter in this class.
-        store._emit_conflict_resolved_patch(
-            wsid, actor_key, correlation_id=correlation_id
-        )
+        # The conflict ledger moved on ALL THREE arms: the subscribers re-read the office.
+        notify_office_change(wsid)
         store._emit(
             "office.actor.conflict_resolved",
             correlation_id,
@@ -276,7 +242,7 @@ def retire_hold(store: OfficeStore, workspace_id: str, actor_key: str) -> bool:
         if not office_conflict_path(wsid, actor_key).exists():
             return False
         _archive_actor_conflict_sidecar(wsid, actor_key)
-        store._emit_conflict_resolved_patch(wsid, actor_key)
+        notify_office_change(wsid)
     return True
 
 

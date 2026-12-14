@@ -32,7 +32,7 @@ uses, which a naive ``Event(type="x")`` scan misses entirely:
 3. wrapper       ``self._event("board.card.created", ...)`` where ``_event``
                  forwards its parameter into an ``Event(...)``. Resolved to a
                  fixed point, so wrappers-calling-wrappers are followed.
-4. module const  ``Event(type=STATE_PATCHED_EVENT_TYPE)`` where the constant is
+4. module const  ``Event(type=REBIND_EVENT_TYPE)`` where the constant is
                  a module-level string literal.
 
 It does NOT prove reachability. An emitter that is physically present but sits
@@ -77,12 +77,9 @@ that stops being true fails just like a missing emitter.
 
 NOT allowlisted, though the wave expected them to be:
 
-* ``state.patched`` — config-gated behind ``read_model.delta_patches`` (which
-  ships ON), but the emitter is a plain ``Event(type=STATE_PATCHED_EVENT_TYPE)`` and
-  idiom 4 resolves it. Config gating is a RUNTIME condition; this gate is
-  static, so a gated emitter is still an emitter. No entry needed.
-* ``child.returned`` — gated behind ``supervision.child_events_enabled``, same
-  reasoning; ``child_events.py`` emits it with a literal. No entry needed.
+* ``child.returned`` — gated behind ``supervision.child_events_enabled``. Config
+  gating is a RUNTIME condition; this gate is static, so a gated emitter is
+  still an emitter; ``child_events.py`` emits it with a literal. No entry needed.
 * **The ten ``worker_session.*`` types.** The wave's plan reserved a temporary
   "S51 pending" allowlist entry for them. **It is not needed and was not
   added.** ``worker_sessions.py`` still emits all ten through its live
@@ -803,7 +800,6 @@ def test_the_resolver_actually_resolves_each_emission_idiom():
     assert "persona_instance.created" in emitted
     assert "realm.sync.published" in emitted
     # 4. module-level string constant.
-    assert "state.patched" in emitted
     assert "persona.profile_rebound" in emitted
 
 

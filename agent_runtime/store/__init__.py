@@ -4,8 +4,7 @@ run / incident readers (the package map, rule 16).
 Entry points and the modules to open, at most three:
 
 * ``WorkspaceStore.set_active`` (``scope_activation``, the CLI) → ``workspaces``
-  → ``base`` (the compare-and-set, the pointer write) → ``state_patch_rows``
-  (the scope patch).
+  → ``base`` (the compare-and-set, the pointer write).
 * A workspace delete is ``workspace_manage.remove_workspace`` (the workspaces
   feature): it writes through ``WorkspaceStore``, ``RealmStore`` and ``ledgers``.
 * The agent record's read and write (``AgentStore``, ``ensure_persisted_personas``) are the agents feature's
@@ -34,7 +33,7 @@ ledgers     policy  workspace lifts, ``prune_settled_ledger``,
                     ``validate_skill_slug`` (the one skill-slug shape check)
 base        stores  the model files (``_write_model`` — the ONE writer), the
                     slug / display-name bounds, the active-pointer
-                    compare-and-set + its scope patch,
+                    compare-and-set,
                     ``RunStore``, ``IncidentStore``, ``ACTIVE_RUN_STATES``
 realms      stores  ``RealmStore``
 workspaces  stores  ``WorkspaceStore``
@@ -53,13 +52,8 @@ file_io_windows stores  the Windows half of ``file_io.narrow_windows_acl``: the
                     DACL, in-process
 conflicts   stores  sync-conflict sidecars and the revision check, for every store
                     that has them
-state_patch_rows stores  the ``state.patched`` row writer every store appends with:
-                    ``delta_patches_enabled`` (the lane's switch + the ROOT-config
-                    fault probe), ``emit_state_patch`` (the ONE append) and
-                    ``emit_scope_patch`` (the active-scope row ``base`` writes)
-state_patch_words policy  the words of a ``state.patched`` row: the ops, the scope row's
-                    entity and id, the size budget, the correlation-id fence and
-                    ``build_state_patch`` (the 4 KB shrink ladder)
+correlation_ids policy  the correlation-id grammar: the key, the cap and
+                    ``normalize_correlation_id`` (the payload-side fence)
 counts      stores  the store's record counts for the status reads
                     (``store_counts_status``) and the runtime schema version
 ==========  ======  ===========================================================
@@ -93,31 +87,24 @@ __layer__ = "stores"
 # load_agent_runtime_config, mission_chat_lean_operative_rules, mission_chat_workdir) are served through the
 # config sub-facade, where every caller looked them up at call time before the move.
 _LAZY_EXPORTS: dict[str, str] = {
-    "_assemble": "agent_runtime.store.state_patch_words",
-    "_CORRELATION_ID_RE": "agent_runtime.store.state_patch_words",
     "_dedupe_ids": "agent_runtime.store.base",
-    "_emit_active_scope_patch": "agent_runtime.store.base",
     "_event_log_config": "agent_runtime.store.config.sections",
     "_event_view_cache_clear": "agent_runtime.store.events",
     "_file_lock": "agent_runtime.store.locks",
-    "_is_oversize_marker": "agent_runtime.store.state_patch_words",
     "_legacy_key": "agent_runtime.store.config.persona_records",
     "_list_models": "agent_runtime.store.base",
     "_mcp_admission_config": "agent_runtime.store.config.sections",
     "_mission_chat_config": "agent_runtime.store.config.sections",
     "_normalize_agent_selection": "agent_runtime.store.ledgers",
-    "_oversize_marker": "agent_runtime.store.state_patch_words",
     "_parse_intent_basis": "agent_runtime.store.base",
     "_prune_workspace_lifts": "agent_runtime.store.ledgers",
     "_read_model": "agent_runtime.store.base",
     "_profile_config_paths": "agent_runtime.store.config.loader",
     "_read_model_config": "agent_runtime.store.config.sections",
     "_resolve_activation_write": "agent_runtime.store.base",
-    "_root_config_fault": "agent_runtime.store.state_patch_rows",
     "_safe_display_name": "agent_runtime.store.base",
     "_slugify": "agent_runtime.store.base",
     "_top_level_model_authority": "agent_runtime.store.config.loader",
-    "_UNRESOLVED": "agent_runtime.store.state_patch_words",
     "_write_model": "agent_runtime.store.base",
     "ACTIVATION_APPLY": "agent_runtime.store.base",
     "ACTIVATION_DUPLICATE": "agent_runtime.store.base",
@@ -138,13 +125,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "batch_landing_lock": "agent_runtime.store.locks",
     "binding": "agent_runtime.store.host_store.binding",
     "board_lock": "agent_runtime.store.locks",
-    "build_state_patch": "agent_runtime.store.state_patch_words",
     "cached_by_mtime": "agent_runtime.store.parse_cache",
     "cached_file_sha256": "agent_runtime.store.parse_cache",
     "cached_yaml_file": "agent_runtime.store.parse_cache",
     "CachedEventLog": "agent_runtime.store.events",
-    "CORRELATION_ID_KEY": "agent_runtime.store.state_patch_words",
-    "CORRELATION_ID_MAX_LEN": "agent_runtime.store.state_patch_words",
+    "CORRELATION_ID_KEY": "agent_runtime.store.correlation_ids",
+    "CORRELATION_ID_MAX_LEN": "agent_runtime.store.correlation_ids",
     "CURRENT_RUNTIME_SCHEMA_VERSION": "agent_runtime.store.counts",
     "chat_history_admission_lock": "agent_runtime.store.locks",
     "chat_history_mutation_lock": "agent_runtime.store.locks",
@@ -163,7 +149,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "deleted_archive_dir": "agent_runtime.store.locations",
     "DELETED_ARCHIVE_DIRNAME": "agent_runtime.store.locations",
     "DELETED_WORKSPACE_LEDGER_CAP": "agent_runtime.store.ledgers",
-    "delta_patches_enabled": "agent_runtime.store.state_patch_rows",
     "derived_cache_dir": "agent_runtime.store.locations",
     "DERIVED_CACHE_DIRNAME": "agent_runtime.store.locations",
     "describe_runtime_default_authority": "agent_runtime.store.config",
@@ -171,8 +156,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DiskTier": "agent_runtime.store.parse_cache",
     "DISPATCH_SESSION_POLICIES": "agent_runtime.store.runtime_config",
     "effective_config_summary": "agent_runtime.store.config.report",
-    "emit_scope_patch": "agent_runtime.store.state_patch_rows",
-    "emit_state_patch": "agent_runtime.store.state_patch_rows",
     "emit_store_event": "agent_runtime.store.store_events",
     "event_cursor": "agent_runtime.store.event_cursor",
     "event_log_health": "agent_runtime.store.events",
@@ -184,11 +167,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "events_journal_path": "agent_runtime.store.locations",
     "events_manifest_path": "agent_runtime.store.locations",
     "events_path": "agent_runtime.store.locations",
-    "FALLBACK_DELTA_PATCHES": "agent_runtime.store.runtime_config",
     "file_io": "agent_runtime.store.file_io",
     "file_io_windows": "agent_runtime.store.file_io_windows",
     "flush_disk_tiers": "agent_runtime.store.parse_cache",
-    "FOLDABLE_PATCH_OPS": "agent_runtime.store.state_patch_words",
     "guard_no_conflict": "agent_runtime.store.conflicts",
     "harness_root_config_path": "agent_runtime.store.config.loader",
     "harness_setting": "agent_runtime.store.harness_settings",
@@ -224,7 +205,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MissionChatConfig": "agent_runtime.store.runtime_config",
     "narrow_windows_acl": "agent_runtime.store.file_io",
     "NEW_PER_DISPATCH": "agent_runtime.store.runtime_config",
-    "normalize_correlation_id": "agent_runtime.store.state_patch_words",
+    "normalize_correlation_id": "agent_runtime.store.correlation_ids",
     "normalize_dispatch_session_policy": "agent_runtime.store.config.schema",
     "normalize_redaction_mode": "agent_runtime.store.config.schema",
     "OBSERVE": "agent_runtime.store.config.schema",
@@ -238,11 +219,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OVERRIDE_STATE_SHADOWING": "agent_runtime.store.config.loader",
     "park_conflict_sidecar": "agent_runtime.store.conflicts",
     "parse_cache": "agent_runtime.store.parse_cache",
-    "PATCH_ENVELOPE_HEADROOM_BYTES": "agent_runtime.store.state_patch_words",
-    "PATCH_OP_REFRESH": "agent_runtime.store.state_patch_words",
-    "PATCH_OP_REMOVE": "agent_runtime.store.state_patch_words",
-    "PATCH_OP_UPSERT": "agent_runtime.store.state_patch_words",
-    "PATCH_VALUE_BUDGET_BYTES": "agent_runtime.store.state_patch_words",
     "persona_chat_instance_lock": "agent_runtime.store.locks",
     "persona_chat_mint_lock": "agent_runtime.store.locks",
     "persona_records_from_config": "agent_runtime.store.config.persona_records",
@@ -278,15 +254,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RuntimeConfig": "agent_runtime.store.runtime_config",
     "scan_misplaced_root_only_keys": "agent_runtime.store.config.loader",
     "scheduler_max_parallel": "agent_runtime.store.config.knobs",
-    "SCOPE_ENTITY": "agent_runtime.store.state_patch_words",
-    "SCOPE_PATCH_ID": "agent_runtime.store.state_patch_words",
     "secret_files": "agent_runtime.store.host_store.secret_files",
     "SECTION_PARSERS": "agent_runtime.store.config.sections",
     "SETTINGS_PATH": "agent_runtime.store.harness_settings",
-    "SHIPPED_DELTA_PATCHES": "agent_runtime.store.runtime_config",
     "skill_sources_for": "agent_runtime.store.config.persona_records",
     "slot_worktrees_lock": "agent_runtime.store.locks",
-    "STATE_PATCHED_EVENT_TYPE": "agent_runtime.store.state_patch_words",
     "STICKY": "agent_runtime.store.runtime_config",
     "store_events": "agent_runtime.store.store_events",
     "store_counts_status": "agent_runtime.store.counts",

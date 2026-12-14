@@ -22,10 +22,6 @@ from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPla
 from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template, _normalize_instance_source_persona, _profile_id_for_persona_or_template, canonical_persona_instance_id, chat_session_owner_instance_id, persona_chat_session_id_for, persona_instance_id_for
 from agent_runtime.agents.identity.persona_assignments.vocabulary import _CHAT_MODES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.state_patches.persona_instance import (
-    emit_persona_instance_create,
-    emit_persona_instance_patch,
-)
 from agent_runtime.vocabulary import WorkerSessionState
 
 if TYPE_CHECKING:
@@ -120,7 +116,7 @@ def clear_chat_session_binding(
     :meth:`rollback_chat_root_bind` also nulls chat pointers, and it emits no
     ``chat_binding_cleared``. The sentence was corrected rather than made true
     by routing the retraction through here, because the retraction cannot
-    become a call to this method without losing three properties it needs:
+    become a call to this method without losing two properties it needs:
 
     * **It restores, it does not clear.** A retraction puts the row's PREVIOUS
       pointer back (a later mint failing must not orphan the conversation the
@@ -129,46 +125,6 @@ def clear_chat_session_binding(
     * **It must not raise.** It runs inside the failure handler of a lane that
       already holds a typed error; this method lets ``update`` propagate, and a
       rollback that masks its caller's cause is worse than the litter it sweeps.
-    * **It must move the read model, and it is the ONLY thing that can.**
-      The retraction emits ``emit_persona_instance_patch`` and appends
-      nothing else — ``update`` is eventless — so with the patch removed the
-      row write is invisible to the stream entirely, while the ``chat_opened``
-      the failed bind already appended IS covered
-      (:data:`patch_coverage.LIVE_COVERED_DOMAIN_EVENT_TYPES`) and can promote
-      its batch to a patch frame. A connected client would fold the BIND and
-      never hear the unbind. This method's event is uncovered and demotes the
-      whole batch instead (see below), so routing the retraction through here
-      would trade a false docstring for a genuinely stale client.
-
-    Why this method emits NO ``state.patched``, measured rather than assumed
-    ---------------------------------------------------------------------
-    Not "because it emits a domain event" — the retraction's argument above
-    is not the mirror image of that, and the sibling emits one too. The
-    reason is what reaches the WIRE, and it was captured from a run:
-
-    * ``persona_instance.chat_binding_cleared`` is deliberately absent from
-      :data:`patch_coverage.COVERED_DOMAIN_EVENT_TYPES`. One uncovered event
-      makes the whole coalesced batch uncoverable
-      (:func:`patch_coverage.batch_is_patch_coverable`), so every frame
-      carrying a clear ships with a full ``core`` attached and the client
-      re-hydrates IN THAT SAME FRAME. There is no staleness window to close,
-      and a ``state.patched`` emitted here would be a producer whose rows are
-      discarded before the ``patches`` list is ever assembled — including
-      when ``read_model.delta_patches`` is off, where the lane is a full core
-      by design. This path is flag-independent; the retraction is not.
-    * The demote is LOAD-BEARING, not an oversight waiting to be optimised.
-      A clear also empties the instance's ``persona_chat_history`` row (the
-      projection keys chat rows by ``default_chat_session_id``; drop the
-      pointer and the row leaves the section outright), and there is no
-      ``persona_chat_history`` patch entity for that to ride. Covering this
-      event to make a patch reachable would therefore silently drop the
-      chat-row departure from every connected client — the exact failure the
-      ``persona_instance.chat_opened`` note in ``patch_coverage`` says the
-      producer and the coverage entry must land together to avoid.
-
-    Both halves are pinned as behaviour in ``test_persona_assignments_retire.py``
-    (the clear's batch demotes; covering it would drop a chat-history row),
-    so this is a checkable claim rather than an assurance.
 
     The two paths are therefore both legitimate and both accounted for, and
     the count is fenced: ``test_persona_assignments_retire.py`` walks this module's
@@ -290,9 +246,9 @@ def open_chat(
     """Bind a persona instance to a durable chat session without running a turn.
 
     ``correlation_id`` is the opening GESTURE's token (correlation-id plan P2):
-    it rides the ``persona_instance.chat_opened`` event and its paired
-    ``state.patched`` row, normalized at both, so the launcher's send and the
-    serve's write join on one grep. ``None`` keeps both byte-identical.
+    it rides the ``persona_instance.chat_opened`` event, normalized, so the
+    launcher's send and the serve's write join on one grep. ``None`` keeps the
+    event byte-identical.
 
     Persona instances are intentionally chat-shaped: selecting an old chat can
     re-open the same live persona instance history by rebinding the instance
@@ -366,8 +322,6 @@ def open_chat(
         store,
         instance,
         created=created,
-        moved_from=before,
-        moved_to=after,
         session_id=normalized_session,
         previous_chat_head=previous_chat_head,
         correlation_id=correlation_id,
@@ -529,13 +483,11 @@ def _commit_chat_opened(
     instance: PersonaInstance,
     *,
     created: bool,
-    moved_from: tuple[Any, ...] | None,
-    moved_to: tuple[Any, ...],
     session_id: str,
     previous_chat_head: str | None,
     correlation_id: str | None = None,
 ) -> PersonaInstance:
-    """Write the bound row, emit its ``state.patched`` pair, append ``chat_opened``."""
+    """Write the bound row, announce a placement it made, append ``chat_opened``."""
     from agent_runtime.store import CORRELATION_ID_KEY, normalize_correlation_id
 
     token = normalize_correlation_id(correlation_id)
@@ -548,63 +500,13 @@ def _commit_chat_opened(
         event_payload["previous_chat_head_home"] = previous_chat_head
     with timed_create_subphase("instance_write_ms"):
         updated = store.update(instance)
-    # S7-A producer: the PAIR ``persona_instance.chat_opened`` never had.
-    #
-    # Covering that event without this would be a silent data drop, not a
-    # missed optimisation: ``open_chat`` writes real wire-visible state —
-    # ``mode``, ``workspace_id``, ``realm_id``, ``profile_id``,
-    # ``display_name`` and the ``default_chat_session_id`` trio, all present
-    # in ``persona_instance_summary`` — and emitted no ``state.patched`` at
-    # all, so a promoted batch would have advanced every connected client's
-    # watermark past a row it never received.
-    #
-    # Two cases, split at ``created``:
-    #
-    # * RE-OPEN (``created=False``): the row exists on every client, so the
-    #   diffed field subset folds as a merge. ``updated_at`` always rides,
-    #   which is what keeps the pair from ever being EMPTY — a bind that
-    #   moved only ``chat_head_home`` (no wire field) would otherwise emit
-    #   nothing and leave the covered event riding alone.
-    # * CREATE (``created=True``): a COMPLETE-row ``upsert`` stamped
-    #   ``created: true``, gated behind the ``persona_instance_create``
-    #   capability token so an un-updated launcher keeps receiving today's
-    #   wire byte-for-byte (see ``emit_persona_instance_create``).
-    #
-    #   This arm emitted an ``op: refresh`` until D3 landed (plan §10.3,
-    #   2026-08-16), and that one row was the entire cost of the operator's
-    #   "add an agent" gesture: one unfoldable row demotes the whole batch,
-    #   so it took the perfectly foldable ``office_actor created:true``
-    #   upsert beside it down too and paid a full ``build_snapshot()`` —
-    #   6.3–6.6 s of a measured 6.94 s gesture. The refresh's stated
-    #   justification was that "a full persona-instance row cannot be assumed
-    #   to fit the 4 KB cap", which was an assumption, not a measurement, and
-    #   it outlived the R2 residue slimming that made it false. Measured on
-    #   the live roster: worst assembled payload 3,133 bytes of 4,096. The
-    #   emitter re-checks that per row and still degrades to ``refresh`` for
-    #   any row that does not fit LOSSLESSLY, so the pre-D3 behaviour remains
-    #   the floor rather than the norm.
-    if created:
-        with timed_create_subphase("create_patch_ms"):
-            emit_persona_instance_create(store.event_log, updated, correlation_id=token)
-        if not str(updated.persona_id).startswith("profile_"):
-            # Every placement announces the instance it made (owner RULED 2026-11-22, row
-            # RT-FU-A-CHAT-OPENED-ON-AN-AGENTS-BARE-NAME-NO-LONGER-MAKES-A-HELD-ROW): "this machine authored
-            # an agent", in the placement's own batch, where it rides as a covered domain event beside the
-            # create upsert (``patch_coverage.LIVE_COVERED_DOMAIN_EVENT_TYPES``). A profile's own channel is
-            # not a placement and never announced one; a realm pull has its own ``.replicated``.
-            # MUTATION: drop this announce and test_a_bare_open_with_no_idle_instance_places_one_and_announces_it reddens.
-            store._event("persona_instance.created", updated, {})
-    else:
-        moved = [
-            field
-            for field, was, is_now in zip(
-                store._OPEN_CHAT_TRACKED_STORE_FIELDS, moved_from or (), moved_to
-            )
-            if was != is_now
-        ]
-        emit_persona_instance_patch(
-            store.event_log, updated, [*moved, "updated_at"], correlation_id=token
-        )
+    if created and not str(updated.persona_id).startswith("profile_"):
+        # Every placement announces the instance it made (owner RULED 2026-11-22, row
+        # RT-FU-A-CHAT-OPENED-ON-AN-AGENTS-BARE-NAME-NO-LONGER-MAKES-A-HELD-ROW): "this machine authored
+        # an agent". A profile's own channel is not a placement and never announced one; a realm pull has
+        # its own ``.replicated``.
+        # MUTATION: drop this announce and test_a_bare_open_with_no_idle_instance_places_one_and_announces_it reddens.
+        store._event("persona_instance.created", updated, {})
     with timed_create_subphase("event_append_ms"):
         store._event("persona_instance.chat_opened", updated, event_payload)
     return updated
@@ -700,7 +602,7 @@ def rollback_chat_root_bind(
     # the field the bind set, not a new risk introduced beside it.
     live.mode = getattr(previous, "mode", None) or "configured"
     try:
-        updated = store.update(live)
+        store.update(live)
     except Exception:
         logging.getLogger(__name__).warning(
             "could not retract the chat-root bind for %s; "
@@ -709,14 +611,6 @@ def rollback_chat_root_bind(
             exc_info=True,
         )
         return False
-    # The bind emitted a create/patch onto the read model; the retraction
-    # must emit its counterpart or every connected client keeps showing the
-    # phantom pointer the store no longer holds.
-    emit_persona_instance_patch(
-        store.event_log,
-        updated,
-        ["mode", "default_chat_session_id", "updated_at"],
-    )
     return True
 
 
