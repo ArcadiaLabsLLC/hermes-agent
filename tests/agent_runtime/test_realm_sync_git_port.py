@@ -125,6 +125,43 @@ def test_clone_tracks_the_remote_branch(tmp_path, remote):
     assert git.state() == RepoState(ahead=0, behind=0, conflicts=(), dirty=False)
 
 
+def test_checkout_and_reset_use_only_the_sync_identity(tmp_path, remote, monkeypatch, sync_git_backend):
+    from agent_runtime.realms import SyncGitBackend
+
+    monkeypatch.setenv("GIT_COMMITTER_NAME", "Private Name")
+    monkeypatch.setenv("GIT_COMMITTER_EMAIL", "private@example.invalid")
+    identity = dict(pair.split("=", 1) for pair in SYNC_IDENTITY)
+    seen = []
+    if sync_git_backend is SyncGitBackend.DULWICH:
+        # With the branch already pointing at the target, Dulwich resolves
+        # the committer but need not actually write a reflog entry.
+        from dulwich import porcelain
+
+        reset = porcelain.reset
+
+        def observe_reset(*args, env=None, **kwargs):
+            seen.append(env)
+            return reset(*args, env=env, **kwargs)
+
+        monkeypatch.setattr(porcelain, "reset", observe_reset)
+
+    repo = tmp_path / "member"
+    git = sync_git(repo)
+    git.clone(str(remote), None)
+    tracked = repo / "realms/r/a.txt"
+    tracked.write_bytes(b"discard")
+    git.reset_hard("HEAD")
+    assert tracked.read_text(encoding="utf-8") == "one\n"
+    if sync_git_backend is SyncGitBackend.DULWICH:
+        assert seen == [{"GIT_COMMITTER_NAME": identity["user.name"],
+                         "GIT_COMMITTER_EMAIL": identity["user.email"]}] * 2
+    else:
+        actors = _sh(repo, "reflog", "--format=%gn <%ge>").splitlines()
+        assert actors and set(actors) == {f"{identity['user.name']} <{identity['user.email']}>"}
+    assert os.environ["GIT_COMMITTER_NAME"] == "Private Name"
+    assert os.environ["GIT_COMMITTER_EMAIL"] == "private@example.invalid"
+
+
 def test_clone_of_nothing_refuses_typed(tmp_path):
     with pytest.raises(RealmSyncError) as refused:
         sync_git(tmp_path / "member").clone(str(tmp_path / "no-such.git"), None)
@@ -198,7 +235,9 @@ def test_a_tracked_symlink_to_a_folder_is_no_new_folder(tmp_path, remote):
     _sh(seed, "add", "--", "realms/r/link")
     _sh(seed, "commit", "-q", "-m", "a link to a folder")
     _sh(seed, "push", "-q", "origin", "HEAD:main")
-    repo = _clone(tmp_path, remote)
+    # Git for Windows may default to checking out a tracked link as a text file.
+    repo = tmp_path / "member"
+    _sh(tmp_path, "clone", "-q", "-c", "core.symlinks=true", str(remote), str(repo))
     git = sync_git(repo)
     assert (repo / "realms/r/link").is_symlink()
     assert git.changed() == ()

@@ -93,11 +93,17 @@ class _Diverged(Exception):
     """The remote's branch is not an ancestor of ours: refused BEFORE anything is sent."""
 
 
-def _identity() -> bytes:
+def _identity() -> tuple[str, str]:
     from agent_runtime.realms.sync.realm_sync.git_plumbing import SYNC_IDENTITY
 
     pairs = dict(pair.split("=", 1) for pair in SYNC_IDENTITY)
-    return _b(f"{pairs['user.name']} <{pairs['user.email']}>")
+    return pairs["user.name"], pairs["user.email"]
+
+
+def _reset_worktree(repo: Repo, sha: bytes) -> None:
+    """Dulwich resolves a reflog committer even on the first checkout of an empty device."""
+    name, email = _identity()
+    porcelain.reset(repo, "hard", sha, env={"GIT_COMMITTER_NAME": name, "GIT_COMMITTER_EMAIL": email})
 
 
 def _fold_untracked_folders(untracked: set[str], index: Any) -> set[str]:
@@ -496,7 +502,8 @@ class DulwichSyncGit:
         commit = Commit()
         commit.tree = tree
         commit.parents = parents
-        commit.author = commit.committer = _identity()
+        name, email = _identity()
+        commit.author = commit.committer = _b(f"{name} <{email}>")
         now = int(time.time())
         offset = -(time.altzone if time.daylight and time.localtime(now).tm_isdst > 0 else time.timezone)
         commit.author_time = commit.commit_time = now
@@ -521,7 +528,7 @@ class DulwichSyncGit:
                 repo.refs[target] = sha
             else:
                 repo.refs[b"HEAD"] = sha
-            porcelain.reset(repo, "hard", sha)
+            _reset_worktree(repo, sha)
 
     # -- the network -------------------------------------------------------------------------
     def _transport(self, url: str, step: Sequence[str]) -> tuple[GitClient, str]:
@@ -631,7 +638,7 @@ class DulwichSyncGit:
                     config.set(section, b"remote", b"origin")
                     config.set(section, b"merge", head)
                     config.write_to_path()
-                    porcelain.reset(repo, "hard", heads[head])
+                    _reset_worktree(repo, heads[head])
         except RealmSyncError as exc:
             if made:
                 shutil.rmtree(self.repo, ignore_errors=True)
