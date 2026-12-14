@@ -4,8 +4,8 @@ The door of the fork feature ``upstream-doors``: upstream code, the serve's RPC 
 import only the names in ``__all__``; the modules here import one another, never this door.
 
 W0-G6 keeps existing private reaches on a shrink-only list in tests/fixtures/import_layers_grandfathered.json.
-The install and update door has an exact contract in scripts/god_file_update_door.py. The release-merge test
-resolves both sets of names so an upstream rename breaks one door instead of N call sites.
+The source updater and new operations have exact dependency contracts in scripts/god_file_update_door.py
+and scripts/god_file_door_operations.py. The release-merge test resolves all three sets of names.
 Each module names the ``FH-UP-*`` hook-PR rows its doors wait on; a door goes when upstream ships the public name.
 Each door imports its upstream name at CALL time, so a stub on the upstream module still reaches the call.
 
@@ -14,13 +14,14 @@ Its modules, by upstream area:
 - ``checkpoints``: the checkpoint store's git runner and timeout, store paths, a project's ref and index, the path
   check, the file hash and the agent-write ledger.
 - ``mcp_client``: the MCP client's server cache, keys, session wait and tool re-registration.
-- ``tool_guards``: tool search's BM25 scorer, the terminal's guards and timeouts, file-tool paths, the approval verdict.
+- ``tool_guards``: tool search's BM25 scorer, the terminal's guards and timeouts, file-tool paths, approval policy, the verdict and registry generation.
 - ``skill_lookups``: the skills tools' lookups and sync hash.
 - ``agent_loop``: the main model, compression threshold, surrogate sanitizing, streaming and the OpenAI class.
 - ``subagents``: the live subagent registry and the delegation settings.
-- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel and cron pools.
-- ``install_and_update``: source checkout recovery, Git, backup, desktop, gateway pause and update completion.
-- ``cli_home``: profile roots, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
+- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel, cron pools and bundled platforms.
+- ``install_and_update``: startup, kept commands, checkout recovery, Git, backup, desktop and update completion.
+- ``plugins``: plugin admission filters and module eviction.
+- ``cli_home``: platform home, profile roots, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
   profile argument.
 - ``model_transports``: Codex cache keys and efforts, the reasoning caps cache, GGUF headers.
 - ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
@@ -30,7 +31,7 @@ Its modules, by upstream area:
   notification park.
 - ``hosted_rooms``: Group Chat's room file transaction, row and authority checks, room argument checks and the
   Discussion policy's private planner pieces.
-- ``pet_art``: the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
+- ``pet_art``: blank frames, the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
 
 Fork modules upstream lines call into (the other direction: upstream reaches them only through this door):
 - ``steering``: typed payloads in upstream's steer buffer, so a timeline notification keeps its identity in a drain.
@@ -50,8 +51,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PendingSteer": "agent_runtime.upstream_doors.steering",
     "RUNTIME_NOTE_ENVELOPE": "agent_runtime.upstream_doors.steering",
     "TuiReplayRing": "agent_runtime.upstream_doors.tui_sessions",
-    "agent_session_store": "agent_runtime.upstream_doors.sessions",
     "account_identity_id": "agent_runtime.upstream_doors.credentials",
+    "agent_session_store": "agent_runtime.upstream_doors.sessions",
     "anthropic_account_usage": "agent_runtime.upstream_doors.credentials",
     "anthropic_env": "agent_runtime.upstream_doors.credentials",
     "anthropic_oauth_file": "agent_runtime.upstream_doors.credentials",
@@ -67,6 +68,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "auth_persist_provider_state": "agent_runtime.upstream_doors.sign_in",
     "auth_store_lock": "agent_runtime.upstream_doors.sign_in",
     "auth_store_paths": "agent_runtime.upstream_doors.sign_in",
+    "checkout_revision_fingerprint": "agent_runtime.upstream_doors.install_and_update",
     "checkpoint_base": "agent_runtime.upstream_doors.checkpoints",
     "checkpoint_file_sha256": "agent_runtime.upstream_doors.checkpoints",
     "checkpoint_git": "agent_runtime.upstream_doors.checkpoints",
@@ -100,6 +102,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_hermes_home": "agent_runtime.upstream_doors.cli_home",
     "delegation_knobs": "agent_runtime.upstream_doors.subagents",
     "delegation_managed_keys": "agent_runtime.upstream_doors.subagents",
+    "disabled_plugins": "agent_runtime.upstream_doors.plugins",
     "discussion_bounded_int": "agent_runtime.upstream_doors.hosted_rooms",
     "discussion_bounded_task_delta": "agent_runtime.upstream_doors.hosted_rooms",
     "discussion_build_prompt": "agent_runtime.upstream_doors.hosted_rooms",
@@ -111,16 +114,21 @@ _LAZY_EXPORTS: dict[str, str] = {
     "dispatch_streams": "agent_runtime.upstream_doors.agent_loop",
     "display_source": "agent_runtime.upstream_doors.credentials",
     "doctor_section": "agent_runtime.upstream_doors.cli_home",
+    "effective_approval_mode": "agent_runtime.upstream_doors.tool_guards",
     "effective_provider_label": "agent_runtime.upstream_doors.credentials",
+    "enabled_plugins": "agent_runtime.upstream_doors.plugins",
     "ensure_terminal_env_bridged": "agent_runtime.upstream_doors.tool_guards",
+    "evict_plugin_modules": "agent_runtime.upstream_doors.plugins",
     "exhausted_until": "agent_runtime.upstream_doors.credentials",
     "file_tool_path_for_task": "agent_runtime.upstream_doors.tool_guards",
     "first_env_value": "agent_runtime.upstream_doors.credentials",
     "fit_to_cell": "agent_runtime.upstream_doors.pet_art",
     "format_exhausted_status": "agent_runtime.upstream_doors.credentials",
+    "frame_is_blank": "agent_runtime.upstream_doors.pet_art",
     "gateway_agent_pending_sentinel": "agent_runtime.upstream_doors.gateway_state",
     "gateway_profile_arg": "agent_runtime.upstream_doors.cli_home",
     "gguf_file_header": "agent_runtime.upstream_doors.model_transports",
+    "has_configured_provider": "agent_runtime.upstream_doors.install_and_update",
     "hosted_room_actor_id": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_id": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_positive_int": "agent_runtime.upstream_doors.hosted_rooms",
@@ -131,10 +139,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "hosted_room_with_bytes": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_write": "agent_runtime.upstream_doors.hosted_rooms",
     "insert_pending_steer_rows": "agent_runtime.upstream_doors.steering",
+    "is_serve_unit": "agent_runtime.upstream_doors.install_and_update",
     "is_session_store": "agent_runtime.upstream_doors.sessions",
     "iter_named_profile_dirs": "agent_runtime.upstream_doors.cli_home",
     "join_pending_steer": "agent_runtime.upstream_doors.steering",
     "join_steer_texts": "agent_runtime.upstream_doors.steering",
+    "kept_launcher_interpreter": "agent_runtime.upstream_doors.install_and_update",
+    "launcher_bootstrap_script": "agent_runtime.upstream_doors.install_and_update",
     "load_auth_store": "agent_runtime.upstream_doors.credentials",
     "load_openai_cls": "agent_runtime.upstream_doors.agent_loop",
     "looks_like_help_or_version_command": "agent_runtime.upstream_doors.tool_guards",
@@ -153,6 +164,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "openrouter_account_usage": "agent_runtime.upstream_doors.credentials",
     "pending_steer_rows": "agent_runtime.upstream_doors.steering",
     "pid_exists": "agent_runtime.upstream_doors.gateway_state",
+    "platform_default_hermes_home": "agent_runtime.upstream_doors.cli_home",
     "plugin_config_write_lock": "agent_runtime.upstream_doors.cli_home",
     "pool_codex_credential": "agent_runtime.upstream_doors.credentials",
     "pool_source_is_manual": "agent_runtime.upstream_doors.credentials",
@@ -167,6 +179,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reasoning_caps_disk_save": "agent_runtime.upstream_doors.model_transports",
     "reasoning_caps_disk_ttl": "agent_runtime.upstream_doors.model_transports",
     "sanitize_surrogates": "agent_runtime.upstream_doors.agent_loop",
+    "scan_bundled_platform_names": "agent_runtime.upstream_doors.gateway_state",
     "secret_profile_alias_target": "agent_runtime.upstream_doors.cli_home",
     "secret_profile_name": "agent_runtime.upstream_doors.cli_home",
     "session_active_transcript_counts": "agent_runtime.upstream_doors.sessions",
@@ -203,6 +216,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "subagent_visible_records": "agent_runtime.upstream_doors.subagents",
     "terminal_foreground_timeouts": "agent_runtime.upstream_doors.tool_guards",
     "terminate_host_pid": "agent_runtime.upstream_doors.tool_guards",
+    "tool_registry_generation": "agent_runtime.upstream_doors.tool_guards",
     "tool_search_bm25_score": "agent_runtime.upstream_doors.tool_guards",
     "tool_search_corpus_stats": "agent_runtime.upstream_doors.tool_guards",
     "tui_claim_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",
@@ -231,6 +245,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "update_resume_paused_gateways": "agent_runtime.upstream_doors.install_and_update",
     "update_snapshot_stage": "agent_runtime.upstream_doors.install_and_update",
     "update_source_completion_request": "agent_runtime.upstream_doors.install_and_update",
+    "valid_approval_modes": "agent_runtime.upstream_doors.tool_guards",
     "whisper_confident_text": "agent_runtime.upstream_doors.transcription",
     "xai_device_code_login": "agent_runtime.upstream_doors.sign_in",
 }

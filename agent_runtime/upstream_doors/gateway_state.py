@@ -11,6 +11,7 @@ __all__ = [
     "cron_pools_present",
     "gateway_agent_pending_sentinel",
     "pid_exists",
+    "scan_bundled_platform_names",
     "session_async_delivery_unset",
     "session_async_delivery_var",
 ]
@@ -68,3 +69,10 @@ def cron_pools_present(scheduler: object) -> bool:
     and so answered False for every process. Held widening row (ruling Q7,
     ``upstream-footprint-ledger.md``): publish ``scheduler.owns_running_jobs()``."""
     return bool(getattr(scheduler, "_parallel_pools", None))
+
+
+def scan_bundled_platform_names() -> set[str]:
+    """Scan the bundled platform directories, excluding manifest aliases."""
+    from gateway.config import Platform
+
+    return Platform._scan_bundled_plugin_platforms()[0]

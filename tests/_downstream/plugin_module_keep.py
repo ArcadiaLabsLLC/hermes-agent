@@ -275,9 +275,9 @@ def _cold_reason(kept: _Kept) -> str | None:
 
 
 def _reinstall(kept: _Kept) -> types.ModuleType:
-    from hermes_cli import plugins_loader
+    from agent_runtime.upstream_doors import evict_plugin_modules
 
-    plugins_loader._evict_modules(kept.name)
+    evict_plugin_modules(kept.name)
     for mod_name, module in kept.modules.items():
         namespace = vars(module)
         saved = kept.globals_[mod_name]

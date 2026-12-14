@@ -4,6 +4,7 @@ A local copy of any of these drifts silently as upstream retunes: a local copy o
 upstream's content-aware rule on the first real strip and shipped a QA crop with half a character in it (2026-08-28).
 
 Hook-PR rows (each door goes when upstream publishes its name):
+- ``FH-UP-PET-ART-PUBLISHES-THE-BLANK-FRAME-TEST``
 - ``FH-UP-PET-ART-PUBLISHES-FIT-TO-CELL``
 - ``FH-UP-PET-ART-PUBLISHES-CLEAR-TRANSPARENT-RGB``
 - ``FH-UP-PET-ART-PUBLISHES-ERASE-LONG-AXIS-LINES``
@@ -23,6 +24,7 @@ __all__ = [
     "atlas_sever_expected_gutters",
     "clear_transparent_rgb",
     "fit_to_cell",
+    "frame_is_blank",
     "prompt_assumed_strip_width",
     "prompt_background",
     "prompt_spacing_spec",
@@ -83,3 +85,10 @@ def prompt_background() -> str:
     from agent.pet.generate.prompts import _BACKGROUND
 
     return _BACKGROUND
+
+
+def frame_is_blank(frame) -> bool:
+    """Use the renderer's alpha threshold for trailing empty cells."""
+    from agent.pet.render import _frame_is_blank
+
+    return _frame_is_blank(frame)

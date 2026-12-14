@@ -56,12 +56,14 @@ try:  # imported as ``scripts.god_file_probe`` (the gates)
     from scripts import god_file_chunks as _chunks
     from scripts import god_file_domain_layers as _domain
     from scripts import god_file_scope as _scope
+    from scripts import god_file_door_operations as _operations
     from scripts import god_file_update_door as _update_door
 except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import census_pool as _pool
     import god_file_chunks as _chunks
     import god_file_domain_layers as _domain
     import god_file_scope as _scope
+    import god_file_door_operations as _operations
     import god_file_update_door as _update_door
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -684,8 +686,8 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
     """
     upstream = upstream_paths(manifest)
     undeclared, harness_imports, private, attributes = set(), set(), set(), set()
-    # main must be read through _m(), never imported directly. Only these named
-    # imports in this one file are checked separately by update_door_drift.
+    # Only the source updater resolves main through _m(). Startup has its own
+    # direct, call-local contract and must never import the updater.
     contracted = {site for site in _update_door.declared_reaches() if site[1] != _update_door.MAIN}
     for path in fork_production_files(root, manifest):
         tree = _tree(root, path)
@@ -693,6 +695,7 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
             continue
         if path.startswith(layered_roots(root, manifest)) and not declares_layer(root, path):
             undeclared.add(path)
+        tree, _ = _operations.partition(path, tree)
         for module, name, _line in imports_of(path, tree):
             full = f"{module}.{name}" if name else module
             if path.startswith(HARNESS_PARTS) and (
@@ -876,6 +879,17 @@ def layer_fixture(path: Path = LAYER_FIXTURE) -> dict[str, set[str]]:
     return {k: set(v) for k, v in _read(path).items() if isinstance(v, list)}
 
 
+def door_operation_drift(root: Path = ROOT) -> Drift:
+    """The exact operation must exist in its area and read its declared dependency."""
+    verified = set()
+    for path in _operations.PATHS:
+        tree = _tree(root, path) if (root / path).is_file() else None
+        if tree is not None:
+            _, names = _operations.partition(path, tree)
+            verified.update(names)
+    return compare_sets("W0-G6 door operations", verified, set(_operations.OPERATIONS))
+
+
 def update_door_drift(root: Path = ROOT) -> Drift:
     """Judge the update door independently so --write-fixtures cannot absorb its dependencies."""
     tree = _tree(root, _update_door.DOOR) if (root / _update_door.DOOR).is_file() else None
@@ -895,6 +909,7 @@ def all_drift(root: Path = ROOT) -> list[Drift]:
     out.append(compare_sets("W0-G3 duplicate bodies", bodies, fixture_bodies))
     out.append(compare_name_groups("W0-G3 helper names", names, fixture_names))
     out.append(update_door_drift(root))
+    out.append(door_operation_drift(root))
     layers = layer_census(root)
     fixture_layers = layer_fixture()
     for key in LAYER_ARMS:

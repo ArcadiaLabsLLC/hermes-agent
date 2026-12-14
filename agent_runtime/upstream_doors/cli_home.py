@@ -16,14 +16,15 @@ from pathlib import Path
 
 __layer__ = "models"
 __all__ = [
-    "gateway_profile_arg",
     "config_credential_env_refs",
     "config_env_ref_pattern",
     "config_env_ref_var_name",
     "config_last_expanded",
     "default_hermes_home",
     "doctor_section",
+    "gateway_profile_arg",
     "iter_named_profile_dirs",
+    "platform_default_hermes_home",
     "plugin_config_write_lock",
     "profiles_root",
     "secret_profile_alias_target",
@@ -134,3 +135,10 @@ def gateway_profile_arg(home: str | None = None) -> str:
     from hermes_cli.gateway import _profile_arg
 
     return _profile_arg(home)
+
+
+def platform_default_hermes_home() -> Path:
+    """The platform default under the current environment, independent of profile overrides."""
+    from hermes_constants import _get_platform_default_hermes_home
+
+    return _get_platform_default_hermes_home()

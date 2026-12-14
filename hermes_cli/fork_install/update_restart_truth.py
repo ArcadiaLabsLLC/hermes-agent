@@ -84,10 +84,9 @@ def retry_gateway_restart(profile: str) -> RetryOutcome:
 
 
 def _serve_units(units: Iterable[Any]) -> bool:
-    # The caller's own serve/dashboard name gate: the one upstream internal this module reads.
-    from hermes_cli.update_cmd_fleet_verify import _is_serve_unit
+    from agent_runtime.upstream_doors import is_serve_unit
 
-    return any(_is_serve_unit(unit) for unit in units)
+    return any(is_serve_unit(unit) for unit in units)
 
 
 def settle_owed_restart(

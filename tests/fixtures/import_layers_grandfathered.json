@@ -18,15 +18,6 @@
   "wiring"
  ],
  "private_upstream_attributes": [
-  "agent_runtime/store/host_store/secret_files.py|gateway.config.Platform|_scan_bundled_plugin_platforms",
-  "hermes_cli/harness_parts/pets_commands.py|agent.pet.render|_frame_is_blank",
-  "hermes_cli/fork_install/kept_launcher_refresh.py|hermes_cli._launchers|_launcher_python",
-  "hermes_cli/fork_install/kept_launcher_refresh.py|hermes_cli._launchers|_launcher_script",
-  "hermes_cli/fork_install/plugins_declared_cli.py|hermes_cli.plugins|_get_disabled_plugins",
-  "hermes_cli/fork_install/plugins_declared_cli.py|hermes_cli.plugins|_get_enabled_plugins",
-  "tests/_downstream/hermes_cli_conftest/isolation.py|hermes_constants|_get_platform_default_hermes_home",
-  "tests/_downstream/plugin_module_keep.py|hermes_cli.plugins_loader|_evict_modules",
-  "agent_runtime/chat_tools/tool_defs_observability.py|tools.registry.registry|_generation",
   "agent_runtime/upstream_doors/hosted_rooms.py|gateway.hosted_room_discussion|_bounded_int",
   "agent_runtime/upstream_doors/hosted_rooms.py|gateway.hosted_room_discussion|_bounded_task_delta",
   "agent_runtime/upstream_doors/hosted_rooms.py|gateway.hosted_room_discussion|_build_prompt",
@@ -66,8 +57,6 @@
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.config|_load_config"
  ],
  "private_upstream_imports": [
-  "agent_runtime/chat_tools/approval_surface_policy.py|approval.context|_VALID_MODES",
-  "agent_runtime/chat_tools/approval_surface_policy.py|approval.context|_get_approval_mode",
   "agent_runtime/upstream_doors/agent_loop.py|agent.auxiliary_client|_compression_threshold_for_model",
   "agent_runtime/upstream_doors/agent_loop.py|agent.auxiliary_client|_read_main_model",
   "agent_runtime/upstream_doors/agent_loop.py|agent.auxiliary_client|_read_main_provider",
@@ -191,11 +180,7 @@
   "agent_runtime/upstream_doors/tui_sessions.py|tui_gateway.event_replay|_thaw_params",
   "agent_runtime/upstream_doors/tui_sessions.py|tui_gateway.server|_history_to_messages",
   "agent_runtime/upstream_doors/tui_sessions.py|tui_gateway.server|_interrupt_session_turn",
-  "agent_runtime/upstream_doors/tui_sessions.py|tui_gateway.server|_session_db",
-  "hermes_cli/fork_install/bytecode_sweep.py|hermes_cli.main|_read_git_revision_fingerprint",
-  "hermes_cli/fork_install/downstream_cli.py|hermes_cli.main|_has_any_provider_configured",
-  "hermes_cli/fork_install/update_restart_truth.py|hermes_cli.update_cmd_fleet_verify|_is_serve_unit",
-  "scripts/verify_harness_skill_install.py|hermes_constants|_get_platform_default_hermes_home"
+  "agent_runtime/upstream_doors/tui_sessions.py|tui_gateway.server|_session_db"
  ],
  "undeclared": []
 }

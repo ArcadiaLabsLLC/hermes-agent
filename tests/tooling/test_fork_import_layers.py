@@ -15,8 +15,8 @@ Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
   merely spelled); the source walk only ENUMERATES which modules declare one.
 * No harness part imports ``hermes_cli.harness`` (grandfathered sites shrink).
 * No fork module imports a ``_private`` name from an upstream module (the
-  second-door rule made mechanical; grandfathered sites shrink). The update
-  door alone has an exact dependency contract, also resolved at release merge.
+  second-door rule made mechanical; grandfathered sites shrink). The source
+  updater and single-dependency operations have exact release-merge contracts.
 * The fork's features only import DOWNWARD through their layers on the fork
   feature map (``docs/agent-runtime-harness/reference/fork-features.yaml``; a
   part has its feature's), function-body imports counted and ``TYPE_CHECKING``
@@ -69,6 +69,17 @@ def test_a_fixed_site_loses_its_row(census, key):
     assert not drift.stale, "delete these rows — the site is gone:\n" + drift.render()
 
 
+def test_every_single_dependency_operation_uses_its_declared_target():
+    drift = probe.door_operation_drift()
+    assert not drift.red, drift.render()
+
+
+def test_private_reaches_cannot_be_grandfathered_outside_the_door(census):
+    for key in ("private_upstream_imports", "private_upstream_attributes"):
+        outside = [row for row in census[key] if not row.startswith("agent_runtime/upstream_doors/")]
+        assert not outside, outside
+
+
 def test_update_door_uses_exactly_its_declared_upstream_dependencies():
     drift = probe.update_door_drift()
     assert not drift.red, drift.render()
@@ -100,6 +111,28 @@ def _fork_written(sites: dict[str, list[tuple[str, int]]], rows: list[str]) -> l
     def key(row: str) -> str:
         return row.split(": ", 1)[0]
     return [row for row in rows if any(is_fork_authored(path, n) for path, n in sites.get(key(row), []))]
+
+
+def test_upstream_doors_do_not_reach_higher_feature_facades():
+    """The map declares some doors (including chats) before assigning their __init__.py to a part."""
+    import ast
+
+    from scripts import fork_feature_map as feature_map
+    from scripts.god_file_scope import module_name, resolve_from
+
+    root = probe.ROOT
+    _, features, _ = feature_map.load_source((root / feature_map.SOURCE).read_text(encoding="utf-8"))
+    layers = {f.id: f.layer for f in features}
+    source = next(f for f in features if f.id == "upstream-doors")
+    homes = {f.door: domain.Home(f.id, f.layer) for f in features if f.door.endswith(".py")}
+    modules = {p.relative_to(root).as_posix() for p in (root / source.home).rglob("*.py")}
+    homes.update(dict.fromkeys(modules, domain.Home(source.id, source.layer)))
+
+    def tree_of(path):
+        return ast.parse((root / path).read_text(encoding="utf-8")) if path in modules else None
+
+    edges = domain.feature_edges(homes, tree_of, module_name, resolve_from)
+    assert domain.census(edges, layers) == {}
 
 
 def test_no_new_upward_domain_import(domain_sites):

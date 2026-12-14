@@ -43,15 +43,15 @@ def ensure_plugin_tools_discovered(enabled_toolsets=None) -> bool:
     """
     try:
         from agent_runtime.chat_turn import admit_for_toolsets
+        from agent_runtime.upstream_doors import tool_registry_generation
         from hermes_cli.plugins import discover_plugins
-        from tools.registry import registry
 
-        before = registry._generation
+        before = tool_registry_generation()
         # MUTATION: drop this admission and test_plugin_uses' "a tool list
         # admits the plugins of the toolsets it asks for" reddens.
         admit_for_toolsets(enabled_toolsets)
         discover_plugins()
-        return registry._generation != before
+        return tool_registry_generation() != before
     except Exception as exc:  # pragma: no cover — never break tool loading
         logger.debug("plugin discovery before tool definitions failed: %s", exc)
         return False

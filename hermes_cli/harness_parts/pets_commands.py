@@ -212,7 +212,8 @@ def _pet_row_frame_counts(spritesheet: Path) -> dict[str, int]:
     try:
         from PIL import Image
 
-        from agent.pet import constants, render
+        from agent.pet import constants
+        from agent_runtime.upstream_doors import frame_is_blank
 
         with Image.open(spritesheet) as opened:
             image = opened.convert("RGBA")
@@ -226,7 +227,7 @@ def _pet_row_frame_counts(spritesheet: Path) -> dict[str, int]:
             for col in range(cols):
                 left = col * constants.FRAME_W
                 frame = image.crop((left, top, left + constants.FRAME_W, top + constants.FRAME_H))
-                if render._frame_is_blank(frame):
+                if frame_is_blank(frame):
                     break
                 count += 1
             out[name] = count

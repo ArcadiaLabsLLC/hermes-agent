@@ -30,11 +30,11 @@ def _backup_native_home_follows_test_home(monkeypatch, _hermetic_environment):
     """
     module = sys.modules.get("hermes_cli.backup")
     if module is not None:
-        import hermes_constants
+        from agent_runtime.upstream_doors import platform_default_hermes_home
 
         monkeypatch.setattr(
             module, "_get_platform_default_hermes_home",
-            lambda: hermes_constants._get_platform_default_hermes_home(),
+            platform_default_hermes_home,
         )
 
 

@@ -5,7 +5,12 @@ the tree. That first call loads update_cmd and its pre-swap completion transport
 Keep the live main lookups through upstream's _m(), including its frozen backup
 and desktop hooks. The command owns admission, locking and the reviewed pins.
 
-Hook-PR row: ``FH-UP-THE-UPDATER-PUBLISHES-ITS-CHECKOUT-BACKUP-PAUSE-AND-COMPLETION-OPERATIONS``.
+Startup checks import main directly to avoid loading update_cmd during boot.
+
+Hook-PR rows:
+- ``FH-UP-THE-CLI-PUBLISHES-ITS-CHECKOUT-FINGERPRINT-AND-PROVIDER-SETUP-CHECK``
+- ``FH-UP-LAUNCHERS-PUBLISH-THEIR-INTERPRETER-AND-BOOTSTRAP-SCRIPT``
+- ``FH-UP-THE-UPDATER-PUBLISHES-ITS-CHECKOUT-BACKUP-PAUSE-AND-COMPLETION-OPERATIONS``.
 """
 
 from __future__ import annotations
@@ -16,6 +21,11 @@ from subprocess import CompletedProcess
 
 __layer__ = "models"
 __all__ = [
+    "checkout_revision_fingerprint",
+    "has_configured_provider",
+    "is_serve_unit",
+    "kept_launcher_interpreter",
+    "launcher_bootstrap_script",
     "update_backup_outcome",
     "update_base_git_cmd",
     "update_begin_receipt_and_plan",
@@ -155,3 +165,38 @@ def update_resume_paused_gateways(paused: dict | None, request: dict | None) -> 
     from hermes_cli.update_cmd import _resume_paused_gateways_at_exit
 
     _resume_paused_gateways_at_exit(paused, request)
+
+
+def checkout_revision_fingerprint(root: Path) -> str | None:
+    """Read the startup fingerprint without loading the source updater."""
+    from hermes_cli.main import _read_git_revision_fingerprint
+
+    return _read_git_revision_fingerprint(root)
+
+
+def has_configured_provider() -> bool:
+    """Use the CLI's normal post-install provider scope."""
+    from hermes_cli.main import _has_any_provider_configured
+
+    return _has_any_provider_configured()
+
+
+def is_serve_unit(name: object) -> bool:
+    """Use fleet verification's exact serve and dashboard unit rule."""
+    from hermes_cli.update_cmd_fleet_verify import _is_serve_unit
+
+    return _is_serve_unit(name)
+
+
+def kept_launcher_interpreter(target: Path) -> Path | None:
+    """Return the interpreter already bound to a kept command."""
+    from hermes_cli._launchers import _launcher_python
+
+    return _launcher_python(target)
+
+
+def launcher_bootstrap_script(name: str, root: Path) -> str:
+    """Build the current bootstrap with no pinned site-packages directory."""
+    from hermes_cli._launchers import _launcher_script
+
+    return _launcher_script(name, root, None)

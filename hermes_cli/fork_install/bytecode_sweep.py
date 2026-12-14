@@ -79,9 +79,10 @@ def _sweep_once(
     restamp: Callable[[], None],
     started: float,
 ) -> None:
-    from hermes_cli.main import PROJECT_ROOT, _read_git_revision_fingerprint
+    from agent_runtime.upstream_doors import checkout_revision_fingerprint
+    from hermes_cli.main import PROJECT_ROOT
 
-    current = _read_git_revision_fingerprint(PROJECT_ROOT)
+    current = checkout_revision_fingerprint(PROJECT_ROOT)
     if not current:
         return  # non-git install: the ZIP update path clears explicitly
     recorded = recorded_fingerprint(PROJECT_ROOT)

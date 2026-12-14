@@ -84,13 +84,13 @@ def surface_gateway_session() -> bool:
 
 def approval_policy_mode() -> str:
     """The current task's effective approval policy, including hosted policy."""
-    from approval.context import _get_approval_mode
+    from agent_runtime.upstream_doors import effective_approval_mode
 
-    return _get_approval_mode()
+    return effective_approval_mode()
 
 
 def approval_policy_modes() -> tuple[str, ...]:
     """The native engine's valid policy vocabulary for interactive surfaces."""
-    from approval.context import _VALID_MODES
+    from agent_runtime.upstream_doors import valid_approval_modes
 
-    return _VALID_MODES
+    return valid_approval_modes()

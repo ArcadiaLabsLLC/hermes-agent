@@ -1,6 +1,7 @@
 """The tools' private helpers: tool search's BM25 scorer, the terminal's guards, foreground timeouts, env bridge and host-pid kill, the file tools' path resolution and the smart-approval verdict setting.
 
 Hook-PR rows (each door goes when upstream publishes its name):
+- ``FH-UP-THE-TOOL-REGISTRY-PUBLISHES-ITS-REGISTRATION-GENERATION``
 - ``FH-UP-TOOL-SEARCH-PUBLISHES-ITS-BM25-SCORER``
 - ``FH-UP-THE-TERMINAL-FILE-AND-APPROVAL-TOOLS-PUBLISH-THEIR-GUARDS-PATHS-AND-TIMEOUTS``
 """
@@ -11,14 +12,17 @@ from __future__ import annotations
 __layer__ = "models"
 __all__ = [
     "approval_verdict_reasoning",
+    "effective_approval_mode",
     "ensure_terminal_env_bridged",
     "file_tool_path_for_task",
     "looks_like_help_or_version_command",
     "strip_quotes",
     "terminal_foreground_timeouts",
     "terminate_host_pid",
+    "tool_registry_generation",
     "tool_search_bm25_score",
     "tool_search_corpus_stats",
+    "valid_approval_modes",
 ]
 
 
@@ -106,3 +110,24 @@ def approval_verdict_reasoning() -> dict | None:
     from approval.smart import _verdict_reasoning
 
     return _verdict_reasoning()
+
+
+def effective_approval_mode() -> str:
+    """Read the active policy after the native hosted-room and task checks."""
+    from approval.context import _get_approval_mode
+
+    return _get_approval_mode()
+
+
+def valid_approval_modes() -> tuple[str, ...]:
+    """The native policy vocabulary in precedence order."""
+    from approval.context import _VALID_MODES
+
+    return _VALID_MODES
+
+
+def tool_registry_generation() -> int:
+    """Read the registration counter under the registry's own lock."""
+    from tools.registry import registry
+
+    return registry.generation

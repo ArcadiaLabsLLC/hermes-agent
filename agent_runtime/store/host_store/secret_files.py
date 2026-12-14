@@ -174,7 +174,9 @@ def _known_platform_names() -> set:
 
     names = {member.value for member in Platform}
     with contextlib.suppress(Exception):  # no plugins/platforms tree (the phone wheel): built-ins only
-        names |= Platform._scan_bundled_plugin_platforms()[0]
+        from agent_runtime.upstream_doors import scan_bundled_platform_names
+
+        names |= scan_bundled_platform_names()
     with contextlib.suppress(Exception):
         from gateway.platform_registry import platform_registry
         names |= {entry.name for entry in platform_registry.plugin_entries()}

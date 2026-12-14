@@ -143,6 +143,7 @@ def discover_declared_cli_commands() -> list[dict[str, Any]]:
     """
     import time
 
+    from agent_runtime.upstream_doors import disabled_plugins, enabled_plugins
     from hermes_cli import plugins as _plugins
     from hermes_cli.fork_install import plugins_declared_cli_cache as _cache
     from hermes_constants import get_hermes_home
@@ -164,7 +165,7 @@ def discover_declared_cli_commands() -> list[dict[str, Any]]:
         written = None not in rows and _cache.write_cache(home, fingerprint, rows)
         outcome = "miss" if written else "unwritable"
     config = _plugins.load_config_readonly()  # one read serves both lists
-    disabled, enabled = _plugins._get_disabled_plugins(config), _plugins._get_enabled_plugins(config)
+    disabled, enabled = disabled_plugins(config), enabled_plugins(config)
     commands: list[dict[str, Any]] = []
     for plugin_key, manifest in declaring:
         if _plugins.gate_manifest(manifest, disabled, enabled).action in ("load", "load_now"):

@@ -82,9 +82,10 @@ def _is_within(path: Path, directory: Path) -> bool:
 
 def refresh_kept_launcher(name: str, root: Path, local: Path, kept: Path) -> Path:
     """*kept* re-minted on its own interpreter with the current bootstrap; *kept* when it cannot be."""
+    from agent_runtime.upstream_doors import kept_launcher_interpreter
     from hermes_cli import _launchers
 
-    python = _launchers._launcher_python(kept)
+    python = kept_launcher_interpreter(kept)
     if python is None or not python.is_file():
         return kept
     try:
@@ -113,9 +114,9 @@ def _remint_cmd(name: str, root: Path, local: Path, python: Path) -> Path | None
     """The ``.cmd`` mint_launcher writes without distlib: *python*, today's script."""
     import base64
 
-    from hermes_cli import _launchers
+    from agent_runtime.upstream_doors import launcher_bootstrap_script
 
-    script = _launchers._launcher_script(name, root, None)
+    script = launcher_bootstrap_script(name, root)
     encoded = base64.b64encode(script.encode("utf-8")).decode("ascii")
     body = f'@echo off\r\n"{python}" -I -c "import base64; exec(base64.b64decode(\'{encoded}\'))" %*\r\n'
     return _replace_file(local / f"{name}.cmd", body)

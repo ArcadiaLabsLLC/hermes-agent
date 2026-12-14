@@ -141,10 +141,10 @@ def resolve_gate_hermes_home(env: dict[str, str] | None = None) -> tuple[str, st
     if declared is not None:
         return str(declared), "config agent_runtime.head_home"
 
-    from hermes_constants import _get_platform_default_hermes_home
+    from agent_runtime.upstream_doors import platform_default_hermes_home
 
     _target = (
-        f"{_get_platform_default_hermes_home()}{os.sep}shared{os.sep}skills"
+        f"{platform_default_hermes_home()}{os.sep}shared{os.sep}skills"
     )
     raise HermesHomeUnresolved(
         "REFUSING to guess the hermes home. Neither ETERNIA_HERMES_HOME nor "

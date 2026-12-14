@@ -10,8 +10,10 @@ from __future__ import annotations
 import ast
 
 if __package__:
+    from .god_file_door_operations import partition
     from .god_file_scope import imports_of
 else:  # python scripts/god_file_probe.py
+    from god_file_door_operations import partition
     from god_file_scope import imports_of
 
 DOOR = "agent_runtime/upstream_doors/install_and_update.py"
@@ -62,6 +64,7 @@ def observed_reaches(tree: ast.Module) -> set[tuple[str, str, str]]:
     Other private attributes are never implicit permissions. Report an unknown
     receiver too, so hiding a new private read behind another call fails closed.
     """
+    tree, _ = partition(DOOR, tree)
     found = {
         (DOOR, module, name or "*")
         for module, name, _ in imports_of(DOOR, tree)
