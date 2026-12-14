@@ -254,7 +254,7 @@ def test_the_projection_carries_pointers_and_never_cosmetics_or_a_ledger():
     """Stage 2b, and the whole point of the exercise.
 
     Asserted two ways because either alone is weak: exact key sets catch a
-    field that was added, and a raw-substring sweep catches one that leaked
+    field that was added, and a whole-token sweep catches one that leaked
     inside a nested structure a key-set check would walk past.
     """
 
@@ -280,13 +280,15 @@ def test_the_projection_carries_pointers_and_never_cosmetics_or_a_ledger():
         "qa_profile",
         "actor_key",
         "schema_version",
-        # Conflict/sync bookkeeping, and the archived placements themselves.
-        "conflict",
+        # Sidecar payloads and sync bookkeeping beyond the conflict summary.
+        "remote_actor",
+        "local_hash",
+        "remote_hash",
         "orphaned",
         "unpublished",
         "state",
     ):
-        assert leaked not in blob, f"{leaked!r} leaked into the office projection"
+        assert json.dumps(leaked) not in blob, f"{leaked!r} leaked into the office projection"
 
     # And it stays small. The live workspace projects under 2 KB for four
     # actors; a regression that re-attached actor rows would blow past this.
