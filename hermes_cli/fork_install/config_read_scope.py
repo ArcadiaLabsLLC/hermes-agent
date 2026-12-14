@@ -85,12 +85,8 @@ def readonly_section_scope(section: str, fold):
         _section_folds.reset(token)
 
 
-def project_readonly_config(config):
-    """The read view: the context's projection, then its section folds, then a bundled install's
-    shipped switches (``config_switches.with_install_switches``), last so no projection can turn one
-    back on."""
-    from hermes_cli.fork_install.config_switches import with_install_switches
-
+def apply_readonly_scopes(config: dict) -> dict:
+    """Apply the context's projection and section folds without changing the cached config."""
     project = _projection.get()
     view = config if project is None else project(deepcopy(config))
     folds = _section_folds.get()
@@ -99,4 +95,4 @@ def project_readonly_config(config):
         for section, fold in folds:
             current = view.get(section)
             view[section] = fold(dict(current) if isinstance(current, dict) else {})
-    return with_install_switches(view)
+    return view

@@ -133,6 +133,13 @@ def _overlay(config: dict, switches: tuple) -> dict:
     return result
 
 
+def project_readonly_config(config: dict) -> dict:
+    """Apply shipped switches last so neither a projection nor a section fold can override them."""
+    from hermes_cli.fork_install.config_read_scope import apply_readonly_scopes
+
+    return with_install_switches(apply_readonly_scopes(config))
+
+
 def with_install_switches(config: dict, *, cache: bool = True) -> dict:
     """``config`` with each install-only switch of the shipped bundle profile held at the profile's value.
 

@@ -20,7 +20,7 @@ Modules:
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
 - ``config_switches``: the distribution's config switches (``config_switch``) and the install-only
-  switches every profile's config is read with.
+  switches applied after the context-local projection on every read (``project_readonly_config``).
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
   ``HERMES_HOME`` untouched (stdlib-only at import: ``hermes_constants`` reads it).
 - ``gettext_find_memo``: ``gettext.find`` answers remembered for one CLI process.
@@ -136,7 +136,7 @@ _EXPORTS: dict[str, str] = {
     "parse_cli_commands": "plugins_manifest_cli_commands",
     "preserve_update_tips": "update_history",
     "print_inventory_history": "update_inventory_history",
-    "project_readonly_config": "config_read_scope",
+    "project_readonly_config": "config_switches",
     "read_active_record": "namespace_bootstrap",
     "read_declared_cli_cache": "plugins_declared_cli_cache",
     "readonly_config_scope": "config_read_scope",
