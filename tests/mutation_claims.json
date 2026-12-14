@@ -1980,7 +1980,7 @@
       "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
       "symbol": "refuse_persona_instance",
       "operator": "drop-the-canonical-channel-refusal",
-      "find": "    if instance_id == persona_instance_id_for(persona_id):\n",
+      "find": "    if is_reserved_channel(instance_id, persona_id):\n",
       "replace": "    if False:\n",
       "test": [
         "{python}",
@@ -2070,8 +2070,8 @@
       "path": "agent_runtime/realms/sync/realm_sync/artifacts.py",
       "symbol": "_resolve_artifacts_with_projection",
       "operator": "publish-every-local-instance",
-      "find": "    instance_projection, instance_rows_unreadable = _persona_instance_projection(\n        office_scan.instance_ids\n    )\n",
-      "replace": "    from .persona_assignments import PersonaInstanceStore as _S\n    instance_projection, instance_rows_unreadable = _persona_instance_projection(\n        [i.id for i in _S().scan_all().instances]\n    )\n",
+      "find": "    instance_projection = _persona_instance_projection(office_scan.instance_ids, realm_id, visibility)\n",
+      "replace": "    instance_projection = _persona_instance_projection(list(visibility.records), realm_id, visibility)\n",
       "test": [
         "{python}",
         "-m",
@@ -2097,17 +2097,17 @@
     },
     {
       "id": "ir-h2-publish-row-swallows-the-store-shortfall",
-      "path": "agent_runtime/realms/sync/realm_sync/artifacts.py",
-      "symbol": "_persona_instance_projection",
-      "operator": "zero-the-unreadable-row-count",
-      "find": "        unreadable = scan.unreadable\n",
-      "replace": "        unreadable = 0\n",
+      "path": "agent_runtime/agents/identity/persona_assignments/visibility.py",
+      "symbol": "scan_instance_visibility",
+      "operator": "ignore-unreadable-instance-rows",
+      "find": "        if scan.unreadable:\n",
+      "replace": "        if False:\n",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_persona_instance_publish.py::test_the_publish_row_carries_the_projections_accounting_and_the_store_shortfall"
+        "tests/agent_runtime/test_machine_local_privacy.py::test_incomplete_visibility_refuses_export_and_never_invents_removals[decode]"
       ]
     },
     {
@@ -2249,8 +2249,8 @@
       "id": "ir-h4-adopted-rows-enter-the-drift-walk",
       "path": "agent_runtime/realms/sync/realm_sync/drift.py",
       "symbol": "_persona_instance_store_drift_items",
-      "operator": "stop-excluding-adopted-rows",
-      "find": "        if is_adopted_local_instance(instance):  # machine-local, as the hidden copy it was\n            continue",
+      "operator": "include-private-rows-in-drift",
+      "find": "        if visibility.is_local(instance.id):\n            continue",
       "replace": "        if False:\n            continue",
       "test": [
         "{python}",
@@ -2262,11 +2262,11 @@
     },
     {
       "id": "ir-h4-a-short-instance-read-reports-removals",
-      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
-      "symbol": "_persona_instance_store_drift_items",
-      "operator": "spend-only-the-rows",
-      "find": "    if scan.unreadable:\n        return []\n\n    workspace_ids",
-      "replace": "    if False:\n        return []\n\n    workspace_ids",
+      "path": "agent_runtime/agents/identity/persona_assignments/visibility.py",
+      "symbol": "scan_instance_visibility",
+      "operator": "ignore-unreadable-instance-rows",
+      "find": "        if scan.unreadable:\n",
+      "replace": "        if False:\n",
       "test": [
         "{python}",
         "-m",
@@ -5027,6 +5027,216 @@
         "-p",
         "no:cacheprovider",
         "tests/agent_runtime/test_board_and_office_doors.py::test_a_prefab_write_based_on_a_stale_sha_is_refused_and_names_the_current_one"
+      ]
+    },
+    {
+      "id": "held-local-placed-stamp",
+      "path": "agent_runtime/agents/identity/persona_assignments/identity.py",
+      "symbol": "is_machine_local_instance",
+      "operator": "placed-stamp",
+      "find": "bool(getattr(instance, \"adopted_from_global\", None))",
+      "replace": "(bool(getattr(instance, \"adopted_from_global\", None)) and not instance.workspace_id)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_private_desk_and_instance_never_travel_or_drift[stamped-placed]"
+      ]
+    },
+    {
+      "id": "held-local-unplaced-stamp",
+      "path": "agent_runtime/agents/identity/persona_assignments/identity.py",
+      "symbol": "is_machine_local_instance",
+      "operator": "unplaced-stamp",
+      "find": "bool(getattr(instance, \"adopted_from_global\", None))",
+      "replace": "(bool(getattr(instance, \"adopted_from_global\", None)) and bool(instance.workspace_id))",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_private_desk_and_instance_never_travel_or_drift[held-unplaced]"
+      ]
+    },
+    {
+      "id": "held-local-reserved-scope",
+      "path": "agent_runtime/agents/identity/persona_assignments/identity.py",
+      "symbol": "is_reserved_channel",
+      "operator": "reserved-scope",
+      "find": "return bool(persona_id) and instance_id ==",
+      "replace": "return False and instance_id ==",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_private_desk_and_instance_never_travel_or_drift[reserved-stale-scope]"
+      ]
+    },
+    {
+      "id": "held-local-desk-publish",
+      "path": "agent_runtime/realms/sync/realm_sync/publish_scans.py",
+      "symbol": "_office_publish_scan",
+      "operator": "desk-publish",
+      "find": "if not shared_actor(actor, visibility):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_private_desk_and_instance_never_travel_or_drift[stamped-placed]"
+      ]
+    },
+    {
+      "id": "held-local-desk-drift",
+      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
+      "symbol": "_office_store_drift_items",
+      "operator": "desk-drift",
+      "find": "if not shared_actor(actor, visibility):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_private_desk_and_instance_never_travel_or_drift[held-unplaced]"
+      ]
+    },
+    {
+      "id": "held-local-private-ledger",
+      "path": "agent_runtime/realms/sync/office_sync.py",
+      "symbol": "shared_surface",
+      "operator": "private-ledger",
+      "find": "if not visibility.is_local(key)]",
+      "replace": "if True]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_retired_private_key_is_absent_from_surface_and_stale_removals"
+      ]
+    },
+    {
+      "id": "held-local-steering",
+      "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
+      "symbol": "shared_instance_body",
+      "operator": "steering",
+      "find": "if key not in local_ids]",
+      "replace": "if True]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_a_shared_child_keeps_only_public_references_in_the_published_git_tree"
+      ]
+    },
+    {
+      "id": "held-local-old-instance-baseline",
+      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
+      "symbol": "_persona_instance_store_drift_items",
+      "operator": "old-instance-baseline",
+      "find": "baselined_ids - current_ids - visibility.local_ids",
+      "replace": "baselined_ids - current_ids",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_retired_private_key_is_absent_from_surface_and_stale_removals"
+      ]
+    },
+    {
+      "id": "held-local-old-office-baseline",
+      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
+      "symbol": "_office_store_drift_items",
+      "operator": "old-office-baseline",
+      "find": "baseline_actor_keys - current_actor_keys - visibility.local_ids",
+      "replace": "baseline_actor_keys - current_actor_keys",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_retired_private_key_is_absent_from_surface_and_stale_removals"
+      ]
+    },
+    {
+      "id": "held-local-old-graph-baseline",
+      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
+      "symbol": "_flow_graph_store_drift_items",
+      "operator": "old-graph-baseline",
+      "find": "if not visibility.is_local(owner_instance_id_of(graph_id)):",
+      "replace": "if True:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_retired_private_key_is_absent_from_surface_and_stale_removals"
+      ]
+    },
+    {
+      "id": "held-local-public-control",
+      "path": "agent_runtime/realms/sync/realm_sync/publish_scans.py",
+      "symbol": "_office_publish_scan",
+      "operator": "public-control",
+      "find": "if not shared_actor(actor, visibility):",
+      "replace": "if True:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_private_desk_and_instance_never_travel_or_drift[stamped-placed]"
+      ]
+    },
+    {
+      "id": "held-local-archive-read",
+      "path": "agent_runtime/agents/identity/persona_assignments/visibility.py",
+      "symbol": "scan_instance_visibility",
+      "operator": "archive-read",
+      "find": "private.update(_archived_local_ids())",
+      "replace": "pass",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_retired_private_key_is_absent_from_surface_and_stale_removals"
+      ]
+    },
+    {
+      "id": "held-local-private-node",
+      "path": "agent_runtime/realms/sync/realm_sync/artifacts.py",
+      "symbol": "_flow_graph_projection",
+      "operator": "private-node",
+      "find": "if hidden:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_a_shared_child_keeps_only_public_references_in_the_published_git_tree"
+      ]
+    },
+    {
+      "id": "held-local-publish-baseline",
+      "path": "agent_runtime/realms/sync/realm_sync/publish.py",
+      "symbol": "_record_office_baseline",
+      "operator": "publish-baseline",
+      "find": "resolved.office_hashes, summary",
+      "replace": "{**resolved.office_hashes, **{f\"{ws}:actor:{key}\":\"bad\" for ws in summary.recorded for key in resolved.visibility.local_ids}}, summary",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_machine_local_privacy.py::test_a_shared_child_keeps_only_public_references_in_the_published_git_tree"
       ]
     }
   ]
