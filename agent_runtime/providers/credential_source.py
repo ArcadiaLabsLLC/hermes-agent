@@ -72,6 +72,8 @@ __all__ = [
     "credential_source_ids",
     "has_secret",
     "present_credential_sources",
+    "first_paste_source",
+    "record_first_paste_source",
     "refuse_an_unusable_chosen_credential",
     "refuse_borrowed_login",
     "visible_entries",
@@ -331,3 +333,35 @@ def account_signed_in(provider: str) -> Optional[bool]:
         return any(present_credential_sources(provider).values())
     # MUTATION: answer None here and test_copilot_acp_reads_not_connected_on_its_cli_login reddens.
     return _pool_signed_in(provider)
+
+
+def first_paste_source(before: Optional[dict]) -> Optional[str]:
+    """The source a first saved API key records, from the provider's block as it was before the save
+    (plan D2): none when the provider offers no choice or one is already recorded; else ``account``
+    when an Account is stored (the person keeps spending what they were spending), otherwise ``api_key``."""
+    if before is None or before.get("chosen") is not None:
+        return None
+    present = {row["id"]: row["present"] for row in before.get("sources") or ()}
+    # MUTATION: answer API_KEY always and test_a_first_key_beside_a_stored_account_keeps_the_account reddens.
+    if present.get(ACCOUNT):
+        return ACCOUNT
+    return API_KEY if API_KEY in present else None
+
+
+def record_first_paste_source(provider: str, before: Optional[dict]) -> Optional[dict]:
+    """Record [first_paste_source] for *provider* after its key was saved, and answer the block after.
+
+    Never raises: the key is already saved, and neither the choice's refusal nor a failed read unsaves
+    it; the block (None when it cannot be read) shows what turns spend."""
+    try:
+        choice = first_paste_source(before)
+        if choice is not None:
+            from agent_runtime.providers.account import ProviderRefused, provider_source_set
+
+            try:
+                provider_source_set(provider, choice)
+            except ProviderRefused:
+                pass
+        return credential_source_block(provider)
+    except Exception:
+        return None

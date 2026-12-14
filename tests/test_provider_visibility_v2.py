@@ -222,7 +222,9 @@ def test_v2_consumers_see_an_unchanged_payload_minus_catalog(monkeypatch):
     payload = provider_visibility.build_provider_visibility()
     assert payload["schema"] == "hermes.provider_visibility/v2"
     # `dependencies` (w1015b-con-x, 8f2d79a87ba): additive — the missing provider SDKs.
-    assert set(payload) - {"catalog", "local_llama", "dependencies"} == {
+    # `lanes`, `access`, `active_provider_id`
+    # (RT-FU-THE-PROVIDER-LIST-GIVES-EVERY-LANE-ITS-READINESS-ACTIVE-ISSUE-AND-ACCESS): additive.
+    assert set(payload) - {"catalog", "local_llama", "dependencies", "lanes", "access", "active_provider_id"} == {
         "schema",
         "providers",
         "environment",

@@ -168,6 +168,12 @@ def set_key(
 
         token = set_hermes_home_override(home)
     try:
+        from agent_runtime.providers.credential_source import credential_source_block, record_first_paste_source
+
+        try:
+            before = credential_source_block(normalized)
+        except Exception:
+            before = None  # an unreadable block records no choice; it never blocks the save
         key_var = _provider_key_var(normalized)
         if key_var:
             from hermes_cli.credential_lifecycle import save_provider_env_credential
@@ -220,6 +226,8 @@ def set_key(
                 "key_var": None,
                 "config_updates": [],
             }
+        # The first paste's source, in the home the key landed in (plan D2): recorded at save, never guessed on read.
+        ack["credential_source"] = record_first_paste_source(normalized, before)
     finally:
         if token is not None:
             reset_hermes_home_override(token)

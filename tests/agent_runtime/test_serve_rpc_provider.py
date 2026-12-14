@@ -374,6 +374,8 @@ def test_key_set_saves_an_anthropic_key_the_pool_then_reads(key_home):
     from agent.credential_pool import load_pool
 
     result = _result(_rpc({"provider": "Anthropic", "key": MARKER_KEY}))
+    # `credential_source`: the first paste's recorded choice (RT-FU-THE-PROVIDER-LIST-GIVES-EVERY-LANE-ITS-READINESS-ACTIVE-ISSUE-AND-ACCESS).
+    assert result.pop("credential_source")["chosen"] == "api_key"
     assert result == {"contract": 1, "provider": "anthropic", "label": "ANTHROPIC_API_KEY",
                       "key_var": "ANTHROPIC_API_KEY", "home": str(key_home)}
     assert f"ANTHROPIC_API_KEY={MARKER_KEY}" in (key_home / ".env").read_text(encoding="utf-8")

@@ -392,7 +392,8 @@ def provider_source_set(provider: str, source: str) -> dict:
 def save_provider_key(provider: str, key: str, *, label: str | None = None, requested_by: str) -> dict:
     """Save *provider*'s API key in this home through the one credential choke point
     (``auth_noninteractive.set_key``), then give an install that names no default model the
-    provider's recommended one. Answers ``{provider, label, key_var, home}``; a refusal is a
+    provider's recommended one. Answers ``{provider, label, key_var, home, credential_source}`` (the
+    source block after ``set_key`` recorded a first paste's choice, null off the table); a refusal is a
     :class:`ProviderRefused` carrying ``set_key``'s code only (its text names the provider)."""
     from agent_runtime.providers.auth_noninteractive import NonInteractiveAuthError, set_key
     from agent_runtime.providers.default_model import seed_default_model_after_signin
@@ -402,7 +403,7 @@ def save_provider_key(provider: str, key: str, *, label: str | None = None, requ
     except NonInteractiveAuthError as refused:
         raise ProviderRefused(refused.code, f"{requested_by} refused: {refused.code}") from None
     seed_default_model_after_signin(ack.get("provider") or provider, requested_by=requested_by)
-    return {field: ack.get(field) for field in ("provider", "label", "key_var", "home")}
+    return {field: ack.get(field) for field in ("provider", "label", "key_var", "home", "credential_source")}
 
 
 def models_dev_entries(catalog_ids: list[str]) -> dict:

@@ -25,6 +25,12 @@ from agent_runtime.upstream_doors import (
 
 __layer__ = "stores"
 __all__ = [
+    "ACCESS_ATTENTION_REQUIRED",
+    "ACCESS_READY",
+    "ACCESS_REAUTHENTICATION_REQUIRED",
+    "ACCESS_SIGN_IN_REQUIRED",
+    "ACCESS_TEMPORARILY_UNAVAILABLE",
+    "HIDDEN_LANES",
     "_TOKEN_PREVIEW_CHARS",
     "_credential_health",
     "_credential_token_preview",
@@ -34,6 +40,8 @@ __all__ = [
     "_provider_visibility_environment",
     "_record_visibility_block",
     "build_provider_visibility",
+    "login_readiness",
+    "provider_access",
     "provider_readiness",
     "refused_tokens",
 ]
@@ -226,6 +234,21 @@ _HEALTH_READINESS = {
 }
 
 
+def _in_use(credentials: list[dict]) -> dict:
+    """The credential turns spend: the selected one, else the first."""
+    return next((c for c in credentials if c.get("selected")), credentials[0])
+
+
+def _catalog_readiness(model_picker: Optional[dict]) -> str:
+    """A signed-in provider's readiness, judged by its model-picker catalog alone."""
+    mode = (model_picker or {}).get("catalog_mode")
+    if mode == "verified":
+        return READINESS_READY if model_picker.get("model_ids") else READINESS_NO_MODELS
+    if mode == "unavailable":
+        return READINESS_NO_MODELS
+    return READINESS_SIGNED_IN_UNVERIFIED
+
+
 def provider_readiness(credentials: list[dict], model_picker: Optional[dict]) -> str:
     """One provider's readiness, from its credentials' folded health and its model-picker catalog.
 
@@ -237,16 +260,125 @@ def provider_readiness(credentials: list[dict], model_picker: Optional[dict]) ->
 
     if not credentials:
         return READINESS_NOT_CONNECTED
-    in_use = next((c for c in credentials if c.get("selected")), credentials[0])
-    verdict = _HEALTH_READINESS.get(in_use["health"]["state"])
-    if verdict is not None:
-        return verdict
-    mode = (model_picker or {}).get("catalog_mode")
-    if mode == "verified":
-        return READINESS_READY if model_picker.get("model_ids") else READINESS_NO_MODELS
-    if mode == "unavailable":
-        return READINESS_NO_MODELS
-    return READINESS_SIGNED_IN_UNVERIFIED
+    verdict = _HEALTH_READINESS.get(_in_use(credentials)["health"]["state"])
+    return verdict if verdict is not None else _catalog_readiness(model_picker)
+
+
+def login_readiness(logged_in: bool, model_picker: Optional[dict]) -> str:
+    """A login-only lane's readiness: its login's own state, then its catalog like a healthy credential.
+
+    A signed-in singleton login (Nous, Codex, Qwen, MiniMax with no pool row) reads signed in;
+    only a login that is not signed in is ``not_connected``."""
+    # MUTATION: answer READINESS_NOT_CONNECTED always and test_a_logged_in_login_only_lane_reads_signed_in reddens.
+    return _catalog_readiness(model_picker) if logged_in else READINESS_NOT_CONNECTED
+
+
+#: Provider ids never listed as a lane, connected or not (owner 2026-11-16,
+#: MC-PROVIDER-CONNECTIONS-HIDE-CLAUDE-CODE-AND-COMMANDCODE): ``claude-code`` reuses an installed
+#: Claude Code app's sign-in, which the Anthropic Account connection never borrows, and
+#: ``commandcode-anthropic`` is the CommandCode gateway's Claude endpoint. Exact ids: ``anthropic``
+#: stays listed.
+HIDDEN_LANES = frozenset({"claude-code", "commandcode-anthropic"})
+
+#: The whole runtime's access word, from its lanes' readiness: can any turn run at all, and if not, why.
+ACCESS_READY = "ready"
+ACCESS_REAUTHENTICATION_REQUIRED = "reauthentication_required"
+ACCESS_TEMPORARILY_UNAVAILABLE = "temporarily_unavailable"
+ACCESS_ATTENTION_REQUIRED = "attention_required"
+ACCESS_SIGN_IN_REQUIRED = "sign_in_required"
+
+_USABLE = {READINESS_READY, READINESS_SIGNED_IN_UNVERIFIED}
+
+
+def provider_access(lanes: list[dict]) -> str:
+    """``ready`` when some lane can take a turn; else the most actionable reason none can:
+    a refused sign-in, then a spent quota, then a signed-in lane with no models, else sign in."""
+    words = {lane["readiness"] for lane in lanes}
+    # MUTATION: drop this line and test_the_runtime_access_word_names_why_no_turn_can_run reddens.
+    if words & _USABLE:
+        return ACCESS_READY
+    for word, access in ((READINESS_AUTH_FAILED, ACCESS_REAUTHENTICATION_REQUIRED),
+                         (READINESS_QUOTA_EXHAUSTED, ACCESS_TEMPORARILY_UNAVAILABLE),
+                         (READINESS_NO_MODELS, ACCESS_ATTENTION_REQUIRED)):
+        if word in words:
+            return access
+    return ACCESS_SIGN_IN_REQUIRED
+
+
+def _credential_issue(readiness: str, credentials: list[dict]) -> Optional[dict]:
+    """``{state, message}`` of the credential that keeps a pool lane from a turn, else None.
+    It is the credential turns spend, the one whose health decided a spent or refused readiness."""
+    # MUTATION: return None always and test_a_spent_or_refused_lane_carries_its_issue reddens.
+    if readiness not in (READINESS_QUOTA_EXHAUSTED, READINESS_AUTH_FAILED):
+        return None
+    health = _in_use(credentials)["health"]
+    return {"state": health["state"], "message": health.get("message") or ""}
+
+
+def _active_provider_id() -> Optional[str]:
+    """The exact id of the provider a turn runs on now, by the CLI's own resolution
+    (``hermes_cli.status._effective_provider_label`` before it turns the id into a label)."""
+    from hermes_cli.auth import AuthError, resolve_provider
+    from hermes_cli.runtime_provider import resolve_requested_provider
+
+    try:
+        requested = resolve_requested_provider()
+    except Exception:
+        return None
+    try:
+        effective = resolve_provider(requested)
+    except AuthError:
+        effective = requested
+    if effective == "openrouter":
+        try:
+            from hermes_cli.config import get_env_value, load_config
+
+            model_cfg = load_config().get("model")
+            base_url = (model_cfg.get("base_url") or "").strip() if isinstance(model_cfg, dict) else ""
+            if base_url or get_env_value("OPENAI_BASE_URL"):
+                effective = "custom"
+        except Exception:
+            pass
+    return effective if effective and effective != "auto" else None
+
+
+def _provider_lanes(payload: dict, active_id: Optional[str]) -> list[dict]:
+    """One row per provider lane, in Connections order: every credential pool, then every login no
+    pool row holds, then every connectable catalog provider neither names; [HIDDEN_LANES] dropped.
+
+    Each row: ``{id, name, origin, readiness, active, issue}`` — ``origin`` says which list made the
+    lane (``credentials`` / ``login`` / ``catalog``: a ``catalog`` lane is only connectable), ``active``
+    is true on the lane whose id is the provider turns run on, ``issue`` is ``{state, message}`` of the
+    credential that keeps it from a turn, else null."""
+    catalog = {row["id"]: row for row in payload.get("catalog") or ()}
+    logins = {row["id"]: row for row in payload.get("auth_logins") or ()}
+    lanes: list[dict] = []
+    seen: set[str] = set()
+
+    def _add(lane_id: str, origin: str, readiness: str, issue: Optional[dict], name: Optional[str]) -> None:
+        # MUTATION: drop the HIDDEN_LANES test and test_each_lane_is_listed_once_and_hidden_ids_never reddens.
+        if lane_id in HIDDEN_LANES or lane_id in seen:
+            return
+        seen.add(lane_id)
+        lanes.append({
+            "id": lane_id,
+            "name": (catalog.get(lane_id) or {}).get("name") or name or lane_id,
+            "origin": origin,
+            "readiness": readiness,
+            # MUTATION: answer False here and test_the_active_lane_is_marked reddens.
+            "active": lane_id == active_id,
+            "issue": issue,
+        })
+
+    for row in payload["providers"]:
+        _add(row["id"], "credentials", row["readiness"],
+             _credential_issue(row["readiness"], row["credentials"]), None)
+    for login in logins.values():
+        picker = (catalog.get(login["id"]) or {}).get("model_picker")
+        _add(login["id"], "login", login_readiness(login["logged_in"], picker), None, login.get("name"))
+    for row in catalog.values():
+        _add(row["id"], "catalog", READINESS_NOT_CONNECTED, None, row.get("name"))
+    return lanes
 
 
 def _record_visibility_block(payload: dict, name: str, builder) -> None:
@@ -446,6 +578,17 @@ def build_provider_visibility() -> dict:
     # failure-isolated like the blocks above.
     from agent_runtime.providers import provider_dependency_report
     _record_visibility_block(payload, "dependencies", provider_dependency_report)
+    # Every lane's readiness, the active one and the runtime's access word
+    # (RT-FU-THE-PROVIDER-LIST-GIVES-EVERY-LANE-ITS-READINESS-ACTIVE-ISSUE-AND-ACCESS): read from the
+    # blocks above, so Eternia derives none of them. Additive and failure-isolated like every block.
+    try:
+        active_id = _active_provider_id()
+    except Exception:
+        active_id = None
+    payload["active_provider_id"] = active_id
+    _record_visibility_block(payload, "lanes", lambda: _provider_lanes(payload, active_id))
+    if "lanes" in payload:
+        payload["access"] = provider_access(payload["lanes"])
     return payload
 
 

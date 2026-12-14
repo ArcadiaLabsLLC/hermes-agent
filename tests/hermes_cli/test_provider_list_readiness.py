@@ -65,3 +65,72 @@ def test_the_credential_turns_spend_decides_and_a_verified_empty_catalog_has_no_
     readiness = _readiness(monkeypatch, {"openrouter": spent_first, "openai-codex": [_entry()]},
                            pickers={"openai-codex": {"catalog_mode": "verified", "model_ids": []}})
     assert readiness == {"openrouter": "quota_exhausted", "openai-codex": "no_models"}
+
+
+# ── every lane, the active one, its issue and the runtime's access word ─────────────────────────
+# Row RT-FU-THE-PROVIDER-LIST-GIVES-EVERY-LANE-ITS-READINESS-ACTIVE-ISSUE-AND-ACCESS: Eternia reads the
+# lane set, the active lane, each lane's issue and the access word from the list instead of deriving them.
+
+
+def _list(monkeypatch, pools: dict, *, logins=(), active: str = "auto") -> dict:
+    monkeypatch.setattr(credential_pool, "load_pool", lambda provider: _Pool(*pools.get(provider, ())))
+    monkeypatch.setattr(credential_pool, "list_custom_pool_providers", list)
+    monkeypatch.setattr(provider_visibility, "_provider_visibility_auth_logins", lambda: [
+        {"id": pid, "name": pid, "logged_in": logged_in} for pid, logged_in in logins])
+    monkeypatch.setattr("hermes_cli.runtime_provider.resolve_requested_provider", lambda requested=None: active)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "p", "method": "runtime.provider.list", "params": {}})
+    assert "error" not in reply, reply
+    return reply["result"]
+
+
+def _lanes(result: dict) -> dict[str, dict]:
+    return {lane["id"]: lane for lane in result["lanes"]}
+
+
+def test_a_logged_in_login_only_lane_reads_signed_in(no_sibling_refusals, monkeypatch):
+    """Killing mutation: ``login_readiness`` answers ``not_connected`` always -> red."""
+    lanes = _lanes(_list(monkeypatch, {}, logins=[("nous", True), ("qwen-oauth", False)]))
+    assert (lanes["nous"]["origin"], lanes["nous"]["readiness"]) == ("login", "signed_in_unverified")
+    assert lanes["qwen-oauth"]["readiness"] == "not_connected"
+
+
+def test_each_lane_is_listed_once_and_hidden_ids_never(no_sibling_refusals, monkeypatch):
+    result = _list(monkeypatch, {"anthropic": [_entry()], "openai-codex": [_entry()]},
+                   logins=[("openai-codex", True), ("claude-code", True)])
+    ids = [lane["id"] for lane in result["lanes"]]
+    assert len(ids) == len(set(ids))
+    assert "claude-code" not in ids and "commandcode-anthropic" not in ids
+    lanes = _lanes(result)
+    assert lanes["openai-codex"]["origin"] == "credentials"  # the pool row holds the login
+    assert {lane["origin"] for lane in result["lanes"]} == {"credentials", "catalog"}
+    assert ids[:2] == ["anthropic", "openai-codex"]
+
+
+def test_the_active_lane_is_marked(no_sibling_refusals, monkeypatch):
+    """Killing mutation: ``"active": False`` always -> red."""
+    result = _list(monkeypatch, {"openrouter": [_entry()], "anthropic": [_entry()]}, active="openrouter")
+    assert result["active_provider_id"] == "openrouter"
+    assert [lane["id"] for lane in result["lanes"] if lane["active"]] == ["openrouter"]
+
+
+def test_a_spent_or_refused_lane_carries_its_issue(no_sibling_refusals, monkeypatch):
+    lanes = _lanes(_list(monkeypatch, {
+        "openrouter": [_entry(credential_pool.STATUS_EXHAUSTED, 429)],
+        "nous": [_entry(credential_pool.STATUS_EXHAUSTED, 401)],
+        "anthropic": [_entry()],
+    }))
+    assert lanes["openrouter"]["issue"]["state"] == "rate_limited"
+    assert lanes["nous"]["issue"]["state"] == "auth_failed"
+    assert all(isinstance(lanes[pid]["issue"]["message"], str) for pid in ("openrouter", "nous"))
+    assert lanes["anthropic"]["issue"] is None
+
+
+def test_the_runtime_access_word_names_why_no_turn_can_run(no_sibling_refusals, monkeypatch):
+    """Killing mutation: drop the usable check in ``provider_access`` -> ``reauthentication_required``, red."""
+    refused = {"nous": [_entry(credential_pool.STATUS_EXHAUSTED, 401)]}
+    assert _list(monkeypatch, refused)["access"] == "reauthentication_required"
+    assert _list(monkeypatch, {**refused, "anthropic": [_entry()]})["access"] == "ready"
+    assert _list(monkeypatch, {"openrouter": [_entry(credential_pool.STATUS_EXHAUSTED, 429)]})["access"] \
+        == "temporarily_unavailable"
+    assert _list(monkeypatch, {})["access"] == "sign_in_required"
