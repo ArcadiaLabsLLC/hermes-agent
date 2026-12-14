@@ -233,7 +233,7 @@ class _Roster:
             raise NotFound("resource unavailable")
 
 
-def _roster(ids: set[str]) -> _Roster:
+def _rekey_roster(ids: set[str]) -> _Roster:
     from agent_runtime.agents import PersonaInstanceStore, instances_by_identity, offered, resolve_persona_instance_ids
 
     scan = PersonaInstanceStore().scan_all()
@@ -304,7 +304,7 @@ def resolve_agent_rekeys(source: str, ids: list[str], *, reader: RekeyOwner | No
         for cycle in cycles:
             keys.update(cycle.agents)
             keys.update(cycle.agents.values())
-        roster = _roster(keys)
+        roster = _rekey_roster(keys)
         # Index the histories once and check each requested identity once, including duplicate aliases.
         by_id: dict[str, list[tuple[_Cycle, str]]] = {}
         for cycle in cycles:

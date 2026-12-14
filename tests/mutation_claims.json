@@ -5483,7 +5483,7 @@
     {
       "id": "realm-rekey-skip-alias",
       "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
-      "symbol": "_roster",
+      "symbol": "_rekey_roster",
       "operator": "skip-alias",
       "find": "resolve_persona_instance_ids(ids, instances=rows)",
       "replace": "{item:item for item in ids}",
