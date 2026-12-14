@@ -53,7 +53,7 @@ def _resolve_delete_owner(owner_instance_id: str | None) -> tuple[PersonaInstanc
         if archived is None:
             return None, False
         raw = json.loads(archived.read_text(encoding="utf-8-sig"))
-        from agent_runtime.realms import stored_instance_body
+        from agent_runtime.vocabulary import stored_instance_body
 
         return from_jsonable(PersonaInstance, stored_instance_body(raw)), True
     except Exception:
