@@ -2111,6 +2111,25 @@ default) and does not emit agent-log rows at all (the launcher derives them). So
 hermes row ever omits its status word, and a reader that finds none has no evidence of
 anything: it reads `unknown` on every door, never `idle`.
 
+**11.4 Local llama operation offers and settings.** `runtime.local_llama.status` answers
+`offers` for `start`, `stop` and `config.set`, plus `models[].offers` for `load` and `unload`.
+Each entry is `{offered, reason, detail}`. An open offer has two nulls. A refusal carries
+the RPC's `error.data.reason` and `error.message`. A receipt lookup still gives current offers.
+
+An offer describes admission of a fresh request with current guards. Load uses the saved
+preset without replacement consent. A `replacement_required` refusal asks the caller to
+name the resident model in `replace_model_id`. Overrides and explicit replacements are
+checked on submission. A queued operation can still fail, including when applying a
+configuration edit. Read the receipt for its outcome.
+
+`runtime.local_llama.config.get` returns `constraints` keyed like `config`. Follow `items`
+for lists and `fields` for objects. Bounds are inclusive unless marked exclusive.
+`alternatives` adds literal values to an integer range. `less_than` refers to a load field
+of that preset. The V cache's `requires` applies unless the selected value equals `unless`.
+`values` describes what can be saved. Where present, `load_values` narrows that set for
+loading and supplies `capabilities.supported_values`. The RPC checks live in
+`tests/agent_runtime/test_local_llama_offers.py`.
+
 ## Invariants
 
 1. **Parse per line, branch on `type`, ignore unknown fields.** Hub-vs-argv

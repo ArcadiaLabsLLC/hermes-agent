@@ -28,6 +28,52 @@ GENERATION_DEFAULTS = {"temperature": .7, "top_p": .9, "top_k": 40,
                        "max_output_tokens": 4096, "thinking": "auto"}
 
 
+# The wire constraints are the validation specs themselves. The nested fields
+# mirror config.get's config document; only list elements lose their index.
+_INT_MAX = 2**31 - 1
+_CACHE_TYPES = ["f16", "q8_0", "q4_0"]
+_LOAD_FIELDS = {
+    "context_size": {"type": "integer", "minimum": 4096, "maximum": _INT_MAX, "multiple_of": 256},
+    "gpu_layers": {"type": "integer", "minimum": 0, "maximum": _INT_MAX, "alternatives": ["auto"]},
+    "flash_attention": {"type": "string", "values": ["auto", "on", "off"]},
+    "cache_type_k": {"type": "string", "values": _CACHE_TYPES},
+    "cache_type_v": {"type": "string", "values": _CACHE_TYPES,
+                     "unless": "f16", "requires": {"flash_attention": "on"}},
+    "chat_template_path": {"type": "absolute_file", "nullable": True, "must_exist": True},
+}
+_GENERATION_FIELDS = {
+    "temperature": {"type": "number", "minimum": 0, "maximum": 2},
+    "top_p": {"type": "number", "minimum": 0, "exclusive_minimum": True, "maximum": 1},
+    "top_k": {"type": "integer", "minimum": 0, "maximum": 1000},
+    "max_output_tokens": {"type": "integer", "minimum": 1, "less_than": "context_size"},
+    # Saving an override is legal. Only auto is verified for a live load.
+    "thinking": {"type": "string", "values": ["auto", "on", "off"], "load_values": ["auto"]},
+}
+_PRESET_FIELDS = {
+    "model_id": {"type": "uuid", "unique": True},
+    "display_name": {"type": "string", "min_length": 1, "max_length": 120, "nonblank": True,
+                     "forbidden": ["\r", "\n", "\0"]},
+    "gguf_path": {"type": "absolute_file", "suffix": ".gguf", "must_exist": False},
+    "revision": {"type": "integer", "minimum": 0, "maximum": _INT_MAX},
+    "load": {"type": "object", "fields": _LOAD_FIELDS},
+    "generation": {"type": "object", "fields": _GENERATION_FIELDS},
+}
+CONFIG_FIELDS = {
+    "schema_version": {"type": "integer", "values": [1]},
+    "executable_path": {"type": "absolute_file", "nullable": True, "must_exist": True},
+    "port": {"type": "integer", "minimum": 1024, "maximum": 65535},
+    "model_roots": {"type": "list", "max_items": 32, "items": {"type": "absolute_directory", "must_exist": True}},
+    "presets": {"type": "list", "max_items": 10000, "items": {"type": "object", "fields": _PRESET_FIELDS}},
+}
+
+
+def supported_values():
+    """The existing capability reports choices available at load time, not all saveable values."""
+    return {key: list(field.get("load_values", field["values"]))
+            for group in (_LOAD_FIELDS, _GENERATION_FIELDS)
+            for key, field in group.items() if "values" in field}
+
+
 class LocalLlamaError(Exception):
     """A typed local-llama refusal. A chat turn it stops is refused ``provider_unavailable`` naming this
     provider and the typed ``reason`` as ``failure_reason`` (``turn_failure_classification.classify_turn_failure``
@@ -57,7 +103,7 @@ def identifier(value, name="model_id") -> str:
         raise LocalLlamaError("invalid_parameter", f"{name} must be a UUID") from None
 
 
-def integer(value, name, minimum=0, maximum=2**31-1):
+def integer(value, name, minimum=0, maximum=_INT_MAX):
     if type(value) is not int or not minimum <= value <= maximum:
         raise LocalLlamaError("invalid_parameter", f"{name} must be an integer from {minimum} to {maximum}")
     return value
@@ -86,65 +132,88 @@ def local_path(value, name, *, directory=False, nullable=False, exists=True):
     return str(path.resolve())
 
 
+def _bounded_integer(value, name, spec):
+    result = integer(value, name, spec["minimum"], spec["maximum"])
+    step = spec.get("multiple_of")
+    if step and result % step:
+        raise LocalLlamaError("invalid_parameter", f"{name} must be a multiple of {step}")
+    return result
+
+
+def _configured_path(value, name, spec, check_paths):
+    return local_path(value, name, directory=spec["type"] == "absolute_directory",
+                      nullable=spec.get("nullable", False), exists=check_paths and spec["must_exist"])
+
+
 def validate_parameters(load, generation, *, check_paths=True):
-    _keys(load, LOAD_DEFAULTS, "load")
-    _keys(generation, GENERATION_DEFAULTS, "generation")
-    context = integer(load["context_size"], "context_size", 4096)
-    if context % 256:
-        raise LocalLlamaError("invalid_parameter", "context_size must be a multiple of 256")
-    if load["gpu_layers"] != "auto":
-        integer(load["gpu_layers"], "gpu_layers")
-    _choice(load["flash_attention"], ("auto", "on", "off"), "flash_attention")
-    for key in ("cache_type_k", "cache_type_v"):
-        _choice(load[key], ("f16", "q8_0", "q4_0"), key)
-    if load["cache_type_v"] != "f16" and load["flash_attention"] != "on":
+    _keys(load, _LOAD_FIELDS, "load")
+    _keys(generation, _GENERATION_FIELDS, "generation")
+    _bounded_integer(load["context_size"], "context_size", _LOAD_FIELDS["context_size"])
+    gpu = _LOAD_FIELDS["gpu_layers"]
+    if load["gpu_layers"] not in gpu["alternatives"]:
+        _bounded_integer(load["gpu_layers"], "gpu_layers", gpu)
+    for key, field in _LOAD_FIELDS.items():
+        if "values" in field:
+            _choice(load[key], field["values"], key)
+    cache = _LOAD_FIELDS["cache_type_v"]
+    if load["cache_type_v"] != cache["unless"] and not cache["requires"].items() <= load.items():
         raise LocalLlamaError("invalid_parameter", "Quantized V cache requires Flash Attention on")
-    local_path(load["chat_template_path"], "chat_template_path", nullable=True, exists=check_paths)
-    for key, low, high in (("temperature", 0, 2), ("top_p", 0, 1)):
-        value = generation[key]
-        if type(value) not in (int, float) or not math.isfinite(value) or not low <= value <= high:
+    _configured_path(load["chat_template_path"], "chat_template_path", _LOAD_FIELDS["chat_template_path"], check_paths)
+    for key in ("temperature", "top_p"):
+        value, spec = generation[key], _GENERATION_FIELDS[key]
+        if type(value) not in (int, float) or not spec["minimum"] <= value <= spec["maximum"] or not math.isfinite(value):
             raise LocalLlamaError("invalid_parameter", f"Invalid {key}")
-    if generation["top_p"] == 0:
-        raise LocalLlamaError("invalid_parameter", "top_p must be positive")
-    integer(generation["top_k"], "top_k", 0, 1000)
-    integer(generation["max_output_tokens"], "max_output_tokens", 1, context - 1)
-    # H0 proves the supplied Qwen's enable_thinking template parameter. Other
-    # templates stay auto until their capability is independently established.
-    _choice(generation["thinking"], ("auto", "on", "off"), "thinking")
-    return deepcopy(load), deepcopy(generation)
+        if spec.get("exclusive_minimum") and value == spec["minimum"]:
+            raise LocalLlamaError("invalid_parameter", f"{key} must be positive")
+    _bounded_integer(generation["top_k"], "top_k", _GENERATION_FIELDS["top_k"])
+    tokens = _GENERATION_FIELDS["max_output_tokens"]
+    integer(generation["max_output_tokens"], "max_output_tokens", tokens["minimum"], load[tokens["less_than"]] - 1)
+    _choice(generation["thinking"], _GENERATION_FIELDS["thinking"]["values"], "thinking")
+
+
+def validate_load(load, generation):
+    """A load uses the same parameter domain as a save, narrowed by the verified engine choices."""
+    validate_parameters(load, generation)
+    if generation["thinking"] not in _GENERATION_FIELDS["thinking"]["load_values"]:
+        raise LocalLlamaError("unsupported_parameter", "This preset has no verified thinking override")
 
 
 def default_config():
-    return {"schema_version": 1, "executable_path": None, "port": 8080,
+    return {"schema_version": CONFIG_FIELDS["schema_version"]["values"][0], "executable_path": None, "port": 8080,
             "model_roots": [], "presets": []}
 
 
 def validate_config(value, *, check_paths=True):
-    _keys(value, default_config(), "config")
-    if type(value["schema_version"]) is not int or value["schema_version"] != 1:
+    _keys(value, CONFIG_FIELDS, "config")
+    if type(value["schema_version"]) is not int or value["schema_version"] not in CONFIG_FIELDS["schema_version"]["values"]:
         raise LocalLlamaError("invalid_parameter", "Unsupported configuration schema")
-    integer(value["port"], "port", 1024, 65535)
+    _bounded_integer(value["port"], "port", CONFIG_FIELDS["port"])
     out = deepcopy(value)
-    out["executable_path"] = local_path(value["executable_path"], "executable_path", nullable=True, exists=check_paths)
-    if not isinstance(value["model_roots"], list) or len(value["model_roots"]) > 32:
-        raise LocalLlamaError("invalid_parameter", "model_roots must be a list of at most 32 folders")
-    out["model_roots"] = [local_path(p, "model_root", directory=True, exists=check_paths) for p in value["model_roots"]]
-    if not isinstance(value["presets"], list) or len(value["presets"]) > 10000:
+    out["executable_path"] = _configured_path(value["executable_path"], "executable_path",
+                                              CONFIG_FIELDS["executable_path"], check_paths)
+    roots = CONFIG_FIELDS["model_roots"]
+    if not isinstance(value["model_roots"], list) or len(value["model_roots"]) > roots["max_items"]:
+        raise LocalLlamaError("invalid_parameter", f"model_roots must be a list of at most {roots['max_items']} folders")
+    out["model_roots"] = [_configured_path(p, "model_root", roots["items"], check_paths) for p in value["model_roots"]]
+    if not isinstance(value["presets"], list) or len(value["presets"]) > CONFIG_FIELDS["presets"]["max_items"]:
         raise LocalLlamaError("invalid_parameter", "presets must be a bounded list")
     seen = set()
     for preset in out["presets"]:
-        _keys(preset, ("model_id", "display_name", "gguf_path", "revision", "load", "generation"), "preset")
+        _keys(preset, _PRESET_FIELDS, "preset")
         preset["model_id"] = identifier(preset["model_id"])
-        if preset["model_id"] in seen:
+        if _PRESET_FIELDS["model_id"]["unique"] and preset["model_id"] in seen:
             raise LocalLlamaError("invalid_parameter", "Duplicate model ID")
         seen.add(preset["model_id"])
-        name = preset["display_name"]
-        if not isinstance(name, str) or not name.strip() or len(name) > 120 or any(c in name for c in "\r\n\0"):
-            raise LocalLlamaError("invalid_parameter", "Model name must be 1–120 characters")
-        integer(preset["revision"], "preset revision")
+        name, spec = preset["display_name"], _PRESET_FIELDS["display_name"]
+        if (not isinstance(name, str) or not spec["min_length"] <= len(name) <= spec["max_length"]
+                or (spec["nonblank"] and not name.strip()) or any(c in name for c in spec["forbidden"])):
+            raise LocalLlamaError("invalid_parameter",
+                                  f"Model name must be {spec['min_length']}–{spec['max_length']} characters")
+        _bounded_integer(preset["revision"], "preset revision", _PRESET_FIELDS["revision"])
         # Missing saved files remain visible and repairable through Settings.
-        preset["gguf_path"] = local_path(preset["gguf_path"], "gguf_path", exists=False)
-        if Path(preset["gguf_path"]).suffix.lower() != ".gguf":
+        weights = _PRESET_FIELDS["gguf_path"]
+        preset["gguf_path"] = _configured_path(preset["gguf_path"], "gguf_path", weights, check_paths)
+        if Path(preset["gguf_path"]).suffix.lower() != weights["suffix"]:
             raise LocalLlamaError("invalid_parameter", "Weights must be a GGUF file")
         validate_parameters(preset["load"], preset["generation"], check_paths=check_paths)
     return out
