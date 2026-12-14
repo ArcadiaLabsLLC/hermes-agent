@@ -41,17 +41,30 @@ class WorkspaceSubscriptions:
             self._subs[str(key)] = (emit, watched)
         return True
 
-    def unwatch(self, key: Any, workspace_id: str) -> None:
+    def unwatch(self, key: Any, workspace_id: str) -> bool:
+        """Stop watching one workspace on this connection; whether it was watching it."""
+
         if key is None:
-            return
+            return False
         with self._lock:
             entry = self._subs.get(str(key))
             if entry is None:
-                return
+                return False
             watched = entry[1]
+            was_watching = workspace_id in watched
             watched.pop(workspace_id, None)
             if not watched:
                 self._subs.pop(str(key), None)
+            return was_watching
+
+    def watches(self, key: Any, workspace_id: str) -> bool:
+        """Whether this connection already watches ``workspace_id``."""
+
+        if key is None:
+            return False
+        with self._lock:
+            entry = self._subs.get(str(key))
+            return entry is not None and workspace_id in entry[1]
 
     def release(self, key: Any) -> None:
         if key is None:

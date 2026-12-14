@@ -15,7 +15,7 @@
   "providers|install-and-update": 13,
   "serve|harness-cli": 14,
   "serve|install-and-update": 1,
-  "serve|snapshot": 44,
+  "serve|snapshot": 41,
   "snapshot|install-and-update": 2,
   "snapshot|serve": 4
  },

@@ -511,29 +511,6 @@ def test_the_hub_hands_the_overlay_to_the_declarer_and_the_core_to_the_other(
     assert declarer[1]["root_chat_session_id"] == ROOT
 
 
-def test_the_office_lane_skips_the_overlay_without_a_resync():
-    """The overlay replaces a turn batch's ``delta``, which the office lane
-    already skipped as touching no workspace; an unknown-type resync here would
-    restart the shared producer once per turn."""
-
-    from agent_runtime.serve import office_patch_sink
-
-    sent: list[dict] = []
-    sink = office_patch_sink(workspace_id="ws_main", baseline_offset=10, emit=sent.append)
-    frame = {
-        "type": "persona_chat_turn",
-        "schema_version": 2,
-        "base_offset": 10,
-        "watermark": {"event_offset": 50},
-        "root_chat_session_id": ROOT,
-    }
-    sink(frame)
-    assert sent == []
-    # Positive control: the same frame under an untaught type resyncs.
-    sink({**frame, "type": "persona_chat_turn_v9"})
-    assert [message["params"]["reason"] for message in sent] == ["unknown_frame_type"]
-
-
 # ── lane h-demote-census: what the live test's six demoting batches carried ───
 #
 # 2026-10-06 00:14-00:16 (five Neko turns): the 6 led ``reason=demote`` cores

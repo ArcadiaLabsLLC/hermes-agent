@@ -10,6 +10,7 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``defaults``: pure helpers for the Mission Office domain: the default surface factory, the content hash, constants.
 - ``layout_policy``: where a placement goes when nobody pointed at the floor.
 - ``files``: the one place a surface, a live actor or an archived actor is written to disk, and ``read_actor_dir``.
+- ``changes``: who hears that a workspace's office moved: the listener list the producers call after a write.
 - ``patches``: the office's ``state.patched`` producers, each emitted inside the lock that wrote the object.
 - ``guards``: the tombstone (archived-actor) fence for a local write.
 - ``surface_writes``: surface writes: ensure (create-if-missing), the lock-held creation half, the surface update.
@@ -45,6 +46,7 @@ normalize       policy  write-time payload normalization, display-name checks
 noop            policy  the content-equal no-op rule, ``WriteOutcome``
 layout_policy   policy  where a placement goes when nobody pointed at the floor
 files           stores  THE file writes (surface, live actor, archived actor)
+changes         stores  the office change listeners (``notify_office_change``)
 patches         stores  the ``state.patched`` producers
 guards          stores  the tombstone fence
 surface_writes  stores  ensure / update a surface
@@ -78,6 +80,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ActorKindInvalid": "agent_runtime.office.models",
     "ActorKindMismatch": "agent_runtime.office.models",
     "ActorScan": "agent_runtime.office.models",
+    "add_office_change_listener": "agent_runtime.office.changes",
     "apply_prefab_pull": "agent_runtime.office.prefabs",
     "ARCHIVED_ACTOR_FILES_RETAIN": "agent_runtime.office.models",
     "ARCHIVED_LEDGER_CAP": "agent_runtime.office.models",
@@ -125,6 +128,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PrefabStore": "agent_runtime.office.prefabs",
     "read_actor_dir": "agent_runtime.office.files",
     "read_prefab_baseline": "agent_runtime.office.prefabs",
+    "remove_office_change_listener": "agent_runtime.office.changes",
     "REFUSAL_LABEL_TAKEN": "agent_runtime.office.prefabs",
     "slot_at": "agent_runtime.office.layout_policy",
     "unchanged": "agent_runtime.office.noop",

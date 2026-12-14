@@ -928,34 +928,6 @@ class ServeSession(
             except (TypeError, ValueError):
                 self.stream_factory_takes_fold_entities = False
 
-        # The office push lane reaches the hub through a FACTORY, not a handle:
-        # `_ensure_stream_hub` builds lazily and `_close_socket_lane` can swap
-        # the hub out across a drain, so a captured instance would go stale at
-        # exactly the moment a client reconnects. Binding the factory also means
-        # an RPC subscriber COUNTS as a hub subscriber — load-bearing, because
-        # the hub stops producing when its room empties, and the whole point of
-        # the ruling is that the launcher stops joining the legacy stream.
-        from agent_runtime.serve import OFFICE_SUBSCRIPTIONS
-
-        # `log` is where a RE-BASELINE is billed. A second subscribe on one
-        # connection replaces the first rather than being refused, which cures a
-        # client stuck holding a baseline it refused — but `StreamHub.subscribe`
-        # restarts the producer, so a re-baseline makes every OTHER subscriber
-        # on this hub pay a fresh full core. The client sees `replaced` on its
-        # own reply; without this line the operator would see a retry loop only
-        # as an unexplained climb in the hub's generation counter.
-        #
-        # `_accepted_fold_entities` rides along because a restart-free rejoin is
-        # only safe when the joiner is not NARROWING what the room may promote,
-        # and the room is BOTH LANES — the stream lane's declaration table is
-        # this closure's, unreachable from a process-global registry. Lending
-        # the derivation keeps one authority for what the room accepts; reading
-        # only one of the two tables is the mistake this lane already made once.
-        OFFICE_SUBSCRIPTIONS.bind(
-            self._ensure_stream_hub,
-            log=self._service_log,
-            accepted_fold_entities=self._accepted_fold_entities,
-        )
         # D2.06: the same room answers whether a core build may stand aside for
         # a whole admitted turn (every subscriber folds `persona_chat_turn`).
         from agent_runtime.snapshot_turn_yield import bind_turn_overlay_room

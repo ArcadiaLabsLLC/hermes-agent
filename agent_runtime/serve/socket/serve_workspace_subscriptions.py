@@ -35,6 +35,10 @@ The feeds:
   RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME,
   RT-PKG-ETERNIA-HEARS-WHEN-A-NEW-CHAT-IS-LISTED-WITHOUT-THE-FRAME), published by
   ``serve.list_changes``. One feed for every list, under :data:`LIST_WATCH_KEY`.
+* :data:`OFFICE_SUBSCRIPTIONS` — ``runtime.office.patch`` ``{workspace_id}`` (row
+  RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL), published by
+  :func:`publish_office_change`, the office's change listener (``office.changes``): a subscribed Eternia re-reads
+  ``runtime.office.get`` for that workspace.
 
 WHO hears a notice (row RT-PKG-A-SUBSCRIBED-CONNECTION-HEARS-ONLY-OF-WHAT-ITS-ACCOUNT-MAY-READ): a notice that
 names an account-owned thing (a chat, a Lens monitor) carries its recorded owner in the publish's ``facts``
@@ -64,8 +68,11 @@ __all__ = [
     "LISTS_CHANGED_METHOD",
     "LIST_SUBSCRIPTIONS",
     "LIST_WATCH_KEY",
+    "OFFICE_PATCH_METHOD",
+    "OFFICE_SUBSCRIPTIONS",
     "OWNER_FACT",
     "publish_lens_change",
+    "publish_office_change",
     "PERSONA_INSTANCE_CHANGED_METHOD",
     "PERSONA_INSTANCE_SUBSCRIPTIONS",
     "release_all",
@@ -78,6 +85,7 @@ LENS_CHANGED_METHOD = "runtime.lens.changed"
 LENS_WATCH_KEY = "lens"
 LISTS_CHANGED_METHOD = "runtime.lists.changed"
 LIST_WATCH_KEY = "lists"
+OFFICE_PATCH_METHOD = "runtime.office.patch"
 #: The publish ``facts`` key naming the recorded owner of the account-owned thing a notice names.
 OWNER_FACT = "client_scope"
 
@@ -85,8 +93,9 @@ DISCUSSION_SUBSCRIPTIONS = WorkspaceSubscriptions(DISCUSSION_CHANGED_METHOD)
 PERSONA_INSTANCE_SUBSCRIPTIONS = WorkspaceSubscriptions(PERSONA_INSTANCE_CHANGED_METHOD)
 LENS_SUBSCRIPTIONS = WorkspaceSubscriptions(LENS_CHANGED_METHOD)
 LIST_SUBSCRIPTIONS = WorkspaceSubscriptions(LISTS_CHANGED_METHOD)
+OFFICE_SUBSCRIPTIONS = WorkspaceSubscriptions(OFFICE_PATCH_METHOD)
 _ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS, LENS_SUBSCRIPTIONS,
-        DISPATCH_DELIVERY_SUBSCRIPTIONS, LIST_SUBSCRIPTIONS)
+        DISPATCH_DELIVERY_SUBSCRIPTIONS, LIST_SUBSCRIPTIONS, OFFICE_SUBSCRIPTIONS)
 
 
 def release_all(key: Any) -> None:
@@ -111,6 +120,16 @@ def publish_lens_change(kind: str, store_revision: int, monitor_id: str | None, 
     # MUTATION: publish with no facts here and test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor
     # reddens (account B's device hears account A's monitor).
     return LENS_SUBSCRIPTIONS.publish(LENS_WATCH_KEY, params, owned)
+
+
+def publish_office_change(workspace_id: str) -> int:
+    """Push ``runtime.office.patch`` ``{workspace_id}`` (no office data) to the connections watching that workspace;
+    with nobody watching it nothing is built. The office's change listener: the serve registers it on the office's
+    listener list (``runtime.office.subscribe``), so the office imports nothing above it."""
+
+    if not OFFICE_SUBSCRIPTIONS.watching(workspace_id):
+        return 0
+    return OFFICE_SUBSCRIPTIONS.publish(workspace_id, {"workspace_id": workspace_id})
 
 
 def watch_as_account(subscriptions: WorkspaceSubscriptions, key: Any, emit: Callable[[dict], None] | None,

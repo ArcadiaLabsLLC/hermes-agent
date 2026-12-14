@@ -154,16 +154,10 @@ class SubscriptionLanes:
         room; a client that declared nothing contributes the historical set,
         so a room of only today's clients accepts exactly today's set.
 
-        The room is BOTH LANES. ``stream_fold_entities`` holds the socket
-        stream lane's declarations, but an RPC office subscriber
-        (``office_subscription_registry``) registers against this same hub and
-        is fanned exactly the same frames — it is an attached subscriber in
-        every sense that matters here. Reading only the stream table is how
-        ``office_actor`` was never once promoted in production: an
-        office-only room resolved to the historical default, every office
-        write demoted to a full core, and the push lane could emit nothing
-        but resync. Both tables are read, so the intersection is taken over
-        everyone actually attached.
+        The room is the socket stream lane's declarations
+        (``stream_fold_entities``); the RPC office subscribers no longer ride
+        this hub (``runtime.office.patch`` is ``serve_workspace_subscriptions``'
+        own feed), so they declare nothing here.
 
         **Read LIVE, once per drain pass, not once per producer.** It used to
         be producer-build-time, and the note here said a LEAVE deliberately
@@ -208,23 +202,11 @@ class SubscriptionLanes:
         )
 
     def _room_fold_declarations(self) -> list[Any]:
-        """Every attached subscriber's declaration, both lanes, once.
-
-        Was inline in ``_accepted_fold_entities``; lifted out when a SECOND
-        operator over the same room arrived (``_promoted_fold_entities``'s
-        union). Two readers assembling the same list from the same two tables
-        is how one of them quietly stops reading the office registry, which is
-        the bug the intersection already shipped once.
-        """
-
-        from agent_runtime.serve import OFFICE_SUBSCRIPTIONS
+        """Every attached stream subscriber's declaration, once (read by the
+        intersection and the union alike)."""
 
         with self.lane_lock:
-            declarations = list(self.stream_fold_entities.values())
-        # Taken OUTSIDE ``lane_lock``: the registry holds a lock of its own,
-        # and the two are never nested in the opposite order anywhere.
-        declarations.extend(OFFICE_SUBSCRIPTIONS.declarations())
-        return declarations
+            return list(self.stream_fold_entities.values())
 
     def _promoted_fold_entities(self) -> Any:
         """What the shared producer may promote for SOMEBODY: the UNION.
@@ -259,7 +241,7 @@ class SubscriptionLanes:
     def _room_wants_stale_first(self) -> bool:
         """Does anybody attached to the shared producer PAINT a whole core?
 
-        Same room as ``_accepted_fold_entities`` above — both lanes, read at
+        Same room as ``_accepted_fold_entities`` above, read at
         producer-build time — and deliberately the OPPOSITE operator, which
         is the sentence worth keeping. Intersection is right there because a
         PROMOTION must be safe for everyone fanned the frame: one subscriber
@@ -441,15 +423,6 @@ class SubscriptionLanes:
                 hub.unsubscribe(key)
             except Exception:
                 pass
-        # The office lane's keys are NAMESPACED away from `key` (which the
-        # stream lane owns), so the unsubscribe above cannot reach them and
-        # a departing connection would otherwise leak a subscriber — which
-        # would in turn keep a producer alive for nobody.
-        from agent_runtime.serve import (
-            OFFICE_SUBSCRIPTIONS as _office_subs,
-        )
-
-        _office_subs.release(key)
         if getattr(self, "_suggestions", None) is not None:
             self._suggestions.release(None if connection is None else key)
         # S2d's lane is namespaced away from both of the above for the same
@@ -610,17 +583,6 @@ class SubscriptionLanes:
         shutdown path, and the EOF path, and any of them may be second.
         """
 
-        # Unbound FIRST, so a subscribe racing the drain is refused with a
-        # typed `push_lane_unavailable` instead of registering against a hub
-        # that is about to be stopped. The registry is process-global and
-        # outlives this loop, so leaving it bound would also hand the next
-        # serve_loop in the same process a factory closed over a dead lane —
-        # which is a test-suite failure mode, not only a production one.
-        from agent_runtime.serve import (
-            OFFICE_SUBSCRIPTIONS as _office_subs,
-        )
-
-        _office_subs.bind(None)
         # The three swaps happen together, under the lock, and NOTHING
         # slow happens while it is held: whoever takes a handle owns
         # closing it, and a second caller gets None and does nothing.

@@ -211,8 +211,7 @@ groups:
       - 'agent_runtime/stream_resume.py'
       - 'agent_runtime/turn_section_reuse.py'
       - 'agent_runtime/chat_turn/engine/turn_section_read.py: the frame half (persona_chat_history/summary.py keeps what it reads)'
-      - 'agent_runtime/serve/socket/office_frame_feed.py: the patch-batch re-envelope (check serve_rpc/office_read.py first)'
-    rec: Marked dead (legacy) with the rest of the frame pipeline; office subscribe moves off the hub first.
+    rec: Marked dead (legacy) with the rest of the frame pipeline; office subscribe is off the hub (hmframe1 slice 1).
     waits: RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL (Eternia's Mission Control still reads the frame)
   - id: old-import-paths
     side: fork

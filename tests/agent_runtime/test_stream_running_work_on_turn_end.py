@@ -256,18 +256,3 @@ def test_an_unreadable_section_ships_nothing_and_the_core_still_follows(
     monkeypatch.setattr(stream_frames_module, "build_running_work", _boom)
     turn.end()
     assert next(frames)["type"] == "delta"
-
-
-def test_the_office_lane_does_not_resync_on_a_section_frame():
-    """One resync per finished turn would restart the shared producer each time."""
-
-    from agent_runtime.serve import office_patch_sink
-
-    sent: list[dict] = []
-    sink = office_patch_sink(workspace_id="ws_main", baseline_offset=10, emit=sent.append)
-    sink({"type": "running_work", "schema_version": 1, "as_of_offset": 50, "running_work": {"rows": []}})
-    assert sent == []
-    # Positive control: the same frame under a type the sink was never taught
-    # takes the unknown-type resync, so the silence above is the teaching.
-    sink({"type": "running_work_v9", "schema_version": 1, "as_of_offset": 50, "running_work": {"rows": []}})
-    assert [message["params"]["reason"] for message in sent] == ["unknown_frame_type"]

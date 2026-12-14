@@ -1,6 +1,8 @@
 """The office store's ``state.patched`` producers: the actor upsert/remove, the
 surface, the conflict-resolved and the surface-refresh patches, each emitted from
-the object just written, inside the lock that wrote it.
+the object just written, inside the lock that wrote it. Each producer then tells the
+office's change listeners once (``changes.notify_office_change``), which is how a
+subscribed Eternia hears ``runtime.office.patch`` without the frame.
 
 Functions over an ``OfficeStore`` (composition — the class binds each one as a
 method, so ``store.<name>(...)`` reads exactly as before).
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from agent_runtime.office.changes import notify_office_change
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 
 if TYPE_CHECKING:
@@ -141,6 +144,8 @@ def _emit_actor_patch(
             type(exc).__name__,
             exc_info=True,
         )
+    # MUTATION: drop this call and tests/agent_runtime/test_office_push_without_the_frame.py reddens.
+    notify_office_change(actor.workspace_id)
 
 
 def _emit_surface_patch(
@@ -187,6 +192,7 @@ def _emit_surface_patch(
             type(exc).__name__,
             exc_info=True,
         )
+    notify_office_change(surface.workspace_id)
 
 
 def _emit_actor_remove_patch(
@@ -223,6 +229,7 @@ def _emit_actor_remove_patch(
             type(exc).__name__,
             exc_info=True,
         )
+    notify_office_change(actor.workspace_id)
 
 
 def _emit_conflict_resolved_patch(
@@ -268,6 +275,7 @@ def _emit_conflict_resolved_patch(
             type(exc).__name__,
             exc_info=True,
         )
+    notify_office_change(workspace_id)
 
 
 def _emit_surface_refresh_patch(store: OfficeStore, workspace_id: str) -> None:
@@ -286,3 +294,4 @@ def _emit_surface_refresh_patch(store: OfficeStore, workspace_id: str) -> None:
         logging.getLogger(__name__).warning(
             "office surface refresh patch emit failed: %s", workspace_id, exc_info=True
         )
+    notify_office_change(workspace_id)

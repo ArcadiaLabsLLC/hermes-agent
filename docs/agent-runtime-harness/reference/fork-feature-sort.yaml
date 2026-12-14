@@ -228,6 +228,7 @@ sorts:
       - agent_runtime/office/normalize.py
       - agent_runtime/office/surface_writes.py
       - agent_runtime/office/prefabs.py
+      - agent_runtime/office/changes.py
       - tools/board_tool.py
     kind: good
     why: Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable 
@@ -2598,18 +2599,8 @@ sorts:
       - agent_runtime/serve/socket/__init__.py
       - agent_runtime/serve/socket/instance_push.py
       - agent_runtime/serve/socket/list_changes.py
-      - agent_runtime/serve/socket/office_subscription_envelope.py
-      - agent_runtime/serve/socket/office_subscription_registry.py
     kind: good
-    why: "Part folder docstrings, the two per-call pushes, and the office subscription's wire vocabulary and registry split out of serve_office_subscriptions.py (lane w1127m-hmdoors-serve)."
-    by: lane w1127m-hmdoors-serve
-  - paths:
-      - agent_runtime/serve/socket/office_frame_feed.py
-    kind: dead
-    dead: legacy
-    into: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
-    why: The office subscription's whole-frame half (the patch-batch re-envelope, its state_patches and stream attach), split out of
-      serve_office_subscriptions.py so it goes with the frame once RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL closes.
+    why: "Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve)."
     by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/prompt_observability/agent_section.py
