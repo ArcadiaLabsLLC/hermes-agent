@@ -7,14 +7,13 @@ NEVER a value. Every refusal is a typed ``data.reason``; there are no count limi
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.workspaces import workspace_slots_dir, workspace_slots_path
+from agent_runtime.workspaces import workspace_slots_path
 from agent_runtime.install_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import load_document
@@ -314,15 +313,6 @@ def test_the_machine_fill_file_is_hard_excluded_from_realm_sync():
 
     assert _is_hard_excluded_path(MACHINE_SLOT_ENV_FILENAME)
     assert not _is_hard_excluded_path("store/workspace_slots/ws.json")
-
-
-def test_the_store_directory_is_in_the_stream_fingerprint(workspace):
-    from agent_runtime.stream import _scope_fingerprint
-
-    before = _scope_fingerprint()
-    _declare(workspace, [_slot()])
-    assert _scope_fingerprint() != before
-    assert os.path.isdir(workspace_slots_dir())
 
 
 def test_show_answers_the_fill_shape_and_never_a_value(workspace):

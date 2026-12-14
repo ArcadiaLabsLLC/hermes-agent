@@ -266,9 +266,6 @@ def test_the_serve_disconnect_path_forgets_the_connections_sink():
         def _release_subscription(self, connection):
             self.released.append(connection.key)
 
-        def _reclaim_abandoned_streams(self, connection):
-            return 0
-
     going, staying = _Launcher(), _Launcher(_TOOLS[:1])
     laf.refresh_app_function_tools(laf.LauncherLink(going, laf.ORIGIN_LOCAL))
     laf.refresh_app_function_tools(laf.LauncherLink(staying, laf.ORIGIN_LOCAL))

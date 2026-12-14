@@ -25,9 +25,7 @@ from __future__ import annotations
 
 from datetime import datetime, UTC
 
-import pytest
 
-from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.patch_coverage import (
     HISTORICAL_FOLD_ENTITIES,
@@ -38,42 +36,17 @@ from agent_runtime.patch_coverage import (
     normalize_fold_entities,
     parse_fold_entities_option,
 )
-from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import (
     PATCH_OP_REFRESH,
     PATCH_OP_REMOVE,
     PATCH_OP_UPSERT,
     STATE_PATCHED_EVENT_TYPE,
 )
-from agent_runtime.stream import hydrate_frame, stream_frames
-from tests.agent_runtime.persona_instance_mint import mint_free_floating
-from tests._downstream.split_package_source import patch_where_bound
 
 #: An entity NO client folds today. Every "undeclared" case below uses it, so a
 #: test can never accidentally pass by naming something the historical default
 #: already covers.
 UNFOLDED_ENTITY = "office_actor"
-
-
-@pytest.fixture
-def set_delta_patches(monkeypatch):
-    """Flip ``read_model.delta_patches`` for BOTH the producer chokepoints
-    (root-pinned via ``load_root_runtime_config``) and the stream lane —
-    the same fixture ``test_stream_patch.py`` uses."""
-
-    from agent_runtime import stream as st
-    from agent_runtime.store import load_agent_runtime_config
-
-    def _apply(enabled: bool):
-        def _loader(*args, **kwargs):
-            cfg = load_agent_runtime_config(*args, **kwargs)
-            cfg.read_model.delta_patches = enabled
-            return cfg
-
-        monkeypatch.setattr("agent_runtime.store.state_patch_rows.load_root_runtime_config", _loader)
-        patch_where_bound(monkeypatch, st, "delta_patches_enabled", lambda config=None: enabled)
-
-    return _apply
 
 
 def _patch_event(entity: str, entity_id: str, op: str = PATCH_OP_UPSERT, changed=None) -> Event:
@@ -332,131 +305,6 @@ def test_the_shared_producer_accepts_the_intersection_of_its_subscribers():
     assert UNFOLDED_ENTITY in accepted_fold_entities([["persona_instance", UNFOLDED_ENTITY]])
     # An explicit "I fold nothing" narrows the room to nothing.
     assert accepted_fold_entities([[], None]) == frozenset()
-
-
-# --------------------------------------------------------------------------- #
-# The wire: assert the FRAME KIND, end to end
-# --------------------------------------------------------------------------- #
-def _stream(**kwargs):
-    return stream_frames(
-        poll_interval_seconds=0.01, heartbeat_interval_seconds=60, delta_debounce_seconds=0, **kwargs
-    )
-
-
-def _append_unfolded_patch() -> None:
-    """Append a ``state.patched`` for an entity no client folds.
-
-    Written straight to the log on purpose: no chokepoint emits this entity yet
-    (this change makes negotiation possible, it does not enable an entity), and
-    the wire behaviour must be pinned BEFORE one does — a promotion rule tested
-    only against entities that cannot be produced is a rule tested against
-    nothing.
-    """
-
-    EventLog().append(_patch_event(UNFOLDED_ENTITY, "office_1", PATCH_OP_UPSERT, {"label": "x"}))
-
-
-def test_absence_still_promotes_a_persona_instance_batch_to_a_patch_frame(
-    set_delta_patches, isolate_agent_runtime_root
-):
-    """The un-updated client keeps exactly today's wire: it declares nothing and
-    its steer still arrives as a patch frame, with the same op payload."""
-
-    set_delta_patches(True)
-    store = PersonaInstanceStore()
-    parent = mint_free_floating("profile:parent", store=store)
-    child = mint_free_floating("profile:child", store=store)
-
-    frames = _stream(max_frames=2)
-    hydrate = next(frames)
-    assert hydrate["type"] == "hydrate"
-    assert hydrate.get("delta_patches") is True
-
-    store.set_parents(child.id, [parent.id])
-    frame = next(frames)
-    assert frame["type"] == "patch", f"expected a patch frame, got {frame['type']}"
-    assert "core" not in frame
-    patches = [p for p in frame["patches"] if p["entity"] == "persona_instance"]
-    assert patches and patches[0]["op"] == PATCH_OP_UPSERT
-    assert child.id in {p["id"] for p in patches}
-
-
-def test_an_undeclared_entity_demotes_the_frame_to_a_full_core(
-    set_delta_patches, isolate_agent_runtime_root
-):
-    """The frame KIND, not a boolean: the batch that would have shipped as a
-    ``patch`` ships as a full-core ``delta`` — the honest fallback that already
-    exists, not a new lane."""
-
-    set_delta_patches(True)
-    mint_free_floating("profile:a")
-
-    frames = _stream(max_frames=2, fold_entities=["persona_instance"])
-    assert next(frames)["type"] == "hydrate"
-    _append_unfolded_patch()
-    frame = next(frames)
-    assert frame["type"] == "delta", f"expected the full-core fallback, got {frame['type']}"
-    assert "core" in frame, "the fallback must carry the core the client will need"
-
-
-def test_the_same_batch_is_promoted_once_the_client_declares_the_entity(
-    set_delta_patches, isolate_agent_runtime_root
-):
-    """Anti-vacuity for the test above: the identical event, promoted.
-
-    Without this, the demotion assertion would pass just as well against a
-    producer that had stopped promoting anything at all.
-    """
-
-    set_delta_patches(True)
-    mint_free_floating("profile:a")
-
-    frames = _stream(max_frames=2, fold_entities=["persona_instance", UNFOLDED_ENTITY])
-    assert next(frames)["type"] == "hydrate"
-    _append_unfolded_patch()
-    frame = next(frames)
-    assert frame["type"] == "patch", f"expected a patch frame, got {frame['type']}"
-    ((patch,)) = [p for p in frame["patches"] if p["entity"] == UNFOLDED_ENTITY]
-    assert patch["id"] == "office_1"
-
-
-def test_an_explicit_empty_declaration_takes_every_batch_to_a_full_core(
-    set_delta_patches, isolate_agent_runtime_root
-):
-    """"I fold nothing" is sayable, and it is not the same as saying nothing."""
-
-    set_delta_patches(True)
-    store = PersonaInstanceStore()
-    parent = mint_free_floating("profile:parent", store=store)
-    child = mint_free_floating("profile:child", store=store)
-
-    frames = _stream(max_frames=2, fold_entities=[])
-    hydrate = next(frames)
-    assert hydrate["fold_entities"] == [], "the echo must report the empty set it accepted"
-    store.set_parents(child.id, [parent.id])
-    frame = next(frames)
-    assert frame["type"] == "delta" and "core" in frame
-
-
-# --------------------------------------------------------------------------- #
-# The hydrate echo (the handshake's missing direction)
-# --------------------------------------------------------------------------- #
-def test_the_hydrate_echoes_the_accepted_set_and_stays_silent_with_the_flag_off():
-    core = {"parity": {"watermark": {"event_offset": 7}}}
-
-    off = hydrate_frame(core, delta_patches=False, fold_entities=["persona_instance"])
-    assert "delta_patches" not in off
-    assert "fold_entities" not in off, (
-        "a flag-off hydrate must stay byte-identical — the echo may not appear "
-        "on a lane that is not running"
-    )
-
-    on = hydrate_frame(core, delta_patches=True)
-    assert on["delta_patches"] is True
-    assert on["fold_entities"] == sorted(HISTORICAL_FOLD_ENTITIES) == ["incident", "persona_instance"]
-
-    narrowed = hydrate_frame(core, delta_patches=True, fold_entities=["persona_instance"])
-    assert narrowed["fold_entities"] == ["persona_instance"]
 
 
 # --------------------------------------------------------------------------- #

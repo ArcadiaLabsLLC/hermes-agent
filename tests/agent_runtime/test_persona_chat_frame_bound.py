@@ -17,7 +17,7 @@ from agent_runtime.chats import persona_chat_frame_history
 from agent_runtime.chats import FRAME_RECENT_CHATS
 from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
-from tests.agent_runtime.test_stream_turn_section import home
+from tests.agent_runtime.chat_root_helpers import home
 
 INSTANCE = "personainst_dev_agent_1"
 
@@ -106,47 +106,6 @@ def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_ru
 
     assert "chat_003" in kept
     assert len(kept) == FRAME_RECENT_CHATS + 2
-
-
-def test_the_core_and_the_overlay_keep_the_same_chats(isolate_agent_runtime_root, home):
-    """Every root the core carries reads ``omitted: False`` in the overlay, every other one ``True``.
-
-    MUTATION (red recorded 2026-11-22): call ``persona_chat_history_summary`` (its bound of 50) in
-    ``turn_section_read.read_turn_sections`` -> the overlay carries the chats the core cut.
-    """
-
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
-    from agent_runtime.snapshot import build_snapshot
-    from agent_runtime.chat_turn import read_turn_sections
-    from agent_runtime.chats import chat_session_db_read_scope
-    from agent_runtime.snapshot_turn_yield import snapshot_yield_point
-
-    db = default_persona_session_db()
-    roots = [f"persona_chat_{INSTANCE}_{index:012d}" for index in range(FRAME_RECENT_CHATS + 4)]
-    for root in roots:
-        assert ensure_persona_chat_session(session_db=db, session_id=root, persona_id="dev", title=root,
-                                           required=True)
-        db.append_message(root, "user", f"hello {root}")
-    PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id=INSTANCE, session_id=roots[-1])
-
-    core = build_snapshot()
-    in_core = {row["session_id"] for row in core["persona_chat_history"]}
-    bound_root = roots[-1]
-    bound_channel = next(channel for channel in core["operator_channels"].values()
-                         if channel["session_id"] == bound_root)
-    core_pointer = next(row for row in core["persona_chat_history"] if row["session_id"] == bound_root)
-    # Both entry points must tell the existing history reader to fetch this same saved chat.
-    assert core_pointer["messages_evicted"] is True
-    assert bound_channel["history"] == core_pointer
-
-    assert len(in_core) == FRAME_RECENT_CHATS + 1  # the bound chat is a pin beside ten
-    for root in roots:
-        sections, _timings = read_turn_sections(root, session_db_scope=chat_session_db_read_scope, yield_point=snapshot_yield_point, named=(INSTANCE,))
-        assert sections["omitted"] is (root not in in_core), root
-        if root == bound_root:
-            assert sections["operator_channel"]["history"] == sections["persona_chat_history"]
-            assert sections["operator_channel"]["history"]["messages_evicted"] is True
 
 
 class _CountingStore:

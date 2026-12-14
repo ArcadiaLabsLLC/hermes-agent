@@ -10,7 +10,6 @@ from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.observability import build_observability
-from agent_runtime.snapshot import build_snapshot
 from agent_runtime.vocabulary import RunState, TaskState
 
 
@@ -20,11 +19,6 @@ class Store:
 
     def list_all(self):
         return list(self.items)
-
-
-class EmptyAgentStore:
-    def list_all(self):
-        return []
 
 
 class EventLogStub:
@@ -365,7 +359,6 @@ def test_recent_events_shorten_paths_in_new_dev_work_fields():
     assert "~/private" not in encoded
 
 
-
 def test_active_runs_include_queued_starting_running_and_waiting_states():
     ts = now()
     task = Task(id="task_active", title="Mission", description="d", state=TaskState.RUNNING, created_at=ts, updated_at=ts, requested_by="human")
@@ -446,13 +439,3 @@ def test_health_is_healthy_with_no_interventions_and_names_its_execution_mode():
     assert obs["health"]["summary"] == "Mission runtime observability is healthy"
 
 
-def test_snapshot_embeds_observability_envelope():
-    # The task/run/incident stores this used to inject are gone from
-    # ``build_snapshot``'s signature: they were pass-throughs that reached
-    # ``_build_snapshot_in_runtime_scope`` and were never loaded there, so
-    # passing them changed nothing about the frame — including the absence
-    # this test asserts.
-    snapshot = build_snapshot(agent_store=EmptyAgentStore())
-
-    # S9 removed mission/run/incident observability from the snapshot wire.
-    assert "observability" not in snapshot

@@ -34,7 +34,7 @@ Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIV
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, console, harness-cli, realms, serve, snapshot, workspaces.
 - Uses (links): vocabulary (52), snapshot (10, up), store (10), install-roots (3).
-- Used by (links): realms (32), harness-cli (12), serve (10), snapshot (7), agents (6), workspaces (4), console (2).
+- Used by (links): realms (32), harness-cli (12), serve (10), agents (6), snapshot (4), workspaces (4), console (2).
 
 ### Upward edges it owns
 

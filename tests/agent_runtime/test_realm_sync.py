@@ -669,42 +669,6 @@ def test_sidecar_written_by_each_verb(isolate_agent_runtime_root, tmp_path):
     assert json.loads(sidecar.read_text(encoding="utf-8"))["last_publish"]
 
 
-def test_snapshot_reads_sidecar_and_never_calls_git(isolate_agent_runtime_root, tmp_path, monkeypatch):
-    from agent_runtime.realms.sync import realm_sync as realm_sync_module
-    from agent_runtime.snapshot import build_snapshot
-
-    realm, _repo = _realm_with_remote(tmp_path)
-    realm_sync_status(realm.id)  # writes the sidecar
-    no_sidecar_realm = RealmStore().create(name="No Sidecar Realm")
-
-    def _forbidden(*args, **kwargs):
-        raise AssertionError("build_snapshot must not touch realm sync git/artifact paths (Decision 7)")
-
-    # Every module of the package that binds one of these names, so the fence
-    # covers the whole of realm sync exactly as it did when it was one module.
-    import importlib
-    import pkgutil
-
-    for module in (
-        realm_sync_module,
-        *(
-            importlib.import_module(f"agent_runtime.realms.sync.realm_sync.{info.name}")
-            for info in pkgutil.iter_modules(realm_sync_module.__path__)
-        ),
-    ):
-        for name in ("_sync_git_stdout", "_git_clone", "_git_state", "resolve_realm_sync_artifacts"):
-            if hasattr(module, name):
-                monkeypatch.setattr(module, name, _forbidden)
-
-    snap = build_snapshot()
-
-    synced_row = next(item for item in snap["realms"] if item["id"] == realm.id)
-    assert synced_row["sync"]["state"] in {"in_sync", "ahead", "behind", "conflict"}
-    assert synced_row["sync"]["checked_at"]
-    unsynced_row = next(item for item in snap["realms"] if item["id"] == no_sidecar_realm.id)
-    assert unsynced_row["sync"] is None
-
-
 def test_workspace_add_agent_names_the_agents_realm_sync_artifacts(isolate_agent_runtime_root, tmp_path, monkeypatch):
     """Positive control for ``sync_artifacts_for_workspace_agent`` through its one
     production caller, ``workspace add-agent`` (dead-code queue row 58: live, and

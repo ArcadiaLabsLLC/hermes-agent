@@ -77,7 +77,7 @@ def test_discussion_rpc_cannot_start_after_idle_drain_and_failed_claim_leaves_it
     service, context = engine
     session.discussion_owner = service
     if busy:  # a chat turn in flight refuses the claim before the discussion fence closes anything
-        session.inflight["turn"] = SimpleNamespace(is_chat_turn=True, is_long_run=False, is_runtime_stream=False)
+        session.inflight["turn"] = SimpleNamespace(is_chat_turn=True, is_long_run=False)
     assert request(rig)["event"] == ("drain_deferred" if busy else "draining")
     assert service.accepting is busy
     result = handle_request({"jsonrpc": "2.0", "id": 1,

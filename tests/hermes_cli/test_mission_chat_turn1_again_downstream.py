@@ -16,15 +16,10 @@ Driven through the REAL handler (``_cmd_mission_chat_message``).
 
 from __future__ import annotations
 
-import threading
-import time
 
 import pytest
 
-from agent_runtime import snapshot_build_ledger
 from agent_runtime.chat_turn import TURN_PHASES_KEY
-from agent_runtime.chat_turn import TURN_PROFILE_TIMING_KEY
-from agent_runtime.prompt_observability import skills_resolver
 
 from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     _drive,
@@ -55,60 +50,3 @@ def test_a_new_chats_first_turn_records_its_first_byte_on_either_lane(
         assert not record.get("elements")
 
 
-def test_a_first_turn_with_a_concurrent_build_waits_on_no_catalog_walk(
-    monkeypatch, capsys, isolate_agent_runtime_root, scripted_marks
-):
-    """A snapshot build is open and its catalog walk is in flight when turn 1 assembles.
-
-    *Killing mutation:* walk inline past the TTL again (no stale answer) -- the turn's own read
-    blocks on the gated walk, ``observability_catalog_walk_ms`` reads the wait and
-    ``observability_catalog_cached`` reads ``0``.
-    """
-
-    from tools import skills_tool
-
-    release = threading.Event()
-    walks: list[str] = []
-
-    def gated_walk(**_kwargs):
-        walks.append(threading.current_thread().name)
-        if len(walks) > 1:  # every walk after the warm one is the slow, in-flight one
-            release.wait(3.0)
-        return [{"name": "alpha", "description": "", "category": "skills"}]
-
-    monkeypatch.setattr(skills_tool, "find_all_skills", gated_walk)
-    skills_resolver._installed_skill_catalog()  # warm, as the serve's boot leaves it
-    skills_resolver._skill_catalog_memo["at"] = time.monotonic() - 60.0  # TTL lapsed
-
-    build = snapshot_build_ledger.begin_build()
-    try:
-        # The build reads the catalog first: its read starts the one refresh, which blocks.
-        snapshot_reader = threading.Thread(
-            target=skills_resolver._installed_skill_catalog, daemon=True
-        )
-        snapshot_reader.start()
-        deadline = time.monotonic() + 5.0
-        while len(walks) < 2 and time.monotonic() < deadline:  # the build's walk is in flight
-            time.sleep(0.01)
-        started = time.monotonic()
-        _drive(monkeypatch, capsys,
-               _streaming_provider(profile_timing={"resident_actor_reused": 1}),
-               turn_id="turn1_concurrent_build", stream=False)
-        turn_s = time.monotonic() - started
-        builds_open = snapshot_build_ledger.builds_in_flight()
-        walk_still_in_flight = not release.is_set() and skills_resolver._catalog_refresh["thread"] is not None
-    finally:
-        release.set()
-        refresh = skills_resolver._catalog_refresh["thread"]
-        if refresh is not None:
-            refresh.join(5)
-        snapshot_reader.join(5)
-        snapshot_build_ledger.end_build(build)
-
-    record = _record_on_disk(isolate_agent_runtime_root, "turn1_concurrent_build")
-    timing = record[TURN_PROFILE_TIMING_KEY]
-    assert builds_open == 1  # the build stayed open across the whole turn
-    assert timing.get("observability_catalog_cached") == 1, timing
-    assert timing.get("observability_catalog_walk_ms") == 0, timing
-    assert walk_still_in_flight and turn_s < 3.0
-    assert walks[1] == "skill-catalog-refresh"

@@ -267,7 +267,6 @@ def test_event_log_health_accounts_rotation(isolate_agent_runtime_root, monkeypa
     assert health["exists"] is True
 
 
-
 def test_cached_event_view_rebuilds_on_rotation_and_on_a_sealed_slice_rewrite(isolate_agent_runtime_root, monkeypatch):
     # S1 (h-snap-events): the appending view is keyed on the slice LIST and the
     # sealed slices' (mtime, size); either moving rebuilds it whole.
@@ -330,31 +329,3 @@ def test_nul_prefix_recovers_the_original_event_and_replay_offset(isolate_agent_
     assert replay[-1][0] == path.stat().st_size
 
 
-def test_damaged_event_rebaselines_live_mission_control(isolate_agent_runtime_root, caplog):
-    from agent_runtime.stream import stream_frames
-    from agent_runtime.stream_resume import resolve_stream_resume
-
-    log = EventLog()
-    log.append(_evt(1))
-    stream = stream_frames(poll_interval_seconds=0.01, delta_debounce_seconds=0)
-    try:
-        first = next(stream)
-        assert first["type"] == "hydrate"
-        start = events_path().stat().st_size
-        with events_path().open("ab") as handle:
-            handle.write(b'{"payload":"\xff')
-        log.append(_evt(2))
-        end = events_path().stat().st_size
-        assert _run_ids(CachedEventLog().tail(2)) == ["r1", "r2"]
-        assert _run_ids(EventLog().tail(2)) == ["r1", "r2"]
-        assert resolve_stream_resume(start).reason == "journal_unreadable"
-        recovered = next(stream)
-        assert recovered["type"] == "hydrate"
-        assert recovered["watermark"]["event_offset"] == end
-        assert "workspaces" in recovered["core"]
-        log.append(_evt(3))
-        following = next(stream)
-        assert following["watermark"]["event_offset"] == events_path().stat().st_size
-        assert "disposition=unreadable" in caplog.text
-    finally:
-        stream.close()

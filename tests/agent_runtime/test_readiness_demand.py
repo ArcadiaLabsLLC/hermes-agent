@@ -30,7 +30,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import readiness_demand
-from agent_runtime.chat_turn import READINESS_NOT_CHECKED, home_agent_persona_id, mark_readied, readied_persona_ids, recorded_readied
+from agent_runtime.chat_turn import READINESS_NOT_CHECKED, home_agent_persona_id, readied_persona_ids
 
 
 def _persona(persona_id: str, profile: str | None = None):
@@ -59,31 +59,6 @@ def three_agents(isolate_agent_runtime_root):
     return personas
 
 
-@pytest.fixture
-def walked(monkeypatch):
-    """The persona ids the readiness walk ran for."""
-
-    from agent_runtime.agents import profile_readiness
-
-    seen: list[str] = []
-    real = profile_readiness.profile_readiness_for_persona
-
-    def counting(persona, **kwargs):
-        seen.append(persona.id)
-        return real(persona, **kwargs)
-
-    monkeypatch.setattr(profile_readiness, "profile_readiness_for_persona", counting)
-    return seen
-
-
-def _rows(snapshot) -> dict[str, dict]:
-    return {
-        row["persona_id"]: row
-        for row in snapshot["agents"]
-        if row.get("runtime_agent_kind") != "persona_instance"
-    }
-
-
 def test_homes_agent_is_neko_else_base_else_the_only_agent():
     neko, base, other = _persona("neko_supervisor"), _persona("base"), _persona("qa_helper")
     assert home_agent_persona_id([base, other, neko]) == "neko_supervisor"
@@ -91,45 +66,6 @@ def test_homes_agent_is_neko_else_base_else_the_only_agent():
     assert home_agent_persona_id([other, _persona("dev", profile="base")]) == "dev", "a Base by its profile"
     assert home_agent_persona_id([other]) == "qa_helper"
     assert home_agent_persona_id([other, _persona("dev")]) is None, "no Neko, no Base, two agents: no guess"
-
-
-def test_a_build_walks_only_homes_agent_and_the_readied_ones(three_agents, walked):
-    from agent_runtime.snapshot import build_snapshot
-
-    rows = _rows(build_snapshot())
-    assert walked == ["neko_supervisor"]
-    assert rows["neko_supervisor"]["home_agent"] is True
-    assert rows["neko_supervisor"]["profile_readiness"] != READINESS_NOT_CHECKED
-    for other in ("base", "qa_helper"):
-        assert rows[other]["profile_readiness"] == READINESS_NOT_CHECKED
-        assert rows[other]["readiness_summary"] == "Not checked yet"
-        assert rows[other]["home_agent"] is False
-
-    walked.clear()
-    mark_readied("qa_helper")
-    rows = _rows(build_snapshot())
-    assert sorted(walked) == ["neko_supervisor", "qa_helper"]
-    assert rows["qa_helper"]["profile_readiness"] != READINESS_NOT_CHECKED
-    assert rows["base"]["profile_readiness"] == READINESS_NOT_CHECKED
-
-
-def test_a_not_checked_agent_resolves_no_tools(three_agents, monkeypatch):
-    from agent_runtime.snapshot import build_snapshot
-    from agent_runtime.agents.identity.persona_templates import rows as summaries
-
-    resolved: list[str] = []
-    real = summaries.resolve_tool_visibility
-
-    def counting(agent, *args, **kwargs):
-        resolved.append(agent.id)
-        return real(agent, *args, **kwargs)
-
-    monkeypatch.setattr(summaries, "resolve_tool_visibility", counting)
-    rows = _rows(build_snapshot())
-    assert resolved == ["neko_supervisor"]
-    assert rows["base"]["tool_count"] is None
-    assert rows["base"]["permission_mode"] is None
-    assert rows["neko_supervisor"]["tool_count"] is not None, "positive control: the walked row has its tools"
 
 
 def test_a_prewarm_readies_the_agent_for_every_later_build(three_agents, monkeypatch):
@@ -170,20 +106,6 @@ def test_the_readied_row_is_a_merge_carrying_the_walked_readiness(three_agents):
     assert patch["op"] == "upsert" and not patch.get("created"), "a merge onto the held row"
     assert patch["changed"]["profile_readiness"] != READINESS_NOT_CHECKED
     assert patch["changed"]["home_agent"] is False
-
-
-def test_the_worker_builds_with_the_serves_readied_set(isolate_agent_runtime_root, monkeypatch):
-    from agent_runtime.snapshot_worker import child
-
-    seen: list[frozenset[str]] = []
-    monkeypatch.setattr(
-        "agent_runtime.snapshot.build._build_snapshot_uncoalesced",
-        lambda: seen.append(readied_persona_ids()) or {},
-    )
-    child.handle_build({"readied": ["qa_helper"]})
-    assert seen == [frozenset({"qa_helper"})]
-    with recorded_readied(None):
-        assert readied_persona_ids() == frozenset(), "outside a worker build: this process's own set"
 
 
 def test_a_cold_build_loads_the_plugins_once(tmp_path, monkeypatch):

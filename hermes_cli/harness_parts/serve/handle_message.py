@@ -24,7 +24,6 @@ from typing import Any, Callable, Final, Mapping
 from agent_runtime.serve import parse_request_line
 from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
 from hermes_cli.harness_parts.serve.lanes import accept_chat_turn, submit_accepted
-from hermes_cli.harness_parts.serve.request_pool import StreamLaneFull
 from hermes_cli.harness_parts.serve.constants import (
     _DRAIN_DEADLINE_FLOOR_SECONDS,
     DRAINING_EXIT_CODE,
@@ -375,10 +374,7 @@ class MessageHandling:
 
         New connections are refused from here on BOTH doors (existing ones stay
         up to be told how it ends), and every attached client hears it at the
-        same moment the stdio supervisor does. The client that asked this
-        service to end owns standing streams that never return and the monitor
-        waits on them, so they are reclaimed now, as a closed connection would
-        (plan h-turn1 stage D2)."""
+        same moment the stdio supervisor does."""
 
         for _lane in (self.socket_server, self.gateway_server, getattr(self, "reverse_lanes", None)):
             if _lane is None:
@@ -388,8 +384,6 @@ class MessageHandling:
             except Exception:
                 pass
         self._broadcast_lanes(draining_frame)
-        if connection is not None:
-            self._cancel_standing_streams(self._owner_of(connection), connection)
 
     def _op_stacks(
         self, message: dict[str, Any], sink: Any, connection: Any
@@ -472,20 +466,6 @@ class MessageHandling:
                     "event": "exit",
                     "code": 130,
                     "cancelled": True,
-                }
-            )
-        elif running_request is not None and running_request.is_runtime_stream:
-            # The state stream is read-only and infinite. Unlike a
-            # mutation, it has a cooperative cancellation seam and
-            # MUST release its worker when the Launcher reconnects;
-            # otherwise four watchdog cycles exhaust the entire
-            # serve pool with abandoned streams.
-            running_request.cancel_event.set()
-            sink.emit(
-                {
-                    "id": cancel_id,
-                    "event": "cancel_accepted",
-                    "state": "running",
                 }
             )
         else:
@@ -709,13 +689,7 @@ class MessageHandling:
             if request.is_chat_turn:
                 request.accepted = accept_chat_turn(request)
             self.inflight[request.key] = request
-        try:
-            future = submit_accepted(self.pool, self._run, request)
-        except StreamLaneFull as exc:
-            with self.inflight_lock:
-                self.inflight.pop(request.key, None)
-            sink.emit({"id": request.rid, "event": "error", "error": exc.code, "detail": str(exc)})
-            return
+        future = submit_accepted(self.pool, self._run, request)
         with self.inflight_lock:
             # _run may already have finished and popped the request;
             # only track the future while the request is in flight so

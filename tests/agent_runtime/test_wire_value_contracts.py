@@ -11,9 +11,6 @@ import json
 import re
 from pathlib import Path
 
-import pytest
-
-from agent_runtime.stream import hydrate_frame
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "stream_frames"
 
@@ -40,26 +37,7 @@ def _not_integers(obj) -> tuple[int, list[tuple[str, object]]]:
     return len(fields), bad
 
 
-@pytest.fixture(autouse=True)
-def _reset_core_cache_lane():
-    from tests._downstream import _seams
-
-    _seams.reset_core_cache_process_state()
-    yield
-    _seams.reset_core_cache_process_state()
-
-
 # ── RT-WIRE-FACT-DECODES-DIFFERENT: strict integers on the wire ─────────────
-
-
-def test_a_built_hydrate_frame_carries_every_integer_as_a_json_integer():
-    """No numeric string, no float, no bool where an integer is meant: a reader
-    may refuse anything else, so the producer must never send it."""
-
-    seen, bad = _not_integers(json.loads(json.dumps(hydrate_frame(), default=str)))
-    # 9 since the titles-only frame (2026-11-23): its channels carry no conversation rows (`seq`).
-    assert seen > 5, "the walk found almost no integer fields; the key pattern drifted"
-    assert bad == []
 
 
 def test_every_committed_stream_golden_carries_every_integer_as_a_json_integer():

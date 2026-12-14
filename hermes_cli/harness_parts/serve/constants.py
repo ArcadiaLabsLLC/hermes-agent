@@ -47,17 +47,15 @@ Protocol (NDJSON, one frame per line):
              path — a client that does not know the event ignores it and
              still reads its ``line``/``exit`` frames unchanged.
 - ping:      ``{"op":"ping"}`` → ``{"event":"busy","chat_turns":N,
-             "long_runs":N,"pending":M,"subscriptions":S,"work":M-S}``
+             "long_runs":N,"pending":M,"work":W}``
              (the Launcher supervisor must NEVER recycle serve while
              ``chat_turns`` > 0 — recording safety). ``pending`` is EVERYTHING
-             in flight and keeps that meaning; ``subscriptions`` is the
-             standing-`harness stream` subset, which an attached launcher holds
-             two of forever, and ``work`` is the remainder — the count that
-             actually returns to zero on an idle service. The SAME frame is
-             pushed unsolicited by the liveness pump, to stdout AND to every
-             attached socket/gateway client, but ONLY while ``work`` > 0: a
-             `ping` always answers, an idle runtime with subscribers says
-             nothing.
+             in flight and keeps that meaning; ``work`` adds the native
+             discussions — the count that returns to zero on an idle
+             service. The SAME frame is pushed unsolicited by the liveness
+             pump, to stdout AND to every attached socket/gateway client, but
+             ONLY while ``work`` > 0: a `ping` always answers, an idle runtime
+             says nothing.
 - shutdown:  ``{"op":"shutdown"}`` → drain in-flight requests, exit 0
 - version:   ``{"op":"version"}`` → ``{"event":"version","build":{…},
              "runtime_root":…,"boot_id":…,"transport":"stdio","auth":{…}}``

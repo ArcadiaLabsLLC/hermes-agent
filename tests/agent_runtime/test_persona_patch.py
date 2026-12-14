@@ -14,7 +14,6 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import agent_path
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona
@@ -23,9 +22,8 @@ from agent_runtime.patch_coverage import (
     batch_is_patch_coverable,
     event_required_fold_tokens,
 )
-from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.agents import PERSONA_ENTITY
-from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_UPSERT, STATE_PATCHED_EVENT_TYPE
+from agent_runtime.store import PATCH_OP_REFRESH, STATE_PATCHED_EVENT_TYPE
 from agent_runtime.agents import AgentStore
 
 _DIGEST = "0123456789abcdef01234567"
@@ -62,33 +60,6 @@ def _save_batch(persona: AgentPersona):
     AgentStore().save(persona)
     seen = set(before)
     return [event for offset, event in EventLog().iter_from_offset(0) if offset not in seen]
-
-
-def test_an_agent_create_ships_its_new_persona_as_a_patch(delta_patches_on, isolate_agent_runtime_root):
-    """A copy's first record pairs with a complete ``agents`` row stamped ``created``.
-
-    MUTATION: pass ``created=None`` in ``AgentStore.save`` — the pair becomes a
-    refresh and this goes red. MUTATION: drop ``persona.updated`` from
-    ``LIVE_COVERED_DOMAIN_EVENT_TYPES`` — the batch stops being coverable.
-    """
-
-    batch = _save_batch(_copy_persona())
-
-    assert [event.type for event in batch] == [STATE_PATCHED_EVENT_TYPE, "persona.updated"]
-    patch = batch[0].payload
-    assert (patch["entity"], patch["id"], patch["op"], patch["created"]) == (
-        PERSONA_ENTITY, _COPY_ID, PATCH_OP_UPSERT, True,
-    )
-    # Byte-parity with the row the very next full core carries for this persona.
-    from agent_runtime.snapshot import build_snapshot
-
-    core_rows = [row for row in build_snapshot()["agents"] if row.get("persona_id") == _COPY_ID]
-    assert core_rows, "the core lists the copy's persona"
-    assert patch["changed"] == to_jsonable(core_rows[0])
-
-    # Covered only for a client that declared it can fold the row.
-    assert batch_is_patch_coverable(batch, fold_entities=HISTORICAL_FOLD_ENTITIES | {PERSONA_ENTITY})
-    assert not batch_is_patch_coverable(batch, fold_entities=HISTORICAL_FOLD_ENTITIES)
 
 
 def test_a_persona_edit_pairs_with_a_refresh_and_keeps_its_full_core(delta_patches_on, isolate_agent_runtime_root):
@@ -154,40 +125,3 @@ def test_every_persona_updated_rides_beside_its_persona_patch():
     assert offenders == []
 
 
-def test_an_agent_create_projects_its_row_before_its_record_lands(
-    delta_patches_on, isolate_agent_runtime_root, monkeypatch
-):
-    """The slow projection runs before the write, so the record never waits for its event.
-
-    Row RT-FU-ADDING-AN-AGENT-CAN-STILL-SEND-A-FULL-REFRESH-FROM-A-SCOPE-RECONCILE
-    (seen on a fixture serve 2026-11-20): the readiness walk took 3-5 s after the
-    record had landed in the watchdog's ``scope`` fingerprint, and a heartbeat in
-    that gap reconciled it as an uncovered move — a full core for 2 of 4 adds.
-    Here the projection stands in for that heartbeat: it reads the ``scope``
-    family, which must not have moved yet, and the record must not exist yet.
-
-    MUTATION: move the ``prepare_persona_updated`` call in ``AgentStore.save``
-    below ``_write_model`` (project after the write) — this goes red.
-    """
-
-    from agent_runtime.agents import persona_patch as persona_lane
-    from agent_runtime.stream.fingerprint import FAMILY_SCOPE, scope_reading
-
-    before = scope_reading(with_sessions=False).families[FAMILY_SCOPE]
-    seen: list[tuple[bool, bool]] = []
-    project = persona_lane.project_persona_wire_row
-
-    def watching(persona):
-        moved = scope_reading(with_sessions=False).families[FAMILY_SCOPE] != before
-        seen.append((agent_path(_COPY_ID).exists(), moved))
-        return project(persona)
-
-    monkeypatch.setattr(persona_lane, "project_persona_wire_row", watching)
-
-    batch = _save_batch(_copy_persona())
-
-    assert seen == [(False, False)], "the row is projected before the record lands"
-    assert agent_path(_COPY_ID).is_file()
-    assert scope_reading(with_sessions=False).families[FAMILY_SCOPE] != before
-    assert [event.type for event in batch] == [STATE_PATCHED_EVENT_TYPE, "persona.updated"]
-    assert (batch[0].payload["op"], batch[0].payload["created"]) == (PATCH_OP_UPSERT, True)

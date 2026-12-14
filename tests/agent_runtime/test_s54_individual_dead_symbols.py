@@ -115,7 +115,6 @@ from datetime import UTC
 #: wave's written record of which name left which module.
 REMOVED = {
     "agent_runtime.board.order": ("needs_rebalance",),
-    "agent_runtime.checkpoint": ("discover_classes",),
     "agent_runtime.vocabulary.event_contracts": (
         "all_decision_contracts",
         "role_shape_ids",
@@ -158,7 +157,6 @@ REMOVED = {
 #: module -> names on the SAME module (often the same line) that must survive.
 KEPT = {
     "agent_runtime.board.order": ("rebalance", "MAX_KEY_LENGTH"),
-    "agent_runtime.checkpoint": ("ENTITY_CLASSES", "ENTITY_CLASS_NAMES", "build_checkpoint"),
     "agent_runtime.vocabulary.event_contracts": (
         "contract_manifest",
         "event_catalog",

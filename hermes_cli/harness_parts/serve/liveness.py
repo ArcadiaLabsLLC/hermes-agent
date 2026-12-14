@@ -29,10 +29,7 @@ class LivenessPump:
             pending = len(self.inflight)
             chat_turns = sum(1 for item in self.inflight.values() if item.is_chat_turn)
             long_runs = sum(1 for item in self.inflight.values() if item.is_long_run)
-            subscriptions = sum(
-                1 for item in self.inflight.values() if item.is_runtime_stream
-            )
-        # ``long_runs`` and ``subscriptions``/``work`` are ADDITIVE.
+        # ``long_runs`` and ``work`` are ADDITIVE.
         # ``chat_turns`` and ``pending`` keep their exact meanings and their
         # exact names because the launcher decodes them by those names
         # (`mission_control_serve_session_io.dart`, the `busy` case →
@@ -40,22 +37,16 @@ class LivenessPump:
         # read a renamed key would be a supervisor that stopped reading the old
         # one mid-upgrade.
         #
-        # ``subscriptions`` counts the STANDING requests — `harness stream`,
-        # infinite by design, which the launcher holds two of for the life of
-        # the attachment. ``work`` is everything else. The distinction is not
-        # cosmetic: an attached launcher used to make an IDLE runtime answer
-        # `pending: 2` forever (measured 2026-09-05), so `pending > 0` — the
-        # only "is it working?" test the frame offered — was true on a service
-        # doing nothing at all. ``work`` is the number that goes back to zero,
-        # and it is what the liveness pump keys on.
+        # ``work`` is the in-flight requests plus the native discussions: the
+        # number that goes back to zero on an idle service, and what the
+        # liveness pump keys on.
         discussions = native_pending_count(self.discussion_owner)
         return {
             "event": "busy",
             "chat_turns": chat_turns,
             "long_runs": long_runs,
             "pending": pending,
-            "subscriptions": subscriptions,
-            "work": pending - subscriptions + discussions,
+            "work": pending + discussions,
             "discussions": discussions,
         }
 
@@ -70,19 +61,12 @@ class LivenessPump:
         cannot see it.
 
         The budget is read from the module on every lap, so a test lowers it.
-
-        ``harness stream`` is deliberately excluded: it is the infinite
-        subscription, it is silent between events BY DESIGN, and it has the
-        stream lane's own liveness. Everything else that produces nothing for
-        this long is a fact an operator wants.
         """
 
         budget = max(0.0, float(_REQUEST_SILENCE_SECONDS))
         now = time.monotonic()
         depth = len(pending)
         for request in pending:
-            if request.is_runtime_stream:
-                continue
             waited = now - request.submitted_monotonic
             if waited < budget:
                 continue

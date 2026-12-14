@@ -948,8 +948,7 @@ class ServeSession(
         ``harness stream`` — kept a dead runtime registered as the live socket owner,
         listener open, for two hours while every launcher attached to it.
 
-        Now the stdio consumer's streams are cancelled like a closed socket's, and
-        the join is bounded by the drain's exit deadline — held only by a chat turn
+        Now the join is bounded by the drain's exit deadline — held only by a chat turn
         or a long run, the holds a drain honours — after which the process is taken
         down. On EOF (the parent is gone) the runtime stops being the owner before it
         waits for anything. A ``shutdown`` ORDER keeps the old order: its sender is
@@ -966,7 +965,6 @@ class ServeSession(
         self.liveness_stop.set()
         self._note_end(EndReason.SHUTDOWN_OP if stdio_shutdown else EndReason.STDIN_EOF)
         shutdown_frame: dict[str, Any] = {"event": "shutdown", "pid": os.getpid()}
-        self._reclaim_stdio_streams()
         if stdio_shutdown:
             stuck = self._join_pool_within_exit_deadline()
             self._give_up_the_lane(shutdown_frame)

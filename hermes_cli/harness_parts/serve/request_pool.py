@@ -26,17 +26,6 @@ until its exit frame; another one reaching a worker meanwhile runs no handler
 and is answered ``chat_turn_duplicate_in_flight`` (re-present this id; the
 journal answers once the turn settles). A presentation after the turn ended is
 the journal's to answer, exactly as before.
-
-**A standing stream has a lane of its own (lane w1015b-con-x).** ``harness stream``
-never returns: the launcher holds two to four of them per attachment, and on the
-shared lane each one held a worker for the life of its connection. The deferred
-method replies (``RpcContext.spawn_reply`` -- ``history.pending``, settings,
-models, every console inspection) ran on what was left. Live 2026-10-15 a QA
-serve held three streams (``serve_stream_worker_reclaimed`` req-1, req-2, req-7)
-on four workers, and an earlier boot attached four at once, so ``history.pending``
-queued behind them and the launcher logged ``rpc_timeout`` twice per new chat.
-:meth:`RequestPool.submit_stream` takes them off the shared lane; its width
-(:data:`STREAM_LANE_WORKERS`) is a ceiling on threads, not a reservation.
 """
 
 from __future__ import annotations
@@ -58,9 +47,6 @@ DUPLICATE_REFUSED_RECEIPT = (
 #: The code the journal's own duplicate-in-flight answer exits with.
 DUPLICATE_IN_FLIGHT_EXIT_CODE = 2
 _CLIENT_MESSAGE_ID_FLAG = "--client-message-id"
-#: Threads the standing-stream lane may grow to. Streams are infinite, so this
-#: bounds how many may run at once; a closed connection's are reclaimed.
-STREAM_LANE_WORKERS = 32
 #: Workers of the read lane (:meth:`RequestPool.submit_read`): reads only, so a few are enough.
 READ_LANE_WORKERS = 4
 #: A shared-lane wait or run at least this long is logged (:data:`SHARED_LANE_SLOW_RECEIPT`).
@@ -78,16 +64,6 @@ _TURN_PREP_POLL_S = 0.025
 #: One line per held job (``held_ms`` >= :data:`TURN_PREP_HOLD_RECEIPT_MS`).
 TURN_PREP_HOLD_RECEIPT = "lane_held_for_turn lane=%s label=%s held_ms=%d origin=%s"
 TURN_PREP_HOLD_RECEIPT_MS = 50
-#: The typed refusal a 33rd standing stream gets (never a silent queue behind 32 infinite ones).
-STREAM_LANE_FULL = "stream_lane_full"
-
-
-class StreamLaneFull(RuntimeError):
-    """The standing-stream lane already runs :data:`STREAM_LANE_WORKERS` streams."""
-
-    code = STREAM_LANE_FULL
-
-
 #: The rollup's window: one ``lane_rollup`` line per lane per this many seconds of traffic.
 LANE_ROLLUP_WINDOW_S = 60.0
 #: How many methods and origins a rollup line names (the busiest; the rest are counted in the totals).
@@ -142,18 +118,13 @@ def _top(counts: dict[str, int]) -> str:
 
 
 class RequestPool:
-    """The shared request lane and the chat-turn lane, each ``size`` workers, the
-    standing-stream lane (:data:`STREAM_LANE_WORKERS`) and the read lane
+    """The shared request lane and the chat-turn lane, each ``size`` workers, and the read lane
     (:data:`READ_LANE_WORKERS`)."""
 
     def __init__(self, size: int) -> None:
         workers = max(1, int(size))
         self.shared = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="harness-serve")
         self.turns = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="harness-serve-turn")
-        self.streams = ThreadPoolExecutor(
-            max_workers=STREAM_LANE_WORKERS, thread_name_prefix="harness-serve-stream")
-        self._stream_lock = threading.Lock()
-        self._streams_running = 0
         self.reads = ThreadPoolExecutor(max_workers=READ_LANE_WORKERS, thread_name_prefix="harness-serve-read")
         self._shared_lock = threading.Lock()
         self._running = {"shared": 0, "read": 0}
@@ -211,37 +182,10 @@ class RequestPool:
     def submit_turn(self, fn: Callable[..., Any], *args: Any) -> Future:
         return self.turns.submit(fn, *args)
 
-    def submit_stream(self, fn: Callable[..., Any], *args: Any) -> Future:
-        """A standing stream, counted: past :data:`STREAM_LANE_WORKERS` it is REFUSED
-        (:class:`StreamLaneFull`), because a stream never returns and a queued one would
-        wait forever behind the 32 that hold the threads."""
-
-        with self._stream_lock:
-            if self._streams_running >= STREAM_LANE_WORKERS:
-                logger.warning("stream_lane_full running=%d ceiling=%d", self._streams_running, STREAM_LANE_WORKERS)
-                raise StreamLaneFull(f"{self._streams_running} standing streams already run")
-            self._streams_running += 1
-            running = self._streams_running
-        logger.info("stream_lane_occupancy running=%d ceiling=%d", running, STREAM_LANE_WORKERS)
-
-        def _counted() -> Any:
-            try:
-                return fn(*args)
-            finally:
-                with self._stream_lock:
-                    self._streams_running -= 1
-
-        try:
-            return self.streams.submit(_counted)
-        except BaseException:
-            with self._stream_lock:
-                self._streams_running -= 1
-            raise
-
     def shutdown(self, wait: bool = True) -> None:
         """Stop every lane taking work, then (``wait``) join them all."""
 
-        lanes = (self.shared, self.turns, self.streams, self.reads)
+        lanes = (self.shared, self.turns, self.reads)
         for lane in lanes:
             lane.shutdown(wait=False)
         if wait:

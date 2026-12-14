@@ -12,79 +12,21 @@ from __future__ import annotations
 import argparse
 import contextlib
 import io
-from datetime import timedelta
 
 import pytest
 
-from hermes_time import now
-from utils import atomic_json_write
 
 from hermes_cli import harness
-from agent_runtime.vocabulary import Incident
 from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.chats import chat_list_rows
-from agent_runtime.snapshot import build_snapshot
 
-# S27: ``ARCHIVED_TASKS_REF_RECENT_CAP`` and ``_archived_task_summaries`` are
-# gone. S18 kept them as "the fetch lane behind ``harness task history``", but S8
-# had already removed that CLI verb family — the asserts at the bottom of this
-# module prove the parser now rejects it — so the reader served no lane and the
-# cap capped nothing. The eviction contract itself (rows leave the FRAME, never
-# the disk) is unchanged and is pinned below without the dead reader.
-#
-# S29: ``_open_incidents_frame`` and ``snapshot_section_bytes`` went the same
-# way, and for the same reason. S27 kept them as reachability roots because
-# THIS module imported them -- but S9 had already removed ``incidents`` and
-# ``archived_tasks`` as frame sections, so the splitter had no list to split
-# and the section-weigher had no section to weigh. A test import is not a
-# caller. The eviction contract below is asserted on the frame itself
-# (section absent) and on the rows still on disk, neither of which needed a
-# production helper to state.
-ARCHIVED_TASK_SEED_COUNT = 30
-from agent_runtime.store import IncidentStore, _write_model
-from agent_runtime.store import incident_path
 
 
 # --------------------------------------------------------------------------- #
 # Fixtures / helpers
 # --------------------------------------------------------------------------- #
-
-
-def _seed_archive_batch(root, *, count: int, description: str = "x") -> None:
-    archive = root / "deleted_archive" / "20260601T010203Z_clear_ready"
-    (archive / "tasks").mkdir(parents=True)
-    atomic_json_write(
-        archive / "manifest.json",
-        {"reason": "Tony cleared ready missions", "created_at_utc": "2026-06-01T01:02:03Z"},
-    )
-    for index in range(count):
-        atomic_json_write(
-            archive / "tasks" / f"task_archived_{index}.json",
-            {
-                "id": f"task_archived_{index}",
-                "title": f"Archived mission {index}",
-                "state": "done",
-                "description": description,
-            },
-        )
-
-
-def _seed_incident(store, incident_id, *, closed_delta_hours=None) -> None:
-    n = now()
-    incident = Incident(
-        id=incident_id,
-        task_id="t1",
-        run_id=None,
-        kind="proof_failure",
-        summary=f"summary {incident_id}",
-        detail_path=None,
-        opened_at=n,
-    )
-    if closed_delta_hours is not None:
-        incident.closed_at = n - timedelta(hours=closed_delta_hours)
-    _write_model(incident_path(incident_id), incident)
 
 
 @pytest.fixture
@@ -108,55 +50,9 @@ def _run(parser, argv):
 # --------------------------------------------------------------------------- #
 
 
-def test_archived_tasks_evicted_to_pointer_stub_by_default(isolate_agent_runtime_root):
-    _seed_archive_batch(isolate_agent_runtime_root, count=3)
-    snap = build_snapshot()
-    assert "archived_tasks" not in snap
-    assert (isolate_agent_runtime_root / "deleted_archive").is_dir()
-
-
-def test_archived_tasks_recent_ids_capped(isolate_agent_runtime_root):
-    _seed_archive_batch(isolate_agent_runtime_root, count=ARCHIVED_TASK_SEED_COUNT)
-    snap = build_snapshot()
-    assert "archived_tasks" not in snap
-
-
-def test_archive_batch_preserved_on_disk_after_eviction(isolate_agent_runtime_root):
-    _seed_archive_batch(isolate_agent_runtime_root, count=1)
-    build_snapshot()
-    # Archive-never-delete: eviction removes rows from the frame, not from disk.
-    assert (isolate_agent_runtime_root / "deleted_archive" / "20260601T010203Z_clear_ready" / "tasks" / "task_archived_0.json").exists()
-
-
 # --------------------------------------------------------------------------- #
 # incidents — windowed, closed/ancient tail evicted to a history ref
 # --------------------------------------------------------------------------- #
-
-
-def test_incidents_open_only_and_history_ref(isolate_agent_runtime_root):
-    # Open-only retention (operator decision 2026-07-16): EVERY closed incident
-    # is history, regardless of how recently it closed.
-    store = IncidentStore()
-    _seed_incident(store, "inc_open")  # open → always in-frame
-    _seed_incident(store, "inc_recent", closed_delta_hours=1)  # closed → history
-    _seed_incident(store, "inc_ancient", closed_delta_hours=1000)  # closed → history
-
-    snap = build_snapshot()
-    assert "incidents" not in snap
-    assert "incidents_history_ref" not in snap
-
-    # Archive-never-delete: both closed incidents are still on disk.
-    assert incident_path("inc_recent").exists()
-    assert incident_path("inc_ancient").exists()
-
-
-def test_open_incidents_summary_unaffected_by_eviction(isolate_agent_runtime_root):
-    store = IncidentStore()
-    _seed_incident(store, "inc_open_1")
-    _seed_incident(store, "inc_open_2")
-    _seed_incident(store, "inc_closed", closed_delta_hours=1)
-    snap = build_snapshot()
-    assert "open_incidents" not in snap["summary"]
 
 
 # --------------------------------------------------------------------------- #
@@ -191,35 +87,6 @@ def test_persona_chat_history_frame_strips_tail_keeps_anchors():
 # --------------------------------------------------------------------------- #
 # byte budget — evicting drops real bytes; the stub is tiny
 # --------------------------------------------------------------------------- #
-
-
-def test_history_eviction_drops_bytes(isolate_agent_runtime_root):
-    # Seed a heavy archive (big descriptions) + many closed/ancient incidents.
-    big = "D" * 30_000
-    _seed_archive_batch(isolate_agent_runtime_root, count=10, description=big)
-    store = IncidentStore()
-    for index in range(40):
-        _seed_incident(store, f"inc_old_{index}", closed_delta_hours=100)
-
-    # The only shape: history evicted (S7-B RULING-0 — no in-frame legacy build to
-    # A/B against). S27 removed the in-process reader this used to weigh and S29
-    # removed the section-weigher, so the win is measured against the rows ON
-    # DISK — the authoritative weight the frame refuses to carry, and the same
-    # bytes an on-demand fetch would page.
-    archived_full = sum(
-        path.stat().st_size
-        for path in (isolate_agent_runtime_root / "deleted_archive").rglob("*.json")
-    )
-    assert archived_full > 250_000  # 10 * 30KB descriptions
-
-    snap = build_snapshot()
-
-    # None of that weight reaches the frame, and the section itself is absent.
-    assert "archived_tasks" not in snap
-
-    # Every closed incident left the frame too: S9 removed ``incidents`` as a
-    # frame section outright, so there is no in-frame map and no history ref.
-    assert "incidents" not in snap
 
 
 # --------------------------------------------------------------------------- #

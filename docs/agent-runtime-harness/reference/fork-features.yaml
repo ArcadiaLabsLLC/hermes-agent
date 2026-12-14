@@ -371,8 +371,6 @@ features:
         paths:
           - agent_runtime/chat_turn/__init__.py
           - agent_runtime/chat_turn/engine/
-          # turn_section_reuse.py stays flat: dead legacy waiting on the whole-frame row.
-          - agent_runtime/turn_section_reuse.py
       - id: chat-turn.warmup
         name: Warming a chat before it starts
         does: >-
@@ -984,24 +982,16 @@ features:
   - id: snapshot
     name: The snapshot frame
     does: >-
-      Builds the one big snapshot of everything and its patches, the read model Eternia
-      folded before it read each fact by its own call.
+      What is left of the snapshot frame once its builder and stream are gone: the patch
+      rows the write paths still emit, their coverage table and the parity watermark.
     layer: L3
-    home: agent_runtime/snapshot/
-    door: agent_runtime/snapshot/__init__.py
+    home: agent_runtime/state_patches/
+    door: agent_runtime/state_patches/__init__.py
     truth: hermes
     paths:
-      - agent_runtime/snapshot/
-      - agent_runtime/snapshot_worker/
-      - agent_runtime/snapshot_*.py
-      - agent_runtime/core_cache/
-      - agent_runtime/core_cache_census.py
-      - agent_runtime/demote_core_reuse.py
       - agent_runtime/state_patches/
       - agent_runtime/patch_coverage.py
       - agent_runtime/parity.py
-      - agent_runtime/checkpoint.py
-      - agent_runtime/resident_core/
       - agent_runtime/docs/mission_control_chat_parity_stages.md
     rows: [RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL]
 
@@ -1072,7 +1062,7 @@ features:
     name: The serve
     does: >-
       The long-running Hermes process Eternia talks to: its socket, its named calls and
-      pushes, who may call what, which serves are running and its stream to subscribers.
+      pushes, who may call what and which serves are running.
     layer: L4
     home: agent_runtime/serve/
     door: agent_runtime/serve/__init__.py
@@ -1092,13 +1082,10 @@ features:
         paths:
           - agent_runtime/serve/rpc/
       - id: serve.socket
-        name: The socket and its stream
-        does: One durable socket per runtime root, its stream hub and resume, and its pushes.
+        name: The socket
+        does: One durable socket per runtime root and its pushes.
         paths:
           - agent_runtime/serve/socket/
-          - agent_runtime/serve_stream_hub.py
-          - agent_runtime/stream/
-          - agent_runtime/stream_resume.py
       - id: serve.registry
         name: Which serves run
         does: Which serves run on this root, who started them, their secret and boot timeline.

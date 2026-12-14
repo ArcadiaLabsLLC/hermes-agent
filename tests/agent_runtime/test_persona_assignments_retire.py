@@ -18,7 +18,6 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_history_summary
-from agent_runtime.snapshot import build_snapshot
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_open,
@@ -400,27 +399,6 @@ def test_retire_refuses_missing_instance(isolate_agent_runtime_root):
     assert excinfo.value.code == "not_found"
 
 
-def test_retire_excludes_instance_from_snapshot_projection(monkeypatch, isolate_agent_runtime_root):
-    cfg = _assignment_config()
-    monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr("agent_runtime.snapshot.sections.load_agent_runtime_config", lambda: cfg)
-    store = PersonaInstanceStore()
-    instance = _placement_instance()
-
-    before = build_snapshot()
-    assert instance.id in before["persona_instances"]
-
-    store.retire(instance.id, reason="placement deleted")
-
-    after = build_snapshot()
-    assert instance.id not in after["persona_instances"]
-    # The retired instance's saved chat stays in Chat history, flagged as its retired holder's
-    # (RT-AN-AGENTS-SAVED-CHATS-STAY-IN-CHAT-HISTORY-AFTER-THE-COPY-THAT-HELD-THEM-IS-RETIRED); it is
-    # never listed as a live instance's chat.
-    history = persona_chat_history_summary(persona_instances=store.list_all())
-    assert all(row.get("holder_retired") for row in history if row.get("persona_instance_id") == instance.id)
-
-
 def test_retire_cli_happy_path_archives_row(monkeypatch, isolate_agent_runtime_root):
     from argparse import Namespace
 
@@ -598,82 +576,6 @@ def test_the_two_unbind_paths_are_told_apart_by_what_they_emit():
 # re-deriving the wrong conclusion from it.
 
 
-def _batch_since(offset: int):
-    return list(EventLog().iter_from_offset(0))[offset:]
-
-
-def _frames_for(batch, *, base_offset: int, delta_patches: bool = True):
-    from agent_runtime import stream as stream_mod
-
-    return list(
-        stream_mod._batch_frames_with_liveness(
-            batch,
-            base_offset=base_offset,
-            delta_patches=delta_patches,
-            resync=False,
-            heartbeat_interval_seconds=5.0,
-            fold_entities=None,
-        )
-    )
-
-
-def test_a_cleared_binding_is_not_stale_because_its_own_event_demotes_the_batch(
-    isolate_agent_runtime_root,
-):
-    """The clear ships the whole core, so there is nothing left stale to patch.
-
-    ``persona_instance.chat_binding_cleared`` is deliberately outside
-    ``patch_coverage.COVERED_DOMAIN_EVENT_TYPES``, and one uncovered event makes
-    the entire coalesced batch uncoverable. The frame a connected client
-    receives therefore carries a full ``core`` and no ``patches`` list at all --
-    the row is re-hydrated in the same frame that reports the clear.
-
-    A ``state.patched`` emitted here would be unreachable: the promotion gate
-    rejects the batch before the patches list is assembled. That is why
-    ``clear_chat_session_binding`` emits none, and this is the assertion that
-    keeps "it emits no patch" from drifting back into "it leaves clients stale".
-    """
-
-    from agent_runtime.patch_coverage import (
-        COVERED_DOMAIN_EVENT_TYPES,
-        batch_is_patch_coverable,
-    )
-
-    store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_clear_wire")
-    base = len(list(EventLog().iter_from_offset(0)))
-
-    record = store.clear_chat_session_binding(
-        instance, session_id="persona_chat_clear_wire", reason="chat_deleted"
-    )
-    assert record is not None
-
-    batch = _batch_since(base)
-    assert [event.type for _, event in batch] == [
-        "persona_instance.chat_binding_cleared"
-    ]
-    assert "persona_instance.chat_binding_cleared" not in COVERED_DOMAIN_EVENT_TYPES
-    assert not batch_is_patch_coverable(event for _, event in batch), (
-        "the clear's batch became patch-coverable; a connected client will now "
-        "fold a field subset instead of re-hydrating, and the clear moves core "
-        "state no persona_instance patch can express (see the chat-history test)"
-    )
-
-    frames = _frames_for(batch, base_offset=base)
-    assert [frame.get("type") for frame in frames] == ["delta"]
-    assert frames[0].get("patches") is None
-    assert isinstance(frames[0].get("core"), dict), (
-        "the clear stopped shipping a full core; the row it moved now reaches "
-        "no connected client at all"
-    )
-    # The re-hydrated core carries the CLEARED row, which is the whole reason
-    # this path needs no patch of its own.
-    rebuilt = frames[0]["core"]["persona_instances"][instance.id]
-    assert rebuilt["default_chat_session_id"] is None
-    assert rebuilt["session_id"] is None
-    assert rebuilt["mode"] == "configured"
-
-
 def test_covering_the_clear_would_drop_the_chat_history_row_it_also_moves(
     isolate_agent_runtime_root,
 ):
@@ -735,78 +637,6 @@ def test_covering_the_clear_would_drop_the_chat_history_row_it_also_moves(
         "persona_chat_history row still has no patch entity to ride -- a "
         "promoted batch drops the chat row from every connected client"
     )
-
-
-def test_both_live_clear_callers_reach_a_client_through_the_full_core(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    """The delete verb and the reconcile sweep, each driven, each demoting.
-
-    Two operator-visible callers reach ``clear_chat_session_binding``. Neither
-    is a special case: both append the same uncovered event, so both re-hydrate
-    the client in the frame that reports the clear. A caller that emitted a
-    patch INSTEAD of the event would pass the source-level test above and fail
-    here, which is the point of driving them rather than asserting the shared
-    code path.
-    """
-
-    from agent_runtime.patch_coverage import batch_is_patch_coverable
-
-    cfg = _assignment_config()
-    db = _TranscriptDB()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
-
-    store = PersonaInstanceStore()
-
-    # -- caller 1: the operator ``persona chat delete`` verb -----------------
-    deleted = store.create_operator_chat(
-        persona_id="profile_reviewer", display_name="Reviewer"
-    )
-    db.create_session(deleted.default_chat_session_id, "agent_runtime_persona_chat")
-    base = len(list(EventLog().iter_from_offset(0)))
-    assert (
-        chat_delete._cmd_persona_chat_delete(
-            SimpleNamespace(
-                session_id=deleted.default_chat_session_id,
-                persona_id=deleted.persona_id,
-                persona_instance_id=deleted.id,
-                requested_by="test",
-                json=True,
-            )
-        )
-        == 0
-    )
-    capsys.readouterr()
-    delete_batch = _batch_since(base)
-    assert "persona_instance.chat_binding_cleared" in {
-        event.type for _, event in delete_batch
-    }
-    assert not batch_is_patch_coverable(event for _, event in delete_batch)
-    frames = _frames_for(delete_batch, base_offset=base)
-    assert frames and all(isinstance(frame.get("core"), dict) for frame in frames)
-
-    # -- caller 2: the reconcile sweep ---------------------------------------
-    orphan = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id="persona_chat_orphaned_root")
-    # The sweep clears only on a POSITIVE "absent" from an enumerating
-    # SessionDB, so the probe must see a live database that simply does not
-    # hold this root.
-    db.create_session("persona_chat_unrelated_live", "agent_runtime_persona_chat")
-    base = len(list(EventLog().iter_from_offset(0)))
-    result = PersonaInstanceStore().repair_missing_chat_session_bindings(
-        apply=True, session_db=db
-    )
-    assert orphan.id in {row["persona_instance_id"] for row in result["repaired"]}
-    sweep_batch = _batch_since(base)
-    assert "persona_instance.chat_binding_cleared" in {
-        event.type for _, event in sweep_batch
-    }
-    assert not batch_is_patch_coverable(event for _, event in sweep_batch)
-    frames = _frames_for(sweep_batch, base_offset=base)
-    assert frames and all(isinstance(frame.get("core"), dict) for frame in frames)
 
 
 def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_db(

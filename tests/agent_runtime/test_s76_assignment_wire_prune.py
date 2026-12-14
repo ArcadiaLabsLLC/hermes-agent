@@ -42,7 +42,6 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.snapshot import build_snapshot
 from agent_runtime.status import build_status
 from agent_runtime.agents import AgentStore
 
@@ -81,48 +80,8 @@ _MISSING = object()
 
 
 @pytest.mark.parametrize("path", CUT_PATHS, ids=lambda path: ".".join(path))
-def test_the_snapshot_frame_no_longer_carries_the_cut_key(path):
-    _seed_persona()
-    assert _lookup(build_snapshot(), path) is _MISSING
-
-
-@pytest.mark.parametrize("path", CUT_PATHS, ids=lambda path: ".".join(path))
 def test_the_status_frame_no_longer_carries_the_cut_key(path):
     _seed_persona()
     assert _lookup(build_status(), path) is _MISSING
 
 
-def test_the_surviving_runtime_block_still_answers_its_own_question():
-    """``persona_instance_runtime`` is pruned, not deleted.
-
-    The block's ``enabled`` field belongs to a different lane (S56 unconditioned
-    the roster on it and the key stayed as the wire's statement that it did), so
-    a cut that took the whole block would have been the assignment lane reaching
-    into a neighbour's contract.
-    """
-
-    _seed_persona()
-    for frame in (build_snapshot(), build_status()):
-        assert frame["persona_instance_runtime"] == {"enabled": True}
-
-
-def test_the_instance_row_keeps_the_assignment_pointer_the_launcher_parses():
-    """``current_assignment_id`` survives the block that used to explain it.
-
-    S70 kept this field with the reason "Launcher roster fold against the
-    persona_assignments block". That fold is gone — but the field is not
-    orphaned by it: the launcher parses ``current_assignment_id`` straight onto
-    ``MissionAgentInstance``, and hermes' settle verbs wrote it (retired with the store,
-    RT-FULL-PERSONAASSIGNMENTSTORE). The reason
-    changed; the verdict did not, and recording that here is what stops the next
-    pruner from cutting it on a stale justification.
-    """
-
-    from agent_runtime.agents import PersonaInstanceStore
-
-    _seed_persona()
-    instance = PersonaInstanceStore().add_instance(
-        persona_id="dev", placement_id="wire_prune_agent_1", display_name="Dev"
-    )
-    rows = build_snapshot()["persona_instances"]
-    assert "current_assignment_id" in rows[instance.id]

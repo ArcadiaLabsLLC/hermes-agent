@@ -38,7 +38,7 @@ import pytest
 
 from tests.agent_runtime import test_turn_cost_guard_downstream as guard
 from tests.agent_runtime.test_pool_starve_downstream import _fields
-from tests.agent_runtime.test_stream_turn_section import INSTANCE, _seed_chat, home
+from tests.agent_runtime.chat_root_helpers import INSTANCE, _seed_chat, home
 from tests.fakes.providers import openai_responses
 from tests.fakes.providers.openai_responses import FakeResponsesServer
 
@@ -118,8 +118,6 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
         initialize_persona_chat_runtime_registry,
     )
     from agent_runtime.chat_turn import operator_turn_runtime as execute
-    from agent_runtime.snapshot_worker import executor as executor_mod
-    from hermes_constants import get_hermes_home
     from tools import skills_tool
 
     root_logger = logging.getLogger()
@@ -159,7 +157,6 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
         _seed_chat()
         _seed_skills(SKILLS)
         initialize_persona_chat_runtime_registry(enabled=resident)
-        assert executor_mod.bind(Path(get_hermes_home())), "the snapshot worker is off"
         serve = guard._Serve(monkeypatch, capsys)  # counts walks on its own wrapper
 
         def walk(*args, **kwargs):
@@ -209,7 +206,6 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
         finally:
             serve.close()
             idle_turn_keeper.stop()
-            executor_mod.unbind()
             initialize_persona_chat_runtime_registry(enabled=False)
             execute._RUNTIME_RESOLVE_MEMO.clear()
             root_logger.removeHandler(log)

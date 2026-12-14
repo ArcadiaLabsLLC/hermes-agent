@@ -17,8 +17,6 @@ from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for, persona_instance_summary
 from agent_runtime.chats import persona_chat_history_summary
-from agent_runtime.snapshot import build_snapshot
-from agent_runtime.store import RunStore
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_history_writes,
@@ -495,75 +493,6 @@ def test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_o
     assert rows[0]["persona_instance_id"] == "personainst_qa_agent_1"
     assert rows[0]["title"] == "hi, what's your take on shipping fast?"
     assert rows[0]["messages"][0]["text"] == "hi, what's your take on shipping fast?"
-
-
-def test_snapshot_preserves_open_chat_and_emits_history(monkeypatch, isolate_agent_runtime_root):
-    from agent_runtime.chats import persona_chat_history as history
-    from agent_runtime.chats.sessions import chat_session_db
-
-    cfg = _assignment_config()
-    monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr("agent_runtime.snapshot.sections.load_agent_runtime_config", lambda: cfg)
-    db = _FakeSessionDB(
-        [
-            {
-                "id": "chat_old_123",
-                "title": "Launcher Dev operator channel",
-                "preview": "Continue the old chat safely.",
-                "message_count": 3,
-                "started_at": 100,
-                "last_active": 200,
-            }
-        ],
-        messages={
-            "chat_old_123": [
-                {
-                    "id": "msg_1",
-                    "role": "user",
-                    "content": "Can you keep working from the old chat?",
-                    "created_at": "2026-06-19T10:00:00Z",
-                },
-                {
-                    "id": "msg_2",
-                    "role": "assistant",
-                    "content": "Yes. I will continue from this persona session.",
-                    "created_at": "2026-06-19T10:01:00Z",
-                },
-            ]
-        },
-    )
-    monkeypatch.setattr(chat_session_db, "open_chat_session_db", lambda scope=None, **_access: db)
-    PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_old_123")
-
-    snapshot = build_snapshot()
-    by_instance = {item["persona_instance_id"]: item for item in list(snapshot["persona_instances"].values())}
-
-    assert by_instance["personainst_dev_agent_1"]["mode"] == "chat"
-    assert by_instance["personainst_dev_agent_1"]["session_id"] == "chat_old_123"
-    # S2/S7-B: the frame emits the open chat's history as a recency POINTER — the
-    # anchors (session/persona/instance ids, title, preview, count, timestamps,
-    # state) survive; the heavy message tail is evicted and fetched on demand via
-    # `harness persona chat history --session-id <id> --json` (the fetch path is
-    # covered by test_snapshot_history_eviction). The open chat is still emitted —
-    # as a pointer, never a silent absence.
-    history = snapshot["persona_chat_history"]
-    assert len(history) == 1
-    pointer = history[0]
-    assert pointer["session_id"] == "chat_old_123"
-    assert pointer["persona_id"] == "dev"
-    assert pointer["persona_instance_id"] == "personainst_dev_agent_1"
-    assert "kind" not in pointer and "live_mission" not in pointer  # RT-TASK-BOUND-WIRE-PRUNE
-    assert pointer["title"] == "Launcher Dev operator channel"
-    assert pointer["last_message_preview"] == "Continue the old chat safely."
-    assert pointer["message_count"] == 3
-    assert pointer["created_at"] == "1970-01-01T00:01:40.000000Z"
-    assert pointer["updated_at"] == "1970-01-01T00:03:20.000000Z"
-    assert pointer["state"] == "open"
-    assert pointer["redaction_status"] == "safe"
-    # The tail is gone from the frame; the eviction is flagged, never silent.
-    assert pointer["messages"] == []
-    assert pointer["messages_evicted"] is True
-    assert RunStore().list_all() == []
 
 
 def _mission_chat_test_args(client_message_id: str, *, stream: bool = False):

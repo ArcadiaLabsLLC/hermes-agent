@@ -199,23 +199,3 @@ def test_a_build_gone_silent_says_so_once_per_change_and_again_when_it_recovers(
     assert log.events[1].payload["seconds_since_progress"] == 250 and calls == []
 
 
-def test_the_stream_reissues_running_work_on_a_liveness_change_and_on_an_ending(tmp_path):
-    """The event lands in the real EventLog (its contract is registered) and the stream reads it as
-    a running-work change: the section rides beside the batch, and a batch of only liveness
-    changes is the section alone. ``build.ended`` re-issues the section too but keeps its core."""
-
-    from agent_runtime.store import EventLog
-    from agent_runtime.stream.frames import batch_changes_running_work_presence, batch_is_running_work_only
-
-    wid = "build:announced:qb-s"
-    frames = iter([[_row(wid, "announced")], [_row(wid, "announced", status="stalled", quiet=250)],
-                   [_row(wid, "announced", status="error", outcome="failed")]])
-    built = sweep.BuildSweep(rows=lambda now: next(frames), ender=lambda row: True,
-                             history_dir=lambda: tmp_path / "builds")
-    for i in range(3):
-        built.tick(NOW + 30 * i)
-    events = [e for e in EventLog().tail(20) if e.type.startswith("build.") and e.payload["work_id"] == wid]
-    [changed, ended] = events
-    assert (changed.type, changed.payload["status"]) == ("build.liveness_changed", "stalled")
-    assert batch_changes_running_work_presence([(1, changed)]) and batch_is_running_work_only([(1, changed)])
-    assert batch_changes_running_work_presence([(2, ended)]) and not batch_is_running_work_only([(2, ended)])

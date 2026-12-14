@@ -20,33 +20,7 @@ from __future__ import annotations
 
 from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime import prompt_observability as po
-from agent_runtime import snapshot as snapshot_module
 from agent_runtime.agents import persona_instance_detail_for_id
-from agent_runtime.snapshot import (
-    SNAPSHOT_CONTRACT_VERSION,
-    build_snapshot,
-)
-from tests.agent_runtime.snapshot_bytes import snapshot_size_budget
-
-
-# --------------------------------------------------------------------------- #
-# Slice 1 — the goal head / on-demand detail lane is RETIRED (ceacca635 + the
-# snapshot residue cut). What is pinned now is that it stays gone, and that the
-# on-demand detail lane which is NOT dead still answers honestly.
-# --------------------------------------------------------------------------- #
-def test_goal_section_is_absent_from_the_frame(isolate_agent_runtime_root):
-    snap = build_snapshot()
-    assert "goals" not in snap
-    assert snap["parity"]["contract_version"] == SNAPSHOT_CONTRACT_VERSION
-
-
-def test_goal_detail_lane_is_removed_not_merely_empty(isolate_agent_runtime_root):
-    # The old lane returned ``None`` for every id because it had been neutered to
-    # an unconditional ``return None``. A neutered function is a liability, not a
-    # contract: the symbols are gone outright.
-    assert "goals" not in build_snapshot()
-    for name in ("goal_detail_for_task", "_goal_head", "GOAL_DETAIL_ONLY_FIELDS"):
-        assert not hasattr(snapshot_module, name), f"{name} must stay removed"
 
 
 def test_surviving_on_demand_detail_lane_misses_honestly(isolate_agent_runtime_root):
@@ -94,15 +68,6 @@ def test_skills_catalog_by_hash_resolves_persisted_list(isolate_agent_runtime_ro
     assert resolved == catalog, "the walk reproduces the evicted skill list byte-for-byte"
     tampered = content_hash[:-1] + ("0" if content_hash[-1] != "0" else "1")
     assert po.skills_catalog_by_hash(tampered) is None, "a tampered hash misses honestly"
-
-
-# --------------------------------------------------------------------------- #
-# Slice 4a — runs frame keeps only active runs.
-# --------------------------------------------------------------------------- #
-def test_runs_frame_is_active_only_with_pointer(isolate_agent_runtime_root):
-    snap = build_snapshot()
-    assert "runs" not in snap
-    assert "runs_history_ref" not in snap
 
 
 # --------------------------------------------------------------------------- #
@@ -158,23 +123,6 @@ def test_chat_contexts_keeps_live_roster_row(isolate_agent_runtime_root):
     assert "personainst_live_keep" in ids, "a live roster instance's row must be kept"
     assert "personainst_departed_keep" not in ids, "a departed instance's row is evicted"
     assert section["chat_contexts_ref"]["live_count"] == len(section["chat_contexts"])
-
-
-# --------------------------------------------------------------------------- #
-# Budget ratchet (S1 seam; tightened via the budgets param, not by editing
-# snapshot_audit.py). A section re-inflating past these ceilings turns CI red.
-# --------------------------------------------------------------------------- #
-def test_snapshot_size_budget_holds_after_deep_slim(isolate_agent_runtime_root):
-    snap = build_snapshot()
-    violations = snapshot_size_budget(
-        snap,
-        budgets={
-            "operator_channels": 60 * 1024,
-            "prompt_observability": 80 * 1024,
-            "total": 700 * 1024,
-        },
-    )
-    assert violations == [], violations
 
 
 def test_a_persona_id_detail_rebuilds_the_evicted_tool_payloads(monkeypatch):

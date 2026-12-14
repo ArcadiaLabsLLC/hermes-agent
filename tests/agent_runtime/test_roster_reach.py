@@ -6,12 +6,10 @@ Agent Browser and Base's relay to it failed "Hermes profile '…' does not exist
 
 from __future__ import annotations
 
-import logging
 
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.snapshot import build_snapshot
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -22,23 +20,6 @@ def _profile_instance(placement: str, profile: str):
     instance.role, instance.profile_id = "profile", profile
     store.update(instance)
     return store.get(instance.id)
-
-
-def test_an_agent_whose_profile_is_gone_is_not_offered_and_one_whose_profile_exists_is(
-    isolate_agent_runtime_root, caplog
-):
-    """Mutation: drop ``offered`` around ``ensure_for_personas`` in the snapshot -> the orphan is listed, red;
-    drop it around the HUD's ``identity_roster`` -> ``test_the_hud_roster...`` red."""
-    from agent_runtime.agents import offered
-
-    caplog.set_level(logging.INFO, logger="agent_runtime.agents.identity.roster_reach")
-    orphan = _profile_instance("orphan_agent_1", "base_agent_gone")
-    live = _profile_instance("live_agent_1", "default")
-    listed = build_snapshot()["persona_instances"]
-    assert orphan.id not in listed and live.id in listed
-    assert any("roster_instance_hidden" in r.getMessage() and orphan.id in r.getMessage() for r in caplog.records)
-    assert [i.id for i in offered(PersonaInstanceStore().list_all())].count(orphan.id) == 0
-    assert PersonaInstanceStore().get(orphan.id).id == orphan.id  # the record (and its chats) are kept
 
 
 def test_the_hud_roster_never_offers_an_agent_whose_profile_is_gone(isolate_agent_runtime_root, monkeypatch):

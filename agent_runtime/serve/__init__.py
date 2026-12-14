@@ -1,10 +1,10 @@
-"""The serve: the long-running Hermes process Eternia talks to (fork feature ``serve``): its socket, its named calls and pushes, who may call what, which serves are running and its stream to subscribers.
+"""The serve: the long-running Hermes process Eternia talks to (fork feature ``serve``): its socket, its named calls and pushes, who may call what and which serves are running.
 
 The door of the fork feature ``serve``: upstream code and every other fork feature import only the names in
 ``__all__``; the modules here import one another, never this door. Its part folders:
 
 - ``registry/``: which serves run on this root, who started them, their secret and boot timeline.
-- ``socket/``: one durable socket per runtime root (``serve_socket/``), its subscriptions, request control and pushes: ``list_changes`` (``runtime.lists.changed``: tells a subscribed Eternia which list moved, so it re-reads only that list) and ``instance_push`` (``runtime.persona.instance.changed``: pushes an agent's working state to the connections watching its workspace); the whole-frame stream (``serve_stream_hub``, ``stream/``, ``stream_resume``) still sits beside the feature, flat.
+- ``socket/``: one durable socket per runtime root (``serve_socket/``), its subscriptions, request control and pushes: ``list_changes`` (``runtime.lists.changed``: tells a subscribed Eternia which list moved, so it re-reads only that list) and ``instance_push`` (``runtime.persona.instance.changed``: pushes an agent's working state to the connections watching its workspace).
 - ``rpc/``: the registry of named calls and one handler file per area (``serve_rpc/``), the fork's native-gateway modules (``gateway/``) and ``gateway_extensions``, the serve's wiring on upstream's ``tui_gateway`` server.
 - ``lifecycle/``: reconciles one local runtime root and reports the authenticated boot or replaces it on request (``serve_lifecycle/``).
 

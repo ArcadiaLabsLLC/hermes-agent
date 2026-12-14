@@ -27,7 +27,6 @@ import time
 
 import pytest
 
-from agent_runtime.serve import request_cancelled
 from agent_runtime.serve import SocketOwnerLock, read_socket_owner
 from hermes_cli.harness_parts import serve as serve_module
 from tests.agent_runtime.test_serve_socket_lane import (  # type: ignore
@@ -105,36 +104,6 @@ def test_eof_releases_the_lane_and_row_while_a_worker_is_still_stuck(monkeypatch
             assert shutdown["stuck_request_ids"] == ["stuck-1"]
     finally:
         release.set()
-
-
-def test_eof_cancels_the_stdio_consumers_standing_stream_and_exits_clean():
-    """The incident's actual stuck shape: the stdio launcher's own ``harness stream``.
-
-    *Killing mutation:* drop ``self._reclaim_stdio_streams()`` from
-    ``_end_without_drain`` — the stream never ends, the join runs to its
-    deadline, and the exit is 3 with the stream named stuck instead of 0.
-    """
-
-    exits: list[int] = []
-    streaming = threading.Event()
-
-    def _dispatch(argv):
-        if argv[:2] == ["harness", "stream"]:
-            streaming.set()
-            deadline = time.monotonic() + WAIT
-            while not request_cancelled() and time.monotonic() < deadline:
-                time.sleep(0.02)
-        return 0
-
-    with running_serve(dispatch=_dispatch, hard_exit=exits.append) as handle:
-        handle.pipe.send({"id": "stream-1", "argv": ["harness", "stream"]})
-        assert streaming.wait(WAIT)
-        handle.pipe.close()
-        handle.thread.join(10.0)
-        assert not handle.thread.is_alive(), "the serve joined its own consumer's stream forever"
-        assert handle.code == 0
-        assert exits == []
-        assert "stuck_request_ids" not in handle.sink.wait_for("shutdown")
 
 
 def test_eof_still_waits_for_a_chat_turn_past_the_deadline(monkeypatch):

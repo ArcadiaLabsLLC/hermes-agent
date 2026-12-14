@@ -251,34 +251,3 @@ def test_the_status_scope_answers_once_per_package_list(monkeypatch):
     assert calls == [("openai",), ("anthropic",)]
 
 
-def test_the_snapshot_walk_asks_once_per_package_list_not_per_persona(
-    isolate_agent_runtime_root, monkeypatch
-):
-    from agent_runtime.agents import profile_readiness as pr
-    from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.snapshot import build_snapshot
-    from agent_runtime.agents import AgentStore
-
-    from agent_runtime.chat_turn import mark_readied
-
-    for i in range(3):
-        AgentStore().save(AgentPersona(
-            id=f"readiness_cost_{i}", display_name=f"Cost {i}", role="qa",
-            model=None, provider=None, api_mode=None, system_prompt_path="",
-        ))
-        # A build walks Home's agent and the agents asked for (owner 2026-11-22):
-        # ask for all three, so the walk this counts covers each of them.
-        mark_readied(f"readiness_cost_{i}")
-    monkeypatch.setattr(renv, "required_packages_for", lambda **_: ["openai"])
-    walks, statuses = [], []
-    real_walk = pr.profile_readiness_for_persona
-    real_status = renv._runtime_environment_status
-    monkeypatch.setattr(pr, "profile_readiness_for_persona", lambda p, **k: walks.append(p.id) or real_walk(p, **k))
-    monkeypatch.setattr(renv, "_runtime_environment_status", lambda p: statuses.append(tuple(p)) or real_status(p))
-
-    build_snapshot()
-
-    assert len([w for w in walks if w.startswith("readiness_cost_")]) == 3
-    assert statuses == [("openai",)], (
-        f"site-packages listed {len(statuses)} times for {len(walks)} personas on one package list"
-    )

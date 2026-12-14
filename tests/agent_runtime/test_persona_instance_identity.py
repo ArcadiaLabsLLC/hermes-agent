@@ -18,20 +18,12 @@ from hermes_time import now
 
 from agent_runtime.install_roots import paths
 from agent_runtime.agents import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
-from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, persona_instance_id_for
 from agent_runtime.agents import backed_persona_identity, classify_orphan_persona_instances, duplicate_persona_instance_groups, identity_aliases_for_rows, load_persona_instance_aliases, reconcile_persona_instances
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.snapshot import build_snapshot
 from agent_runtime.vocabulary import WorkerSessionState
-
-
-def _runtime_config() -> AgentRuntimeConfig:
-    # S56: the persona-instance runtime / assignment store are unconditional now;
-    # the enterprise_worker_sessions gate block was deleted.
-    return AgentRuntimeConfig()
 
 
 def _seed_row(
@@ -244,84 +236,6 @@ def test_reconcile_never_folds_task_bound_or_cross_persona_rows():
     assert report["skipped_count"] == 1
     assert "personainst_task_a_dev" in report["remaining_instance_ids"]
     assert "personainst_operator_ffffffffffffffff" in report["remaining_instance_ids"]
-
-
-def test_snapshot_emits_identity_map_and_duplicate_warning(monkeypatch):
-    cfg = _runtime_config()
-    monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr("agent_runtime.snapshot.sections.load_agent_runtime_config", lambda: cfg)
-    _seed_row(
-        "personainst_neko_supervisor",
-        persona_id="neko_supervisor",
-        display_name="Neko Supervisor",
-    )
-    _seed_row(
-        "persona_personainst_neko_supervisor",
-        persona_id="neko_supervisor",
-        display_name="Neko Mission Lead",
-    )
-
-    snapshot = build_snapshot()
-
-    assert (
-        snapshot["identity_map"]["persona_personainst_neko_supervisor"]
-        == "personainst_neko_supervisor"
-    )
-    duplicate_warnings = [
-        warning
-        for warning in snapshot["parity"]["warnings"]
-        if warning.get("code") == "duplicate_persona_instance"
-    ]
-    assert len(duplicate_warnings) == 1
-    assert duplicate_warnings[0]["entity_id"] == "personainst_neko_supervisor"
-    assert sorted(duplicate_warnings[0]["instance_ids"]) == [
-        "persona_personainst_neko_supervisor",
-        "personainst_neko_supervisor",
-    ]
-
-    # After reconciliation the warning clears but the alias survives in the
-    # registry so archived history still resolves.
-    reconcile_persona_instances(event_log=EventLog())
-    healed = build_snapshot()
-    assert not [
-        warning
-        for warning in healed["parity"]["warnings"]
-        if warning.get("code") == "duplicate_persona_instance"
-    ]
-    assert (
-        healed["identity_map"]["persona_personainst_neko_supervisor"]
-        == "personainst_neko_supervisor"
-    )
-
-
-def test_snapshot_reports_shape_valid_missing_steering_foreign_keys(monkeypatch):
-    monkeypatch.setattr(
-        "agent_runtime.snapshot.envelope.load_agent_runtime_config",
-        lambda: _runtime_config(),
-    )
-    monkeypatch.setattr(
-        "agent_runtime.snapshot.sections.load_agent_runtime_config",
-        lambda: _runtime_config(),
-    )
-    missing = "personainst_neko_supervisor_agent_gone"
-    _seed_row(
-        "personainst_dev_agent_live",
-        persona_id="dev",
-        display_name="Dev",
-        spawned_by=missing,
-        steered_by=[missing],
-    )
-
-    warnings = [
-        warning
-        for warning in build_snapshot()["parity"]["warnings"]
-        if warning.get("code") == "fk_miss"
-        and warning.get("from_entity") == "persona_instance"
-    ]
-
-    assert {(warning["fk_field"], warning["target_id"]) for warning in warnings} == {
-        ("steered_by", missing),
-    }
 
 
 def test_reconcile_repairs_missing_steering_foreign_keys_and_is_idempotent():
@@ -540,90 +454,6 @@ def test_reconcile_prunes_orphans_holds_and_is_idempotent(monkeypatch):
     # Second apply is a no-op.
     again = reconcile_persona_instances(apply=True, event_log=EventLog())
     assert again["pruned_count"] == 0
-
-
-class _FakeTemplate:
-    def __init__(self, name):
-        self.name = name
-        self.description = ""
-
-
-def test_snapshot_emits_orphan_and_no_warning_for_real_agent(monkeypatch):
-    cfg = _runtime_config()
-    monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr("agent_runtime.snapshot.sections.load_agent_runtime_config", lambda: cfg)
-    # Provide an authoritative (non-empty) profile catalog so the profile_* orphan lane
-    # engages; ``codex_create_probe`` is absent from it and must be flagged.
-    monkeypatch.setattr(
-        "agent_runtime.agents.identity.persona_templates.rows.available_profile_templates",
-        lambda: [_FakeTemplate("alice"), _FakeTemplate("base")],
-    )
-    # The reconcile prune lane reads the catalog through _profile_template_names; keep it
-    # authoritative there too so the heal step actually archives the flagged orphan.
-    monkeypatch.setattr(
-        "agent_runtime.agents.identity.persona_instance_identity._profile_template_names",
-        lambda: ["alice", "base"],
-    )
-    _seed_row(
-        "personainst_profile_codex_create_probe",
-        persona_id="profile_codex_create_probe",
-        display_name="Codex Create Probe",
-        mode="configured",
-        profile_id="codex_create_probe",
-        updated_at=_STALE,
-    )
-    _seed_row("personainst_dev", persona_id="dev", display_name="Dev", updated_at=_STALE)
-
-    snapshot = build_snapshot()
-    orphan_warnings = [
-        w for w in snapshot["parity"]["warnings"] if w.get("code") == "orphaned_persona_instance"
-    ]
-    entity_ids = {w["entity_id"] for w in orphan_warnings}
-    assert "personainst_profile_codex_create_probe" in entity_ids
-    assert "personainst_dev" not in entity_ids  # real agent never flagged
-    codex_warning = next(w for w in orphan_warnings if w["entity_id"] == "personainst_profile_codex_create_probe")
-    assert codex_warning["reason"] == "orphan-no-profile"
-
-    # After reconcile the orphan is archived and the warning clears.
-    reconcile_persona_instances(event_log=EventLog())
-    healed = build_snapshot()
-    assert not [
-        w for w in healed["parity"]["warnings"] if w.get("code") == "orphaned_persona_instance"
-    ]
-
-
-def test_hidden_orphan_stays_off_the_roster_and_is_flagged_for_reconcile(monkeypatch):
-    """RT-SNAPSHOT-ORPHAN-WARNING-TEST-RED-ON-MAIN: the roster hides a profile-backed
-    instance whose profile is gone (``roster_reach.offered``), and the orphan warning
-    still names it with the reconcile command — hiding is not a silent drop."""
-
-    cfg = _runtime_config()
-    monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr("agent_runtime.snapshot.sections.load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(
-        "agent_runtime.agents.identity.persona_templates.rows.available_profile_templates",
-        lambda: [_FakeTemplate("alice"), _FakeTemplate("base")],
-    )
-    _seed_row(
-        "personainst_profile_gone_probe",
-        persona_id="profile_gone_probe",
-        display_name="Gone Probe",
-        mode="configured",
-        profile_id="gone_probe",
-        updated_at=_STALE,
-    )
-
-    snapshot = build_snapshot()
-
-    assert "personainst_profile_gone_probe" not in snapshot["persona_instances"]
-    flagged = [
-        w
-        for w in snapshot["parity"]["warnings"]
-        if w.get("code") == "orphaned_persona_instance"
-        and w.get("entity_id") == "personainst_profile_gone_probe"
-    ]
-    assert len(flagged) == 1
-    assert "harness persona-instance reconcile" in flagged[0]["detail"]
 
 
 # --- Phase 4: stale chat-session bindings (the ``session_not_in_db`` class) ----

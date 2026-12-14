@@ -36,7 +36,6 @@ from agent_runtime.vocabulary import event_catalog
 from agent_runtime.vocabulary import Event
 from agent_runtime.store import ALLOWED_EVENT_TYPES, OPERATOR_SUMMARY_EVENT_TYPES, operator_event_summary
 from agent_runtime.status import build_status
-from agent_runtime.stream import _delta_op
 from hermes_time import now
 
 
@@ -53,8 +52,6 @@ def test_status_drops_the_fields_computed_over_the_empty_task_list(isolate_agent
     assert "blocked_tasks" not in data
     assert "next_actions" not in data
     assert "undispatchable_missions" not in data
-
-
 
 
 def test_status_keeps_every_field_an_operator_can_still_learn_from(isolate_agent_runtime_root):
@@ -97,39 +94,6 @@ def test_status_keeps_every_field_an_operator_can_still_learn_from(isolate_agent
 # --------------------------------------------------------------------------
 # stream.py — `_delta_op` arms for event families that cannot be appended
 # --------------------------------------------------------------------------
-
-
-UNREACHABLE_DELTA_OPS = frozenset({"task.upserted", "task.state_changed", "proof.added", "daemon.status"})
-
-
-def test_no_registered_event_type_can_reach_a_removed_delta_op():
-    for event_type in event_catalog():
-        op = _delta_op(Event(ts=now(), type=event_type, task_id=None, run_id=None, persona_id=None))
-        assert op not in UNREACHABLE_DELTA_OPS, f"{event_type} still routes to {op}"
-
-
-def test_the_removed_delta_op_arms_no_longer_classify_their_old_prefixes():
-    """A de-registered type must fall through to the generic arm, not its old label."""
-
-    for event_type in ("task.transition", "task.blocked", "proof.attached", "daemon.started"):
-        assert event_type not in ALLOWED_EVENT_TYPES
-        assert _delta_op(Event(ts=now(), type=event_type, task_id=None, run_id=None, persona_id=None)) == "event.appended"
-
-
-def test_the_surviving_delta_op_routing_is_untouched():
-    cases = {
-        "run.tool.started": "chat.trace.appended",
-        "run.tool.finished": "chat.trace.appended",
-        "run.progress": "chat.trace.appended",
-        "persona_assignment.created": "instance.upserted",
-        "persona_assignment.closed": "instance.upserted",
-            "board.card.created": "event.appended",
-    }
-    for event_type, expected in cases.items():
-        assert event_type in ALLOWED_EVENT_TYPES
-        assert _delta_op(Event(ts=now(), type=event_type, task_id=None, run_id=None, persona_id=None)) == expected
-
-
 
 
 # --------------------------------------------------------------------------

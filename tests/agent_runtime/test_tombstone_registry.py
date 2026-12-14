@@ -1088,18 +1088,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "s21",
         "5a1267ef6",
         Form.CODE,
-        "retired task/proof/daemon delta prefixes; the AST gate replaces raw source scanning",
-        "task.",
-        "proof.attached",
-        "daemon.",
-        "proof.added",
-        "daemon.status",
-        scope=("agent_runtime.stream",),
-    ),
-    *rows(
-        "s21",
-        "5a1267ef6",
-        Form.CODE,
         "unreachable display-title arms; exact AST-rendered shapes replace quote-sensitive source scans",
         "kind == 'proof'",
         "kind == 'qa_verdict'",
@@ -3700,24 +3688,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         scope=_AR,
     ),
     *rows(
-        # Lane h10b-refac (2026-09-29): dead-code queue row
-        # `reset_fingerprint_home` (R3 TEST SEAM), owner ruling "move it with
-        # reset_process_state to the seam". The convergence reset went with
-        # them: reset_process_state was its only caller. Scoped to core_cache
-        # because demote_core_reuse keeps a live reset_process_state of its own.
-        "s-h10b",
-        "HEAD",
-        Form.CODE,
-        "tests-only resets of core_cache process state (the lane, the "
-        "convergence history, the consult memo, the captured home) with no "
-        "production caller; they live in tests/_downstream/_seams.py as "
-        "reset_core_cache_process_state / reset_fingerprint_home",
-        "reset_process_state",
-        "reset_fingerprint_home",
-        "_reset_convergence_state",
-        scope=("agent_runtime.core_cache",),
-    ),
-    *rows(
         # Lane h10b-refac (2026-09-29): fork-hygiene row "skills-catalog
         # concept stays split" — CHANGE (context_store takes the catalog writer
         # by injection) then MOVE (catalog_lookup folded into catalog_store).
@@ -4463,6 +4433,27 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "`harness checkpoint` verbs and the `harness stream` relay left with the snapshot frame",
         "hermes_cli.harness_parts.checkpoint_commands",
         "hermes_cli.harness_parts.stream_relay",
+    ),
+    *rows(
+        "s-w1127m-hmframe1",
+        "HEAD",
+        Form.MODULE,
+        "RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL: the "
+        "snapshot frame's builder, stream, worker, core cache and resident core left with the frame "
+        "(these MODULE rows stand in for the s21 delta-prefix and s-h10b reset CODE rows scoped inside them)",
+        "agent_runtime.snapshot",
+        "agent_runtime.stream",
+        "agent_runtime.snapshot_worker",
+        "agent_runtime.core_cache",
+        "agent_runtime.resident_core",
+        "agent_runtime.checkpoint",
+        "agent_runtime.core_cache_census",
+        "agent_runtime.demote_core_reuse",
+        "agent_runtime.snapshot_build_ledger",
+        "agent_runtime.snapshot_turn_yield",
+        "agent_runtime.serve_stream_hub",
+        "agent_runtime.stream_resume",
+        "agent_runtime.turn_section_reuse",
     ),
 )
 

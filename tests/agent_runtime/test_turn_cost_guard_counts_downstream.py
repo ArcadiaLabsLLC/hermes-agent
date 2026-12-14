@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.agent_runtime.test_stream_turn_section import home  # (a fixture)
+from tests.agent_runtime.chat_root_helpers import home  # (a fixture)
 from tests.agent_runtime.test_turn_cost_guard_downstream import _run_guard
 
 

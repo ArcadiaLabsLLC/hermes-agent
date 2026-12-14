@@ -55,8 +55,6 @@ KEYS_READ_OUTSIDE_DEFAULTS = {
     "voice.mode_enabled": "tui_gateway/methods_voice.py::_voice_mode_available",
     # The phone switches (embedded-hermes plan Stage 2 steps 6 and 8, and the sign-in runner).
     "agent.provider_sdks": "agent_runtime/providers/sdk_free/client.py::provider_sdks_enabled",
-    # Default on: the snapshot build is its own process (owner 2026-11-21); the phone says off.
-    "snapshot.subprocess_worker": "agent_runtime/snapshot_worker/worker.py::subprocess_worker_enabled",
     "tui_gateway.pydantic_contracts": "agent_runtime/serve/rpc/gateway/contract_seam.py::pydantic_contracts_enabled",
     "sessions.git_probe": "tui_gateway/git_probe.py::git_probe_enabled",
     # Upstream's own connectors switch (read with an in-code default, no DEFAULT_CONFIG entry).

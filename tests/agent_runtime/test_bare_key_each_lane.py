@@ -11,13 +11,10 @@ import json
 
 from agent_runtime.chats import chat_live_log_path, reset_chat_live_log_state
 from agent_runtime.continuity import return_summary_to_parent_session
-from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import BoardCard
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_session_messages
-from agent_runtime.agents import ChatProgressSink
 from agent_runtime.board import board_card_row
-from agent_runtime.stream.frames import delta_frame
 from tests.agent_runtime.persona_samples import sample_personas
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -42,25 +39,6 @@ def _child_returns(summary: str, session_id: str) -> None:
     child = mint_hidden_copy(store=store, persona=_persona("dev"))
     child = store.set_parents(child.id, [parent.id], goal_id="task_bare_key")
     return_summary_to_parent_session(child.id, parent_session_id=session_id, summary=summary)
-
-
-def test_a_tool_result_s_bare_key_is_masked_in_its_stream_frame():
-    # The stream's text comes from the progress sink, which asks the one scrubber at the
-    # event's birth (``_safe_progress_payload``); the frame's own env-assignment pass is
-    # the second line. Fed through the real sink and the real frame builder. No change was
-    # needed on this lane (the review's order: a lane whose text always crossed upstream
-    # closes with its test alone).
-    # MUTATION: drop ``_redact_upstream`` from ``redaction.scrub_secret_values`` and this reddens.
-    log = EventLog()
-    sink = ChatProgressSink(session_id="bare_key_stream", persona_id="dev", turn_id="t1", event_log=log)
-    sink.emit("run.tool.started", {"tool_name": "terminal", "summary": f"run {PROSE}"})
-    sink.emit("run.tool.finished", {"tool_name": "terminal", "status": "passed",
-                                    "summary": PROSE, "detail": PROSE, "output_tail": PROSE})
-    sink.emit("run.progress", {"phase": "thinking", "summary": PROSE, "message": PROSE})
-    events = log.for_session("bare_key_stream")
-    assert {event.type for event in events} >= {"run.tool.started", "run.tool.finished"}
-    for offset, event in enumerate(events, start=1):
-        assert _leaks(delta_frame(event, offset=offset)) == []
 
 
 def test_a_child_s_returned_bare_key_is_masked_in_the_live_chat_log():

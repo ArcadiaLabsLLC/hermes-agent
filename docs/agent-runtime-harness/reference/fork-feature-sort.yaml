@@ -36,18 +36,7 @@ sorts:
       the new shape, which the owner's rule says should simply stop working and be redone.
     by: legacy sweep
   - paths:
-      - agent_runtime/snapshot/boards.py
-      - agent_runtime/snapshot/build.py
-      - agent_runtime/snapshot/build_log.py
-      - agent_runtime/snapshot/context.py
-      - agent_runtime/snapshot/envelope.py
-      - agent_runtime/snapshot/receipts.py
-      - agent_runtime/snapshot/sections.py
-      - agent_runtime/snapshot/warnings.py
-      - agent_runtime/snapshot_worker/
       - agent_runtime/observability/snapshot_build_census.py
-      - agent_runtime/snapshot_build_ledger.py
-      - agent_runtime/snapshot_turn_yield.py
     kind: dead
     dead: legacy
     into: the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
@@ -55,17 +44,6 @@ sorts:
       each fact by its own call.
     by: legacy sweep
   - paths:
-      - agent_runtime/core_cache/
-      - agent_runtime/core_cache_census.py
-      - agent_runtime/resident_core/
-    kind: dead
-    dead: legacy
-    into: the one-call reads Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
-    why: Caches and holds the whole-state frame core between builds, which has no job once nothing reads the 
-      frame.
-    by: legacy sweep
-  - paths:
-      - agent_runtime/stream/
       - agent_runtime/patch_coverage.py
       - agent_runtime/state_patches/board.py
       - agent_runtime/state_patches/office.py
@@ -444,12 +422,6 @@ sorts:
     why: "The chat-turn service: refusals carry their kind and the serve maps the code (no serve_rpc or state_patches import), and the chat verbs are one _CHAT_VERBS table (w1127m-hmdoors-chat-turn S4a, S6f)."
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/core_cache/convergence.py
-    kind: needs rewrite
-    why: Keeps one convergence streak as nine separate module-level mutable variables (digest, streak length, 
-      diffs, seeded and reported flags) instead of one state object, shared across profiles.
-    by: design sweep (fixtures, then read)
-  - paths:
       - agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py
     kind: good
     why: "_prepare is one step per job (the persona as the turn folds it, the next reply's model, the workspace, the actor signature, the request); the queue, worker, links and construction spans live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn)."
@@ -474,12 +446,6 @@ sorts:
     kind: good
     why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the memos are keyed by each file's own identity, each disk tier keeps every store root's file apart, and the exit flush is the process's one atexit hook"
     by: lane w1127m-hmdoors-store
-  - paths:
-      - agent_runtime/snapshot_build_ledger.py
-    kind: needs rewrite
-    why: Each keeps several process-wide mutable globals that the census lists with the reason still owed, so 
-      profiles in one process share state.
-    by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/chat_turn/engine/default_scope.py
     kind: good
@@ -552,7 +518,6 @@ sorts:
     why: "Re-read 2026-12-13 (lane w1127m-hmdoors-serve): already thin; each runtime.batch.* method calls the work door's batch_request and shapes its refusal, nothing more."
     by: lane w1127m-hmdoors-serve
   - paths:
-      - agent_runtime/core_cache_census.py
       - agent_runtime/devices/gateway_endpoints/candidates.py
     kind: needs rewrite
     why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
@@ -570,21 +535,15 @@ sorts:
     by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/patch_coverage.py
-      - agent_runtime/resident_core/fold.py
       - agent_runtime/agents/identity/persona_assignments/chat_binding.py
       - agent_runtime/agents/identity/persona_assignments/replicate.py
       - agent_runtime/agents/identity/persona_assignments/store.py
       - agent_runtime/store/base.py
-      - agent_runtime/stream_resume.py
     kind: needs rewrite
     why: Stores import state_patches (up to eleven references), so storage writes and patch-stream emission 
       are interwoven rather than one directed layer.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/resident_core/read.py
-      - agent_runtime/resident_core/sections.py
-      - agent_runtime/snapshot_worker/child.py
-      - agent_runtime/snapshot_worker/executor.py
       - agent_runtime/status.py
     kind: needs rewrite
     why: Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot 
@@ -598,12 +557,6 @@ sorts:
     kind: needs rewrite
     why: Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain 
       depends on the command line.
-    by: design sweep (fixtures, then read)
-  - paths:
-      - agent_runtime/serve_stream_hub.py
-    kind: needs rewrite
-    why: Files at the 700 to 800 line ceiling that each hold discovery, liveness, stream or policy duties 
-      together as god files.
     by: design sweep (fixtures, then read)
 
   # Second sort 2026-12-10, lane w1127m-hmsort1 (row RT-PKG-EVERY-FORK-FILE-IS-SORTED-SO-EACH-FEATURE-CAN-MOVE-WITHOUT-A-NEW-SORT):
@@ -1236,11 +1189,6 @@ sorts:
     kind: good
     why: "process state declared by w1127m-hmdoors-chat-turn: windows, refreshes, thread and the live/resident checks live in one _IdleKeeper owner with one registered reset"
     by: lane w1127m-hmdoors-chat-turn
-  - paths:
-      - agent_runtime/turn_section_reuse.py
-    kind: needs rewrite
-    why: "Module-level _entries and _inflight are process globals holding per-chat prompt-section state (allowlisted, reason owed)."
-    by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chat_turn/engine/operator_turn_runtime.py
     kind: good
@@ -2088,10 +2036,6 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # snapshot
   - paths:
-      - agent_runtime/snapshot/__init__.py
-      - agent_runtime/snapshot/offices.py
-      - agent_runtime/demote_core_reuse.py
-      - agent_runtime/checkpoint.py
       - agent_runtime/state_patches/__init__.py
       - agent_runtime/state_patches/models.py
       - agent_runtime/state_patches/payload.py
@@ -2104,11 +2048,6 @@ sorts:
       - agent_runtime/docs/mission_control_chat_parity_stages.md
     kind: needs rewrite
     why: A design doc whose own header says half of it describes a removed goal-room subsystem; the stale half is cut and the rest kept with the code it describes.
-    by: design sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/snapshot/summaries.py
-    kind: needs rewrite
-    why: "Live one-call reads (persona session scope, prompt-observability detail, runtime default summary) live under the snapshot frame package, a misleading home that makes domain modules import the snapshot upward."
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/vocabulary/projection_accountant.py
@@ -2450,17 +2389,6 @@ sorts:
     kind: good
     why: "Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines."
     by: sort sweep (w1127m-hmsort1)
-  - paths:
-      - agent_runtime/serve_stream_hub.py
-      - agent_runtime/stream_resume.py
-      - agent_runtime/turn_section_reuse.py
-    kind: dead
-    dead: legacy
-    into: the one-call reads and per-call pushes Eternia makes (agent_runtime/serve/rpc/serve_rpc/reads.py and its siblings)
-    why: The one producer that fans the whole snapshot frame to subscribers, its watermark resume and its turn-section
-      memo only feed the frame, so they go with it once RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL
-      closes (office subscribe moves off the hub first; fork-same-jobs.yaml frame-feeders).
-    by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - hermes_cli/namespace_cmd.py
     kind: needs rewrite

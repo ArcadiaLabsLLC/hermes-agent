@@ -13,9 +13,9 @@ Kinds (files / lines): dead 1 / 178; copy 0 / 0; needs rewrite 0 / 0; good 18 / 
 Extraction: done (`RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: store, upstream-doors, vocabulary.
-- Waited on by: agents, chat-turn, chats, harness-cli, providers, snapshot.
+- Waited on by: agents, chat-turn, chats, harness-cli, providers.
 - Uses (links): vocabulary (10), store (1), upstream-doors (1).
-- Used by (links): harness-cli (29), chat-turn (10), agents (3), providers (2), chats (1), snapshot (1).
+- Used by (links): harness-cli (29), chat-turn (10), agents (3), providers (2), chats (1).
 
 ### Upward edges it owns
 
@@ -25,7 +25,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/observability/__init__.py` |  | 133 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents, chat-turn, chats, harness-cli, plugin-doors, providers, snapshot, upstream | agent/ (8) |
+| `agent_runtime/observability/__init__.py` |  | 133 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents, chat-turn, chats, harness-cli, plugin-doors, providers, upstream | agent/ (8) |
 | `agent_runtime/observability/agent_init.py` |  | 108 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. |  |  |
 | `agent_runtime/observability/codex_stream.py` |  | 274 | good | move whole | rebuilt lean by lane w1127m-hmdoors-observability: health's event display is tables and its clip is vocabulary's clip_display_text; codex_stream's globals are declared process state; turn_latency_check reads the census's widened parsers; turn_timing_census no longer reaches serve. |  |  |
 | `agent_runtime/observability/context_build_receipt.py` |  | 52 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. |  |  |

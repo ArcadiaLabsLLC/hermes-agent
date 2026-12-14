@@ -12,7 +12,6 @@ Task = SimpleNamespace
 from agent_runtime.vocabulary import RunState, TaskState
 from agent_runtime.store import IncidentStore, RunStore
 from agent_runtime.agents import AgentStore
-from agent_runtime.snapshot import build_snapshot
 
 
 def make_task(task_id="task_abc", state=TaskState.CREATED):
@@ -26,14 +25,6 @@ def make_task(task_id="task_abc", state=TaskState.CREATED):
         updated_at=ts,
         requested_by="tony",
     )
-
-
-
-
-
-
-
-
 
 
 def test_agent_store_save_get_and_list():

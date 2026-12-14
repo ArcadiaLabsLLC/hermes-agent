@@ -8,7 +8,6 @@
 # ── Observed 2026-09-24, lane SUITE2, first bundled gate run (1,811 files) ──
 # A bundle process DIED in these files (pytest-timeout's thread method kills the
 # whole process), leaving every later member unreached:
-tests/agent_runtime/test_stream_stale_first_routing.py  # observed: bundle #20 died in this file; 7 later members unreached, all passed alone
 tests/hermes_cli/test_gateway.py  # observed: bundle #43 died in this file (Timeout after 3 failed); 6 later members unreached, all passed alone
 tests/hermes_cli/test_process_identity.py  # observed: bundle #66 died in this file; 10 later members unreached, all passed alone
 tests/hermes_cli/test_web_server.py  # observed: bundle #87 died in this file; 8 later members unreached, all passed alone

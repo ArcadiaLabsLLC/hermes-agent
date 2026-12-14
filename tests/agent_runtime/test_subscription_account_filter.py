@@ -15,7 +15,7 @@ from agent_runtime.serve.rpc.serve_rpc import channel
 from agent_runtime.serve import RpcContext
 from agent_runtime.serve import LENS_CHANGED_METHOD, LISTS_CHANGED_METHOD
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
-from tests.agent_runtime.test_stream_heartbeat_lens_revision import _manifest
+from tests.agent_runtime.test_lens_changed_push import _manifest
 
 ACCOUNT_A, ACCOUNT_B = "a" * 64, "b" * 64
 

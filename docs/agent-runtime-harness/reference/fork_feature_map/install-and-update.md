@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 673; good 43 / 
 Extraction: done (`RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chat-tools, install-roots, store, upstream-doors, vocabulary.
-- Waited on by: console, devices, harness-cli, messaging.
+- Waited on by: console, devices, harness-cli, messaging, serve.
 - Uses (links): install-roots (7), store (5), upstream-doors (3), vocabulary (3), chat-tools (1).
-- Used by (links): install-roots (42, up), harness-cli (34), providers (13, up), devices (2, up), snapshot (2, up), chat-tools (1, up), console (1, up), messaging (1, up), serve (1, up).
+- Used by (links): install-roots (42, up), harness-cli (34), providers (13, up), devices (2, up), chat-tools (1, up), console (1, up), messaging (1, up), serve (1, up).
 
 ### Upward edges it owns
 
@@ -25,7 +25,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `hermes_cli/fork_install/__init__.py` |  | 202 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour. | chat-tools, console, devices, harness-cli, install-roots, messaging, other, plugin-doors, providers, serve, snapshot, upstream | gateway/ (1), hermes_bootstrap.py (1), hermes_cli/ (19), hermes_constants.py (1), hermes_logging.py (1), pm/ (6), terminal_backends/ (1), tools/ (1), tui_gateway/ (2) |
+| `hermes_cli/fork_install/__init__.py` |  | 202 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour. | chat-tools, console, devices, harness-cli, install-roots, messaging, other, plugin-doors, providers, serve, upstream | gateway/ (1), hermes_bootstrap.py (1), hermes_cli/ (19), hermes_constants.py (1), hermes_logging.py (1), pm/ (6), terminal_backends/ (1), tools/ (1), tui_gateway/ (2) |
 | `hermes_cli/fork_install/base_profile_config.py` |  | 38 | good | move whole | Harness init uses the profile and config writers. Source update uses Hermes admission, checkout recovery and completion. |  |  |
 | `hermes_cli/fork_install/boot_clock.py` |  | 170 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `hermes_cli/fork_install/borrowed_home.py` |  | 91 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. | upstream | pm/ (1) |

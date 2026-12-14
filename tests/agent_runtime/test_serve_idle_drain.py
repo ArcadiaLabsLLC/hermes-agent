@@ -38,8 +38,8 @@ def request(rig, *, connection=None):
     return frames[-1]
 
 
-def _argv(*, chat=False, long_run=False, stream=False):
-    return SimpleNamespace(is_chat_turn=chat, is_long_run=long_run, is_runtime_stream=stream)
+def _argv(*, chat=False, long_run=False):
+    return SimpleNamespace(is_chat_turn=chat, is_long_run=long_run)
 
 
 @pytest.mark.parametrize(("item", "held_by"), [
@@ -55,13 +55,13 @@ def test_a_running_turn_or_long_run_refuses_with_its_typed_hold(rig, item, held_
     assert session.drain_state is None
 
 
-def test_startup_requests_and_standing_subscriptions_never_defer_the_drain(rig):
+def test_startup_requests_never_defer_the_drain(rig):
     # The request that triggered the launcher's attach, a read, a prewarm: all
     # finish inside the drain, so none of them may refuse it (2026-10-08).
-    # MUTATION: count any non-stream request as busy again and this reddens.
+    # MUTATION: count any request that is not a chat turn or long run as busy and this reddens.
     session, _ = rig
     session.inflight["status"] = _argv()
-    session.inflight["console"] = _argv(stream=True)
+    session.inflight["console"] = _argv()
     reply = request(rig)
     assert reply["event"] == "draining" and reply["request_ids"] == ["console", "status"]
     assert session.drain_state is not None

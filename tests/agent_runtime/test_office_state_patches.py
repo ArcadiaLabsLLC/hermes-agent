@@ -49,7 +49,6 @@ from agent_runtime.office import office_actors_dir, office_conflict_path
 from agent_runtime import state_patches as sp
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
 from agent_runtime.office import OfficeStore
 from agent_runtime.patch_coverage import (
     HISTORICAL_FOLD_ENTITIES,
@@ -64,7 +63,6 @@ from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.state_patches import (
     OFFICE_ACTOR_ENTITY,
     OFFICE_SURFACE_ENTITY,
-    OFFICE_SURFACE_PATCH_FIELDS,
     office_actor_patch_id,
 )
 from agent_runtime.store import PATCH_OP_REFRESH, PATCH_OP_UPSERT, SCOPE_ENTITY, STATE_PATCHED_EVENT_TYPE
@@ -253,80 +251,6 @@ def test_each_actor_patch_carries_its_own_revision(seeded_office, set_delta_patc
     }
 
 
-def test_office_actor_patch_is_small_against_the_office_row(seeded_office, set_delta_patches):
-    """The measurement the granularity decision was made on, pinned.
-
-    Surface granularity (``changed`` = the whole office row) would put the
-    ``actors`` list in one value against a 3584-byte per-value budget; the live
-    canvas already spends 2845 of it on four actors. Actor granularity spends
-    ~700 regardless of how many desks the office holds. If this ratio ever
-    collapses, the entity choice needs re-deciding — it does not silently
-    degrade, it silently stops being worth doing.
-    """
-
-    from agent_runtime.snapshot import office_summary_row
-
-    set_delta_patches(True)
-    before = _log_end()
-    seeded_office.upsert_actor(WORKSPACE, _actor_payload("qa", x=1.5, y=9.25))
-    patch = next(
-        e.payload
-        for _, e in EventLog().iter_from_offset(before)
-        if e.type == STATE_PATCHED_EVENT_TYPE
-    )
-
-    def size(value) -> int:
-        return len(json.dumps(value, ensure_ascii=False, default=str).encode("utf-8"))
-
-    surface = seeded_office.get_surface(WORKSPACE)
-    whole_office_row = office_summary_row(
-        surface,
-        seeded_office.scan_actors(WORKSPACE).actors,
-        actors_unreadable=0,
-        conflict_guessed_keys=(),
-    )
-
-    assert size(patch) < EVENT_PAYLOAD_LIMIT_BYTES
-    # The actor row is a fraction of the office row it sits inside, at TWO
-    # actors — and the office row grows with every desk while this does not.
-    assert size(patch["changed"]) * 2 < size(whole_office_row)
-
-
-# --------------------------------------------------------------------------- #
-# Fidelity: the fold and a full rebuild must not disagree
-# --------------------------------------------------------------------------- #
-def test_changed_is_byte_equal_to_the_snapshot_rebuild_row(seeded_office, set_delta_patches):
-    """``changed`` IS the row a full ``build_snapshot()`` produces.
-
-    The launcher replaces the actor row with ``changed`` verbatim, so any field
-    the snapshot carries and the patch omits is a field that goes stale for the
-    rest of the session — and any field the patch ADDS is a row shape the full
-    rebuild does not have, which is the ``attached_task_id`` failure the
-    persona-instance lane already paid for once.
-    """
-
-    from agent_runtime.snapshot import build_snapshot
-
-    set_delta_patches(True)
-    before = _log_end()
-    seeded_office.upsert_actor(WORKSPACE, _actor_payload("qa", x=1.5, y=9.25))
-    patch = next(
-        e.payload
-        for _, e in EventLog().iter_from_offset(before)
-        if e.type == STATE_PATCHED_EVENT_TYPE
-    )
-
-    core = build_snapshot()
-    rebuilt = next(
-        a
-        for a in core["offices"][WORKSPACE]["actors"]
-        if a["actor_key"] == "personainst_qa_agent_0001"
-    )
-    assert json.dumps(patch["changed"], sort_keys=True, default=str) == json.dumps(
-        rebuilt, sort_keys=True, default=str
-    )
-
-
 def test_unpublished_is_recomputed_and_omitted_without_a_realm(
     seeded_office, set_delta_patches, monkeypatch
 ):
@@ -395,69 +319,6 @@ def test_unpublished_derivation_reads_the_real_baseline(seeded_office, isolate_a
     # patch must carry.
     store.upsert_actor(workspace.id, _actor_payload("qa", x=9.0, y=9.0))
     assert sp._office_actor_unpublished(store.get_actor(workspace.id, "personainst_qa_agent_0001")) is True
-
-
-# --------------------------------------------------------------------------- #
-# The surface-row fence
-# --------------------------------------------------------------------------- #
-def test_create_emits_a_complete_row_upsert_stamped_created(
-    seeded_office, set_delta_patches
-):
-    """SPEC INVERSION (office fold-promotion plan §V2/§V3, 2026-08-16).
-
-    This test asserted ``op: refresh`` until 2026-08-16, on the reasoning that a
-    create bumps the office row's ``actor_count``/``actors_truncated`` and an
-    actor-row patch cannot express the parent row. That reasoning was correct
-    FOR THE WIRE AS IT STOOD; what changed is the derivability analysis, not the
-    honesty rule. §V1's field-by-field audit established that both of those
-    fields are DERIVED at projection (``len(actors)`` and ``max(0, n-200)``), so
-    a client that folds the row can recompute them — the same rule upstream's
-    project tree uses for derived container fields, which are never wire-synced.
-
-    So the create ships a real ``upsert``, complete-row by construction, stamped
-    ``created: true``. The stamp is not for the fold (which inserts on absent
-    regardless) — it is the input to the capability gate, which is what keeps an
-    un-updated client from being promoted a row it cannot fold. The gate has its
-    own paired test below; without it this change would be the regression §V4
-    names.
-    """
-
-    set_delta_patches(True)
-    before = _log_end()
-    seeded_office.upsert_actor(WORKSPACE, _actor_payload("backend_dev", x=5.0, y=5.0))
-
-    patch = next(
-        e.payload
-        for _, e in EventLog().iter_from_offset(before)
-        if e.type == STATE_PATCHED_EVENT_TYPE
-    )
-    assert patch["op"] == PATCH_OP_UPSERT, patch
-    assert patch["id"] == f"{WORKSPACE}/personainst_backend_dev_agent_0001"
-    assert patch["created"] is True, patch
-    # COMPLETE-row, which is what makes insert-on-absent safe: a client that
-    # holds no such actor can materialize it from ``changed`` alone.
-    from agent_runtime.snapshot import build_snapshot
-
-    rebuilt = next(
-        a
-        for a in build_snapshot()["offices"][WORKSPACE]["actors"]
-        if a["actor_key"] == "personainst_backend_dev_agent_0001"
-    )
-    assert json.dumps(patch["changed"], sort_keys=True, default=str) == json.dumps(
-        rebuilt, sort_keys=True, default=str
-    )
-    # Anti-vacuity for the stamp: a plain DRAG of the same actor carries no
-    # ``created`` key at all, so a producer that stamped unconditionally (and
-    # thereby gated every drag behind the token) dies here.
-    before = _log_end()
-    seeded_office.upsert_actor(WORKSPACE, _actor_payload("backend_dev", x=6.0, y=6.0))
-    drag = next(
-        e.payload
-        for _, e in EventLog().iter_from_offset(before)
-        if e.type == STATE_PATCHED_EVENT_TYPE
-    )
-    assert drag["op"] == PATCH_OP_UPSERT
-    assert "created" not in drag, drag
 
 
 def test_readd_of_an_archived_key_is_a_created_upsert(seeded_office, set_delta_patches):
@@ -743,67 +604,6 @@ def test_a_conflict_resolution_archive_still_emits_the_remove_even_with_emit_fal
     # wrong reason (it would just be re-testing the plain archive path).
     assert "office.actor.removed" not in [e.type for e in batch]
     assert not seeded_office.actor_exists(WORKSPACE, actor_key)
-
-
-def test_a_workspace_over_the_projection_cap_keeps_the_honest_refresh(
-    seeded_office, set_delta_patches
-):
-    """The ONE meaning ``refresh`` keeps: the projected actor list is a CUT.
-
-    Past ``MAX_OFFICE_ACTORS_PROJECTED`` the snapshot ships only the first N
-    actors, and which ones survive is not client-decidable — so neither the
-    row's presence nor the derived ``actor_count``/``actors_truncated`` can be
-    folded. This is a genuine "not expressible per-row" case, unlike the two the
-    2026-08-16 plan retired, and it degrades to the full core exactly as before.
-
-    The cap is monkeypatched rather than seeded with 201 actors: the guard is
-    the comparison, and 201 real store writes would spend the whole per-test
-    budget proving a constant.
-
-    THE CAP PATCH IS SCOPED (EG-0.1). This test used to drop it with
-    ``monkeypatch.undo()``, which unwinds the SHARED per-test instance — so the
-    package's ``isolate_agent_runtime_root`` pins went with it and the second
-    half of this test wrote the operator's live store (``ws_office_patch_test``
-    at revision 67 in ``X:/Eternia/.hermes``). A scoped context drops the cap
-    and nothing else; ``set_delta_patches``'s pin now survives the block, so it
-    is not re-applied below.
-    """
-
-    set_delta_patches(True)
-    # Two live actors from the fixture; a cap of 1 puts the store over it.
-    with pytest.MonkeyPatch.context() as capped:
-        capped.setattr(
-            "agent_runtime.snapshot.offices.MAX_OFFICE_ACTORS_PROJECTED", 1, raising=True
-        )
-        capped.setattr(
-            "agent_runtime.snapshot.MAX_OFFICE_ACTORS_PROJECTED", 1, raising=True
-        )
-        # The cap's owner since lane R3; the store's patch lane reads it here.
-        capped.setattr(
-            "agent_runtime.office.defaults.MAX_OFFICE_ACTORS_PROJECTED", 1, raising=True
-        )
-
-        before = _log_end()
-        seeded_office.upsert_actor(WORKSPACE, _actor_payload("qa", x=4.0, y=4.0))
-        patch = next(
-            e.payload
-            for _, e in EventLog().iter_from_offset(before)
-            if e.type == STATE_PATCHED_EVENT_TYPE
-        )
-        assert patch["op"] == PATCH_OP_REFRESH, patch
-        assert "changed" not in patch
-        assert "created" not in patch
-
-    # Anti-vacuity: under the real cap the SAME write is a foldable upsert, so
-    # this cannot be green because the lane went dark.
-    before = _log_end()
-    seeded_office.upsert_actor(WORKSPACE, _actor_payload("qa", x=5.0, y=5.0))
-    patch = next(
-        e.payload
-        for _, e in EventLog().iter_from_offset(before)
-        if e.type == STATE_PATCHED_EVENT_TYPE
-    )
-    assert patch["op"] == PATCH_OP_UPSERT, patch
 
 
 def test_a_workspace_that_reads_SHORT_keeps_the_honest_refresh_too(
@@ -1173,107 +973,6 @@ def test_surface_creation_batch_is_uncovered(isolate_agent_runtime_root, set_del
     assert not batch_is_patch_coverable(batch, fold_entities=declared)
 
 
-# --------------------------------------------------------------------------- #
-# Negotiation: an un-updated client must get a FULL CORE, never an office patch
-# --------------------------------------------------------------------------- #
-def _drag_frames(fold_entities, store):
-    """Run the REAL stream generator across a REAL drag and return its frames.
-
-    Not the classifier — the generator. The classifier agreeing is necessary but
-    not sufficient: the promotion decision is made in ``stream_frames``, and the
-    thing an un-updated launcher actually receives is a FRAME.
-    """
-
-    import threading
-    import time
-
-    from agent_runtime import stream as st
-
-    gen = st.stream_frames(
-        fold_entities=fold_entities,
-        poll_interval_seconds=0.05,
-        delta_debounce_seconds=0.05,
-        heartbeat_interval_seconds=60,
-        max_frames=4,
-    )
-    hydrate = next(gen)
-
-    def _drag():
-        time.sleep(0.3)
-        OfficeStore().upsert_actor(WORKSPACE, _actor_payload("qa", x=1.5, y=9.25))
-
-    thread = threading.Thread(target=_drag, daemon=True)
-    thread.start()
-    frames = [hydrate]
-    for frame in gen:
-        frames.append(frame)
-        if frame.get("type") in {"patch", "delta"}:
-            break
-    thread.join(timeout=10)
-    return frames
-
-
-def test_an_undeclared_client_gets_a_full_core_not_an_unfoldable_patch(
-    seeded_office, set_delta_patches
-):
-    """Design question 3, VERIFIED rather than trusted.
-
-    ``fold_entities=None`` is what every launcher in the field sends — no build
-    declares anything. The intersection rule says such a client must keep
-    getting full cores; the failure it prevents is strictly worse than the
-    status quo, because an unfoldable patch costs the client the patch AND the
-    re-hydrate it triggers (``mission_read_model._applyOnePatch`` returns
-    ``patch_unknown_entity:office_actor`` → ``needsResync`` → the bridge runs a
-    fresh one-shot ``harness stream --max-frames 1``).
-
-    Paired with the SAME drag promoting under a declaration that names
-    ``office_actor``, so this cannot pass by nothing being promotable.
-    """
-
-    set_delta_patches(True)
-
-    frames = _drag_frames(None, seeded_office)
-    hydrate = frames[0]
-    # The echo tells an un-updated client what it was actually honoured for.
-    assert hydrate["fold_entities"] == sorted(HISTORICAL_FOLD_ENTITIES)
-    assert OFFICE_ACTOR_ENTITY not in hydrate["fold_entities"]
-    assert frames[-1]["type"] == "delta", frames[-1]["type"]
-    # A full core, which is exactly the wire this client gets today.
-    assert isinstance(frames[-1].get("core"), dict)
-
-
-def test_the_same_drag_promotes_for_a_client_that_declares_office_actor(
-    seeded_office, set_delta_patches
-):
-    """The anti-vacuity half of the test above, and the whole point of the leg."""
-
-    set_delta_patches(True)
-    declared = HISTORICAL_FOLD_ENTITIES | {OFFICE_ACTOR_ENTITY}
-
-    frames = _drag_frames(declared, seeded_office)
-    assert frames[0]["fold_entities"] == sorted(declared)
-    patch_frame = frames[-1]
-    assert patch_frame["type"] == "patch", patch_frame["type"]
-    # No core on this lane — that IS the saving.
-    assert "core" not in patch_frame
-    entry = patch_frame["patches"][0]
-    assert entry["entity"] == OFFICE_ACTOR_ENTITY
-    assert entry["op"] == PATCH_OP_UPSERT
-    assert entry["id"] == f"{WORKSPACE}/personainst_qa_agent_0001"
-    # The saving, stated as the invariant rather than as a ratio. An isolated
-    # test root's core is ~8 KB (nearly-empty stores), so a ratio pinned here
-    # would be pinning the FIXTURE's emptiness — the live core measured 842 KB
-    # on 2026-08-14 and grows with every store. What is actually true on both is
-    # that the patch is bounded by the payload cap and the core is not bounded
-    # at all: the patch is O(one actor), the frame it replaces is O(everything).
-    hydrate_core_bytes = len(
-        json.dumps(frames[0]["core"], default=str).encode("utf-8")
-    )
-    patch_bytes = len(json.dumps(patch_frame, default=str).encode("utf-8"))
-    assert patch_bytes < hydrate_core_bytes, (patch_bytes, hydrate_core_bytes)
-    assert len(json.dumps(entry, default=str).encode("utf-8")) < EVENT_PAYLOAD_LIMIT_BYTES
-
-
 def test_a_shared_producer_demotes_office_for_everyone_if_one_client_cannot_fold(
     seeded_office, set_delta_patches
 ):
@@ -1480,34 +1179,6 @@ def test_a_folder_write_emits_a_subset_patch_before_its_domain_event(
     assert payload["changed"]["folders"] == list(
         seeded_office.get_surface(WORKSPACE).folders
     )
-
-
-def test_the_surface_patch_carries_exactly_what_a_full_rebuild_would(
-    seeded_office, set_delta_patches
-):
-    """FIDELITY, against the snapshot's own row builder rather than a literal.
-
-    The fold merges these three keys onto the office row the client holds, and a
-    rebuild recomputes the whole row. If the patch's values ever disagreed with
-    ``office_summary_row``'s, a folded core and a rebuilt one would render
-    different folders for the same surface and only one of them would be right.
-    """
-
-    from agent_runtime.snapshot import office_summary_row
-
-    set_delta_patches(True)
-    before = _log_end()
-    seeded_office.update_surface(WORKSPACE, folders=["Ops"])
-
-    payload = _surface_patches([e for _, e in EventLog().iter_from_offset(before)])[0]
-    rebuilt = office_summary_row(
-        seeded_office.get_surface(WORKSPACE),
-        seeded_office.scan_actors(WORKSPACE).actors,
-        actors_unreadable=0,
-        conflict_guessed_keys=(),
-    )
-    for field in OFFICE_SURFACE_PATCH_FIELDS:
-        assert payload["changed"][field] == rebuilt[field], field
 
 
 def test_a_folder_write_that_AUTHORED_the_office_emits_no_patch(

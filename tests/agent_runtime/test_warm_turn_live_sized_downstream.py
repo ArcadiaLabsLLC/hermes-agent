@@ -29,7 +29,7 @@ import time
 import pytest
 
 from tests.agent_runtime import test_turn_cost_guard_downstream as guard
-from tests.agent_runtime.test_stream_turn_section import INSTANCE, _seed_chat, home
+from tests.agent_runtime.chat_root_helpers import INSTANCE, _seed_chat, home
 from tests.fakes.providers import openai_responses
 from tests.fakes.providers.openai_responses import FakeResponsesServer
 

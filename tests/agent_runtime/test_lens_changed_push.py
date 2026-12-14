@@ -10,6 +10,8 @@ writes a reading sends one ``reading`` notice for its monitor, and a recipe shar
 """
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 
@@ -19,9 +21,18 @@ from agent_runtime.lens.store import LensStore
 from agent_runtime.serve import LENS_CHANGED_METHOD
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
 from tests.agent_runtime.test_serve_socket_lane import client, running_serve
-from tests.agent_runtime.test_stream_heartbeat_lens_revision import T0, _manifest
 
 pytestmark = pytest.mark.timeout(120)
+
+T0 = datetime(2026, 11, 15, 12, tzinfo=UTC)
+
+
+def _manifest() -> dict:
+    return {"version": 1, "monitor_id": "status",
+            "feeds": [{"version": 1, "id": "api", "kind": "http_json", "interval_ms": 5000,
+                       "source": {"url": "https://status.example.invalid/health", "selector": "$.cpu"}}],
+            "rules": [], "automation": {"level": "notify", "when": "urgent", "daily_turn_cap": 0},
+            "persona_id": None}
 
 
 def _heard(connection, rid: str) -> list[dict]:

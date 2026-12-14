@@ -141,23 +141,6 @@ def test_envelope_reports_the_cli_sticky_profile_beside_the_serve_profile(monkey
     assert split["cli_active_profile_differs"] is True
 
 
-def test_a_served_core_carries_the_sticky_profile_of_now_not_of_its_build(monkeypatch):
-    from hermes_cli.profiles import _get_active_profile_path
-
-    from agent_runtime.core_cache.read import label_core
-
-    marker = _get_active_profile_path()
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("HERMES_PROFILE", "base")
-    marker.write_text("alice\n", encoding="utf-8")
-    core = {"parity": {"profile": {"name": "base", "cli_active_profile": "base", "cli_active_profile_differs": False}}}
-
-    label_core(core, source="cache", stale=False)
-
-    assert core["parity"]["profile"]["cli_active_profile"] == "alice"
-    assert core["parity"]["profile"]["cli_active_profile_differs"] is True
-
-
 # ── a sign-in gives an install with no default model one (RT-FU-A-PHONE-SIGNED-IN-TO-ONE-PROVIDER-…) ──
 
 from agent_runtime.providers import default_model as rdm

@@ -15,7 +15,6 @@ from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_turn import repo_context
 from agent_runtime.chat_turn import resolve_affected_repo_workdir, safe_affected_repo_labels
 from tests._downstream._seams import repo_execution_context_for_task
-from agent_runtime.snapshot import build_snapshot
 
 
 def _by_id(personas: list[AgentPersona]) -> dict[str, AgentPersona]:
@@ -61,48 +60,6 @@ def test_persona_records_from_config_support_collection_specialists_without_drop
     assert personas["ml_dev"].display_name == "ML Dev"
     assert personas["ml_dev"].role == "dev"
     assert personas["ml_dev"].hermes_profile == "ml-dev"
-
-
-def test_specialist_agents_snapshot_is_collection_based_redaction_safe_and_repo_scoped(monkeypatch):
-    # _agent_summary sources readiness through the shared TTL-memoized
-    # profile_readiness_for_visibility seam (one compute per agent per build),
-    # so stub that rather than the raw profile_readiness_for_persona.
-    monkeypatch.setattr(
-        "agent_runtime.agents.identity.persona_templates.rows.profile_readiness_for_visibility",
-        lambda persona: {
-            "readiness": "ready",
-            "summary": "ready",
-            "missing_skills": [],
-            "missing_mcp_servers": [],
-        },
-    )
-
-    # Base-profile foundation: only `base` is seeded into the store now, so persist the
-    # typed specialist personas into this test's isolated store to exercise the snapshot
-    # specialist projection (repo scoping, display names). They remain resolvable via the
-    # dormant catalog in production but are not seeded/shown by default.
-    from agent_runtime.agents import AgentStore
-
-    for _persona in persona_records_from_config():
-        AgentStore().save(_persona)
-
-    snapshot = build_snapshot()
-    agents = {agent["persona_id"]: agent for agent in snapshot["agents"]}
-
-    assert "backend_dev" in agents
-    assert agents["dev"]["display_name"] in {"Launcher Dev Agent", "Frontend Dev Agent", "Frontend Dev", "Compatibility Frontend Dev"}
-    assert agents["backend_dev"]["display_name"] in {"Backend Dev Agent", "Backend Dev"}
-    assert agents["backend_dev"]["hermes_profile"] == "backend-dev"
-
-    repo_scopes = snapshot["repo_scopes"]
-    assert repo_scopes["harness"]["label"] == "hermes-agent"
-    assert repo_scopes["frontend"]["label"] == "EterniaLauncher"
-    assert repo_scopes["backend"]["label"] == "EterniaBackend"
-    encoded = repr(snapshot)
-    assert "access_token" not in encoded.lower()
-    assert "api_key" not in encoded.lower()
-    assert "\\.hermes\\profiles" not in encoded
-    assert "/.hermes/profiles" not in encoded
 
 
 def test_repo_grounding_uses_machine_root_bindings_without_raw_path_leakage(tmp_path, monkeypatch):

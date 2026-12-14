@@ -1,20 +1,11 @@
-"""Stage 4 — cold-init and build-contention ATTRIBUTION, not remedy.
+"""Stage 4 — cold-init ATTRIBUTION, not remedy.
 
-Two remedy candidates for chat-turn latency rest on correlation today:
-
-* is first-turn-per-profile cold init dominated by duplicate tool-registry
-  probing? (the storm ran the registry checks more than once, read off
-  repetition patterns in a shared, pid-less log);
-* do concurrent snapshot builds actually steal turn time? (they interleaved
-  every sampled turn — and the warm turn stayed fast WITH one running, which
-  argues they mostly do not).
-
-Neither is settled here. These counters exist to say whether the suspects were
-even present, and the rows below defend the one property that makes such a
-count worth having: **``0`` is a verdict and ABSENT is a shrug, and the record
-must never confuse them.** ``builds_overlapped: 0`` acquits build contention
-for that turn. A ``0`` written because nothing could be observed would acquit it
-falsely, which is worse than saying nothing.
+Is first-turn-per-profile cold init dominated by duplicate tool-registry probing?
+(the storm ran the registry checks more than once, read off repetition patterns
+in a shared, pid-less log). Not settled here. These counters exist to say whether
+the suspect was even present, and the rows below defend the one property that
+makes such a count worth having: **``0`` is a verdict and ABSENT is a shrug, and
+the record must never confuse them.**
 """
 
 from __future__ import annotations
@@ -23,7 +14,6 @@ import pytest
 
 from hermes_cli.harness_parts.persona import chat_turn_message
 
-from agent_runtime import snapshot_build_ledger
 from agent_runtime.chat_turn import mission_chat_phases
 from agent_runtime.chat_turn import TURN_PHASES_KEY, TurnPhaseMarks
 
@@ -37,68 +27,6 @@ from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     _record_on_disk,
     _streaming_provider,
 )
-
-
-# --------------------------------------------------------------------------- #
-# The build ledger, on its own                                                 #
-# --------------------------------------------------------------------------- #
-@pytest.fixture
-def empty_ledger():
-    snapshot_build_ledger.reset_for_tests()
-    yield snapshot_build_ledger
-    snapshot_build_ledger.reset_for_tests()
-
-
-def test_a_process_that_never_built_answers_UNKNOWN_not_zero(empty_ledger):
-    """A chat turn in a CLI child sees no builds because it cannot see them.
-
-    Reporting ``0`` there would say "no builds overlapped this turn" — a claim
-    about the serve process made by a process that cannot observe it.
-    """
-
-    assert empty_ledger.overlapping_builds(start=0.0, end=100.0) is None
-
-
-def test_a_process_that_HAS_built_answers_zero_for_a_quiet_window(empty_ledger):
-    """...and once it has built, ``0`` becomes a real measurement."""
-
-    empty_ledger.record_build(started=500.0, ended=501.0)
-    assert empty_ledger.overlapping_builds(start=0.0, end=100.0) == 0
-
-
-@pytest.mark.parametrize(
-    "span,expected",
-    [
-        ((10.0, 20.0), 1),   # fully inside
-        ((-5.0, 5.0), 1),    # straddles the anchor
-        ((90.0, 150.0), 1),  # straddles the end
-        ((-50.0, 500.0), 1), # swallows the window whole
-        ((100.0, 110.0), 1), # touches the closing edge
-        ((200.0, 300.0), 0), # entirely after
-        ((-30.0, -1.0), 0),  # entirely before
-    ],
-)
-def test_overlap_is_interval_intersection_not_containment(empty_ledger, span, expected):
-    empty_ledger.record_build(started=span[0], ended=span[1])
-    assert empty_ledger.overlapping_builds(start=0.0, end=100.0) == expected
-
-
-def test_a_build_that_RAISED_still_occupied_the_process(empty_ledger):
-    """A span closed on the way out is recorded, exception or not.
-
-    A build that died halfway still spent that time in this process, and a turn
-    that overlapped it paid exactly the same price as if it had succeeded. The
-    production build (``snapshot.build``) closes its span in ``finally``; this
-    drives the same begin/end pair.
-    """
-
-    with pytest.raises(RuntimeError):
-        token = snapshot_build_ledger.begin_build()
-        try:
-            raise RuntimeError("build blew up")
-        finally:
-            snapshot_build_ledger.end_build(token)
-    assert empty_ledger.overlapping_builds(start=0.0, end=1e18) == 1
 
 
 # --------------------------------------------------------------------------- #
@@ -179,21 +107,9 @@ def test_an_unknown_baseline_records_NOTHING_rather_than_a_lifetime_total():
 # --------------------------------------------------------------------------- #
 # ...and the same facts, on a REAL turn's record                               #
 # --------------------------------------------------------------------------- #
-#: With the scripted tick clock the anchor is 0.0 and marks land one "second"
-#: apart, so a build fixture at [1.0, 2.0] is inside the turn window and one at
-#: [1e6, 1e6+1] is far outside it. The row below asserts that placement rather
-#: than assuming it.
-_INSIDE_BUILD = (1.0, 2.0)
-_OUTSIDE_BUILD = (1_000_000.0, 1_000_001.0)
-
-
 @pytest.fixture
-def attributed_turn(request, monkeypatch, capsys, isolate_agent_runtime_root, empty_ledger):
-    """Drive one real turn against a scripted clock and a fixture build ledger."""
-
-    builds = request.param if hasattr(request, "param") else (_INSIDE_BUILD,)
-    for started, ended in builds:
-        empty_ledger.record_build(started=started, ended=ended)
+def attributed_turn(monkeypatch, capsys, isolate_agent_runtime_root):
+    """Drive one real turn against a scripted clock."""
 
     def _factory():
         return TurnPhaseMarks(
@@ -229,24 +145,12 @@ def attributed_turn(request, monkeypatch, capsys, isolate_agent_runtime_root, em
     return _record_on_disk(isolate_agent_runtime_root, "stage4_turn")[TURN_PHASES_KEY]
 
 
-@pytest.mark.parametrize("attributed_turn", [(_INSIDE_BUILD,)], indirect=True)
-def test_the_fixture_build_is_actually_inside_the_turn_window(attributed_turn):
-    """Ground the next row: the window really does contain [1.0, 2.0] seconds."""
-
-    assert attributed_turn["stream_done"] >= 2000, (
-        "the scripted timeline got shorter than the fixture build; the overlap "
-        "row below would be asserting nothing"
-    )
-
-
-@pytest.mark.parametrize("attributed_turn", [(_INSIDE_BUILD,)], indirect=True)
 def test_the_turn_records_the_registry_probe_rounds_it_paid_for(attributed_turn):
     """Baseline at the anchor, second read at ``agent_ready``: 11 - 7."""
 
     assert attributed_turn["registry_probe_rounds"] == 4
 
 
-@pytest.mark.parametrize("attributed_turn", [(_INSIDE_BUILD,)], indirect=True)
 def test_the_turn_records_the_visibility_bundle_builds_it_paid_for(attributed_turn):
     """The Stage 1 receipt reaches the durable record: 4 - 3.
 
@@ -277,7 +181,6 @@ def test_a_warm_turn_reports_a_HARD_zero_bundle_build_not_an_absence():
     )
 
 
-@pytest.mark.parametrize("attributed_turn", [(_INSIDE_BUILD,)], indirect=True)
 def test_a_freshly_constructed_agent_is_reported_COLD(attributed_turn):
     """``resident_actor_reused: 0`` is the runner saying it built one."""
 
@@ -287,8 +190,7 @@ def test_a_freshly_constructed_agent_is_reported_COLD(attributed_turn):
 
 
 @pytest.fixture
-def warm_turn(monkeypatch, capsys, isolate_agent_runtime_root, empty_ledger):
-    empty_ledger.record_build(started=_INSIDE_BUILD[0], ended=_INSIDE_BUILD[1])
+def warm_turn(monkeypatch, capsys, isolate_agent_runtime_root):
     monkeypatch.setattr(
         mission_chat_phases,
         "TurnPhaseMarks",
@@ -309,7 +211,7 @@ def test_a_reused_resident_actor_is_reported_WARM(warm_turn):
 
 
 @pytest.fixture
-def no_registry_turn(monkeypatch, capsys, isolate_agent_runtime_root, empty_ledger):
+def no_registry_turn(monkeypatch, capsys, isolate_agent_runtime_root):
     """The stock serve: ``persona_chat.hot_sessions_enabled`` off, so the runner had no registry."""
 
     monkeypatch.setattr(
@@ -336,8 +238,8 @@ def test_a_turn_with_no_resident_registry_says_why_it_is_cold(no_registry_turn):
 
 
 @pytest.fixture
-def unattributable_turn(monkeypatch, capsys, isolate_agent_runtime_root, empty_ledger):
-    """A runner that reports no reuse timing at all, and an unseen build lane."""
+def unattributable_turn(monkeypatch, capsys, isolate_agent_runtime_root):
+    """A runner that reports no reuse timing at all."""
 
     monkeypatch.setattr(
         mission_chat_phases,
@@ -355,13 +257,3 @@ def test_an_unreported_cold_warm_fact_is_ABSENT_not_false(unattributable_turn):
 
     assert "agent_init_cold" not in unattributable_turn
     assert "agent_init_source" not in unattributable_turn
-
-
-def test_an_unobservable_build_lane_is_ABSENT_not_zero(unattributable_turn):
-    """The ledger never saw a build in this process, so it makes no claim.
-
-    This is the row that separates "builds are innocent" from "I was not
-    looking" — the distinction the whole counter is for.
-    """
-
-    assert "builds_overlapped" not in unattributable_turn

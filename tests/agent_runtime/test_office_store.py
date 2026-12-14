@@ -23,7 +23,6 @@ from agent_runtime.vocabulary import (
 )
 from agent_runtime.store import EventLog
 from agent_runtime.office import ARCHIVED_LEDGER_CAP, OfficeStore
-from agent_runtime.snapshot import SNAPSHOT_CONTRACT_VERSION, build_snapshot
 from agent_runtime.store import WorkspaceStore
 
 
@@ -693,28 +692,6 @@ def test_a_prune_that_could_not_archive_its_match_says_so_instead_of_zero(monkey
 
 
 # ── snapshot projection (W-H3) ─────────────────────────────────────────────
-
-
-def test_snapshot_offices_section_and_conflict_parity_warning():
-    ws = _make_workspace()
-    store = OfficeStore()
-    store.upsert_actor(ws, _actor_payload("dev"))
-    sidecar = office_conflict_path(ws, "dev")
-    sidecar.parent.mkdir(parents=True, exist_ok=True)
-    sidecar.write_text('{"actor_key": "dev", "kind": "both_changed", "remote_actor": null}', encoding="utf-8")
-
-    snap = build_snapshot(event_log=EventLog())
-    offices = snap["offices"]
-    assert ws in offices
-    row = offices[ws]
-    assert row["actor_count"] == 1
-    assert row["actors"][0]["actor_key"] == "dev"
-    assert row["actors"][0]["items"][0]["position"] == [1.5, 2.0]
-    assert row["conflict_actor_keys"] == ["dev"]
-    assert row["orphaned"] is False
-    codes = {w.get("code") for w in snap["parity"]["warnings"]}
-    assert "office_actor_conflict" in codes
-    assert snap["parity"]["contract_version"] == SNAPSHOT_CONTRACT_VERSION
 
 
 # ── dry-run: full validation, zero writes, zero events (mutation-arg trap) ──
@@ -1604,94 +1581,6 @@ def test_the_scan_separates_guessed_conflict_keys_from_read_ones():
     assert scan.guessed_keys == ["broken", "silent"]
     # The two projections of one outcome list cannot disagree about how many.
     assert len(scan.guessed_keys) == scan.unreadable
-
-
-def test_the_snapshot_office_row_and_its_warning_mark_a_guessed_conflict_key():
-    """The point of the separation: an operator is never handed a token
-    ``office resolve-conflict --actor <it>`` cannot find without being told so.
-
-    Both keys ride ONE row and ONE warning code — the discrimination is a field
-    and a sentence, never a second code, or every existing census of
-    ``office_actor_conflict`` zeroes.
-
-    *Mutation:* pass ``conflict_guessed_keys=()`` at the snapshot call site (or
-    drop the marking arm). The row is silent again and both keys read as
-    actionable.
-    """
-
-    ws = _make_workspace()
-    store = OfficeStore()
-    store.upsert_actor(ws, _actor_payload("dev"))
-    sidecar = office_conflict_path(ws, "dev")
-    sidecar.parent.mkdir(parents=True, exist_ok=True)
-    sidecar.write_text(
-        '{"actor_key": "dev", "kind": "both_changed", "remote_actor": null}',
-        encoding="utf-8",
-    )
-    (office_conflicts_dir(ws) / "broken.json").write_text("{not json", encoding="utf-8")
-
-    snap = build_snapshot(event_log=EventLog())
-    row = snap["offices"][ws]
-    assert row["conflict_actor_keys"] == ["broken", "dev"]
-    assert row["conflict_guessed_keys"] == ["broken"]
-    # A guessed key gets no kind: the team side is read out of a payload or not at all.
-    assert row["conflict_kinds"] == {"dev": "removed"}
-
-    conflicts = {
-        w["entity_id"]: w
-        for w in snap["parity"]["warnings"]
-        if w.get("code") == "office_actor_conflict"
-    }
-    assert set(conflicts) == {"broken", "dev"}
-    assert conflicts["broken"]["guessed"] is True
-    assert "filename guess" in conflicts["broken"]["detail"]
-    # The real key keeps the unqualified sentence: a warning that hedged on
-    # every key would teach an operator to ignore the hedge.
-    assert conflicts["dev"]["guessed"] is False
-    assert "filename guess" not in conflicts["dev"]["detail"]
-
-
-def test_an_office_row_with_no_guess_list_still_warns_and_claims_nothing():
-    """Additive means additive. ``conflict_guessed_keys`` is absent from every
-    office row a core built before RD-5 landed, and from any caller that built
-    the row without it, so the warning builder reads its absence as "this row
-    cannot say" — it neither raises nor marks everything.
-
-    *Mutation:* index ``office["conflict_guessed_keys"]``. A folded older core
-    then takes the whole parity section down with a ``KeyError`` at the one
-    place whose job is to report trouble.
-    """
-
-    from agent_runtime.snapshot import _office_parity_warnings
-
-    warnings = _office_parity_warnings(
-        {"offices": {"w1": {"workspace_id": "w1", "conflict_actor_keys": ["a1"]}}}
-    )
-    assert [w["code"] for w in warnings] == ["office_actor_conflict"]
-    assert warnings[0]["guessed"] is False
-    assert "filename guess" not in warnings[0]["detail"]
-
-
-def test_the_row_builder_refuses_to_default_the_guess_list():
-    """The same "never silently zero" rule ``actors_unreadable`` is declared
-    under, applied to the list beside it: a caller that genuinely holds no
-    conflict scan has to say ``conflict_guessed_keys=()`` out loud.
-
-    *Mutation:* give the parameter a ``()`` default. Every caller that forgets
-    it then silently claims none of its keys are guesses — which is precisely
-    the claim the bare ``.keys`` list used to make, back where it belongs and
-    impossible to notice.
-    """
-
-    import inspect
-
-    from agent_runtime.snapshot import office_summary_row
-
-    param = inspect.signature(office_summary_row).parameters["conflict_guessed_keys"]
-    assert param.kind is inspect.Parameter.KEYWORD_ONLY
-    assert param.default is inspect.Parameter.empty
-    with pytest.raises(TypeError):
-        office_summary_row(object(), [], actors_unreadable=0)
 
 
 # ── a refused upsert authors nothing (the ensure_surface/office_lock order) ──

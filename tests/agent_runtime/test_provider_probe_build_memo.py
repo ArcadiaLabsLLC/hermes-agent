@@ -120,17 +120,3 @@ def test_a_credential_written_mid_build_is_probed_again(tmp_path, monkeypatch, p
     assert pool_loads["load_pool"] == 2
 
 
-def test_the_snapshot_build_runs_inside_the_probe_scope(monkeypatch):
-    from agent_runtime.snapshot import build
-
-    seen = []
-
-    def capture(**_kwargs):
-        seen.append(provider_probes._BUILD_PROBE_MEMO.get())
-        return {}
-
-    monkeypatch.setattr(build, "_build_snapshot_in_runtime_scope", capture)
-    build._build_snapshot_uncoalesced()
-
-    assert seen and isinstance(seen[0], dict), "the snapshot build must enter provider_probe_build_scope"
-    assert provider_probes._BUILD_PROBE_MEMO.get() is None, "the scope must close with the build"

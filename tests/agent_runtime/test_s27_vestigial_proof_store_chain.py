@@ -22,7 +22,7 @@ import inspect
 
 import pkgutil
 
-from agent_runtime import prompt_observability, snapshot
+from agent_runtime import prompt_observability
 from agent_runtime import console as runtime_hud
 from agent_runtime.prompt_observability import agent_section
 
@@ -35,8 +35,6 @@ PROMPT_OBSERVABILITY_MODULES = tuple(
 
 
 PROOF_STORE_FREE_SIGNATURES = (
-    (snapshot, "build_snapshot"),
-    (snapshot, "_build_snapshot_uncoalesced"),
     (agent_section, "prompt_observability_section"),
     (runtime_hud, "resolve_situational_hud"),
     (runtime_hud, "situational_hud_for_instance"),
@@ -58,14 +56,14 @@ def test_no_module_in_the_chain_still_mentions_proof_store():
 
     offenders = [
         module.__name__
-        for module in (snapshot, prompt_observability, *PROMPT_OBSERVABILITY_MODULES, runtime_hud)
+        for module in (prompt_observability, *PROMPT_OBSERVABILITY_MODULES, runtime_hud)
         if "proof_store" in inspect.getsource(module)
     ]
     assert offenders == []
 
 
 def test_the_chain_still_works_end_to_end(isolate_agent_runtime_root):
-    """Negative gate: the HUD wrapper and the snapshot still build. Dropping an
+    """Negative gate: the HUD wrapper still builds. Dropping an
     inert parameter must not change a single observable output."""
 
     from types import SimpleNamespace
@@ -82,7 +80,3 @@ def test_the_chain_still_works_end_to_end(isolate_agent_runtime_root):
     )
     hud = runtime_hud.resolve_situational_hud(instance, roster=[instance])
     assert isinstance(hud, dict) and hud
-    assert (
-        snapshot.build_snapshot()["parity"]["contract_version"]
-        == snapshot.SNAPSHOT_CONTRACT_VERSION
-    )

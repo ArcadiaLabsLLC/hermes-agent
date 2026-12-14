@@ -1,23 +1,5 @@
-from agent_runtime.skills import resolve_skill, skill_root_manifests, skill_root_registry_scope
-from agent_runtime.snapshot.context import SnapshotBuildContext, snapshot_build_context_scope
+from agent_runtime.skills import resolve_skill, skill_root_manifests
 from agent_runtime.chat_tools.chat_lane_skill_index import compact_skill_categories
-
-
-def test_reused_snapshot_context_sees_skill_edits(tmp_path):
-    root = tmp_path / "skills"
-    directory = root / "group" / "first"
-    directory.mkdir(parents=True)
-    manifest = directory / "SKILL.md"
-    manifest.write_text("---\nname: original\ndescription: first\n---\nBody", encoding="utf-8")
-    context = SnapshotBuildContext()
-    with snapshot_build_context_scope(context), skill_root_registry_scope(context.skill_root_registries):
-        assert resolve_skill("original", roots=[root]).status == "resolved"
-        with snapshot_build_context_scope(context):
-            assert context.skill_root_registries
-    manifest.write_text("---\nname: renamed\ndescription: changed\n---\nBody", encoding="utf-8")
-    with snapshot_build_context_scope(context), skill_root_registry_scope(context.skill_root_registries):
-        assert resolve_skill("renamed", roots=[root]).status == "resolved"
-        assert resolve_skill("original", roots=[root]).status == "missing"
 
 
 def test_public_manifests_preserve_resolver_aliases_and_category_scope(tmp_path):

@@ -11,14 +11,10 @@ import json
 
 import pytest
 
-from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, AgentRun
 from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, persona_instance_summary
 from agent_runtime.chats import persona_chat_history_summary
-from agent_runtime.agents import reconcile_persona_instances
-from agent_runtime.snapshot import build_snapshot
 from agent_runtime.vocabulary import RunState, WorkerSessionState
-from agent_runtime.status import build_status
 from agent_runtime.store import RunStore
 from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
@@ -68,28 +64,6 @@ def test_disabled_and_mothballed_definitions_never_materialize_runtime_instances
     )
 
     assert {item.persona_id for item in instances} == {"dev", "custom_reviewer"}
-
-
-def test_reconciled_disabled_pm_is_not_recreated_by_read_builds(
-    isolate_agent_runtime_root,
-):
-    store = PersonaInstanceStore()
-    pm = _persona("pm", role="disabled")
-    mint_hidden_copy(store=store, persona=pm)
-
-    report = reconcile_persona_instances(event_log=EventLog())
-    assert report["pruned_count"] == 1
-    assert store.list_all() == []
-
-    # These are the central paths used by snapshot/status/persona-list/chat
-    # initialization. Repeating them after reconciliation must remain a no-op.
-    assert _ensure_hidden_copies(store, [pm]) == []
-    build_snapshot()
-    build_status()
-    assert not [item for item in store.list_all() if item.persona_id == "pm"]
-
-    again = reconcile_persona_instances(event_log=EventLog())
-    assert again["pruned_count"] == 0
 
 
 def test_free_floating_instance_mint_reuses_canonical_idle_placement(isolate_agent_runtime_root):
@@ -250,103 +224,6 @@ def test_scope_pointers_default_none_for_unscoped_lanes(isolate_agent_runtime_ro
 # on-disk rows, so tests of surviving behaviour seed representative historical
 # rows directly — the same pattern `_seed_run` uses for the historical run
 # store.
-
-
-def test_status_and_snapshot_expose_persona_instances_unconditionally(monkeypatch, isolate_agent_runtime_root):
-    cfg = _assignment_config()
-    monkeypatch.setattr("agent_runtime.status.load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr("agent_runtime.snapshot.sections.load_agent_runtime_config", lambda: cfg)
-    # S56: the worker session that used to make ``dev`` an active-lane agent is
-    # gone; a chat instance carrying a live goal/assignment is the surviving way
-    # in (``ensure_for_personas`` settles every non-chat instance back to idle).
-    instance_store = PersonaInstanceStore()
-    live = instance_store.create_operator_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="dev worker")
-    live.goal_id = "task_1"
-    live.current_assignment_id = "assign_1"
-    instance_store.update(live)
-
-    # S56: build_status / build_snapshot no longer take worker_session_store=,
-    # and the persona-instance roster ships unconditionally.
-    status = build_status()
-    snapshot = build_snapshot()
-
-    # The wire block survives — its ``enabled`` half is S56's statement that the
-    # roster is no longer gated. AX2 (2026-08-31) took the second half:
-    # ``assignment_store_enabled`` was the writerless assignment lane's own flag
-    # and was constant ``true`` from the day it was written.
-    assert status["persona_instance_runtime"] == {"enabled": True}
-    # S56 retired these build_status rows with the worker/bundle/envelope lanes.
-    for retired in (
-        "worker_sessions",
-        "active_worker_sessions",
-        "repo_bundles",
-        "repo_bundle_closeout",
-        "bundle_queue",
-        "repo_locks",
-        "lanes",
-        "production_envelope",
-        "swarm",
-        "swarm_budget",
-    ):
-        assert retired not in status, retired
-    # RT-WRITERLESS-GOAL-STATUS-KEYS: the writer-less goal-lane projections went too.
-    assert "runtime_instances" not in status
-    assert "foreground_runtime" not in status
-    # Only the rows that exist: building status mints no hidden copy of every agent any more
-    # (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
-    assert {item["persona_id"] for item in status["persona_instances"]} == {"dev"}
-    status_lane_agents = {item["persona_id"]: item for item in status["agents"]}
-    assert "personainst_dev_agent_1" in status_lane_agents
-    assert status_lane_agents["personainst_dev_agent_1"]["source_persona_id"] == "dev"
-    # Residue-slim R2: the fat tool payloads (tool_resolution) + the retired
-    # agent_hud_state leave the row; the head keeps a typed visibility_ref pointer
-    # + the always-visible scalars, fetched in full via `harness persona-instance
-    # detail`.
-    assert "agent_hud_state" not in status_lane_agents["personainst_dev_agent_1"]
-    assert "tool_resolution" not in status_lane_agents["personainst_dev_agent_1"]
-    assert isinstance(status_lane_agents["personainst_dev_agent_1"]["visibility_ref"], dict)
-    assert status_lane_agents["personainst_dev_agent_1"]["visibility_ref"]["evicted"] is True
-    assert isinstance(status_lane_agents["personainst_dev_agent_1"]["mutation_boundary"], dict)
-    assert snapshot["persona_instance_runtime"]["enabled"] is True
-    assert {item["persona_id"] for item in list(snapshot["persona_instances"].values())} == {"dev"}
-    snapshot_lane_agents = {item["persona_id"]: item for item in snapshot["agents"]}
-    # S56 INVERSION: this used to pin "personainst_dev_agent_1 not in the snapshot agent
-    # catalog", but that only held because build_snapshot seeded ``workers = []``
-    # so the instance derived IDLE while build_status (handed the real worker
-    # store) saw it active. Both projections now share one unconditional roster,
-    # so an ACTIVE instance appears in both agent lanes; idle ones still don't
-    # (see test_snapshot_exposes_operator_created_idle_persona_instance).
-    assert "personainst_dev_agent_1" in snapshot_lane_agents
-    assert snapshot_lane_agents["personainst_dev_agent_1"]["source_persona_id"] == "dev"
-
-
-def test_snapshot_exposes_operator_created_idle_persona_instance(monkeypatch, isolate_agent_runtime_root):
-    cfg = _assignment_config()
-    monkeypatch.setattr("agent_runtime.snapshot.envelope.load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr("agent_runtime.snapshot.sections.load_agent_runtime_config", lambda: cfg)
-    # The roster offers a profile-backed agent only while its profile exists (roster_reach, f2dedfc9ed).
-    from hermes_cli.profiles import get_profile_dir
-
-    home = get_profile_dir("reviewer")
-    home.mkdir(parents=True, exist_ok=True)
-    (home / "config.yaml").write_text("{}", encoding="utf-8")
-    created = mint_free_floating("profile_reviewer")
-
-    snapshot = build_snapshot()
-    by_id = {item["persona_instance_id"]: item for item in list(snapshot["persona_instances"].values())}
-
-    assert created.id in by_id
-    assert by_id[created.id]["agent_profile_id"] == created.id
-    assert by_id[created.id]["persona_id"] == "profile_reviewer"
-    assert by_id[created.id]["source_persona_id"] == "profile_reviewer"
-    assert by_id[created.id]["source_profile_id"] == "reviewer"
-    assert created.id == "personainst_profile_reviewer"
-    assert by_id[created.id]["state"] == "idle"
-    assert by_id[created.id]["lifecycle_mode"] == "free_floating"
-    assert by_id[created.id]["mode"] == "free_floating"
-    # S56 dropped active_worker_session_id from the model and every wire row.
-    assert "active_worker_session_id" not in by_id[created.id]
 
 
 def test_persona_instance_create_without_display_name_refuses_and_mints_nothing(monkeypatch, capsys, isolate_agent_runtime_root):

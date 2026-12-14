@@ -8,8 +8,6 @@ and the calls, so each lean row's fields and each skill's row are the values tha
 
 from __future__ import annotations
 
-import ast
-from pathlib import Path
 
 import pytest
 
@@ -20,7 +18,6 @@ from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.serve import method_tier
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
 
-ROOT = Path(__file__).resolve().parents[2]
 SKILLS = {"meadow-mowing": "How to mow a meadow.", "orchard-pruning": "When and where to prune.",
           "zz-river-fording": "Crossing water safely."}
 
@@ -115,27 +112,3 @@ def test_a_bad_param_is_invalid_params(method, params):
     assert reply["error"]["data"]["reason"] == "invalid_params"
 
 
-def _imported_modules(path: Path) -> set[str]:
-    found: set[str] = set()
-    package = ".".join(path.relative_to(ROOT).with_suffix("").parts[:-1])
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Import):
-            found.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            if node.level:
-                base = package.rsplit(".", node.level - 1)[0] if node.level > 1 else package
-                found.add(f"{base}.{node.module}" if node.module else base)
-            else:
-                found.add(node.module or "")
-    return found
-
-
-@pytest.mark.parametrize(
-    "relative",
-    ["agent_runtime/serve/rpc/serve_rpc/reads.py", "agent_runtime/prompt_observability/installed_skills.py",
-     "agent_runtime/prompt_observability/skills_context.py"],
-)
-def test_the_installed_skill_reads_import_nothing_under_the_snapshot(relative):
-    imported = _imported_modules(ROOT / relative)
-    assert imported, relative
-    assert not {name for name in imported if name == "agent_runtime.snapshot" or name.startswith("agent_runtime.snapshot.")}

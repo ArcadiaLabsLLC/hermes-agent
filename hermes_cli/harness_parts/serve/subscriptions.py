@@ -104,71 +104,6 @@ class SubscriptionLanes:
             with self.connection_sinks_lock:
                 self.connection_sinks.pop(key, None)
 
-    def _reclaim_abandoned_streams(self, connection: Any) -> int:
-        """Cancel the departed connection's infinite ``harness stream``.
-
-        THE POOL IS FOUR WORKERS WIDE and ``harness stream`` is an argv
-        request that never returns, so every abandoned one is a worker
-        permanently gone. The ``cancel`` op's own comment says what that
-        costs — "otherwise four watchdog cycles exhaust the entire serve
-        pool with abandoned streams" — and until now the ONLY thing that
-        set the event was that op, sent by a launcher that came BACK. A
-        client that simply died, or a socket session that closed, left its
-        stream running forever, and the next argv request queued behind a
-        pool with no free worker and emitted nothing at all. That is the
-        measured 2026-08-27 shape: >120s of zero frames for a ``characters
-        list``, the identical argv answered in ~6s on a later connection.
-        ``agent_runtime.serve.socket.request_control`` already states this as the
-        contract — the stream handler "must release its worker when its
-        consumer disconnects" — and nothing implemented the disconnect half.
-
-        Deliberately narrower than ``_release_subscription``'s "do NOTHING
-        else", and not a softening of it: that rule is about BACKEND state
-        surviving its clients, which is the whole durable-service premise.
-        This touches no backend state. It reclaims a worker that is
-        producing frames for a socket nobody is reading, and it reclaims it
-        for exactly the one request shape the cancel path already calls the
-        sole safe cooperative exception — read-only, infinite, with a
-        polled seam. Chat turns and every mutation are untouched: they stay
-        uninterruptible, because a half-applied mutation is worse than a
-        held worker and a killed turn is lost recording.
-        """
-
-        if connection is None:
-            return 0
-        return self._cancel_standing_streams(self._owner_of(connection), connection)
-
-    def _reclaim_stdio_streams(self) -> int:
-        """The stdio consumer is gone (EOF, or its ``shutdown`` order): cancel ITS streams.
-
-        The same reclaim a closed socket gets, for the inherited pipe. Without it an
-        ending serve joined the stdio launcher's own standing ``harness stream``
-        forever — the stuck worker of the 2026-09-26 wedge.
-        """
-
-        return self._cancel_standing_streams(self._owner_of(None), None)
-
-    def _cancel_standing_streams(self, owner: str, connection: Any) -> int:
-        with self.inflight_lock:
-            abandoned = [
-                request
-                for request in self.inflight.values()
-                if request.is_runtime_stream and request.owner == owner
-            ]
-        for request in abandoned:
-            request.cancel_event.set()
-        if abandoned:
-            self._service_log(
-                {
-                    "event": "serve_stream_worker_reclaimed",
-                    "boot_id": self.boot_id,
-                    "connection": owner,
-                    "client": getattr(connection, "client", None),
-                    "request_ids": sorted(item.rid for item in abandoned),
-                }
-            )
-        return len(abandoned)
-
     def _cancel_owner_queued_requests(self, owner: str) -> int:
         """A Future cancelled before execution cannot have changed durable state."""
         with self.inflight_lock:
@@ -195,7 +130,7 @@ class SubscriptionLanes:
         return count
 
     def _on_connection_closed(self, connection: Any) -> None:
-        """The ONE disconnect path: unsubscribe, then reclaim the worker.
+        """The ONE disconnect path: unsubscribe, then cancel the connection's queued requests.
 
         Both doors call this rather than ``_release_subscription`` on its
         own, so a lane added later cannot get one half and not the other —
@@ -206,7 +141,6 @@ class SubscriptionLanes:
             launcher_sink = self.connection_sinks.get(self._owner_of(connection)) if connection is not None else None
         self._release_subscription(connection)
         self._cancel_owner_queued_requests(self._owner_of(connection))
-        self._reclaim_abandoned_streams(connection)
         # Launcher supervision: the connection that last beat closing is a "drop", not a crash.
         # Read as an attribute so this lane stays usable without the supervision mixin.
         watchdog = getattr(self, "launcher_watchdog", None)

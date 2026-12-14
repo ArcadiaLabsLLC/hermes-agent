@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import paths
-from agent_runtime.agents import persona_instances_dir, persona_instance_path
+from agent_runtime.agents import persona_instance_path
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
@@ -25,21 +25,6 @@ pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root", "persisted_pe
 
 def _hidden_copies() -> list[str]:
     return sorted(i.id for i in PersonaInstanceStore().list_all() if i.id == persona_instance_id_for(i.persona_id))
-
-
-def test_a_fresh_namespace_boot_and_snapshot_builds_write_no_hidden_copy():
-    """Kill-mutation: list a persona's hidden copy back into ``snapshot/sections.py`` (``ensure_for_personas``
-    restored) → rows appear, red."""
-    from agent_runtime.snapshot import build_snapshot
-    from agent_runtime.status import build_status
-
-    ensure_default_scope(boot=True)
-    build_snapshot()
-    build_snapshot()
-    build_status()
-    assert _hidden_copies() == []
-    rows = persona_instances_dir()
-    assert not rows.exists() or not any(rows.glob("*.json"))
 
 
 def test_the_first_new_chat_places_an_instance_in_the_default_workspace():
@@ -75,7 +60,6 @@ def test_a_bind_on_an_agents_bare_name_is_refused():
     channel = persona_instance_id_for("profile_alice")
     opened = PersonaInstanceStore().open_chat(persona_id="profile_alice", session_id=f"persona_chat_{channel}_0123456789ab")
     assert opened.id == channel and opened.adopted_from_global
-
 
 
 def test_a_cli_open_on_an_agents_bare_name_says_it_is_not_placed(monkeypatch, capsys):

@@ -14,11 +14,10 @@ import pytest
 
 from agent_runtime.board import defaults as board_models
 from agent_runtime.board import order as board_order
-from agent_runtime.board import board_def_path, board_cards_dir, board_card_path, board_archived_card_path, board_conflict_path, board_idempotency_path
+from agent_runtime.board import board_cards_dir, board_card_path, board_archived_card_path, board_conflict_path, board_idempotency_path
 from agent_runtime.board import BoardStore
 from agent_runtime.vocabulary import NotFound, StaleRevision, SyncConflict
 from agent_runtime.store import EventLog
-from agent_runtime.snapshot import build_snapshot
 from agent_runtime.store import WorkspaceStore
 
 
@@ -189,40 +188,6 @@ def test_legacy_linked_goal_id_is_ignored_when_loading_a_card():
 
 
 # ── bounded / redacted projection ─────────────────────────────────────────
-
-
-def test_projection_masks_secrets_and_flags_truncation():
-    ws = _make_workspace()
-    store = BoardStore()
-    long_desc = "x" * 5000
-    store.add_card(workspace_id=ws, title="Big", description=long_desc)
-    store.add_card(workspace_id=ws, title="Leak", description="api_key=DEADBEEFDEADBEEF12345 secret here")
-    snap = build_snapshot()
-    board = next(b for b in list(snap["boards"].values()) if b["workspace_id"] == ws)
-    big = next(c for c in board["cards"] if c["title"] == "Big")
-    assert big["description_truncated"] is True
-    assert len(big["description"]) == 2048
-    leak = next(c for c in board["cards"] if c["title"] == "Leak")
-    assert "DEADBEEF" not in leak["description"]
-    assert "[redacted]" in leak["description"]
-
-
-def test_projection_parity_warnings_orphan_and_conflict():
-    ws = _make_workspace()
-    store = BoardStore()
-    card = store.add_card(workspace_id=ws, title="A")
-    # orphaned board: workspace_id that does not resolve
-    store.create(workspace_id="ws_ghost", title="Ghost")
-    # conflict sidecar
-    board_id = board_models.default_board_id(ws)
-    conflict = board_conflict_path(board_id, card.card_id)
-    conflict.parent.mkdir(parents=True, exist_ok=True)
-    conflict.write_text("{}", encoding="utf-8")
-
-    snap = build_snapshot()
-    codes = {w.get("code") for w in (snap.get("parity", {}).get("warnings") or [])}
-    assert "orphaned_board" in codes
-    assert "board_card_conflict" in codes
 
 
 # ── serve fingerprint invalidation ────────────────────────────────────────
@@ -454,42 +419,6 @@ def test_a_readable_board_still_allocates_beside_an_unreadable_one():
         store.add_card(board_id=blinded_board, title="nope")
     added = store.add_card(board_id=other.board_id, title="fine")
     assert added.order_key
-
-
-def test_the_board_projection_states_how_many_rows_it_could_not_read():
-    """THE board projection witness (class (ii)): the counts TRAVEL.
-
-    *Probed:* the row's ``cards_unreadable`` and the core's
-    ``boards_unreadable``, each driven with two distinct values, while the
-    readable rows still project.
-
-    *Mutation:* drop the ``unreadable += 1`` accumulators in ``_scan_card_dir``
-    / ``scan_all``. Constant zero cannot match two driven counts.
-    """
-
-    store, board_id, cards = _seeded_board(3)
-    clean = build_snapshot()
-    assert clean["boards"][board_id]["cards_unreadable"] == 0
-    assert clean["boards_unreadable"] == 0
-    assert clean["boards"][board_id]["active_card_count"] == 3
-
-    for driven in (1, 2):
-        _blind_card(board_id, cards[driven - 1].card_id)
-        snapshot = build_snapshot()
-        row = snapshot["boards"][board_id]
-        assert row["cards_unreadable"] == driven, row["cards_unreadable"]
-        # The rows that DID decode are still projected — the count is not
-        # bought by dropping the board.
-        assert row["active_card_count"] == 3 - driven
-
-    # And a board whose own def will not decode is counted, not vanished.
-    for driven, extra_ws in ((1, "Extra One"), (2, "Extra Two")):
-        ws = _make_workspace(extra_ws)
-        extra = store.ensure_default_board(ws)
-        board_def_path(extra.board_id).write_text("{truncated", encoding="utf-8")
-        snapshot = build_snapshot()
-        assert snapshot["boards_unreadable"] == driven, snapshot["boards_unreadable"]
-        assert board_id in snapshot["boards"]
 
 
 def test_a_board_with_an_unreadable_card_file_refuses_realm_publish_typed():

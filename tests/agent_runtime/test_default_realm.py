@@ -121,12 +121,3 @@ def test_the_argv_verb_and_the_method_answer_one_row(monkeypatch):
     assert (argv["changed"], method["changed"]) == (True, False)
 
 
-def test_the_snapshot_carries_the_resolved_default_realm():
-    """Mutation: emit the raw pointer instead of the resolved id -> None before a default is set, red."""
-    from agent_runtime.snapshot import build_snapshot
-
-    ensure_default_scope()
-    assert build_snapshot()["default_realm_id"] == DEFAULT_REALM_ID
-    team = RealmStore().create(name="Team")
-    _rpc("runtime.realm.set_default", realm_id=team.id)
-    assert build_snapshot()["default_realm_id"] == team.id

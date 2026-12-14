@@ -1,7 +1,7 @@
 """h-perf-guard: a slower chat turn fails a test.
 
 Every 2026-10-05/06 latency defect -- a demote core per turn, turn-1 bundle rebuilds, inline
-catalog walks, a chat turn queued behind parked hydrate riders, a re-sent turn running a second
+catalog walks, a chat turn queued behind parked shared-lane riders, a re-sent turn running a second
 handler -- was found by reading live logs; nothing failed. This file drives the serve's own path
 end to end and fails on any of them:
 
@@ -13,15 +13,11 @@ end to end and fails on any of them:
   runtime-provider resolve is pointed at it;
 * the chat-open prewarm (resident registry on) builds the chat's actor before turn 1, as a serve
   with ``hot_sessions_enabled`` does;
-* the stream hub's batch builder (``_batch_frames_with_liveness``) is handed each step's events
-  for a room that declared ``persona_chat_turn`` + ``persona_chat_open``, with the resident
-  snapshot worker bound.
 
 COUNTS are asserted exactly; spans get generous budgets (about 3x the 2026-10-06 numbers). The
 scenario is ``_run_guard``; this idle-box file asserts its counts and its budgets, and
 ``test_turn_cost_guard_counts_downstream.py`` (not idle-only) asserts the counts on every gate.
-Killing mutations (positive control, recorded in the CHANGE commit): ``batch_turn_roots`` answers
-``None`` (a demote core per turn); ``_installed_skill_catalog`` walks inline past its TTL (a
+Killing mutations (positive control, recorded in the CHANGE commit): ``_installed_skill_catalog`` walks inline past its TTL (a
 turn-path catalog walk); ``submit_accepted`` puts a chat turn on the shared lane (a rider holds
 the turn's worker).
 
@@ -43,10 +39,9 @@ Killing mutations: ``PRECONNECT_CONNECTIONS = 1`` (the title takes the one socke
 prewarm's ``_instance_as_the_send_path_stamps_it`` dropped (the actor is discarded); the
 ``defer_prewarmed_turn_persist`` seam answering False (no deferred-persist receipt).
 
-h-prep-contention: three stream readers of the chat (one ``hub``, two ``cli``, as live 2026-10-06
-19:03) poll and build their frames beside every turn, and another prewarmed actor's keep-warm chain
-fires every 50 ms. The readers share ONE turn-section read per section; no keep-warm refresh starts
-once the process has sent its first turn (at most one in flight); the warm budget holds. Killing
+h-prep-contention: another prewarmed actor's keep-warm chain fires every 50 ms beside every turn;
+no keep-warm refresh starts once the process has sent its first turn (at most one in flight); the
+warm budget holds. Killing
 mutation: ``keep_warm.keep_warm``'s ``_PROCESS_REQUEST_SENT`` check dropped (recorded in
 the commit).
 
@@ -68,19 +63,13 @@ import logging
 import sys
 import threading
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from tests.agent_runtime.test_pool_starve_downstream import _fields, _session
-from tests.agent_runtime.test_stream_turn_section import (  # (``home`` is a fixture)
-    DECLARING,
+from tests.agent_runtime.chat_root_helpers import (  # (``home`` is a fixture)
     INSTANCE,
-    ROOT,
-    _BuildCounter,
-    _batch_since,
-    _log_end,
     _seed_chat,
     home,
 )
@@ -90,7 +79,7 @@ import itertools
 
 MODEL = "gpt-5.6-luna"
 TURNS = 3
-#: The turn the hydrate riders park beside.
+#: The turn the shared-lane riders park beside.
 RIDER_TURN = 1
 #: The turn whose client message id is presented again while its handler runs.
 TWIN_TURN = 2
@@ -255,7 +244,7 @@ class _Serve:
         monkeypatch.setattr(skills_tool, "find_all_skills", counted_walk)
 
         def dispatch(argv: list[str]) -> int:
-            if argv[1] == "stream":  # a hydrate rider, parked on a snapshot build
+            if argv[1] == "rider":  # a shared-lane rider, parked on slow work
                 self.riders_parked.release()
                 self.release_riders.wait(60)
                 return 0
@@ -291,9 +280,9 @@ class _Serve:
 
         self.release_riders.clear()
         for index in range(RIDERS):
-            submit_accepted(self.pool, self.session._run, _ArgvRequest(f"ride-{index}", ["harness", "stream"]))
+            submit_accepted(self.pool, self.session._run, _ArgvRequest(f"ride-{index}", ["harness", "rider"]))
         for _ in range(RIDERS):
-            assert self.riders_parked.acquire(timeout=10), "a hydrate rider never reached a worker"
+            assert self.riders_parked.acquire(timeout=10), "a rider never reached a worker"
 
     def turn(self, index: int) -> tuple[int | None, dict]:
         rid = f"turn-{index}"
@@ -371,68 +360,6 @@ class _SendPathImports:
         monkeypatch.setattr(build_stamp, "_resolve", resolve)
 
 
-def _stream_gate(start: int, builds: _BuildCounter) -> tuple[list[str], int, int]:
-    """The hub's frames for every event since ``start``, for a room that declared the turn and
-    open overlays: ``(frame types, build bodies run, last offset)``."""
-
-    from agent_runtime.patch_coverage import PERSONA_CHAT_OPEN_CAPABILITY
-    from agent_runtime.stream.build import _batch_frames_with_liveness
-
-    batch = _batch_since(start)
-    if not batch:
-        return [], 0, start
-    before = builds.calls
-    frames = list(_batch_frames_with_liveness(
-        batch, base_offset=start, delta_patches=True, resync=False, heartbeat_interval_seconds=60,
-        fold_entities=sorted(set(DECLARING) | {PERSONA_CHAT_OPEN_CAPABILITY}),
-    ))
-    types = [frame.get("type") for frame in frames if frame.get("type") != "heartbeat"]
-    return types, builds.calls - before, batch[-1][0]
-
-
-class _Readers:
-    """h-prep-contention: the live serve's three stream readers of one chat (one ``hub``, two
-    ``cli`` -- 2026-10-06 19:03), each polling the log and building its frames for every new batch
-    while the turns run, as the serve's producers do."""
-
-    CALLERS = ("hub", "cli", "cli")
-    POLL_S = 0.1
-
-    def __init__(self, offset: int) -> None:
-        import agent_runtime.snapshot_turn_yield  # (the readers' lazy imports)
-        import agent_runtime.chat_turn.engine.turn_section_read
-        from agent_runtime.running_work import build_running_work
-
-        build_running_work()  # live readers were attached long before the chat; their imports are paid
-        self.stop = threading.Event()
-        self.frames: list[str] = []
-        self.threads = [threading.Thread(target=self._read, args=(caller, offset), daemon=True,
-                                         name=f"stream-reader-{index}-{caller}")
-                        for index, caller in enumerate(self.CALLERS)]
-        for thread in self.threads:
-            thread.start()
-
-    def _read(self, caller: str, offset: int) -> None:
-        from agent_runtime.patch_coverage import PERSONA_CHAT_OPEN_CAPABILITY
-        from agent_runtime.stream.build import _batch_frames_with_liveness
-
-        while not self.stop.wait(self.POLL_S):
-            batch = _batch_since(offset)
-            if not batch:
-                continue
-            for frame in _batch_frames_with_liveness(
-                batch, base_offset=offset, delta_patches=True, resync=False, heartbeat_interval_seconds=60,
-                fold_entities=sorted(set(DECLARING) | {PERSONA_CHAT_OPEN_CAPABILITY}), caller=caller,
-            ):
-                self.frames.append(str(frame.get("type")))
-            offset = batch[-1][0]
-
-    def close(self) -> None:
-        self.stop.set()
-        for thread in self.threads:
-            thread.join(30)
-
-
 def _arm_other_actor_keepwarm(monkeypatch, base_url: str):
     """Another prewarmed actor's keep-warm chain (live: eight chains from one prewarm pass),
     firing every 50 ms instead of every 15 s so it is inside every turn's window."""
@@ -493,15 +420,12 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
     )
     from agent_runtime.chat_turn import operator_turn_runtime as execute
     from agent_runtime.prompt_observability import skills_resolver
-    from agent_runtime.snapshot_worker import executor as executor_mod
-    from hermes_constants import get_hermes_home
 
     root_logger = logging.getLogger()
     log = _Log()
     previous_level = root_logger.level
     root_logger.addHandler(log)
     root_logger.setLevel(logging.INFO)
-    builds = _BuildCounter(monkeypatch)
     send_imports = _SendPathImports(monkeypatch)
     violations: list[str] = []
     budgets: list[str] = []
@@ -522,41 +446,26 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
         _seed_persona()
         _seed_chat()  # the agent and its previous chat
         initialize_persona_chat_runtime_registry()
-        assert executor_mod.bind(Path(get_hermes_home())), "the snapshot worker is off"
-        # The serve's worker is warm long before an operator opens a chat.
-        warm_worker = threading.Thread(target=executor_mod.bound_binding().turn_section, args=(ROOT,),
-                                       kwargs={"named": (INSTANCE,), "evict": 1}, daemon=True)
-        warm_worker.start()
-        readers = keepwarm_http = None
+        keepwarm_http = None
         serve = _Serve(monkeypatch, capsys)
         try:
             # ── the new chat ──────────────────────────────────────────────────
-            # The serve's catalog memo is COLD on its first chat: the hub's builds, its only other
-            # reader, run in the snapshot worker process (h-send-window: live turn 1 walked 312 ms).
+            # The serve's catalog memo is COLD on its first chat (h-send-window: live turn 1 walked 312 ms).
             skills_resolver._skill_catalog_memo.update(at=0.0, rows=None, walker=None)
-            start = _log_end()
             assert serve.run("open-1", [
                 "harness", "persona", "instance", "open-chat", "--persona", "dev",
                 "--persona-instance-id", INSTANCE, "--new-session", "--idempotency-key", "guard", "--json",
             ]) == 0
             root = json.loads(capsys.readouterr().out)["session_id"]
             outcome = _await_prewarm(log, root)
-            warm_worker.join(60)
-            types, cores, offset = _stream_gate(start, builds)
-            cores = max(cores, len(log.receipts("snapshot_build_core ")))
-            if cores or "delta" in types:
-                violations.append(f"chat open: {cores} full snapshot core(s), frames {types}")
             if outcome != "warmed":
                 violations.append(f"chat open: prewarm outcome={outcome}")
 
-            # h-prep-contention: three readers of the chat and another actor's keep-warm run
-            # beside every turn, as they did live.
+            # h-prep-contention: another actor's keep-warm runs beside every turn, as it did live.
             keep_warm._PROCESS_REQUEST_SENT.clear()
             keepwarm_http = _arm_other_actor_keepwarm(monkeypatch, provider.base_url)
-            readers = _Readers(offset)
 
             # ── three turns ───────────────────────────────────────────────────
-            sections_seen = len(log.receipts("turn_section "))
             windows_seen = len(log.receipts("send_window_receipt "))
             deferred_seen = len(log.receipts("first_turn_persist_deferred "))
             titles_seen = len(log.receipts("title_upgrade_started "))
@@ -567,27 +476,12 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
                 if index == RIDER_TURN:
                     serve.park_riders()
                 serve.walks.clear()
-                cores_before = len(log.receipts("snapshot_build_core "))
                 code, final = serve.turn(index)
                 timing = final.get("timing") or {}
                 if code != 0 or final.get("reply") != "hi there":
                     violations.append(f"turn {index}: exit {code}, reply {final.get('reply')!r}")
                     continue
 
-                types, cores, offset = _stream_gate(offset, builds)
-                cores = max(cores, len(log.receipts("snapshot_build_core ")) - cores_before)
-                if cores or types != ["persona_chat_turn"]:
-                    violations.append(f"turn {index}: {cores} full snapshot core(s), frames {types}")
-                sections = log.receipts("turn_section ")[sections_seen:]
-                sections_seen += len(sections)
-                built = [_fields(s) for s in sections if _fields(s).get("source") == "built"]
-                executors = [b.get("executor") for b in built]
-                offsets = [b.get("offset") for b in built]
-                if len(offsets) != len(set(offsets)):
-                    violations.append(f"turn {index}: {len(offsets)} turn-section reads for offsets {offsets} "
-                                      f"({len(_Readers.CALLERS)} readers of one root share one read per section)")
-                if not executors or set(executors) != {"worker"}:
-                    violations.append(f"turn {index}: turn-section read on the stream thread: {executors}")
                 if index == 0 and timing.get("visibility_bundle_builds") != 0:
                     violations.append(f"turn 0: visibility_bundle_builds={timing.get('visibility_bundle_builds')}")
                 deferred = [_fields(m) for m in log.receipts("first_turn_persist_deferred ")[deferred_seen:]]
@@ -630,7 +524,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
                     continue
                 if index == RIDER_TURN and int(anchor[0]["queue_ms"]) > QUEUE_BEHIND_RIDERS_MS:
                     budgets.append(f"turn {index}: queued {anchor[0]['queue_ms']} ms behind "
-                                      f"{RIDERS} parked hydrate riders")
+                                      f"{RIDERS} parked riders")
                 if int(anchor[0]["total_ms"]) > ACCEPT_TO_ANCHOR_MS:
                     budgets.append(f"turn {index}: accept->anchor {anchor[0]['total_ms']} ms "
                                    f"> {ACCEPT_TO_ANCHOR_MS}")
@@ -651,14 +545,11 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
                     budgets.append(f"turn {index}: anchor->request_sent {sent} ms > {bound}")
 
             # h-prep-contention: no keep-warm refresh once the process has sent a turn.
-            readers.close()
             first_sent = next((i for i, line in enumerate(log.lines) if line.startswith("send_prep_receipt ")), None)
             late = [m for m in log.lines[first_sent or 0:] if m.startswith("persona_chat_actor_prewarm_keepwarm ")]
             # One refresh may have been in flight when the first request left; none may start after it.
             if first_sent is None or len(late) > 1:
                 violations.append(f"{len(late)} keep-warm refresh(es) after the process sent its first turn")
-            if "persona_chat_turn" not in readers.frames:
-                violations.append(f"the attached readers built no turn frames: {readers.frames}")
 
             warm = [sent_by_turn[i] for i in range(1, TURNS) if i in sent_by_turn]
             if 0 in sent_by_turn and warm and sent_by_turn[0] > max(warm) + FIRST_TURN_OVER_WARM_MS:
@@ -678,11 +569,8 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
             violations.extend(_prefix_breaks(bodies))
         finally:
             serve.close()
-            if readers is not None:
-                readers.close()
             if keepwarm_http is not None:
                 keepwarm_http.close()
-            executor_mod.unbind()
             # Process state a bundled run's next file must not inherit.
             initialize_persona_chat_runtime_registry(enabled=False)
             execute._RUNTIME_RESOLVE_MEMO.clear()

@@ -585,33 +585,6 @@ def test_status_never_fails_because_telemetry_did(store_home, monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_the_mirror_is_in_no_freshness_fingerprint(store_home):
-    """A tombstone against a future "just add it to the fingerprint" reflex.
-
-    The mirror changes every ≤60s BY DESIGN. Inside serve's read-model
-    fingerprint that would hold the cache permanently cold; inside the stream's
-    scope fingerprint it would make the watchdog emit ``state.reconciled``
-    forever. Same churn rationale as the per-session turn store's documented
-    exclusion. Both fingerprints are allowlists, so the guarantee is simply
-    "never added" — which is precisely the kind of guarantee that decays
-    silently without a pin.
-    """
-
-    import inspect
-
-    from agent_runtime import stream
-    from agent_runtime.running_work import running_work_store_paths
-    from hermes_cli.harness_parts import serve
-
-    name = dispatch_delivery.DRAIN_STATE_FILENAME
-    assert name not in serve.constants._FINGERPRINT_ROOT_FILES
-    assert name not in serve.constants._FINGERPRINT_STORE_DIRS
-    assert all(name not in str(path) for path in running_work_store_paths())
-    # The fingerprint is three store-family helpers now; the pin reads them all.
-    assert name not in inspect.getsource(stream.fingerprint)
-    assert name not in inspect.getsource(serve.boot._runtime_state_fingerprint)
-
-
 # ---------------------------------------------------------------------------
 # 9. the JOIN — producer → queue → drain → forge → journal, as ONE guarantee
 #

@@ -7,8 +7,6 @@ from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import reconcile_profile_personas
-from agent_runtime.agents.profiles import profile_persona_discovery
-from agent_runtime.snapshot import build_snapshot
 from agent_runtime.agents import AgentStore
 from agent_runtime.install_roots import profile_home
 from hermes_cli import profiles as profile_mod
@@ -80,34 +78,6 @@ def test_discovery_failure_does_not_write_partial_personas(monkeypatch):
     with pytest.raises(OSError, match="cannot read profile root"):
         reconcile_profile_personas(AgentRuntimeConfig())
     assert AgentStore().list_all() == []
-
-
-def test_real_named_profile_is_admitted_before_snapshot_and_backs_template():
-    home = profile_mod._get_profiles_root() / "sample_agent"
-    home.mkdir(parents=True)
-    (home / "config.yaml").write_text("{}\n", encoding="utf-8")
-    crashed = profile_mod._get_profiles_root() / "crashed_shell"
-    crashed.mkdir(parents=True)
-    (crashed / ".env").touch()  # enough to list, not enough to serve
-
-    first = build_snapshot()
-    personas = [item for item in first["agents"] if item["persona_id"] == "profile_sample_agent"]
-    assert len(personas) == 1
-    templates = [item for item in first["available_personas"] if item["persona_id"] == "profile_sample_agent"]
-    assert len(templates) == 1
-    assert templates[0]["backs_persona_id"] == "profile_sample_agent"
-    assert [item.id for item in AgentStore().list_all()] == ["profile_sample_agent"]
-    build_snapshot()
-    assert [item.id for item in AgentStore().list_all()] == ["profile_sample_agent"]
-
-    second = profile_mod._get_profiles_root() / "second_agent"
-    second.mkdir(parents=True)
-    (second / "config.yaml").write_text("{}\n", encoding="utf-8")
-    profile_persona_discovery._admission_window.reset()  # elapsed discovery window
-    refreshed = build_snapshot()
-    assert {item["persona_id"] for item in refreshed["agents"]} == {
-        "profile_sample_agent", "profile_second_agent"
-    }
 
 
 def test_the_persona_list_call_admits_a_new_profile_before_any_frame():

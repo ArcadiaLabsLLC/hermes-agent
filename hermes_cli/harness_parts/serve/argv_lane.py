@@ -41,7 +41,6 @@ class _ArgvRequest:
         "interrupt_scope",
         "is_chat_turn",
         "is_long_run",
-        "is_runtime_stream",
         "key",
         "owner",
         "progress_monotonic",
@@ -79,7 +78,6 @@ class _ArgvRequest:
         self.is_long_run = any(
             tuple(tail[: len(shape)]) == shape for shape in _LONG_RUN_COMMANDS
         )
-        self.is_runtime_stream = bool(tail and tail[0] == "stream")
         self.cancel_event = threading.Event()
         self.interrupt_scope = InterruptScope()
         #: Which connection asked. ``stdio`` for the inherited pipe.

@@ -16,7 +16,7 @@ from hermes_time import now
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from tests.agent_runtime.test_frame_list_reads_boards_chats_channels import (
-    DEV, QA, _call, _frame, _result, two_agents_chatting,
+    DEV, QA, _call, _result, two_agents_chatting,
 )
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -30,19 +30,6 @@ def _tools(session_id: str, persona_id: str, names: list[str]) -> None:
                              persona_id=persona_id, payload={"tool_name": name, "summary": f"{name} ran",
                                                              "status": "ok"},
                              session_id=session_id, turn_id="turn-1"))
-
-
-def test_a_chats_trace_is_the_frames_trace_row(two_agents_chatting):
-    """KILLING MUTATION (seen red): the method answering ``{"entries": []}`` instead of the builder's row."""
-
-    _tools("chat_dev_1", "dev", ["read_file", "terminal"])
-    frame_rows = {row["persona_instance_id"]: row for row in _frame()["persona_chat_trace"]}
-
-    trace = _result("runtime.persona.chat.trace", {"persona_instance_id": DEV})["trace"]
-
-    assert trace == frame_rows[DEV]
-    assert [entry.get("tool_name") for entry in trace["entries"] if entry.get("tool_name")]
-    assert trace["session_id"] == "chat_dev_1"
 
 
 def test_an_agent_with_no_trace_yet_answers_no_entries(two_agents_chatting):

@@ -9,7 +9,6 @@ a record appear, and ``harness builds registry-path``.
 from __future__ import annotations
 
 import json
-import time
 from argparse import Namespace
 
 import pytest
@@ -126,23 +125,6 @@ def test_the_registry_lives_under_the_background_work_home_and_joins_the_store_p
     paths = running_work_store_paths()
     assert reg.registry_dir() in paths
     assert paths[-1].name == "state.db"
-
-
-def test_the_core_cache_fingerprint_stats_every_record(monkeypatch):
-    from agent_runtime.core_cache import fingerprint as fp
-
-    def collected():
-        entries = []
-        assert fp._collect_running_work(entries)
-        return {entry.path: (entry.mtime_ns, entry.size) for entry in entries}
-
-    before = collected()
-    record = write_record(reg.registry_dir(), _record())
-    after = collected()
-    assert str(record) in after and str(record) not in before
-    time.sleep(0.02)
-    write_record(reg.registry_dir(), _record(stage="linking", stage_detail="error LNK2019: unresolved"))
-    assert collected()[str(record)] != after[str(record)]
 
 
 def test_registry_path_verb_prints_the_reader_directory(capsys):

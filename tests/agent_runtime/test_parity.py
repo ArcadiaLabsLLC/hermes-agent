@@ -1,6 +1,5 @@
 from agent_runtime.parity import events_watermark
 from agent_runtime.vocabulary import ProjectionAccountant
-from agent_runtime.snapshot import _parity_warnings, build_snapshot
 
 
 def test_projection_accountant_tallies_and_samples():
@@ -96,32 +95,6 @@ def test_drop_samples_carry_the_by_design_flag():
     assert by_code["unrenderable_entry"]["by_design"] is False
 
 
-def test_build_snapshot_completeness_rows_all_carry_by_design(isolate_agent_runtime_root):
-    completeness = build_snapshot()["parity"]["completeness"]
-    # S9's compact snapshot has no mission-row projections in an empty runtime.
-    # RETARGETED at S56 (2026-08-01), not deleted: the three persona-chat
-    # accountants used to sit behind `persona_instance_runtime_enabled(cfg)`, so
-    # an empty runtime published `{}`. S56 deleted that gate — the roster and its
-    # accountants are unconditional now — so the empty-runtime frame carries the
-    # three rows at zero rather than no rows at all. The pin moves to the exact
-    # keyset so a FOURTH projection appearing (or one of these vanishing) still
-    # turns this red, which "== {}" would no longer do.
-    #
-    # WP-H1 (2026-08-03) is that fourth projection, and this red is the pin
-    # working: `running_work` accounts its own drops (exited PIDs, recycled
-    # PIDs, bounded tails, lane caps) and would otherwise have shed rows with no
-    # completeness row to declare them.
-    assert set(completeness) == {
-        "persona_chat_history",
-        "persona_chat_trace",
-        "operator_conversation",
-        "running_work",
-    }
-    assert all(row["considered"] == 0 for row in completeness.values())
-    for projection, row in completeness.items():
-        assert isinstance(row.get("by_design"), list), projection
-
-
 def test_projection_accountant_caps_drop_samples():
     acct = ProjectionAccountant("demo")
     for index in range(120):
@@ -187,80 +160,6 @@ def test_events_watermark_reports_offset(isolate_agent_runtime_root):
     assert wm["captured_at"] is not None
 
 
-def test_parity_warnings_flags_runtime_disabled():
-    warnings = _parity_warnings({"persona_instance_runtime": {"enabled": False}})
-    assert [w["code"] for w in warnings] == ["persona_instance_runtime_disabled"]
-
-
-def test_parity_warnings_flags_orphaned_trace_row():
-    data = {
-        "persona_instance_runtime": {"enabled": True},
-        "persona_instances": [{"persona_id": "neko_supervisor", "persona_instance_id": "personainst_neko"}],
-        "persona_chat_trace": [
-            {"persona_id": "profile_ghost", "persona_instance_id": "personainst_ghost", "entries": []},
-        ],
-        "summary": {"open_tasks": 0},
-        "tasks": [],
-    }
-    codes = [w["code"] for w in _parity_warnings(data)]
-    assert "trace_persona_not_in_instances" in codes
-
-
-def test_parity_warnings_clean_when_trace_matches_instance():
-    data = {
-        "persona_instance_runtime": {"enabled": True},
-        "persona_instances": [{"persona_id": "profile_alice", "persona_instance_id": "personainst_profile_alice"}],
-        "persona_chat_trace": [
-            {"persona_id": "profile_alice", "persona_instance_id": "personainst_profile_alice", "entries": []},
-        ],
-        # S4: operator_channels is an id-keyed map (empty here).
-        "operator_channels": {},
-        "summary": {"open_tasks": 0},
-        "goals": {},
-    }
-    assert _parity_warnings(data) == []
-
-
-def test_build_snapshot_carries_parity_envelope(isolate_agent_runtime_root):
-    snapshot = build_snapshot()
-    parity = snapshot["parity"]
-    assert parity["envelope_version"] == 1
-    assert isinstance(parity["build_ms"], int) and parity["build_ms"] >= 0
-    assert "event_offset" in parity["watermark"]
-    assert isinstance(parity["completeness"], dict)
-    assert isinstance(parity["warnings"], list)
-    assert isinstance(parity["drops"], list)
-
-
-def test_build_snapshot_parity_carries_sections_ms(isolate_agent_runtime_root):
-    snapshot = build_snapshot()
-    sections = snapshot["parity"]["sections_ms"]
-    assert isinstance(sections, dict)
-    # The documented, stable, lowercase section keys are always present (even a
-    # skipped lane records 0), and every value is a non-negative int ms.
-    for key in (
-        "agents_readiness",
-        "events",
-        "persona_chat",
-        "boards_offices",
-        "parity",
-    ):
-        assert key in sections, key
-        assert isinstance(sections[key], int) and sections[key] >= 0
-    # Prompt details are built per agent, on open (runtime.prompt_observability.agent): no frame phase.
-    assert "prompt_observability" not in sections
-    # Additive: build_ms still present and section timings never exceed it wildly.
-    assert isinstance(snapshot["parity"]["build_ms"], int)
-
-
-def test_build_snapshot_carries_redaction_mode_from_env(isolate_agent_runtime_root, monkeypatch):
-    monkeypatch.setenv("HERMES_REDACTION_MODE", "observe")
-
-    snapshot = build_snapshot()
-
-    assert snapshot["parity"]["redaction_mode"] == "observe"
-
-
 # B5 (2026-07-31): ``test_parity_warnings_flags_open_incident_budget`` stood
 # here, hand-feeding ``summary: {"open_tasks": 0, "open_incidents": 101}`` — a
 # summary shape ``build_snapshot`` has not emitted since contract 45 reduced the
@@ -313,93 +212,3 @@ def test_readable_log_carries_no_error_key(isolate_agent_runtime_root):
     assert "event_offset_error" not in wm
 
 
-def test_parity_envelope_warns_when_the_frame_has_no_source_position(
-    isolate_agent_runtime_root, monkeypatch
-):
-    import agent_runtime.parity as parity_mod
-
-    def _boom():
-        raise OSError(32, "share violation")
-
-    monkeypatch.setattr(parity_mod.event_rotation, "log_end_offset", _boom)
-
-    snapshot = build_snapshot()
-
-    warnings = snapshot["parity"]["warnings"]
-    codes = [w["code"] for w in warnings]
-    assert "event_offset_unknown" in codes
-    assert snapshot["parity"]["watermark"]["event_offset"] is None
-    detail = next(w["detail"] for w in warnings if w["code"] == "event_offset_unknown")
-    assert "resync" in detail
-
-
-def test_the_parity_watermark_does_not_count_events_appended_during_the_build(
-    isolate_agent_runtime_root, monkeypatch
-):
-    """The offset is captured BEFORE the first section is read, so it is a LOWER
-    bound on what the core carries.
-
-    THE DEFECT THIS NAMES (measured 2026-08-21). The offset used to be stat'd
-    inside ``parity_envelope``, at the END of a multi-second build whose content
-    was read at the start. An operator who dropped a QA agent onto the office
-    canvas while a build was in flight got a core that COUNTED the agent's
-    creation events in its offset but did not CARRY the agent in its content. The
-    launcher folded it, advanced its watermark past those events, and the stream
-    resumed its tail from that offset -- so they were never replayed and the
-    agent vanished from Mission Control. Every agent that predated the build
-    survived, which is the asymmetry that identified this as the producer's half.
-
-    The append below stands in for that drop: it lands strictly between
-    build-start and the watermark stamp. The post-build reading counted it; the
-    pre-build reading must not.
-    """
-
-    import pytest
-    from hermes_time import now
-
-    from agent_runtime import snapshot as snapshot_mod
-    from agent_runtime.store import EventLog
-    from agent_runtime.vocabulary import Event
-    from agent_runtime.parity import events_position
-
-    log = EventLog()
-    log.append(Event(ts=now(), type="persona_instance.created", task_id=None, run_id=None, persona_id="qa"))
-    before = events_position()["event_offset"]
-    assert before is not None and before > 0
-
-    appended: dict[str, int] = {}
-
-    # SCOPED, never `monkeypatch.undo()` — that drops the SHARED stack, taking
-    # tests/conftest.py's autouse root/credential pins with it and running the
-    # rest of the body against the operator's live .hermes (the 2026-08-17 EG-0.1
-    # leak the conftest witness now catches).
-    with pytest.MonkeyPatch.context() as patched:
-        original = snapshot_mod.parity_envelope
-
-        def _append_then_stamp(data, **kwargs):
-            # Mid-build write: the agent the operator just dropped.
-            EventLog().append(
-                Event(ts=now(), type="office.actor.upserted", task_id=None, run_id=None, persona_id="qa")
-            )
-            appended["after"] = events_position()["event_offset"]
-            return original(data, **kwargs)
-
-        patched.setattr(snapshot_mod.envelope, "parity_envelope", _append_then_stamp)
-        patched.setattr(snapshot_mod.sections, "parity_envelope", _append_then_stamp)
-        patched.setattr(snapshot_mod, "parity_envelope", _append_then_stamp)
-
-        offset = build_snapshot()["parity"]["watermark"]["event_offset"]
-
-    assert appended["after"] > before, "the fixture's mid-build append must move the log"
-    assert offset == before, (
-        "the parity watermark counted an event appended DURING the build "
-        f"(stamped {offset}, log was {before} when the build started, "
-        f"{appended['after']} when it ended). A client that folds this core "
-        "advances past that event and never replays it."
-    )
-
-    # NARROWED, NOT DISABLED. The pre-build capture is still a LIVE reading: a
-    # build that starts after that append reports the GROWN offset. A watermark
-    # that had merely been pinned (or frozen at a first reading) would satisfy
-    # the assertion above and fail this one.
-    assert build_snapshot()["parity"]["watermark"]["event_offset"] == appended["after"]

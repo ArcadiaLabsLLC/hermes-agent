@@ -47,62 +47,10 @@ import ast
 import inspect
 import pathlib
 
-import pytest
 
-from agent_runtime import snapshot as snapshot_mod, state_patches
+from agent_runtime import state_patches
 import agent_runtime.observability.health as observability
 from agent_runtime.agents import persona_assignments
-
-
-_SNAPSHOT_BUILDERS = (
-    snapshot_mod.build_snapshot,
-    snapshot_mod._build_snapshot_uncoalesced,
-    snapshot_mod._build_snapshot_in_runtime_scope,
-)
-
-
-@pytest.mark.parametrize("dropped", ["task_store", "run_store", "incident_store"])
-def test_no_snapshot_builder_accepts_a_store_it_never_reads(dropped: str):
-    """The whole chain, not just the public door.
-
-    Pinned at all three levels on purpose: the parameter was a pass-through,
-    so re-adding it to the public function alone would restore the lie, and
-    re-adding it to the private tail alone would restore the dead weight.
-    """
-
-    for builder in _SNAPSHOT_BUILDERS:
-        params = inspect.signature(builder).parameters
-        assert dropped not in params, (
-            f"{builder.__qualname__} accepts `{dropped}` again. It is not read "
-            "by _build_snapshot_in_runtime_scope; its only effect is to set "
-            "`custom_stores` and bypass coalescing, which makes the caller "
-            "believe it is observing its own fixture while the frame is built "
-            "from the default stores."
-        )
-
-
-def test_the_stores_a_snapshot_builder_does_read_are_still_accepted():
-    """The other half — this gate must be able to fail for the right reason.
-
-    Without it, deleting `agent_store` or `event_log` too would leave the test
-    above green, which would make it a gate that only ever says yes.
-    """
-
-    params = inspect.signature(snapshot_mod.build_snapshot).parameters
-    # ``prompt_skills_catalogs`` went with the frame's prompt_observability section
-    # (owner ruling 2026-11-22); its one caller builds the section directly.
-    for kept in ("agent_store", "event_log"):
-        assert kept in params, (
-            f"`{kept}` is READ by _build_snapshot_in_runtime_scope — dropping "
-            "it is a behaviour change, not a dead-parameter cleanup"
-        )
-
-
-def test_build_snapshot_refuses_a_store_it_cannot_honour():
-    """A caller who reaches for the old spelling gets an error, not silence."""
-
-    with pytest.raises(TypeError):
-        snapshot_mod.build_snapshot(task_store=object())
 
 
 def test_risk_if_ignored_takes_only_what_it_branches_on():

@@ -48,12 +48,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: chat-turn, install-roots, store, upstream-doors, vocabulary.
-- Waited on by: harness-cli, plugin-doors, realms, serve, snapshot.
+- Waited on by: harness-cli, plugin-doors, realms, serve.
 - Uses (links): vocabulary (40), store (10), chat-turn (6), install-roots (2), upstream-doors (2).
-- Used by (links): serve (80), realms (20), plugin-doors (7), snapshot (5), harness-cli (4).
+- Used by (links): serve (79), realms (20), plugin-doors (7), harness-cli (4).
 
 ### Upward edges it owns
 
@@ -63,7 +63,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/lens/__init__.py` |  | 128 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). | harness-cli, plugin-doors, realms, serve, snapshot |  |
+| `agent_runtime/lens/__init__.py` |  | 128 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). | harness-cli, plugin-doors, realms, serve |  |
 | `agent_runtime/lens/act.py` |  | 278 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). | plugin-doors |  |
 | `agent_runtime/lens/act_tools.py` |  | 72 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). |  |  |
 | `agent_runtime/lens/artifacts.py` |  | 177 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). |  |  |

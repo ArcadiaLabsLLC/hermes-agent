@@ -122,8 +122,6 @@ tests/agent/test_system_prompt_restore.py
 tests/agent_runtime/test_background_completion_attribution.py
 tests/agent_runtime/test_build_control.py
 tests/agent_runtime/test_build_detect.py
-tests/agent_runtime/test_core_cache_channel_table.py
-tests/agent_runtime/test_core_cache_home_closure.py
 tests/agent_runtime/test_events_reverse_read.py
 tests/agent_runtime/test_harness_terminal_safety.py
 tests/agent_runtime/test_locks.py
@@ -137,7 +135,6 @@ tests/agent_runtime/test_secret_assignment.py
 tests/agent_runtime/test_serve_boot_skill_install.py
 tests/agent_runtime/test_serve_rpc_chat_turn.py
 tests/agent_runtime/test_snapshot_session_db_ownership.py
-tests/agent_runtime/test_stream_coalescing.py
 tests/agent_runtime/chat_tools/test_terminal_envelope_grants.py
 tests/agent_runtime/test_tool_io_value_redaction.py
 tests/ci/test_e2e_screenshot_status.py

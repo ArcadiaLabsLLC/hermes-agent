@@ -264,36 +264,6 @@ def test_no_cli_row_carries_its_own_masking_or_truncation():
             assert fragment not in source, f"{name} re-implements {fragment!r}"
 
 
-def test_the_new_snapshot_seams_are_extractions_not_a_second_lane():
-    """`board_summary_row` / `office_summary_row` were lifted out of the two
-    `*_summary` loops so the CLI could share them. If a loop stopped calling its
-    seam, the snapshot would be back to its own copy — the exact shape this
-    stage retired, one level up."""
-
-    from agent_runtime import snapshot
-    from agent_runtime.board import summary as board_summary
-
-    boards = _code_without_prose(inspect.getsource(board_summary.boards_summary))
-    offices = _code_without_prose(inspect.getsource(snapshot._offices_summary))
-    assert "board_summary_row" in boards
-    assert "office_summary_row" in offices
-    # ...and the loops no longer hold a second copy of the bound.
-    assert "MAX_BOARD_CARDS_PROJECTED" not in boards
-    assert "MAX_OFFICE_ACTORS_PROJECTED" not in offices
-
-
-def test_the_projection_bounds_live_in_exactly_one_place():
-    from agent_runtime import snapshot
-    from agent_runtime.board import summary as board_summary
-
-    board_row = _code_without_prose(inspect.getsource(board_summary.board_summary_row))
-    office_row = _code_without_prose(inspect.getsource(snapshot.office_summary_row))
-    assert "MAX_BOARD_CARDS_PROJECTED" in board_row
-    assert "cards_truncated" in board_row
-    assert "MAX_OFFICE_ACTORS_PROJECTED" in office_row
-    assert "actors_truncated" in office_row
-
-
 def test_the_cli_only_count_is_deliberately_kept():
     """`active_cards` answers a different question from the wire's
     `active_card_count`. Pinned KEPT so the next sweep reads the reason instead

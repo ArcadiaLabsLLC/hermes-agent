@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime.work import course_authoring
 from agent_runtime.install_roots import paths
-from agent_runtime.work import COURSES_DIRNAME, course_checkout_dir, course_worktrees_dir
+from agent_runtime.work import course_checkout_dir, course_worktrees_dir
 from agent_runtime.work import CourseRefusal, CourseRefused
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realms import RealmSyncCredential
@@ -157,12 +157,6 @@ def test_a_clone_of_another_repo_refuses_url_mismatch(remote, tmp_path):
     with pytest.raises(CourseRefused) as caught:
         course_authoring.checkout(_credential(_url(elsewhere)))
     assert caught.value.reason is CourseRefusal.URL_MISMATCH
-
-
-def test_the_course_tree_is_outside_the_read_model_fingerprint():
-    from agent_runtime import core_cache
-
-    assert COURSES_DIRNAME in core_cache._EXCLUDED_STORE_ENTRIES
 
 
 # ── the method lane ──────────────────────────────────────────────────────────

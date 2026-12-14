@@ -3,7 +3,6 @@ from __future__ import annotations
 from agent_runtime.store import AgentRuntimeConfig, persona_records_from_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.snapshot import build_snapshot
 from agent_runtime.agents import AgentStore
 
 
@@ -43,12 +42,6 @@ def test_persisted_row_wins_over_config_row_with_the_same_id():
     AgentStore().save(stored)
     personas = {persona.id: persona for persona in ensure_persisted_personas(_config())}
     assert personas["base"].display_name == "Operator Override"
-
-
-def test_snapshot_surfaces_only_persisted_persona_rows():
-    AgentStore().save(AgentPersona("stored", "Stored", "custom", None, None, None, ""))
-    snapshot = build_snapshot()
-    assert [row["persona_id"] for row in snapshot["agents"]] == ["stored"]
 
 
 def test_empty_config_and_store_do_not_synthesize_personas():

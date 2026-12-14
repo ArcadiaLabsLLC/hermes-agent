@@ -28,15 +28,11 @@ that make covering them honest:
 
 from __future__ import annotations
 
-import ast
 import json
 import re
-import threading
-import time
 from datetime import datetime, timezone, UTC
 from pathlib import Path
 
-from tests._downstream.split_package_source import package_source
 from agent_runtime.vocabulary import Event
 from agent_runtime.patch_coverage import (
     COVERED_DOMAIN_EVENT_TYPES,
@@ -49,7 +45,6 @@ from agent_runtime.patch_coverage import (
     event_required_fold_tokens,
     normalize_fold_entities,
 )
-from agent_runtime.serve_stream_hub import StreamHub
 from agent_runtime.state_patches import SCOPE_PATCH_FIELDS
 from agent_runtime.store import (
     PATCH_OP_UPSERT,
@@ -57,12 +52,6 @@ from agent_runtime.store import (
     SCOPE_PATCH_ID,
     STATE_PATCHED_EVENT_TYPE,
     build_state_patch,
-)
-from agent_runtime.stream import (
-    FOLD_VARIANTS_FRAME_TYPE,
-    fold_variants_frame,
-    patch_batch_frame,
-    resolve_fold_variant,
 )
 
 _TS = datetime(2026, 9, 1, 12, 0, 0, tzinfo=UTC)
@@ -111,104 +100,6 @@ def _plain(offset: int, event_type: str, **payload):
         persona_id=None,
         payload=dict(payload),
     )
-
-
-# --------------------------------------------------------------------------- #
-# 1. The derivability census (plan §1.1's grep, pinned)
-# --------------------------------------------------------------------------- #
-#: Every ``active_id()`` call site in ``snapshot.py``, as the NORMALIZED source
-#: line that carries it, keyed by what the reader is FOR.
-#:
-#: Pinned as source text rather than as line numbers, and that is a deliberate
-#: departure from the plan's wording (which names ``:796,:800,:887,:927,:932,
-#: :964,:965`` at the 2026-09-01 baseline — all seven verified there). Line
-#: numbers make this census fail on any edit ABOVE the first reader, which is a
-#: red that teaches nothing and trains people to re-pin without reading. The
-#: text is stable under exactly the edits that do not add a reader, and the
-#: failure message below prints the live line numbers so the plan's spelling
-#: stays checkable by hand.
-#: (Lane R3 turned the snapshot's section builder into ``SnapshotFrameBuild``: the
-#: seven readers were the same seven, spelled on ``self``.) The three that fed the
-#: ``prompt_observability`` section — the situational HUD's workspace and realm NAMES
-#: and the roster-scoping kwarg — left the frame with it
-#: (RT-FU-AN-AGENTS-PROMPT-DETAILS-ARE-BUILT-WHEN-ITS-PANEL-OPENS-NOT-ON-EVERY-AGENT-LIST):
-#: one agent's prompt details are built on open, reading both pointers once, outside
-#: the core. Three readers remain; two reach the core, each list reading its pointer once for its per-row flags
-#: and its top-level pointer (RT-PKG-ETERNIA-LISTS-WORKSPACES-AND-REALMS-WITH-ONE-CALL).
-_ACTIVE_ID_READERS: dict[str, str] = {
-    "one agent's prompt details, built on open outside the core": (
-        "active_workspace_id, active_realm_id = workspace_store.active_id(), realm_store.active_id()"
-    ),
-    "the workspace list (``workspace_lists``): per-row active flag and the active_workspace_id pointer": (
-        "active_id=self.workspace_store.active_id(),"
-    ),
-    "the realm list (``workspace_lists``): per-row active flag and the active_realm_id pointer": (
-        "realms = realm_list(self.realms, workspaces=self.workspaces, active_id=self.realm_store.active_id())"
-    ),
-}
-
-#: The core readers above whose value does NOT reach the client as a pointer or as
-#: a per-row flag — the accounted residue of covering the activate events. None
-#: since the ``prompt_observability`` section left the frame: its three readers
-#: (the situational HUD's realm/workspace strings and the roster scoping) were the
-#: whole residue. The on-open reader is outside the core, so no ``scope`` patch
-#: can leave it stale.
-_INDIRECT_READERS: frozenset[str] = frozenset()
-
-
-def test_the_snapshot_reads_the_pointers_in_exactly_three_places():
-    """The derivability pin. A sixth reader fails HERE, with instructions.
-
-    Covering ``workspace.activated`` means claiming the ``scope`` patch says
-    everything a demoted core would have. That claim is only as good as the list
-    of things the core derives from the pointers, so the list is enumerated
-    rather than believed.
-    """
-
-    import agent_runtime.snapshot as snapshot_module
-
-    # The package lane R3 split snapshot.py into, read as one text.
-    source = package_source(snapshot_module)
-    lines = source.splitlines()
-    found: dict[str, list[int]] = {}
-    for number, raw in enumerate(lines, 1):
-        if "active_id()" not in raw:
-            continue
-        normalized = " ".join(raw.split())
-        found[normalized] = found.get(normalized, []) + [number]
-
-    expected = {" ".join(text.split()) for text in _ACTIVE_ID_READERS.values()}
-    actual = set(found)
-    unexpected = actual - expected
-    missing = expected - actual
-    where = {text: found[text] for text in sorted(actual)}
-    assert not unexpected, (
-        "A NEW reader of the active-scope pointers appeared in snapshot.py:\n"
-        + "\n".join(f"  line {found[text]}: {text}" for text in sorted(unexpected))
-        + "\n\nThis census is the derivability audit behind covering "
-        "workspace.activated/realm.activated (patch_coverage."
-        "LIVE_COVERED_DOMAIN_EVENT_TYPES). Before re-pinning it, answer the "
-        "question it exists to ask: can a client holding only "
-        "{active_workspace_id, active_realm_id} plus the workspace/realm lists "
-        "reproduce what your new reader put in the core?\n"
-        "  * YES  -> add it to _ACTIVE_ID_READERS with a name saying what it is "
-        "for, and to _INDIRECT_READERS if its value reaches the wire through "
-        "another section rather than as a pointer or a per-row flag.\n"
-        "  * NO   -> the scope patch now drops state the demoted core carried. "
-        "Either carry it in the patch, or take the two events back out of "
-        "LIVE_COVERED_DOMAIN_EVENT_TYPES and let the batch demote honestly.\n"
-        f"live census: {where}"
-    )
-    assert not missing, (
-        "An expected reader of the active-scope pointers is gone from "
-        f"snapshot.py: {sorted(missing)}\nlive census: {where}"
-    )
-    # MUTATION: build prompt_observability in the frame again and this reddens (its readers return).
-    assert len(found) == 3, where
-    # Non-vacuity: the three are three DISTINCT lines, not one line the
-    # normalizer collapsed a family onto.
-    assert sum(len(numbers) for numbers in found.values()) == 3, where
-    assert _INDIRECT_READERS < set(_ACTIVE_ID_READERS)
 
 
 def test_the_two_activate_events_are_covered_and_gated_on_the_scope_entity():
@@ -360,84 +251,6 @@ def test_a_cleared_pointer_is_a_null_on_the_wire_not_an_absent_key(monkeypatch):
 
 
 # --------------------------------------------------------------------------- #
-# 2. Per-subscriber promotion (the S5 shape, reused)
-# --------------------------------------------------------------------------- #
-def test_two_subscribers_split_one_switch_batch():
-    """The version-skew answer, and it is the mechanism that already exists.
-
-    A WS2 launcher declaring ``scope`` and an older one that does not are in one
-    room. The envelope carries both halves; the declarer resolves to the patch,
-    the non-declarer to the demoted core — which is byte-for-byte what it got
-    before WS1. No flag, no version gate (R-W0).
-    """
-
-    batch = [_scope_patch_event(10, "ws_b", "realm_a"), _plain(11, "workspace.activated", workspace_id="ws_b")]
-    required = batch_required_fold_tokens(event for _, event in batch)
-    assert required == frozenset({SCOPE_ENTITY})
-
-    envelope = fold_variants_frame(
-        patch=patch_batch_frame(batch, base_offset=9),
-        core={"type": "delta", "core": {"active_workspace_id": "ws_b"}},
-        required_tokens=required,
-    )
-    assert resolve_fold_variant(envelope, _DECLARING)["type"] == "patch"
-    assert resolve_fold_variant(envelope, _FIELDED)["type"] == "delta"
-    assert resolve_fold_variant(envelope, None)["type"] == "delta"
-    for declared in (_DECLARING, _FIELDED, None, frozenset()):
-        assert resolve_fold_variant(envelope, declared)["type"] != FOLD_VARIANTS_FRAME_TYPE
-
-
-def test_the_hub_hands_each_subscriber_its_own_half():
-    """The same claim end-to-end, over the real ``StreamHub`` with two real
-    subscriptions and two real pumps — because the resolver being right is not
-    the same fact as the fan-out calling it.
-
-    The S5 test shape (``test_fold_variants_promotion.py`` §5), reused with WS1's
-    batch: a WS2 launcher and a pre-WS2 one on the same runtime, one switch.
-    """
-
-    batch = [
-        _scope_patch_event(10, "ws_b", "realm_a"),
-        _plain(11, "workspace.activated", workspace_id="ws_b"),
-    ]
-    envelope = fold_variants_frame(
-        patch=patch_batch_frame(batch, base_offset=9),
-        core={"type": "delta", "core": {"active_workspace_id": "ws_b"}},
-        required_tokens=batch_required_fold_tokens(event for _, event in batch),
-    )
-    released = threading.Event()
-
-    def _source():
-        yield {"type": "hydrate", "core": {}}
-        yield envelope
-        released.wait(5.0)
-
-    hub = StreamHub(_source)
-    ws2: list[dict] = []
-    older: list[dict] = []
-    try:
-        hub.subscribe("ws2", sink=ws2.append, declared=_DECLARING)
-        hub.subscribe("older", sink=older.append, declared=_FIELDED)
-        deadline = time.monotonic() + 5.0
-        while time.monotonic() < deadline:
-            if len(ws2) >= 2 and len(older) >= 2:
-                break
-            time.sleep(0.02)
-    finally:
-        released.set()
-        hub.stop()
-
-    assert [frame["type"] for frame in ws2[:2]] == ["hydrate", "patch"]
-    assert [frame["type"] for frame in older[:2]] == ["hydrate", "delta"]
-    # The declarer's half really is the switch, not an empty promotion.
-    ((row,)) = ws2[1]["patches"]
-    assert (row["entity"], row["id"]) == (SCOPE_ENTITY, SCOPE_PATCH_ID)
-    assert row["changed"]["active_workspace_id"] == "ws_b"
-    # And neither of them ever saw the envelope.
-    assert all(frame["type"] != FOLD_VARIANTS_FRAME_TYPE for frame in ws2 + older)
-
-
-# --------------------------------------------------------------------------- #
 # 3. The producer
 # --------------------------------------------------------------------------- #
 def test_set_active_emits_the_scope_row_beside_its_domain_event(monkeypatch):
@@ -557,68 +370,6 @@ def _read_events(log) -> list[dict]:
     ]
 
 
-# --------------------------------------------------------------------------- #
-# 4. The cross-stack golden
-# --------------------------------------------------------------------------- #
-def test_scope_fixture_is_the_frame_the_producer_builds():
-    """``patch_scope.json`` is the launcher's byte-identical copy, so this side
-    must show the bytes are what the REAL ``patch_batch_frame`` produces — not
-    merely that a hand-written file parses.
-
-    The property worth pinning is that the row carries BOTH keys. A producer
-    that shipped only the pointer that moved would leave a client assembling a
-    pair from two frames, and the two could disagree at any point between them.
-    """
-
-    import hashlib
-
-    name = "patch_scope.json"
-    entries = dict(
-        reversed(line.split("  ", 1))
-        for line in (_FIXTURES / "MANIFEST.sha256").read_text(encoding="utf-8").strip().splitlines()
-    )
-    assert hashlib.sha256((_FIXTURES / name).read_bytes()).hexdigest() == entries[name], (
-        f"{name} drifted from MANIFEST.sha256 (cross-stack pin)"
-    )
-    golden = json.loads((_FIXTURES / name).read_text(encoding="utf-8"))
-    assert golden["type"] == "patch"
-    assert golden["schema_version"] == 2
-    assert "core" not in golden
-    ((row,)) = golden["patches"]
-    assert (row["entity"], row["id"], row["op"]) == (SCOPE_ENTITY, SCOPE_PATCH_ID, PATCH_OP_UPSERT)
-    assert set(row["changed"]) == set(SCOPE_PATCH_FIELDS)
-    assert golden["base_offset"] < row["seq"] <= golden["watermark"]["event_offset"]
-    # ``coalesced_count`` is the WHOLE batch: the paired ``workspace.activated``
-    # rides it and folds to nothing, which is what "covered" means.
-    assert golden["coalesced_count"] == 2
-    assert golden["coalesced_count"] > len(golden["patches"])
-
-    batch = [
-        (
-            row["seq"],
-            Event(
-                ts=datetime(2026, 7, 16, 12, 20, 0, tzinfo=UTC),
-                type=STATE_PATCHED_EVENT_TYPE,
-                task_id=None,
-                run_id=None,
-                persona_id=None,
-                payload={
-                    "entity": row["entity"],
-                    "id": row["id"],
-                    "op": row["op"],
-                    "changed": row["changed"],
-                },
-            ),
-        )
-    ]
-    live = patch_batch_frame(batch, base_offset=golden["base_offset"])
-    assert set(live) == set(golden)
-    assert [
-        {key: value for key, value in entry.items() if key != "ts"}
-        for entry in live["patches"]
-    ] == [{key: value for key, value in entry.items() if key != "ts"} for entry in golden["patches"]]
-
-
 def test_the_coverage_manifest_carries_the_two_new_chokepoints():
     """The launcher folds the same bytes, so the coverage table it reads must
     name the two events and the entity they ride."""
@@ -637,16 +388,3 @@ def test_the_coverage_manifest_carries_the_two_new_chokepoints():
         assert case["foldable"] is True
 
 
-def test_the_module_docstring_grep_is_not_the_only_census():
-    """Guard against the census above silently matching nothing: the regex it
-    depends on must find call sites in the file it claims to read."""
-
-    import agent_runtime.snapshot as snapshot_module
-
-    # The package lane R3 split snapshot.py into, read as one text.
-    source = package_source(snapshot_module)
-    assert len(re.findall(r"active_id\(\)", source)) == 4  # three lines, one of them reads both pointers
-    # The file really is the module the snapshot builder lives in.
-    tree = ast.parse(source)
-    names = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
-    assert "build_snapshot" in names

@@ -27,7 +27,7 @@ import json
 import pytest
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime import snapshot, status
+from agent_runtime import status
 from agent_runtime.agents import instance_busy_reason
 from agent_runtime.store import effective_config_summary, validate_runtime_config
 from agent_runtime.install_roots import paths
@@ -132,11 +132,6 @@ def test_the_validator_still_rejects_a_bad_live_value_and_passes_the_default():
     assert default["ok"] is True and default["errors"] == []
 
 
-def test_the_frame_still_publishes_the_live_config_scalar(isolate_agent_runtime_root):
-    frame = snapshot.build_snapshot()
-    assert "lock_acquire_timeout_seconds" in frame["runtime_config"]
-
-
 @pytest.mark.parametrize(
     "config",
     [
@@ -153,11 +148,8 @@ def test_the_persona_roster_is_emitted_whatever_the_retired_flag_says(
     (home / "config.yaml").write_text(yaml_io.dump(config), encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(home))
 
-    frame = snapshot.build_snapshot()
     data = status.build_status()
 
-    assert "persona_instances" in frame
-    assert frame["persona_instance_runtime"]["enabled"] is True
     assert data["persona_instance_runtime"] == {"enabled": True}
     assert isinstance(data["persona_instances"], list)
 
@@ -186,8 +178,6 @@ def test_a_persisted_lane_row_reaches_no_status_key(isolate_agent_runtime_root):
     class). A row an old release left on disk is the positive control: it is there, and nothing
     projects it."""
 
-    from agent_runtime import checkpoint
-
     legacy = paths.store_root() / "runtime_instances"
     legacy.mkdir(parents=True, exist_ok=True)
     row = legacy / "goalrt_liveread.json"
@@ -200,10 +190,6 @@ def test_a_persisted_lane_row_reaches_no_status_key(isolate_agent_runtime_root):
     assert "runtime_instances" not in data and "foreground_runtime" not in data
     # Kill-mutation: restore ``_foreground_runtime_state`` in ``_runtime_dirty_state`` → red.
     assert "foreground" not in data["dirty_state"]["runtime"]
-    # Kill-mutation: restore the ``runtime_instances`` EntityClass in ``ENTITY_CLASSES`` → red.
-    envelope = checkpoint.build_checkpoint(["runtime_instances", "runs"])
-    assert "runtime_instances" not in envelope["classes"]
-    assert "runtime_instances" in envelope["requested_absent"]
 
 
 def test_a_stale_persona_row_carrying_the_removed_worker_field_is_not_busy():

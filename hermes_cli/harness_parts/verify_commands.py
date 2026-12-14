@@ -76,7 +76,6 @@ def _cmd_verify(args) -> int:
                 "addopts=",
                 "-q",
                 "tests/agent_runtime/test_store.py",
-                "tests/agent_runtime/test_snapshot.py",
                 "tests/agent_runtime/test_status.py",
             ],
             cwd=repo_root,

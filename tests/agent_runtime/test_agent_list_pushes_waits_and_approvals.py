@@ -24,11 +24,9 @@ from agent_runtime.store import EventLog
 from agent_runtime.chats import PersonaChatClarifyTicketStore
 from agent_runtime.chats import persona_chat_frame_history
 from agent_runtime.running_work import EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED
-from agent_runtime.stream.frames import batch_is_running_work_only, batch_turn_roots
-from tests.agent_runtime.test_clarify_dismiss import _asked, _dismiss
 from tests.agent_runtime.test_persona_chat_frame_bound import INSTANCE, _chats, _instance
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
-from tests.agent_runtime.test_stream_turn_section import home
+from tests.agent_runtime.chat_root_helpers import home
 from tests.waiting import wait_until
 
 
@@ -63,47 +61,6 @@ def test_a_waiting_question_puts_its_token_on_its_chats_row(isolate_agent_runtim
     # Answered: the token clears, and the old chat is no longer pinned into the frame.
     assert "chat_003" not in rows
     assert all(row["clarify_token"] is None for row in rows.values())
-
-
-def test_the_overlay_row_carries_the_token_and_an_answer_clears_it(isolate_agent_runtime_root, home):
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
-    from agent_runtime.chat_turn import read_turn_sections
-    from agent_runtime.chats import chat_session_db_read_scope
-    from agent_runtime.snapshot_turn_yield import snapshot_yield_point
-
-    db = default_persona_session_db()
-    root = f"persona_chat_{INSTANCE}_000000000001"
-    assert ensure_persona_chat_session(session_db=db, session_id=root, persona_id="dev", title=root, required=True)
-    db.append_message(root, "user", "hello")
-    PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id=INSTANCE, session_id=root)
-    store = PersonaChatClarifyTicketStore()
-    token = store.mint(chat_session_id=root, persona_instance_id=INSTANCE, question="Ship it?")
-
-    sections, _timings = read_turn_sections(root, session_db_scope=chat_session_db_read_scope, yield_point=snapshot_yield_point, named=(INSTANCE,))
-    assert sections["persona_chat_history"]["clarify_token"] == token
-
-    store.settle(token, client_message_id="answer-1")
-    sections, _timings = read_turn_sections(root, session_db_scope=chat_session_db_read_scope, yield_point=snapshot_yield_point, named=(INSTANCE,))
-    assert sections["persona_chat_history"]["clarify_token"] is None
-
-
-def test_a_dismissed_question_rides_its_chats_overlay(tmp_path, monkeypatch):
-    chat, token = _asked(tmp_path, monkeypatch)
-    start = _log_end()
-
-    assert _dismiss(chat["session_id"], token)["result"]["outcome"] == "dismissed"
-
-    batch = _events_since(start)
-    notices = [event for _at, event in batch if event.type == "persona_chat.metadata_updated"]
-    assert [event.payload["change_kind"] for event in notices] == ["clarify_dismissed"]
-    assert notices[0].payload["persona_instance_id"] == chat["persona_instance_id"]
-    # The batch is a turn batch naming the chat's root, so the overlay re-reads that row alone.
-    assert [root for root, _offset in batch_turn_roots(batch)] == [chat["session_id"]]
-    # A second dismissal changes nothing and tells the stream nothing.
-    again = _log_end()
-    assert _dismiss(chat["session_id"], token)["result"]["outcome"] == "already_dismissed"
-    assert _events_since(again) == []
 
 
 def _manual_approvals():
@@ -158,23 +115,3 @@ def test_a_turns_approval_reaches_the_running_work_section(isolate_agent_runtime
     assert build_running_work()["pending_approvals"] == []
 
 
-def test_an_approval_only_batch_ships_the_running_work_section_and_rides_a_turn_batch(isolate_agent_runtime_root):
-    from agent_runtime.running_work.running.approval_presence import _append_approval_event
-
-    start = _log_end()
-    assert _append_approval_event(EVENT_APPROVAL_RAISED, "chat-a", "req-1", None)
-    assert _append_approval_event(EVENT_APPROVAL_SETTLED, "chat-a", "req-1", "resolved")
-    alone = _events_since(start)
-
-    assert batch_is_running_work_only(alone)
-    assert batch_turn_roots(alone) is None  # no root named: the section frame carries it
-
-    from agent_runtime.chat_turn import EVENT_TURN_STARTED
-    from agent_runtime.vocabulary import Event
-    from hermes_time import now
-
-    EventLog().append(Event(type=EVENT_TURN_STARTED, task_id=None, run_id=None, persona_id=None, ts=now(),
-                            payload={"persona_instance_id": INSTANCE, "root_chat_session_id": "chat-a",
-                                     "client_message_id": "c1", "turn_id": "t1"}, session_id="chat-a"))
-    with_turn = _events_since(start)
-    assert [root for root, _offset in batch_turn_roots(with_turn)] == ["chat-a"]
