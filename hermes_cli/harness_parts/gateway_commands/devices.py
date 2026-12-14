@@ -78,7 +78,7 @@ def cmd_gateway_pair(args) -> int:
     # The dial host is decided BEFORE the mint, so a root that cannot say where
     # a phone should dial refuses without having burned one of the three pending
     # codes the operator is allowed.
-    endpoint = listener_endpoint(root)
+    endpoint = listener_endpoint(root, expected_pin=certificate.fingerprint)
     dial, endpoints, failure = _dial_target(root, endpoint, args=args)
     if failure:
         return failure

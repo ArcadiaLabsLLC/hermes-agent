@@ -92,12 +92,20 @@ def _texts(params: Any, *keys: str, required: tuple[str, ...] = (), limit: int =
 def _runtime_gateway_id(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness gateway id``: this install's identity, read without minting one. Params: none."""
 
-    def handler():
-        from hermes_cli.harness_parts.gateway_identity_commands import _cmd_gateway_id
+    from agent_runtime.devices import gateway_identity_error, gateway_install_row, read_install_identity
+    from agent_runtime.install_roots import attach_root_observability, paths
+    from agent_runtime.vocabulary import object_envelope
 
-        return _cmd_gateway_id
+    def report():
+        owner = context.gateway_listener if context else None
+        identity = read_install_identity(owner.root if owner else paths.store_root())
+        if not identity.ok:
+            code, message = gateway_identity_error(identity)
+            return err(rid, _ERROR_CODES.get(code, ERR_CONFLICT), message, {"code": code, "reason": code})
+        row = gateway_install_row(identity, endpoint=owner.endpoint() if owner else None)
+        return ok(rid, attach_root_observability(object_envelope("gateway_install", row)))
 
-    return _run(rid, "runtime.gateway.id", context, handler)
+    return defer_or_inline(rid, "runtime.gateway.id", context, report)
 
 
 @method("runtime.gateway.introduce", tier=TIER_CONSOLE)

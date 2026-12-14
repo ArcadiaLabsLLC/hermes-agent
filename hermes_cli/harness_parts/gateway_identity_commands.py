@@ -8,15 +8,14 @@ error families.
 from __future__ import annotations
 
 from agent_runtime.install_roots import attach_root_observability
+from agent_runtime.devices import gateway_install_row
 from hermes_cli.harness_support import _object_envelope, _print_stage42, emit_harness_error
 
 __layer__ = "lanes"
 __all__ = [
-    "_GATEWAY_IDENTITY_ERROR_CODES",
     "_cmd_gateway_id",
     "_cmd_gateway_rename",
     "_gateway_identity_error",
-    "_gateway_install_row",
 ]
 
 
@@ -44,121 +43,10 @@ __all__ = [
 # rather than the machine owner's own shell.
 
 
-def _gateway_install_row(identity) -> dict:
-    """One `gateway id` / `gateway rename` row.
-
-    ``state`` is carried even on the success path, for the reason the frame
-    block carries it: ``loaded`` and ``minted`` are different facts about the
-    same root, and "minted" is how an operator learns this call is what created
-    the identity rather than reading one that was already there.
-    """
-
-    row = {
-        "install_id": identity.install_id,
-        "display_name": identity.display_name,
-        "state": identity.state,
-        "created_at": identity.created_at,
-        "path": identity.path,
-    }
-    # S2 (R-S2-1 / R-S2-2). Four facts a caller currently has to open a socket
-    # to learn, answered by a cold CLI process:
-    #
-    # * ``capabilities`` — what this BUILD can do, so S3's request loop can
-    #   feature-detect over the loopback argv lane without a listener anywhere.
-    #   The same tuple the ``gateway`` block stamps on every greeting, read from
-    #   the one module both sides import.
-    # * ``endpoints`` / ``endpoints_source`` — where another machine should dial
-    #   this one, and how confident that answer is. The SAME list a join payload
-    #   advertises (``candidate_endpoints``), so what this prints and what a
-    #   hello offers cannot drift.
-    # * ``listener`` — the live block minus nothing secret: an outcome, a host,
-    #   a port and the fingerprint a client pins. The private key is not in it
-    #   and there is no field for one.
-    #
-    # Best-effort as a whole: this verb is read-only by contract and Stage 4's
-    # install picker runs it against roots it does not own, so a store it cannot
-    # read degrades to the identity row rather than to an error.
-    # * ``dial_host`` — the ONE address every payload writer hands out (R-D1),
-    #   which is ``endpoints[0]`` and ``null`` when there is none. Printed as its
-    #   own key rather than left for a reader to slice off the list, because the
-    #   launcher renders it as a sentence and as a row label (R-D4: `Windows PC
-    #   (192.168.1.203)`, `Listening on 192.168.1.203:8765 · all interfaces`) and
-    #   two surfaces computing "the first one" independently is how a sheet ends
-    #   up naming an address no payload contains. It is deliberately NOT the
-    #   ``listener`` block: that one still reports the BIND, because "what is
-    #   this listener on" and "what should another machine dial" are different
-    #   questions and a wildcard is the honest answer to the first.
-    try:
-        from agent_runtime.install_roots import paths
-        from agent_runtime.devices import GATEWAY_CAPABILITIES
-        from agent_runtime.devices import (
-            candidate_endpoints,
-            dial_host,
-            listener_endpoint,
-        )
-
-        root = paths.store_root()
-        endpoint = listener_endpoint(root)
-        row["endpoints"] = candidate_endpoints(root)
-        row["endpoints_source"] = endpoint["source"]
-        row["listener"] = {
-            "host": endpoint.get("host"),
-            "port": endpoint.get("port"),
-            "source": endpoint["source"],
-        }
-        # The list this row already holds, not a second enumeration of it: since
-        # D1b that walk reads the routing table, which is a process spawn.
-        dial = dial_host(row["endpoints"])
-        row["dial_host"] = {"host": dial[0], "port": dial[1]} if dial else None
-        row["capabilities"] = list(GATEWAY_CAPABILITIES)
-    except Exception:
-        row.setdefault("endpoints", [])
-        row.setdefault("endpoints_source", "unknown")
-        row.setdefault("listener", {"host": None, "port": None, "source": "unknown"})
-        row.setdefault("dial_host", None)
-        from agent_runtime.devices import GATEWAY_CAPABILITIES
-
-        row.setdefault("capabilities", list(GATEWAY_CAPABILITIES))
-    return row
-
-
-#: ``error:<reason>`` → the harness error taxonomy. Split on the operator's next
-#: MOVE, which is what the exit families mean:
-#:
-#: * ``absent`` — nothing to show (3). Not an infrastructure fault: a root that
-#:   has never run a serve genuinely has no identity, and `gateway id` is
-#:   read-only by contract, so it reports that instead of minting one behind an
-#:   operator who only asked.
-#: * ``malformed_record`` / ``record_without_id`` — the file exists and will not
-#:   decode (1). Deliberately NOT a re-mint, per the asymmetry
-#:   `gateway_identity._decode` documents: a paired device may still name the id
-#:   in those bytes, and overwriting them to make a verb look tidy destroys the
-#:   only copy of the join key.
-#: * everything else is an I/O condition on the root — retryable in exactly the
-#:   sense family 7 already means (an AV hold releases, an operator fixes a
-#:   permission, the identical call then succeeds).
-_GATEWAY_IDENTITY_ERROR_CODES = {
-    "absent": "not_found",
-    "malformed_record": "store_corrupt",
-    "record_without_id": "store_corrupt",
-    "empty_display_name": "invalid_payload",
-}
-
-
 def _gateway_identity_error(identity, *, args) -> int:
-    reason = identity.state.split(":", 1)[1] if ":" in identity.state else identity.state
-    code = _GATEWAY_IDENTITY_ERROR_CODES.get(reason, "runtime_unavailable")
-    if reason == "absent":
-        message = (
-            f"{identity.path} does not exist: this runtime root has no gateway "
-            "install identity yet. One is minted by the first `harness serve` "
-            "against this root, or by `harness gateway rename <name>`."
-        )
-    else:
-        # The typed reason travels verbatim. It is the same vocabulary the
-        # `install` block puts on `ready`/`hello_ok`/`version`, so an operator
-        # comparing a frame against a verb reads one word, not two spellings.
-        message = f"{identity.path}: install identity is {identity.state}"
+    from agent_runtime.devices import gateway_identity_error
+
+    code, message = gateway_identity_error(identity)
     return emit_harness_error(
         RuntimeError(identity.state), args=args, code=code, message=message
     )
@@ -183,7 +71,7 @@ def _cmd_gateway_id(args) -> int:
     # wrong root returns a perfectly well-formed identity for a runtime the
     # operator did not mean (the 2026-08-12 incident's shape, with an id in it).
     envelope = attach_root_observability(
-        _object_envelope("gateway_install", _gateway_install_row(identity))
+        _object_envelope("gateway_install", gateway_install_row(identity))
     )
     _print_stage42(envelope, args=args, default_output="json")
     return 0
@@ -230,7 +118,7 @@ def _cmd_gateway_rename(args) -> int:
         identity = read_install_identity(root)
         if not identity.ok and not identity.state.endswith(":absent"):
             return _gateway_identity_error(identity, args=args)
-        row = _gateway_install_row(identity)
+        row = gateway_install_row(identity)
         # The name the WRITE would land — normalised by the module's own rule,
         # never the raw argument.
         row["display_name"] = cleaned
@@ -238,7 +126,7 @@ def _cmd_gateway_rename(args) -> int:
         identity = set_display_name(root, args.name)
         if not identity.ok:
             return _gateway_identity_error(identity, args=args)
-        row = _gateway_install_row(identity)
+        row = gateway_install_row(identity)
         # S2c: tell every paired install what we are called now. A display name
         # is CACHE at the far end (`gateway_peers`' split) — the install itself
         # is the authority for its own name — so a rename that nobody announced

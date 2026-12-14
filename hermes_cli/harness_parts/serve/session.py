@@ -311,7 +311,6 @@ class ServeSession(
         if exit_code is not None:
             return exit_code
         self._boot_embedded_discussions()
-        self._boot_gateway_lane()
         self._boot_register_instance()
         self._arm_service_stderr_log()
         self._prune_stale_records()
@@ -319,8 +318,7 @@ class ServeSession(
         self._boot_sweeps_and_ready_frame()
         self._announce_ready()
         self._start_background_workers()
-        self._bind_subscription_lanes()
-        self._start_pool_and_accepting()
+        self._start_loopback()
         self._arm_parent_watch()
         return self._serve_until_eof()
 
@@ -581,14 +579,8 @@ class ServeSession(
         # serve wins the per-root ownership lock) ────────────────────────────────
         self.socket_server: Any = None
         self.socket_lock: Any = None
-        #: The SECOND listener (remote-gateway Stage 1). ``None`` unless
-        #: ``remote_gateway.listen`` names an interface AND this serve owns the
-        #: loopback lane — the gateway lane is not a separate ownership question, it
-        #: is the same dispatcher answering on a second door, so a serve that lost
-        #: the per-root lock must not open one either. It shares the loopback lane's
-        #: lock, its pool and its drain; what it does not share is
-        #: the credential (per device, not per root) and the encryption (TLS).
-        self.gateway_server: Any = None
+        self.gateway_listener: Any = None
+        self._inactive_gateway_block = {"outcome": "socket_unavailable"}
         #: The reverse lanes (``reverse_lanes.open_reverse_lanes``): a paired phone's
         #: parked lane and its splice when this serve is the computer, and the lanes this
         #: engine dialled when it is the phone. Opened beside the pool, on every serve.
@@ -805,7 +797,7 @@ class ServeSession(
         self.connection_sinks: dict[str, _SafeSink] = {}
         self.connection_sinks_lock = threading.Lock()
 
-    def _start_pool_and_accepting(self) -> None:
+    def _start_pool(self) -> None:
 
         self.pool = RequestPool(self.pool_size)
         # Beside the pool, for the reason the socket waits for it: a computer's call over a
@@ -814,6 +806,8 @@ class ServeSession(
 
         with self.lane_lock:
             self.reverse_lanes = open_reverse_lanes(self)
+
+    def _start_loopback(self) -> None:
         # The socket starts ACCEPTING only now: the listener has been bound
         # since before the ready frame (so the port could be published), but a
         # connection whose first request landed before this pool existed would
@@ -831,27 +825,6 @@ class ServeSession(
                     }
                 )
                 self._close_socket_lane(reason="accept_start_failed")
-        if self.gateway_server is not None:
-            # Same two-phase start, same reason: the port was bound before the
-            # ready frame so it could be published, and accepting waits for the
-            # pool. A gateway lane that cannot start accepting closes BOTH doors
-            # through the shared closer, because a half-open runtime — loopback
-            # serving, gateway bound but deaf — is a state nothing downstream
-            # can describe.
-            try:
-                self.gateway_server.start_accepting()
-            except Exception as exc:
-                self._service_log(
-                    {
-                        "event": "serve_gateway_accept_start_failed",
-                        "boot_id": self.boot_id,
-                        "reason": type(exc).__name__,
-                    }
-                )
-                self._close_socket_lane(reason="gateway_accept_start_failed")
-        # Explicit construction + shutdown rather than ``with``: the drain's
-        # timeout path must be able to stop waiting on work that has proven it
-        # will not finish, and a context manager always joins.
 
     def _serve_until_eof(self) -> int:
 

@@ -156,7 +156,9 @@
     "runtime.gateway.devices.list",
     "runtime.gateway.id",
     "runtime.gateway.introduce",
+    "runtime.gateway.listen.get",
     "runtime.gateway.listen.set",
+    "runtime.gateway.listen.subscribe",
     "runtime.gateway.peers.join",
     "runtime.gateway.peers.list",
     "runtime.gateway.peers.revoke",
@@ -1327,7 +1329,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 6,
+  "revision": 7,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",
@@ -1457,7 +1459,9 @@
     "runtime.gateway.devices.list": "read",
     "runtime.gateway.id": "read",
     "runtime.gateway.introduce": "console",
+    "runtime.gateway.listen.get": "read",
     "runtime.gateway.listen.set": "console",
+    "runtime.gateway.listen.subscribe": "read",
     "runtime.gateway.peers.join": "console",
     "runtime.gateway.peers.list": "read",
     "runtime.gateway.peers.revoke": "console",

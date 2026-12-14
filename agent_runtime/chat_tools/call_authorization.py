@@ -289,7 +289,9 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.workspace.delete",
         # This machine's own LAN listen address and port: the desktop operator's network, never a
         # paired device's (the peer-directory verbs above are refused for the same reason).
+        "runtime.gateway.listen.get",
         "runtime.gateway.listen.set",
+        "runtime.gateway.listen.subscribe",
         # "Allow access" (RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-…): whether your devices may use
         # this machine is this machine's own Eternia's decision; a device that could set it could let itself in.
         "runtime.gateway.access.set",

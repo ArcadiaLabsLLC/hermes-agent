@@ -161,6 +161,7 @@ features:
         paths:
           - agent_runtime/install_roots/__init__.py
           - agent_runtime/install_roots/paths.py
+          - agent_runtime/install_roots/serve_discovery.py
           # runtime_resolution.py moved up from vocabulary (w1127m-hmdoors-vocabulary-4): which runtime root
           # this process resolved reads the root config through the store's parse cache, so it is this
           # feature's job, not a shared word.
@@ -880,6 +881,7 @@ features:
           - agent_runtime/devices/gateway_tls.py
           - agent_runtime/devices/gateway_access.py
           - agent_runtime/devices/gateway_listen_setting.py
+          - agent_runtime/devices/gateway_report.py
           - agent_runtime/devices/gateway_endpoints/
           - agent_runtime/devices/hello_address.py
       - id: devices.peers
@@ -1074,6 +1076,7 @@ features:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE
       - RT-PKG-HERMES-RECOVERS-ITS-OWN-SERVE-AFTER-ETERNIA-CLOSES
+      - RT-PKG-HERMES-APPLIES-THE-GATEWAY-LISTENER-SETTING-AND-REPORTS-WHETHER-YOUR-DEVICES-CAN-REACH-IT
     parts:
       - id: serve.rpc
         name: Named calls
@@ -1091,8 +1094,10 @@ features:
         paths:
           - agent_runtime/serve/registry/
       - id: serve.lifecycle
-        name: Local serve recovery
-        does: Reconciles one local runtime root and reports the authenticated boot or replaces it on request from Eternia's Hermes connection.
+        name: Local serve recovery and gateway listener
+        does: Reconciles the desktop gateway in place and reports its live address. Separately recovers an authenticated serve on request.
+        calls:
+          - runtime.gateway.listen.*
         paths:
           - agent_runtime/serve/lifecycle/
 

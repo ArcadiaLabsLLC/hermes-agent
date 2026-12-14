@@ -1,4 +1,4 @@
-"""What THIS hermes build can do on the peer/gateway lane, as four words.
+"""What THIS hermes build can do on the peer/gateway lane, as capability words.
 
 Ruling R-IP16, as consumed by S2: **feature-detect via
 ``hello_ok.gateway.capabilities``; a missing capability is a row state, never a
@@ -15,7 +15,7 @@ Two readers that must never disagree sit on opposite sides of a process
 boundary: the serve stamps the list onto its ``gateway`` block (so it rides
 ``ready`` / ``hello_ok`` / ``version``), and ``harness gateway id`` prints the
 same list from a cold CLI process with no listener anywhere. If the vocabulary
-lived in ``serve.py`` the CLI would have to import the serve loop to read four
+lived in ``serve.py`` the CLI would have to import the serve loop to read the capability
 strings; if it lived in ``gateway_commands.py`` the serve would have to import
 the CLI. So it lives here, with no imports at all, and both sides read the same
 tuple.
@@ -55,7 +55,7 @@ __all__ = [
     "with_capabilities",
 ]
 
-#: R-IP16's four words, sorted. Sorted rather than "in the order they shipped"
+#: R-IP16's words, sorted. Sorted rather than "in the order they shipped"
 #: because two builds that support the same set must publish the same bytes —
 #: a launcher comparing greetings across a re-boot should see equality, not a
 #: reordering it has to normalise.
@@ -71,6 +71,7 @@ __all__ = [
 GATEWAY_CAPABILITIES: tuple[str, ...] = (
     "announce",
     "introduce",
+    "listen_reconcile",
     "roster",
     "thread_read",
 )
@@ -87,7 +88,7 @@ def with_capabilities(block: Any) -> dict[str, Any]:
     """A COPY of *block* carrying :data:`GATEWAY_CAPABILITIES`.
 
     A copy and never a mutation, because the caller's dict is the return value
-    of ``start_gateway_listener`` and is also the thing a test compares against
+    of the gateway projection and is also the thing a test compares against
     a literal; a helper that edited it in place would make "what did the
     listener report" depend on whether this function had run yet.
 

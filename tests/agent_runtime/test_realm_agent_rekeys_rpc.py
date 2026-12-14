@@ -54,7 +54,7 @@ def _remote(credential):
         rpc = hello["rpc"]
         assert METHOD in rpc["methods"] and rpc["tiers"][METHOD] == "read"
         assert rpc["params"][METHOD] == ["realm_id", "persona_instance_ids", "client_scope"]
-        assert rpc["revision"] >= 6
+        assert rpc["revision"] >= 7
         yield connection, handle
 
 

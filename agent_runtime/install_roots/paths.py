@@ -155,6 +155,9 @@ SERVE_AUTH_TOKEN_FILENAME = "serve_auth_token"
 #: which the phone wheel does not ship.
 SERVE_INSTANCES_DIRNAME = "serve_instances"
 SOCKET_LOCK_FILENAME = "serve_socket.lock"
+OWNER_STATE_ABSENT = "absent"
+OWNER_STATE_UNREADABLE = "sidecar_unreadable"
+OWNER_STATE_MALFORMED = "sidecar_malformed"
 SOCKET_OWNER_FILENAME = "serve_socket.owner.json"
 
 
