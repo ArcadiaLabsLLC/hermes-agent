@@ -1,7 +1,8 @@
-"""The gateway's process and delivery state: pid liveness, the async-delivery context variable and its sentinel, the pending-agent sentinel, and whether cron pools run here.
+"""Gateway process and delivery state and the bundled platform names used by pairing.
 
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-GATEWAY-PUBLISHES-ITS-PROCESS-AND-DELIVERY-STATE``
+- ``FH-UP-THE-GATEWAY-PUBLISHES-BUNDLED-PLATFORM-NAMES``
 """
 
 from __future__ import annotations
