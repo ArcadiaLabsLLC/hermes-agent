@@ -33,7 +33,7 @@ import threading
 from functools import partial
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.vocabulary import read_flag, read_strings, read_text
 
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
@@ -43,6 +43,7 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_NOT_FOUND,
     RpcContext,
     defer_or_inline,
+    defer_read,
     err,
     ok,
 )
@@ -50,7 +51,7 @@ from agent_runtime.serve.rpc.serve_rpc.registry import method
 
 __layer__ = "lanes"
 
-__all__ = ["REALM_LANE_ONLY_METHODS", "REALM_METHODS", "REASON_CODES"]
+__all__ = ["REALM_LANE_ONLY_METHODS", "REALM_METHODS", "REASON_CODES", "operator_realm_row"]
 
 #: ``data.reason`` -> JSON-RPC code.
 REASON_CODES: dict[str, int] = {
@@ -216,15 +217,15 @@ def _agents_set(p: dict) -> dict:
                             publish_none=_param_flag(p, "none"), dry_run=_param_flag(p, "dry_run"))
 
 
-def _adopt(p: dict) -> dict:
+def _adopt(p: dict, *, context: RpcContext | None = None) -> dict:
     """Params: ``credential`` (required by the verb), ``server_id``, ``dry_run``, ``sort``."""
     from agent_runtime.realms import realm_adopt
 
     return realm_adopt(_credential(p), server_id=_param_text(p, "server_id"), dry_run=_param_flag(p, "dry_run"),
-                       sort=_param_text(p, "sort"))
+                       sort=_param_text(p, "sort"), owner=_rekey_reader(context))
 
 
-def _revoked(p: dict) -> dict:
+def _revoked(p: dict, *, context: RpcContext | None = None) -> dict:
     """Params: ``realm_id``, ``reason`` — a ``RealmRevokedReason`` (the
     ``realm.revoked`` event's) or a credential-mint refusal ``error.code``
     (``realms.git_host_unbound`` / ``realms.git_host_binding_lost``) —
@@ -237,7 +238,7 @@ def _revoked(p: dict) -> dict:
 
     realm_id, reason = _realm(p), _param_text(p, "reason", required=True)
     return realm_mark_revoked(realm_id, reason=reason, server_name=_param_text(p, "server_name"),
-                              occurred_at=_occurred_at(p))
+                              occurred_at=_occurred_at(p), reader=_rekey_reader(context))
 
 
 def _publishing_push(p: dict) -> dict:
@@ -302,12 +303,93 @@ REALM_LANE_ONLY_METHODS: dict[str, Callable[[dict], dict]] = {
 _REALM_VERB_LOCK = threading.Lock()
 
 
+def _rekey_reader(context: RpcContext | None):
+    """Authenticate against the live pairing, including on deferred work. Wire params grant nothing."""
+    from agent_runtime.chat_tools import is_machine_owner
+    from agent_runtime.devices import lookup_device, peer_store_root, read_install_identity
+    from agent_runtime.install_roots import paths
+    from agent_runtime.realms import RekeyOwner
+    from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, NotFound
+
+    caller = (context or RpcContext()).caller
+    if is_machine_owner(caller):
+        return None
+    if caller.kind != CALLER_DEVICE or not caller.device_id:
+        raise NotFound("resource unavailable")
+    device = lookup_device(peer_store_root(), caller.device_id)
+    install = read_install_identity(paths.store_root())
+    if (not install.install_id or not device or device.revoked or device.expired or not device.client_scope
+            or device.kind != DEVICE_KIND_DEVICE or device.device_id != caller.device_id
+            or not caller.machine_id or device.machine_id != caller.machine_id):
+        raise NotFound("resource unavailable")
+    return RekeyOwner(install.install_id, device.client_scope)
+
+
+def operator_realm_row(row: dict | None, context: RpcContext | None) -> dict | None:
+    """Raw history belongs to the local operator. Devices use the resource-checked batch read."""
+    from agent_runtime.chat_tools import is_machine_owner
+
+    if row is not None and "rekeyed_from" in row and not is_machine_owner((context or RpcContext()).caller):
+        return {**row, "rekeyed_from": None}
+    return row
+
+
+@method("runtime.realm.agent_rekeys.resolve", tier=TIER_READ)
+def _runtime_realm_agent_rekeys_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Resolve prior placements on this install. Hidden and unknown resources have the same refusal."""
+    from agent_runtime.agents import MAX_RESOLVE_IDS
+    from agent_runtime.install_roots import paths, runtime_resolution_scope
+    from agent_runtime.realms import resolve_agent_rekeys
+    from agent_runtime.vocabulary import NotFound, looks_like_persona_instance_id
+    from agent_runtime.serve.rpc.serve_rpc.reads import _ID_LIMIT, _bad_param, _client_scope_param, _params_refused
+
+    name = "runtime.realm.agent_rekeys.resolve"
+    refused = _params_refused(rid, name, params)
+    if refused:
+        return refused
+    source = params.get("realm_id")
+    ids = params.get("persona_instance_ids")
+    if not isinstance(source, str) or not source or paths.safe_path_token(source, fallback=None) != source:
+        return _bad_param(rid, "realm_id")
+    if (not isinstance(ids, list) or not 1 <= len(ids) <= MAX_RESOLVE_IDS
+            or not all(looks_like_persona_instance_id(item) and item.strip() == item and len(item) <= _ID_LIMIT
+                       for item in ids)):
+        return err(rid, ERR_INVALID_PARAMS, f"Expected 1-{MAX_RESOLVE_IDS} instance ids.",
+                   {"reason": "invalid_params", "param": "persona_instance_ids"})
+    if not _client_scope_param(params)[0]:
+        return _bad_param(rid, "client_scope")
+
+    def answer() -> dict:
+        try:
+            with runtime_resolution_scope():
+                reader = _rekey_reader(context)
+                rows = resolve_agent_rekeys(source, ids, reader=reader)
+                if reader is not None and _rekey_reader(context) != reader:
+                    raise NotFound("resource unavailable")
+                results = []
+                for row in rows:
+                    result = {"requested_id": row.requested_id, "status": row.status.value}
+                    if (copy := row.replacement) is not None:
+                        result.update(realm_id_was=copy.realm_id_was, realm_id=copy.realm_id,
+                                      persona_instance_id_was=copy.persona_instance_id_was,
+                                      persona_instance_id=copy.persona_instance_id, at=copy.at.isoformat())
+                    results.append(result)
+                return ok(rid, {"results": results})
+        except NotFound:
+            return err(rid, ERR_NOT_FOUND, "Resource unavailable.", {"reason": "not_found"})
+        except Exception:
+            return err(rid, ERR_HANDLER_FAILED, "Cannot read realm transitions.", {"reason": "handler_failed"})
+
+    return defer_read(rid, name, context, answer)
+
+
 def _register(name: str, body: Callable[[dict], dict]) -> None:
     @method(name, tier=TIER_CONSOLE)
     def _handler(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
         def _answer() -> dict:
             with _REALM_VERB_LOCK:
-                return _run_verb(rid, lambda: body(_params(params)))
+                call = partial(body, context=context) if body in (_adopt, _revoked) else body
+                return _run_verb(rid, lambda: call(_params(params)))
 
         return defer_or_inline(rid, name, context, _answer)
 

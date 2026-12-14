@@ -187,7 +187,7 @@ def _runtime_realm_set_default(
 _REALM_MANAGE_CODES = {"invalid_request": ERR_INVALID_PARAMS, "realm_not_found": ERR_NOT_FOUND}
 
 
-def _realm_manage(rid: Any, params: dict, verb: Any) -> dict:
+def _realm_manage(rid: Any, params: dict, verb: Any, context: RpcContext | None) -> dict:
     """One realms manage verb (``archive_realm`` / ``unarchive_realm``): exactly ``realm_id``; the full realm row
     plus ``changed``, or the typed refusal on ``error.data`` (``reason`` and the refusal's details)."""
     from agent_runtime.realms import RealmManageRefused
@@ -200,7 +200,9 @@ def _realm_manage(rid: Any, params: dict, verb: Any) -> dict:
     except RealmManageRefused as exc:
         code = _REALM_MANAGE_CODES.get(exc.reason.value, ERR_CONFLICT)
         return err(rid, code, "The realm was not changed.", {"reason": exc.reason.value, **exc.details})
-    return ok(rid, dict(to_jsonable({**row, "changed": changed})))
+    from agent_runtime.serve.rpc.serve_rpc.realm import operator_realm_row
+
+    return ok(rid, dict(to_jsonable({**operator_realm_row(row, context), "changed": changed})))
 
 
 @method("runtime.realm.create", tier=TIER_CONSOLE, takes_client_scope=False)
@@ -244,7 +246,7 @@ def _runtime_realm_archive(
 
     from agent_runtime.realms import archive_realm
 
-    return _realm_manage(rid, params, archive_realm)
+    return _realm_manage(rid, params, archive_realm, context)
 
 
 @method("runtime.realm.unarchive", tier=TIER_CONSOLE, takes_client_scope=False)
@@ -260,4 +262,4 @@ def _runtime_realm_unarchive(
 
     from agent_runtime.realms import unarchive_realm
 
-    return _realm_manage(rid, params, unarchive_realm)
+    return _realm_manage(rid, params, unarchive_realm, context)

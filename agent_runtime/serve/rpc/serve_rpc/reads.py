@@ -389,7 +389,9 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
     def read(realm_id: str) -> dict | None:
         from agent_runtime.workspaces import read_realm
 
-        return read_realm(realm_id)
+        from agent_runtime.serve.rpc.serve_rpc.realm import operator_realm_row
+
+        return operator_realm_row(read_realm(realm_id), context)
 
     return _one_item(rid, params, context, "runtime.realm.get", "realm", "realm_id", read)
 
@@ -404,6 +406,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.get": ("persona_id",),
     "runtime.workspace.get": ("workspace_id",),
     "runtime.realm.get": ("realm_id",),
+    "runtime.realm.agent_rekeys.resolve": ("realm_id", "persona_instance_ids", "client_scope"),
     "runtime.board.list": ("workspace_id",),
     "runtime.board.get": ("board_id",),
     "runtime.persona.chat.list": ("persona_instance_id", "client_scope"),
