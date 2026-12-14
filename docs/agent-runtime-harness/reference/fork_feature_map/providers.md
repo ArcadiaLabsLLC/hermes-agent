@@ -41,13 +41,13 @@ Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, phone, running-work, serve, speech.
-- Uses (links): upstream-doors (26), vocabulary (23), install-and-update (13, up), install-roots (10), store (10), chat-turn (5), observability (2).
+- Uses (links): upstream-doors (26), vocabulary (23), install-and-update (12, up), install-roots (11), store (10), chat-turn (5), observability (2).
 - Used by (links): chat-turn (30), serve (26), harness-cli (24), chats (16), agents (14), phone (6), speech (4), running-work (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **install-and-update** (L5, 13): `agent_runtime/providers/configuration.py` 33; `agent_runtime/providers/credential_source.py` 110; `agent_runtime/providers/dependencies.py` 55, 56, 75, 85, 93, 166; `agent_runtime/providers/health.py` 7; `agent_runtime/providers/local_llama/provider.py` 78; `agent_runtime/providers/sdk_free/client.py` 215
+- to **install-and-update** (L5, 12): `agent_runtime/providers/configuration.py` 33; `agent_runtime/providers/credential_source.py` 110; `agent_runtime/providers/dependencies.py` 55, 56, 75, 85, 93, 166; `agent_runtime/providers/health.py` 7; `agent_runtime/providers/sdk_free/client.py` 215
 
 ## Files
 

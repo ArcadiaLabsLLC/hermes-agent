@@ -25,13 +25,12 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 
 - Waits on: chat-turn, install-roots, mcp, running-work, skills, store, upstream-doors, vocabulary.
 - Waited on by: install-and-update.
-- Uses (links): vocabulary (101), mcp (23), install-roots (12), chat-turn (9), store (9), skills (7), upstream-doors (4), running-work (2), install-and-update (1, up).
+- Uses (links): vocabulary (101), mcp (23), install-roots (13), chat-turn (9), store (9), skills (7), upstream-doors (4), running-work (2).
 - Used by (links): install-and-update (1).
 
 ### Upward edges it owns
 
-Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **install-and-update** (L5, 1): `agent_runtime/chat_tools/approval_surface_policy.py` 47
+None.
 
 ## Files
 

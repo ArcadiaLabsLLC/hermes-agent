@@ -8,7 +8,7 @@ comes from ``resolve_runtime_provider(requested="llamacpp")`` (the ``server.json
 supervisor publishes), under a whole-turn lease (row 12). Row 10 (generation parameters) rides
 the agent factory's kwargs; row 21 is the visibility block.
 
-The read projection (``hermes_cli.fork_install.config_read_scope``) pins ``model.context_length`` to the
+The read projection (``agent_runtime.install_roots.config_read_scope``) pins ``model.context_length`` to the
 window the router actually loaded and routes every auxiliary task to that same model. The two
 sub-64K floor exemptions (``agent_init.py`` / ``conversation_compression.py``, owner-ruled
 KEEP, "configurable floor PR, held") key on exactly that pin.
@@ -75,7 +75,7 @@ def project_config(config, runtime):
 @contextmanager
 def _routed(runtime):
     from agent.auxiliary_client import scoped_runtime_main
-    from hermes_cli.fork_install import readonly_config_scope
+    from agent_runtime.install_roots import readonly_config_scope
     with scoped_runtime_main(runtime), readonly_config_scope(lambda cfg: project_config(cfg, runtime)):
         yield
 

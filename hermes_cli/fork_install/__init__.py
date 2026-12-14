@@ -25,7 +25,6 @@ Modules:
   ``HERMES_HOME`` untouched (stdlib-only at import: ``hermes_constants`` reads it).
 - ``gettext_find_memo``: ``gettext.find`` answers remembered for one CLI process.
 - ``flag_binding``: absent is not empty, the argparse-to-store seam.
-- ``config_read_scope``: the context-local read projection of config.
 - ``runtime_environment`` / ``venv_integrity``: typed runtime-dependency health and the
   venv-corruption shapes.
 - ``extra_install``: one extra installed into the running environment.
@@ -139,14 +138,11 @@ _EXPORTS: dict[str, str] = {
     "project_readonly_config": "config_switches",
     "read_active_record": "namespace_bootstrap",
     "read_declared_cli_cache": "plugins_declared_cli_cache",
-    "readonly_config_scope": "config_read_scope",
-    "readonly_section_scope": "config_read_scope",
     "record_bytecode_sweep_ms": "boot_clock",
     "record_harness_parser_ms": "boot_clock",
     "record_release": "version_info_cache",
     "refuse_sync_while_borrowing": "dependency_borrow",
     "relaunch_if_needed": "launch_relaunch",
-    "remember_last_good_refs": "config_read_scope",
     "requested_origin": "namespace_bootstrap",
     "required_packages_for": "runtime_environment",
     "resolve_cli": "namespace_bootstrap",

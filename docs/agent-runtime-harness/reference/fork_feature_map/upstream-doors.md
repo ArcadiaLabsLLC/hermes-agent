@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 18 / 1,
 Extraction: done (`RT-PKG-THE-DOORS-ONTO-UPSTREAM-INTERNALS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 1 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: nothing.
-- Waited on by: agents, chat-tools, chat-turn, chats, console, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, phone, prompt-observability, providers, running-work, serve, skills, speech, vocabulary.
+- Waited on by: agents, chat-tools, chat-turn, chats, console, discussions, harness-cli, install-roots, lens, mcp, messaging, observability, phone, prompt-observability, providers, running-work, serve, skills, speech, vocabulary.
 - Uses (links): nothing.
-- Used by (links): chats (69), providers (26), agents (24), discussions (18), chat-turn (16), running-work (10), mcp (9), harness-cli (8), skills (7), chat-tools (4), install-and-update (3), prompt-observability (3), console (2), install-roots (2), lens (2), messaging (2), observability (1), phone (1), serve (1), speech (1), vocabulary (1).
+- Used by (links): chats (69), providers (26), agents (24), discussions (18), chat-turn (16), running-work (10), mcp (9), harness-cli (8), skills (7), install-roots (5), chat-tools (4), prompt-observability (3), console (2), lens (2), messaging (2), observability (1), phone (1), serve (1), speech (1), vocabulary (1).
 
 ### Upward edges it owns
 
@@ -25,7 +25,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/upstream_doors/__init__.py` |  | 232 | good | move whole | Rebuilt 2026-12-11 (w1127m-hmdoors-upstream-doors) from the 1,106-line _upstream_doors.py god file into one module per upstream area behind a lazy facade, each naming its FH-UP hook-PR rows; the three doors with no production caller were deleted and the harness parts' second doors file folded in. | agents, chat-tools, chat-turn, chats, console, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, other, phone, prompt-observability, providers, running-work, serve, skills, speech, upstream, vocabulary | agent/ (3), plugins/ (1) |
+| `agent_runtime/upstream_doors/__init__.py` |  | 232 | good | move whole | Rebuilt 2026-12-11 (w1127m-hmdoors-upstream-doors) from the 1,106-line _upstream_doors.py god file into one module per upstream area behind a lazy facade, each naming its FH-UP hook-PR rows; the three doors with no production caller were deleted and the harness parts' second doors file folded in. | agents, chat-tools, chat-turn, chats, console, discussions, harness-cli, install-roots, lens, mcp, messaging, observability, other, phone, prompt-observability, providers, running-work, serve, skills, speech, upstream, vocabulary | agent/ (3), plugins/ (1) |
 | `agent_runtime/upstream_doors/agent_loop.py` |  | 63 | good | move whole | Rebuilt 2026-12-11 (w1127m-hmdoors-upstream-doors) from the 1,106-line _upstream_doors.py god file into one module per upstream area behind a lazy facade, each naming its FH-UP hook-PR rows; the three doors with no production caller were deleted and the harness parts' second doors file folded in. |  |  |
 | `agent_runtime/upstream_doors/checkpoints.py` |  | 100 | good | move whole | Rebuilt 2026-12-11 (w1127m-hmdoors-upstream-doors) from the 1,106-line _upstream_doors.py god file into one module per upstream area behind a lazy facade, each naming its FH-UP hook-PR rows; the three doors with no production caller were deleted and the harness parts' second doors file folded in. |  |  |
 | `agent_runtime/upstream_doors/cli_home.py` |  | 136 | good | move whole | Rebuilt 2026-12-11 (w1127m-hmdoors-upstream-doors) from the 1,106-line _upstream_doors.py god file into one module per upstream area behind a lazy facade, each naming its FH-UP hook-PR rows; the three doors with no production caller were deleted and the harness parts' second doors file folded in. |  |  |

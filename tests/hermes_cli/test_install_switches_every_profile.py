@@ -140,8 +140,8 @@ def test_a_bundled_desktop_reads_the_shipped_off_over_a_root_config_that_says_on
 
 
 def test_shipped_switches_win_over_both_projection_and_section_folds(homes, install):
+    from agent_runtime.install_roots import readonly_config_scope, readonly_section_scope
     from hermes_cli.config import load_config_readonly
-    from hermes_cli.fork_install import readonly_config_scope, readonly_section_scope
 
     root, _second = homes
     _write(root, {"terminal": {"external_backends": False}, "voice": {"mode_enabled": False}})

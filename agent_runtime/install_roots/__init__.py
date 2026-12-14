@@ -15,6 +15,7 @@ Roots and homes
 - ``root_anchor``: publishes the machine root anchor, the fact "this machine's runtime root is X".
 - ``anchor_config``: adds the anchor's absent keys to the platform-default ``config.yaml``, text-level and verified.
 - ``root_observability``: stamps which runtime root a ``--json`` envelope was answered from.
+- ``config_read_scope``: context-local config projections, section folds and last-good source references.
 - ``profile_home``: the head home, the shared auth home and the shared roots.
 - ``profile_identity``: the serve profile beside the CLI's sticky profile.
 - ``home_env_freshness``: keeps a long-lived serve's environment in step with the bound home's ``.env``.
@@ -119,6 +120,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "STORE_ROOT_KEY": "agent_runtime.install_roots.root_anchor",
     "anchor_config": "agent_runtime.install_roots.anchor_config",
     "apply_model_download_switch": "agent_runtime.install_roots.bundle_profiles.model_downloads",
+    "apply_readonly_scopes": "agent_runtime.install_roots.config_read_scope",
     "apply_to_config": "agent_runtime.install_roots.bundle_profiles.manifest",
     "assert_namespace_isolation": "agent_runtime.install_roots.namespace",
     "assert_probe_isolation": "agent_runtime.install_roots.runtime_resolution",
@@ -204,8 +206,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "qa_namespace": "agent_runtime.install_roots.namespace",
     "ran_by": "agent_runtime.install_roots.run_provenance",
     "read_machine_id": "agent_runtime.install_roots.machine_identity",
+    "readonly_config_scope": "agent_runtime.install_roots.config_read_scope",
+    "readonly_section_scope": "agent_runtime.install_roots.config_read_scope",
     "record_hermes_head_home_if_unset": "agent_runtime.install_roots.profile_home",
     "refresh_home_env": "agent_runtime.install_roots.home_env_freshness",
+    "remember_last_good_refs": "agent_runtime.install_roots.config_read_scope",
     "reset_build_stamp_cache": "agent_runtime.install_roots.process_stamp",
     "reset_hermes_auth_home_override": "agent_runtime.install_roots.profile_home",
     "reset_hermes_head_home": "agent_runtime.install_roots.profile_home",

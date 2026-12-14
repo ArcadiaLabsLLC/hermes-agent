@@ -596,6 +596,11 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # install-roots
   - paths:
+      - agent_runtime/install_roots/config_read_scope.py
+    kind: good
+    why: "One owner for the profile's context-local read scopes and last-good reference paths. Installation switches apply afterward at the install entry point."
+    by: lane w1214a-config-read
+  - paths:
       - agent_runtime/install_roots/paths.py
     kind: needs rewrite
     why: "A 1,125-line file holding the path catalogue of every store (chats, boards, offices, courses, realms, reservations) plus the store root, so it is several jobs in one file and 217 files import it."
@@ -2302,7 +2307,6 @@ sorts:
       - hermes_cli/fork_install/profile_bootstrap.py
       - hermes_cli/fork_install/registry_write_fence.py
       - hermes_cli/fork_install/child_interpreter.py
-      - hermes_cli/fork_install/config_read_scope.py
       - hermes_cli/fork_install/config_switches.py
       - hermes_cli/fork_install/flag_binding.py
       - hermes_cli/fork_install/gateway_windows_launcher.py
