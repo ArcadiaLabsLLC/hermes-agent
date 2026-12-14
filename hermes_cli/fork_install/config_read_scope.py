@@ -4,11 +4,13 @@ from contextvars import ContextVar
 from copy import deepcopy
 from functools import cached_property, singledispatch
 
+__layer__ = "models"
+
 
 @singledispatch
 def _reference_tree(node):
     """Keep field paths and variable references, discarding every literal config value."""
-    return None
+    return
 
 
 @_reference_tree.register
