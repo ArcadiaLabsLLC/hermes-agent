@@ -55,7 +55,7 @@ def cmd_gateway_peers_pair(args) -> int:
 
     # Before the mint, for ``gateway pair``'s reason: a refusal that had already
     # written a pending entry burns one of the operator's three.
-    endpoint = listener_endpoint(root)
+    endpoint = listener_endpoint(root, expected_pin=certificate.fingerprint)
     dial, endpoints, failure = _dial_target(root, endpoint, args=args)
     if failure:
         return failure
@@ -281,7 +281,7 @@ class Introduce:
         self.install, self.certificate = resolved
 
     def endpoint(self) -> None:
-        self.listener = listener_endpoint(self.root)
+        self.listener = listener_endpoint(self.root, expected_pin=self.certificate.fingerprint)
         if self.listener["source"] == SOURCE_UNKNOWN:
             raise PhaseStop(
                 emit_harness_error(

@@ -54,7 +54,8 @@ from agent_runtime.serve import handle_request
 from agent_runtime.serve import RpcContext
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ServeSocketServer
-from hermes_cli.harness_parts.serve import gateway_listener
+from functools import partial
+from agent_runtime.peer_calls import authenticate_hello
 from tests.agent_runtime.peer_calls.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
 
 #: Paired devices here are bound to an account, as account pairing binds them.
@@ -80,7 +81,7 @@ class _Computer:
                                                         "install": install_address()},
                       handoff=hook, reject_penalty_seconds=0.0)
         self.gateway = ServeSocketServer(
-            root, token_provider=lambda: None, authenticator=gateway_listener._gateway_authenticator(root),
+            root, token_provider=lambda: None, authenticator=partial(authenticate_hello, root),
             ssl_context=server_ssl_context(root), host="127.0.0.1", transport_name="gateway", **common)
         self.gateway_port = self.gateway.bind()
         self.gateway.start_accepting()

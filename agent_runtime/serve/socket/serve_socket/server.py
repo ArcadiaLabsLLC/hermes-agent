@@ -21,7 +21,7 @@ import socket
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from agent_runtime.vocabulary import now_iso
 from agent_runtime.serve.socket.serve_socket.vocabulary import (
@@ -108,10 +108,13 @@ class ServeSocketServer(ConnectionAdmitter):
         host: str = SOCKET_HOST,
         port: int = 0,
         path: Path | str | None = None,
+        on_accept_exit: Callable[[ServeSocketServer], None] | None = None,
         **admitter: Any,
     ) -> None:
         super().__init__(store_root, **admitter)
         self._host = host
+        self._on_accept_exit = on_accept_exit
+        self._accept_ready = threading.Event()
         #: A socket FILE to bind instead of host and port (the phone's call door). A
         #: leftover file is replaced only when no live engine answers on it (``_bind_file``).
         self._path = None if path is None else Path(path)
@@ -175,9 +178,17 @@ class ServeSocketServer(ConnectionAdmitter):
         if self._path is not None:
             listener = self._bind_file(self._path)
         else:
-            listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            family = socket.AF_INET6 if ":" in self._host else socket.AF_INET
+            listener = socket.socket(family, socket.SOCK_STREAM)
             # No SO_REUSEADDR — see the module docstring.
-            listener.bind((self._host, self._bind_port))
+            try:
+                if family == socket.AF_INET6:
+                    listener.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+                listener.bind((self._host, self._bind_port))
+            except BaseException:
+                listener.close()
+                raise
+        self._listener = listener
         listener.listen(max(8, self._max_connections))
         # Non-blocking, because the accept loop now decides readiness with
         # ``select`` and must never park in ``accept()`` — that is the one
@@ -187,7 +198,6 @@ class ServeSocketServer(ConnectionAdmitter):
         listener.setblocking(False)
         self._wake_read, self._wake_write = socket.socketpair()
         self._wake_read.setblocking(False)
-        self._listener = listener
         if self._path is None:
             self._port = int(listener.getsockname()[1])
         self._started_at = now_iso()
@@ -225,7 +235,21 @@ class ServeSocketServer(ConnectionAdmitter):
         self._accept_thread = threading.Thread(
             target=self._accept_loop, name="harness-serve-socket-accept", daemon=True
         )
-        self._accept_thread.start()
+        try:
+            self._accept_thread.start()
+        except BaseException:
+            self._accept_thread = None
+            raise
+
+    def await_accepting(self, timeout: float) -> bool:
+        """The loop must successfully poll its descriptors before publication."""
+        return self._accept_ready.wait(timeout) and self.accepting
+
+    @property
+    def accepting(self) -> bool:
+        with self._lock:
+            return (self._accept_ready.is_set() and self._accept_loop_exited is None
+                    and self._listener is not None and not self._stop.is_set() and not self._draining)
 
     def begin_drain(self) -> None:
         """Stop accepting NEW connections; existing ones stay up to be told."""
@@ -251,7 +275,7 @@ class ServeSocketServer(ConnectionAdmitter):
             # Bound but never accepted: nobody is selecting on the read end, so
             # nobody else will ever close it.
             self._close_wake_read()
-        elif thread.is_alive():
+        elif thread is not threading.current_thread() and thread.is_alive():
             thread.join(2.0)
 
     def connections_payload(self) -> dict[str, Any]:
@@ -288,6 +312,9 @@ class ServeSocketServer(ConnectionAdmitter):
 
         outcome = "stopped"
         try:
+            if self._on_accept_exit is not None:
+                select.select([self._listener, self._wake_read], [], [], 0)
+                self._accept_ready.set()
             while not self._stop.is_set():
                 listener = self._listener
                 if listener is None:
@@ -373,6 +400,9 @@ class ServeSocketServer(ConnectionAdmitter):
             self._close_wake_read()
             with self._lock:
                 self._accept_loop_exited = outcome
+            self._accept_ready.set()
+            if self._on_accept_exit is not None:
+                self._on_accept_exit(self)
             self._emit_log(
                 {"event": "serve_socket_accept_loop_exit", "outcome": outcome}
             )

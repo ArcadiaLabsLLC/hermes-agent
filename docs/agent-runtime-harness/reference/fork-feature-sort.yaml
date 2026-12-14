@@ -2121,6 +2121,13 @@ sorts:
     kind: good
     why: "One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself)."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/install_roots/serve_discovery.py
+      - agent_runtime/devices/gateway_report.py
+      - agent_runtime/serve/lifecycle/gateway_listener/
+    kind: good
+    why: "Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget."
+    by: w1214g-gateway-listen
   # harness-cli
   - paths:
       - agent_runtime/serve/lifecycle/serve_lifecycle/__init__.py

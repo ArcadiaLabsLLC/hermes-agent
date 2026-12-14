@@ -188,9 +188,10 @@ RPC_CONTRACT_VERSION = 1
 #   4 — the office read and subscription baseline carry unresolved realm-sync holds.
 #   5 — runtime.local_llama.status offers server and per-model operations;
 #       runtime.local_llama.config.get publishes the validating field constraints.
-#   6 — every Lens verb and subscription accepts client_scope. Drafts are
+#   6 — the desktop gateway reports listener snapshots and applies saved settings live.
+#   7 — every Lens verb and subscription accepts client_scope. Drafts are
 #       owned at creation and account reads carry a private revision.
-RPC_REVISION = 6
+RPC_REVISION = 7
 
 
 JSONRPC_VERSION = "2.0"
@@ -465,6 +466,8 @@ class RpcContext:
     #: The serve's reverse lanes (``hermes_cli.harness_parts.serve.reverse_lanes``), read
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None
+    disconnect: Callable[[str], None] | None = None
+    gateway_listener: Any = None  # The owning desktop session only.
     #: Close every open device, peer and channel connection on this serve's listeners, with a reason; the
     #: count closed (``gateway_access.drop_remote_callers``). ``runtime.gateway.access.set``'s door, called
     #: on a change of "Allow access". ``None`` with no serve behind it: nothing is open to close.

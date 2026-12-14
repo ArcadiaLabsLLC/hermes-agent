@@ -230,11 +230,16 @@ def apply_peer_announce(
         written.append("announced_display_name")
 
     endpoints = clean_endpoints(payload.get("endpoints"))
-    if endpoints:
+    if payload.get("endpoints") == []:
+        # Only the authenticated caller can withdraw its own advertisement.
+        # Omission, malformed rows and empty hello guesses are not withdrawals.
+        changes.update(endpoints=[], cert_fingerprint=None)
+        written.extend(("endpoints", "cert_fingerprint"))
+    elif endpoints:
         changes["endpoints"] = [dict(endpoint) for endpoint in endpoints]
         written.append("endpoints")
 
-    announced = _clean_fingerprint(payload.get("cert_fingerprint"))
+    announced = None if payload.get("endpoints") == [] else _clean_fingerprint(payload.get("cert_fingerprint"))
     if announced:
         changes["cert_fingerprint"] = announced
         written.append("cert_fingerprint")

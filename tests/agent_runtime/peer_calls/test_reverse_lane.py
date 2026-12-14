@@ -52,7 +52,9 @@ from agent_runtime.devices.serve_gateway_auth import (
 from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ServeSocketServer
-from hermes_cli.harness_parts.serve import gateway_listener, serve_loop
+from functools import partial
+from agent_runtime.peer_calls import authenticate_hello
+from hermes_cli.harness_parts.serve import serve_loop
 
 WAIT = 20.0
 ROOT_TOKEN = "computer-root-token-" + "a" * 40
@@ -167,7 +169,7 @@ class _Computer:
                                                         "install": install_address()},
                       handoff=hook, reject_penalty_seconds=0.0)
         self.gateway = ServeSocketServer(
-            root, token_provider=lambda: None, authenticator=gateway_listener._gateway_authenticator(root),
+            root, token_provider=lambda: None, authenticator=partial(authenticate_hello, root),
             ssl_context=server_ssl_context(root), host="127.0.0.1", transport_name="gateway", **common)
         self.loopback = ServeSocketServer(root, token_provider=lambda: ROOT_TOKEN, host="127.0.0.1", **common)
         self.gateway_port = self.gateway.bind()

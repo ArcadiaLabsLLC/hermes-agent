@@ -339,15 +339,19 @@ def test_a_live_listener_is_preferred_over_the_config(capsys):
     from agent_runtime.serve import socket_owner_path
     from agent_runtime.vocabulary import write_json_atomic
 
+    import os
+    from agent_runtime.devices import ensure_certificate
+
+    pin = ensure_certificate(paths.store_root()).fingerprint
     write_json_atomic(
         socket_owner_path(paths.store_root()),
         {
-            "pid": 1,
+            "pid": os.getpid(),
             "port": 111,
             "gateway": {
                 "host": "192.168.1.40",
                 "port": 54321,
-                "cert_fingerprint": "unused",
+                "cert_fingerprint": pin,
             },
         },
     )
@@ -358,11 +362,18 @@ def test_a_live_listener_is_preferred_over_the_config(capsys):
         "host": "192.168.1.40",
         "port": 54321,
         "source": "live",
+        "cert_fingerprint": pin,
     }
     assert json.loads(payload["qr_payload"])["port"] == 54321
-    # The fingerprint comes from the CERTIFICATE, never from the sidecar: the
-    # sidecar is a convenience, and a client pins what the file says.
-    assert payload["cert_fingerprint"] != "unused"
+    assert payload["cert_fingerprint"] == pin
+
+    # Never turn a sidecar into a trust source or mint across certificate generations.
+    write_json_atomic(socket_owner_path(paths.store_root()), {
+        "pid": os.getpid(), "port": 111,
+        "gateway": {"host": "192.168.1.40", "port": 54321, "cert_fingerprint": "unused"},
+    })
+    code, _ = _run(capsys, "pair")
+    assert code != 0
 
 
 # ── a running serve whose pairing door failed to open ───────────────────────

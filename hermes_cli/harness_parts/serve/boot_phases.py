@@ -25,8 +25,6 @@ from hermes_cli.harness_parts.serve.end_reason import (
 )
 from hermes_cli.harness_parts.serve.gateway_listener import (
     gateway_block_when_no_listener,
-    owner_gateway_entry,
-    start_gateway_listener,
 )
 from hermes_cli.harness_parts.serve.manifest import ops_manifest
 from agent_runtime.install_roots import namespace_stamp
@@ -262,16 +260,11 @@ class BootPhases:
             handoff=reverse_handoff(self),
         )
         port = self.socket_server.bind()
-        self.socket_lock.publish_owner(
-            {
-                "pid": os.getpid(),
-                "boot_id": self.boot_id,
-                "host": SOCKET_HOST,
-                "port": port,
-                "started_at": self.socket_server.started_at,
-                "store_root": self.runtime_root,
-            }
-        )
+        self._socket_identity = {
+            "pid": os.getpid(), "boot_id": self.boot_id, "host": SOCKET_HOST, "port": port,
+            "started_at": self.socket_server.started_at, "store_root": self.runtime_root,
+        }
+        self.socket_lock.publish_owner({**self._socket_identity, "gateway": {"outcome": "pending"}})
         self.socket_transport = "stdio+socket"
         self.socket_block = {
             "outcome": "listening",
@@ -399,127 +392,37 @@ class BootPhases:
             pass
         return 0
 
+    @property
+    def gateway_block(self):
+        owner = self.gateway_listener
+        return owner.block if owner else self._inactive_gateway_block
+
+    @property
+    def gateway_server(self):
+        owner = self.gateway_listener
+        return owner.server if owner else None
+
     def _boot_gateway_lane(self) -> None:
-        # 3b. THE SECOND DOOR (remote-gateway Stage 1). Off unless an operator
-        #     names an interface in `remote_gateway.listen`, and the block SAYS
-        #     which of those it is either way — `disabled` is a different fact
-        #     from `error:port_in_use`, and a listener that silently failed to
-        #     come up while the config said it should is the false-all-clear
-        #     shape the `socket` block beside it already exists to retire.
-        #
-        #     Three things differ from the lane above and nothing else does: the
-        #     bind (an operator-chosen interface and usually a fixed port), the
-        #     credential (per DEVICE — `serve_gateway_auth`, not the per-root
-        #     token), and the link (TLS, R1). Same dispatcher, same ops, same
-        #     stream hub, same drain.
-        # R-IP16 / R-S2-1: the capability list rides EVERY outcome, including
-        # ``disabled``. "Does this hermes know the verb" and "is the LAN door
-        # open" are different questions, and S3's request loop asks the first
-        # over loopback argv against a serve that may legitimately have the
-        # second answered ``no``. Stamped in exactly two places — here, and on
-        # the listener's own block below — so ``ready`` / ``hello_ok`` /
-        # ``version`` are untouched and cannot disagree.
-        #
-        # R-L1: THE BLOCK IS NEVER SILENT AND NEVER GUESSES. The listener can
-        # only be opened by the serve that owns the loopback lane (one process
-        # per root binds the operator's port, or the second one loses that race
-        # too), so every failure of the lane above is also a boot with no
-        # listener — and until 2026-09-04 all of them said ``disabled``, the same
-        # word as "the operator never asked". That is the sentence the launcher
-        # could not read: it had just WRITTEN ``remote_gateway.listen`` and
-        # respawned, and the greeting told it the feature was off.
-        # ``gateway_block_when_no_listener`` splits those apart.
         from agent_runtime.devices import with_capabilities
+        from agent_runtime.serve import GatewayListener
+        from hermes_cli.harness_parts.serve import gateway_listener
         from hermes_cli.harness_parts.serve.reverse_lanes import reverse_handoff
 
-        self.gateway_block: dict[str, Any]
-        # Never beside the phone's call door (a socket FILE, ``_open_call_door``): the second
-        # door is the loopback lane's, and a phone opens no network listener of its own here.
-        if (self.socket_server is not None and self.socket_server.path is None
-                and self.store_root_path is not None):
-            self.gateway_server, self.gateway_block = start_gateway_listener(
-                self.store_root_path,
-                boot_id=self.boot_id,
-                display_name=self.install_block.get("display_name"),
-                dispatch_line=lambda line, connection: self._handle_socket_line(
-                    line, connection
-                ),
-                hello_payload=lambda message, connection: self._hello_ok_frame(
-                    message, connection
-                ),
-                on_disconnect=lambda connection: self._on_connection_closed(connection),
-                log=self._service_log,
-                frame_contract=SERVE_SCHEMA_VERSION,
-                handoff=reverse_handoff(self),
-            )
-            self.gateway_block = with_capabilities(self.gateway_block)
-            # A FAILED bind is published too (``owner_gateway_entry``), so a pairing verb refuses.
-            gateway_entry = owner_gateway_entry(self.gateway_block)
-            if gateway_entry is not None and self.socket_lock is not None:
-                # Imported here: only a serve that owns the loopback lane gets this far; the
-                # embedded (phone) serve's one socket is its call door, which opens no gateway.
-                from agent_runtime.serve import SOCKET_HOST
-
-                # RE-PUBLISH the ownership sidecar, now that the second door has
-                # a real port. The first publish happens before this block on
-                # purpose (the loopback port must be advertised as early as
-                # possible, and the gateway lane must not be able to delay it),
-                # so the gateway endpoint can only arrive in a second write.
-                #
-                # It has to arrive somewhere: `harness gateway pair` runs in the
-                # operator's shell, not in this process, and the pairing payload
-                # it prints has to name a port a phone can dial. With an
-                # ephemeral port that number exists nowhere else — the registry
-                # entry carries the LOOPBACK port, and the `ready` frame goes to
-                # a launcher rather than to a terminal.
-                self.socket_lock.publish_owner(
-                    {
-                        "pid": os.getpid(),
-                        "boot_id": self.boot_id,
-                        "host": SOCKET_HOST,
-                        "port": self.socket_server.port,
-                        "started_at": self.socket_server.started_at,
-                        "store_root": self.runtime_root,
-                        # Additive: a reader that predates this lane finds the
-                        # keys it knows, unchanged and in the same places.
-                        "gateway": gateway_entry,
-                    }
-                )
-        else:
-            self.gateway_block = with_capabilities(
-                gateway_block_when_no_listener(
-                    self.socket_block, root_resolved=self.store_root_path is not None
-                )
-            )
-        # S2c. ONE announce per boot, on a background thread, telling every
-        # usable peer where this install is now reachable and what certificate
-        # it presents. It is the push that makes a machine which changed
-        # networks findable again without an operator re-running a ceremony they
-        # had no reason to suspect was needed — the far side's cache endpoints
-        # are tried before its pairing-time ones (`dial_peer`), so the new
-        # address wins on the next call.
-        #
-        # Once per boot and never on a timer: this is news, and news that
-        # repeats is a poll wearing a push's clothes. A peer that was off simply
-        # rests `unreachable` in our cache until its own next hello refreshes
-        # both sides.
-        if self.gateway_block.get("outcome") == "listening" and self.store_root_path is not None:
-            try:
-                from agent_runtime.devices import announce_in_background
-                from agent_runtime.devices import (
-                    candidate_endpoints,
-                )
-
-                announce_in_background(
-                    self.store_root_path,
-                    {
-                        "endpoints": candidate_endpoints(self.store_root_path),
-                        "cert_fingerprint": self.gateway_block.get("cert_fingerprint"),
-                        "display_name": self.install_block.get("display_name"),
-                    },
-                )
-            except Exception:  # courtesy channel, never the boot
-                pass
+        if (self.socket_server is None or self.socket_server.path is not None
+                or self.socket_lock is None or self.store_root_path is None):
+            self._inactive_gateway_block = with_capabilities(gateway_block_when_no_listener(
+                self.socket_block, root_resolved=self.store_root_path is not None,
+            ))
+            return
+        publish = self.socket_lock.publish_owner
+        self.gateway_listener = GatewayListener(
+            self.store_root_path, boot_id=self.boot_id, install=self.install_block,
+            publish=lambda entry: publish({**self._socket_identity, "gateway": entry}),
+            dispatch_line=self._handle_socket_line, hello_payload=self._hello_ok_frame,
+            on_disconnect=self._on_connection_closed, log=self._service_log,
+            frame_contract=SERVE_SCHEMA_VERSION, handoff=reverse_handoff(self),
+        )
+        self.gateway_listener.boot(gateway_listener.gateway_listen_config)
 
     def _boot_register_instance(self) -> None:
 
@@ -876,6 +779,9 @@ class BootPhases:
         from agent_runtime.serve import manifest as rpc_manifest
 
         earned = self._run_boot_sweeps()
+        self._bind_subscription_lanes()
+        self._start_pool()
+        self._boot_gateway_lane()
         self.ready_frame: dict[str, Any] = {
             "event": "ready",
             "pid": os.getpid(),

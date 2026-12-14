@@ -113,6 +113,7 @@ __all__ = [
     "private_key_path",
     "read_certificate",
     "server_ssl_context",
+    "verified_gateway_tls",
 ]
 
 #: Beside ``install.json`` / ``devices.json`` under ``<store_root>/gateway/``.
@@ -477,3 +478,36 @@ def _error(store_root: Path | str, reason: str) -> GatewayCertificate:
         cert_path=str(certificate_path(store_root)),
         key_path=str(private_key_path(store_root)),
     )
+
+def verified_gateway_tls(store_root: Path | str, *, common_name: str | None) -> tuple[ssl.SSLContext, str]:
+    """Prove that the loaded key can negotiate TLS and presents exactly the advertised pin.
+
+    A memory BIO handshake exercises the actual loaded context, without a loopback
+    self-dial, failed hello, or TIME_WAIT on the configured port.
+    """
+    certificate = ensure_certificate(store_root, common_name=common_name)
+    if not certificate.ok:
+        raise RuntimeError(certificate.state)
+    context = server_ssl_context(store_root)
+
+    def pinned_only(client: ssl.SSLContext) -> None:
+        client.check_hostname = False
+        client.verify_mode = ssl.CERT_NONE
+
+    client = stdlib_ssl_context(ssl.PROTOCOL_TLS_CLIENT, pinned_only)
+    incoming, outgoing = ssl.MemoryBIO(), ssl.MemoryBIO()
+    peer = client.wrap_bio(outgoing, incoming)
+    server = context.wrap_bio(incoming, outgoing, server_side=True)
+    for _ in range(8):
+        ready = True
+        for end in (peer, server):
+            try:
+                end.do_handshake()
+            except ssl.SSLWantReadError:
+                ready = False
+        if ready:
+            fingerprint = certificate_fingerprint(peer.getpeercert(binary_form=True))
+            if fingerprint != certificate.fingerprint:
+                raise ssl.SSLError("gateway certificate changed while loading")
+            return context, fingerprint
+    raise ssl.SSLError("gateway TLS negotiation did not complete")

@@ -140,12 +140,16 @@ def test_a_wildcard_bind_in_the_live_sidecar_still_yields_a_dialable_payload(
     from agent_runtime.vocabulary import write_json_atomic
     from agent_runtime.serve import socket_owner_path
 
+    import os
+    from agent_runtime.devices import ensure_certificate
+
+    pin = ensure_certificate(paths.store_root()).fingerprint
     write_json_atomic(
         socket_owner_path(paths.store_root()),
         {
-            "pid": 1,
+            "pid": os.getpid(),
             "port": 111,
-            "gateway": {"host": "0.0.0.0", "port": 8765, "cert_fingerprint": "x"},
+            "gateway": {"host": "0.0.0.0", "port": 8765, "cert_fingerprint": pin},
         },
     )
     monkeypatch.setattr(

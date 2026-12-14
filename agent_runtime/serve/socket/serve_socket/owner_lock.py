@@ -7,7 +7,6 @@ is how a client reads the record it publishes.
 
 from __future__ import annotations
 
-import json
 import os
 import threading
 import time
@@ -17,7 +16,7 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 from agent_runtime.vocabulary import now_iso
-from agent_runtime.install_roots import store_identity
+from agent_runtime.install_roots import read_owner_record, read_socket_owner, socket_owner_path, store_identity
 from agent_runtime.vocabulary import safe_int, write_json_atomic
 from agent_runtime.store import os_error_reason
 
@@ -28,15 +27,12 @@ from agent_runtime.serve.socket.serve_socket.vocabulary import (
     OWNER_STATE_DEAD,
     OWNER_STATE_LIVE,
     OWNER_STATE_LIVENESS_UNKNOWN,
-    OWNER_STATE_MALFORMED,
     OWNER_STATE_PID_MISSING,
     OWNER_STATE_SELF,
-    OWNER_STATE_UNREADABLE,
     SOCKET_LOCK_DRAIN_POLL_SECONDS,
     SOCKET_LOCK_DRAIN_WAIT_SECONDS,
     SOCKET_LOCK_FILENAME,
     SOCKET_OWNER_DRAINING_KEY,
-    SOCKET_OWNER_FILENAME,
     SOCKET_OWNER_SPAWN_TOKEN_ENV,
     SOCKET_OWNER_SPAWN_TOKEN_KEY,
 )
@@ -47,7 +43,6 @@ __all__ = [
     "SocketLockResult",
     "SocketOwnerLock",
     "_owner_pid_alive",
-    "_read_owner_record",
     "_text_or_none",
     "read_socket_owner",
     "socket_lock_path",
@@ -60,10 +55,6 @@ __all__ = [
 
 def socket_lock_path(store_root: Path | str) -> Path:
     return Path(store_root) / SOCKET_LOCK_FILENAME
-
-
-def socket_owner_path(store_root: Path | str) -> Path:
-    return Path(store_root) / SOCKET_OWNER_FILENAME
 
 
 @dataclass(frozen=True, slots=True)
@@ -431,7 +422,7 @@ class SocketOwnerLock:
         would publish ``took_over_from`` about a process that is serving.
         """
 
-        record, state = _read_owner_record(self._owner_path)
+        record, state = read_owner_record(self._owner_path)
         if record is None:
             return {}, state or OWNER_STATE_ABSENT
         pid = safe_int(record.get("pid"))
@@ -482,7 +473,7 @@ class SocketOwnerLock:
         except Exception:  # an instrument never fails a boot
             pass
 
-    def publish_owner(self, record: dict[str, Any]) -> None:
+    def publish_owner(self, record: dict[str, Any]) -> bool:
         """Write the identity sidecar. Best effort; the LOCK is the authority.
 
         Every record carries ``namespace`` (RT-NAMESPACE-STAMP): the id, ``""`` for the base root —
@@ -494,15 +485,16 @@ class SocketOwnerLock:
         """
 
         if not self._acquired:
-            return
+            return False
         try:
             row = {**store_identity(), **record}
             token = (os.environ.get(SOCKET_OWNER_SPAWN_TOKEN_ENV) or "").strip()
             if token:
                 row[SOCKET_OWNER_SPAWN_TOKEN_KEY] = token
             write_json_atomic(self._owner_path, row)
+            return True
         except Exception:
-            pass
+            return False
 
     def mark_draining(self, when: str | None = None) -> bool:
         """Stamp the sidecar ``draining_at``: this owner is LEAVING. (RS-3)
@@ -526,7 +518,7 @@ class SocketOwnerLock:
         if not self._acquired:
             return False
         try:
-            record, _state = _read_owner_record(self._owner_path)
+            record, _state = read_owner_record(self._owner_path)
             row = dict(record or {})
             row.setdefault("pid", os.getpid())
             row[SOCKET_OWNER_DRAINING_KEY] = when or now_iso()
@@ -578,50 +570,6 @@ class SocketOwnerLock:
             self._owner_path.unlink()
         except OSError:
             pass
-
-
-def read_socket_owner(store_root: Path | str) -> dict[str, Any]:
-    """The published owner sidecar for *store_root*, or ``{}``.
-
-    Advisory by contract: the sidecar is how a client DISCOVERS the port, and
-    how a lock loser names the winner. It is never proof of liveness — that is
-    the registry's read-time classification, and the hello handshake's.
-    """
-
-    try:
-        record, _state = _read_owner_record(socket_owner_path(store_root))
-    except Exception:  # advisory data, never a raise
-        return {}
-    if not record:
-        return {}
-    # A record that predates the stamp is the base root's (plan §2.5: naming no namespace = base).
-    return {**record, "namespace": str(record.get("namespace") or "")}
-
-
-def _read_owner_record(path: Path) -> tuple[dict[str, Any] | None, str | None]:
-    """``(record, None)`` when it parsed, ``(None, OWNER_STATE_*)`` when not.
-
-    The reason word is the whole difference from :func:`read_socket_owner`,
-    which collapses "no file" and "half a file" into the same ``{}``. That
-    collapse is fine for discovery — either way there is no port to dial — and
-    is exactly wrong for the lock, which has to be able to LOG that it took a
-    lane while a corrupt sidecar sat beside it. One reader, two callers, so the
-    parse rules cannot drift.
-    """
-
-    try:
-        raw = path.read_bytes().decode("utf-8", "replace")
-    except FileNotFoundError:
-        return None, OWNER_STATE_ABSENT
-    except OSError:
-        return None, OWNER_STATE_UNREADABLE
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError:
-        return None, OWNER_STATE_MALFORMED
-    if not isinstance(parsed, dict):
-        return None, OWNER_STATE_MALFORMED
-    return parsed, None
 
 
 def _owner_pid_alive(pid: int) -> bool | None:

@@ -7,6 +7,8 @@ generic config write over RPC — review w1118a.69). Witness: the raw config fil
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from agent_runtime.serve import serve_rpc
@@ -15,8 +17,13 @@ SETTINGS = ("plugins", "entries", "eternia-harness", "settings")
 
 
 def _rpc(**params):
+    # The narrow config contract in isolation. The real desktop owner and the
+    # transport are exercised together in test_gateway_listener_live.
+    from agent_runtime.devices import set_gateway_listen
+
+    owner = SimpleNamespace(set=set_gateway_listen)
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "g", "method": "runtime.gateway.listen.set",
-                                     "params": params})
+                                     "params": params}, serve_rpc.RpcContext(gateway_listener=owner))
 
 
 def _settings() -> dict:

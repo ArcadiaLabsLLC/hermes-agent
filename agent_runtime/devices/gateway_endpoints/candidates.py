@@ -94,10 +94,10 @@ def gateway_listen_config() -> tuple[str | None, int]:
     return host, port
 
 
-def listener_endpoint(store_root) -> dict[str, Any]:
+def listener_endpoint(store_root, *, expected_pin: str | None = None) -> dict[str, Any]:
     """Where a phone should dial, and HOW CONFIDENT this answer is.
 
-    Three sources, and the block says which one answered, because they are not
+    Four sources, and the block says which one answered, because they are not
     equally good and an operator reading a port needs to know whether it is the
     one a listener is actually on:
 
@@ -107,7 +107,7 @@ def listener_endpoint(store_root) -> dict[str, Any]:
       whenever the port is pinned, and silent about whether anything is
       listening.
     * ``unknown`` — the lane is off, or configured and not yet started.
-    * ``not_listening`` — the running serve's sidecar says its bind FAILED this
+    * ``not_listening`` — the owner has no published endpoint this
       boot (``outcome`` and ``port`` ride the answer). Answered only while that
       serve is alive, by the registry's one liveness probe, so a stale sidecar
       from a dead serve still falls through to ``config``.
@@ -118,34 +118,42 @@ def listener_endpoint(store_root) -> dict[str, Any]:
     nobody chose.
     """
 
-    from agent_runtime.serve import _owner_pid_alive, read_socket_owner
+    from agent_runtime.install_roots import read_socket_owner
+    from agent_runtime.upstream_doors import pid_exists
 
-    try:
-        owner = read_socket_owner(store_root) or {}
-    except Exception:
-        owner = {}
-    live = owner.get("gateway") if isinstance(owner, dict) else None
-    if isinstance(live, dict) and live.get("outcome"):
-        # A bind that failed. Only a LIVE boot's failure is news; an unanswerable
-        # probe is not "alive" (the mint keeps today's config note).
-        if _owner_pid_alive(owner.get("pid") or 0) is True:
-            port = live.get("port")
-            return {
-                "host": None,
-                "port": port if isinstance(port, int) and port > 0 else None,
-                "source": SOURCE_NOT_LISTENING,
-                "outcome": str(live["outcome"]),
-            }
-    elif isinstance(live, dict) and live.get("port"):
-        return {
-            "host": live.get("host"),
-            "port": int(live["port"]),
-            "source": SOURCE_LIVE,
-        }
+    owner = read_socket_owner(store_root)
+    live = owner.get("gateway")
+    if isinstance(live, dict):
+        try:
+            alive = pid_exists(int(owner.get("pid") or 0))
+        except Exception:
+            alive = None
+        if alive is None or owner.get("draining_at"):
+            return {"host": None, "port": None, "source": SOURCE_NOT_LISTENING, "outcome": "unavailable"}
+        if alive:
+            if expected_pin and live.get("cert_fingerprint") not in (None, expected_pin):
+                return {"host": None, "port": None, "source": SOURCE_NOT_LISTENING,
+                        "outcome": "certificate_unavailable"}
+            return published_endpoint(live)
     host, port = gateway_listen_config()
     if host is None:
         return {"host": None, "port": None, "source": SOURCE_UNKNOWN}
     return {"host": host, "port": port or None, "source": SOURCE_CONFIG}
+
+
+def published_endpoint(live: dict[str, Any]) -> dict[str, Any]:
+    """Project exactly one published generation. A failure never falls through to config."""
+    port = live.get("port")
+    if live.get("outcome") or not port:
+        return {
+            "host": None, "port": port or None, "source": SOURCE_NOT_LISTENING,
+            "outcome": live.get("outcome", "disabled"),
+            **{key: live[key] for key in ("revision", "boot_id") if key in live},
+        }
+    return {
+        "host": live.get("host"), "port": int(port), "source": SOURCE_LIVE,
+        **{key: live[key] for key in ("cert_fingerprint", "started_at", "revision", "boot_id") if key in live},
+    }
 
 
 def machine_addresses() -> list[str]:
@@ -329,7 +337,11 @@ def candidate_endpoints(store_root) -> list[dict]:
     stale one for the life of the serve.
     """
 
-    endpoint = listener_endpoint(store_root)
+    return endpoints_for_listener(listener_endpoint(store_root))
+
+
+def endpoints_for_listener(endpoint: dict) -> list[dict]:
+    """Expand an already captured bind without a second discovery read."""
     host, port = endpoint.get("host"), endpoint.get("port")
     if not host or not port:
         return []

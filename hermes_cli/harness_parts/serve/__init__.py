@@ -30,7 +30,7 @@ daemon_shell        lanes   ``DaemonShell``: pid registry, sidecars, git stamp,
                             token (lazy; never imported by this package map)
 frames              stores  frame writer, line proxies, poll cache, request ids
 argv_lane           lanes   ``_ArgvRequest``, the parser binding, ``dispatch_argv``
-gateway_listener    lanes   listen config, listener start, hello authenticator
+gateway_listener    lanes   listen config, non-owner greeting
 boot                lanes   fingerprint, prewarms, skill install, boot fault
 drain               lanes   ``_DrainState``, deadline policy, ``DrainLane``
 request_pool        lanes   ``RequestPool`` (the shared and the chat-turn lane),
@@ -112,7 +112,6 @@ from hermes_cli.harness_parts.serve.gateway_listener import (
     GATEWAY_OUTCOME_SOCKET_UNAVAILABLE,
     gateway_block_when_no_listener,
     gateway_listen_config,
-    start_gateway_listener,
 )
 from hermes_cli.harness_parts.serve.boot import (
     BOOT_FAULT_ENV_VAR,
@@ -196,5 +195,4 @@ __all__ = [
     "install_harness_skills_at_boot",
     "ops_manifest",
     "serve_loop",
-    "start_gateway_listener",
 ]

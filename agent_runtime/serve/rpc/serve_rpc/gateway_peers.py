@@ -10,6 +10,7 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
+    DEFERRED,
     ERR_CONFLICT,
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
@@ -26,6 +27,8 @@ from agent_runtime.serve.rpc.serve_rpc.params import (
 __layer__ = "lanes"
 
 __all__ = [
+    "_runtime_gateway_listen_get",
+    "_runtime_gateway_listen_subscribe",
     "_runtime_gateway_listen_set",
     "_runtime_gateway_peers_list",
     "_runtime_gateway_peers_roster",
@@ -195,25 +198,57 @@ def _setting_refused(rid: Any, exc: Any, message: str) -> dict:
     return err(rid, _LISTEN_CODES.get(exc.reason.value, ERR_CONFLICT), message, data)
 
 
+def _no_owner(rid):
+    return err(rid, ERR_CONFLICT, "No desktop socket owner.", {"reason": "socket_unavailable"})
+
+
 @method("runtime.gateway.listen.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_gateway_listen_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """The LAN gateway's listen pair, and NOTHING else (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-
-    RUNNING-HERMES; the twin of Eternia's two ``hermes config set`` children).
-
-    Params: ``listen`` (required: an IP address literal such as ``"0.0.0.0"``, or ``false`` for off) and
-    ``port`` (optional, 1-65535; absent leaves the stored port). Result: ``{listen, port, changed}`` — the two
-    keys after the call. It never writes any other key: a generic config write over RPC is refused by design.
-    Takes effect when the serve respawns. Refusals: ``invalid_request`` (+ ``field``) -32602,
-    ``config_managed`` / ``config_unreadable`` / ``config_write_failed`` 4090. Local console only.
-    """
-    from agent_runtime.devices import GatewayListenRefused, set_gateway_listen
+    """Persist an IP literal or false and reconcile, even when the stored values match."""
+    from agent_runtime.devices import GatewayListenRefused
 
     if not isinstance(params, dict) or "listen" not in params or not set(params) <= {"listen", "port"}:
         return err(rid, ERR_INVALID_PARAMS, "listen is required; port is optional.", {"reason": "invalid_request"})
+    if not context or not context.gateway_listener:
+        return _no_owner(rid)
     try:
-        return ok(rid, set_gateway_listen(listen=params["listen"], port=params.get("port")))
+        return ok(rid, context.gateway_listener.set(**params))
     except GatewayListenRefused as exc:
-        return _setting_refused(rid, exc, "The gateway listen setting was not changed.")
+        return _setting_refused(rid, exc, "Gateway listen request refused.")
+
+
+@method("runtime.gateway.listen.get", tier=TIER_READ, takes_client_scope=False)
+def _runtime_gateway_listen_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Read the current boot and revision without opening or retrying a listener."""
+    if params != {}:
+        return err(rid, ERR_INVALID_PARAMS, "No parameters expected.", {"reason": "invalid_request"})
+    if not context or not context.gateway_listener:
+        return _no_owner(rid)
+    return ok(rid, context.gateway_listener.snapshot())
+
+
+@method("runtime.gateway.listen.subscribe", tier=TIER_READ, takes_client_scope=False)
+def _runtime_gateway_listen_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Queue the baseline and subsequent snapshots on the same ordered writer."""
+    from agent_runtime.devices import GatewayListenRefused
+
+    if params != {}:
+        return err(rid, ERR_INVALID_PARAMS, "No parameters expected.", {"reason": "invalid_request"})
+    if not context or not context.gateway_listener or not context.emit:
+        return _no_owner(rid)
+
+    def send(item):
+        baseline, snapshot = item
+        if baseline:
+            context.emit(ok(rid, {"subscribed": True, **snapshot}))
+        else:
+            context.push("runtime.gateway.listen.changed", snapshot)
+
+    try:
+        context.gateway_listener.subscribe(context.connection_key, send, context.disconnect)
+    except GatewayListenRefused as exc:
+        return _setting_refused(rid, exc, "Gateway subscription refused.")
+    return DEFERRED
 
 
 @method("runtime.gateway.access.set", tier=TIER_CONSOLE, takes_client_scope=False)
@@ -233,6 +268,8 @@ def _runtime_gateway_access_set(rid: Any, params: dict, context: RpcContext | No
     if not isinstance(params, dict) or set(params) != {"allow"}:
         return err(rid, ERR_INVALID_PARAMS, "allow is required, and nothing else.", {"reason": "invalid_request"})
     try:
+        if context and context.gateway_listener:
+            return ok(rid, context.gateway_listener.access(params["allow"], context.close_remote_callers))
         answer = set_gateway_access(allow=params["allow"])
     except GatewayListenRefused as exc:
         return _setting_refused(rid, exc, "Allow access was not changed.")

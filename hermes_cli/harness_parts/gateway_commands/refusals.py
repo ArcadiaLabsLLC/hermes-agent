@@ -14,7 +14,7 @@ from agent_runtime.devices import (
     SOURCE_CONFIG,
     SOURCE_LIVE,
     SOURCE_NOT_LISTENING,
-    candidate_endpoints,
+    endpoints_for_listener,
     dial_host,
 )
 from hermes_cli.harness_support import emit_harness_error
@@ -266,7 +266,7 @@ def _dial_target(store_root, endpoint: dict, *, args):
                 outcome=endpoint.get("outcome") or "unknown",
             ),
         )
-    endpoints = candidate_endpoints(store_root)
+    endpoints = endpoints_for_listener(endpoint)
     dial = dial_host(endpoints)
     if dial is None and endpoint.get("source") in {SOURCE_LIVE, SOURCE_CONFIG}:
         return (

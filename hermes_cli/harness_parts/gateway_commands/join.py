@@ -9,7 +9,8 @@ from typing import Any
 from agent_runtime.devices import (
     DIAL_LOCAL_POLICY,
     LOCAL_POLICY_SENTENCE,
-    candidate_endpoints,
+    endpoints_for_listener,
+    listener_endpoint,
     classify_dial_error,
 )
 from agent_runtime.install_roots import attach_root_observability
@@ -209,7 +210,8 @@ class Join:
         if resolved is None:
             raise PhaseStop(code_or_error)
         self.install, self.certificate = resolved
-        self.endpoints = candidate_endpoints(self.root)
+        endpoint = listener_endpoint(self.root, expected_pin=self.certificate.fingerprint)
+        self.endpoints = endpoints_for_listener(endpoint)
 
     def dial(self) -> None:
         """The dial, over the candidate LIST (R-D3).
