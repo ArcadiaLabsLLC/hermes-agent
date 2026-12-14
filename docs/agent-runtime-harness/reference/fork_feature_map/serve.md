@@ -10,7 +10,7 @@ The long-running Hermes process Eternia talks to: its socket, its named calls an
 - **socket** (The socket): One durable socket per runtime root and its pushes.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery): Reconciles one local runtime root and reports the authenticated boot or replaces it on request from Eternia's Hermes connection.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,107; good 104 / 20,548; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,107; good 104 / 20,550; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.events.after`: hermes-connection.snapshot-read-model
@@ -104,7 +104,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/serve/rpc/serve_rpc/profile_identity.py` | rpc | 39 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/rpc/serve_rpc/profiles.py` | rpc | 69 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/rpc/serve_rpc/project_files.py` | rpc | 79 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
-| `agent_runtime/serve/rpc/serve_rpc/protocol.py` | rpc | 483 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | other |  |
+| `agent_runtime/serve/rpc/serve_rpc/protocol.py` | rpc | 485 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | other |  |
 | `agent_runtime/serve/rpc/serve_rpc/provider.py` | rpc | 427 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | other |  |
 | `agent_runtime/serve/rpc/serve_rpc/reads.py` | rpc | 819 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/rpc/serve_rpc/realm.py` | rpc | 319 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | other |  |

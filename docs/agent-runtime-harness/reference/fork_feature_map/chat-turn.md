@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 139 / 29,930; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 139 / 29,939; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -33,7 +33,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 
 - Waits on: install-roots, mcp, observability, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, running-work, serve, work, workspaces.
-- Uses (links): vocabulary (236), providers (30), install-roots (28), store (18), skills (17), upstream-doors (16), observability (10), running-work (8), work (7), mcp (6).
+- Uses (links): vocabulary (236), providers (30), install-roots (28), store (18), upstream-doors (16), skills (14), observability (10), running-work (8), work (7), mcp (6).
 - Used by (links): harness-cli (222), chats (106), running-work (62), serve (42), agents (35), work (26), chat-tools (9), realms (8), prompt-observability (7), devices (6), lens (6), providers (5), discussions (3), messaging (2), workspaces (2).
 
 ### Upward edges it owns
@@ -116,7 +116,7 @@ None.
 | `agent_runtime/chat_turn/engine/operator_turn_agent.py` | engine | 195 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
 | `agent_runtime/chat_turn/engine/operator_turn_bounds.py` | engine | 113 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
 | `agent_runtime/chat_turn/engine/operator_turn_conversation.py` | engine | 194 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
-| `agent_runtime/chat_turn/engine/operator_turn_policy.py` | engine | 274 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
+| `agent_runtime/chat_turn/engine/operator_turn_policy.py` | engine | 283 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
 | `agent_runtime/chat_turn/engine/operator_turn_runtime.py` | engine | 403 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the runtime-resolve memo is one _RuntimeResolveMemo owner keyed by the profile's runtime key, with one registered reset |  |  |
 | `agent_runtime/chat_turn/engine/operator_turn_scopes.py` | engine | 89 | good | move whole | OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged (w1127m-hmdoors-chat-turn S6d2). |  |  |
 | `agent_runtime/chat_turn/engine/persona_turn_binding.py` | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
