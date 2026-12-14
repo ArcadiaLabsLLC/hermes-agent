@@ -9,6 +9,11 @@ from __future__ import annotations
 
 import ast
 
+if __package__:
+    from .god_file_scope import imports_of
+else:  # python scripts/god_file_probe.py
+    from god_file_scope import imports_of
+
 DOOR = "agent_runtime/upstream_doors/install_and_update.py"
 RECOVERY = "hermes_cli._early_recovery"
 MAIN = "hermes_cli.main"
@@ -57,17 +62,11 @@ def observed_reaches(tree: ast.Module) -> set[tuple[str, str, str]]:
     Other private attributes are never implicit permissions. Report an unknown
     receiver too, so hiding a new private read behind another call fails closed.
     """
-    found = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "hermes_cli":
-            found.update((DOOR, node.module, alias.name) for alias in node.names)
-        elif isinstance(node, ast.Import):
-            found.update((DOOR, alias.name, "*") for alias in node.names if alias.name.split(".")[0] == "hermes_cli")
-        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {
-            "getattr", "hasattr", "__import__", "vars",
-        }:
-            # The contract requires statically visible reads, never computed hook names.
-            found.add((DOOR, "<dynamic>", ast.unparse(node)))
+    found = {
+        (DOOR, module, name or "*")
+        for module, name, _ in imports_of(DOOR, tree)
+        if module.split(".")[0] == "hermes_cli"
+    }
     for statement in tree.body:
         found.update(_main_reads(statement))
     return found
@@ -81,6 +80,11 @@ def _main_reads(statement: ast.stmt) -> set[tuple[str, str, str]]:
     }
     reads = set()
     for node in ast.walk(statement):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {
+            "getattr", "hasattr", "__import__", "vars",
+        }:
+            # The contract requires statically visible reads, never computed hook names.
+            reads.add((DOOR, "<dynamic>", ast.unparse(node)))
         if not isinstance(node, ast.Attribute):
             continue
         owner = node.value
