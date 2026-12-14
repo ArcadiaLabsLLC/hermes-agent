@@ -34,7 +34,8 @@ import agent_runtime.chat_turn.engine.live_turns as live_turns
 from agent_runtime.chat_turn.warmup.first_turn_warmup import warm_first_turn_paths
 import agent_runtime.chat_turn.engine.operator_turn_runtime as operator_turn_runtime
 from agent_runtime.chat_turn.engine.operator_turn_runtime import _FIRST_TURN_STORE_STEPS, _blocked_tool_names_for_run, _notify_agent_ready
-from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import stash_prewarmed_system_prompt
+from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import refresh_stale_skill_prompt, stash_prewarmed_system_prompt
+from agent_runtime.skills import bind_persona_skill_selection, persona_skills_prompt
 from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.providers import refuse_an_unusable_chosen_credential
 from agent_runtime.chat_turn.engine.run_budget import RunBudgetLedger
@@ -61,6 +62,16 @@ __all__ = ["OperatorTurn"]
 
 
 # ── one turn, phase by phase ───────────────────────────────────────────────
+
+def prepare_persona_skill_prompt(
+    agent: Any, *, system_message: str | None = None, conversation_history: Any = None,
+) -> None:
+    """Bind this turn's selection once. Only render it when there is a prompt to compare."""
+    bind_persona_skill_selection(agent)
+    refresh_stale_skill_prompt(
+        agent, persona_skills_prompt, system_message=system_message, conversation_history=conversation_history,
+    )
+
 
 class OperatorTurn:
     """One Mission Control chat turn's policy on the engine, in named phases (program rule 17).
@@ -145,8 +156,6 @@ class OperatorTurn:
             log_turn_effort(self.request, self.agent, reused=bool(self.timing.get("resident_actor_reused")))
             bind_chat_root(self)
             if self.request.scoped_skill_index:
-                from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import prepare_persona_skill_prompt
-
                 prepare_persona_skill_prompt(
                     self.agent, system_message=self.request.system_message,
                     conversation_history=self.request.conversation_history,
@@ -203,10 +212,10 @@ class OperatorTurn:
         try:
             self.yield_point("agent_acquired")
             if self.request.scoped_skill_index:
-                from agent_runtime.skills import bind_persona_skill_selection
-
                 bind_persona_skill_selection(self.agent)
-            stash_prewarmed_system_prompt(self.agent, self.request.system_message, self.timing)
+            stash_prewarmed_system_prompt(
+                self.agent, self.request.system_message, self.timing, render_selection=persona_skills_prompt,
+            )
             self.yield_point("system_prompt_stashed")
             warm_first_turn_paths(
                 self.agent, self.timing, self.request.first_turn_warm_steps + _FIRST_TURN_STORE_STEPS,

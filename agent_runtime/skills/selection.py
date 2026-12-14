@@ -1,6 +1,5 @@
 """The persona prompt's chosen packages and one line for discovering the rest."""
 
-import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -15,15 +14,6 @@ _DISCOVERY_HINT = (
     'To find another installed skill, call skill_search(query="…", source="installed"), '
     'then pass its returned identifier to skill_view(name="…").'
 )
-_SKILLS_BLOCK = re.compile(r"^<available_skills>\n.*?^</available_skills>$", re.MULTILINE | re.DOTALL)
-
-
-def skills_index_block(prompt: str) -> str:
-    """The rendered index, including its discovery hint. Empty without an index."""
-    block = ""
-    for match in _SKILLS_BLOCK.finditer(prompt):
-        block = match.group()
-    return block
 
 
 def bind_persona_skill_selection(agent: Any) -> None:

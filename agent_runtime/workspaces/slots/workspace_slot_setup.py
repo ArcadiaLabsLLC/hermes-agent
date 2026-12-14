@@ -43,7 +43,7 @@ import re
 import shlex
 import threading
 import uuid
-from datetime import datetime, timezone, UTC
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Callable
 
@@ -416,6 +416,14 @@ def settle_runs(workspace_id: str | None = None, registry: Any = None) -> list[d
             if run.get("status") == RUN_RUNNING and workspace_id in (None, run.get("workspace_id"))]
 
 
+def show_recipe(workspace_id: str) -> dict[str, Any]:
+    """Settle runs missed by a watcher before reading the reports they may update."""
+    from agent_runtime.workspaces.slots.workspace_slot_recipe_store import read_recipe_checklist
+
+    settle_runs(workspace_id)
+    return read_recipe_checklist(workspace_id)
+
+
 def watch_run(run_id: str, registry: Any, *, interval: float = WATCH_INTERVAL_SECONDS,
               wait: Callable[[float], Any] | None = None) -> dict[str, Any] | None:
     """Settle ``run_id`` as soon as it ends (the serve watcher thread; the CLI calls it in-line)."""
@@ -442,5 +450,6 @@ __all__ = [
     "run_step",
     "settle_run",
     "settle_runs",
+    "show_recipe",
     "watch_run",
 ]

@@ -155,8 +155,10 @@ def test_stale_prewarm_is_discarded_before_the_first_turn():
     from types import SimpleNamespace
 
     from agent.system_prompt import _skills_prompt
+    from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
+    from agent_runtime.skills import persona_skills_prompt
     from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import (
-        prepare_persona_skill_prompt, stash_prewarmed_system_prompt, take_prewarmed_system_prompt,
+        stash_prewarmed_system_prompt, take_prewarmed_system_prompt,
     )
     from agent_runtime.skills import bind_persona_skill_selection, skill_pointer_scope, skill_pointers
 
@@ -167,7 +169,7 @@ def test_stale_prewarm_is_discarded_before_the_first_turn():
     agent._build_system_prompt = lambda _: _skills_prompt(agent)
     with skill_pointer_scope(skill_pointers(["local/previous"])):
         bind_persona_skill_selection(agent)
-        assert stash_prewarmed_system_prompt(agent, "Same caller context", {})
+        assert stash_prewarmed_system_prompt(agent, "Same caller context", {}, render_selection=persona_skills_prompt)
     with skill_pointer_scope(skill_pointers(["local/current"])):
         prepare_persona_skill_prompt(agent)
         assert take_prewarmed_system_prompt(agent, "Same caller context", [], lambda *_: True) is None
@@ -196,7 +198,7 @@ def test_realm_only_skill_view_uses_the_same_pointer_as_the_index():
 
 
 def test_reopened_session_refreshes_its_stored_index_once():
-    from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import prepare_persona_skill_prompt
+    from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
     from agent_runtime.skills import skill_pointer_scope, skill_pointers
     from persistence_assembly import open_persistence, profile_scope
     from run_agent import AIAgent

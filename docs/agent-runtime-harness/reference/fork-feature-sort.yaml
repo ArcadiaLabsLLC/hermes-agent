@@ -1075,6 +1075,7 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_mints.py
       - agent_runtime/chats/sessions/persona_chat_move.py
       - agent_runtime/chats/sessions/persona_chat_session.py
+      - agent_runtime/chats/sessions/chat_model_override.py
       - agent_runtime/chats/sessions/session_extensions.py
       - agent_runtime/chats/sessions/session_lineage_stamp.py
       - agent_runtime/chats/sessions/session_model_catalog.py
@@ -1405,6 +1406,7 @@ sorts:
       - agent_runtime/skills/install.py
       - agent_runtime/skills/search.py
       - agent_runtime/skills/selection.py
+      - agent_runtime/skills/prompt_index.py
       - agent_runtime/skills/view_result.py
     kind: good
     why: "Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found."
@@ -1768,6 +1770,7 @@ sorts:
       - agent_runtime/work/boards/work_store/serve_scheduler.py
       - agent_runtime/work/boards/work_store/source.py
       - agent_runtime/work/boards/work_store/tasks.py
+      - agent_runtime/work/boards/work_store/sibling_queues.py
       - agent_runtime/work/boards/work_store/until_done.py
       - agent_runtime/work/boards/work_store/waits.py
       - agent_runtime/work/boards/work_store/wake.py
@@ -2218,6 +2221,7 @@ sorts:
       - hermes_cli/harness_parts/persona/chat_admission.py
       - hermes_cli/harness_parts/persona/chat_coordinator.py
       - hermes_cli/harness_parts/persona/chat_history_writes.py
+      - hermes_cli/harness_parts/persona/chat_text.py
       - hermes_cli/harness_parts/persona/chat_reply_stamps.py
       - hermes_cli/harness_parts/persona/chat_request.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py

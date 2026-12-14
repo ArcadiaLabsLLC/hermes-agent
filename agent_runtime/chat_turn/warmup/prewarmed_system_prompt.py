@@ -31,6 +31,7 @@ import time
 from typing import Any, Callable, Optional
 
 from agent_runtime.observability import on_request_sent
+from agent_runtime.skills import skills_index_block
 
 __layer__ = "policy"
 
@@ -55,20 +56,19 @@ DISCARD_REASONS = (
 PREWARM_SYSTEM_PROMPT_BUILD_MS = "prewarm_system_prompt_build_ms"
 
 
-def prepare_persona_skill_prompt(
-    agent: Any, *, system_message: str | None = None, conversation_history: Any = None,
+def refresh_stale_skill_prompt(
+    agent: Any, render_selection: Callable[[Any], str | None], *,
+    system_message: str | None = None, conversation_history: Any = None,
 ) -> None:
     """Use the current turn's pointers on both a warm actor and a restored session."""
     from agent_runtime.chat_turn.engine.surface_prompt_note import prompt_in_force
-    from agent_runtime.skills import bind_persona_skill_selection, persona_skills_prompt, skills_index_block
     from agent_runtime.upstream_doors import agent_session_store
 
-    bind_persona_skill_selection(agent)
     held = vars(agent).get(_STASH)
     stored = prompt_in_force(agent)
     if held is None and not stored:
         return
-    expected = skills_index_block(persona_skills_prompt(agent) or "")
+    expected = skills_index_block(render_selection(agent) or "")
     if isinstance(held, tuple) and len(held) == 2 and skills_index_block(held[1]) != expected:
         vars(agent).pop(_STASH, None)
     if stored and skills_index_block(stored) != expected:
@@ -84,7 +84,8 @@ def prepare_persona_skill_prompt(
 
 
 def stash_prewarmed_system_prompt(
-    agent: Any, system_message: Optional[str], timing: dict[str, Any]
+    agent: Any, system_message: Optional[str], timing: dict[str, Any], *,
+    render_selection: Callable[[Any], str | None],
 ) -> bool:
     """Build ``agent``'s first-turn system prompt now and keep it for that turn.
 
@@ -99,9 +100,7 @@ def stash_prewarmed_system_prompt(
         return False
     held = vars(agent).get(_STASH)
     if isinstance(held, tuple) and held[0] == system_message:
-        from agent_runtime.skills import persona_skills_prompt, skills_index_block
-
-        selected = persona_skills_prompt(agent)
+        selected = render_selection(agent)
         if selected is None or skills_index_block(held[1]) == skills_index_block(selected):
             return False
     started = time.perf_counter()
@@ -238,6 +237,7 @@ __all__ = [
     "RAN_ON_RUN_END",
     "defer_prewarmed_turn_persist",
     "run_deferred_turn_persist",
+    "refresh_stale_skill_prompt",
     "stash_prewarmed_system_prompt",
     "take_prewarmed_system_prompt",
 ]

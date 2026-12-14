@@ -171,17 +171,30 @@ def test_a_push_onto_a_teammates_newer_publish_is_rejected_and_sends_nothing(tmp
     assert "brokered-sekret" not in repr(report.safe_details)
 
 
-def test_a_refused_credential_reads_as_the_hosts_401_and_is_never_echoed(tmp_path, served, sync_git_backend):
+def test_a_refused_credential_reads_as_the_hosts_401_and_is_never_echoed(tmp_path, served, sync_git_backend, monkeypatch):
     """Both read as the host's 401 (``host_refusal``, which reports it to the backend). The git program,
     prompts off, says only "terminal prompts disabled" (``sync_remote_unreachable``, as before the port);
     the phone's git knows it was a 401 and says ``sync_auth_failed``."""
 
     from agent_runtime.realms import host_refusal_status
 
+    # Reset the real helper list first. Even a regression can only call our recorder.
+    called = tmp_path / "credential-helper-called"
+    askpass = tmp_path / "askpass"
+    askpass.write_bytes(b'#!/bin/sh\necho prompt > "$HELPER_CALLED"\nexit 1\n')
+    askpass.chmod(0o755)
+    monkeypatch.setenv("GIT_ASKPASS", askpass.as_posix())
+    monkeypatch.setenv("HELPER_CALLED", called.as_posix())
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "2")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "credential.helper")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "")
+    monkeypatch.setenv("GIT_CONFIG_KEY_1", "credential.helper")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_1", '!f() { echo "$1" > "$HELPER_CALLED"; }; f')
     server, _bare = served
     url = f"{server.url}/remote.git"
     with pytest.raises(RealmSyncError) as refused:
         sync_git(tmp_path / "member").clone(url, _credential(url, token="Bearer wrong-sekret-999"))
+    assert not called.exists()
     assert host_refusal_status(refused.value) == 401
     if sync_git_backend is SyncGitBackend.DULWICH:
         assert refused.value.code == "sync_auth_failed"

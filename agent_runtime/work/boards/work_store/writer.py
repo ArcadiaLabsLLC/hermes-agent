@@ -42,7 +42,8 @@ from agent_runtime.work.boards.work_store.grammar import Op, Row, RowRef, apply 
 from agent_runtime.work.boards.work_store.models import OPERATOR
 from agent_runtime.work.boards.work_store.queue_notes import is_note_file
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work.boards.work_store.tasks import BRAIN_QUEUE_DIRS, sibling_rows, write_task_defects
+from agent_runtime.work.boards.work_store.sibling_queues import sibling_rows
+from agent_runtime.work.boards.work_store.tasks import BRAIN_QUEUE_DIRS, write_task_defects
 from agent_runtime.work.boards.work_store.wake import OWN_BRAIN
 from agent_runtime.work.boards.work_store.worktrees import WorktreeKeeper, _tail
 

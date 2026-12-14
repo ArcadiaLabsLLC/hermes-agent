@@ -18,9 +18,9 @@ from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import RESEND_BLOCKING_TURN_STATES, TURN_STATE_EXECUTING, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED
 from agent_runtime.vocabulary import safe_assignment_token
 from .chat_events import _mission_chat_emit, _publish_persona_chat_send_refused_event
+from .chat_text import _redact_persona_chat_text
 from .chat_history_writes import (
     _persona_chat_existing_turn,
-    _redact_persona_chat_text,
 )
 from .chat_reply_stamps import _stamp_reply_media, _stamp_turn_visibility
 from .chat_send_queue import _busy_root_queues, _mission_chat_enqueue_busy

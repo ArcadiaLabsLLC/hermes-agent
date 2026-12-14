@@ -57,8 +57,9 @@ def test_manifest_matches_what_the_prompt_actually_loads_with_every_kind_present
     prompt = build_context_files_prompt(cwd=str(sub), home_override=home)
 
     statuses = {s["label"]: s["status"] for s in sources}
+    parent_label = str(Path("..") / "AGENTS.md")
     assert statuses == {
-        ".hermes.md": "loaded", "../AGENTS.md": "loaded", "AGENTS.override.md": "empty", "AGENTS.md": "loaded",
+        ".hermes.md": "loaded", parent_label: "loaded", "AGENTS.override.md": "empty", "AGENTS.md": "loaded",
         "CLAUDE.md": "loaded", ".cursorrules": "loaded", ".cursor/rules/a.mdc": "loaded", "SOUL.md": "loaded",
     }
     for src in sources:
@@ -69,5 +70,5 @@ def test_manifest_matches_what_the_prompt_actually_loads_with_every_kind_present
     (project / ".hermes.md").unlink()
     statuses = {s["label"]: s["status"] for s in list_context_file_sources(cwd=str(sub), home_override=home)}
     prompt = build_context_files_prompt(cwd=str(sub), home_override=home)
-    assert statuses["../AGENTS.md"] == statuses["AGENTS.md"] == "loaded" and "root agents rules" in prompt
+    assert statuses[parent_label] == statuses["AGENTS.md"] == "loaded" and "root agents rules" in prompt
     assert statuses["CLAUDE.md"] == "loaded" and "claude rules" in prompt
