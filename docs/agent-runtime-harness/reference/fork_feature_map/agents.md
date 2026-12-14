@@ -12,7 +12,7 @@ Creates, copies, places and retires your agents, and keeps who each agent is: it
 - **characters** (Agent looks): Draws and keeps each agent's character, portrait and pet sprites.
 - **subagents** (Agents an agent starts): Tracks the child agents a running agent starts, and the skills lent to them.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 144 / 28,478; not sorted yet 3 / 1,605.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 144 / 28,478; not sorted yet 3 / 1,614.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.admission.release`: no Eternia caller
@@ -189,7 +189,7 @@ None.
 | `agent_runtime/agents/identity/persona_assignments/roster.py` | identity | 174 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
 | `agent_runtime/agents/identity/persona_assignments/scan.py` | identity | 148 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
 | `agent_runtime/agents/identity/persona_assignments/steering.py` | identity | 337 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
-| `agent_runtime/agents/identity/persona_assignments/store.py` | identity | 623 | not sorted yet |  |  | other |  |
+| `agent_runtime/agents/identity/persona_assignments/store.py` | identity | 632 | not sorted yet |  |  | other |  |
 | `agent_runtime/agents/identity/persona_assignments/summary.py` | identity | 510 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
 | `agent_runtime/agents/identity/persona_assignments/visibility.py` | identity | 66 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |
 | `agent_runtime/agents/identity/persona_assignments/vocabulary.py` | identity | 49 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |

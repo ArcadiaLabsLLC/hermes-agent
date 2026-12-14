@@ -339,7 +339,7 @@ def test_the_turns_hard_wall_waits_out_a_person_wait(lead, monkeypatch):
 
 def test_the_lead_folds_never_touch_the_cached_config(lead):
     """The fold is a read view: the next turn of this profile reads its own window and deny list.
-    Killing mutation: fold the live section in place in ``project_readonly_config`` (no ``dict(current)``)
+    Killing mutation: fold the live section in place in ``apply_readonly_scopes`` (no ``dict(current)``)
     -> the no-expiry window and the lead's glob outlive the turn (red)."""
     from hermes_cli.config import load_config_readonly
 

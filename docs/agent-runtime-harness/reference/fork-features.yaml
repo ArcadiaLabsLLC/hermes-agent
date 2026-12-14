@@ -147,7 +147,7 @@ features:
     name: Where this install lives
     does: >-
       Knows where this Hermes install keeps its files on this machine: the runtime root, each
-      profile's home, the machine id, namespaces and the path tokens configs carry.
+      profile's home and scoped config view, the machine id, namespaces and the path tokens configs carry.
     layer: L1
     home: agent_runtime/install_roots/
     door: agent_runtime/install_roots/__init__.py
@@ -157,7 +157,7 @@ features:
     parts:
       - id: install-roots.roots
         name: Roots and homes
-        does: The runtime root, profile homes and the machine-local path tokens.
+        does: The runtime root, profile homes, scoped config reads and machine-local path tokens.
         paths:
           - agent_runtime/install_roots/__init__.py
           - agent_runtime/install_roots/paths.py
@@ -171,6 +171,7 @@ features:
           - agent_runtime/install_roots/root_anchor.py
           - agent_runtime/install_roots/root_observability.py
           - agent_runtime/install_roots/profile_home.py
+          - agent_runtime/install_roots/config_read_scope.py
           - agent_runtime/install_roots/profile_identity.py
           - agent_runtime/install_roots/home_env_freshness.py
           - agent_runtime/install_roots/worktree_age.py
@@ -1114,6 +1115,7 @@ features:
       - agent_runtime/upstream_doors/subagents.py
       - agent_runtime/upstream_doors/gateway_state.py
       - agent_runtime/upstream_doors/cli_home.py
+      - agent_runtime/upstream_doors/install_and_update.py
       - agent_runtime/upstream_doors/model_transports.py
       - agent_runtime/upstream_doors/credentials.py
       - agent_runtime/upstream_doors/sign_in.py

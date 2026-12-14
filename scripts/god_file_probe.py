@@ -56,11 +56,13 @@ try:  # imported as ``scripts.god_file_probe`` (the gates)
     from scripts import god_file_chunks as _chunks
     from scripts import god_file_domain_layers as _domain
     from scripts import god_file_scope as _scope
+    from scripts import god_file_update_door as _update_door
 except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import census_pool as _pool
     import god_file_chunks as _chunks
     import god_file_domain_layers as _domain
     import god_file_scope as _scope
+    import god_file_update_door as _update_door
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "tests" / "fixtures" / "upstream_manifest.txt"
@@ -682,6 +684,9 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
     """
     upstream = upstream_paths(manifest)
     undeclared, harness_imports, private, attributes = set(), set(), set(), set()
+    # main must be read through _m(), never imported directly. Only these named
+    # imports in this one file are checked separately by update_door_drift.
+    contracted = {site for site in _update_door.declared_reaches() if site[1] != _update_door.MAIN}
     for path in fork_production_files(root, manifest):
         tree = _tree(root, path)
         if tree is None:
@@ -694,7 +699,9 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
                 module == "hermes_cli.harness" or full == "hermes_cli.harness"
             ):
                 harness_imports.add(f"{path}|{full}")
-            if is_private_upstream_import(root, upstream, module, name):
+            if path.startswith(HARNESS_PARTS + "update/") and _update_door.RECOVERY in (module, full):
+                private.add(f"{path}|{module}|{name}")
+            if is_private_upstream_import(root, upstream, module, name) and (path, module, name) not in contracted:
                 private.add(f"{path}|{module}|{name}")
         attributes |= private_upstream_attributes(root, upstream, path, tree)
     return {
@@ -869,6 +876,14 @@ def layer_fixture(path: Path = LAYER_FIXTURE) -> dict[str, set[str]]:
     return {k: set(v) for k, v in _read(path).items() if isinstance(v, list)}
 
 
+def update_door_drift(root: Path = ROOT) -> Drift:
+    """Judge the update door independently so --write-fixtures cannot absorb its dependencies."""
+    tree = _tree(root, _update_door.DOOR) if (root / _update_door.DOOR).is_file() else None
+    seen = _update_door.observed_reaches(tree) if tree is not None else set()
+    return compare_sets("W0-G6 update door", {"|".join(site) for site in seen},
+                        {"|".join(site) for site in _update_door.declared_reaches()})
+
+
 def all_drift(root: Path = ROOT) -> list[Drift]:
     out = [
         compare_numbers("W0-G1 size ceiling", size_live(root), size_fixture()),
@@ -879,6 +894,7 @@ def all_drift(root: Path = ROOT) -> list[Drift]:
     fixture_bodies, fixture_names = duplicate_fixture()
     out.append(compare_sets("W0-G3 duplicate bodies", bodies, fixture_bodies))
     out.append(compare_name_groups("W0-G3 helper names", names, fixture_names))
+    out.append(update_door_drift(root))
     layers = layer_census(root)
     fixture_layers = layer_fixture()
     for key in LAYER_ARMS:

@@ -3,9 +3,9 @@
 The door of the fork feature ``upstream-doors``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door.
 
-Owner ruling 2026-12-11 ("Yes, both"): a ``_private`` upstream name is reached only through this folder, on a
-shrink-only list (W0-G6 ``private_upstream_imports``, ``tests/fixtures/import_layers_grandfathered.json``: its rows
-for this folder may only shrink), so an upstream release that renames one breaks one door instead of N call sites.
+W0-G6 keeps existing private reaches on a shrink-only list in tests/fixtures/import_layers_grandfathered.json.
+The install and update door has an exact contract in scripts/god_file_update_door.py. The release-merge test
+resolves both sets of names so an upstream rename breaks one door instead of N call sites.
 Each module names the ``FH-UP-*`` hook-PR rows its doors wait on; a door goes when upstream ships the public name.
 Each door imports its upstream name at CALL time, so a stub on the upstream module still reaches the call.
 
@@ -19,6 +19,7 @@ Its modules, by upstream area:
 - ``agent_loop``: the main model, compression threshold, surrogate sanitizing, streaming and the OpenAI class.
 - ``subagents``: the live subagent registry and the delegation settings.
 - ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel and cron pools.
+- ``install_and_update``: source checkout recovery, Git, backup, desktop, gateway pause and update completion.
 - ``cli_home``: profile roots, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
   profile argument.
 - ``model_transports``: Codex cache keys and efforts, the reasoning caps cache, GGUF headers.
@@ -37,7 +38,7 @@ Fork modules upstream lines call into (the other direction: upstream reaches the
 - ``docs/upstream_sync_workflow.md``: how a release merge is checked against these doors.
 
 Layer ``models``, the lowest, so every layer may use a door without an upward import (W0-G6). The surface is exported
-lazily (PEP 562): fork modules in every layer import this door at their top, and most need one module of the eighteen.
+lazily (PEP 562): fork modules in every layer import this door at their top, and most need one area.
 """
 
 import importlib
@@ -211,6 +212,25 @@ _LAZY_EXPORTS: dict[str, str] = {
     "tui_session_db": "agent_runtime.upstream_doors.tui_sessions",
     "tui_unhold_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",
     "unpublish_module": "agent_runtime.upstream_doors.module_publish",
+    "update_backup_outcome": "agent_runtime.upstream_doors.install_and_update",
+    "update_base_git_cmd": "agent_runtime.upstream_doors.install_and_update",
+    "update_begin_receipt_and_plan": "agent_runtime.upstream_doors.install_and_update",
+    "update_checkout_move": "agent_runtime.upstream_doors.install_and_update",
+    "update_complete_source": "agent_runtime.upstream_doors.install_and_update",
+    "update_desktop_present": "agent_runtime.upstream_doors.install_and_update",
+    "update_git_operation_in_progress": "agent_runtime.upstream_doors.install_and_update",
+    "update_git_run": "agent_runtime.upstream_doors.install_and_update",
+    "update_interrupted_pull_marker": "agent_runtime.upstream_doors.install_and_update",
+    "update_is_object_id": "agent_runtime.upstream_doors.install_and_update",
+    "update_map_ssl_cert_file": "agent_runtime.upstream_doors.install_and_update",
+    "update_pause_gateways": "agent_runtime.upstream_doors.install_and_update",
+    "update_pre_move_backup": "agent_runtime.upstream_doors.install_and_update",
+    "update_project_root": "agent_runtime.upstream_doors.install_and_update",
+    "update_refuse_before_commit_point": "agent_runtime.upstream_doors.install_and_update",
+    "update_resolve_options": "agent_runtime.upstream_doors.install_and_update",
+    "update_resume_paused_gateways": "agent_runtime.upstream_doors.install_and_update",
+    "update_snapshot_stage": "agent_runtime.upstream_doors.install_and_update",
+    "update_source_completion_request": "agent_runtime.upstream_doors.install_and_update",
     "whisper_confident_text": "agent_runtime.upstream_doors.transcription",
     "xai_device_code_login": "agent_runtime.upstream_doors.sign_in",
 }

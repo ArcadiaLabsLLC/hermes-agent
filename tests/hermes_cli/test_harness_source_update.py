@@ -1,16 +1,18 @@
 """The update client sees the same revisions and recovery refs that Git holds."""
 
 import argparse
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import subprocess
 
 import pytest
 
-from hermes_cli import main, update_cmd, update_receipt
+from hermes_cli import main, update_cmd, update_cmd_pause_gate, update_receipt
 from hermes_cli import update_cmd_commit as commit
 from hermes_cli.fork_install import update_history
 from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.update import commands
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -121,6 +123,7 @@ def test_apply_refuses_to_move_a_checkout_when_the_check_is_stale(source, capsys
     assert _git(local, "rev-parse", "HEAD") == before
     assert _git(local, "for-each-ref", "refs/hermes-update-backups/") == ""
 
+
 def test_checkout_change_with_unverified_completion_is_not_reported_as_success(source, capsys, monkeypatch):
     local, origin = source
     target = _commit(origin, "published-only")
@@ -143,3 +146,75 @@ def test_origin_that_no_longer_contains_the_fork_is_refused(source, capsys, monk
     assert checked["refusal"]["code"] == "origin_not_fork"
     assert checked["allowed_modes"] == []
     assert _git(local, "rev-parse", "HEAD") == old
+
+
+@pytest.mark.parametrize("pin,code", [("checkout", "wrong_checkout"), ("branch", "head_moved")])
+def test_apply_checks_the_reviewed_checkout_and_branch(source, capsys, pin, code):
+    local, origin = source
+    _commit(origin, "published-only")
+    checked = _command(capsys, "check")
+    before = checked["head"]
+    checked[pin] = str(origin) if pin == "checkout" else "other"
+    assert _apply(capsys, checked)["refusal"]["code"] == code
+    assert _git(local, "rev-parse", "HEAD") == before
+
+
+@pytest.mark.parametrize("refused", ["admission", "lock"])
+def test_refused_update_never_fetches_or_moves(source, capsys, monkeypatch, refused):
+    local, origin = source
+    _commit(origin, "published-only")
+    checked = _command(capsys, "check")
+    _commit(origin, "newer")
+    if refused == "admission":
+        monkeypatch.setattr(commands, "evaluate_update_admission",
+                            lambda root: argparse.Namespace(code="sealed", message="sealed checkout"))
+        code = "sealed"
+    else:
+        monkeypatch.setattr(commands.UpdateLock, "acquire", lambda lock: False)
+        code = "lock_held"
+
+    assert _apply(capsys, checked)["refusal"]["code"] == code
+    assert _git(local, "rev-parse", "HEAD") == checked["head"]
+    assert _git(local, "rev-parse", "origin/main") == checked["target"]
+
+
+@pytest.mark.parametrize("completion_fails", [False, True])
+def test_pause_guard_surrounds_git_and_resume_runs_before_unlock(source, capsys, monkeypatch, completion_fails):
+    local, origin = source
+    _commit(origin, "published-only")
+    checked = _command(capsys, "check")
+    token = {"resume_needed": True}
+    events = []
+    release = commands.UpdateLock.release
+
+    def unlock(lock):
+        events.append("unlock")
+        release(lock)
+
+    @contextmanager
+    def move(paused, target):
+        assert paused is token and target == checked["target"]
+        assert _git(local, "rev-parse", "HEAD") == checked["head"]
+        events.append("enter")
+        yield
+        assert _git(local, "rev-parse", "HEAD") == target
+        events.append("exit")
+
+    def complete(request):
+        events.append("complete")
+        if completion_fails:
+            raise RuntimeError("completion interrupted")
+        update_receipt.finalize_update_receipt("success")
+
+    def resume(paused, request):
+        assert paused is token and request["expected_sha"] == checked["target"]
+        events.append("resume")
+
+    monkeypatch.setattr(update_cmd, "_complete_source_update", complete)
+    monkeypatch.setattr(commands.UpdateLock, "release", unlock)
+    monkeypatch.setattr(update_cmd, "_pause_gateways_for_update", lambda opts: token)
+    monkeypatch.setattr(update_cmd_pause_gate, "_checkout_move", move)
+    monkeypatch.setattr(update_cmd, "_resume_paused_gateways_at_exit", resume)
+    reply = _apply(capsys, checked)
+    assert reply["status"] == ("completion_pending" if completion_fails else "applied")
+    assert events == ["enter", "exit", "complete", "resume", "unlock"]

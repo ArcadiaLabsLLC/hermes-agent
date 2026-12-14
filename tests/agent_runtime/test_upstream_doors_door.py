@@ -11,16 +11,18 @@ from pathlib import Path
 import pytest
 
 import agent_runtime.upstream_doors as door
+from scripts import god_file_update_door
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "agent_runtime/upstream_doors/"
 
 
 def _reaches() -> list[tuple[str, str, str]]:
-    """``(door file, upstream target, private name)`` for every row W0-G6 records against this folder."""
+    """``(door file, upstream target, private name)`` for grandfathered doors and the checked update contract."""
     fixture = json.loads((ROOT / "tests/fixtures/import_layers_grandfathered.json").read_text(encoding="utf-8"))
     rows = fixture["private_upstream_imports"] + fixture["private_upstream_attributes"]
-    return [tuple(row.split("|")) for row in rows if row.startswith(HOME)]
+    sites = {tuple(row.split("|")) for row in rows if row.startswith(HOME)}
+    return sorted(sites | god_file_update_door.declared_reaches())
 
 
 def _resolve(target: str):

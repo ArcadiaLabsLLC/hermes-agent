@@ -204,6 +204,12 @@ sorts:
       production caller were deleted and the harness parts' second doors file folded in.
     by: w1127m-hmdoors-upstream-doors
   - paths:
+      - agent_runtime/upstream_doors/install_and_update.py
+    kind: good
+    why: The source updater calls upstream through this door. W0-G6 checks its imports and reads through _m()
+      against the same contract that the release merge resolves.
+    by: w1214u-update-door
+  - paths:
       - agent_runtime/upstream_doors/steering.py
       - agent_runtime/upstream_doors/module_publish.py
       - agent_runtime/upstream_doors/docs/upstream_sync_workflow.md
@@ -586,6 +592,11 @@ sorts:
     why: "Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import."
     by: sort sweep (w1127m-hmsort1)
   # install-roots
+  - paths:
+      - agent_runtime/install_roots/config_read_scope.py
+    kind: good
+    why: "One owner for the profile's context-local read scopes and last-good reference paths. Installation switches apply afterward at the install entry point."
+    by: lane w1214a-config-read
   - paths:
       - agent_runtime/install_roots/paths.py
     kind: needs rewrite
@@ -2294,7 +2305,6 @@ sorts:
       - hermes_cli/fork_install/profile_bootstrap.py
       - hermes_cli/fork_install/registry_write_fence.py
       - hermes_cli/fork_install/child_interpreter.py
-      - hermes_cli/fork_install/config_read_scope.py
       - hermes_cli/fork_install/config_switches.py
       - hermes_cli/fork_install/flag_binding.py
       - hermes_cli/fork_install/gateway_windows_launcher.py

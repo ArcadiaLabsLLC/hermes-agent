@@ -139,6 +139,40 @@ def test_a_bundled_desktop_reads_the_shipped_off_over_a_root_config_that_says_on
         assert _desktop_reads() == DESKTOP_HELD  # a second profile
 
 
+def test_shipped_switches_win_over_both_projection_and_section_folds(homes, install):
+    from agent_runtime.install_roots import readonly_config_scope, readonly_section_scope
+    from hermes_cli.config import load_config_readonly
+
+    root, _second = homes
+    _write(root, {"terminal": {"external_backends": False}, "voice": {"mode_enabled": False}})
+
+    def project(config):
+        config["terminal"]["external_backends"] = True
+        config["voice"]["source"] = "projected"
+        return config
+
+    def enable_voice(voice):
+        return {**voice, "mode_enabled": True, "source": voice["source"] + " then folded"}
+
+    with readonly_config_scope(project), readonly_section_scope("voice", enable_voice):
+        install(None)
+        developer = load_config_readonly()
+        assert developer["terminal"]["external_backends"] is True
+        assert developer["voice"]["mode_enabled"] is True
+
+        install(DESKTOP)
+        bundled = load_config_readonly()
+        assert bundled["voice"]["source"] == "projected then folded"
+        assert bundled["terminal"]["external_backends"] is False
+        assert bundled["voice"]["mode_enabled"] is False
+
+    install(None)
+    restored = load_config_readonly()
+    assert restored["terminal"]["external_backends"] is False
+    assert restored["voice"]["mode_enabled"] is False
+    assert "source" not in restored["voice"]
+
+
 def test_the_build_stamp_is_what_makes_a_desktop_bundled(homes, monkeypatch):
     """The real gate, not a patched profile: the build stamp's ``bundled`` installs the desktop profile."""
     from agent_runtime.install_roots import installed_profile
