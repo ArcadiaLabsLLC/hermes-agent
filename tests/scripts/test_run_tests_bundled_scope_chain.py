@@ -252,6 +252,10 @@ def test_the_real_tree_chain_only_scope_runs_the_gates_land_w1021j_missed(monkey
     fork_only = set(_rels(repo, sel.fork_only))
     assert set(_W1021J_MISSED) <= fork_only, sorted(set(_W1021J_MISSED) - fork_only)
     assert "tests/tooling/test_session_chain_contract.py" in fork_only
+    # Release merges can rename a dynamically resolved upstream export without
+    # touching its importer. Losing either gate to folder sampling must fail here.
+    assert "tests/tooling/test_fork_import_layers.py" in fork_only
+    assert "tests/agent_runtime/test_upstream_doors_door.py" in fork_only
     assert len(fork_only) < len(files), "a sample, never every fork file"
 
 

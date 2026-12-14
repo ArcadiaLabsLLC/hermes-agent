@@ -13,6 +13,8 @@ import pytest
 import agent_runtime.upstream_doors as door
 from scripts import god_file_update_door
 
+pytestmark = pytest.mark.gate
+
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "agent_runtime/upstream_doors/"
 
