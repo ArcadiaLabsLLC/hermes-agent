@@ -4268,7 +4268,7 @@
     {
       "id": "llama-h-lease-refuses-unload-stop",
       "path": "agent_runtime/providers/local_llama/manager.py",
-      "symbol": "LocalLlamaManager.submit",
+      "symbol": "LocalLlamaManager._precheck",
       "operator": "remove-guard",
       "find": "if self.leases and kind in _ROUTER_OPERATIONS:",
       "replace": "if False:",
@@ -4277,7 +4277,8 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_the_turn_lease_refuses_unload_and_stop_and_releases_on_failure"
+        "tests/agent_runtime/test_local_llama_adapter.py::test_the_turn_lease_refuses_unload_and_stop_and_releases_on_failure",
+        "tests/agent_runtime/test_local_llama_offers.py::test_lease_blocks_only_router_offers_and_busy_wins"
       ]
     },
     {
@@ -4598,9 +4599,9 @@
     {
       "id": "llama-h-busy-guard",
       "path": "agent_runtime/providers/local_llama/manager.py",
-      "symbol": "LocalLlamaManager.submit",
+      "symbol": "LocalLlamaManager._precheck",
       "operator": "delete-guard",
-      "find": "            if self.busy():\n                raise LocalLlamaError(\"operation_busy\", \"A local llama operation is already running\", code=4090)\n",
+      "find": "        if self.busy():\n            raise LocalLlamaError(\"operation_busy\", \"A local llama operation is already running\", code=4090)\n",
       "replace": "",
       "test": [
         "{python}",
@@ -4615,7 +4616,7 @@
       "path": "agent_runtime/providers/local_llama/config.py",
       "symbol": "validate_parameters",
       "operator": "remove-guard",
-      "find": "if load[\"cache_type_v\"] != \"f16\" and load[\"flash_attention\"] != \"on\":",
+      "find": "if load[\"cache_type_v\"] != cache[\"unless\"] and not cache[\"requires\"].items() <= load.items():",
       "replace": "if False:",
       "test": [
         "{python}",
@@ -4623,6 +4624,111 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_local_llama_adapter.py::test_a_quantized_v_cache_needs_flash_attention_on"
+      ]
+    },
+    {
+      "id": "llama-offers-config-blocked",
+      "path": "agent_runtime/providers/local_llama/manager.py",
+      "symbol": "LocalLlamaManager._precheck",
+      "operator": "config-blocked",
+      "find": "if self.leases and kind in _ROUTER_OPERATIONS:",
+      "replace": "if self.leases and (kind in _ROUTER_OPERATIONS or kind == \"config.set\"):",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_local_llama_offers.py::test_lease_blocks_only_router_offers_and_busy_wins"
+      ]
+    },
+    {
+      "id": "llama-offers-submit-bypass",
+      "path": "agent_runtime/providers/local_llama/manager.py",
+      "symbol": "LocalLlamaManager.submit",
+      "operator": "submit-bypass",
+      "find": "self._precheck(kind, params, guards=normalized)",
+      "replace": "self.guard(normalized)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_local_llama_offers.py::test_start_and_load_refusals_match_submission_and_status_has_no_effect"
+      ]
+    },
+    {
+      "id": "llama-offers-replacement-ignored",
+      "path": "agent_runtime/providers/local_llama/manager.py",
+      "symbol": "LocalLlamaManager._check_load",
+      "operator": "replacement-ignored",
+      "find": "if self.loaded and params.get(\"replace_model_id\") != self.loaded:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_local_llama_offers.py::test_saved_load_requires_explicit_replacement_except_for_identical_parameters"
+      ]
+    },
+    {
+      "id": "llama-offers-port-wire-frozen",
+      "path": "agent_runtime/providers/local_llama/manager.py",
+      "symbol": "LocalLlamaManager.config_get",
+      "operator": "port-wire-frozen",
+      "find": "\"constraints\": deepcopy(CONFIG_FIELDS),",
+      "replace": "\"constraints\": deepcopy(CONFIG_FIELDS) | {\"port\": {\"type\":\"integer\", \"minimum\":1024, \"maximum\":65535}},",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_local_llama_offers.py::test_port_constraint_moves_with_the_validator_in_both_directions"
+      ]
+    },
+    {
+      "id": "llama-offers-port-validator-frozen",
+      "path": "agent_runtime/providers/local_llama/config.py",
+      "symbol": "validate_config",
+      "operator": "port-validator-frozen",
+      "find": "_bounded_integer(value[\"port\"], \"port\", CONFIG_FIELDS[\"port\"])",
+      "replace": "integer(value[\"port\"], \"port\", 1024, 65535)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_local_llama_offers.py::test_port_constraint_moves_with_the_validator_in_both_directions"
+      ]
+    },
+    {
+      "id": "llama-offers-rescan",
+      "path": "agent_runtime/providers/local_llama/manager.py",
+      "symbol": "LocalLlamaManager._precheck",
+      "operator": "rescan",
+      "find": "if preset is None and \"model_id\" in _OPERATION_FIELDS[kind]:",
+      "replace": "if \"model_id\" in _OPERATION_FIELDS[kind]:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_local_llama_offers.py::test_status_walks_the_catalog_once"
+      ]
+    },
+    {
+      "id": "llama-offers-thinking-frozen",
+      "path": "agent_runtime/providers/local_llama/config.py",
+      "symbol": "validate_load",
+      "operator": "thinking-frozen",
+      "find": "if generation[\"thinking\"] not in _GENERATION_FIELDS[\"thinking\"][\"load_values\"]:",
+      "replace": "if generation[\"thinking\"] != \"auto\":",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_local_llama_offers.py::test_saved_choices_and_load_capabilities_share_their_fields"
       ]
     },
     {
