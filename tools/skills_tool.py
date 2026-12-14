@@ -31,6 +31,7 @@ from tools.skill_provenance import is_background_review
 from agent.skill_utils import get_all_skills_dirs
 from agent_runtime.skills import (
     current_skill_runtime_context, resolve_skill, skill_frontmatter_runtime_compatibility,
+    pointed_skill_resolution,
 )
 
 logger = logging.getLogger(__name__)
@@ -528,8 +529,6 @@ def locate_skill(name: str, local_category_name: Optional[str], roots):
     same-root identical-copy ranking, quarantine gate, not-found listing. ``(error_json, skill_dir,
     skill_md)``; skill_md set iff no error."""
     from agent.skill_utils import AMBIGUOUS_SKILL_PREFIX, TIER_PROJECT, pick_skill_candidate, skill_candidate_rank
-    from agent_runtime.skills import pointed_skill_resolution
-
     if (pointed := pointed_skill_resolution(name)) is not None:
         if pointed.candidate is not None:
             return None, pointed.candidate.skill_dir, pointed.candidate.skill_md

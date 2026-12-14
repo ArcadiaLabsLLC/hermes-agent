@@ -285,10 +285,6 @@ def rows(
     )
 
 
-# =========================================================================
-# THE REGISTRY
-# =========================================================================
-
 _AR = ("agent_runtime",)
 # The record modules models.py split into (w1127m-hmdoors-vocabulary-3): a class banned from the old
 # models module is banned from every one of them.
@@ -296,7 +292,7 @@ _RECORDS = tuple(f"agent_runtime.vocabulary.{m}" for m in (
     "board_records", "event_model", "office_records", "persona_records", "place_records", "run_records"))
 
 TOMBSTONES: tuple[Tombstone, ...] = (
-    *rows("codex-persona-skills", "HEAD", Form.ATTR,
+    *rows("s-codex-persona-skills", "6ca713230ba", Form.ATTR,
         "Persona chat selects resolved pointers directly, retiring its category selector.",
         "apply_chat_lane_skill_scope", "chat_lane_index_skills",
         scope=("agent_runtime.chat_tools", "agent_runtime.chat_tools.chat_lane_skill_index")),
