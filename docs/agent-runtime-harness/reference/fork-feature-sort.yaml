@@ -213,6 +213,12 @@ sorts:
       production caller were deleted and the harness parts' second doors file folded in.
     by: w1127m-hmdoors-upstream-doors
   - paths:
+      - agent_runtime/upstream_doors/install_and_update.py
+    kind: good
+    why: The source updater calls upstream through this door. W0-G6 checks its imports and reads through _m()
+      against the same contract that the release merge resolves.
+    by: w1214u-update-door
+  - paths:
       - agent_runtime/upstream_doors/steering.py
       - agent_runtime/upstream_doors/module_publish.py
       - agent_runtime/upstream_doors/docs/upstream_sync_workflow.md

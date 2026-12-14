@@ -2,4 +2,5 @@
 
 from .commands import apply, check
 
+__layer__ = "lanes"
 __all__ = ["apply", "check"]
