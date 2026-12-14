@@ -32,6 +32,8 @@ from agent_runtime.serve import serve_rpc
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import (
+    EXPECTED_ITEM_KEYS,
+    EXPECTED_RESULT_KEYS,
     SHUTDOWN,
     _argv,
     _argv_lane_lines,
@@ -965,28 +967,9 @@ def test_the_read_projection_grew_a_key_without_dropping_one():
     _seed()
     result = _office()
 
-    assert set(result) == {
-        "workspace_id",
-        "folders",
-        "revision",
-        "updated_at",
-        "items",
-        "actors_truncated",
-        "actors_unreadable",
-    }
+    assert set(result) == EXPECTED_RESULT_KEYS
     for item in result["items"]:
-        assert set(item) == {
-            "item_id",
-            "kind",
-            "persona_id",
-            "persona_instance_id",
-            "revision",
-            "folder",
-            "position",
-            "scale",
-            "display_name",
-            "pet_slug",
-        }
+        assert set(item) == EXPECTED_ITEM_KEYS
 
 
 # ── the drain posture, which a WRITE makes a decision rather than a default ──
