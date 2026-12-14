@@ -7,7 +7,6 @@
 - ``persona_instance_identity.py``: persona-instance identity aliases and the store reconciler, one named step per phase.
 - ``persona_instance_prune_rules.py``: which instance rows are orphans or ghosts of an archived placement, and which are held.
 - ``persona_instance_graph_prune.py``: the reconciler's phase 5, archiving flow graphs whose owner instance is gone.
-- ``persona_instance_adoption.py``: agents that lived nowhere become ordinary agents in the Default workspace.
 - ``persona_instance_changes.py``: who hears that an agent's working state may have moved: a listener list the stores call down into.
 - ``instance_working.py``: whether each agent is working, as Hermes judges it, read for one agent by its id.
 - ``persona_lifecycle.py``: the retired and disabled role vocabulary and which personas are independent agents, copies or runtime personas.

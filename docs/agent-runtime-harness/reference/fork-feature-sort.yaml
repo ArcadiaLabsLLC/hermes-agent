@@ -27,15 +27,6 @@ sorts:
     why: "One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it."
     by: w1127m-hmdoors-work (S5c)
   - paths:
-      - agent_runtime/agents/identity/persona_instance_adoption.py
-    kind: dead
-    dead: legacy
-    into: 'nothing: the old data or layout stops working and is redone (no legacy rule)'
-    why: One-way converters that carry old data or old layouts (process-head chats, machine-local paths, 
-      Projects, class-keyed offices, retired profile conversations and groups, per-home character stores) into
-      the new shape, which the owner's rule says should simply stop working and be redone.
-    by: legacy sweep
-  - paths:
       - agent_runtime/store/locks.py
     kind: good
     why: The store's catalogue of named cross-process lock files under the install's lock folder, each held through
@@ -811,6 +802,7 @@ sorts:
       - agent_runtime/agents/identity/persona_assignments/repair.py
       - agent_runtime/agents/identity/persona_assignments/roster.py
       - agent_runtime/agents/identity/persona_assignments/scan.py
+      - agent_runtime/agents/identity/persona_assignments/visibility.py
       - agent_runtime/agents/identity/persona_assignments/steering.py
       - agent_runtime/agents/identity/persona_assignments/summary.py
       - agent_runtime/agents/identity/persona_assignments/vocabulary.py

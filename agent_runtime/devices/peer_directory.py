@@ -158,7 +158,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
     and "there are six agents over there" does not say it.
     """
 
-    from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance, resolve_default_chat_session_id_for_instance
+    from agent_runtime.agents import PersonaInstanceStore, is_machine_local_instance, resolve_default_chat_session_id_for_instance
     from agent_runtime.vocabulary import safe_assignment_text
     from agent_runtime.chats import persona_chat_history_summary
     from agent_runtime.workspaces import addressable_roster
@@ -171,10 +171,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
             store.list_all(),
             scope_workspace_id=scope_workspace_id,
         )
-        # An adopted row stays off every far install's roster, as the hidden copy it was
-        # (plan agent-template-vs-canonical-instance-2026-11-21 §6 rule 2).
-        # MUTATION: drop this filter and test_a_peer_roster_omits_an_adopted_agent reddens.
-        if not is_adopted_local_instance(instance)
+        if not is_machine_local_instance(instance)
     ]
 
     history_by_session: dict[str, dict] = {}
@@ -239,13 +236,13 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
 # ── the thread ───────────────────────────────────────────────────────────────
 
 
-def _is_adopted_handle(handle: Any) -> bool:
-    from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance
+def _private_handle(handle: Any) -> bool:
+    from agent_runtime.agents import PersonaInstanceStore, is_machine_local_instance
 
     try:
-        return is_adopted_local_instance(PersonaInstanceStore().get(str(handle or "")))
+        return is_machine_local_instance(PersonaInstanceStore().get(str(handle or "")))
     except Exception:
-        return False
+        return True
 
 
 def read_chat_lane_tail(
@@ -258,9 +255,7 @@ def read_chat_lane_tail(
 ) -> dict[str, Any]:
     """The bounded tail of ONE chat lane, as a dict. ONE implementation, two doors.
 
-    ``peer=True`` is ``peer.thread.read``'s door: a target that resolves to an agent the
-    Default-workspace adoption stamped is no teammate to a far install (``unsupported_persona``),
-    as the hidden copy it was (plan agent-template-vs-canonical-instance-2026-11-21 §6 rule 2).
+    ``peer.thread.read`` refuses machine-local and unclassifiable targets.
 
     Lifted out of ``agent_chat_open`` rather than reimplemented beside it, which
     is the whole reason it is a function: the lane guard
@@ -301,8 +296,7 @@ def read_chat_lane_tail(
     resolved_persona = target.persona
     handle = target.handle
     default_session = target.default_session
-    # MUTATION: drop this refusal and test_peer_thread_read_refuses_an_adopted_agent reddens.
-    if peer and _is_adopted_handle(handle):
+    if peer and _private_handle(handle):
         return {
             "ok": False,
             "error": f"{persona_id!r} is not a teammate this install shares.",

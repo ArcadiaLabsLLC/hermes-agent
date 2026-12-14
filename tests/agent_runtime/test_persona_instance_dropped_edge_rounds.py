@@ -147,14 +147,12 @@ def test_the_members_publish_carries_the_realms_steering_back_out(tmp_path):
     so the publish compare (the status flag) sees nothing waiting, and a publish never strips the edge
     from the team's copy.
 
-    Mutation: in ``artifacts._with_pulled_steering`` drop the ``body_as_pulled`` read -> the projected
+    Mutation: in ``artifacts._persona_instance_projection`` drop the ``body_as_pulled`` read -> the projected
     body is the edge-less one, red."""
-    from agent_runtime.realms.sync.realm_sync.artifacts import (
-        _persona_instance_projection,
-        _with_pulled_steering,
-    )
+    from agent_runtime.agents import scan_instance_visibility
+    from agent_runtime.realms.sync.realm_sync.artifacts import _persona_instance_projection
 
     realm_id, _ws, subtree, remote = _member_with_a_steered_replica(tmp_path)
     apply_persona_instance_pull(realm_id, subtree)
-    projection = _with_pulled_steering(_persona_instance_projection([INSTANCE_ID])[0], realm_id)
+    projection = _persona_instance_projection([INSTANCE_ID], realm_id, scan_instance_visibility())
     assert projection.hashes() == {INSTANCE_ID: persona_instance_def_hash(remote)}

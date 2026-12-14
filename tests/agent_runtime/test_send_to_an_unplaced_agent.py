@@ -53,17 +53,6 @@ def test_an_operator_bare_send_places_in_the_default_workspace():
     assert again == instance_id
 
 
-def test_an_operator_bare_send_continues_the_adopted_copy():
-    """With the adoption landed, the reuse-idle pick finds the adopted copy (review w1118a.78)."""
-    from agent_runtime.agents import adopt_global_rows
-    from tests.agent_runtime.test_global_row_adoption import _seed
-
-    ensure_default_scope(boot=True)
-    _seed(HIDDEN, persona_id=DEV, default_chat_session_id=f"persona_chat_{HIDDEN}_0123456789ab")
-    assert adopt_global_rows(apply=True)[0]["fate"] == "adopted"
-    assert _resolve() == (HIDDEN, None)
-
-
 def test_the_read_only_admission_places_nothing():
     """``place=False`` (``admit_turn_target``) answers "the turn places one" and writes no row."""
     ensure_default_scope(boot=True)
@@ -242,12 +231,11 @@ def test_a_new_chat_on_a_profile_agent_with_no_channel_places_it():
 def test_a_profile_agents_standing_channel_still_opens_as_itself():
     """A row under ``personainst_profile_<name>`` (a profile's own held channel) is opened as itself; a profile
     the roster does not hold is not placed and stays not found."""
-    from tests.agent_runtime.test_global_row_adoption import _seed
 
     ensure_default_scope(boot=True)
     persona_id = _discovered_profile_agent("alice")
     channel = persona_instance_id_for(persona_id)
-    _seed(channel, persona_id=persona_id)
+    PersonaInstanceStore().open_chat(persona_id=persona_id, session_id=f"persona_chat_{channel}_0123456789ab")
     code, payload = _open_new_chat(persona_id, channel, "open-channel")
     assert code == 0, payload
     assert payload["persona_instance_id"] == channel

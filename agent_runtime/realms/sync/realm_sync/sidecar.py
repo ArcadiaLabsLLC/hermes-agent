@@ -175,13 +175,16 @@ def _write_sync_sidecar(
     git: dict[str, Any],
     artifacts: list[RealmSyncArtifact],
     profile_artifacts_held: list[str] | None = None,
+    agent_state: dict[str, Any] | None = None,
 ) -> str:
     """Write the realm's sync sidecar; answers the ``checked_at`` it stamped.
 
     The status answer carries that same stamp (RT-REALM-SYNC-STATUS-CARRIES-CHECKED-AT):
     one clock, so Eternia's "Last checked" never disagrees with the sidecar.
     """
-    agent_state = realm_agent_selection_state(realm.id)
+    # A publish has already pushed. Never reopen the privacy boundary to describe it.
+    if agent_state is None:
+        agent_state = realm_agent_selection_state(realm.id)
     checked_at = now().astimezone(UTC).isoformat()
     payload = {
         "schema_version": 2,

@@ -155,7 +155,7 @@ def _publish_realm_sync(
     # TASK-REALM-DELETE-MEETS-AN-EDIT). The baselines below still read the store.
     from agent_runtime.realms.sync.realm_sync.publish_keep import keep_team_copies
 
-    written = keep_team_copies(realm.id, _workspaces_for_realm(realm), subtree, artifacts)
+    written = keep_team_copies(realm.id, _workspaces_for_realm(realm), subtree, artifacts, visibility=resolved.visibility)
     # A workspace or realm field a pull HELD ships as the team has it until the member resolves it.
     from agent_runtime.realms.sync.realm_sync.record_merge import keep_team_fields, record_baselines_after_publish
 
@@ -183,7 +183,7 @@ def _publish_realm_sync(
     result["residual_drift"] = _residual_drift(realm, resolved, receipts)
     if warnings:
         result["warnings"] = warnings
-    _write_sync_sidecar(realm, repo=repo, git=git_after, artifacts=artifacts)
+    _write_sync_sidecar(realm, repo=repo, git=git_after, artifacts=artifacts, agent_state=resolved.agent_state)
     _append_realm_sync_event(
         "realm.sync.published",
         realm,
@@ -394,7 +394,7 @@ def _record_board_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
 def _record_office_baseline(realm: Realm, resolved: _ResolvedPublish) -> dict[str, Any] | None:
     # Per workspace (tokens resolved from the local office dirs that contributed
     # artifacts). Its receipt is the only one the publish envelope carries.
-    from agent_runtime.realms.sync.office_sync import update_office_baseline_after_sync
+    from agent_runtime.realms.sync.office_sync import OfficeBaselineSummary, record_office_hashes
 
     published_office_workspaces = sorted({
         artifact.source.parent.parent.name if artifact.kind == SyncFamily.OFFICE_ACTOR else artifact.source.parent.name
@@ -403,7 +403,8 @@ def _record_office_baseline(realm: Realm, resolved: _ResolvedPublish) -> dict[st
     })
     if not published_office_workspaces:
         return None
-    return update_office_baseline_after_sync(realm.id, published_office_workspaces).as_dict()
+    summary = OfficeBaselineSummary(recorded=published_office_workspaces, refused=[])
+    return record_office_hashes(realm.id, resolved.office_hashes, summary, resolved.visibility).as_dict()
 
 
 def _record_persona_config_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:

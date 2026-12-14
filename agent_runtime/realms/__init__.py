@@ -268,7 +268,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_store_drift_items": "agent_runtime.realms.sync.realm_sync.drift",
     "start_rekey_ticker": "agent_runtime.realms.rekey.realm_rekey_triggers",
     "store_drift_items": "agent_runtime.realms.sync.realm_sync.drift",
-    "stored_instance_body": "agent_runtime.realms.sync.persona_instance_sync.contract",
     "stored_level_sha256": "agent_runtime.realms.sync.level_sync",
     "stored_map_sha256": "agent_runtime.realms.sync.map_sync",
     "StoreDriftItem": "agent_runtime.realms.sync.realm_sync.drift",

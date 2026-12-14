@@ -13,6 +13,32 @@ from agent_runtime.vocabulary.states import WorkerSessionState
 __layer__ = "models"
 
 
+#: A field's PREVIOUS spelling → the spelling this edition stores and publishes. Read at the pull door
+#: and the store decoder, never written (plan
+#: ``docs/agent-runtime-harness/planned/recall-field-rename-mixed-editions-2026-11-06.md``): S1 read the
+#: then-next spelling ``recall_shared_workspaces`` as ``recall_shared_projects``; S3
+#: (``RT-WS-RECALL-RENAME-S3-PUBLISH``) flipped it, so this edition publishes the workspace name and
+#: still reads a Project edition's body, and a row a Project edition stored, as the same fact.
+PERSONA_INSTANCE_KEY_ALIASES: dict[str, str] = {"recall_shared_projects": "recall_shared_workspaces"}
+
+
+def stored_instance_body(raw: Any) -> Any:
+    """A stored instance row read into FIELD names, whichever edition wrote it.
+
+    An S1-or-older edition stored ``recall_shared_projects``; S2 and later write
+    ``recall_shared_workspaces``. A row carrying both (never written by either) keeps the field's own
+    spelling. A non-mapping is returned as is."""
+
+    if not isinstance(raw, dict) or not any(key in raw for key in PERSONA_INSTANCE_KEY_ALIASES):
+        return raw
+    body = dict(raw)
+    for key, field_name in PERSONA_INSTANCE_KEY_ALIASES.items():
+        if key in body:
+            value = body.pop(key)
+            body.setdefault(field_name, value)
+    return body
+
+
 # The structural prefix every persona-instance id carries. Defined at this low
 # layer (no import back into persona_assignments, which would be a cycle) so the
 # PersonaInstance backfill can recognize instance-shaped tokens. The id authority
@@ -267,12 +293,8 @@ class PersonaInstance:
     # (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT), and the flag stays a record
     # of the operator's rename. Local-only: an older member's pull door refuses unknown keys.
     display_name_custom: bool = False
-    # RT-AGENTS-THAT-LIVED-NOWHERE-BECOME-ORDINARY-AGENTS-IN-THE-DEFAULT-WORKSPACE: the date
-    # (ISO) a runtime-global ``personainst_<persona>`` row holding something was adopted into
-    # the local Default workspace, keeping its id (``persona_instance_adoption``), or held there
-    # with no workspace when it could not be placed (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
-    # A stamped row stays machine-local: realm publish, drift, the peer roster and
-    # ``peer.thread.read`` skip it, as they skipped the hidden copy it was. Local-only: it never travels.
+    # Persistent local privacy stamp (ISO date), including profile channels. Independent of
+    # placement, never replicated. The agents door owns the sharing decision.
     adopted_from_global: str | None = None
     # Repo slots (build plan §3.3, OWNER 2026-10-04): the subset of this
     # instance's workspace's declared slots it works in — the AUTHORITY the
@@ -290,7 +312,7 @@ class PersonaInstance:
     # Off by default; ``runtime.persona.instance.recall.set`` edits it on
     # the slot lane's clock (``slots_issued_at``). Memory extraction never reads it.
     # RT-WS-RECALL-RENAME-S2-FIELD / -S3-PUBLISH: the workspace name, stored and published; a Project
-    # edition's ``recall_shared_projects`` is read as it (``persona_instance_sync.contract.PERSONA_INSTANCE_KEY_ALIASES``).
+    # edition's ``recall_shared_projects`` is read as it (``PERSONA_INSTANCE_KEY_ALIASES``).
     recall_shared_workspaces: bool = False
     # RT-SLOT-CONTEXT-FILE-PICKS: a per-slot override of which context files load,
     # keyed by assigned slot key. ``slot_context_files[slot]`` is the subset of

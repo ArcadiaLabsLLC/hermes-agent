@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+from pathlib import Path
 from typing import Any
 
 from hermes_time import now
@@ -49,14 +50,8 @@ def decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
     """THE decode of one stored row; ``get`` and ``scan_all`` both go through it.
 
     A retired meaning is dropped here, once, so no reader carries a branch for it.
-
-    A hidden copy ``personainst_<persona>`` used to decode with no workspace whatever
-    its row held (RT-GLOBAL-SINGLETON-CANONICAL). Nothing mints one any more, and the
-    hidden-copy migration (``persona_instance_adoption``) adopts, archives or holds
-    every one it finds, clearing a stale pointer as it goes, so a row decodes as it
-    is stored (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
     """
-    from agent_runtime.realms import stored_instance_body
+    from agent_runtime.vocabulary import stored_instance_body
 
     # A row written by an edition that stored the Project spelling (RT-WS-RECALL-RENAME-S2-FIELD).
     instance = from_jsonable(PersonaInstance, stored_instance_body(raw))
@@ -70,6 +65,14 @@ def decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
             instance.current_task_id = None
         instance.mode = "configured"
     return instance
+
+
+def read_instance_row(path: Path) -> PersonaInstance:
+    """Decode a live or archived file. A misfiled row cannot vouch for either identity."""
+    row = decode_stored_instance(json.loads(path.read_text(encoding="utf-8")))
+    if not row.id or not row.persona_id or path.name != persona_instance_path(row.id).name:
+        raise ValueError("Incomplete or mismatched instance identity")
+    return row
 
 
 #: What decides whether an agent is working (``summary._persona_instance_is_active_lane``): a write
@@ -488,13 +491,18 @@ class PersonaInstanceStore:
         """
 
         directory = persona_instances_dir()
-        if not directory.exists():
+        # glob suppresses directory I/O failures. Only a genuinely absent directory is empty.
+        try:
+            entries = sorted(directory.iterdir())
+        except FileNotFoundError:
             return PersonaInstanceScan([], 0)
         instances: list[PersonaInstance] = []
         unreadable = 0
-        for path in sorted(directory.glob("*.json")):
+        for path in entries:
+            if path.suffix.lower() != ".json":
+                continue
             try:
-                instances.append(decode_stored_instance(json.loads(path.read_text(encoding="utf-8"))))
+                instances.append(read_instance_row(path))
             except Exception:
                 unreadable += 1
                 continue

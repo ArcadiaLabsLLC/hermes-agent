@@ -7,12 +7,16 @@ typed row, never a silent omission.
 
 from __future__ import annotations
 
-from typing import Any, NamedTuple
+import json
+from typing import TYPE_CHECKING, Any, NamedTuple
+
+if TYPE_CHECKING:
+    from agent_runtime.agents import InstanceVisibility
 
 from agent_runtime.install_roots import paths
 from agent_runtime.board import board_def_path, board_cards_dir
 from agent_runtime.office import office_actor_path, office_surface_path
-from agent_runtime.vocabulary import Workspace
+from agent_runtime.vocabulary import Workspace, to_jsonable
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 from agent_runtime.realms.sync.realm_sync.document_family import DocumentPublishScan, document_publish_scan
@@ -113,28 +117,37 @@ def _board_publish_scan(workspaces: list[Workspace]) -> BoardPublishScan:
 class OfficePublishScan(NamedTuple):
     """What ONE pass over the office store says this realm publishes.
 
-    FOUR facts, resolved together on purpose. The artifacts and the persona ids
-    the placements REQUIRE used to be two independent walks of the same
-    directories, and a workspace excluded from one but not the other publishes a
-    placement whose persona definition never travelled. ``refused`` is the third
-    because it is the reason the others are short — a shortened answer that
-    does not carry its own shortfall is the defect this stage retires.
-
-    ``instance_ids`` is the fourth, added for instance replication, and it comes
-    off the SAME walk for exactly the reason ``persona_ids`` does: a second
-    ``actors_dir.glob`` would be a second authority over which desks this
-    publish contains, and the refusal gate above cannot speak for a walk it did
-    not take. A workspace refused here therefore contributes no instance id
-    either — the placement that would have needed the agent is not travelling.
+    Each accepted desk supplies its frozen artifact, baseline hash, required
+    persona and instance in the same pass. Refused workspaces supply none of
+    these and carry an explicit reason.
     """
 
     artifacts: list[RealmSyncArtifact]
     persona_ids: list[str]
     refused: list[dict[str, Any]]
-    instance_ids: list[str] = ()  # type: ignore[assignment]
+    instance_ids: list[str]
+    hashes: dict[str, str]
 
 
-def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
+def _office_bytes(row) -> bytes:
+    # Freeze what we checked. Reopening a mutable store file later could ship a different binding.
+    return json.dumps(to_jsonable(row), indent=2, sort_keys=True, ensure_ascii=False).encode("utf-8")
+
+
+def publish_visibility() -> InstanceVisibility:
+    from agent_runtime.agents import scan_instance_visibility
+    from agent_runtime.vocabulary import PersonaInstancesUnreadable
+    from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+
+    try:
+        return scan_instance_visibility()
+    except PersonaInstancesUnreadable as exc:
+        raise RealmSyncError(
+            "instance_visibility_unknown", "Cannot verify which agents are private. Repair unreadable instance rows."
+        ) from exc
+
+
+def _office_publish_scan(workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None) -> OfficePublishScan:
     """Mission Office artifact family: office.json + active actor files for
     surfaces whose workspace belongs to this realm. ``archive/``,
     ``conflicts/`` and the never-synced baseline are all excluded (only
@@ -144,26 +157,20 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
     ``office_sync.apply_office_pull``.
 
     A workspace whose actor directory does not fully read publishes NOTHING and
-    is refused typed instead. That is the whole point of the scan: publish
-    copies actor FILES verbatim, so the undecodable one travels, and "removals
-    propagate as absences" then turns every peer's pull into a desk removal for
-    an actor whose file merely would not open here. Dropping the workspace from
+    gets a typed refusal. Publishing only the readable rows would turn an
+    unreadable desk into a removal when a peer pulled this workspace. Dropping the workspace from
     the subtree is safe where dropping one actor is not — a pull only classifies
     the office directories the subtree actually contains.
     """
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.realms.sync.office_sync import OfficeSyncRefusal
+    from agent_runtime.office import defaults as office_models
+    from agent_runtime.realms.sync.office_sync import OfficeSyncRefusal, _actor_key, _surface_key, shared_actor, shared_surface
 
-    from agent_runtime.agents import adopted_local_instance_ids
-
+    visibility = visibility or publish_visibility()
     workspace_ids = {ws.id for ws in workspaces}
     store = OfficeStore()
-    # A desk of an agent the Default-workspace adoption stamped stays on this machine (plan
-    # agent-template-vs-canonical-instance-2026-11-21 §6 rule 2): its desk, its persona's place in
-    # this scan and its instance id are left out, so neither the office, the persona config and
-    # profile files, the instance projection, the drawings nor drift carry it.
-    local_only = adopted_local_instance_ids()
+    hashes = {}
     artifacts: list[RealmSyncArtifact] = []
     persona_ids: list[str] = []
     instance_ids: list[str] = []
@@ -197,12 +204,15 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
         ws_token = paths.safe_path_token(workspace_token)
         surface_path = office_surface_path(workspace_token)
         if surface_path.exists():
+            surface = shared_surface(surface, visibility)
+            hashes[_surface_key(surface.workspace_id)] = office_models.office_content_hash(surface)
             artifacts.append(
                 RealmSyncArtifact(
                     kind=SyncFamily.OFFICE,
                     source=surface_path,
                     relative_path=f"store/office/{ws_token}/office.json",
                     destination=surface_path,
+                    content=_office_bytes(surface),
                 )
             )
         # ONE walk of ``scan.actors`` for both facts. The artifact list used to
@@ -213,9 +223,9 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
         # this publish has no reading of, and shipping it verbatim would put a
         # row on every peer's canvas that no local reader ever admitted existed.
         for actor in scan.actors:
-            # MUTATION: drop this skip and test_an_adopted_agents_desk_is_not_published reddens.
-            if actor.persona_instance_id and actor.persona_instance_id in local_only:
+            if not shared_actor(actor, visibility):
                 continue
+            hashes[_actor_key(surface.workspace_id, actor.actor_key)] = office_models.office_content_hash(actor)
             actor_path = office_actor_path(workspace_token, actor.actor_key)
             artifacts.append(
                 RealmSyncArtifact(
@@ -223,6 +233,7 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
                     source=actor_path,
                     relative_path=f"store/office/{ws_token}/actors/{actor_path.name}",
                     destination=actor_path,
+                    content=_office_bytes(actor),
                 )
             )
             if actor.persona_id and actor.persona_id not in persona_ids:
@@ -239,6 +250,7 @@ def _office_publish_scan(workspaces: list[Workspace]) -> OfficePublishScan:
         persona_ids=persona_ids,
         refused=refused,
         instance_ids=instance_ids,
+        hashes=hashes,
     )
 
 

@@ -22,6 +22,7 @@ errors          models  the store's three refusals
 profile         policy  model / effort / skill-override validation
 identity        policy  id derivations, chat-session ids and owners (no store)
 summary         policy  wire summaries and tool-visibility detail
+visibility      stores  complete sharing roster and private archive identities
 scan            stores  whole-roster scans, unreadable-row ledger, presence probe
 retire_archive  stores  the ``*_retire`` batch layout and the row move into a batch
 retired_ids     stores  the retired-id set, the tombstone predicate and its row
@@ -64,7 +65,7 @@ from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPla
 
 from agent_runtime.agents.identity.persona_assignments.profile import safe_skill_overrides
 
-from agent_runtime.agents.identity.persona_assignments.identity import canonical_chat_instance_id, canonical_persona_instance_id, chat_session_is_foreign_to_instance, chat_session_owner_instance_id, is_adopted_local_instance, normalize_persona_id, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, _display_name_for_template, _normalize_instance_source_persona, _profile_id_for_persona_or_template
+from agent_runtime.agents.identity.persona_assignments.identity import canonical_chat_instance_id, canonical_persona_instance_id, chat_session_is_foreign_to_instance, chat_session_owner_instance_id, is_machine_local_instance, normalize_persona_id, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, _display_name_for_template, _normalize_instance_source_persona, _profile_id_for_persona_or_template
 
 from agent_runtime.agents.identity.persona_assignments.summary import active_persona_instance_agent_summaries, persona_instance_summary, persona_instance_tool_detail, PERSONA_INSTANCE_VISIBILITY_FIELDS, persona_instance_visibility_ref, profile_visibility_persona
 
@@ -98,15 +99,13 @@ __all__ = [
     "_display_name_for_template",
     "_normalize_instance_source_persona",
     "_profile_id_for_persona_or_template",
-    "profile_visibility_persona",
-    "safe_skill_overrides",
     "active_persona_instance_agent_summaries",
     "canonical_chat_instance_id",
     "canonical_persona_instance_id",
     "chat_session_is_foreign_to_instance",
     "chat_session_owner_instance_id",
     "chat_session_owner_persona",
-    "is_adopted_local_instance",
+    "is_machine_local_instance",
     "looks_like_persona_instance_id",
     "normalize_persona_id",
     "normalize_persona_or_template_id",
@@ -120,6 +119,7 @@ __all__ = [
     "persona_instance_visibility_ref",
     "personas_equal",
     "placed_instance_for",
+    "profile_visibility_persona",
     "resolve_default_chat_session_id_for_instance",
     "resolve_tool_visibility",
     "retire_receipt_path",
@@ -127,5 +127,6 @@ __all__ = [
     "safe_assignment_text",
     "safe_assignment_token",
     "safe_optional_token",
+    "safe_skill_overrides",
     "sender_scope_workspace_id",
 ]

@@ -1066,7 +1066,7 @@ keeps its name: it is persisted and in the sync allowlist, so a rename is a cros
 
 54 KEPT (recall field renamed locally, 2026-11-06, RT-WS-RECALL-RENAME-S2-FIELD / -S4-DROP-REPLY-KEY) — no
 snapshot key moved. The field is ``PersonaInstance.recall_shared_workspaces``; the store writes that key and
-reads either (``persona_instance_sync.contract.stored_instance_body``). The sync projection still PUBLISHES
+reads either (``vocabulary.persona_records.stored_instance_body``). The sync projection still PUBLISHES
 ``recall_shared_projects`` (``PERSONA_INSTANCE_PUBLISHED_KEYS``, field → published key; the allowlist is spelled
 in published keys, ``PERSONA_INSTANCE_TRAVEL_FIELDS`` in field names), so the wire bytes and the projection hash
 are unchanged until RT-WS-RECALL-RENAME-S3-PUBLISH. ``runtime.persona.instance.slots.show`` and the ``.recall.set``
@@ -1077,7 +1077,7 @@ MC-RECALL-SWITCH-KEY-REPOINT (`053567a7ed`); a launcher build older than that re
 persona-instance sync projection (``store/persona_instances.yaml``) now PUBLISHES ``recall_shared_workspaces``:
 the allowlist names it, ``PERSONA_INSTANCE_TRAVEL_FIELDS`` is the allowlist (every field publishes under its own
 name), and a Project edition's ``recall_shared_projects`` is read as it at the pull door and the store decoder
-(``contract.PERSONA_INSTANCE_KEY_ALIASES``, read-only, kept for a release). The projection HASH still reads the
+(``vocabulary.persona_records.PERSONA_INSTANCE_KEY_ALIASES``, read-only, kept for a release). The projection HASH still reads the
 key as ``recall_shared_projects`` (``contract.hash_spelled_body``), so the hash of every body is unmoved: old
 baselines hold, and an S1/S2 member — whose door aliases the new key back to the old and hashes — agrees that a
 rename-only body did not change. Edition floor (owner ruling 2026-11-12): v0.1, and no release predates S1

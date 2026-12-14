@@ -384,7 +384,7 @@ def _prune_unplaced(store, surviving, surviving_by_id, by_id, already_pruned: se
     return reap, classified["skipped"]
 
 
-# --- phase 5's input, phase 7's run ----------------------------------------
+# --- phase 5's input ----------------------------------------
 
 
 def _final_live_ids(surviving: list[PersonaInstance], fold: _Fold, departed: set[str]) -> set[str]:
@@ -399,19 +399,6 @@ def _final_live_ids(surviving: list[PersonaInstance], fold: _Fold, departed: set
         live.discard(item["from_id"])
         live.add(item["to_id"])
     return live - departed
-
-
-def _settle_hidden_copies(store: PersonaInstanceStore, apply: bool, leaving: frozenset[str],
-                          by_id: dict[str, PersonaInstance]) -> dict[str, Any]:
-    """Phases 7 and 8 — every hidden copy ``personainst_<persona>`` is settled, then an adopted copy
-    holding only old saved chats is retired (``persona_instance_adoption.settle_hidden_copies``).
-    Phase 6 (the canonical scope-pointer clear) went with the canonical predicate: phase 7 clears them."""
-    from agent_runtime.agents.identity.persona_instance_adoption import settle_hidden_copies
-
-    settled = settle_hidden_copies(apply=apply, store=store, leaving=leaving)
-    for instance_id in settled.pop("gone"):
-        by_id.pop(instance_id, None)
-    return settled
 
 
 # --- the reconciler --------------------------------------------------------
@@ -430,7 +417,6 @@ class _Run:
     steering: dict[str, Any]
     bindings: dict[str, Any]
     graphs: dict[str, Any]
-    settled: dict[str, Any]
 
     def report(self) -> dict[str, Any]:
         actions, orphans, unplaced, graphs = self.fold.actions, self.orphans, self.unplaced, self.graphs
@@ -473,7 +459,6 @@ class _Run:
             "task_bound_archived": self.task_bound["archived"],
             "task_bound_normalised_count": len(self.task_bound["normalised"]),
             "task_bound_archived_count": len(self.task_bound["archived"]),
-            **self.settled,
             "alias_count": len(self.fold.aliases),
             "archive_dir": str(self.fold.archive_dir) if self.apply and actions else None,
             "prune_archive_dir": orphans.archive_dir_report(self.apply),
@@ -497,8 +482,7 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
 
     The phases run in order: (0) stored ``task_bound`` retirement, (1) legacy-id fold, (2) orphan / legacy-role
     prune, (2b) unplaced-instance prune, (3) missing steering-parent repair,
-    (4) missing chat-session-binding repair, (5) owner-less flow-graph prune, (6) retired (the canonical
-    scope-pointer clear), (7) the hidden copies settled: adopted into the Default workspace, archived, or held.
+    (4) missing chat-session-binding repair, (5) owner-less flow-graph prune.
     ``apply=False`` (the CLI's ``--dry-run``) reports every phase and writes
     nothing — no store rows, no graph docs, no events.
 
@@ -513,9 +497,7 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     bindings SessionDB no longer has, which the read-only snapshot could only hide
     behind a permanent ``session_not_in_db`` parity drop.
 
-    Phase 5 is the last row-reading phase by referential ordering before phase 7,
-    which settles the hidden copies over the rows that survived. Phases 0-2 are
-    the only phases that add or remove rows and phases 3-4 only repair pointers
+    Only phases 0-2 add or remove rows. Phases 3-4 only repair pointers
     inside surviving rows, so by phase 5 the live-instance set is final and the
     "does this graph's owner still exist?" question is asked exactly once
     against it. Running after phase 3 also makes phase 5's departure settlement
@@ -539,12 +521,10 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     graphs = prune_owner_less_flow_graphs(
         store=store, live_instance_ids=_final_live_ids(surviving, fold, departed), apply=apply
     )
-    leaving = frozenset(_ids_of(fold.moved(), "from_id") | departed)
-    settled = _settle_hidden_copies(store, apply, leaving, fold.by_id)
     return _Run(
         apply=apply, task_bound=task_bound, fold=fold, orphans=orphans, unplaced=unplaced,
         unplaced_skipped=unplaced_skipped, steering=steering, bindings=bindings,
-        graphs=graphs, settled=settled,
+        graphs=graphs,
     ).report()
 
 

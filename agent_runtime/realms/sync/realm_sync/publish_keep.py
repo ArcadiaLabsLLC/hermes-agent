@@ -77,7 +77,7 @@ def _drift_key(artifact: RealmSyncArtifact) -> tuple[str, str, str] | None:
     from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
 
     try:
-        data = json.loads(artifact.source.read_bytes())
+        data = json.loads(artifact.read_bytes())
     except (OSError, ValueError):
         return None
     if not isinstance(data, dict):
@@ -99,7 +99,7 @@ def _drift_key(artifact: RealmSyncArtifact) -> tuple[str, str, str] | None:
 
 
 def keep_team_copies(
-    realm_id: str, workspaces: list[Workspace], subtree: Path, artifacts: list[RealmSyncArtifact]
+    realm_id: str, workspaces: list[Workspace], subtree: Path, artifacts: list[RealmSyncArtifact], *, visibility
 ) -> list[RealmSyncArtifact]:
     """``artifacts`` as the publish writes them: a held desk or card as the team copy has it, and a board or
     office document the content compare does not name as changed with the team copy's bytes."""
@@ -109,7 +109,7 @@ def keep_team_copies(
     held = held_document_paths()
     drifted = {
         (str(item.family), item.container, item.item_key)
-        for item in (*_office_store_drift_items(realm_id, workspaces), *_board_store_drift_items(realm_id, workspaces))
+        for item in (*_office_store_drift_items(realm_id, workspaces, visibility=visibility), *_board_store_drift_items(realm_id, workspaces))
     }
     compared = {str(SyncFamily.OFFICE), str(SyncFamily.OFFICE_ACTOR), str(SyncFamily.BOARD), str(SyncFamily.BOARD_CARD)}
     kept: list[RealmSyncArtifact] = []
@@ -147,4 +147,25 @@ def keep_team_copies(
                 content=team.read_bytes(),
             )
         )
-    return kept
+    return _filter_kept_office(kept, visibility)
+
+
+def _filter_kept_office(artifacts: list[RealmSyncArtifact], visibility) -> list[RealmSyncArtifact]:
+    """A team copy can carry a now-private tombstone, or reintroduce a held desk."""
+    from agent_runtime.realms.sync.office_sync import shared_actor, shared_surface
+    from agent_runtime.realms.sync.realm_sync.publish_scans import _office_bytes
+    from agent_runtime.vocabulary import OfficeActor, OfficeSurface, from_jsonable
+
+    result = []
+    for artifact in artifacts:
+        if artifact.kind == SyncFamily.OFFICE_ACTOR:
+            actor = from_jsonable(OfficeActor, json.loads(artifact.read_bytes()))
+            if not shared_actor(actor, visibility):
+                continue
+        elif artifact.kind == SyncFamily.OFFICE:
+            surface = from_jsonable(OfficeSurface, json.loads(artifact.read_bytes()))
+            shared = shared_surface(surface, visibility)
+            if shared != surface:
+                artifact = replace(artifact, content=_office_bytes(shared))
+        result.append(artifact)
+    return result

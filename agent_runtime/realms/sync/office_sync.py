@@ -17,7 +17,11 @@ module owns the office pull instead.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from agent_runtime.agents import InstanceVisibility
 from pathlib import Path
 from typing import Any, Callable, Mapping, NamedTuple
 
@@ -48,11 +52,8 @@ class OfficeSyncRefusal:
     that describes itself as complete. For a reader that is a wrong number; for
     these two arms it is worse, because both of them are writers:
 
-    * publish copies the actor FILES verbatim, so the undecodable file travels —
-      and every peer's :func:`apply_office_pull` then finds an actor key present
-      locally, absent from the remote map it could decode, and ARCHIVES it. One
-      quarantined file on one member's disk becomes a desk removal on every
-      other member's.
+    * publishing only decoded actors would tell peers to archive every desk
+      whose file could not be read on this machine.
     * the pull's compare arm reads the LOCAL actors to classify; an actor whose
       file will not decode arrives as "locally absent", which is exactly the
       input the three-way classifier reads as a local delete.
@@ -179,6 +180,18 @@ def _surface_key(workspace_id: str) -> str:
 # --- publish baseline update ---------------------------------------------
 
 
+def shared_surface(surface: OfficeSurface, visibility: InstanceVisibility) -> OfficeSurface:
+    """Project the resurrection ledger too, without editing this machine's ledger."""
+    keys = [key for key in surface.archived_actor_keys if not visibility.is_local(key)]
+    return replace(surface, archived_actor_keys=keys)
+
+
+def shared_actor(actor: OfficeActor, visibility: InstanceVisibility) -> bool:
+    """Check both the routed key and the binding before either can cross the boundary."""
+    return not (visibility.is_local(actor.actor_key, actor.persona_id) or
+                visibility.is_local(actor.persona_instance_id or "", actor.persona_id))
+
+
 def update_office_baseline_after_sync(realm_id: str, workspace_ids: list[str]) -> OfficeBaselineSummary:
     """Record H for every surface + active actor of the given workspaces as the
     new baseline (called after a successful publish OR pull).
@@ -193,9 +206,11 @@ def update_office_baseline_after_sync(realm_id: str, workspace_ids: list[str]) -
     one (a delete-shaped lie).
     """
 
+    from agent_runtime.agents import scan_instance_visibility
+
+    visibility = scan_instance_visibility()
     store = OfficeStore()
-    baseline = read_office_baseline(realm_id)
-    before = dict(baseline)
+    hashes = {}
     summary = OfficeBaselineSummary(recorded=[], refused=[])
     for workspace_id in workspace_ids:
         exists = store.surface_exists(workspace_id)
@@ -208,15 +223,24 @@ def update_office_baseline_after_sync(realm_id: str, workspace_ids: list[str]) -
         if refusal is not None:
             summary.refused.append(refusal.as_dict())
             continue
-        prefix = f"{workspace_id}:"
-        baseline = {k: v for k, v in baseline.items() if not k.startswith(prefix)}
-        if not exists:
-            continue
-        surface = store.get_surface(workspace_id)
-        baseline[_surface_key(workspace_id)] = office_models.office_content_hash(surface)
-        for actor in scan.actors:
-            baseline[_actor_key(workspace_id, actor.actor_key)] = office_models.office_content_hash(actor)
+        if exists:
+            surface = shared_surface(store.get_surface(workspace_id), visibility)
+            hashes[_surface_key(workspace_id)] = office_models.office_content_hash(surface)
+            for actor in scan.actors:
+                if shared_actor(actor, visibility):
+                    hashes[_actor_key(workspace_id, actor.actor_key)] = office_models.office_content_hash(actor)
         summary.recorded.append(workspace_id)
+    return record_office_hashes(realm_id, hashes, summary, visibility)
+
+
+def record_office_hashes(
+    realm_id: str, hashes: dict[str, str], summary: OfficeBaselineSummary, visibility: InstanceVisibility
+) -> OfficeBaselineSummary:
+    """Replace only fully observed workspaces. Publish supplies the hashes of its frozen rows."""
+    before = read_office_baseline(realm_id)
+    prefixes = tuple(f"{ws}:" for ws in summary.recorded)
+    baseline = {key: value for key, value in before.items() if not key.startswith(prefixes)}
+    baseline.update(hashes)
     # A desk a pull HELD keeps the entry it had: the publish carried the team's copy of it, not this store's
     # (``realm_sync.publish_keep``, TASK-REALM-DELETE-MEETS-AN-EDIT).
     from agent_runtime.realms.sync.realm_sync.publish_keep import held_baseline_entries
@@ -225,7 +249,8 @@ def update_office_baseline_after_sync(realm_id: str, workspace_ids: list[str]) -
 
     def _held(key: str) -> bool:
         workspace_id, _, actor_key = key.partition(":actor:")
-        return bool(actor_key) and workspace_id in recorded and office_conflict_path(workspace_id, actor_key).exists()
+        return (bool(actor_key) and workspace_id in recorded and not visibility.is_local(actor_key)
+                and office_conflict_path(workspace_id, actor_key).exists())
 
     baseline = held_baseline_entries(sorted(set(before) | set(baseline)), _held, before, baseline)
     write_office_baseline(realm_id, baseline)

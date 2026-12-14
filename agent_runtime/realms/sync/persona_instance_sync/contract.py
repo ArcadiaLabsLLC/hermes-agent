@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import MISSING, dataclass, field, fields
 from typing import Any
 
-from agent_runtime.vocabulary import PersonaInstance
+from agent_runtime.vocabulary import PERSONA_INSTANCE_KEY_ALIASES, PersonaInstance
 
 __layer__ = "models"
 
@@ -78,15 +78,6 @@ PERSONA_INSTANCE_ALLOWED_KEYS: frozenset[str] = frozenset(
     }
 )
 
-#: A field's PREVIOUS spelling → the spelling this edition stores and publishes. Read at the pull door
-#: and the store decoder, never written (plan
-#: ``docs/agent-runtime-harness/planned/recall-field-rename-mixed-editions-2026-11-06.md``): S1 read the
-#: then-next spelling ``recall_shared_workspaces`` as ``recall_shared_projects``; S3
-#: (``RT-WS-RECALL-RENAME-S3-PUBLISH``) flipped it, so this edition publishes the workspace name and
-#: still reads a Project edition's body, and a row a Project edition stored, as the same fact.
-PERSONA_INSTANCE_KEY_ALIASES: dict[str, str] = {"recall_shared_projects": "recall_shared_workspaces"}
-
-
 def canonical_instance_body(body: Any) -> Any:
     """``body`` with each :data:`PERSONA_INSTANCE_KEY_ALIASES` spelling read as its canonical key.
 
@@ -124,23 +115,6 @@ def hash_spelled_body(body: Any) -> Any:
 #: The travelling surface in FIELD names — what an applier sets on a record. Since S3 every field
 #: publishes under its own name, so it is the allowlist itself.
 PERSONA_INSTANCE_TRAVEL_FIELDS: frozenset[str] = PERSONA_INSTANCE_ALLOWED_KEYS
-
-
-def stored_instance_body(raw: Any) -> Any:
-    """A stored instance row read into FIELD names, whichever edition wrote it.
-
-    An S1-or-older edition stored ``recall_shared_projects``; S2 and later write
-    ``recall_shared_workspaces``. A row carrying both (never written by either) keeps the field's own
-    spelling. A non-mapping is returned as is."""
-
-    if not isinstance(raw, dict) or not any(key in raw for key in PERSONA_INSTANCE_KEY_ALIASES):
-        return raw
-    body = dict(raw)
-    for key, field_name in PERSONA_INSTANCE_KEY_ALIASES.items():
-        if key in body:
-            value = body.pop(key)
-            body.setdefault(field_name, value)
-    return body
 
 
 #: Never travels, and RE-DERIVED locally by the mint (plan §1.3).
@@ -251,12 +225,7 @@ REFUSAL_INVALID_INSTANCE_ID = "invalid_instance_id"
 #: ``active_run_id``, ``current_task_id``, ``current_assignment_id``,
 #: ``goal_id``) lands here.
 REFUSAL_UNEXPECTED_KEY = "unexpected_key"
-#: A peer published a row under a persona's hidden-copy id ``personainst_<persona>``.
-#: Nothing mints one any more, and every one this machine kept is adopted or held
-#: machine-local (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT), so a peer
-#: writing one is an older id scheme or an attack, and taking it would collide with
-#: a machine-local row here. An id-shape check of a PULLED body, not the retired
-#: canonical predicate: no local row is classified by it.
+#: A persona's own channel id is reserved on every machine. A peer cannot supply it.
 REFUSAL_CANONICAL_CHANNEL = "canonical_channel_not_replicable"
 #: A ``steered_by`` entry that is not instance-shaped — the same guard
 #: ``__post_init__`` spends to keep a principal from rendering as a parent edge.

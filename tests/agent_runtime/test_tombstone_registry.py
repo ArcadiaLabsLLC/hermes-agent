@@ -292,6 +292,14 @@ _RECORDS = tuple(f"agent_runtime.vocabulary.{m}" for m in (
     "board_records", "event_model", "office_records", "persona_records", "place_records", "run_records"))
 
 TOMBSTONES: tuple[Tombstone, ...] = (
+    *rows("s-held-local", "e46cc69bf97", Form.MODULE,
+          "The agents door classifies privacy without boot-time mutation.",
+          "agent_runtime.agents.identity.persona_instance_adoption"),
+    *rows("s-held-local", "e46cc69bf97", Form.CODE,
+          "No hidden-copy adoption, emergency stamping or cleanup after boot.",
+          "adopted_local_instance_ids", "adopt_global_rows", "clean_up_chat_only_copies",
+          "hold_unstamped_hidden_copies", "unstamped_hidden_copies", "settle_hidden_copies",
+          "is_hidden_copy_id", "canonical_row_holdings", "is_adopted_local_instance"),
     *rows("s-codex-persona-skills", "6ca713230ba", Form.ATTR,
         "Persona chat selects resolved pointers directly, retiring its category selector.",
         "apply_chat_lane_skill_scope", "chat_lane_index_skills",

@@ -9,12 +9,15 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
+
+if TYPE_CHECKING:
+    from agent_runtime.agents import InstanceVisibility
 
 from agent_runtime.install_roots import paths
 from agent_runtime.board import board_conflict_path
 from agent_runtime.office import office_conflict_path, office_dir
-from agent_runtime.vocabulary import Workspace
+from agent_runtime.vocabulary import PersonaInstancesUnreadable, Workspace
 from agent_runtime.store import RealmStore
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 from agent_runtime.realms.sync.realm_sync.level_drift import level_drift_key, level_store_drift_items
@@ -316,6 +319,25 @@ def _drift_counts(
     }
 
 
+def _drift_visibility() -> InstanceVisibility | None:
+    """A short read cannot establish a public addition, edit or removal."""
+    from agent_runtime.agents import scan_instance_visibility
+
+    try:
+        return scan_instance_visibility()
+    except PersonaInstancesUnreadable:
+        return None
+
+
+def _agent_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreDriftItem]:
+    visibility = _drift_visibility()
+    if visibility is None:
+        return []
+    walks = (_office_store_drift_items, _persona_instance_store_drift_items,
+             _flow_graph_store_drift_items, _persona_definition_store_drift_items)
+    return [item for walk in walks for item in walk(realm_id, workspaces, visibility=visibility)]
+
+
 def store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreDriftItem]:
     """Every drifted store row for this realm, board families first."""
 
@@ -380,7 +402,7 @@ def _skill_slug_of(rel: str, skills_dir: Path, tracked: frozenset[str], skills_r
 
 
 def _persona_definition_store_drift_items(
-    realm_id: str, workspaces: list[Workspace]
+    realm_id: str, workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None
 ) -> list[StoreDriftItem]:
     """The persona-DEFINITION half of the drift walk.
 
@@ -404,8 +426,11 @@ def _persona_definition_store_drift_items(
 
     realm = RealmStore().get(realm_id)
     records = {persona.id: persona for persona in ensure_persisted_personas(load_agent_runtime_config())}
+    visibility = visibility or _drift_visibility()
+    if visibility is None:
+        return []
     ids = published_realm_persona_ids(
-        realm, workspaces, records, office_persona_ids=_office_publish_scan(workspaces).persona_ids
+        realm, workspaces, records, office_persona_ids=_office_publish_scan(workspaces, visibility=visibility).persona_ids
     )
     bodies = local_persona_bodies(ids, records=records)
     baseline = read_persona_config_baseline(realm_id)
@@ -426,16 +451,16 @@ def _persona_definition_store_drift_items(
     return items
 
 
-def flow_graph_walk_scope(workspaces: list[Workspace]) -> set[str]:
+def flow_graph_walk_scope(workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None) -> set[str]:
     """The drawing walk's scope: the owner desks this realm ships (the publish's own office scan). One owner —
     the walk below and the settle that prunes baseline entries outside it
     (``realm_sync.settle.settle_flow_graph_scope``) read it here."""
 
-    return set(_office_publish_scan(workspaces).instance_ids)
+    return set(_office_publish_scan(workspaces, visibility=visibility).instance_ids)
 
 
 def _flow_graph_store_drift_items(
-    realm_id: str, workspaces: list[Workspace]
+    realm_id: str, workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None
 ) -> list[StoreDriftItem]:
     """The CANVAS half of the drift walk (canvas-replication w13/h2, revert arm).
 
@@ -471,7 +496,10 @@ def _flow_graph_store_drift_items(
     from agent_runtime.board import owner_instance_id_of
     from agent_runtime.realms.sync.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
 
-    projection = _flow_graph_projection(flow_graph_walk_scope(workspaces))
+    visibility = visibility or _drift_visibility()
+    if visibility is None:
+        return []
+    projection = _flow_graph_projection(flow_graph_walk_scope(workspaces, visibility=visibility), visibility)
     baseline = read_flow_graph_baseline(realm_id)
     prefix = flow_graph_baseline_key("")
     baselined_ids = {key[len(prefix):] for key in baseline if key.startswith(prefix)}
@@ -494,12 +522,13 @@ def _flow_graph_store_drift_items(
         elif base_hash != body_hash:
             items.append(_row(graph_id, DRIFT_KIND_CHANGED))
     for graph_id in sorted(baselined_ids - current_ids):
-        items.append(_row(graph_id, DRIFT_KIND_REMOVED))
+        if not visibility.is_local(owner_instance_id_of(graph_id)):
+            items.append(_row(graph_id, DRIFT_KIND_REMOVED))
     return items
 
 
 def _persona_instance_store_drift_items(
-    realm_id: str, workspaces: list[Workspace]
+    realm_id: str, workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None
 ) -> list[StoreDriftItem]:
     """The replicated-agent half of the drift walk (instance-replication H4).
 
@@ -521,7 +550,7 @@ def _persona_instance_store_drift_items(
       simply does not produce a row for it.
     """
 
-    from agent_runtime.agents import PersonaInstanceStore, is_adopted_local_instance
+    from agent_runtime.realms.sync.persona_instance_sync.projection import shared_instance_body
     from agent_runtime.realms.sync.persona_instance_sync import (
         instance_baseline_key,
         persona_instance_def_hash,
@@ -533,11 +562,8 @@ def _persona_instance_store_drift_items(
 
     baseline = read_persona_instance_baseline(realm_id)
     ledger = read_dropped_steering_ledger(realm_id)
-    try:
-        scan = PersonaInstanceStore().scan_all()
-    except Exception:  # an unreadable listing is not evidence of removal
-        return []
-    if scan.unreadable:
+    visibility = visibility or _drift_visibility()
+    if visibility is None:
         return []
 
     workspace_ids = {ws.id for ws in workspaces}
@@ -545,22 +571,22 @@ def _persona_instance_store_drift_items(
     baselined_ids = {key[len(prefix):] for key in baseline if key.startswith(prefix)}
     items: list[StoreDriftItem] = []
     current_ids: set[str] = set()
-    by_id = {instance.id: instance for instance in scan.instances}
+    by_id = visibility.records
 
-    for instance in scan.instances:
-        if is_adopted_local_instance(instance):  # machine-local, as the hidden copy it was
+    for instance in by_id.values():
+        if visibility.is_local(instance.id):
             continue
         if instance.workspace_id not in workspace_ids:
             continue
         current_ids.add(instance.id)
         base_hash = baseline.get(instance_baseline_key(instance.id))
-        body = project_persona_instance(instance)
+        body = shared_instance_body(project_persona_instance(instance), visibility.local_ids)
         # A replica the pull minted with an edge dropped (its parent is absent here) is counted
         # against the realm's body, read from the pull's own ledger — never as a local change
         # nobody made (RT-REALM-PULL-SHOWS-AN-UNTOUCHED-AGENT-AS-CHANGED).
         # MUTATION: drop this read and test_the_owners_three_rounds_pull_revert_all_pull_never_show_the_agent_changed reddens.
         body = body_as_pulled(ledger, baseline, instance.id, body) or body
-        body_hash = persona_instance_def_hash(body)
+        body_hash = persona_instance_def_hash(shared_instance_body(body, visibility.local_ids))
         if base_hash is None:
             kind = DRIFT_KIND_ADDED
         elif base_hash != body_hash:
@@ -575,7 +601,7 @@ def _persona_instance_store_drift_items(
                 kind=kind,
             )
         )
-    for instance_id in sorted(baselined_ids - current_ids):
+    for instance_id in sorted(baselined_ids - current_ids - visibility.local_ids):
         # A baselined agent that is no longer live here: retired, or moved out of
         # this realm's workspaces. ``container`` comes from the row when there
         # still is one, and is empty when there is not — a guess would be worse
@@ -682,7 +708,9 @@ def _board_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, 
     return _drift_counts(_board_store_drift_items(realm_id, workspaces), _BOARD_DRIFT_COUNTS)
 
 
-def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreDriftItem]:
+def _office_store_drift_items(
+    realm_id: str, workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None
+) -> list[StoreDriftItem]:
     """The per-row half of :func:`_office_store_drift` — see that docstring for
     the semantics and for both under-count guards; this function IS the walk it
     counts, guards included."""
@@ -691,11 +719,13 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
     from agent_runtime.office import OfficeStore
     from agent_runtime.realms.sync.office_sync import _actor_key, _surface_key, read_office_baseline
 
-    from agent_runtime.agents import adopted_local_instance_ids
+    from agent_runtime.realms.sync.office_sync import shared_actor, shared_surface
 
+    visibility = visibility or _drift_visibility()
+    if visibility is None:
+        return []
     baseline = read_office_baseline(realm_id)
     store = OfficeStore()
-    local_only = adopted_local_instance_ids()
     items: list[StoreDriftItem] = []
     for workspace in workspaces:
         workspace_id = workspace.id
@@ -706,6 +736,7 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
         except Exception:  # missing or unreadable: skip the row, never guess
             surface = None
         if surface is not None:
+            surface = shared_surface(surface, visibility)
             surface_base = baseline.get(_surface_key(workspace_id))
             if surface_base != office_models.office_content_hash(surface):
                 items.append(
@@ -727,9 +758,7 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
         current_actor_keys: set[str] = set()
         for actor in scan.actors:
             current_actor_keys.add(actor.actor_key)
-            # The publish leaves an adopted agent's desk out (``_office_publish_scan``), so it is no drift.
-            # MUTATION: drop this skip and test_an_adopted_agents_desk_is_no_drift reddens.
-            if actor.persona_instance_id and actor.persona_instance_id in local_only:
+            if not shared_actor(actor, visibility):
                 continue
             # HELD (a pull met this desk changed on both sides, or edited here and deleted by the team): the
             # conflict is the member's to resolve, and a drift row beside it would offer Publish as the exit,
@@ -752,7 +781,7 @@ def _office_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> lis
                     kind=kind,
                 )
             )
-        for actor_key in sorted(baseline_actor_keys - current_actor_keys):
+        for actor_key in sorted(baseline_actor_keys - current_actor_keys - visibility.local_ids):
             if office_conflict_path(workspace_id, actor_key).exists():
                 continue
             items.append(
@@ -842,11 +871,8 @@ def _skill_drift_walk(realm_id: str, _workspaces: list[Workspace]) -> list[Store
 #: nothing else, so a family is in the walk if and only if it is listed here.
 DRIFT_WALKS: Final[tuple[Callable[[str, list[Workspace]], list[StoreDriftItem]], ...]] = (
     _board_store_drift_items,
-    _office_store_drift_items,
-    _persona_instance_store_drift_items,
-    _flow_graph_store_drift_items,
+    _agent_drift_items,
     _skill_drift_walk,
-    _persona_definition_store_drift_items,
     level_store_drift_items,
     lens_recipe_store_drift_items,
 )

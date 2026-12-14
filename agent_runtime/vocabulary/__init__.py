@@ -232,6 +232,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERMISSION_MODES": "agent_runtime.vocabulary.permission_modes",
     "permission_modes": "agent_runtime.vocabulary.permission_modes",
     "persona_id_aliases": "agent_runtime.vocabulary.persona_records",
+    "stored_instance_body": "agent_runtime.vocabulary.persona_records",
+    "PERSONA_INSTANCE_KEY_ALIASES": "agent_runtime.vocabulary.persona_records",
     "PERSONA_INSTANCE_ID_PREFIX": "agent_runtime.vocabulary.persona_records",
     "persona_records": "agent_runtime.vocabulary.persona_records",
     "PersonaInstance": "agent_runtime.vocabulary.persona_records",

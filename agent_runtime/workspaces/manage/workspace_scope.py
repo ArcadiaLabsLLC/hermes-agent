@@ -27,14 +27,8 @@ against the full, unfiltered roster.
 
 On top of workspace scoping it owns one rule for the addressable view:
 
-- "A held hidden copy is not on any level" (:func:`exclude_held_copies`): a row the
-  hidden-copy migration held machine-local (stamped ``adopted_from_global``, standing in no
-  workspace) is never advertised to, nor bare-persona-resolved for, anyone; it is reachable by
-  its handle only. RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT retired the two
-  canonical-row rules that stood here ("global canonicals are not on the level", "placements
-  shadow canonical") with the canonical predicate they took: nothing mints a hidden copy, an
-  adopted one is an ordinary placed instance, and a bare-persona send with no instance in reach
-  is placed or refused (``chat_turn_target``), so no residual fallback to a hidden copy is left.
+- :func:`exclude_held_copies` keeps unplaced private channels out of bare-persona resolution.
+  Placing a private instance makes it locally addressable without changing its sharing policy.
 
 The rule is a property of the ADDRESSABLE roster only; identity/steering lists
 (``identity_roster``) always read the full set. It is a SEPARATE pure helper rather than
@@ -160,9 +154,10 @@ def exact_scoped_instance_ids(
 
 
 def is_held_copy(instance: Any) -> bool:
-    """A hidden copy the migration held machine-local: stamped, and standing in no workspace."""
+    """Only the unplaced subset of private agents is hidden from this machine's own roster."""
+    from agent_runtime.agents import is_machine_local_instance
 
-    return bool(getattr(instance, "adopted_from_global", None)) and optional_text(
+    return is_machine_local_instance(instance) and optional_text(
         getattr(instance, "workspace_id", None)
     ) is None
 

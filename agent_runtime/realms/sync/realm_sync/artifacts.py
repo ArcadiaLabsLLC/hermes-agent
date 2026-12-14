@@ -10,7 +10,10 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from agent_runtime.agents import InstanceVisibility
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import realm_path, workspace_path
@@ -30,6 +33,7 @@ from agent_runtime.realms.sync.realm_sync.publish_scans import (
     _lens_recipe_publish_scan,
     _prefab_publish_scan,
     _office_publish_scan,
+    publish_visibility,
 )
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _bound_profile_name,
@@ -90,6 +94,9 @@ class _ResolvedPublish:
     projection: Any
     profile_files_withheld: list[dict[str, str]]
     bound_profiles: list[str]
+    visibility: InstanceVisibility
+    office_hashes: dict[str, str]
+    agent_state: dict[str, Any]
     #: Office workspaces this pass would not publish because their actor
     #: directory did not fully read. Same discipline as ``profile_files_withheld``
     #: one field up: a family that could not travel is a typed row, never a
@@ -98,17 +105,8 @@ class _ResolvedPublish:
     office_refused: list[dict[str, Any]] = ()  # type: ignore[assignment]
     #: The board family's twin of the field above, same discipline.
     board_refused: list[dict[str, Any]] = ()  # type: ignore[assignment]
-    #: The persona-INSTANCE projection resolved by the same pass — its bodies and
-    #: its accounting (dropped keys, canonical rows skipped, records refused,
-    #: wanted ids with no row). ``None`` only in the degenerate case where the
-    #: instance store itself could not be read; an EMPTY projection is a
-    #: different fact and says so.
     instance_projection: Any = None
-    #: Instance rows on this machine that would not decode during the publish
-    #: walk. Carried rather than dropped for the ``ActorScan.unreadable``
-    #: reason — a shortened answer must state its own shortfall. It is NOT a
-    #: delete here: a peer that misses an instance from the projection classifies
-    #: it ``upstream_absent`` (plan §3.3), which is explicitly held, not archived.
+    #: A successful resolution has a complete roster. Keep the wire accounting explicit.
     instance_rows_unreadable: int = 0
     #: The CANVAS projection resolved by the same pass — the operator's drawing
     #: for exactly the desks above. A realm that never drew one yields an EMPTY
@@ -163,7 +161,8 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     # ONE office pass: the artifacts, the persona ids those placements require,
     # and the workspaces that would not publish at all, resolved together so the
     # three cannot disagree about which offices are in this publish.
-    office_scan = _office_publish_scan(workspaces)
+    visibility = publish_visibility()
+    office_scan = _office_publish_scan(workspaces, visibility=visibility)
     artifacts.extend(office_scan.artifacts)
     # The workspace LEVEL family (launcher R15). Independent of the office by
     # ruling rather than by convenience: R7 says a level is the ENVIRONMENT and
@@ -230,10 +229,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     # is already shipping. Pruned to exactly ``office_scan.instance_ids`` — the
     # ids resolved in the office walk above, never a second enumeration — so a
     # workspace the office scan refused contributes no instance either.
-    instance_projection, instance_rows_unreadable = _persona_instance_projection(
-        office_scan.instance_ids
-    )
-    instance_projection = _with_pulled_steering(instance_projection, realm_id)
+    instance_projection = _persona_instance_projection(office_scan.instance_ids, realm_id, visibility)
     if instance_projection.instances:
         artifacts.append(_persona_instance_artifact(instance_projection))
     portrait_artifacts, portrait_withheld = _instance_portrait_artifacts(instance_projection)
@@ -243,7 +239,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     # SAME id list for the same reason — a canvas is addressed to an owner
     # instance, so a desk this publish does not ship has no canvas to ship
     # either.
-    flow_graph_projection = _flow_graph_projection(office_scan.instance_ids)
+    flow_graph_projection = _flow_graph_projection(office_scan.instance_ids, visibility)
     if flow_graph_projection.graphs:
         artifacts.append(_flow_graph_artifact(flow_graph_projection))
     return _ResolvedPublish(
@@ -254,7 +250,11 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
         office_refused=office_scan.refused,
         board_refused=board_scan.refused,
         instance_projection=instance_projection,
-        instance_rows_unreadable=instance_rows_unreadable,
+        visibility=visibility,
+        office_hashes=office_scan.hashes,
+        agent_state=_selection_state(realm, sorted(personas), _required_realm_persona_ids(
+            workspaces, office_persona_ids=office_scan.persona_ids
+        )),
         flow_graph_projection=flow_graph_projection,
         level_hashes=level_scan.hashes,
         level_refused=level_scan.refused,
@@ -267,7 +267,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     )
 
 
-def _flow_graph_projection(instance_ids: list[str]):
+def _flow_graph_projection(instance_ids: list[str], visibility: InstanceVisibility):
     """The canvas projection for the desks this publish already ships.
 
     One store read per owner (``FlowGraphStore.get``) rather than a walk of the
@@ -291,50 +291,35 @@ def _flow_graph_projection(instance_ids: list[str]):
         docs = {owner: store.get(graph_id_for_owner(owner)) for owner in wanted}
     except Exception:  # accounted as "no canvas", never a failed publish
         docs = {}
-    return project_flow_graphs(wanted, docs=docs)
+    projection = project_flow_graphs(wanted, docs=docs)
+    for graph in projection.graphs.values():
+        # Remove incident edges with the node. The stored drawing is never edited.
+        hidden = {node.get("id") for node in graph["nodes"]
+                  if node.get("agent") in visibility.local_ids or node.get("id") in visibility.local_ids}
+        if hidden:
+            graph["nodes"] = [node for node in graph["nodes"] if node.get("id") not in hidden]
+            graph["edges"] = [edge for edge in graph["edges"]
+                              if edge.get("from") not in hidden and edge.get("to") not in hidden]
+    return projection
 
 
-def _persona_instance_projection(instance_ids: list[str]):
-    """``(projection, unreadable_row_count)`` for the wanted instance ids.
-
-    The store's ``scan_all`` is THE reader — not a second glob of
-    ``persona_instances/`` — and its ``unreadable`` count is spent rather than
-    dropped. Spending it here is cheap because a short answer in THIS family
-    costs an absence, not a deletion: an instance missing from the published
-    projection while its desk is still present is ``upstream_absent`` on every
-    peer (plan §3.3, §5.2), which is held and accounted. That is the whole
-    reason this arm does not have to refuse the way the office scan does.
-    """
-
-    from agent_runtime.agents import PersonaInstanceStore
+def _persona_instance_projection(instance_ids: list[str], realm_id: str, visibility: InstanceVisibility):
+    """Project from the exact rows that admitted the desks. A pulled edge may be restored
+    for a missing remote parent, but never for a parent known to be private here."""
     from agent_runtime.realms.sync.persona_instance_sync import project_persona_instances
-
-    wanted = [str(item) for item in (instance_ids or [])]
-    try:
-        scan = PersonaInstanceStore().scan_all()
-        records = {instance.id: instance for instance in scan.instances}
-        unreadable = scan.unreadable
-    except Exception:  # accounted below, never a failed publish
-        records, unreadable = {}, 0
-    return project_persona_instances(wanted, records=records), unreadable
-
-
-def _with_pulled_steering(projection, realm_id: str):
-    """The projection with each replica the pull minted edge-less (its steering parent is absent here)
-    put back as the realm's body (``persona_instance_sync.pull.body_as_pulled``): this machine's publish
-    never strips a steering edge from the team's copy, and the publish compare the status flag asks sees
-    nothing waiting for an agent nobody touched (RT-REALM-PULL-SHOWS-AN-UNTOUCHED-AGENT-AS-CHANGED)."""
-
+    from agent_runtime.realms.sync.persona_instance_sync.projection import shared_instance_body
     from agent_runtime.realms.sync.persona_instance_sync import read_dropped_steering_ledger, read_persona_instance_baseline
     from agent_runtime.realms.sync.persona_instance_sync.pull import body_as_pulled
 
+    projection = project_persona_instances(instance_ids, records=visibility.records, local_ids=visibility.local_ids)
     ledger = read_dropped_steering_ledger(realm_id)
     if not ledger:
         return projection
     baseline = read_persona_instance_baseline(realm_id)
     for instance_id, body in list(projection.instances.items()):
         # MUTATION: skip this and test_the_members_publish_carries_the_realms_steering_back_out reddens.
-        projection.instances[instance_id] = body_as_pulled(ledger, baseline, instance_id, body) or body
+        restored = body_as_pulled(ledger, baseline, instance_id, body) or body
+        projection.instances[instance_id] = shared_instance_body(restored, visibility.local_ids)
     return projection
 
 
@@ -435,7 +420,11 @@ def realm_agent_selection_state(realm_id: str) -> dict[str, Any]:
     workspaces = _workspaces_for_realm(realm)
     catalog_personas = ensure_persisted_personas(load_agent_runtime_config())
     catalog = sorted({persona.id for persona in catalog_personas})
-    required = sorted(set(_required_realm_persona_ids(workspaces)))
+    return _selection_state(realm, catalog, _required_realm_persona_ids(workspaces))
+
+
+def _selection_state(realm: Realm, catalog: list[str], required: list[str]) -> dict[str, Any]:
+    required = sorted(set(required))
     selection = sorted(set(getattr(realm, "agent_selection", None) or []))
     mode = getattr(realm, "agent_publish_mode", "workspace") or "workspace"
     effective = set(required)

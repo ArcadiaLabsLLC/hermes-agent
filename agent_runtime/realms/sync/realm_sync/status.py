@@ -35,8 +35,8 @@ from agent_runtime.realms.sync.realm_sync.artifacts import (
     skill_folder_artifacts,
     _workspaces_for_realm,
     artifact_kind_counts,
-    realm_agent_selection_state,
-    resolve_realm_sync_artifacts,
+    _ResolvedPublish,
+    _resolve_artifacts_with_projection,
 )
 from agent_runtime.realms.sync.realm_sync.drift import (
     _BOARD_DRIFT_COUNTS,
@@ -120,7 +120,8 @@ def realm_sync_status(
     realm = RealmStore().get(realm_id)
     repo, remote_check = _status_repo(realm, membership, credential)
     git = _git_state(repo)
-    artifacts = resolve_realm_sync_artifacts(realm_id)
+    resolved = _resolve_artifacts_with_projection(realm_id)
+    artifacts = resolved.artifacts
     workspaces = _workspaces_for_realm(realm)
     workspace_statuses = _workspace_sync_statuses(realm, repo)
     state = _sync_state(git)
@@ -147,6 +148,7 @@ def realm_sync_status(
         git=git,
         artifacts=artifacts,
         profile_artifacts_held=profile_artifacts_held,
+        agent_state=resolved.agent_state,
     )
     return {
         "schema_version": 1,
@@ -168,7 +170,7 @@ def realm_sync_status(
         # ``_status_repo`` for why a denial answers here rather than raising.
         "remote_checked": remote_check["checked"],
         "remote_check_error": remote_check["error"],
-        **_skill_and_agent_rows(realm, repo),
+        **_skill_and_agent_rows(realm, repo, resolved.agent_state),
         "conflicts": git["conflicts"],
         "last_pull": _timestamp_file(repo, "last_pull.txt"),
         "last_publish": _timestamp_file(repo, "last_publish.txt"),
@@ -223,7 +225,7 @@ def realm_sync_status(
         # drawing did not travel / is held / would not read" is answerable from
         # the envelope rather than from a store walk. Additive and
         # absent-tolerant, like every honesty field above it.
-        "flow_graphs": _flow_graph_status_row(realm.id, workspaces),
+        "flow_graphs": _flow_graph_status_row(realm.id, workspaces, resolved=resolved),
         # The workspace LEVEL family's accounting, same shape and same
         # absent-tolerant contract as the row above it.
         "levels": level_row,
@@ -237,11 +239,10 @@ def realm_sync_status(
     }
 
 
-def _skill_and_agent_rows(realm: Any, repo: Path) -> dict[str, Any]:
+def _skill_and_agent_rows(realm: Any, repo: Path, agent_state: dict[str, Any]) -> dict[str, Any]:
     """The status envelope's skill and agent selection rows (``realm_sync_status``). ``skills_published``
     counts the packages in the realm's skills folder, where its skills live."""
 
-    agent_state = realm_agent_selection_state(realm.id)
     return {
         "skills_published": _distinct_skill_package_count(skill_folder_artifacts(_realm_subtree(repo, realm.id))),
         "agent_publish_mode": agent_state["mode"],
@@ -484,7 +485,9 @@ def _level_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[str, A
     return document_status_row(LEVEL_FAMILY, realm_id, _level_publish_scan(workspaces))
 
 
-def _flow_graph_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[str, Any]:
+def _flow_graph_status_row(
+    realm_id: str, workspaces: list[Workspace], *, resolved: _ResolvedPublish | None = None
+) -> dict[str, Any]:
     """``{publishable, unpublished, held, unreadable}`` for the canvas family.
 
     **Why this is a top-level key AS WELL AS a ``store_drift`` family.** It was
@@ -507,8 +510,15 @@ def _flow_graph_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[s
 
     from agent_runtime.realms.sync.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
 
-    scan = _office_publish_scan(workspaces)
-    projection = _flow_graph_projection(scan.instance_ids)
+    from agent_runtime.realms.sync.realm_sync.publish_scans import publish_visibility
+
+    if resolved is None:
+        visibility = publish_visibility()
+        scan = _office_publish_scan(workspaces, visibility=visibility)
+        projection = _flow_graph_projection(scan.instance_ids, visibility)
+    else:
+        visibility = resolved.visibility
+        projection = resolved.flow_graph_projection
     baseline = read_flow_graph_baseline(realm_id)
     unpublished = sum(
         1
@@ -516,7 +526,10 @@ def _flow_graph_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[s
         if baseline.get(flow_graph_baseline_key(graph_id)) != body_hash
     )
     conflicts = realm_sync_root() / paths.safe_path_token(realm_id) / "flow_graph_conflicts"
-    held = sorted(path.stem for path in conflicts.glob("*.json")) if conflicts.is_dir() else []
+    from agent_runtime.board import owner_instance_id_of
+
+    held = sorted(path.stem for path in conflicts.glob("*.json")
+                  if not visibility.is_local(owner_instance_id_of(path.stem))) if conflicts.is_dir() else []
     return {
         "publishable": len(projection.graphs),
         "unpublished": unpublished,

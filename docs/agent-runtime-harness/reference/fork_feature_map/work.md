@@ -38,9 +38,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chat-turn, install-roots, office, skills, store, vocabulary.
-- Waited on by: agents, chats, harness-cli, messaging, realms, serve, workspaces.
+- Waited on by: chats, harness-cli, messaging, realms, serve, workspaces.
 - Uses (links): vocabulary (102), chat-turn (26), install-roots (18), store (11), office (1), skills (1).
-- Used by (links): serve (23), harness-cli (15), messaging (13), chats (12), realms (10), workspaces (8), chat-turn (7), agents (3).
+- Used by (links): serve (23), harness-cli (15), messaging (13), chats (12), realms (10), workspaces (8), chat-turn (7).
 
 ### Upward edges it owns
 
@@ -50,7 +50,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/work/__init__.py` | boards | 278 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/running_work/dispatch/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b). | agents, chat-turn, chats, harness-cli, messaging, realms, serve, workspaces |  |
+| `agent_runtime/work/__init__.py` | boards | 278 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/running_work/dispatch/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b). | chat-turn, chats, harness-cli, messaging, realms, serve, workspaces |  |
 | `agent_runtime/work/boards/__init__.py` | boards | 16 | good | move whole | One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it. |  |  |
 | `agent_runtime/work/boards/assignee.py` | boards | 55 | good | move whole | One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it. |  |  |
 | `agent_runtime/work/boards/batch/__init__.py` | boards | 21 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/running_work/dispatch/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b). | harness-cli |  |
