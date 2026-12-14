@@ -147,12 +147,7 @@ def mint_hidden_copy(
 ) -> PersonaInstance:
     """An agent's OLD hidden copy ``personainst_<persona>``, as ``ensure_for_persona`` minted it.
 
-    RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT deleted that mint: nothing in production makes this
-    row any more. Tests that need "an existing instance of this persona" (or the legacy row a namespace
-    made before the change) seed it here. By default it is HELD as the migration leaves such a row
-    (stamped ``adopted_from_global``, in no workspace: machine-local, never advertised), the state every
-    surviving hidden copy is in after a serve boot; ``held=False`` seeds the unstamped pre-migration row
-    the migration (``persona_instance_adoption``) settles.
+    A reserved channel is private even when the optional local stamp is absent.
     """
 
     store = store or PersonaInstanceStore()

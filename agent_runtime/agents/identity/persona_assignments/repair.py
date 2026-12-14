@@ -264,7 +264,7 @@ def retire_task_bound_rows(store: PersonaInstanceStore, *, apply: bool = True) -
 
     from hermes_time import now
 
-    from agent_runtime.agents.identity.persona_assignments.identity import persona_instance_id_for
+    from agent_runtime.agents.identity.persona_assignments.identity import is_reserved_channel
 
     directory = persona_instances_dir()
     report: dict[str, list[dict[str, Any]]] = {"normalised": [], "archived": []}
@@ -277,10 +277,8 @@ def retire_task_bound_rows(store: PersonaInstanceStore, *, apply: bool = True) -
         if not isinstance(raw, dict) or raw.get("mode") != "task_bound":
             continue
         task_id, goal_id = raw.get("current_task_id") or None, raw.get("goal_id") or None
-        # A hidden copy ``personainst_<persona>`` is normalised, never archived here: phase 7's migration
-        # (``persona_instance_adoption``) decides its fate from everything it holds.
-        hidden_copy = bool(raw.get("persona_id")) and raw.get("id") == persona_instance_id_for(str(raw["persona_id"]))
-        mission = task_id != goal_id and not hidden_copy
+        # A reserved channel is local. Its task cannot turn the channel into a disposable mission.
+        mission = task_id != goal_id and not is_reserved_channel(raw.get("id"), raw.get("persona_id"))
         action = "task_bound_archived" if mission else "task_bound_normalised"
         item = {"persona_instance_id": raw.get("id"), "current_task_id": task_id, "goal_id": goal_id, "action": action}
         report["archived" if mission else "normalised"].append(item)

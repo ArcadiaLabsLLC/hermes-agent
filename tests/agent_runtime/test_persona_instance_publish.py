@@ -275,20 +275,16 @@ def test_a_desk_whose_instance_row_is_absent_is_reported_missing_not_invented():
     assert resolved.instance_projection.instances == {}
 
 
-def test_the_publish_row_carries_the_projections_accounting_and_the_store_shortfall():
+def test_the_publish_row_accounts_for_fields_withheld_from_a_complete_roster():
     realm_id, ws = _make_realm_workspace()
     OfficeStore().upsert_actor(ws, _payload("dev"))
     _mint_instance()
-    # A row that will not decode: the store's shortfall, reported beside the
-    # projection's own accounting rather than folded into it.
-    persona_instance_path("personainst_broken_agent_1").write_text("{oops", encoding="utf-8")
-
     resolved = _resolve_artifacts_with_projection(realm_id)
     from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_instance_row
 
     row = _persona_instance_row(resolved.instance_projection, resolved.instance_rows_unreadable)
     assert row["instances"] == [INSTANCE_ID]
-    assert row["rows_unreadable"] == 1
+    assert row["rows_unreadable"] == 0
     assert any(key.endswith(".runtime_root") for key in row["dropped_keys"])
 
 

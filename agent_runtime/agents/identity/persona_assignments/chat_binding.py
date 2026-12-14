@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, RetiredPersonaInstanceError
-from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template, _normalize_instance_source_persona, _profile_id_for_persona_or_template, canonical_persona_instance_id, chat_session_owner_instance_id, persona_chat_session_id_for, persona_instance_id_for
+from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template, _normalize_instance_source_persona, _profile_id_for_persona_or_template, canonical_persona_instance_id, chat_session_owner_instance_id, is_reserved_channel, persona_chat_session_id_for, persona_instance_id_for
 from agent_runtime.agents.identity.persona_assignments.vocabulary import _CHAT_MODES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import WorkerSessionState
@@ -354,9 +354,9 @@ def _load_or_mint_chat_instance(
     # doors (RT-FU-A-CHAT-OPENED-ON-AN-AGENTS-BARE-NAME-NO-LONGER-MAKES-A-HELD-ROW): the bind it replaced made
     # a held row nobody could address, and placing from here would make ``persona_assignments`` import
     # ``agent_create``. A profile's own channel keeps its id (documented edge); that row is made as before.
-    hidden_copy = instance_id == persona_instance_id_for(normalized_persona)
+    reserved = is_reserved_channel(instance_id, normalized_persona)
     # MUTATION: drop this refusal and test_a_bind_on_an_agents_bare_name_is_refused reddens.
-    if hidden_copy and not normalized_persona.startswith("profile_"):
+    if reserved and not normalized_persona.startswith("profile_"):
         raise AgentNotPlacedError(normalized_persona, instance_id)
     ts = now()
     role = "profile" if normalized_persona.startswith("profile_") else normalized_persona
@@ -372,7 +372,7 @@ def _load_or_mint_chat_instance(
         # A profile's own channel stays machine-local from birth, as before: the stamp keeps it off realm
         # publish, drift, the peer roster and ``peer.thread.read``.
         # MUTATION: drop the stamp and test_a_bind_on_an_agents_bare_name_is_refused reddens.
-        adopted_from_global=ts.date().isoformat() if hidden_copy else None,
+        adopted_from_global=ts.date().isoformat() if reserved else None,
     )
     return instance, True
 

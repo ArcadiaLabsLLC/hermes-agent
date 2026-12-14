@@ -58,7 +58,10 @@ def settle_office_actor(workspace_id: str, actor_key: str, actor: OfficeActor | 
     baseline = read_office_baseline(realm_id)
     key = _actor_key(workspace_id, actor_key)
     settled = dict(baseline)
-    if actor is None:
+    from agent_runtime.agents import scan_instance_visibility
+    from agent_runtime.realms.sync.office_sync import shared_actor
+
+    if actor is None or not shared_actor(actor, scan_instance_visibility()):
         settled.pop(key, None)
     else:
         settled[key] = office_models.office_content_hash(actor)
@@ -75,7 +78,11 @@ def settle_office_surface(baseline: dict[str, str], written: OfficeSurface) -> N
 
     from agent_runtime.realms.sync.office_sync import _surface_key
 
-    baseline[_surface_key(written.workspace_id)] = office_models.office_content_hash(written)
+    from agent_runtime.agents import scan_instance_visibility
+    from agent_runtime.realms.sync.office_sync import shared_surface
+
+    surface = shared_surface(written, scan_instance_visibility())
+    baseline[_surface_key(written.workspace_id)] = office_models.office_content_hash(surface)
 
 
 def settle_flow_graph_scope(realm_id: str, owner_ids: Iterable[str]) -> list[str]:

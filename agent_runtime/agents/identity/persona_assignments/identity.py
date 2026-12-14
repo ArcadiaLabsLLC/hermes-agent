@@ -30,7 +30,8 @@ __all__ = [
     "canonical_persona_instance_id",
     "chat_session_is_foreign_to_instance",
     "chat_session_owner_instance_id",
-    "is_adopted_local_instance",
+    "is_machine_local_instance",
+    "is_reserved_channel",
     "normalize_persona_id",
     "persona_chat_session_id_for",
     "persona_instance_id_for",
@@ -58,16 +59,16 @@ def persona_instance_id_for_placement(placement_id: str) -> str:
     return f"{PERSONA_INSTANCE_ID_PREFIX}{safe_assignment_token(placement_id) or 'persona'}"
 
 
-def is_adopted_local_instance(instance: Any) -> bool:
-    """True for a row the hidden-copy migration stamped (``persona_instance_adoption``): adopted into
-    the Default workspace, or held there with no workspace. Machine-local: never published, drifted,
-    rostered to a peer or read by ``peer.thread.read``.
+def is_reserved_channel(instance_id: str, persona_id: str) -> bool:
+    """A persona's own channel can never be a shared placement, even with stale scope."""
+    return bool(persona_id) and instance_id == persona_instance_id_for(persona_id)
 
-    RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT deleted the canonical predicate
-    (``is_canonical_persona_channel``): nothing mints a hidden copy, and every row the migration
-    found carries this stamp instead, so no special instance is left for an operation to know about."""
 
-    return bool(getattr(instance, "adopted_from_global", None))
+def is_machine_local_instance(instance: Any) -> bool:
+    """A local stamp survives placement. A reserved channel needs no stamp to be private."""
+    return bool(getattr(instance, "adopted_from_global", None)) or is_reserved_channel(
+        getattr(instance, "id", ""), getattr(instance, "persona_id", "")
+    )
 
 
 def canonical_persona_instance_id(raw_id: Any, *, persona_id: str | None = None) -> str | None:

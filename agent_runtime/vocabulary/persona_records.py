@@ -293,12 +293,8 @@ class PersonaInstance:
     # (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT), and the flag stays a record
     # of the operator's rename. Local-only: an older member's pull door refuses unknown keys.
     display_name_custom: bool = False
-    # RT-AGENTS-THAT-LIVED-NOWHERE-BECOME-ORDINARY-AGENTS-IN-THE-DEFAULT-WORKSPACE: the date
-    # (ISO) a runtime-global ``personainst_<persona>`` row holding something was adopted into
-    # the local Default workspace, keeping its id (``persona_instance_adoption``), or held there
-    # with no workspace when it could not be placed (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
-    # A stamped row stays machine-local: realm publish, drift, the peer roster and
-    # ``peer.thread.read`` skip it, as they skipped the hidden copy it was. Local-only: it never travels.
+    # Persistent local privacy stamp (ISO date), including profile channels. Independent of
+    # placement, never replicated. The agents door owns the sharing decision.
     adopted_from_global: str | None = None
     # Repo slots (build plan §3.3, OWNER 2026-10-04): the subset of this
     # instance's workspace's declared slots it works in — the AUTHORITY the

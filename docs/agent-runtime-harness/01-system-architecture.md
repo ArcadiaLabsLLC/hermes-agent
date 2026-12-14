@@ -74,22 +74,19 @@ workspace — `persona_instance_id_for_placement(placement_id)`, whose tail is t
 or one named from the create key. There is no canonical predicate and no special instance:
 retire, duplicate and delete act on any instance alike.
 
-The hidden copy `personainst_<persona>` (`persona_instance_id_for(persona_id)`) every agent used to
-get is settled by the reconciler's phase 7 and at every serve boot (`persona_instance_adoption.py`):
-a copy holding anything (a chat, a goal, Work, folder slots, a gateway binding) is adopted into the
-Default workspace keeping its id; an empty one, or one holding only saved chats known from their
-transcripts, is archived through retire's archive, its chats still listed under its agent in Chat
-history; one neither can take is held machine-local. Adopted and held rows carry the
-`adopted_from_global` stamp, which keeps them off realm publish, drift, peer rosters and
-`peer.thread.read`. The one id of that shape still opened is a profile's own channel
-`personainst_profile_<name>` (a `profile_<name>` persona is not placeable), stamped machine-local
-when it is minted. Phase 8 (and the same boot step) then cleans up: an adopted copy with no chat
-pointer whose only content is saved chats in the move ledger is retired through retire's archive,
-its chats listed under the agent (`holder_retired`) and loadable onto an instance; a copy in live
-use (a live chat — its chat pointer `default_chat_session_id` names one, kept as `live_chat` — a
-goal, Work, folder slots, a gateway binding, a live run or running goal, a profile's own channel)
-stays placed (`clean_up_chat_only_copies`, owner RULED 2026-11-21: "live" is the chat menu's live,
-no date window).
+**Instance privacy belongs to `agent_runtime.agents`.** A nonempty local stamp
+(`adopted_from_global`) stays private across workspace changes. The reserved
+`persona_instance_id_for(persona_id)` channel is private even without that stamp.
+A profile channel receives its stamp at creation. Boot and reconciliation leave
+unsettled channels alone. An absent workspace alone says nothing about sharing.
+
+`scan_instance_visibility` classifies a complete roster and archived identities.
+Realm publish refuses an incomplete read before staging. Drift withholds the
+affected families rather than inferring removals. The same decision excludes
+private desks, their contributions to persona and drawing selection, archived
+keys and private parent references. Publish records the hashes of the projected
+office rows. An independently selected template or shared sibling remains
+publishable. A private agent stays off peer rosters and `peer.thread.read`.
 
 **Channels.** A **live** chat belongs to an instance: the chat it has loaded and runs turns in. The
 agent's **saved chat history** stays the agent's, and an instance loads one of those chats on
@@ -316,9 +313,8 @@ bare-persona resolution only** (`agent_runtime/workspaces/manage/workspace_scope
 - A non-`None` pointer is a "belongs to THIS workspace" claim.
 - A scope of `None` (no active workspace) degrades to unscoped rather than
   hiding the roster.
-- `exclude_held_copies` — a hidden copy the migration held machine-local
-  (stamped, in no workspace) is never advertised nor bare-persona-resolved; its
-  handle still reaches it.
+- `exclude_held_copies` hides unplaced private instances from bare-persona
+  resolution. The local handle still reaches them.
 - A bare persona id with no instance in reach is placed (the operator's own open
   or send: reuse idle, else place in the Default workspace) or refused
   `no_instance_in_scope` (an agent's send), never sent to a hidden copy.
@@ -625,11 +621,9 @@ The lane that closes it is one more family applier, and nothing else:
   family × kind. The revert routes through the FAMILY's admission door, not just
   the shared scan, or a revert would admit a body its own pull would refuse.
 
-Scope is placement-backed rows only. A machine-local row (an adopted or held
-hidden copy, stamped `adopted_from_global`) is SKIPPED by publish (`skipped_local`),
-and the pull door REFUSES a body under a hidden-copy id
-(`canonical_channel_not_replicable`): nothing mints one, so a peer sending one is
-an older id scheme or an attack that would collide with a machine-local row here. The ack is
+Scope is placement-backed rows only. Publish omits machine-local agents
+(`skipped_local` in direct projections). Pull refuses a reserved channel id
+(`canonical_channel_not_replicable`) to prevent collisions with private channels. The ack is
 `result["persona_instance_sync"]`, emitted unconditionally with
 `source: "projection" | "unreadable" | null` — an omitted key cannot tell an
 older PEER apart from an older local hermes, and the launcher has to tell them

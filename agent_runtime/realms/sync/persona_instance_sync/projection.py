@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from datetime import datetime
 from functools import singledispatch
@@ -45,9 +46,7 @@ class PersonaInstanceProjection:
       ``runtime_root`` appears here on every publish, and that is the point: the
       most portability-hostile field on the record is reported as withheld
       rather than silently absent.
-    - ``skipped_local`` — ids excluded because they are machine-local (a hidden
-      copy the migration adopted or held, stamped ``adopted_from_global``). Not a
-      refusal: withholding them is the scoping ruling working (plan §2).
+    - ``skipped_local`` — machine-local instances withheld by the agents door.
     - ``refused`` — records this machine would not project: a travelling field
       holding a machine-shaped value, or an id that is not instance-shaped. Rows
       are ``{key, code, message}``, the shared ``Refusal`` shape.
@@ -202,10 +201,27 @@ def project_persona_instance(record: Any, *, dropped: list[str] | None = None) -
     return body
 
 
+def shared_instance_body(body: dict[str, Any], local_ids: frozenset[str]) -> dict[str, Any]:
+    """Do not expose private parents through a shared child, including restored pull edges."""
+    if not local_ids:
+        return body
+    shared = body.copy()
+    if shared.get("spawned_by") in local_ids:
+        del shared["spawned_by"]
+    if "steered_by" in shared:
+        parents = [key for key in shared["steered_by"] if key not in local_ids]
+        if parents:
+            shared["steered_by"] = parents
+        else:
+            del shared["steered_by"]
+    return shared
+
+
 def project_persona_instances(
     instance_ids: list[str] | set[str],
     *,
-    records: dict[str, Any] | None = None,
+    records: Mapping[str, Any] | None = None,
+    local_ids: frozenset[str] | None = None,
 ) -> PersonaInstanceProjection:
     """Build the portable projection for exactly ``instance_ids``.
 
@@ -217,21 +233,19 @@ def project_persona_instances(
 
     Two exclusions, and they are different facts:
 
-    * a MACHINE-LOCAL row is skipped (``skipped_local``): a hidden copy the
-      migration adopted or held (stamped ``adopted_from_global``) stays on this
-      machine, as the hidden copy it was (plan agent-template-vs-canonical-instance
-      §6 rule 2). The canonical predicate that used to skip the hidden copy itself
-      went with RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT.
+    * a private instance stays on this machine, regardless of placement.
     * a record whose projected body still carries a machine-shaped value is
       REFUSED (``nonportable_path``). Withholding ``runtime_root`` is the
       allowlist's job; catching an absolute path that reached the wire through
       an authored ``display_name`` is this one's.
     """
 
-    from agent_runtime.agents import is_adopted_local_instance
+    from agent_runtime.agents import is_machine_local_instance
     from agent_runtime.realms.sync.sync_admission import find_nonportable_values
 
     records = records or {}
+    if local_ids is None:
+        local_ids = frozenset(key for key, row in records.items() if is_machine_local_instance(row))
     instances: dict[str, dict[str, Any]] = {}
     dropped: list[str] = []
     skipped_local: list[str] = []
@@ -252,9 +266,7 @@ def project_persona_instances(
             )
             continue
         try:
-            # An adopted or held row (stamped ``adopted_from_global``) was the hidden copy and stays as
-            # machine-local as it was (plan agent-template-vs-canonical-instance-2026-11-21 §6).
-            if is_adopted_local_instance(record):
+            if instance_id in local_ids or is_machine_local_instance(record):
                 skipped_local.append(instance_id)
                 continue
         except Exception:  # a record that cannot answer is not projectable
@@ -287,7 +299,7 @@ def project_persona_instances(
                 }
             )
             continue
-        instances[instance_id] = body
+        instances[instance_id] = shared_instance_body(body, local_ids)
     return PersonaInstanceProjection(
         instances=instances,
         dropped_keys=sorted(set(dropped)),
@@ -371,7 +383,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
     pulling.
     """
 
-    from agent_runtime.agents import persona_instance_id_for
+    from agent_runtime.agents import is_reserved_channel
     from agent_runtime.realms.sync.sync_admission import Refusal, refuse_entity
 
     if not valid_persona_instance_id(instance_id):
@@ -418,7 +430,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
             REFUSAL_INVALID_INSTANCE_ID,
             f"body id {declared_id!r} disagrees with its published key",
         )
-    if instance_id == persona_instance_id_for(persona_id):
+    if is_reserved_channel(instance_id, persona_id):
         return Refusal(
             instance_id,
             REFUSAL_CANONICAL_CHANNEL,
