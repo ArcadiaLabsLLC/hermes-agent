@@ -21,8 +21,10 @@ from agent_runtime.store import read_json_object
 from utils import atomic_json_write
 
 from agent_runtime.providers.local_llama import SCHEMA, model_alias
-from agent_runtime.providers.local_llama.config import (OPERATION_GUARDS, ConfigStore, LocalLlamaError, identifier, integer, publish_journal,
-                     recover_journal, validate_config, validate_parameters)
+from agent_runtime.providers.local_llama.config import (
+    CONFIG_FIELDS, OPERATION_GUARDS, ConfigStore, LocalLlamaError, identifier, integer,
+    publish_journal, recover_journal, supported_values, validate_config, validate_load,
+)
 from agent_runtime.providers.local_llama.engine import Engine, scan, validate_model
 
 __layer__ = "stores"
@@ -147,9 +149,7 @@ class LocalLlamaManager:
 
     def capabilities(self):
         return {"supported": True, "reason": None, "router_load_unload": True,
-                "parameter_schema_version": 1,
-                "supported_values": {"thinking": ["auto"], "flash_attention": ["auto", "on", "off"],
-                                     "cache_type_k": ["f16", "q8_0", "q4_0"], "cache_type_v": ["f16", "q8_0", "q4_0"]}}
+                "parameter_schema_version": 1, "supported_values": supported_values()}
 
     def busy(self):
         return self.setup.active is not None or (self.operation is not None and self.operation["state"] in _ACTIVE)
@@ -170,7 +170,23 @@ class LocalLlamaManager:
             state = "starting"
         return {"state": state, "error": self.server_error}
 
+    def _offer(self, kind, preset=None):
+        """Preview the saved preset without implicitly consenting to replace the loaded weights."""
+        params = {}
+        if preset is not None:
+            params = {"model_id": preset["model_id"], "preset_revision": preset["revision"],
+                      "load": preset["load"], "generation": preset.get("generation")}
+        try:
+            self._precheck(kind, params, preset=preset)
+        except LocalLlamaError as refusal:
+            return {"offered": False, "reason": refusal.reason, "detail": str(refusal)}
+        return {"offered": True, "reason": None, "detail": None}
+
     def status(self, *, operation_id=None, request_id=None):
+        """Current admission even for a historical receipt.
+
+        Offer and constraint contracts pinned by tests/agent_runtime/test_local_llama_offers.py.
+        """
         with self.lock:
             if operation_id and request_id:
                 raise LocalLlamaError("invalid_parameter", "Choose one operation lookup")
@@ -189,11 +205,13 @@ class LocalLlamaManager:
                 rows.append({"model_id": preset["model_id"], "display_name": preset["display_name"],
                              "context_length": preset["load"]["context_size"],
                              "preset_revision": preset["revision"], "state": state.get("state", "unloaded"),
+                             "offers": {kind: self._offer(kind, preset) for kind in ("load", "unload")},
                              "selectable": preset["model_id"] not in self.unavailable,
                              "unavailable_reason": self.unavailable.get(preset["model_id"]),
                              "active_parameters": state.get("active_parameters"), "error": state.get("error")})
             return deepcopy({"schema": SCHEMA, "install_id": self.install_id, "epoch": self.epoch,
                              "revision": self.revision, "config_revision": self.config_revision,
+                             "offers": {kind: self._offer(kind) for kind in ("start", "stop", "config.set")},
                              "configured": bool(self.config.get("executable_path")),
                              "capabilities": self.capabilities(), "server": self._server_view(),
                              "models": rows, "active_turns": list(self.leases.values()), "operation": operation,
@@ -202,6 +220,7 @@ class LocalLlamaManager:
     def config_get(self):
         with self.lock:
             return {"schema": SCHEMA, "install_id": self.install_id, "config_revision": self.config_revision,
+                    "constraints": deepcopy(CONFIG_FIELDS),
                     "config": deepcopy(self.config), "capabilities": self.capabilities()}
 
     def logs_get(self, cursor=None, limit=100):
@@ -246,22 +265,13 @@ class LocalLlamaManager:
             raise LocalLlamaError("invalid_parameter", "Parameters must contain finite JSON values") from None
         fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         with self.lock:
-            if self.closed:
-                raise LocalLlamaError("manager_unavailable", "Local llama manager is stopping", code=-32000)
             if request_id in self.receipts:
+                self._require_open()
                 receipt = self.receipts[request_id]
                 if receipt["fingerprint"] != fingerprint:
                     raise LocalLlamaError("idempotency_conflict", "Request ID was already used for a different operation", code=4090)
                 return self._reply(receipt["operation"])
-            self.guard(normalized)
-            if self.busy():
-                raise LocalLlamaError("operation_busy", "A local llama operation is already running", code=4090)
-            if self.leases and kind in _ROUTER_OPERATIONS:
-                raise LocalLlamaError("active_turns", "A local model turn is active", code=4090,
-                                      active_turns=deepcopy(list(self.leases.values())))
-            check = _step(self, "_check_", kind)
-            if check is not None:
-                check(params)
+            self._precheck(kind, params, guards=normalized)
             op = {"operation_id": str(uuid.uuid4()), "request_id": request_id, "kind": kind, "state": "queued",
                   "model_id": normalized.get("model_id"), "progress": None, "error": None,
                   "started_at": None, "finished_at": None}
@@ -280,25 +290,44 @@ class LocalLlamaManager:
             self._worker.start()
             return self._reply(op)
 
-    def _check_load(self, params):
-        model = self._model(identifier(params.get("model_id")))
+    def _require_open(self):
+        if self.closed:
+            raise LocalLlamaError("manager_unavailable", "Local llama manager is stopping", code=-32000)
+
+    def _precheck(self, kind, params, *, guards=None, preset=None):
+        """Read-only admission under self.lock. Status already holds the current preset and revision.
+
+        Never rescan the catalog for each status row or copy all leases into each preview.
+        Receipts are replayed before this fresh-request check; execution failures stay on the worker.
+        """
+        self._require_open()
+        if guards is not None:
+            self.guard(guards)
+        if self.busy():
+            raise LocalLlamaError("operation_busy", "A local llama operation is already running", code=4090)
+        if self.leases and kind in _ROUTER_OPERATIONS:
+            details = {"active_turns": deepcopy(list(self.leases.values()))} if guards is not None else {}
+            raise LocalLlamaError("active_turns", "A local model turn is active", code=4090, **details)
+        if preset is None and "model_id" in _OPERATION_FIELDS[kind]:
+            preset = self._model(identifier(params.get("model_id")))
+        check = _step(self, "_check_", kind)
+        if check is not None:
+            check(params, preset)
+
+    def _check_load(self, params, model):
         integer(params.get("preset_revision"), "preset_revision")
         if params.get("preset_revision") != model["revision"]:
             raise LocalLlamaError("stale_revision", "Model preset changed", code=4090)
-        validate_parameters(params.get("load"), params.get("generation"))
-        if params["generation"]["thinking"] != "auto":
-            raise LocalLlamaError("unsupported_parameter", "This preset has no verified thinking override")
+        validate_load(params.get("load"), params.get("generation"))
         if self.server != "running":
             raise LocalLlamaError("model_not_ready", "Turn on llama first", code=4090)
         if self.loaded and params.get("replace_model_id") != self.loaded:
             active = self.model_states[self.loaded]["active_parameters"]
-            if self.loaded != model["model_id"] or active["load"] != params["load"] or active["generation"] != params["generation"]:
+            if (self.loaded != model["model_id"] or active.get("load") != params["load"]
+                    or active.get("generation") != params["generation"]):
                 raise LocalLlamaError("replacement_required", "Explicitly name the loaded model to replace", code=4090)
 
-    def _check_unload(self, params):
-        self._model(identifier(params.get("model_id")))
-
-    def _check_start(self, params):
+    def _check_start(self, params, model):
         if not self.config.get("executable_path"):
             raise LocalLlamaError("unconfigured", "Configure the llama.cpp executable first", code=-32000)
 

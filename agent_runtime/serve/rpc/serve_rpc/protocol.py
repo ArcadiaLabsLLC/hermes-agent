@@ -186,7 +186,9 @@ RPC_CONTRACT_VERSION = 1
 #       of a lane whose stop is already asked refuses (2026-12-10,
 #       RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW).
 #   4 — the office read and subscription baseline carry unresolved realm-sync holds.
-RPC_REVISION = 4
+#   5 — runtime.local_llama.status offers server and per-model operations;
+#       runtime.local_llama.config.get publishes the validating field constraints.
+RPC_REVISION = 5
 
 
 JSONRPC_VERSION = "2.0"
