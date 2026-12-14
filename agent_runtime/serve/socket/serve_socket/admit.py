@@ -119,6 +119,7 @@ class ConnectionAdmitter:
         io_timeout_seconds: float = IO_TIMEOUT_SECONDS,
         reject_penalty_seconds: float = HELLO_REJECT_PENALTY_SECONDS,
         handoff: HandoffHook | None = None,
+        admission_open: bool = True,
     ) -> None:
         self._store_root = Path(store_root)
         self._boot_id = str(boot_id)
@@ -155,6 +156,10 @@ class ConnectionAdmitter:
         self._io_timeout = float(io_timeout_seconds)
         self._reject_penalty = float(reject_penalty_seconds)
         self._handoff = handoff
+        # One admission fence per listener generation. Never hold the connection
+        # table lock across a handoff, which can itself touch that table.
+        self.admission_lock = threading.Lock()
+        self.admission_open = admission_open
         #: The listener's port, when there is a listener (``ServeSocketServer``).
         self._port: int | None = None
 
@@ -179,6 +184,10 @@ class ConnectionAdmitter:
         self._rejected_by_reason: dict[str, int] = {}
 
     # ── lifecycle ───────────────────────────────────────────────────────────
+
+    def set_admission(self, enabled: bool) -> None:
+        with self.admission_lock:
+            self.admission_open = enabled
 
     def begin_drain(self) -> None:
         """Refuse NEW connections; existing ones stay up to be told.

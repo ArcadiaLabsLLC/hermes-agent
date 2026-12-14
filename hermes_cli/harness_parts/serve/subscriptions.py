@@ -88,6 +88,9 @@ class SubscriptionLanes:
         """
 
         key = self._owner_of(connection)
+        listener = getattr(self, "gateway_listener", None)
+        if listener:
+            listener.release(None if connection is None else key)
         if getattr(self, "_suggestions", None) is not None:
             self._suggestions.release(None if connection is None else key)
         # S2d's lane is namespaced away from both of the above for the same
@@ -186,12 +189,7 @@ class SubscriptionLanes:
         # closing it, and a second caller gets None and does nothing.
         with self.lane_lock:
             server, self.socket_server = self.socket_server, None
-            # The gateway listener is swapped under the SAME lock and by the
-            # same closer. It has no lock and no registry entry of its own —
-            # it is the loopback lane's dispatcher answering on a second
-            # door — so a teardown that closed one and not the other would
-            # leave a runtime that has drained still accepting devices.
-            gateway, self.gateway_server = self.gateway_server, None
+            gateway, self.gateway_listener = self.gateway_listener, None
             # The reverse lanes too: a drained runtime must not keep serving a computer
             # over a lane it dialled, or keep a phone's lane parked.
             reverse, self.reverse_lanes = getattr(self, "reverse_lanes", None), None

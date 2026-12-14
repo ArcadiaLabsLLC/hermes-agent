@@ -84,6 +84,10 @@ class MessageHandling:
         lane frame or an argv request.
         """
 
+        listener = getattr(self, "gateway_listener", None)
+        if listener and _is_gateway(connection) and listener.access_unconfirmed:
+            connection.close("access_unconfirmed")
+            return None
         op = message.get("op")
         handler = OP_HANDLERS.get(op) if isinstance(op, str) else None
         if handler is None:
@@ -304,6 +308,9 @@ class MessageHandling:
                 if not only_if_idle:
                     if self.discussion_owner is not None:
                         self.discussion_owner.begin_drain()
+                listener = getattr(self, "gateway_listener", None)
+                if listener:
+                    listener.begin_drain()
                 self.drain_state = _DrainState(effective_deadline)
                 started = self.drain_state
                 pending_at_start = sorted(self.inflight)
@@ -573,6 +580,8 @@ class MessageHandling:
                 provider_signins=self._provider_signins_service,
                 speech=self._speech_service, discussions=partial(getattr, self, "discussion_owner", None),
                 reverse_lanes=partial(getattr, self, "reverse_lanes", None),
+                disconnect=getattr(connection, "close", None),
+                gateway_listener=getattr(self, "gateway_listener", None),
                 close_remote_callers=partial(drop_session_remote_callers, self),
             ),
         )

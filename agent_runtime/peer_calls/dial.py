@@ -177,9 +177,12 @@ class Dial:
         except Exception:
             self.self_fingerprint = None
         try:
-            from agent_runtime.devices import candidate_endpoints
+            from agent_runtime.devices import endpoints_for_listener, listener_endpoint
 
-            self.self_endpoints = candidate_endpoints(self.root)
+            endpoint = listener_endpoint(self.root)
+            self.self_endpoints = endpoints_for_listener(endpoint)
+            if "cert_fingerprint" in endpoint:
+                self.self_fingerprint = endpoint["cert_fingerprint"]
         except Exception:
             self.self_endpoints = []
 

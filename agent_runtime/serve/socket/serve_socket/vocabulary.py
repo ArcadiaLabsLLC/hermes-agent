@@ -12,7 +12,9 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from agent_runtime.install_roots import SOCKET_LOCK_FILENAME, SOCKET_OWNER_FILENAME
+from agent_runtime.install_roots import (
+    OWNER_STATE_ABSENT, OWNER_STATE_MALFORMED, OWNER_STATE_UNREADABLE, SOCKET_LOCK_FILENAME, SOCKET_OWNER_FILENAME,
+)
 
 __layer__ = "models"
 
@@ -337,9 +339,6 @@ SOCKET_LOCK_DRAIN_POLL_SECONDS = 0.25
 #: the same word ``liveness.classify_serve_instance`` gives its
 #: ``stale_dead_pid`` rows, because it is the same probe answering the same
 #: question about the same process.
-OWNER_STATE_ABSENT = "absent"
-OWNER_STATE_UNREADABLE = "sidecar_unreadable"
-OWNER_STATE_MALFORMED = "sidecar_malformed"
 OWNER_STATE_PID_MISSING = "pid_missing"
 OWNER_STATE_SELF = "self"
 OWNER_STATE_DEAD = "pid_not_running"

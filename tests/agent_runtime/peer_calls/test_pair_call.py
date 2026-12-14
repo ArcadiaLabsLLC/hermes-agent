@@ -55,7 +55,8 @@ from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ConnectionAdmitter
 from agent_runtime.serve import ServeSocketServer
-from hermes_cli.harness_parts.serve import gateway_listener
+from functools import partial
+from agent_runtime.peer_calls import authenticate_hello
 
 from tests.agent_runtime.peer_calls.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
 
@@ -112,7 +113,7 @@ class _Engine:
         self.gateway = ServeSocketServer(
             root, boot_id=f"{name}-boot", dispatch_line=lambda line, c: None,
             hello_payload=lambda message, c: {"event": "hello_ok", "install": install_address()},
-            token_provider=lambda: None, authenticator=gateway_listener._gateway_authenticator(root),
+            token_provider=lambda: None, authenticator=partial(authenticate_hello, root),
             ssl_context=server_ssl_context(root), host="127.0.0.1", transport_name="gateway",
             handoff=hook, reject_penalty_seconds=0.0)
         self.port = self.gateway.bind()

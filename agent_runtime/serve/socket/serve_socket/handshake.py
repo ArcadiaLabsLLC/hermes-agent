@@ -115,6 +115,9 @@ def handshake(
     # frame, which is the whole point of the binding.
     if binding is None:
         binding = server._port or 0
+    if not server.admission_open:
+        connection.close("listener_retired")
+        return None
     outcome = authenticate_hello(server, message, nonce, binding)
     if not outcome.ok:
         # ONE typed frame, and nothing else: a rejected connection never
@@ -146,15 +149,21 @@ def handshake(
     server._timeout_limiter.record_success()
     connection.client = _client_text(message.get("client"))
     connection.client_build = _client_text(message.get("client_build"))
-    handoff = server._handoff
-    if handoff is not None and handoff(server, connection, reader, message):
-        # The hook TOOK the socket (a reverse lane parked or attached): it never
-        # joins this table and no read loop runs on it here.
-        return None
-    connection.authenticated = True
-    with server._lock:
-        server._connections[key] = connection
-        server._accepted += 1
+    # Authentication can block on a credential store. Revalidate the same
+    # generation at the point where this socket becomes usable or is transferred.
+    with server.admission_lock:
+        if not server.admission_open or server._draining or server._stop.is_set():
+            connection.close("listener_retired")
+            return None
+        handoff = server._handoff
+        if handoff is not None and handoff(server, connection, reader, message):
+            # The hook TOOK the socket (a reverse lane parked or attached): it never
+            # joins this table and no read loop runs on it here.
+            return None
+        connection.authenticated = True
+        with server._lock:
+            server._connections[key] = connection
+            server._accepted += 1
     try:
         sock.settimeout(server._io_timeout)
     except OSError:

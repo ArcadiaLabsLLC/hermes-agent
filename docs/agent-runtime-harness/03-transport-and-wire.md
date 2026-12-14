@@ -432,14 +432,43 @@ pre-auth bound that counts peers who have proven nothing, the two limiters and
 the rule that server-state refusals never charge the auth one). Config, under
 the plugin manifest (`plugins.entries.eternia-harness.settings.*`, declared in
 `plugins/eternia-harness/plugin.yaml`'s `config_schema`, read only by
-`agent_runtime/store/harness_settings.py`): `remote_gateway_listen` (a HOST STRING;
+`agent_runtime/store/harness_settings.py`): `remote_gateway_listen` (an IP literal;
 `false` is off, and boolean `true` is REFUSED — an operator opening a LAN port
 has to say which interface) and `remote_gateway_port` (0 = ephemeral; usually
 pinned, because a firewall rule and a paired phone both need a number that
-survives a restart). The legacy top-level `remote_gateway.listen` / `.port` are
-still read when the new key is absent, for the transition the module docstring
-states. The rest of this section says `remote_gateway.listen` for the setting
-in either spelling. **Off by default, forever.**
+survives a restart). The legacy top-level `remote_gateway` keys are ignored.
+The rest of this section uses `remote_gateway.listen` as shorthand. The gateway is off by default.
+
+**Live changes** (capability `listen_reconcile`). Only the local console of the desktop
+socket owner can use these methods.
+
+| Call | Parameters | Answer |
+|---|---|---|
+| `runtime.gateway.listen.get` | none | Current snapshot, without retrying |
+| `runtime.gateway.listen.set` | IP literal or `false` for `listen`. Optional `port` is 1–65535. Omitting it retains the stored port, including on disable. | Snapshot plus saved `listen`, `port` and `changed`. Even `changed: false` retries a failed apply. |
+| `runtime.gateway.listen.subscribe` | none | Snapshot plus `subscribed: true`, then ordered `runtime.gateway.listen.changed` notifications with each new snapshot in `params` |
+
+A snapshot identifies `install_id`, `boot_id` and an increasing `revision` within that boot.
+Replace the baseline on reconnect. `desired` contains `listen` and `port` (null for automatic).
+`effective` contains `state` (`listening`, `disabled` or `unavailable`), `host`, actual
+`port`, `started_at` and `cert_fingerprint`. The four facts are null without a listener.
+`reconciliation` contains `status` (`applied`, `pending` or `failed`) and nullable `reason`.
+A local TLS listener alone cannot establish whether a particular device can reach this computer.
+
+Invalid parameters give `invalid_request`. Storage can refuse with `config_managed`,
+`config_unreadable` or `config_write_failed`. A missing owner gives `socket_unavailable`.
+Late attempts are fenced with `draining` or `superseded`. Transport failures report
+`address_in_use`, `address_unavailable`, `socket_unavailable`, `certificate_unavailable`
+or `accept_start_failed`. On `accept_loop_exited` the owner withdraws the listener and
+tries three times with increasing delays. After `recovery_exhausted` the next explicit
+set starts a fresh budget. These transitions never invoke process recovery.
+
+A port change keeps the current listener while its interface remains permitted. A narrower
+or disjoint interface withdraws it before preparing the replacement. The owner verifies
+the loaded TLS identity and waits for the accept loop before advertising the new endpoint.
+The greeting, discovery file, `runtime.gateway.id` and peer announcements use that same
+generation. An explicit empty endpoint list withdraws a peer's cached announcement while
+preserving its paired trust record.
 
 | | loopback lane | gateway lane |
 |---|---|---|
@@ -479,6 +508,9 @@ so it needs no respawn. While off, `authorize_call` refuses a `device` (either k
 park still run — and a device's or peer's `hello_ok` carries `access` (bool). A change closes every open
 device, peer and channel connection on both listeners (a parked or attached reverse lane is not in a
 listener's table and stays), so each says hello again and reads the new answer.
+A confirmed denial closes device lanes on shared calls while preserving the calls.
+If persistence cannot confirm a denial, the owner withdraws the gateway and blocks
+remote use until a subsequent access write succeeds.
 Acceptance: `tests/agent_runtime/test_serve_rpc_gateway_access_set.py`.
 
 **One live row per account device** (RL-23, 2026-09-06). A redeem used to write
@@ -523,16 +555,14 @@ one word:
 | outcome | means | carries |
 |---|---|---|
 | `listening` | the door is open | `host`, `port`, `started_at`, `cert_fingerprint` |
-| `disabled` | `remote_gateway.listen` is off. The default, forever | — |
+| `disabled` | `remote_gateway.listen` is off. The default | Stored port when present |
 | `socket_unavailable` | **the config asked for a listener and the socket lane is why there is none** | `reason` (the `socket` block's own outcome, verbatim: `disabled` \| `lock_held_by` \| `error:<token>`), `pid`, `owner_started_at`, plus the `host`/`port` that were asked for |
 | `error:<Type>` | the bind or the certificate failed | `host`, `port` |
 
 Never absent, and the capability list (R-IP16) rides every one of them.
-`gateway_block_when_no_listener` (`hermes_cli/harness_parts/serve.py`) is the
-one place the first three are decided, and config-off wins over
-socket-unavailable: `disabled` is the actionable answer, while
-`socket_unavailable` on a runtime nobody asked to listen would send a launcher
-chasing a lock for a door it was never told to open.
+The session-owned listener projects the effective greeting. On a serve without
+the desktop socket, `gateway_block_when_no_listener` reports `disabled` when
+the setting is off and `socket_unavailable` when the setting asked for a listener.
 
 **Why `socket_unavailable` had to exist.** The LAN listener is deliberately
 coupled to the loopback lane — the serve that owns a root's socket is the serve

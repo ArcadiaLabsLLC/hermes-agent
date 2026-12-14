@@ -461,6 +461,8 @@ class RpcContext:
     #: The serve's reverse lanes (``hermes_cli.harness_parts.serve.reverse_lanes``), read
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None
+    disconnect: Callable[[str], None] | None = None
+    gateway_listener: Any = None  # The owning desktop session only.
     #: Close every open device, peer and channel connection on this serve's listeners, with a reason; the
     #: count closed (``gateway_access.drop_remote_callers``). ``runtime.gateway.access.set``'s door, called
     #: on a change of "Allow access". ``None`` with no serve behind it: nothing is open to close.

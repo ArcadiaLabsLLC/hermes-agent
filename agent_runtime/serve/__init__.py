@@ -123,6 +123,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_token": "agent_runtime.serve.registry.serve_auth",
     "REALM_METHOD_PARAMS": "agent_runtime.serve.rpc.serve_rpc.twin_params",
     "REALM_METHODS": "agent_runtime.serve.rpc.serve_rpc.realm",
+    "GatewayListener": "agent_runtime.serve.lifecycle.gateway_listener",
     "recover_serve": "agent_runtime.serve.lifecycle.serve_lifecycle.recovery",
     "refuse_door_line": "agent_runtime.serve.socket.serve_socket.server",
     "register_serve_instance": "agent_runtime.serve.registry.instance_row",

@@ -16,13 +16,13 @@ from agent_runtime.devices.gateway_capabilities import (
 )
 
 
-def test_the_capabilities_list_is_exactly_r_ip16s_four_words_sorted():
-    """Four words, sorted, and sorted is load-bearing rather than tidy: two
+def test_the_capabilities_list_is_exactly_the_supported_words_sorted():
+    """Capability words, sorted, and sorted is load-bearing rather than tidy: two
     builds that support the same set must publish the same bytes, so a client
     comparing greetings across a reboot sees equality instead of a reordering it
     has to normalise."""
 
-    assert GATEWAY_CAPABILITIES == ("announce", "introduce", "roster", "thread_read")
+    assert GATEWAY_CAPABILITIES == ("announce", "introduce", "listen_reconcile", "roster", "thread_read")
     assert list(GATEWAY_CAPABILITIES) == sorted(GATEWAY_CAPABILITIES)
     assert GATEWAY_CAPABILITY_CONTRACT == 1
 
@@ -48,7 +48,7 @@ def test_with_capabilities_never_mutates_its_input_and_hands_back_a_fresh_list()
 
     stamped["capabilities"].append("smuggled")
     assert with_capabilities({})["capabilities"] == list(GATEWAY_CAPABILITIES)
-    assert GATEWAY_CAPABILITIES == ("announce", "introduce", "roster", "thread_read")
+    assert GATEWAY_CAPABILITIES == ("announce", "introduce", "listen_reconcile", "roster", "thread_read")
 
 
 def test_a_non_dict_block_still_yields_a_capability_carrying_dict():

@@ -9,13 +9,10 @@ deliberately NOT a general config write: a ``config.set`` over RPC would let any
 console caller write any key (review w1118a.69).
 
 The write is upstream's ``save_config`` over the RAW user config (no defaults
-dumped back), under its own lock, refusing a managed install. A new listen value
-takes effect when the serve respawns — the caller's reconcile does that, as it
-did after the argv write.
+dumped back), under its own lock, refusing a managed install. The owning session reconciles the saved pair.
 
 ``remote_gateway_access`` (``gateway_access.ACCESS_KEY``: ``true`` / ``false``, absent = allowed) is the
-third key, written by :func:`set_gateway_access` for ``runtime.gateway.access.set``. Unlike the listen
-pair it needs no respawn: ``call_authorization`` reads it on every call from a device or peer.
+third key, written by :func:`set_gateway_access` for ``runtime.gateway.access.set``.  ``call_authorization`` reads it on every call from a device or peer.
 
 Layer ``lanes``: it reads and writes ``hermes_cli.config`` at call time.
 """
@@ -26,7 +23,7 @@ import ipaddress
 from enum import StrEnum
 from typing import Any
 
-from .gateway_access import ACCESS_KEY, gateway_access_allowed
+from .gateway_access import ACCESS_KEY
 from agent_runtime.store import SETTINGS_PATH
 
 __layer__ = "lanes"
@@ -36,6 +33,7 @@ __all__ = [
     "PORT_KEY",
     "GatewayListenReason",
     "GatewayListenRefused",
+    "read_gateway_boot_setting",
     "set_gateway_access",
     "set_gateway_listen",
 ]
@@ -45,6 +43,8 @@ PORT_KEY = "remote_gateway_port"
 
 
 class GatewayListenReason(StrEnum):
+    DRAINING = "draining"
+    SUPERSEDED = "superseded"
     INVALID = "invalid_request"
     MANAGED = "config_managed"
     UNREADABLE = "config_unreadable"
@@ -81,16 +81,42 @@ def _port_value(port: Any) -> int:
     return port
 
 
+def read_gateway_boot_setting(reader):
+    """Keep a damaged config distinguishable from an intentionally disabled listener."""
+    from hermes_cli.config import require_readable_config_before_write
+
+    try:
+        require_readable_config_before_write()
+        host, port = reader()
+    except Exception:
+        raise GatewayListenRefused(GatewayListenReason.UNREADABLE) from None
+    return _listen_value(host) if host else False, port or None
+
+
 def _write_settings(values: dict[str, Any], keys: tuple[str, ...]) -> tuple[dict, dict]:
     """Write *values* into the harness settings of the RAW user config; ``(before, after)`` of *keys*.
 
     Saved only when a value changed. A managed install, an unreadable file and a failed save are refused."""
-    from hermes_cli.config import is_managed, read_user_config_raw, save_config
+    from hermes_cli.config import get_config_path
+    from agent_runtime.vocabulary import hold_file_lock
+
+    # Both RPCs share this short transaction, never the socket or TLS work.
+    try:
+        with hold_file_lock(get_config_path().with_name(".gateway-settings.lock"), timeout_seconds=3):
+            return _save_gateway_keys(values, keys)
+    except GatewayListenRefused:
+        raise
+    except Exception:
+        raise GatewayListenRefused(GatewayListenReason.WRITE_FAILED) from None
+
+
+def _save_gateway_keys(values: dict[str, Any], keys: tuple[str, ...]) -> tuple[dict, dict]:
+    from hermes_cli.config import is_managed, require_readable_config_before_write, save_config
 
     if is_managed():
         raise GatewayListenRefused(GatewayListenReason.MANAGED)
     try:
-        config = read_user_config_raw()
+        config = require_readable_config_before_write()
     except Exception:  # an unreadable file is refused, never read as empty
         raise GatewayListenRefused(GatewayListenReason.UNREADABLE) from None
     if not isinstance(config, dict):
@@ -98,17 +124,36 @@ def _write_settings(values: dict[str, Any], keys: tuple[str, ...]) -> tuple[dict
     node: dict = config
     for segment in SETTINGS_PATH:
         child = node.get(segment)
-        if not isinstance(child, dict):
+        if child is not None and not isinstance(child, dict):
+            raise GatewayListenRefused(GatewayListenReason.UNREADABLE)
+        if child is None:
             child = {}
             node[segment] = child
         node = child
     before = {key: node.get(key) for key in keys}
+    if ACCESS_KEY in keys and ACCESS_KEY not in node:
+        # An absent decision allows access. Explicit null is a denial.
+        before[ACCESS_KEY] = True
+    if PORT_KEY in keys and PORT_KEY not in values:
+        port = before[PORT_KEY]
+        if port is not None and (type(port) is not int or not 0 <= port <= 65535):
+            raise GatewayListenRefused(GatewayListenReason.UNREADABLE, "port")
+    missing = set(values).difference(node)
     node.update(values)
     after = {key: node.get(key) for key in keys}
-    if before != after:
+    if missing or any(type(before[k]) is not type(after[k]) or before[k] != after[k] for k in keys):
         try:
             # The plugin keys are not in DEFAULT_CONFIG, so ``strip_defaults`` never drops them.
-            save_config(config)
+            patch = values
+            for segment in reversed(SETTINGS_PATH):
+                patch = {segment: patch}
+            save_config(patch, merge_existing=True)
+            saved = require_readable_config_before_write()
+            for segment in SETTINGS_PATH:
+                saved = saved[segment]
+            if any(type(saved.get(k)) is not type(v) or saved.get(k) != v for k, v in values.items()):
+                raise GatewayListenRefused(GatewayListenReason.WRITE_FAILED)
+            after = {key: saved.get(key) for key in keys}
         except Exception:
             raise GatewayListenRefused(GatewayListenReason.WRITE_FAILED) from None
     return before, after
@@ -134,6 +179,6 @@ def set_gateway_access(*, allow: Any) -> dict:
     so writing ``true`` over an absent key saves the decision but changes no one's answer."""
     if type(allow) is not bool:
         raise GatewayListenRefused(GatewayListenReason.INVALID, "allow")
-    was = gateway_access_allowed()
-    _write_settings({ACCESS_KEY: allow}, (ACCESS_KEY,))
+    before, _ = _write_settings({ACCESS_KEY: allow}, (ACCESS_KEY,))
+    was = before[ACCESS_KEY] is True
     return {"access": allow, "changed": was != allow}

@@ -5,7 +5,7 @@
   "install-roots|office": 1,
   "messaging|install-and-update": 1,
   "providers|install-and-update": 12,
-  "serve|harness-cli": 14,
+  "serve|harness-cli": 13,
   "serve|install-and-update": 1,
   "serve|snapshot": 1
  },
