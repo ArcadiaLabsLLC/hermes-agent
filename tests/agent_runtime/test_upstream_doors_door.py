@@ -162,3 +162,32 @@ def test_platform_scan_adds_directory_names_to_the_store_without_aliases(monkeyp
     names = secret_files._known_platform_names()
     assert "probe_plugin" in names
     assert "probe_alias" not in names
+
+
+@pytest.mark.parametrize(("surface", "room", "routed"), [
+    ("off", "manual", "manual"),
+    ("manual", "smart", "manual"),
+])
+def test_chat_approval_follows_room_and_profile_scope(surface, room, routed):
+    """A routed turn keeps the stricter rule. Leaving each scope restores its caller's rule."""
+    from agent_runtime import chat_tools
+    from gateway import hosted_room_execution_policy as policy
+
+    mapping = policy.execution_policy_mapping(
+        target_profile="reviewer",
+        config={"approvals": {"mode": room}, "platform_toolsets": {"api_server": ["web"]}},
+    )
+    with chat_tools.scoped_approval_policy(surface):
+        assert chat_tools.approval_policy_mode() == surface
+        room_token = policy.bind_room_execution_policy(policy.RoomExecutionPolicy.from_mapping(mapping))
+        try:
+            assert chat_tools.approval_policy_mode() == room
+            route_token = policy.bind_profile_routed()
+            try:
+                assert chat_tools.approval_policy_mode() == routed
+            finally:
+                policy.reset_profile_routed(route_token)
+            assert chat_tools.approval_policy_mode() == room
+        finally:
+            policy.reset_room_execution_policy(room_token)
+        assert chat_tools.approval_policy_mode() == surface
