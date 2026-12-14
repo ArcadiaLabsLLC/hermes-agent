@@ -32,6 +32,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
 from agent_runtime.realms.sync.realm_sync.models import MembershipDecision, RealmMembershipProvider, RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.realms.rekey.realm_rekey_journal import RekeyOwner, bind_rekey_owner, clear_rekey_owner
 
 __layer__ = "stores"
 
@@ -270,6 +271,7 @@ def ask_backend_permission(credential: RealmSyncCredential, backend_realm_id: st
 def adopt_realms(
     credential: RealmSyncCredential, *, server_id: str | None = None, dry_run: bool = False,
     make_way: Callable[[list[str]], Any] | None = None,
+    owner: RekeyOwner | None = None,
 ) -> list[Realm]:
     """Fetch granted realms from the backend and upsert local Realm records.
 
@@ -326,7 +328,7 @@ def adopt_realms(
                 default_workspace_id=str(item.get("default_workspace_id") or "").strip() or None,
                 default_workspace_name=str(item.get("default_workspace_name") or "Default").strip() or "Default",
                 default_workspace_version=_nonnegative_int(item.get("default_workspace_version")),
-                dry_run=dry_run,
+                dry_run=dry_run, owner=owner,
             )
         )
     if not dry_run:
@@ -411,6 +413,7 @@ def _upsert_realm(
     default_workspace_name: str,
     default_workspace_version: int,
     dry_run: bool,
+    owner: RekeyOwner | None = None,
 ) -> Realm:
     workspace_store = WorkspaceStore()
     existing_default = None
@@ -445,6 +448,7 @@ def _upsert_realm(
                 workspace_ids=[default_workspace_id] if default_workspace_id else [],
                 sync_manifest_ref=git_url or None,
             )
+        clear_rekey_owner(realm_id)
         item = store.create(
             name=name,
             server_id=server_id,
@@ -453,6 +457,9 @@ def _upsert_realm(
             default_workspace_name=default_workspace_name,
             default_workspace_version=default_workspace_version,
         )
+        # A refresh, re-grant or another device's repeat must never take over an existing binding.
+        if owner is not None:
+            bind_rekey_owner(item, owner)
     changed = False
     if name and item.name != name:
         item.name = name

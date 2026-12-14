@@ -23,6 +23,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent_runtime.realms.rekey.realm_rekey_journal import RekeyOwner, require_rekey_access
+
 from agent_runtime.vocabulary import list_envelope, object_envelope, sort_rows
 from agent_runtime.install_roots import attach_root_observability
 
@@ -213,6 +215,7 @@ def realm_agents_set(
 
 def realm_adopt(
     credential: Any, *, server_id: str | None = None, dry_run: bool = False, sort: str | None = None,
+    owner: RekeyOwner | None = None,
 ) -> dict:
     """Adopt the server-granted realms the credential admits. A missing
     credential is ``sync_auth_failed`` — adopt has no local-stub arm."""
@@ -230,7 +233,7 @@ def realm_adopt(
     # adopt is refused ``realm_busy``, nothing adopted), so the adopt below creates the server's realm fresh.
     from agent_runtime.realms.rekey.realm_rekey_triggers import make_way_for_rejoin
 
-    adopted = adopt_realms(credential, server_id=server_id, dry_run=dry_run, make_way=make_way_for_rejoin)
+    adopted = adopt_realms(credential, server_id=server_id, dry_run=dry_run, make_way=make_way_for_rejoin, owner=owner)
     if not dry_run:
         from agent_runtime.realms.membership.realm_leave import make_marked_realms_local
 
@@ -243,7 +246,8 @@ def realm_adopt(
     return attach_root_observability(list_envelope("realm", sort_rows([realm_row(item) for item in adopted], sort)))
 
 
-def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = None, occurred_at: Any = None) -> dict:
+def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = None, occurred_at: Any = None,
+                       reader: RekeyOwner | None = None) -> dict:
     """Record backend ``realm.revoked`` for this install. Method lane only (no argv twin).
 
     A loss of the MEMBER's access (``MEMBER_ACCESS_REASONS`` — left, removed, …) makes the realm a
@@ -268,6 +272,7 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
     from agent_runtime.realms.sync.realm_sync.revocation import MEMBER_ACCESS_REASONS, mark_realm_revoked
     from agent_runtime.store import RealmStore
 
+    require_rekey_access(realm_id, reader)
     reason = _revoked_reason(reason)
     stale = _older_than_binding(realm_id, reason, occurred_at)
     if stale is not None:

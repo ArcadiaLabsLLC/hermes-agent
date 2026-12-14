@@ -5346,6 +5346,246 @@
       ]
     },
     {
+      "id": "realm-rekey-ignore-history",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_history",
+      "operator": "ignore-history",
+      "find": "return [latest, *(_cycle(path, source, current=False) for path in prior)]",
+      "replace": "return [] if latest.state == RekeyState.DONE else [latest]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_persisted_leave_restart_rejoin_and_repeat"
+      ]
+    },
+    {
+      "id": "realm-rekey-trust-running",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_cycle",
+      "operator": "trust-running",
+      "find": "state = RekeyState(raw[\"state\"])",
+      "replace": "state = RekeyState.DONE; raw[\"done_at\"] = raw.get(\"done_at\") or raw[\"owed_at\"]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_two_installs_same_ids_and_untrusted_history"
+      ]
+    },
+    {
+      "id": "realm-rekey-oldest-first",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_resolve_one",
+      "operator": "oldest-first",
+      "find": "max(matches, key=",
+      "replace": "min(matches, key=",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_persisted_leave_restart_rejoin_and_repeat"
+      ]
+    },
+    {
+      "id": "realm-rekey-skip-archive",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_history",
+      "operator": "skip-archive",
+      "find": "return [latest, *(_cycle(path, source, current=False) for path in prior)]",
+      "replace": "return [latest]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_persisted_leave_restart_rejoin_and_repeat"
+      ]
+    },
+    {
+      "id": "realm-rekey-skip-live",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_resolve_one",
+      "operator": "skip-live",
+      "find": "return RekeyOutcome.ORIGINAL_LIVE, None",
+      "replace": "return RekeyOutcome.REKEYED, replacement",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_persisted_leave_restart_rejoin_and_repeat"
+      ]
+    },
+    {
+      "id": "realm-rekey-redirect-before-pull",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_resolve_one",
+      "operator": "redirect-before-pull",
+      "find": "return RekeyOutcome.AMBIGUOUS, None\n    if (sum",
+      "replace": "return RekeyOutcome.REKEYED, replacement\n    if (sum",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_persisted_leave_restart_rejoin_and_repeat"
+      ]
+    },
+    {
+      "id": "realm-rekey-skip-ownership",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_admit",
+      "operator": "skip-ownership",
+      "find": "if reader is not None and owner != asdict(reader):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_account_binding_and_bounded_request"
+      ]
+    },
+    {
+      "id": "realm-rekey-ignore-workspace",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_Roster.check",
+      "operator": "ignore-workspace",
+      "find": "or self.workspaces.get(instance.workspace_id) != realm_id",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_account_binding_and_bounded_request"
+      ]
+    },
+    {
+      "id": "realm-rekey-wrong-install",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_admit",
+      "operator": "wrong-install",
+      "find": "if reader is not None and owner != asdict(reader):",
+      "replace": "if reader is not None and (owner or {}).get(\"client_scope\") != reader.client_scope:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_two_installs_same_ids_and_untrusted_history"
+      ]
+    },
+    {
+      "id": "realm-rekey-skip-alias",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_rekey_roster",
+      "operator": "skip-alias",
+      "find": "resolve_persona_instance_ids(ids, instances=rows)",
+      "replace": "{item:item for item in ids}",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_persisted_leave_restart_rejoin_and_repeat"
+      ]
+    },
+    {
+      "id": "realm-rekey-accept-tie",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_resolve_one",
+      "operator": "accept-tie",
+      "find": "sum(c.at == cycle.at for c, _ in matches) != 1",
+      "replace": "False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_persisted_leave_restart_rejoin_and_repeat"
+      ]
+    },
+    {
+      "id": "realm-rekey-unregister",
+      "path": "agent_runtime/serve/rpc/serve_rpc/realm.py",
+      "symbol": "module",
+      "operator": "unregister",
+      "find": "@method(\"runtime.realm.agent_rekeys.resolve\", tier=TIER_READ)",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_persisted_leave_restart_rejoin_and_repeat"
+      ]
+    },
+    {
+      "id": "realm-rekey-exceed-bound",
+      "path": "agent_runtime/serve/rpc/serve_rpc/realm.py",
+      "symbol": "_runtime_realm_agent_rekeys_resolve",
+      "operator": "exceed-bound",
+      "find": "len(ids) <= MAX_RESOLVE_IDS",
+      "replace": "len(ids) <= MAX_RESOLVE_IDS + 1",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_account_binding_and_bounded_request"
+      ]
+    },
+    {
+      "id": "realm-rekey-allow-unowned",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_admit",
+      "operator": "allow-unowned",
+      "find": "if reader is not None and owner != asdict(reader):",
+      "replace": "if reader is not None and owner and owner != asdict(reader):",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_unattributed_grants_are_operator_only"
+      ]
+    },
+    {
+      "id": "realm-rekey-expose-history",
+      "path": "agent_runtime/serve/rpc/serve_rpc/realm.py",
+      "symbol": "operator_realm_row",
+      "operator": "expose-history",
+      "find": "return {**row, \"rekeyed_from\": None}",
+      "replace": "return row",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_account_binding_and_bounded_request"
+      ]
+    },
+    {
+      "id": "realm-rekey-wrong-source",
+      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "symbol": "_cycle",
+      "operator": "wrong-source",
+      "find": "mapping[\"realm_old\"] != source",
+      "replace": "False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_realm_agent_rekeys_rpc.py::test_two_installs_same_ids_and_untrusted_history"
+      ]
+    },
+    {
       "id": "lens-owner-01-omit-owner",
       "path": "agent_runtime/lens/store_monitors.py",
       "symbol": "MonitorRows.create",

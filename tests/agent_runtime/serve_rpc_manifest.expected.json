@@ -387,6 +387,7 @@
     "runtime.provider.source.set",
     "runtime.provider.usage",
     "runtime.realm.adopt",
+    "runtime.realm.agent_rekeys.resolve",
     "runtime.realm.agents.set",
     "runtime.realm.agents.show",
     "runtime.realm.archive",
@@ -1184,6 +1185,11 @@
       "server_id",
       "sort"
     ],
+    "runtime.realm.agent_rekeys.resolve": [
+      "realm_id",
+      "persona_instance_ids",
+      "client_scope"
+    ],
     "runtime.realm.agents.set": [
       "agents",
       "dry_run",
@@ -1323,7 +1329,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 7,
+  "revision": 8,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",
@@ -1684,6 +1690,7 @@
     "runtime.provider.source.set": "console",
     "runtime.provider.usage": "read",
     "runtime.realm.adopt": "console",
+    "runtime.realm.agent_rekeys.resolve": "read",
     "runtime.realm.agents.set": "console",
     "runtime.realm.agents.show": "console",
     "runtime.realm.archive": "console",

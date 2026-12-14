@@ -55,7 +55,9 @@ from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, 
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.board import default_board_id
 from agent_runtime.store import workspace_realm_assign_lock
-from agent_runtime.realms.rekey.realm_rekey_journal import JOURNAL_DIRNAME, RekeyState, read_rekey_journal, rekey_journal_path, rekeyed_from
+from agent_runtime.realms.rekey.realm_rekey_journal import (
+    JOURNAL_DIRNAME, RekeyState, clear_rekey_owner, read_rekey_journal, rekey_journal_path, rekey_owner, rekeyed_from,
+)
 from agent_runtime.realms.rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
 from agent_runtime.realms.rekey.realm_rekey_outside import step_outside
 from agent_runtime.realms.rekey.realm_rekey_agents import PARKED_DIRNAME, agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
@@ -298,6 +300,7 @@ def owe_rekey(realm_id: str, *, reason: str) -> dict[str, Any]:
         mapping = RekeyMap(realm.id, _fresh_id(realm.id), workspaces, boards, agents, cards)
         return _write_journal({
             "state": RekeyState.OWED.value, "reason": reason, "owed_at": now().isoformat(),
+            "owner": rekey_owner(realm),
             "map": asdict(mapping), "steps_done": [], "leftover": [],
         })
 
@@ -461,6 +464,7 @@ def rekey_realm(realm_id: str) -> dict[str, Any]:
                 _write_journal({**journal, "blocked": {"step": name, "error": type(exc).__name__}})
                 raise
             journal = _write_journal({**journal, "steps_done": [*journal["steps_done"], name], "blocked": None})
+        clear_rekey_owner(realm_id)
         leftover = leftover_ids(root, list(mapping.forms()), only=PlaceClass.MOVES)
         journal = _write_journal({
             **journal, "state": RekeyState.DONE.value, "done_at": now().isoformat(), "leftover": leftover,

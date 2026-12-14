@@ -644,6 +644,8 @@ features:
           - agent_runtime/realms/sync/
       - id: realms.rekey
         name: Re-keying a realm
+        calls:
+          - runtime.realm.agent_rekeys.resolve
         does: Gives a realm that turned local its own new keys, agents and commit.
         paths:
           - agent_runtime/realms/rekey/
