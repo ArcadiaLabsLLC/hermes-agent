@@ -29,7 +29,7 @@ def client_scope(value: Any) -> str | None:
 _OPERATOR_ONLY = "operator-only"
 
 
-def _model_config(row: Mapping[str, Any]) -> Mapping[str, Any]:
+def _owner_config_from_row(row: Mapping[str, Any]) -> Mapping[str, Any]:
     if not isinstance(row, Mapping):
         raise ConversationOwnerError("conversation_owner_unreadable")
     config = row.get("model_config") or {}
@@ -43,7 +43,7 @@ def _model_config(row: Mapping[str, Any]) -> Mapping[str, Any]:
         raise ConversationOwnerError("conversation_owner_unreadable") from exc
 
 
-def _digest(config: Mapping[str, Any]) -> str | None:
+def _chat_owner_digest(config: Mapping[str, Any]) -> str | None:
     try:
         return client_scope(config.get("client_scope"))
     except ConversationOwnerError as exc:
@@ -52,13 +52,13 @@ def _digest(config: Mapping[str, Any]) -> str | None:
 
 def recorded_client_scope(row: Mapping[str, Any]) -> str | None:
     """The real digest for a wire projection, without the private change-log audience."""
-    return _digest(_model_config(row))
+    return _chat_owner_digest(_owner_config_from_row(row))
 
 
 def session_client_scope(row: Mapping[str, Any]) -> str | None:
     """The chat audience. An unattributed episode is never an ordinary shared CLI chat."""
-    config = _model_config(row)
-    owner = _digest(config)
+    config = _owner_config_from_row(row)
+    owner = _chat_owner_digest(config)
     if "lens_monitor_id" in config and owner is None:
         return _OPERATOR_ONLY
     return owner
@@ -66,8 +66,8 @@ def session_client_scope(row: Mapping[str, Any]) -> str | None:
 
 def require_episode_owner(row: Mapping[str, Any], monitor_id: str, expected: str | None) -> None:
     """Replays and follow-ups need the original monitor AND its exact owner, even for an operator."""
-    config = _model_config(row)
-    if not monitor_id or config.get("lens_monitor_id") != monitor_id or _digest(config) != expected:
+    config = _owner_config_from_row(row)
+    if not monitor_id or config.get("lens_monitor_id") != monitor_id or _chat_owner_digest(config) != expected:
         raise ConversationOwnerError("conversation_owner_changed")
 
 
