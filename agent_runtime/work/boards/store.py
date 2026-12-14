@@ -14,7 +14,8 @@ from agent_runtime.work.boards.work_store import receipts, until_done
 from agent_runtime.work.boards.work_store.board import Board
 from agent_runtime.work.boards.work_store.brain_skeleton import QUEUE_DIR, QUEUE_NOTE, QUEUE_TEMPLATE, TODO_TEMPLATE
 from agent_runtime.work.boards.work_store.grammar import BODY_REQUIRED, STATUS, STATUS_WORDS, Op, Row, RowRef, Status, find, local_day, mint_id, parse_note
-from agent_runtime.work.boards.work_store.tasks import new_task_slug, sibling_rows, taken_slugs, task_title_refusal
+from agent_runtime.work.boards.work_store.sibling_queues import sibling_rows
+from agent_runtime.work.boards.work_store.tasks import new_task_slug, taken_slugs, task_title_refusal
 from agent_runtime.work.boards.work_store.writer import Writer, RowOp
 from agent_runtime.work.boards.model import fingerprint, text
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused

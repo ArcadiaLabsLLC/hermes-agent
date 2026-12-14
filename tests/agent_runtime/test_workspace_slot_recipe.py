@@ -51,7 +51,7 @@ def write_recipe(repo: Path, recipe=RECIPE, script: str | None = "echo set up\n"
     setup.mkdir(parents=True, exist_ok=True)
     (setup / "recipe.json").write_text(recipe if isinstance(recipe, str) else json.dumps(recipe), encoding="utf-8")
     if script is not None:
-        (setup / "setup.sh").write_text(script, encoding="utf-8")
+        (setup / "setup.sh").write_bytes(script.encode("utf-8"))
 
 
 def _checkout(path: Path) -> Path:
@@ -189,13 +189,15 @@ def test_a_script_symlinked_out_of_the_folder_is_refused(tmp_path):
 # ── the doors ────────────────────────────────────────────────────────────────
 
 
-def test_recipe_script_shows_the_text_and_its_hash(workspace, bound):
-    write_recipe(bound, script="echo 'install the tools'\n")
+@pytest.mark.parametrize("ending", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_recipe_script_shows_the_text_and_its_hash(workspace, bound, ending):
+    text = "echo 'install the tools'" + ending
+    write_recipe(bound, script=text)
     subprocess.run(["git", "-C", str(bound), "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q",
                     "--allow-empty", "-m", "base"], check=True)
     shown = call("runtime.workspace.recipe.script", {"workspace_id": workspace, "slot": "launcher"})["result"]
-    assert shown["text"] == "echo 'install the tools'\n" and shown["path"] == ".eternia/setup/setup.sh"
-    assert shown["sha256"] == hashlib.sha256(b"echo 'install the tools'\n").hexdigest() and len(shown["commit"]) == 40
+    assert shown["text"] == text and shown["path"] == ".eternia/setup/setup.sh"
+    assert shown["sha256"] == hashlib.sha256(text.encode("utf-8")).hexdigest() and len(shown["commit"]) == 40
     script = _show(workspace)["launcher"]["recipe"]["script"]
     assert (script["id"], script["sha256"], script["last_run"]) == ("script", shown["sha256"], None)
     blank = call("runtime.workspace.recipe.script", {"workspace_id": workspace, "slot": "backend"})

@@ -29,7 +29,8 @@ from agent_runtime.chats import (
     persona_chat_native_revision_of_read,
 )
 from ..chat_events import _mission_chat_emit
-from ..chat_history_writes import _mirror_persona_chat_message, _redact_persona_chat_text, stored_turn_row_ids
+from ..chat_text import _redact_persona_chat_text
+from ..chat_history_writes import _mirror_persona_chat_message, stored_turn_row_ids
 from ..chat_reply_stamps import _stamp_turn_visibility
 
 __layer__ = "lanes"

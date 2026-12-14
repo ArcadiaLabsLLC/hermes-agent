@@ -39,6 +39,13 @@ _LAUNCH_OPTIONS = (
     "test_launch_options_reach_the_owner_frozen_and_hooks_consented"
 )
 
+#: The fork loads every present context kind (3e331adf92c). Independently,
+#: the upstream assertion spells the native parent label with a POSIX slash.
+_CONTEXT_MANIFEST = (
+    "tests/agent/test_context_file_sources.py::"
+    "test_manifest_matches_what_the_prompt_actually_loads"
+)
+
 #: pytest's own marks and the plugins' — not the fork's to register.
 _BUILTIN_MARKS = frozenset({"xfail", "skip", "skipif", "timeout"})
 
@@ -59,14 +66,17 @@ def test_a_key_in_two_classes_carries_both_marks():
     launch = hooks.ID_MARKS[_LAUNCH_OPTIONS]
     assert [mark.name for mark in launch] == ["xfail", "xfail"]
     assert "refuse_tool_call" in launch[0].kwargs["reason"] and "v0.22.4" in launch[1].kwargs["reason"]
+    manifest = hooks.ID_MARKS[_CONTEXT_MANIFEST]
+    assert [mark.name for mark in manifest] == ["xfail", "xfail"]
+    assert all(mark.kwargs["strict"] for mark in manifest)
+    assert "every present kind loaded" in manifest[0].kwargs["reason"]
+    assert "POSIX spelling" in manifest[1].kwargs["reason"]
 
 
 def test_the_cross_class_keys_are_the_declared_ones():
-    """This set moves only when a lane adds a cross-class row on purpose — and
-    then says so here (_BUNDLE_NATIVE: lane h11-env, 2026-09-29; _LAUNCH_OPTIONS:
-    lane w1029a-h-fork, 2026-10-29). Both are win32 rows, so a POSIX host holds none."""
+    """Only the declared keys have independent reasons in two tables, all on Windows."""
 
-    expected = {_BUNDLE_NATIVE, _LAUNCH_OPTIONS} if sys.platform == "win32" else set()
+    expected = {_BUNDLE_NATIVE, _LAUNCH_OPTIONS, _CONTEXT_MANIFEST} if sys.platform == "win32" else set()
     assert hooks.SHARED_KEYS == frozenset(expected)
 
 

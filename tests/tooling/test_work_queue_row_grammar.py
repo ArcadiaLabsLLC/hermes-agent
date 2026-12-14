@@ -537,11 +537,12 @@ def test_a_list_names_each_row_in_its_own_brain() -> None:
 
 
 def test_every_row_a_block_lists_is_a_row_in_its_brain() -> None:
-    from agent_runtime.work import grammar, tasks
+    from agent_runtime.work import grammar, sibling_archived_ids, sibling_rows
 
     rows = [row for path, text in _queue_notes().items() for row in grammar.parse_note(text, slot="hermes", note=path)]
-    siblings = {brain: {row.ref.id for row in found} for brain, found in tasks.sibling_rows(REPO).items()}
-    for brain, archived in tasks.sibling_archived_ids(REPO).items():
+
+    siblings = {brain: {row.ref.id for row in found} for brain, found in sibling_rows(REPO).items()}
+    for brain, archived in sibling_archived_ids(REPO).items():
         siblings.setdefault(brain, set()).update(archived)
     dangling = listed_dangling(rows, {row.ref.id for row in rows}, siblings)
     assert not dangling, ("BLOCKED on a row its brain does not hold (misspelled, renamed or closed): point it at the "
@@ -581,10 +582,10 @@ def test_plan_rows_missing_a_group_only_fall() -> None:
 
 
 def _task_defects() -> list[str]:
-    from agent_runtime.work import grammar, tasks
+    from agent_runtime.work import grammar, sibling_rows, tasks
 
     rows = [row for path, text in _queue_notes().items() for row in grammar.parse_note(text, slot="hermes", note=path)]
-    found = tasks.sibling_rows(REPO)
+    found = sibling_rows(REPO)
     return tasks.task_defects(rows, [row for brain in found.values() for row in brain],
                               siblings_visible=tasks.siblings_visible(found))
 

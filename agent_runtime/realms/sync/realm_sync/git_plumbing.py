@@ -123,6 +123,7 @@ def sync_git(repo: Path) -> SyncGit:
 #: RT-REALM-SYNC-COMMITS-NAME-NOBODY: never an email or a real name).
 SYNC_IDENTITY = ("user.name=Hermes Realm Sync", "user.email=realm-sync@localhost")
 _REPO_CONFIG = ("core.longpaths=true", *SYNC_IDENTITY)
+_NO_HELPER = "credential.helper="
 _IDENTITY_ENV = ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL")
 
 
@@ -139,6 +140,9 @@ def run_sync_git(args: Sequence[str], **run_kwargs: Any) -> subprocess.Completed
     # answers a realm sync's prompt: it must fail, so the refusal is reported
     # (``host_refusal``, RT-REALM-SYNC-REPORTS-A-REJECTED-PUSH) instead of hanging on a terminal.
     env["GIT_TERMINAL_PROMPT"] = "0"
+    if _NO_HELPER in (run_kwargs.get("config") or ()):
+        # A desktop editor can supply a separate graphical prompt outside the helper list.
+        env.update(GIT_ASKPASS="", SSH_ASKPASS="")
     return run_git(args, env=env, **run_kwargs)
 
 
@@ -248,7 +252,9 @@ def _credential_git_config(credential: RealmSyncCredential | None) -> list[str] 
     never written to ``.git/config`` and never surfaced in safe_details/logs."""
     if credential is None:
         return None
-    return credential.git_extra_config()
+    # GIT_TERMINAL_PROMPT alone still lets a desktop helper open a sign-in
+    # window on a 401. Only the broker answers for this invocation.
+    return [_NO_HELPER, *credential.git_extra_config()]
 
 
 def restore_folder_from_commit(repo: Path, sha: str, rel: str) -> None:

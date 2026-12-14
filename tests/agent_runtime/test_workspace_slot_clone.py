@@ -16,7 +16,7 @@ import shlex
 import subprocess
 import types
 from argparse import Namespace
-from pathlib import Path
+from pathlib import PurePosixPath, PureWindowsPath
 
 import pytest
 
@@ -215,17 +215,19 @@ def test_a_replayed_or_concurrent_clone_is_refused(workspace, registry, tmp_path
 
 # ── run_step: the repository's install script, on a click, the text the person was shown ──
 
-SCRIPT = "#!/usr/bin/env bash\necho installing\n"
-SCRIPT_SHA = hashlib.sha256(SCRIPT.encode()).hexdigest()
+SCRIPT_NAME = "setup.ps1" if os.name == "nt" else "setup.sh"
+SCRIPT = b"Write-Output installing\r\n" if os.name == "nt" else b"#!/usr/bin/env bash\necho installing\n"
+SCRIPT_SHA = hashlib.sha256(SCRIPT).hexdigest()
 RECIPE = {"version": 1, "env_keys": [{"key": "FLUTTER_ROOT"}],
-          "platforms": {p: {"script": "setup.sh", "tools": [{"name": "flutter"}]} for p in ("windows", "macos", "linux")}}
+          "platforms": {p: {"script": "setup.ps1" if p == "windows" else "setup.sh",
+                            "tools": [{"name": "flutter"}]} for p in ("windows", "macos", "linux")}}
 
 
 def _with_recipe(checkout) -> None:
     setup = checkout / ".eternia" / "setup"
     setup.mkdir(parents=True, exist_ok=True)
     (setup / "recipe.json").write_text(json.dumps(RECIPE), encoding="utf-8")
-    (setup / "setup.sh").write_text(SCRIPT, encoding="utf-8")
+    (setup / SCRIPT_NAME).write_bytes(SCRIPT)
 
 
 @pytest.fixture
@@ -254,7 +256,13 @@ def test_run_needs_the_script_the_person_was_shown(workspace, registry, bound_la
     assert stale.value.reason == "script_changed" and registry.spawned == []
     reply = _run(workspace, registry)
     (command, kwargs), = registry.spawned
-    assert shlex.split(command) == ["bash", str(checkout / ".eternia" / "setup" / "setup.sh")]
+    argv = shlex.split(command)
+    assert argv == reply["argv"]
+    assert argv[-1] == str(checkout / ".eternia" / "setup" / SCRIPT_NAME)
+    if os.name == "nt":
+        assert argv[0] in ("pwsh", "powershell") and argv[1:-1] == ["-NoProfile", "-File"]
+    else:
+        assert argv[:-1] == ["bash"]
     assert kwargs["cwd"] == str(checkout) and kwargs["env_vars"]["FLUTTER_ROOT"] == FILL_VALUE
     assert kwargs["env_vars"]["PATH"].split(os.pathsep)[0] == str(tmp_path / "sdk")
     assert reply["run"]["status"] == "running" and FILL_VALUE not in runs_path().read_text(encoding="utf-8")
@@ -323,9 +331,10 @@ def test_run_step_refusals_are_typed(workspace, registry, bound_launcher):
 def test_the_shell_door_runs_powershell_on_windows():
     from agent_runtime.vocabulary import script_shell
 
-    argv = script_shell(Path("C:/repo/.eternia/setup/windows.ps1"), windows=True)
-    assert argv[0] in ("pwsh", "powershell") and argv[1:3] == ["-NoProfile", "-File"]
-    assert script_shell(Path("/r/linux.sh"), windows=False) == ["bash", "/r/linux.sh"]
+    script = PureWindowsPath("C:/repo/.eternia/setup/windows.ps1")
+    argv = script_shell(script, windows=True)
+    assert argv[0] in ("pwsh", "powershell") and argv[1:] == ["-NoProfile", "-File", str(script)]
+    assert script_shell(PurePosixPath("/r/linux.sh"), windows=False) == ["bash", "/r/linux.sh"]
 
 
 # ── the doors ────────────────────────────────────────────────────────────────

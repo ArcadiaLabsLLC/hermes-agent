@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
+from .chat_text import _redact_persona_chat_text
 from agent_runtime.vocabulary import positive_int
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import chat_session_held_by
@@ -24,7 +24,6 @@ __all__ = [
     "_mirror_persona_chat_message",
     "_persona_chat_existing_turn",
     "_persona_chat_fault_injection",
-    "_redact_persona_chat_text",
     "_resolve_relay_sender_marker",
     "stored_step_row_id",
     "stored_turn_row_ids",
@@ -39,12 +38,6 @@ def _persona_chat_fault_injection(boundary: str) -> None:
     requested = str(os.environ.get("HERMES_PERSONA_CHAT_FAULT_INJECTION", "")).strip()
     if requested == boundary:
         raise RuntimeError(f"injected persona chat fault at {boundary}")
-
-
-def _redact_persona_chat_text(value) -> str:
-    """Retain the whole body and the display lane's full secret-value masking."""
-    text = str(value or "").replace("\x00", " ")
-    return TEXT_SECRET_ASSIGNMENT_RE.sub(r"\1: [redacted]", text)
 
 
 def _chat_turn_tool_names(elements) -> list[str]:

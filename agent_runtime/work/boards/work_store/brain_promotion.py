@@ -151,7 +151,10 @@ def _adopt_personal_remote(record: dict[str, Any], account: Any, issued_at: str)
     the person's brain: the press stays refused ``remote_exists``). A clash or a push failure raises
     :class:`WorkRefused` with the binding and both brains as they were."""
 
-    import shutil
+    from contextlib import ExitStack
+    from dataclasses import replace
+
+    from utils import rmtree_readonly
 
     from agent_runtime.vocabulary import run_git
     from agent_runtime.workspaces import private_repo_url
@@ -164,30 +167,31 @@ def _adopt_personal_remote(record: dict[str, Any], account: Any, issued_at: str)
     root = Path(str(record["path"]))
     branch = str(record.get("default_branch") or "main")
     target = root.with_name(root.name + "-remote")
-    shutil.rmtree(target, ignore_errors=True)  # a clone an earlier refused press left
-    target.mkdir(parents=True)
-    run_git(["init", "-q", "-b", branch], repo=target, timeout=60)
-    try:
-        adopt_remote(target, url, branch=branch)
-    except AdoptRefused:
-        shutil.rmtree(target, ignore_errors=True)
-        return None
-    # MUTATION: drop this check and test_a_second_machine_never_joins_a_repository_that_is_not_a_personal_brain
-    # reddens: an unrelated private repository of that name is taken as the brain.
-    if not all(note.is_file() for note in _skeleton_notes(target)):
-        shutil.rmtree(target, ignore_errors=True)
-        return None
-    joined = {**record, "path": str(target), "remote_url": url, "promoted_at": issued_at,
-              "remote_owner": account.login, "promote_refused": None, "left_remote": None,
-              "joined_from": str(root), "joined_at": issued_at}
-    _write_binding(PERSONAL_BOARD_ID, joined)
-    try:
-        commit = _append_rows(default_board(PERSONAL_BOARD_ID), local, PERSONAL_BOARD_ID)
-    except WorkRefused:
-        _write_binding(PERSONAL_BOARD_ID, record)
-        shutil.rmtree(target, ignore_errors=True)
-        raise
-    _write_binding(PERSONAL_BOARD_ID, {**joined, "fold_commit": commit})
+    with ExitStack() as staging:
+        # A sibling could hold another press's work or the only copy of a prior checkout.
+        try:
+            target.mkdir()
+        except FileExistsError:
+            raise WorkRefused(Reason.WORKTREE_DIRTY, f"would overwrite {target}") from None
+        staging.callback(rmtree_readonly, target)
+        if run_git(["init", "-q", "-b", branch], repo=target, timeout=60).returncode:
+            raise WorkRefused(Reason.NO_BRAIN, "could not initialize the personal board checkout")
+        try:
+            adopt_remote(target, url, branch=branch)
+        except AdoptRefused:
+            return None
+        if not all(note.is_file() for note in _skeleton_notes(target)):
+            return None
+        # Readers must see the local board until the fold succeeds. A binding write
+        # can fail after publication, so never roll back its checkout from here on.
+        adopted = replace(local, checkout=target, read_root=target, local=False, clone_url=url)
+        commit = _append_rows(adopted, local, PERSONAL_BOARD_ID)
+        staging.pop_all()
+    _write_binding(PERSONAL_BOARD_ID, {
+        **record, "path": str(target), "remote_url": url, "promoted_at": issued_at,
+        "remote_owner": account.login, "promote_refused": None, "left_remote": None,
+        "joined_from": str(root), "joined_at": issued_at, "fold_commit": commit,
+    })
     receipts.emit("work.brain_joined", workspace_id=PERSONAL_BOARD_ID, url=url, rows=len(board_rows(local)),
                   commit=commit)
     return url

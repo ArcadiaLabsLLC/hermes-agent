@@ -13,6 +13,8 @@ The Hermes-native runtime serving Mission Control and Intelligence: operator roo
 independent conversations, discussions, personas, workspaces, office and board.
 Shared service authority does not mean a shared conversation identity.
 
+`windows_gate_cursor::` 2026-12-14 — The [feature map](../../docs/agent-runtime-harness/reference/fork-feature-map.md) separates the domain backlog from runtime layer checks. Four [upstream Windows path failures](../../docs/agent-runtime-harness/upstream-prs/hosted-cwd-windows.md) still need upstream fixes.
+
 `local_llama_cursor::` 2026-12-14 — [Operation offers and settings](../../docs/agent-runtime-harness/03-transport-and-wire.md#11-wire-value-contracts--what-a-value-means-owner-rulings-2026-10-15) come from Hermes admission and validation. The Eternia consumer moved to `EterniaLauncher/packages/eternia_local_models/lib/src/server/`.
 
 `appearance_cursor::` 2026-11-02 — [Exact-agent appearance](../../docs/agent-runtime-harness/profile-artwork.md#exact-agent-appearance): portrait and character choices share the existing instance revision and writer; immutable profile assets travel through the admitted realm projection. Persona inheritance and legacy artwork remain intact.

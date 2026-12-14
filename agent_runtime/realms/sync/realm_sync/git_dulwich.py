@@ -35,7 +35,7 @@ from dulwich import porcelain
 from dulwich.client import GitClient, HTTPUnauthorized, LocalGitClient, Urllib3HttpGitClient
 from dulwich.config import ConfigDict
 from dulwich.diff_tree import tree_changes
-from dulwich.errors import GitProtocolError, HangupException, NotGitRepository
+from dulwich.errors import GitProtocolError, HangupException, NotGitRepository, WorkingTreeModifiedError
 from dulwich.graph import can_fast_forward, find_merge_base
 from dulwich.index import ConflictedIndexEntry, IndexEntry, commit_tree, update_working_tree
 from dulwich.object_store import tree_lookup_path
@@ -93,11 +93,17 @@ class _Diverged(Exception):
     """The remote's branch is not an ancestor of ours: refused BEFORE anything is sent."""
 
 
-def _identity() -> bytes:
+def _identity() -> tuple[str, str]:
     from agent_runtime.realms.sync.realm_sync.git_plumbing import SYNC_IDENTITY
 
     pairs = dict(pair.split("=", 1) for pair in SYNC_IDENTITY)
-    return _b(f"{pairs['user.name']} <{pairs['user.email']}>")
+    return pairs["user.name"], pairs["user.email"]
+
+
+def _reset_worktree(repo: Repo, sha: bytes) -> None:
+    """Dulwich resolves a reflog committer even on the first checkout of an empty device."""
+    name, email = _identity()
+    porcelain.reset(repo, "hard", sha, env={"GIT_COMMITTER_NAME": name, "GIT_COMMITTER_EMAIL": email})
 
 
 def _fold_untracked_folders(untracked: set[str], index: Any) -> set[str]:
@@ -496,7 +502,8 @@ class DulwichSyncGit:
         commit = Commit()
         commit.tree = tree
         commit.parents = parents
-        commit.author = commit.committer = _identity()
+        name, email = _identity()
+        commit.author = commit.committer = _b(f"{name} <{email}>")
         now = int(time.time())
         offset = -(time.altzone if time.daylight and time.localtime(now).tm_isdst > 0 else time.timezone)
         commit.author_time = commit.commit_time = now
@@ -521,7 +528,7 @@ class DulwichSyncGit:
                 repo.refs[target] = sha
             else:
                 repo.refs[b"HEAD"] = sha
-            porcelain.reset(repo, "hard", sha)
+            _reset_worktree(repo, sha)
 
     # -- the network -------------------------------------------------------------------------
     def _transport(self, url: str, step: Sequence[str]) -> tuple[GitClient, str]:
@@ -631,7 +638,7 @@ class DulwichSyncGit:
                     config.set(section, b"remote", b"origin")
                     config.set(section, b"merge", head)
                     config.write_to_path()
-                    porcelain.reset(repo, "hard", heads[head])
+                    _reset_worktree(repo, heads[head])
         except RealmSyncError as exc:
             if made:
                 shutil.rmtree(self.repo, ignore_errors=True)
@@ -652,18 +659,24 @@ class DulwichSyncGit:
                 raise _failure(step, "fatal: Not possible to fast-forward, aborting.")
             self._move_to(repo, head, theirs, branch, step)
 
+    def _update_checkout(self, repo: Repo, old_tree: bytes | None, new_tree: bytes, step: Sequence[str]) -> None:
+        """Compare files as Git stages them, including the realm's text=auto eol=lf pin."""
+        _refuse_untracked_overwrite(repo, self.repo, old_tree, new_tree, step)
+        try:
+            # The existing checkout determines whether local changes would be lost.
+            update_working_tree(repo, old_tree, new_tree,
+                                change_iterator=tree_changes(repo.object_store, old_tree, new_tree),
+                                blob_normalizer=repo.get_blob_normalizer(tree=old_tree),
+                                allow_overwrite_modified=False)
+        except (OSError, ValueError, WorkingTreeModifiedError) as exc:
+            raise _failure(step, f"error: Your local changes would be overwritten: {exc}") from exc
+
     def _move_to(self, repo: Repo, head: bytes | None, theirs: bytes, branch: bytes | None, step: Sequence[str]) -> None:
         """Check ``theirs`` out over ``head`` (never over a modified file) and move the branch to it."""
 
         old_tree = repo[head].tree if head is not None else None
         new_tree = repo[theirs].tree
-        _refuse_untracked_overwrite(repo, self.repo, old_tree, new_tree, step)
-        try:
-            update_working_tree(repo, old_tree, new_tree,
-                                change_iterator=tree_changes(repo.object_store, old_tree, new_tree),
-                                allow_overwrite_modified=False)
-        except (OSError, ValueError) as exc:
-            raise _failure(step, f"error: Your local changes would be overwritten: {exc}") from exc
+        self._update_checkout(repo, old_tree, new_tree, step)
         if branch is None:
             repo.refs[b"HEAD"] = theirs
         elif not repo.refs.set_if_equals(branch, head, theirs):
@@ -706,13 +719,7 @@ class DulwichSyncGit:
         merged, conflicts = merger.merge_trees(base_tree, repo[repo[head].tree], repo[repo[theirs].tree])
         repo.object_store.add_object(merged)
         head_tree = repo[head].tree
-        _refuse_untracked_overwrite(repo, self.repo, head_tree, merged.id, step)
-        try:
-            update_working_tree(repo, head_tree, merged.id,
-                                change_iterator=tree_changes(repo.object_store, head_tree, merged.id),
-                                allow_overwrite_modified=False)
-        except (OSError, ValueError) as exc:
-            raise _failure(step, f"error: Your local changes would be overwritten by merge: {exc}") from exc
+        self._update_checkout(repo, head_tree, merged.id, step)
         dropped = tuple(sorted(_s(path) for path in merger.dropped))
         if conflicts:
             index = repo.open_index()

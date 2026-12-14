@@ -305,6 +305,30 @@ def test_a_package_door_name_is_keyed_to_the_submodule_that_defines_it(tmp_path,
             del sys.modules[name]
 
 
+def test_facade_constant_and_similarly_named_module_have_distinct_layers(tmp_path, monkeypatch):
+    """Exercise a case-insensitive lookup on every OS, with real files and the real door resolver."""
+    from scripts import god_file_scope as scope
+
+    package = tmp_path / "routes"
+    package.mkdir()
+    (package / "__init__.py").write_text(
+        '_LAZY_EXPORTS = {"MODEL_ROUTE": "routes.model_route"}\n', encoding="utf-8",
+    )
+    (package / "model_route.py").write_text('MODEL_ROUTE = "model_route"\n', encoding="utf-8")
+    (tmp_path / "consumer.py").write_text("from routes import MODEL_ROUTE\n", encoding="utf-8")
+    from pathlib import Path
+
+    real_is_file = Path.is_file
+    monkeypatch.setattr(Path, "is_file", lambda path: path.name == "MODEL_ROUTE.py" or real_is_file(path))
+    assert scope.module_path(tmp_path, "routes.model_route") == "routes/model_route.py"
+    assert scope.module_path(tmp_path, "routes.MODEL_ROUTE") is None
+    assert probe.module_imports(tmp_path, "consumer.py") == ["routes.model_route.MODEL_ROUTE"]
+    layers = {"consumer": "policy", "routes": "lanes", "routes.model_route": "stores"}
+    assert probe.layer_violations(layers, {"consumer": probe.module_imports(tmp_path, "consumer.py")}) == [
+        "consumer (policy) imports routes.model_route (stores) — an upward import"
+    ]
+
+
 def test_a_lazy_door_name_is_keyed_to_the_submodule_its_table_names(tmp_path, monkeypatch):
     """A PEP 562 door (``_LAZY_EXPORTS``, as ``agent_runtime/providers/``) keys each name to the
     module its table names, ``module:attr`` included: a lower consumer of a lower fact through

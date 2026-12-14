@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import re
+
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, chat_session_owner_instance_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
@@ -20,6 +20,7 @@ from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
     native_history_revision_of_safe,
 )
 from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.chat_model_override import safe_chat_model_override_value
 
 __layer__ = "stores"
 __all__ = [
@@ -37,7 +38,6 @@ __all__ = [
     "persona_chat_session_owner",
     "_resolve_chat_model_override",
     "resolve_turn_model_selection",
-    "safe_chat_model_override_value",
     "chat_session_model_config",
     "chat_model_source",
     "log_model_selection",
@@ -63,20 +63,6 @@ MODEL_SELECTION_RECEIPT = (
 
 
 _CHAT_MODEL_OVERRIDE_CONFIG_KEY = "mission_control_chat_model_override"
-
-
-_CHAT_PROVIDER_MODEL_RE = re.compile(r"^[A-Za-z0-9_.:/@+-]{1,200}$")
-
-
-def safe_chat_model_override_value(value, *, field: str) -> str | None:
-    text = str(value or "").strip()
-    if not text:
-        return None
-    if not _CHAT_PROVIDER_MODEL_RE.fullmatch(text):
-        raise ValueError(
-            f"{field} contains unsupported characters; only letters, numbers, '.', '_', '-', '+', '/', ':', and '@' are allowed"
-        )
-    return text
 
 
 def _session_row(session_db, session_id: str | None) -> dict[str, object]:

@@ -36,7 +36,7 @@ import subprocess
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 
 __layer__ = "models"
 __all__ = [
@@ -121,7 +121,7 @@ def git_starts() -> bool:
     return done.returncode == 0
 
 
-def script_shell(script: Path, *, windows: bool | None = None) -> list[str]:
+def script_shell(script: PurePath, *, windows: bool | None = None) -> list[str]:
     """The argv that runs a repository's install script on this host: PowerShell on Windows (``pwsh``
     where it is installed, else Windows PowerShell), ``bash`` elsewhere (plan slot-setup-recipe §3)."""
     if sys.platform == "win32" if windows is None else windows:

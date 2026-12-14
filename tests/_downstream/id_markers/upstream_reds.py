@@ -20,7 +20,6 @@ import pytest
 
 from tests._downstream.id_markers.reasons import (
     _CONTAINER_SPELLING,
-    __layer__,
     _LIFECYCLE_SCAN,
     _PATH_SPELLING,
     _SEPARATOR_SPELLING,
@@ -51,6 +50,32 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         _up_red("test stubs subprocess.run after the custody move to update_custody.run_git"),
     ),
 }
+
+# v0.23.6 (a6d60eda2aa), Windows CPython 3.14.7, 2026-12-14. See
+# docs/agent-runtime-harness/upstream-prs/hosted-cwd-windows.md.
+if _WIN:
+    _HOSTED_CWD = pytest.mark.xfail(
+        not os.path.isabs("/srv/app"), strict=True, raises=AssertionError,
+        reason="upstream-red on Windows at v0.23.6: the container cwd uses host absolute-path rules",
+    )
+    ROWS.update({
+        "tests/tools/test_hosted_relative_paths.py::test_hosted_relative_path_outside_the_terminal_cwd_still_warns": (
+            _HOSTED_CWD,
+        ),
+        "tests/tools/test_hosted_tilde_paths.py::test_hosted_tilde_starts_the_sandbox_under_the_callers_task": (
+            _HOSTED_CWD,
+        ),
+        "tests/tools/test_hosted_relative_paths.py::test_local_terminal_cwd_tilde_still_expands_to_this_hosts_home": (
+            pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+                "upstream-red on Windows at v0.23.6: HOME alone cannot model USERPROFILE and Docker drive mapping"
+            )),
+        ),
+        "tests/tools/test_hosted_tilde_paths.py::test_local_scope_tilde_still_expands_to_the_profile_home": (
+            pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+                "upstream-red on Windows at v0.23.6: local profile expectation hardcodes a slash"
+            )),
+        ),
+    })
 
 if _WIN:
     ROWS.update({
