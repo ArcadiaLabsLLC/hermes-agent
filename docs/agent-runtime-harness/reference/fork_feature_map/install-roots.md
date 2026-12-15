@@ -8,9 +8,12 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 
 - **roots** (Roots and homes): The runtime root, profile homes, scoped config reads and machine-local path tokens.
 - **namespaces** (Namespaces): Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
-- **edition** (Which build and edition this is): Which code this process runs, which edition it is and what the bundled edition ships or switches off.
+- **edition** (Which build and edition this is): Which code this process runs, whether that is the code installed now, which edition it is and what the bundled edition ships or switches off.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 163; good 47 / 8,233; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 163; good 48 / 8,446; not sorted yet 0 / 0.
+
+Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
+- `runtime.build.status`: no Eternia caller
 
 ## Dependencies
 
@@ -18,8 +21,8 @@ Extraction: done (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER
 
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, office, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, store, work, workspaces.
-- Uses (links): install-and-update (42, up), vocabulary (32), upstream-doors (5), office (1, up), store (1).
-- Used by (links): harness-cli (114), agents (42), realms (38), chats (34), serve (33), chat-turn (28), work (18), running-work (17), workspaces (17), skills (16), chat-tools (13), store (12), providers (11), devices (10), install-and-update (8), discussions (7), mcp (7), messaging (5), board (3), console (3), phone (3), prompt-observability (3), lens (2), office (2), plugin-doors (1).
+- Uses (links): install-and-update (42, up), vocabulary (33), upstream-doors (5), office (1, up), store (1).
+- Used by (links): harness-cli (114), agents (42), realms (38), chats (34), serve (34), chat-turn (28), work (18), running-work (17), workspaces (17), skills (16), chat-tools (13), store (12), providers (11), devices (10), install-and-update (8), discussions (7), mcp (7), messaging (5), board (3), console (3), phone (3), prompt-observability (3), lens (2), office (2), plugin-doors (1).
 
 ### Upward edges it owns
 
@@ -31,9 +34,10 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/install_roots/__init__.py` | roots | 265 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, office, other, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, store, upstream, work, workspaces | agent/ (6), gateway/ (1), hermes_cli/ (4), terminal_backends/ (1), tui_gateway/ (5) |
+| `agent_runtime/install_roots/__init__.py` | roots | 269 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, lens, mcp, messaging, office, other, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, store, upstream, work, workspaces | agent/ (6), gateway/ (1), hermes_cli/ (4), terminal_backends/ (1), tui_gateway/ (5) |
 | `agent_runtime/install_roots/boot_code_identity.py` | edition | 92 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/build_identity.py` | edition | 396 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | other |  |
+| `agent_runtime/install_roots/build_status.py` | edition | 209 | good | move whole | New (RT-PKG-ETERNIA-TELLS-WHEN-THE-RUNNING-AGENT-SERVICE-IS-OLDER-THAN-THE-INSTALLED-ONE): build_status compares the boot stamp against the checkout read now, behind the install-roots door; the RPC method only checks params and shapes the answer. |  |  |
 | `agent_runtime/install_roots/bundle_profiles/__init__.py` | edition | 20 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` | edition | 286 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml` | edition | 722 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |

@@ -12,7 +12,7 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 - **revert** (Reverting local changes): Puts unpublished changes back to the realm's version, per item or to a commit.
 - **publishing** (Publishing a folder): Puts a realm's ready-made folder on the web.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 73 / 22,477; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 73 / 22,481; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.realm.adopt`: realms
@@ -56,7 +56,7 @@ None.
 | `agent_runtime/realms/membership/realm_held.py` | membership | 87 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/membership/realm_leave.py` | membership | 148 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/membership/realm_manage.py` | membership | 125 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
-| `agent_runtime/realms/membership/realm_membership.py` | membership | 588 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/membership/realm_membership.py` | membership | 592 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/membership/realm_verbs.py` | membership | 360 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/publishing/__init__.py` | publishing | 8 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/realms/publishing/realm_publishing/__init__.py` | publishing | 28 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

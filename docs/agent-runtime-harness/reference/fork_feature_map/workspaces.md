@@ -10,7 +10,7 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 - **project-files** (Project folders): Reads a project folder directly, with a native matcher where one is built.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 47 / 8,919; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 47 / 8,965; not sorted yet 0 / 0.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `crates/project_files_match/`: native crate
@@ -50,7 +50,7 @@ Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 
 - Waits on: board, chat-turn, install-roots, office, running-work, store, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (57), store (32), install-roots (17), work (8), board (4), running-work (4), office (3), chat-turn (2).
+- Uses (links): vocabulary (60), store (34), install-roots (17), work (8), board (4), running-work (4), office (3), chat-turn (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -71,7 +71,7 @@ None.
 | `agent_runtime/workspaces/manage/workspace_scope.py` | manage | 192 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/manage/workspace_template.py` | manage | 202 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/project_files/__init__.py` | project-files | 39 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
-| `agent_runtime/workspaces/project_files/agent_tree.py` | project-files | 192 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
+| `agent_runtime/workspaces/project_files/agent_tree.py` | project-files | 238 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/project_files/changes.py` | project-files | 105 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/project_files/fallback_match.py` | project-files | 78 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |
 | `agent_runtime/workspaces/project_files/ignore.py` | project-files | 87 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
