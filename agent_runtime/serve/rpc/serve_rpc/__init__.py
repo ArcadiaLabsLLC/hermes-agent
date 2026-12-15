@@ -70,6 +70,8 @@ local_inference          lanes   ``runtime.embed.texts`` / ``runtime.vision.tag`
                                  local ONNX models; ``agent_runtime/providers/local_inference/``)
 admission                lanes   ``runtime.admission.*`` (the model memory budget)
 health                   lanes   ``runtime.health`` (the ``harness health`` block)
+build_status             lanes   ``runtime.build.status`` (the running build against the
+                                 installed one; ``agent_runtime/install_roots/build_status.py``)
 chat_verbs               lanes   the chat-family argv twins (history, instance
                                  create, turn resolve, queue skill, delete)
 chat_goal                lanes   ``runtime.chat.goal.*`` (upstream's goal engine on a
@@ -172,6 +174,7 @@ from agent_runtime.serve.rpc.serve_rpc import (
     local_inference,
     admission,
     health,
+    build_status,
     chat_verbs,
     chat_goal,
     schedule,

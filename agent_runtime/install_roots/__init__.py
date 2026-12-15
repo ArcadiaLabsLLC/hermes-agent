@@ -35,6 +35,8 @@ Which build and edition this is
 - ``build_identity``: which code, not which commit, a checkout is.
 - ``process_stamp``: which code this process runs (``build_stamp``), as the runtime reports it.
 - ``checkout_probe``: reads the checkout behind the stamp: its root, HEAD, dirty state, code tree and baked sha.
+- ``build_status``: the running build against the installed one, read now: current, same code, behind, ahead or
+  differs, with the counts a stale-build notice words (``runtime.build.status``).
 - ``boot_code_identity``: home maintenance keyed on the code, not the commit.
 - ``run_provenance``: which edition, commit and code tree ran a turn.
 - ``execution_id``: identifies the executing code apart from the profile and store identity.
@@ -61,6 +63,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "base_root": "agent_runtime.install_roots.namespace",
     "BATCH_DISPATCHER_MODULES": "agent_runtime.install_roots.module_presence",
     "BuildStamp": "agent_runtime.install_roots.process_stamp",
+    "BuildStatus": "agent_runtime.install_roots.build_status",
     "CANONICAL_SHARED_SKILL_IDS": "agent_runtime.install_roots.profile_home",
     "CAPABILITIES": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "cli_sticky_profile_name": "agent_runtime.install_roots.profile_identity",
@@ -227,6 +230,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "root_anchor": "agent_runtime.install_roots.root_anchor",
     "run_provenance": "agent_runtime.install_roots.run_provenance",
     "runs_here": "agent_runtime.install_roots.module_presence",
+    "running_build_status": "agent_runtime.install_roots.build_status",
     "runtime_profile_identity": "agent_runtime.install_roots.profile_identity",
     "runtime_resolution": "agent_runtime.install_roots.runtime_resolution",
     "runtime_resolution_scope": "agent_runtime.install_roots.runtime_resolution",

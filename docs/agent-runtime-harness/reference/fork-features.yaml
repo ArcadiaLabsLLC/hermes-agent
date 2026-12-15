@@ -188,11 +188,14 @@ features:
       - id: install-roots.edition
         name: Which build and edition this is
         does: >-
-          Which code this process runs, which edition it is and what the bundled edition
-          ships or switches off.
+          Which code this process runs, whether that is the code installed now, which edition
+          it is and what the bundled edition ships or switches off.
+        calls:
+          - runtime.build.status
         paths:
           - agent_runtime/install_roots/build_identity.py
           - agent_runtime/install_roots/process_stamp.py
+          - agent_runtime/install_roots/build_status.py
           - agent_runtime/install_roots/boot_code_identity.py
           - agent_runtime/install_roots/run_provenance.py
           - agent_runtime/install_roots/execution_id.py

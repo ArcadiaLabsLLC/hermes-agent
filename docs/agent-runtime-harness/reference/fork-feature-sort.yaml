@@ -624,6 +624,12 @@ sorts:
     why: "Rebuilt: process_stamp is the stamp model and its one owned per-process memo (no module globals), checkout_probe reads the checkout (root, HEAD, dirty status, code tree, baked sha)."
     by: lane w1127m-hmdoors-install-roots-2
   - paths:
+      - agent_runtime/install_roots/build_status.py
+      - agent_runtime/serve/rpc/serve_rpc/build_status.py
+    kind: good
+    why: "New (RT-PKG-ETERNIA-TELLS-WHEN-THE-RUNNING-AGENT-SERVICE-IS-OLDER-THAN-THE-INSTALLED-ONE): build_status compares the boot stamp against the checkout read now, behind the install-roots door; the RPC method only checks params and shapes the answer."
+    by: lane w1127m-hmbuild2
+  - paths:
       - agent_runtime/install_roots/boot_code_identity.py
       - agent_runtime/work/boards/work_store/brain_paths.py
       - agent_runtime/install_roots/build_identity.py
