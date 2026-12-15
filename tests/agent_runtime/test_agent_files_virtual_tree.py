@@ -22,7 +22,7 @@ from agent_runtime.vocabulary import CLIENT_REQUESTS
 from agent_runtime.workspaces import REFUSAL_CODES
 from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.serve import handle_request
-from agent_runtime.serve import RpcContext
+from tests.agent_runtime.peer_calls._bound_computer import caller_context
 
 #: Paired devices here are bound to an account, as account pairing binds them.
 pytestmark = pytest.mark.usefixtures("bound_device_scope")
@@ -67,7 +67,7 @@ def _computer(grant: str) -> RpcCaller:
 def _call(method: str, params: dict, *, caller: RpcCaller, sink: _Eternia | None = None,
           key: str | None = None) -> dict:
     return handle_request({"jsonrpc": "2.0", "id": "v1", "method": method, "params": params},
-                          RpcContext(caller=caller, connection_key=key, emit=None if sink is None else sink.emit))
+                          caller_context(caller, connection_key=key, emit=None if sink is None else sink.emit))
 
 
 def _declare(caller: RpcCaller, sink: _Eternia, key: str | None, answers: list[str]) -> None:
