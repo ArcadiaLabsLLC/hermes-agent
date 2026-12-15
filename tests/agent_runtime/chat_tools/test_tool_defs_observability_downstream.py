@@ -1,14 +1,14 @@
-"""Fork-owned: ``model_tools.get_tool_definitions`` carries the standalone
+"""Fork-owned: ``tools.schemas.get_tool_definitions`` carries the standalone
 ``tool_describe`` whenever the tool-search assembly runs (``agent_runtime/chat_tools/tool_defs_observability.py``,
 lane FOOTPRINT-DROP 2026-09-27)."""
 
 from __future__ import annotations
 
-import model_tools
+from tools import schemas
 
 
 def _names(**kwargs) -> list[str]:
-    tools = model_tools.get_tool_definitions(enabled_toolsets=["file"], quiet_mode=True, **kwargs)
+    tools = schemas.get_tool_definitions(enabled_toolsets=["file"], quiet_mode=True, **kwargs)
     return [tool["function"]["name"] for tool in tools]
 
 

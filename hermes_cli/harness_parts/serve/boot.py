@@ -328,10 +328,10 @@ def _prewarm_provider_runtime() -> None:
         from agent_runtime.chat_turn import admit_for_toolsets
 
         home_toolsets = _home_agent_toolsets()
-        # Admitted before ``model_tools``' import discovers, so the one sweep
+        # Admitted before ``tools.schemas``' import discovers, so the one sweep
         # loads Home's agent's plugins rather than a second sweep adding them.
         admit_for_toolsets(home_toolsets)
-        from model_tools import get_tool_definitions
+        from tools.schemas import get_tool_definitions
 
         # Warms the shared parts (tool module imports, registry build, config
         # parse) through Home's agent's own toolsets: the serve loads only the

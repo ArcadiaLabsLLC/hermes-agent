@@ -1,6 +1,6 @@
 """The tool registry, populated on demand: the capability door, plugin discovery and the toolset of a tool.
 
-Importing this module imports no registrar module and no ``model_tools``: the NAME questions are answered
+Importing this module imports no registrar module and no ``tools.schemas``: the NAME questions are answered
 off the committed manifest (``toolset_manifest``), and the live registry is reached only through the two
 functions below, which say why they populate it.
 """
@@ -15,13 +15,13 @@ __layer__ = "stores"
 
 
 def ensure_tool_registry_populated():
-    """Import ``model_tools`` on first use and hand back its toolset lookup.
+    """Import ``tools.schemas`` on first use and hand back its toolset lookup.
 
-    **BW-H3: this used to be a module-scope ``from model_tools import
+    **BW-H3: this used to be a module-scope ``from tools.schemas import
     get_toolset_for_tool``, and that one line was the most expensive statement in
     a hermes boot.**
 
-    ``model_tools`` is not a passive module. Its module scope runs
+    ``tools.schemas`` is not a passive module. Its module scope runs
     ``discover_builtin_tools()`` — importing every module under ``tools/`` — and
     then ``discover_plugins()``, a walk over 54 plugin manifests. And the
     visibility resolve is reachable at import time from ``hermes_cli.harness``,
@@ -44,7 +44,7 @@ def ensure_tool_registry_populated():
     either emitted its ``booting`` frame.
 
     **Why an accessor and not a function-local import at each call site.**
-    Importing ``model_tools`` is also what POPULATES the ``registry`` singleton.
+    Importing ``tools.schemas`` is also what POPULATES the ``registry`` singleton.
     A reader that touched ``registry.get_all_tool_names()`` without going through
     here first would read an EMPTY registry and answer "this persona has no
     tools" — a silent wrong answer, not an error.
@@ -63,7 +63,7 @@ def ensure_tool_registry_populated():
     manifest, and nothing that only needs a name should come back here.
     """
 
-    from model_tools import get_toolset_for_tool as _lookup
+    from tools.schemas import get_toolset_for_tool as _lookup
 
     return _lookup
 
@@ -73,8 +73,8 @@ def ensure_plugin_tools_registered() -> None:
 
     Plugin tools register into the SAME ``tools.registry`` singleton as the
     builtins, and until R135.4 they were present in ``get_all_tool_names()``
-    only as a SIDE EFFECT of importing ``model_tools``. The manifest is
-    builtin-only, so a reader that stops importing ``model_tools`` and does
+    only as a SIDE EFFECT of importing ``tools.schemas``. The manifest is
+    builtin-only, so a reader that stops importing ``tools.schemas`` and does
     nothing else would silently drop every plugin tool from a persona's visible
     set — the same class of wrong-and-quiet answer that
     :func:`ensure_tool_registry_populated` exists to prevent.
@@ -82,7 +82,7 @@ def ensure_plugin_tools_registered() -> None:
     Ruled 2026-09-04: plugin discovery becomes a thing this reader DOES rather
     than a thing it inherits. Cheap and idempotent by contract —
     ``discover_plugins()`` without ``force`` re-uses the loaded manager — and it
-    imports ``hermes_cli.plugins`` only, never ``model_tools``, so no registrar
+    imports ``hermes_cli.plugins`` only, never ``tools.schemas``, so no registrar
     module under ``tools/`` is imported by coming through here.
     """
 

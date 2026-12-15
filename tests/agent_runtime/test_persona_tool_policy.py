@@ -26,7 +26,7 @@ def _tool_names(toolsets, blocked):
     from types import SimpleNamespace
 
     from agent_runtime.chat_tools import prune_agent_tools
-    from model_tools import get_tool_definitions
+    from tools.schemas import get_tool_definitions
 
     agent = SimpleNamespace(tools=get_tool_definitions(enabled_toolsets=toolsets, quiet_mode=True))
     prune_agent_tools(agent, blocked)

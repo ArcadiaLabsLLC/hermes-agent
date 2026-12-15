@@ -159,7 +159,7 @@ def test_a_second_connection_never_flips_the_registry():
 
 
 def _definition_names(link):
-    from model_tools import get_tool_definitions
+    from tools.schemas import get_tool_definitions
 
     token = laf.bind_launcher_link(link)
     try:
@@ -212,7 +212,7 @@ def test_a_name_two_launchers_declare_differently_carries_each_turns_schema():
     laf.refresh_app_function_tools(link_b)
 
     def _parameters(link):
-        from model_tools import get_tool_definitions
+        from tools.schemas import get_tool_definitions
 
         token = laf.bind_launcher_link(link)
         try:

@@ -11,7 +11,7 @@ raising authority never escapes the prewarm thread — not the function body.
 from __future__ import annotations
 
 from agent import ssl_verify
-import model_tools
+import tools.schemas
 from agent_runtime.chat_turn import first_turn_warmup
 from agent_runtime import upstream_doors
 from hermes_cli.harness_parts.serve import boot as serve_boot
@@ -19,7 +19,7 @@ from hermes_cli.harness_parts.serve import boot as serve_boot
 
 def _quiet_other_steps(monkeypatch) -> None:
     monkeypatch.setattr(upstream_doors, "load_openai_cls", lambda: None)
-    monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **_kw: [])
+    monkeypatch.setattr(tools.schemas, "get_tool_definitions", lambda **_kw: [])
     monkeypatch.setattr(first_turn_warmup, "warm_process_once_costs", dict)
 
 
@@ -42,7 +42,7 @@ def test_prewarm_survives_a_raising_trust_authority(monkeypatch):
 
     monkeypatch.setattr(ssl_verify, "install_truststore", boom)
     monkeypatch.setattr(
-        model_tools, "get_tool_definitions", lambda **_kw: reached.append("tools") or []
+        tools.schemas, "get_tool_definitions", lambda **_kw: reached.append("tools") or []
     )
 
     serve_boot._prewarm_provider_runtime()

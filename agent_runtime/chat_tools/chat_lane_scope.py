@@ -172,8 +172,8 @@ def chat_lane_capability_drops(
     # Local import: the tool→toolset map is the REGISTRY's answer, never a mirror
     # kept here (a silently drifting mirror is the bug class ``mcp_lane`` needed a
     # guard test for), and importing it lazily keeps ``persona_runtime``'s module
-    # import free of ``model_tools``.
-    from model_tools import get_toolset_for_tool
+    # import free of ``tools.schemas``.
+    from tools.schemas import get_toolset_for_tool
 
     return skill_drops + chat_lane_toolset_drops(
         resolved, restore=restore, persona_id=persona.id

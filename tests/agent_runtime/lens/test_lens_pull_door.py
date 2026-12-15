@@ -91,7 +91,7 @@ def _plugin_tools() -> dict[str, str]:
 def test_a_profile_that_does_not_declare_lens_never_reaches_lens_read(bundled_persona_profiles):
     import textwrap
 
-    import model_tools
+    import tools.schemas
     from agent_runtime.chat_tools.harness_toolset import HARNESS_CORE_INCLUDES
     from agent_runtime.lens.tool import LENS_TOOLSET
     from agent_runtime.vocabulary import AgentPersona
@@ -106,7 +106,7 @@ def test_a_profile_that_does_not_declare_lens_never_reaches_lens_read(bundled_pe
         clear_parse_cache()
         persona = AgentPersona(id="lens-probe", display_name="Lens probe", role="dev", model=None, provider=None,
                                api_mode="codex_responses", system_prompt_path="", hermes_profile="lens-probe")
-        definitions = model_tools.get_tool_definitions(enabled_toolsets=effective_toolsets(persona),
+        definitions = tools.schemas.get_tool_definitions(enabled_toolsets=effective_toolsets(persona),
                                                        quiet_mode=True, skip_tool_search_assembly=True)
         return {definition["function"]["name"] for definition in definitions}
 

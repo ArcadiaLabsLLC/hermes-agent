@@ -92,9 +92,9 @@ def test_a_plugin_skill_is_refused_through_the_plugin_registry(tmp_path):
 
 
 def test_the_plugin_hook_refuses_on_the_model_dispatch_path(tmp_path, monkeypatch):
-    """End to end: ``model_tools.handle_function_call`` -> the plugin's registered
+    """End to end: ``tools.calls.handle_function_call`` -> the plugin's registered
     ``transform_tool_result`` callback. Positive control: the declared surface serves."""
-    import model_tools
+    import tools.calls
     from tests.agent_runtime.test_codex_stream_receipt import _plugin_hooks
 
     _plugin, hooks = _plugin_hooks()
@@ -105,7 +105,7 @@ def test_the_plugin_hook_refuses_on_the_model_dispatch_path(tmp_path, monkeypatc
 
     def _call(**scope):  # a task per call: the repeat-view dedup would stub the second one
         with patch("tools.skills_tool.SKILLS_DIR", tmp_path), skill_runtime_scope(**scope):
-            return json.loads(model_tools.handle_function_call(
+            return json.loads(tools.calls.handle_function_call(
                 "skill_view", {"name": "root-only"}, task_id=f"t-{scope['surface']}", session_id="s-pf3",
                 tool_call_id="tc1", skip_pre_tool_call_hook=True))
 

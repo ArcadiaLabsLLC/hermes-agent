@@ -33,7 +33,7 @@ def _clean():
 
 
 def _definitions(link) -> dict[str, set[str]]:
-    from model_tools import get_tool_definitions
+    from tools.schemas import get_tool_definitions
 
     token = laf.bind_launcher_link(link)
     try:

@@ -34,7 +34,7 @@ def _persona(persona_id: str) -> Any | None:
 def chat_lane_tools(persona: Any) -> frozenset[str]:
     """The tool names a ``bounded`` chat of ``persona`` carries."""
 
-    from model_tools import get_toolset_for_tool
+    from tools.schemas import get_toolset_for_tool
     from tools.toolsets import resolve_toolset
     from agent_runtime.chat_tools import _augment_chat_capabilities
     from agent_runtime.chat_tools import chat_lane_tool_drops, scope_chat_lane_toolsets

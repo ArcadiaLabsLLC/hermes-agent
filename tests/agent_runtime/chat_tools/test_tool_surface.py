@@ -33,7 +33,7 @@ CAPTURE = "mcp__launcher_qa__mcp_launcher_qa_capture_screenshot"
 def harness_lane(monkeypatch):
     """``SimpleNamespace(raw, build_agent, registry)``: the recorded lane as the factory reads it."""
 
-    import model_tools
+    import tools.schemas
     import tools.deferral as ts
     from agent_runtime.chat_tools.chat_lane_tool_form import clear_tool_form_memo
 
@@ -44,7 +44,7 @@ def harness_lane(monkeypatch):
         mcp = [_td(name, f"launcher_qa {name}.") for name in registered
                if any(name.endswith(f"__{verb}") for verb in _MCP_VERBS)]
         raw = [_td(name, f"{name} does its job.") for name in (*_BUILTINS, *HARNESS_TOOLS)] + mcp
-        monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **_kw: list(raw))
+        monkeypatch.setattr(tools.schemas, "get_tool_definitions", lambda **_kw: list(raw))
         monkeypatch.setattr(ts, "load_config", lambda: ts.ToolSearchConfig.from_raw(None))
         monkeypatch.setattr(ts, "_profile_config_readonly", lambda: ts.ToolSearchConfig.from_raw(None))
         clear_tool_form_memo()

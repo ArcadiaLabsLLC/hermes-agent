@@ -64,7 +64,7 @@ def test_the_committed_inventory_matches_the_live_registry(emitter):
 
 
 def test_every_tool_in_the_json_is_registered_and_none_is_hygiene_blocked(emitter):
-    import model_tools  # the import IS the registration
+    import tools.schemas  # the import IS the registration
     from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry

@@ -198,8 +198,8 @@ def _turn(platform):
         choices=[SimpleNamespace(message=SimpleNamespace(content="explained", tool_calls=None),
                                  finish_reason="stop")], model="head-fixture", usage=None)
     with (
-        patch("model_tools.get_tool_definitions", return_value=[]),
-        patch("model_tools.check_toolset_requirements", return_value={}),
+        patch("tools.schemas.get_tool_definitions", return_value=[]),
+        patch("tools.schemas.check_toolset_requirements", return_value={}),
         patch("agent.process_bootstrap.OpenAI", return_value=client),
         patch("agent.model_metadata.fetch_model_metadata", return_value={}),
         patch("agent.title_generator.maybe_auto_title", lambda *a, **k: None),

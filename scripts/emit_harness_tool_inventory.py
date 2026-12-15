@@ -124,16 +124,16 @@ def _declared_members() -> list[str]:
 
 
 def collect(root: Path) -> dict[str, Any]:
-    """The inventory, read off the live registry. Imports ``model_tools``."""
+    """The inventory, read off the live registry. Imports ``tools.schemas``."""
 
-    import model_tools  # importing IS what populates the registry
+    import tools.schemas  # noqa: F401 - populates the registry
     from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
     from agent_runtime.chat_tools import estimate_model_tool_tokens, mutating_tools
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
 
     # Plugin tools (``skill_search`` from ``plugins/eternia-harness``) register into
-    # the ACTIVE home's scope, and ``model_tools`` discovers only once per process —
+    # the ACTIVE home's scope, and ``tools.schemas`` discovers only once per process —
     # so discover for this home, or the inventory reads a toolset without its plugin.
     discover_plugins()
 

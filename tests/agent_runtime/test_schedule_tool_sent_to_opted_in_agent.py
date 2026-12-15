@@ -12,7 +12,7 @@ than before the opt-in). An agent told it may schedule had to guess a search to 
 
 Nothing between the profile and the model's list is faked: the profile's ``config.yaml`` is a real file
 read by ``declared_lane_toolsets``, the plugin is discovered as agent init does, and the list is
-``model_tools.get_tool_definitions`` over the declared toolsets.
+``tools.schemas.get_tool_definitions`` over the declared toolsets.
 
 Killing mutation (recorded red in the commit body): drop ``SCHEDULE_TOOLS`` from ``_BUILTIN_NEVER_DEFER``
 → ``test_an_agent_opted_into_scheduling_is_sent_schedule_manage`` red.
@@ -36,7 +36,7 @@ def sent_tools(bundled_persona_profiles):
 
     from hermes_cli.plugins import discover_plugins
     from hermes_cli.profiles import get_profile_dir
-    from model_tools import _clear_tool_defs_cache, get_tool_definitions
+    from tools.schemas import _clear_tool_defs_cache, get_tool_definitions
 
     def _sent(body: str) -> set[str]:
         home = get_profile_dir("gpt-launcher")

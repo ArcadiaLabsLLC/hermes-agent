@@ -97,7 +97,7 @@ def test_a_shell_preview_without_the_live_mcp_list_agrees_with_the_factory(harne
     (or route MCP rows into the core states in ``receipt``) => red.
     """
 
-    import model_tools
+    import tools.schemas
 
     import agent_runtime.chat_tools.chat_lane_bundle as CLB
     import agent_runtime.chat_tools.permission_operations as PO
@@ -118,7 +118,7 @@ def test_a_shell_preview_without_the_live_mcp_list_agrees_with_the_factory(harne
 
     # The shell: no MCP connection, so neither the definitions nor the registry hold launcher_qa.
     raw = [td for td in harness_lane.raw if not is_mcp_tool_name(td["function"]["name"])]
-    monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **_kw: list(raw))
+    monkeypatch.setattr(tools.schemas, "get_tool_definitions", lambda **_kw: list(raw))
     for name in [n for n in harness_lane.registry.get_all_tool_names() if is_mcp_tool_name(n)]:
         harness_lane.registry.deregister(name)
     preview = PO.preview_tool_surface(SimpleNamespace(id="neko_supervisor"), None, "unbounded", {})

@@ -141,7 +141,7 @@ def test_the_course_toolset_is_a_builtin_harness_core_includes():
 def test_a_harness_core_profile_reaches_the_course_tools(bundled_persona_profiles):
     import textwrap
 
-    import model_tools
+    import tools.schemas
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import clear_parse_cache
     from agent_runtime.agents import effective_toolsets
@@ -153,7 +153,7 @@ def test_a_harness_core_profile_reaches_the_course_tools(bundled_persona_profile
     clear_parse_cache()
     persona = AgentPersona(id="course-probe", display_name="Course probe", role="dev", model=None, provider=None,
                            api_mode="codex_responses", system_prompt_path="", hermes_profile="course-probe")
-    definitions = model_tools.get_tool_definitions(enabled_toolsets=effective_toolsets(persona),
+    definitions = tools.schemas.get_tool_definitions(enabled_toolsets=effective_toolsets(persona),
                                                    quiet_mode=True, skip_tool_search_assembly=True)
     names = {definition["function"]["name"] for definition in definitions}
     assert {"course_checkout", "course_commit", "course_pull_request"} <= names

@@ -171,7 +171,7 @@ class TestSkillSearch:
         """
         from hermes_cli.plugins import discover_plugins
         from hermes_cli.tools_config import _get_platform_tools
-        from model_tools import get_tool_definitions, _clear_tool_defs_cache
+        from tools.schemas import get_tool_definitions, _clear_tool_defs_cache
 
         discover_plugins()  # agent init does this before the tool snapshot (skill_search is a plugin tool)
         _clear_tool_defs_cache()
@@ -195,7 +195,7 @@ class TestSkillSearch:
         (``skill_search``). This fails loudly if a future edit exposes one
         without the other."""
         from hermes_cli.plugins import discover_plugins
-        from model_tools import get_tool_definitions, _clear_tool_defs_cache
+        from tools.schemas import get_tool_definitions, _clear_tool_defs_cache
 
         from hermes_cli.tools_config import _get_platform_tools
 
