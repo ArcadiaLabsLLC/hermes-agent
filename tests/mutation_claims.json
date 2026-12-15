@@ -2883,7 +2883,7 @@
       "path": "agent_runtime/devices/media_handles/scope.py",
       "symbol": "resolve_media_handle",
       "operator": "widen-resolution-scope",
-      "find": "    scope = (build_media_scope(remote_completions=()) if for_peer\n",
+      "find": "    scope = (build_media_scope(remote_completions=(), chat_admits=chat_admits, track_withheld=False) if for_peer\n",
       "replace": "    scope = (build_media_scope() if for_peer\n",
       "test": [
         "{python}",
