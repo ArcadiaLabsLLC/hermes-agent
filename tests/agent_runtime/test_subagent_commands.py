@@ -164,8 +164,7 @@ def test_an_async_operator_child_stays_addressable_after_its_spawning_turn(place
     later = Child("later-turn")  # a later turn of the same chat: never the async child's ancestor
     later.session_id = params["session_id"]
     with closing(default_persona_session_db()) as db:
-        from pathlib import Path
-        child._session_db, child.logs_dir = db, Path(db.db_path).parent / "sessions"
+        child._session_db, child.logs_dir = db, db.scope.profile_dir / "sessions"
         _register_child(child, parent, "task", owner_session_id=None, owner_transport=None, owner_session_record=None)
         try:
             # The spawning turn has ended and no turn is live.

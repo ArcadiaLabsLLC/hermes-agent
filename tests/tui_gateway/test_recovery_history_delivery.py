@@ -1,4 +1,6 @@
 """Paging reuses native display truth without retaining a second transcript in RAM."""
+
+from persistence.conversation.messages import NewMessage
 import gc
 import json
 import tracemalloc
@@ -24,7 +26,7 @@ def deliveries(monkeypatch):
 def test_recovery_projects_once_and_retries_pages_without_reloading(owner, monkeypatch):
     session, db = owner
     text = "🌍 answer\n" * 100000 + "end"
-    db.append_message("stored", "assistant", text)
+    db.messages.append("stored", NewMessage(role="assistant", content=text))
     position = session_recovery.recover(server, "live", session)["history"]
     project, calls = server._history_to_messages, []
 
@@ -87,7 +89,7 @@ def test_eviction_and_idle_expiry_close_disposable_files():
 @pytest.mark.parametrize("change", ["rewrite", "retire"])
 def test_changed_native_history_cannot_publish_a_stale_page(owner, monkeypatch, change):
     session, db = owner
-    db.append_message("stored", "assistant", "answer" * 100000)
+    db.messages.append("stored", NewMessage(role="assistant", content="answer" * 100000))
     position = session_recovery.recover(server, "live", session)["history"]
     project = server._history_to_messages
 
@@ -103,7 +105,7 @@ def test_changed_native_history_cannot_publish_a_stale_page(owner, monkeypatch, 
 
 def test_native_teardown_discards_abandoned_delivery(owner, monkeypatch):
     session, db = owner
-    db.append_message("stored", "assistant", "answer" * 100000)
+    db.messages.append("stored", NewMessage(role="assistant", content="answer" * 100000))
     position = session_recovery.recover(server, "live", session)["history"]
     assert recovery_history.history_page(session, {"position": position})["more"]
     delivery = next(iter(recovery_history._deliveries._entries.values()))[1]
