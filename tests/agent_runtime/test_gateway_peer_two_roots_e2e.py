@@ -487,8 +487,10 @@ db = default_persona_session_db()
 assert ensure_persona_chat_session(
     session_db=db, session_id=session_id, persona_id="dev", title="the far thread"
 )
-db.append_message(session_id, "user", "how did the build go?")
-db.append_message(session_id, "assistant", "green on both lanes")
+from persistence.conversation.messages import NewMessage
+db.messages.append(session_id, NewMessage(role="user", content="how did the build go?"))
+db.messages.append(session_id, NewMessage(role="assistant", content="green on both lanes"))
+db.close()
 print(json.dumps({"handle": handle, "session_id": session_id}))
 """
 

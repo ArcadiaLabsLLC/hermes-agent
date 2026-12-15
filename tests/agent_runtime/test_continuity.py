@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+
 from types import SimpleNamespace
 
 from agent_runtime.continuity import REF_LIMIT, REF_TEXT_LIMIT, SUMMARY_LIMIT, return_summary_to_parent_session
@@ -20,7 +22,7 @@ def test_return_summary_posts_bounded_parent_message_and_records_lineage():
     # ``hermes_state.DEFAULT_DB_PATH`` (a module constant computed at import
     # time) to THAT home. An extra override here moved only the *writer* —
     # production resolves the chat database from the live env through
-    # ``chat_session_scope`` — while the argless ``SessionDB()`` this test reads
+    # ``chat_session_scope`` — while the argless ``open_test_store()`` this test reads
     # through stayed pinned to the conftest home, so the row was written to one
     # database and looked for in another. Sharing the conftest home keeps writer
     # and reader on one file, which is also what makes the read below a real
@@ -43,9 +45,9 @@ def test_return_summary_posts_bounded_parent_message_and_records_lineage():
         artifact_refs=artifact_refs,
     )
 
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    messages = SessionDB().get_messages("parent_session_r3")
+    messages = transcript_rows(open_test_store(), "parent_session_r3")
     returned = store.get(child.id)
     events = EventLog().for_session("parent_session_r3")
 
@@ -157,17 +159,16 @@ def test_a_failed_return_summary_append_is_not_mirrored():
 
     reset_chat_live_log_state()
 
-    class _ExplodingDB:
-        db_path = None
+    from tests._downstream.state_db_scope import open_test_store
 
-        def ensure_session(self, *args, **kwargs):
-            return None
+    db = open_test_store()
 
-        def append_message(self, *args, **kwargs):
-            raise RuntimeError("db down")
+    def refuse_append(*args, **kwargs):
+        raise RuntimeError("db down")
 
+    db.messages.append = refuse_append
     original = continuity._session_db
-    continuity._session_db = lambda *_args: _ExplodingDB()
+    continuity._session_db = lambda *_args: db
     try:
         store = PersonaInstanceStore()
         parent = mint_hidden_copy(store=store, persona=_persona("neko_supervisor"))

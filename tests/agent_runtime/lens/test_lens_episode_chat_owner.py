@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 from types import SimpleNamespace
 
 import pytest
@@ -213,10 +217,14 @@ def test_boot_repairs_only_corroborated_legacy_episode_chats(placed_agent, owner
     assert store.save_receipt({**_receipt("ep_1"), "session_id": retained})
     assert store.save_receipt({**_receipt("stale"), "session_id": ordinary})
     with closing(chats.default_persona_session_db()) as db:
-        db.append_message(expired, role="user", content="expired", finish_reason=build_lens_episode_marker("expired"))
-        assert "lens_monitor_id" not in str(db.get_session(retained)["model_config"])
-        db.create_session("old-compression-tip", source="tool_compression_tip", parent_session_id=retained)
-        db.end_session(retained, "compression")
+        db.messages.append(expired, NewMessage(
+            role="user", content="expired", finish_reason=build_lens_episode_marker("expired")
+        ))
+        assert "lens_monitor_id" not in str(session_record_row(db, retained)["model_config"])
+        db.sessions.create(NewSession(
+            session_id="old-compression-tip", source="tool_compression_tip", parent_session_id=retained
+        ))
+        db.sessions.end(retained, "compression")
     assert migrate_episode_chat_owners() == 2
     assert migrate_episode_chat_owners() == 0
     assert chats.episode_chat_matches(retained, "status", owner)

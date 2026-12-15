@@ -1,4 +1,4 @@
-"""Opening the operator-visible chat ``SessionDB`` for a declared READ or WRITE, and whether one exists.
+"""Opening the operator-visible chat store for a declared READ or WRITE, and whether one exists.
 
 Separate because acquisition is its own job: the scope says which ``state.db``,
 this module opens it (read-only attach or writer), probes an absent or
@@ -8,12 +8,13 @@ schema-less store, and runs the writer-only retired-scratch purge once per DB.
 from __future__ import annotations
 
 import logging
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.chats.sessions.chat_scope_model import ChatSessionScope
+from agent_runtime.chats.sessions.chat_session_policy import CANONICAL_SESSION_PERSISTENCE_ATTR
 from agent_runtime.chats.sessions import chat_session_scope as _scope
 
 __layer__ = "stores"
@@ -34,8 +35,8 @@ __all__ = [
 def chat_session_db_path() -> Path:
     """The resolved chat ``state.db`` path, WITHOUT opening or creating it.
 
-    Fingerprint lanes want the path, not a database handle: constructing a
-    ``SessionDB`` to read ``.db_path`` opened (and could create) a file on every
+    Fingerprint lanes want the path, not a database handle: acquiring a
+    writer to look up its path opened (and could create) a file on every
     poll.
     """
 
@@ -43,7 +44,7 @@ def chat_session_db_path() -> Path:
 
 
 class SessionDbAccess(str, Enum):
-    """What a caller is about to do with the chat ``SessionDB`` — declared, never inferred."""
+    """What a caller is about to do with the chat store — declared, never inferred."""
 
     READ = "read"
     WRITE = "write"
@@ -56,16 +57,16 @@ SESSION_DB_ABSENT = "session_db_absent"
 
 
 def open_chat_session_db(
-    scope: ChatSessionScope | None = None, *, access: SessionDbAccess
+    scope: ChatSessionScope | None = None, *, access: SessionDbAccess, lifetime: ExitStack | None = None
 ) -> Any | None:
-    """Open the operator-visible chat ``SessionDB`` for ``access``; ``None`` when unavailable.
+    """Open the operator-visible chat store for ``access``; ``None`` when unavailable.
 
     Every caller declares READ or WRITE; there is no default, so an acquisition
     cannot be a write by omission. Callers that must fail loudly wrap the
     ``None`` in their own typed error — the acquisition is shared, the failure
     posture is not.
 
-    READ attaches an EXISTING store with upstream's ``mode=ro`` (no schema init,
+    READ requires the owning ExitStack. It attaches an EXISTING store with upstream's ``mode=ro`` (no schema init,
     no data migration, no scratch purge) and answers ``None`` for an ABSENT one
     — a read never creates the store, and a file a writer created but has not
     yet given its ``sessions`` table counts as absent. A writer open is not a read: upstream
@@ -87,46 +88,60 @@ def open_chat_session_db(
         # and nothing else does, a READ would answer from no store.
         return None
     read = SessionDbAccess(access) is SessionDbAccess.READ
-    if read and not _store_exists(resolved.db_path):
+    if read:
+        if lifetime is None:
+            raise TypeError("a chat reader requires an owning ExitStack")
+        if not _store_exists(resolved.db_path):
+            return None
+        from persistence_assembly import open_persistence_reader
+
+        # Transfer only a successfully attached reader. A failed ready() also
+        # releases the backend, even if the caller keeps its stack for other heads.
+        with ExitStack() as opening:
+            try:
+                db = opening.enter_context(open_persistence_reader(resolved.db_path))
+                db.ready()
+            except Exception:
+                logger.debug("chat reader unavailable", exc_info=True)
+                return None
+            setattr(db, CANONICAL_SESSION_PERSISTENCE_ATTR, True)
+            lifetime.enter_context(opening.pop_all())
+            return db
+    try:
+        db = open_head_writer(resolved)
+    except Exception:
+        logger.debug("chat writer unavailable", exc_info=True)
         return None
     try:
-        from hermes_state import SessionDB
-
-        db = SessionDB(db_path=resolved.db_path, read_only=read)
-    except Exception:
-        return None
-    if not read:
         prepare_chat_session_writer(db, resolved)
+    except BaseException:
+        db.close()
+        raise
     return db
 
 
+def open_head_writer(scope: ChatSessionScope):
+    """Own one reference to the chosen profile, ready before publication or generation checks."""
+    from persistence_assembly import open_persistence, profile_scope
+
+    if scope.refusal is not None:
+        raise RuntimeError(scope.refusal)
+    writer = open_persistence(profile_scope(home=scope.head_home), eager=True)
+    setattr(writer, CANONICAL_SESSION_PERSISTENCE_ATTR, True)
+    return writer
+
+
 @contextmanager
-def chat_session_db_read_scope():
-    """Attach the process chat ``SessionDB`` read-only for one read and CLOSE it on the way out.
-
-    Every led build used to bind the handle into a local and drop it, so a serve accumulated one
-    live SQLite connection per build; SQLite keeps the chat ``-wal`` for as long as a connection is
-    open, so that leak decided whether the next boot's core cache could hit. Ownership is a scope.
-
-    ``open_chat_session_db`` answers **None by contract** when the store is unavailable, so the
-    release has an explicit ``None`` arm (``contextlib.closing`` over ``None`` would raise at exit),
-    and a close that raises is logged at debug, never turned into a failed read.
-
-    Closing cannot poison the key a build is stored under: ``build_snapshot`` stats the input
-    fingerprint BEFORE it calls the builder, and the close is key-neutral only because
-    ``core_cache._wal_without_frames_is_content_free`` collapses an absent and a frameless WAL.
-    The PROCESS head only: the history summary opens each ``per_profile`` head beside it.
-    """
-
-    session_db = open_chat_session_db(access=SessionDbAccess.READ)
+def chat_session_db_read_scope(scope: ChatSessionScope | None = None):
+    """Borrow an existing chat head until scope exit. An unavailable head yields None."""
+    lifetime = ExitStack()
     try:
-        yield session_db
+        yield open_chat_session_db(scope, access=SessionDbAccess.READ, lifetime=lifetime)
     finally:
-        if session_db is not None:
-            try:
-                session_db.close()
-            except Exception:  # a read must not fail on release
-                logger.debug("closing the chat SessionDB failed", exc_info=True)
+        try:
+            lifetime.close()
+        except Exception:
+            logger.debug("closing the chat reader failed", exc_info=True)
 
 
 def prepare_chat_session_writer(db: Any, scope: ChatSessionScope) -> None:

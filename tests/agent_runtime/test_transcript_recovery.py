@@ -1,6 +1,8 @@
 """Durable transcript outcomes and exact-turn dismissal, across a fresh read."""
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import message_repository
+
 import pytest
 
 from agent_runtime.chats import turn_resolve
@@ -14,7 +16,11 @@ class TranscriptDB:
     def __init__(self, rows):
         self.rows = rows
 
-    def get_messages(self, session_id, include_inactive=False):
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
         return self.rows
 
 

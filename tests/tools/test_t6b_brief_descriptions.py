@@ -152,9 +152,9 @@ def test_shell_policy_left_the_terminal_wire_but_stays_upstreams():
 
 
 def test_tool_describe_injected_into_resolved_lane():
-    import model_tools
+    import tools.schemas
 
-    defs = model_tools.get_tool_definitions(
+    defs = tools.schemas.get_tool_definitions(
         enabled_toolsets=["session_search", "file"], quiet_mode=True
     )
     names = [d["function"]["name"] for d in defs]

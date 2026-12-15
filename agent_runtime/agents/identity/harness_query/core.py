@@ -177,30 +177,33 @@ def _next_models(instance: Any) -> dict[str, Any]:
     (``persona_chat_session.next_turn_model_selection``). An unreadable answer says so, never guesses.
     """
 
-    try:
-        from agent_runtime.chats import resolve_instance_chat_scope
-        from agent_runtime.store import load_agent_runtime_config
-        from agent_runtime.agents.identity.roster import ensure_persisted_personas
-        from agent_runtime.vocabulary import apply_instance_model_overrides
-        from agent_runtime.chats import persona_session_db_for
-        from agent_runtime.chats import next_turn_model_selection
+    from agent_runtime.chats import chat_session_writer_owner
 
-        config = load_agent_runtime_config()
-        persona = next((row for row in ensure_persisted_personas(config) if row.id == instance.persona_id), None)
-        if persona is None:
-            return {"basis": "unresolved", "reason": "persona_not_in_roster"}
-        persona = apply_instance_model_overrides(persona, instance)
-        session_db = persona_session_db_for(resolve_instance_chat_scope(instance))
-        default_chat = str(instance.default_chat_session_id or "") or None
-        common = {"session_db": session_db, "persona": persona, "config": config, "instance": instance}
-        answers = {
-            "basis": "resolved_now",
-            "default_chat_session_id": default_chat,
-            "default_chat": _model_answer(next_turn_model_selection(session_id=default_chat, **common)),
-            "new_dispatch": _model_answer(next_turn_model_selection(
-                session_id=None, dispatched_from={"predecessor_chat_session_id": default_chat or ""}, **common)),
-        }
-        return answers
+    try:
+        with chat_session_writer_owner():
+            from agent_runtime.chats import resolve_instance_chat_scope
+            from agent_runtime.store import load_agent_runtime_config
+            from agent_runtime.agents.identity.roster import ensure_persisted_personas
+            from agent_runtime.vocabulary import apply_instance_model_overrides
+            from agent_runtime.chats import persona_session_db_for
+            from agent_runtime.chats import next_turn_model_selection
+
+            config = load_agent_runtime_config()
+            persona = next((row for row in ensure_persisted_personas(config) if row.id == instance.persona_id), None)
+            if persona is None:
+                return {"basis": "unresolved", "reason": "persona_not_in_roster"}
+            persona = apply_instance_model_overrides(persona, instance)
+            session_db = persona_session_db_for(resolve_instance_chat_scope(instance))
+            default_chat = str(instance.default_chat_session_id or "") or None
+            common = {"session_db": session_db, "persona": persona, "config": config, "instance": instance}
+            answers = {
+                "basis": "resolved_now",
+                "default_chat_session_id": default_chat,
+                "default_chat": _model_answer(next_turn_model_selection(session_id=default_chat, **common)),
+                "new_dispatch": _model_answer(next_turn_model_selection(
+                    session_id=None, dispatched_from={"predecessor_chat_session_id": default_chat or ""}, **common)),
+            }
+            return answers
     except Exception as exc:  # a read must answer; the turn's own receipt stays the record
         return {"basis": "unresolved", "reason": f"{type(exc).__name__}"}
 

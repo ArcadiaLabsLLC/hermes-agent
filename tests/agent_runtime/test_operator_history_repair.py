@@ -1,10 +1,12 @@
 """Regression checks for review findings: guards, admission and crash evidence."""
+
+from agent_runtime.upstream_doors import session_record_row, transcript_rows
 from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 import threading
 from dataclasses import replace
 import pytest
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.chats import history_controls
 from persistence.sqlite._state.errors import (
     SessionActiveWriteGuardError, SessionCompressionInProgressError, SessionTurnLeaseLostError,
@@ -24,8 +26,8 @@ def test_native_write_guards_are_definite_refusals(tmp_path, monkeypatch, action
     result = call("history.apply", request)
     assert result["error"]["code"] == 4090
     assert result["error"]["data"]["reason"] == "conversation_busy"
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        assert db.get_messages(target["session_id"]) == before
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        assert transcript_rows(db, target["session_id"]) == before
 
 
 def test_in_place_rewind_writer_race_has_no_alternation_or_missing_row_escape(tmp_path, monkeypatch):
@@ -41,9 +43,9 @@ def test_in_place_rewind_writer_race_has_no_alternation_or_missing_row_escape(tm
     monkeypatch.setattr(rewind_store, "plan_user_turn_rewind", changed_content)
     result = call("history.apply", request)
     assert result["error"]["data"]["reason"] == "history_changed", result
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        assert len(db.get_messages(target["session_id"])) == len(before)
-        assert db.get_session(target["session_id"])["rewind_count"] == 0
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        assert len(transcript_rows(db, target["session_id"])) == len(before)
+        assert session_record_row(db, target["session_id"])["rewind_count"] == 0
 
 
 def test_two_short_admissions_wait_instead_of_false_history_conflict(tmp_path, monkeypatch):

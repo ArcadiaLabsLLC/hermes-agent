@@ -20,6 +20,8 @@ that hit (``None``: the hit is in the newest page).
 
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
@@ -77,43 +79,43 @@ def persona_chat_session_search(
         scope, refusal = _resolve_scope(session_id, _bounded_message_tail(bounded))
         if refusal is not None:
             return refusal
-        db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.READ)
-    if db is not None and (refusal := chat_owner_refusal(session_id, client_scope, session_db=db)) is not None:
-        return _with_chat_scope(refusal, scope)
-    messages, status, unread = _safe_curated_messages(db, session_id=session_id, preview=False)
-    if unread is not None:
-        return _with_chat_scope({"ok": False, "error_kind": unread["error_kind"], "error": unread["detail"],
-                                 "session_id": session_id, "limit": bounded}, scope)
-    end = len(messages)
-    if before:
-        cursor = _decode_history_cursor(before)
-        if cursor is None or cursor.get("session_id") != session_id:
-            return _cursor_refusal("search cursor is malformed or belongs to another session", session_id)
-        before_id = safe_assignment_text(cursor.get("before_id"), limit=160)
-        end = next((index for index, row in enumerate(messages) if row.get("id") == before_id), None)
-        if end is None:
-            return _cursor_refusal("search cursor no longer resolves in this session", session_id)
-    hits: list[dict[str, Any]] = []
-    has_more = False
-    for index in range(end - 1, -1, -1):
-        row = messages[index]
-        text = str(row.get("text") or "")
-        folded = text.casefold()
-        if not all(term in folded for term in terms):
-            continue
-        if len(hits) == bounded:
-            has_more = True
-            break
-        following = messages[index + 1]["id"] if index + 1 < len(messages) else None
-        hits.append({
-            "id": row["id"], "role": row.get("role"), "timestamp": row.get("timestamp"),
-            "snippet": _snippet(text, folded, terms),
-            "open_before": _encode_history_cursor(session_id, following) if following else None,
-        })
-    return _with_chat_scope({
-        "ok": True, "session_id": session_id, "query": query, "limit": bounded, "count": len(hits),
-        "has_more": has_more,
-        "next_before": _encode_history_cursor(session_id, hits[-1]["id"]) if has_more else None,
-        "history_revision": _history_revision(session_id, messages, session_db=db),
-        "redaction_status": status, "hits": hits,
-    }, scope)
+    with (nullcontext(db) if db is not None else chat_session_db.chat_session_db_read_scope(scope)) as db:
+        if db is not None and (refusal := chat_owner_refusal(session_id, client_scope, session_db=db)) is not None:
+            return _with_chat_scope(refusal, scope)
+        messages, status, unread = _safe_curated_messages(db, session_id=session_id, preview=False)
+        if unread is not None:
+            return _with_chat_scope({"ok": False, "error_kind": unread["error_kind"], "error": unread["detail"],
+                                     "session_id": session_id, "limit": bounded}, scope)
+        end = len(messages)
+        if before:
+            cursor = _decode_history_cursor(before)
+            if cursor is None or cursor.get("session_id") != session_id:
+                return _cursor_refusal("search cursor is malformed or belongs to another session", session_id)
+            before_id = safe_assignment_text(cursor.get("before_id"), limit=160)
+            end = next((index for index, row in enumerate(messages) if row.get("id") == before_id), None)
+            if end is None:
+                return _cursor_refusal("search cursor no longer resolves in this session", session_id)
+        hits: list[dict[str, Any]] = []
+        has_more = False
+        for index in range(end - 1, -1, -1):
+            row = messages[index]
+            text = str(row.get("text") or "")
+            folded = text.casefold()
+            if not all(term in folded for term in terms):
+                continue
+            if len(hits) == bounded:
+                has_more = True
+                break
+            following = messages[index + 1]["id"] if index + 1 < len(messages) else None
+            hits.append({
+                "id": row["id"], "role": row.get("role"), "timestamp": row.get("timestamp"),
+                "snippet": _snippet(text, folded, terms),
+                "open_before": _encode_history_cursor(session_id, following) if following else None,
+            })
+        return _with_chat_scope({
+            "ok": True, "session_id": session_id, "query": query, "limit": bounded, "count": len(hits),
+            "has_more": has_more,
+            "next_before": _encode_history_cursor(session_id, hits[-1]["id"]) if has_more else None,
+            "history_revision": _history_revision(session_id, messages, session_db=db),
+            "redaction_status": status, "hits": hits,
+        }, scope)

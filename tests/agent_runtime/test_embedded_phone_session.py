@@ -28,6 +28,9 @@ Killing mutations (applied, red recorded, reverted — see the commit message).
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import SessionQuery, SessionWindow
+
 import json
 import os
 import subprocess
@@ -229,13 +232,11 @@ def _reserved_chat_turn(phone: Phone, install_id: str) -> dict:
 
 def _what_the_turn_left(home: Path, store: FakeHostSecureStore) -> dict:
     """Read back the history the byte scan covers, and what the host was asked to protect."""
-    from hermes_state import SessionDB
+    from persistence_assembly import open_persistence, profile_scope
 
-    db = SessionDB(home / "state.db")
-    try:
-        transcript = json.dumps([db.get_messages(row["id"]) for row in db.list_sessions_rich(limit=10)])
-    finally:
-        db.close()
+    with open_persistence(profile_scope(home=home), eager=True) as db:
+        rows = db.sessions.list_sessions(SessionQuery(), SessionWindow(limit=10))
+        transcript = json.dumps([transcript_rows(db, row.as_list_row()["id"]) for row in rows])
     return {
         "chat_auth": [auth for auth, body in Provider.requests if CHAT in json.dumps(body)],
         "key_in_store": any(SECRET.encode() in value for value in store.slots.values()),

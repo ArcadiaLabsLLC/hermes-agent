@@ -12,6 +12,9 @@ import sys
 
 import pytest
 
+from persistence.conversation.messages import NewMessage
+from persistence.conversation.sessions import NewSession
+
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import read_chat_turn_receipt
 from agent_runtime.chats import chat_live_log, default_persona_session_db, require_peer_chat
@@ -91,7 +94,7 @@ def start_chat(lane):
     assert lane.finish() == 0
     root, = lane.roots
     with closing(default_persona_session_db()) as db:
-        db.append_message(root, "user", "private message")
+        db.messages.append(root, NewMessage(role="user", content="private message"))
     return root
 
 
@@ -125,7 +128,7 @@ def test_only_creator_can_resume_before_admission(lane, owned):
 def test_no_adoption(lane, config):
     root = "persona_chat_" + lane.target + "_90123456789a"
     with closing(default_persona_session_db()) as db:
-        db.create_session(root, source="mission_chat", model_config=config)
+        db.sessions.create(NewSession(session_id=root, source="mission_chat", model_config=config))
     answer = lane.execute(A, "adopt", session_id=root, new_session=True)
     assert "error" in answer, answer
     assert not lane.inflight and read_chat_turn_receipt("adopt") is None
@@ -225,14 +228,14 @@ def after_restart(home, target, root, handle):
 def test_compression_preserves_peer_ownership(tmp_path, monkeypatch):
     from agent_runtime.chats import ConversationOwnerError, require_peer_owner
     from tests.agent_runtime.test_chat_owner_reach import _chat, _compress
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     root = _chat(tmp_path, monkeypatch, None)["session_id"]
     home = tmp_path / "home"
-    with closing(SessionDB(home / "state.db")) as db:
+    with closing(open_test_store(db_path=home / "state.db")) as db:
         session_store(db).sessions.patch_model_config(root, {"peer_install_id": A})
         child = _compress(home, root)
-        row = db.get_session(child)
+        row = db.sessions.get(child).as_session_row()
         require_peer_owner(row, A)
         with pytest.raises(ConversationOwnerError):
             require_peer_owner(row, B)

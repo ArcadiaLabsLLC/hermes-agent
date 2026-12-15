@@ -24,9 +24,10 @@ PROFILE = "bundled-desktop"
 
 def _selected(disabled):
     """The tool names Hermes's own selection produces for the CLI bundle (before check_fn filtering)."""
-    import model_tools
+    import tools.schemas  # registers the tools before selection
+    from tools.toolsets import _select_tool_names
 
-    return model_tools._select_tool_names(["hermes-cli"], disabled, True)
+    return _select_tool_names(["hermes-cli"], disabled, True)
 
 
 def test_profile_switches_the_listed_toolsets_off():

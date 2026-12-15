@@ -27,6 +27,9 @@ disk. Killing mutations (reds seen 2026-11-22, lane w1122d-hmworkdir):
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 from types import SimpleNamespace
 
@@ -116,10 +119,14 @@ def test_no_history_row_names_the_workdir(grounded_turn):
     from agent_runtime.chats import persona_chat_session_messages
 
     # The native rows the real runtime writes (the fake provider writes none), keyed to the turn's record.
-    grounded_turn.db.create_session(_SESSION_ID, "agent_runtime_persona_chat")
-    grounded_turn.db.append_message(_SESSION_ID, "user", "please answer", platform_message_id="workdir_turn")
-    grounded_turn.db.append_message(_SESSION_ID, "assistant", "hello world",
-                                    platform_message_id="workdir_turn:assistant:1")
+    grounded_turn.db.sessions.create(NewSession(session_id=_SESSION_ID, source="agent_runtime_persona_chat"))
+    grounded_turn.db.messages.append(
+        _SESSION_ID, NewMessage(platform_message_id="workdir_turn", role="user", content="please answer")
+    )
+    grounded_turn.db.messages.append(
+        _SESSION_ID,
+        NewMessage(platform_message_id="workdir_turn:assistant:1", role="assistant", content="hello world"),
+    )
     page =persona_chat_session_messages(session_id=_SESSION_ID, session_db=grounded_turn.db)
     text = json.dumps(page, default=str)
     assert "hello world" in text, "the page carries the turn's reply row (else this test proves nothing)"

@@ -7,6 +7,10 @@ Split from one 5,169-line file so the per-file runner parallelises it
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 
 import pytest
@@ -115,7 +119,7 @@ def test_create_operator_chat_from_same_template_gets_distinct_sessions(isolate_
 
 
 def test_operator_chat_history_binds_by_unique_session(isolate_agent_runtime_root):
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     store = PersonaInstanceStore()
     first = store.create_operator_chat(
@@ -126,18 +130,20 @@ def test_operator_chat_history_binds_by_unique_session(isolate_agent_runtime_roo
         persona_id="profile_reviewer",
         display_name="Reviewer Two",
     )
-    db = SessionDB()
+    db = open_test_store()
     for session_id, text in (
         (first.default_chat_session_id, "first only"),
         (second.default_chat_session_id, "second only"),
     ):
-        db.create_session(
-            session_id=session_id,
-            source="agent_runtime_persona_chat",
-            model=None,
-            system_prompt="test persona chat",
+        db.sessions.create(
+            NewSession(
+                session_id=session_id,
+                source="agent_runtime_persona_chat",
+                model=None,
+                system_prompt="test persona chat",
+            )
         )
-        db.append_message(session_id=session_id, role="assistant", content=text)
+        db.messages.append(session_id, NewMessage(role="assistant", content=text))
 
     rows = persona_chat_history_summary(
         persona_instances=store.list_all(),
@@ -514,7 +520,7 @@ def test_persona_instance_open_chat_binds_old_chat_without_ticking(
     assert instance.current_task_id is None
     assert instance.active_run_id is None
     assert RunStore().list_all() == []
-    assert session_db.get_session(instance.default_chat_session_id) is not None
+    assert session_record_row(session_db, instance.default_chat_session_id) is not None
     assert session_store(session_db).sessions.get_title(instance.default_chat_session_id) == f"{instance.display_name} chat"
     payload = json.loads(capsys.readouterr().out)
     assert payload["previous_session_id"] == previous.default_chat_session_id
@@ -577,7 +583,7 @@ def test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays
     assert first["idempotent_replay"] is False
     assert first["mint_receipt_state"] == "bound"
     assert PersonaInstanceStore().get(existing.id).default_chat_session_id == first["session_id"]
-    assert session_db.get_session(first["session_id"]) is not None
+    assert session_record_row(session_db, first["session_id"]) is not None
 
     assert chat_open._cmd_persona_instance_open_chat(args) == 0
     replay = json.loads(capsys.readouterr().out)

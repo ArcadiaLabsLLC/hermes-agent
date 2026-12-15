@@ -11,6 +11,9 @@ Real profile stores and the RPC dispatcher; no serve or provider process. Killin
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 from dataclasses import replace
 
 from agent_runtime.serve import serve_rpc
@@ -99,13 +102,17 @@ def test_a_scoped_caller_cannot_dismiss_in_another_scopes_chat(tmp_path, monkeyp
     from contextlib import closing
 
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     target = fixture(tmp_path / "phone", monkeypatch, "Owner")
     owners = f"persona_chat_{target['persona_instance_id']}_0a0a0a000001"
-    with closing(SessionDB(db_path=tmp_path / "phone" / "state.db")) as db:
-        db.create_session(owners, source=PERSONA_CHAT_SESSION_SOURCE, model_config={"client_scope": "a" * 64})
-        db.append_message(owners, "user", "hello")
+    with closing(open_test_store(db_path=tmp_path / "phone" / "state.db")) as db:
+        db.sessions.create(
+            NewSession(
+                session_id=owners, source=PERSONA_CHAT_SESSION_SOURCE, model_config={"client_scope": "a" * 64}
+            )
+        )
+        db.messages.append(owners, NewMessage(role="user", content="hello"))
     token = PersonaChatClarifyTicketStore().mint(
         chat_session_id=owners, persona_instance_id=target["persona_instance_id"],
         persona_id=target["persona_id"], question=QUESTION)

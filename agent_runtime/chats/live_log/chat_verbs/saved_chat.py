@@ -1,6 +1,8 @@
 """Resolve a saved agent chat for a metadata write without opening the chat."""
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from typing import Any, Iterator
@@ -34,7 +36,7 @@ def saved_chat(session_id: str, *, asker_scope: str | None, pinned_instance: str
     with ExitStack() as lease:
         try:
             db = lease.enter_context(_acquired_persona_session_db(session_id))
-            row = db.get_session(session_id)
+            row = session_record_row(db, session_id)
         except PersonaChatPersistenceError as exc:
             raise SavedChatRefused(session_id, ChatErrorKind.CHAT_SESSION_DB_UNAVAILABLE, str(exc),
                                    persistence_operation=exc.operation) from exc

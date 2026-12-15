@@ -405,11 +405,12 @@ def _far_completions(monkeypatch, handle: str, size: int) -> None:
 
 def test_the_peer_keyhole_serves_a_local_artifact_to_a_paired_install(seeded, tmp_path):
     from contextlib import closing
-    from hermes_state import SessionDB
+    from persistence.conversation.sessions import NewSession
+    from tests._downstream.state_db_scope import open_test_store
 
-    with closing(SessionDB(tmp_path / "state.db")) as db:
-        db.create_session("persona_chat_test", source="mission_chat",
-                          model_config={"peer_install_id": PEER.peer_install_id})
+    with closing(open_test_store(db_path=tmp_path / "state.db")) as db:
+        db.sessions.create(NewSession(session_id="persona_chat_test", source="mission_chat",
+                                      model_config={"peer_install_id": PEER.peer_install_id}))
     reply = _peer_call({"handle": "sha256:" + hashlib.sha256(seeded[1]).hexdigest()})
 
     assert base64.b64decode(reply["result"]["data"]) == seeded[1]

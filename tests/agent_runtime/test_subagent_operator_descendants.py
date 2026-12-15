@@ -13,6 +13,8 @@ History reader already follows (``history_store.owned_history_sessions``).
 Killing mutation (recorded red in the commit body): ``operator._belongs`` stops at the record's own owner
 session (the code as it was) → ``test_a_helpers_own_helper_is_listed_under_its_parent_and_can_be_addressed`` red.
 """
+
+from persistence.conversation.sessions import NewSession
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
@@ -25,13 +27,20 @@ from agent.subagents.registry import _unregister_subagent
 from tests.agent_runtime.test_operator_session_inspection import target, inspect
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent  # fixtures
 from tests.agent_runtime.test_instance_conversation_owner import chat_head  # fixture
-from tests.agent_runtime.test_subagent_worker_ownership import Child
 
 
 @pytest.fixture
 def roster(placed_agent):
     """``register(key, owner_session, parent=None)`` puts one live child in the registry; ``ids()`` reads
     the conversation's roster through the dispatcher."""
+
+    class Child:
+        """A live child has identity and can be held by weak reference."""
+
+        def __init__(self, key):
+            self._subagent_id = key
+            self._delegate_depth = 1
+            self.model = "actual-model"
 
     params = target(placed_agent["persona_instance_id"])
     made = []
@@ -40,7 +49,7 @@ def roster(placed_agent):
         def register(key, owner_session, parent=None):
             child = Child(key)
             child._session_db = db
-            child.logs_dir = Path(db.db_path).parent / "sessions"
+            child.logs_dir = db.scope.profile_dir / "sessions"
             if parent is not None:
                 child._parent_subagent_id, child._delegate_depth = parent._subagent_id, 2
             _register_child(child, SimpleNamespace(session_id=owner_session), f"goal of {key}",
@@ -62,8 +71,14 @@ def roster(placed_agent):
 
 
 def test_a_helpers_own_helper_is_listed_under_its_parent_and_can_be_addressed(roster):
-    roster.db.create_session("helper-session", "test", parent_session_id=roster.conversation,
-                             model_config={"_delegate_from": roster.conversation})
+    roster.db.sessions.create(
+        NewSession(
+            session_id="helper-session",
+            source="test",
+            parent_session_id=roster.conversation,
+            model_config={"_delegate_from": roster.conversation},
+        )
+    )
     helper = roster.register("helper", roster.conversation)
     roster.register("helpers-helper", "helper-session", parent=helper)
 
@@ -78,10 +93,22 @@ def test_a_helpers_own_helper_is_listed_under_its_parent_and_can_be_addressed(ro
 
 
 def test_a_helper_two_levels_down_is_listed_too(roster):
-    roster.db.create_session("helper-session", "test", parent_session_id=roster.conversation,
-                             model_config={"_delegate_from": roster.conversation})
-    roster.db.create_session("deeper-session", "test", parent_session_id="helper-session",
-                             model_config={"_delegate_from": "helper-session"})
+    roster.db.sessions.create(
+        NewSession(
+            session_id="helper-session",
+            source="test",
+            parent_session_id=roster.conversation,
+            model_config={"_delegate_from": roster.conversation},
+        )
+    )
+    roster.db.sessions.create(
+        NewSession(
+            session_id="deeper-session",
+            source="test",
+            parent_session_id="helper-session",
+            model_config={"_delegate_from": "helper-session"},
+        )
+    )
     roster.register("deepest", "deeper-session")
     assert set(roster.rows()) == {"deepest"}
 
@@ -89,20 +116,40 @@ def test_a_helper_two_levels_down_is_listed_too(roster):
 def test_only_a_delegation_edge_into_this_conversation_makes_a_helper_its_own(roster):
     """The controls: nothing is listed that the conversation did not, through its helpers, start."""
 
-    roster.db.create_session("another-conversation", "test")
-    roster.db.create_session("their-helper", "test", parent_session_id="another-conversation",
-                             model_config={"_delegate_from": "another-conversation"})
-    roster.db.create_session("a-branch", "test", parent_session_id=roster.conversation,
-                             model_config={"_branched_from": roster.conversation})
-    roster.db.create_session("a-loop", "test", model_config={"_delegate_from": "a-loop"})
+    roster.db.sessions.create(NewSession(session_id="another-conversation", source="test"))
+    roster.db.sessions.create(
+        NewSession(
+            session_id="their-helper",
+            source="test",
+            parent_session_id="another-conversation",
+            model_config={"_delegate_from": "another-conversation"},
+        )
+    )
+    roster.db.sessions.create(
+        NewSession(
+            session_id="a-branch",
+            source="test",
+            parent_session_id=roster.conversation,
+            model_config={"_branched_from": roster.conversation},
+        )
+    )
+    roster.db.sessions.create(
+        NewSession(session_id="a-loop", source="test", model_config={"_delegate_from": "a-loop"})
+    )
     roster.register("of-another-conversation", "their-helper")
     roster.register("of-a-branch", "a-branch")
     roster.register("of-a-loop", "a-loop")
     roster.register("of-no-session", "never-created")
     assert roster.rows() == {}
 
-    roster.db.create_session("helper-session", "test", parent_session_id=roster.conversation,
-                             model_config={"_delegate_from": roster.conversation})
+    roster.db.sessions.create(
+        NewSession(
+            session_id="helper-session",
+            source="test",
+            parent_session_id=roster.conversation,
+            model_config={"_delegate_from": roster.conversation},
+        )
+    )
     other_profile = roster.register("other-profile", "helper-session")
-    other_profile.logs_dir = Path(roster.db.db_path).parent / "elsewhere" / "sessions"
+    other_profile.logs_dir = roster.db.scope.profile_dir / "elsewhere" / "sessions"
     assert roster.rows() == {}, "a child of another profile home stays out, whatever its lineage says"

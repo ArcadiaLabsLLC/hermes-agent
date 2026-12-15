@@ -9,6 +9,9 @@ The ``persona_chat_turn`` overlay ranks with the very same bound (``persona_chat
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import SessionQuery, SessionWindow
+from persistence.conversation.messages import NewMessage
+
 import json
 
 from agent_runtime.chat_turn import persist_mission_chat_turn
@@ -108,22 +111,6 @@ def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_ru
     assert len(kept) == FRAME_RECENT_CHATS + 2
 
 
-class _CountingStore:
-    """The real SessionDB, counting the rows each ``list_sessions_rich`` read hands back."""
-
-    def __init__(self, db) -> None:
-        self._db = db
-        self.rows_read = 0
-
-    def list_sessions_rich(self, **kwargs):
-        rows = self._db.list_sessions_rich(**kwargs)
-        self.rows_read += len(rows)
-        return rows
-
-    def __getattr__(self, name):
-        return getattr(self._db, name)
-
-
 def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtime_root, home):
     """60 chats, the instance bound to the OLDEST: one page of 40 and the pin, not every page.
 
@@ -143,14 +130,23 @@ def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtim
     for root in roots:
         assert ensure_persona_chat_session(session_db=db, session_id=root, persona_id="dev", title=root,
                                            required=True)
-        db.append_message(root, "user", f"hello {root}")
+        db.messages.append(root, NewMessage(role="user", content=f"hello {root}"))
     instances = [_instance(INSTANCE, roots[0])]
-    store = _CountingStore(db)
+    rows_read = 0
+    list_sessions = db.sessions.list_sessions
+
+    def count_page(query, window):
+        nonlocal rows_read
+        rows = list_sessions(query, window)
+        rows_read += len(rows)
+        return rows
+
+    db.sessions.list_sessions = count_page
     accountant = ProjectionAccountant("persona_chat_history")
 
-    kept = persona_chat_frame_history(persona_instances=instances, session_db=store, accountant=accountant)
+    kept = persona_chat_frame_history(persona_instances=instances, session_db=db, accountant=accountant)
 
-    assert store.rows_read <= FRAME_RECENT_CHATS * 4 + 1
+    assert rows_read <= FRAME_RECENT_CHATS * 4 + 1
     assert sorted(row["session_id"] for row in kept) == sorted([roots[0], *roots[-FRAME_RECENT_CHATS:]])
     full = {
         row["session_id"]: row

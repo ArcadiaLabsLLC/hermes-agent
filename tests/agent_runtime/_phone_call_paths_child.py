@@ -106,7 +106,7 @@ project.mkdir(parents=True)
 
 @case("tool_call")
 def _tool_call():
-    """A phone agent's read_file, through the entry every tool call takes (upstream model_tools)."""
+    """A phone agent's read_file, through the entry every tool call takes (upstream tools.calls)."""
     from agent_runtime.phone import file_tools as phone_file_tools
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspaces import bind, declare
@@ -116,15 +116,15 @@ def _tool_call():
     bind(workspace, "notes", str(project), issued_at=T0)
     # The phone's embedded entry registers them (EmbeddedServe.start), under the installed phone profile,
     # though the plan ships upstream's file_tools (forced tree) where a presence probe would find it.
-    import model_tools
+    import tools.calls
 
     registered = phone_file_tools.ensure_phone_file_tools()
-    first = json.loads(model_tools.handle_function_call("read_file", {"path": "notes/TODO.md"}))
+    first = json.loads(tools.calls.handle_function_call("read_file", {"path": "notes/TODO.md"}))
     # The turn-end cleanup (agent.client_lifecycle forget_file_state) imports upstream's module lazily;
     # its module-level registrations must not take the four names back.
     import tools.file_tools
 
-    again = json.loads(model_tools.handle_function_call("read_file", {"path": "notes/TODO.md"}))
+    again = json.loads(tools.calls.handle_function_call("read_file", {"path": "notes/TODO.md"}))
     return {"registered": registered, "first": first, "after_upstreams_import": again}
 
 

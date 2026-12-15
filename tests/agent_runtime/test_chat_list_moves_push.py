@@ -40,13 +40,15 @@ _OTHER_PROCESS_MINT = """
 import sys
 from agent_runtime.agents import persona_chat_session_id_for
 from agent_runtime.chats import ensure_persona_chat_session
-from hermes_state import SessionDB
-db = SessionDB(sys.argv[1])
+from pathlib import Path
+from persistence_assembly import open_persistence, profile_scope
+db = open_persistence(profile_scope(home=Path(sys.argv[1]).parent), eager=True)
 session_id = persona_chat_session_id_for("personainst_cli_1")
 assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="qa", required=True,
                                    client_scope="a" * 64)
 assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="qa", required=True,
                                    client_scope="a" * 64)
+db.close()
 print(session_id)
 """
 

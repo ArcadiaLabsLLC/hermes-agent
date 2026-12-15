@@ -6,7 +6,7 @@ answers "what may this persona do"; this module answers "what does the provider 
 may only DEFER or DROP a name the capability already holds, never add one.
 
 :func:`compute_tool_surface` runs the chain the agent factory runs — upstream's
-``model_tools.get_tool_definitions(skip_tool_search_assembly=True)`` for availability, upstream's
+``tools.schemas.get_tool_definitions(skip_tool_search_assembly=True)`` for availability, upstream's
 ``tools.deferral.assemble_tool_defs`` with the persona's defer for the split, the run's block —
 and partitions every requested name into exactly one :class:`ToolDisposition`
 (``eager | deferred | unavailable | blocked``) with one :class:`DispositionReason`. The reason
@@ -292,7 +292,7 @@ def requested_tool_names(
 ) -> set[str]:
     """The names the toolset selection REQUESTS, before any check_fn — upstream's definitions.
 
-    ``toolsets.resolve_toolset`` is the definition ``model_tools`` selects by. The preview's
+    ``toolsets.resolve_toolset`` is the definition ``tools.schemas`` selects by. The preview's
     ``tool_names.cached_tool_names_for_toolsets`` answers a different question (which tools
     REGISTER into a toolset) and so cannot see ``browser_exec``, which upstream's ``browser``
     toolset lists by name while it registers into ``browser-use`` (note §5 item 2).
@@ -307,7 +307,7 @@ def requested_tool_names(
         names.update(toolsets.resolve_toolset(str(toolset)))
     for toolset in disabled_toolsets or ():
         # A bundle re-lists the core without owning it; disabling one removes its delta only
-        # (upstream's own helper for exactly this — ``model_tools._apply_toolset_selection``).
+        # (upstream's own helper for exactly this — ``tools.toolsets._apply_toolset_selection``).
         spec = toolsets.get_toolset(str(toolset)) or {}
         if str(toolset).startswith("hermes-") or spec.get("posture"):
             names.difference_update(toolsets.bundle_non_core_tools(str(toolset)))
@@ -482,11 +482,11 @@ def compute_tool_surface(
     answer — this module is policy, admission is a store.
     """
 
-    import model_tools
+    import tools.schemas
 
     enabled = None if enabled_toolsets is None else [str(name) for name in enabled_toolsets]
     disabled = [str(name) for name in disabled_toolsets or ()] or None
-    raw = model_tools.get_tool_definitions(
+    raw = tools.schemas.get_tool_definitions(
         enabled_toolsets=enabled, disabled_toolsets=disabled, quiet_mode=True,
         skip_tool_search_assembly=True,
     ) or []

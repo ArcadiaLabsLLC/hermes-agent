@@ -343,12 +343,13 @@ def read_chat_lane_tail(
 
     if peer:
         from agent_runtime.chats import existing_chat_session, require_peer_owner
+        from agent_runtime.upstream_doors import session_record_row
 
         try:
             with existing_chat_session(session_id=target_session) as chat:
                 require_peer_owner(chat.row, peer_install_id)
                 data = persona_chat_session_messages(session_id=target_session, limit=bounded, session_db=chat.db)
-                require_peer_owner(chat.db.get_session(target_session), peer_install_id)
+                require_peer_owner(session_record_row(chat.db, target_session), peer_install_id)
         except Exception:
             return {"ok": False, "error_kind": "foreign_session", "error": "Thread unavailable."}
     else:

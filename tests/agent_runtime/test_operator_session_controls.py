@@ -1,4 +1,6 @@
 """The native Console seam: exact-owner settings and real guarded actions."""
+
+from agent_runtime.upstream_doors import session_record_row
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import json
@@ -46,7 +48,7 @@ def test_settings_persist_per_chat_without_rewriting_native_history(chat):
     # v0.22.2 lists gpt-6.1-sol on openai with an ultrafast tier, so the picker offers it.
     assert {row["id"] for row in facts["speed"]["options"]} == {"", "priority", "ultrafast", "auto", "cold"}
     with closing(default_persona_session_db()) as db:
-        before = db.get_session(chat["session_id"])
+        before = session_record_row(db, chat["session_id"])
     selected = set_control(chat, "approval_mode", "manual")
     assert selected["result"]["controls"]["approval"]["mode"] == "manual"
     selected = set_control(chat, "service_tier", "priority")
@@ -54,7 +56,7 @@ def test_settings_persist_per_chat_without_rewriting_native_history(chat):
     assert SessionControlStore().read(chat["session_id"])["service_tier"] == "priority"
     assert resolved_session_controls("another-chat", provider="openai", model="gpt-6.1-sol")["approval"]["mode"] == "smart"
     with closing(default_persona_session_db()) as db:
-        assert db.get_session(chat["session_id"]) == before
+        assert session_record_row(db, chat["session_id"]) == before
     assert set_control(chat, "approval_mode", None)["result"]["controls"]["approval"]["source"] == "profile"
     capture = os.getenv("HERMES_TEST_TMP_ROOT")
     if capture:

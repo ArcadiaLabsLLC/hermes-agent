@@ -34,7 +34,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 from hermes_cli.harness_parts.persona import (
     chat_delete,
@@ -103,28 +103,9 @@ def _args(client_message_id: str):
     )
 
 
-class _TranscriptDB(SessionDB):
-    """The chat lane's session store for these rows: a real store on a fresh ``state.db``.
-
-    Each open is a new empty store, as each open of the old in-memory double was. A subclass
-    defined HERE is deliberately NOT canonical persistence (no
-    ``__hermes_canonical_session_persistence__``, its class module is not ``hermes_state``), so
-    the ``unknown_chat_session`` / ``foreign_chat_session`` guards correctly decline to refuse
-    against it — see ``agent_runtime.chats.sessions.chat_session_policy.is_canonical_session_persistence``.
-    The fork's reads of retired ``SessionDB`` methods go through the store handle it keeps
-    (``agent_runtime.upstream_doors.session_store``), so they answer from the same rows.
-    """
-
-    def __init__(self):
-        home = os.environ.get("HERMES_HOME") or None
-        super().__init__(Path(tempfile.mkdtemp(prefix="mission-chat-", dir=home)) / "state.db")
-
-    def all_messages(self) -> list[dict]:
-        """Every stored message, across every session this store holds."""
-        return [row for session in self.list_sessions_rich(
-                    limit=1000, include_children=True, include_archived=True, include_hidden=True,
-                    include_subagents=True)
-                for row in self.get_messages(session["id"])]
+def _TranscriptDB():
+    home = Path(tempfile.mkdtemp(prefix="mission-chat-", dir=os.environ["HERMES_HOME"]))
+    return open_test_store(home / "state.db", canonical=False)
 
 
 def _seed(monkeypatch, provider):

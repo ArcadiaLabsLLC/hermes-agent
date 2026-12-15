@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -16,6 +16,7 @@ from agent_runtime.chats.sessions import chat_scope_model
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions import chat_session_policy
 from agent_runtime.chats.sessions import chat_session_scope
+from agent_runtime.upstream_doors import session_record_row
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, recorded_client_scope, require_episode_owner, require_session_owner,
@@ -70,12 +71,10 @@ def existing_chat_session(*, session_id: str, client_scope: str | None = None) -
         raise ChatSessionReadRefused(refusal)
     if not scope.db_path.is_file():
         raise ChatSessionReadRefused({"ok": False, "error_kind": "session_not_found"})
-    db = chat_session_db.open_chat_session_db(
-        scope, access=chat_session_db.SessionDbAccess.READ)
-    if db is None:
-        raise ChatSessionReadRefused({"ok": False, "error_kind": "session_db_unavailable"})
-    with closing(db):
-        row = db.get_session(session_id)
+    with chat_session_db.chat_session_db_read_scope(scope) as db:
+        if db is None:
+            raise ChatSessionReadRefused({"ok": False, "error_kind": "session_db_unavailable"})
+        row = session_record_row(db, session_id)
         if row is None:
             raise ChatSessionReadRefused({"ok": False, "error_kind": "session_not_found"})
         try:
@@ -125,7 +124,7 @@ def verified_turn_account(session_db: Any, session_id: str, args: Any) -> tuple[
     if not session_id or session_db is None or (sender is None and monitor is None):
         return None
     try:
-        row = session_db.get_session(session_id)
+        row = session_record_row(session_db, session_id)
         require_session_owner(row, sender)
         owner = recorded_client_scope(row)
         if sender is not None:
@@ -166,7 +165,7 @@ def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db:
     if client_scope is None:
         return None
     refused = {"ok": False, "session_id": session_id, "error": "This conversation belongs to another account."}
-    db, owned = session_db, None
+    db, owned = session_db, ExitStack()
     try:
         if db is None:
             scope, refusal = _resolve_scope(session_id, _bounded_message_tail(1))
@@ -175,12 +174,11 @@ def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db:
                         "error": "This conversation's owner could not be checked."}
             if not scope.db_path.is_file():
                 return None
-            db = owned = chat_session_db.open_chat_session_db(
-                scope, access=chat_session_db.SessionDbAccess.READ)
+            db = owned.enter_context(chat_session_db.chat_session_db_read_scope(scope))
             if db is None:
                 return {**refused, "error_kind": ChatReadStatus.SCOPE_UNRESOLVED,
                         "error": "This conversation's owner could not be checked."}
-        row = db.get_session(session_id)
+        row = session_record_row(db, session_id)
         if row is not None:
             # MUTATION: return None here and test_chat_history_owner's other-account read answers 200.
             require_session_owner(row, client_scope)
@@ -190,8 +188,7 @@ def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db:
         return {**refused, "error_kind": ChatReadStatus.SCOPE_UNRESOLVED,
                 "error": "This conversation's owner could not be checked."}
     finally:
-        if owned is not None:
-            owned.close()
+        owned.close()
     return None
 
 
@@ -240,31 +237,30 @@ def persona_chat_session_messages(
         scope, refusal = _resolve_scope(session_id, bounded)
         if refusal is not None:
             return refusal
-        db = chat_session_db.open_chat_session_db(
-            scope, access=chat_session_db.SessionDbAccess.READ)
-    if db is not None and (refusal := chat_owner_refusal(session_id, client_scope, session_db=db)) is not None:
-        return _with_chat_scope(refusal, scope)
-    messages, status, unread = _safe_curated_messages(db, session_id=session_id)
-    if unread is not None:
-        # A read that did not happen is NOT an empty conversation. This used to
-        # return the full success envelope — ``ok: True``, ``count: 0``,
-        # ``redaction_status: "safe"`` — byte-identical to a genuinely empty
-        # chat, so an operator concluded their messages were lost and an agent
-        # hunting a missing turn was told authoritatively there were none.
+    with (nullcontext(db) if db is not None else chat_session_db.chat_session_db_read_scope(scope)) as db:
+        if db is not None and (refusal := chat_owner_refusal(session_id, client_scope, session_db=db)) is not None:
+            return _with_chat_scope(refusal, scope)
+        messages, status, unread = _safe_curated_messages(db, session_id=session_id)
+        if unread is not None:
+            # A read that did not happen is NOT an empty conversation. This used to
+            # return the full success envelope — ``ok: True``, ``count: 0``,
+            # ``redaction_status: "safe"`` — byte-identical to a genuinely empty
+            # chat, so an operator concluded their messages were lost and an agent
+            # hunting a missing turn was told authoritatively there were none.
+            return _with_chat_scope(
+                {
+                    "ok": False,
+                    "error_kind": unread["error_kind"],
+                    "error": unread["detail"],
+                    "session_id": session_id,
+                    "limit": bounded,
+                },
+                scope,
+            )
         return _with_chat_scope(
-            {
-                "ok": False,
-                "error_kind": unread["error_kind"],
-                "error": unread["detail"],
-                "session_id": session_id,
-                "limit": bounded,
-            },
+            _page(messages, session_id=session_id, bounded=bounded, before=before, status=status, db=db),
             scope,
         )
-    return _with_chat_scope(
-        _page(messages, session_id=session_id, bounded=bounded, before=before, status=status, db=db),
-        scope,
-    )
 
 
 def _resolve_scope(session_id: str, bounded: int) -> tuple[Any, dict[str, Any] | None]:
@@ -445,9 +441,10 @@ def share_owned_chat(workspace_id: str, session_id: str, shared: Any, *, client_
     # MUTATION: drop this check and test_chat_history_owner's other-account share copies the chat out.
     if session_id and (refused := chat_owner_refusal(session_id, client_scope)) is not None:
         raise SlotRefused(str(refused["error_kind"]), "session_id")
-    session_db = None
-    if session_id and shared is True:
-        scope = chat_session_scope.resolve_chat_session_scope(session_id=session_id)
-        session_db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.READ)
-    return export.share_workspace_chat(export.ChatHome.workspace(workspace_id), session_id, shared, session_db=session_db,
-                                       credentials=credentials)
+    with ExitStack() as readers:
+        session_db = None
+        if session_id and shared is True:
+            scope = chat_session_scope.resolve_chat_session_scope(session_id=session_id)
+            session_db = readers.enter_context(chat_session_db.chat_session_db_read_scope(scope))
+        return export.share_workspace_chat(export.ChatHome.workspace(workspace_id), session_id, shared, session_db=session_db,
+                                           credentials=credentials)

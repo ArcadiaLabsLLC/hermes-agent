@@ -24,6 +24,8 @@ Killing mutations (reds recorded in the commit body):
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+
 import pytest
 
 from agent.turn_failure_copy import FAILED_TURN_DISPLAY_KIND, FAILED_TURN_NOTICE
@@ -87,9 +89,9 @@ def test_a_cut_off_reply_reads_as_one_notice_the_cut_off_one(placed_agent, model
     _code, payload = operator_turn(instance, root, "msg-1", "Run the long job.").join(120)
 
     assert payload["reply"].startswith(CUT_OFF), payload["reply"]  # what the console draws live
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    stored = [row for row in SessionDB().get_messages(root) if row["role"] == "assistant"]
+    stored = [row for row in transcript_rows(open_test_store(), root) if row["role"] == "assistant"]
     assert [row.get("display_kind") for row in stored] == [FAILED_TURN_DISPLAY_KIND]  # the tail stays closed
     assert stored[0]["content"] == FAILED_TURN_NOTICE
     for name, said in _agent_words(instance, root).items():

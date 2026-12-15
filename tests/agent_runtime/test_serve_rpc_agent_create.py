@@ -26,6 +26,8 @@ Nothing here spawns a ``harness serve`` child: the handler is called through
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import json
 
 import pytest
@@ -797,7 +799,7 @@ def _chat_row(session_id: str):
 
     session_db = default_persona_session_db()
     try:
-        return session_db.get_session(session_id)
+        return session_record_row(session_db, session_id)
     finally:
         session_db.close()
 

@@ -1,4 +1,6 @@
 """Intelligence creation owns a transcript, never the cockpit's selection."""
+
+from agent_runtime.upstream_doors import session_record_row
 from contextlib import closing
 
 import pytest
@@ -46,8 +48,8 @@ def test_creation_retry_and_send_keep_cockpit_selection(placed_agent):
     assert replay["idempotent_replay"] and replay["session_id"] == first["session_id"]
     assert pointers(placed_agent) == before
     with closing(default_persona_session_db()) as db:
-        assert db.get_session(first["session_id"]) is not None
-        assert db.get_session(second["session_id"]) is not None
+        assert session_record_row(db, first["session_id"]) is not None
+        assert session_record_row(db, second["session_id"]) is not None
     target = {**params, "session_id": first["session_id"], "workspace_id": WORKSPACE}
     read = request("runtime.operator.conversation.read", target)
     assert read["result"]["session_id"] == first["session_id"]
@@ -109,11 +111,11 @@ def test_creation_is_console_authorized_and_rejects_selection_flags(placed_agent
 def test_retired_instance_cannot_create_an_independent_root(placed_agent):
     params = create_params(placed_agent)
     with closing(default_persona_session_db()) as db:
-        before = db.session_count()
+        before = db.sessions.count_sessions()
     retired = request("runtime.agent.retire", {"persona_instance_id": params["persona_instance_id"],
                                                "reason": "test"})
     assert "result" in retired
     assert "error" in request(CREATE_CONVERSATION_METHOD, params)
     with closing(default_persona_session_db()) as db:
-        assert db.session_count() == before
+        assert db.sessions.count_sessions() == before
 

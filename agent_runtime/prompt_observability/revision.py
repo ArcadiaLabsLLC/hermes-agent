@@ -14,6 +14,8 @@ deriving a revision from the snapshot frame. Two facts make it, both already hel
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import hashlib
 from typing import Any
 
@@ -34,7 +36,7 @@ def _stored_system_prompt(session_id: str) -> str | None:
     with chat_list_session_db() as session_db:
         if session_db is None:
             return None
-        row = session_db.get_session(session_id)
+        row = session_record_row(session_db, session_id)
     prompt = (row or {}).get("system_prompt")
     return prompt if isinstance(prompt, str) and prompt else None
 

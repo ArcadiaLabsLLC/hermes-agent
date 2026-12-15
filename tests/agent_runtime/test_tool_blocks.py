@@ -100,7 +100,7 @@ def plugin_pre_tool_call(monkeypatch):
 
 
 def test_a_blocked_tool_is_refused_through_the_tool_call_bridge(plugin_pre_tool_call):
-    import model_tools
+    import tools.calls
 
     calls: list = []
     _register_probe("mcp_pf1_probe_op", "mcp-pf1-probe", calls)
@@ -112,12 +112,12 @@ def test_a_blocked_tool_is_refused_through_the_tool_call_bridge(plugin_pre_tool_
     )
 
     with bound_tool_block(["mcp_pf1_probe_op"], session_ids=["s-pf1-bridge"]):
-        refused = json.loads(model_tools.handle_function_call(**call))
+        refused = json.loads(tools.calls.handle_function_call(**call))
     assert calls == []
     assert "not available in this session" in json.dumps(refused)
 
     # Positive control: no block bound -> the same bridged call dispatches.
-    assert json.loads(model_tools.handle_function_call(**call)) == {"ok": True}
+    assert json.loads(tools.calls.handle_function_call(**call)) == {"ok": True}
     assert calls == [{}]
 
 

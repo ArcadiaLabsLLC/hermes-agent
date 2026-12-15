@@ -23,6 +23,11 @@ Two changes close the class:
 
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import message_repository
+
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import pytest
 
 from agent_runtime.chats import (
@@ -345,12 +350,12 @@ def test_the_process_lane_never_consults_the_instance_rung(
 
 
 def _mint_transcript(runtime_root, home_key: str = "head_home") -> None:
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    db = SessionDB(db_path=runtime_root[home_key] / "state.db")
-    db.create_session(SESSION_ID, source=PERSONA_CHAT_SESSION_SOURCE)
-    db.append_message(SESSION_ID, "user", "where is my background task update?")
-    db.append_message(SESSION_ID, "assistant", "it completed; here is the summary")
+    db = open_test_store(db_path=runtime_root[home_key] / "state.db")
+    db.sessions.create(NewSession(session_id=SESSION_ID, source=PERSONA_CHAT_SESSION_SOURCE))
+    db.messages.append(SESSION_ID, NewMessage(role="user", content="where is my background task update?"))
+    db.messages.append(SESSION_ID, NewMessage(role="assistant", content="it completed; here is the summary"))
 
 
 def test_the_incident_is_unrepresentable_an_ambient_read_finds_the_recorded_store(
@@ -440,7 +445,11 @@ def test_a_caller_supplied_session_db_is_never_second_guessed(
     _ambient_lane(monkeypatch, runtime_root)
 
     class FakeSessionDB:
-        def get_messages(self, session_id, include_inactive=False):
+        @property
+        def messages(self):
+            return message_repository(self._rows_for)
+
+        def _rows_for(self, session_id):
             return [{"id": "m1", "role": "operator", "content": "hello"}]
 
     data = persona_chat_session_messages(

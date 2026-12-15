@@ -19,6 +19,8 @@ instance written).
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import json
 from argparse import Namespace
 from contextlib import closing
@@ -70,7 +72,9 @@ def _owner_of(row: dict) -> str | None:
 
     instance = PersonaInstanceStore().get(row["persona_instance_id"])
     with closing(_instance_session_db(instance)) as db:
-        return session_client_scope(db.get_session(row.get("session_id") or row["default_chat_session_id"]))
+        return session_client_scope(
+            session_record_row(db, row.get("session_id") or row["default_chat_session_id"])
+        )
 
 
 def _personas() -> set[str]:

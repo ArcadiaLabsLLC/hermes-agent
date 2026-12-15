@@ -608,7 +608,7 @@ def test_a_serve_dispatched_turn_returns_before_a_slow_auto_title_finishes(
 
     def _slow_title(**kwargs):
         release.wait(30)
-        kwargs["session_db"].set_session_title(kwargs["session_id"], "A real title")
+        kwargs["session_db"].sessions.set_title(kwargs["session_id"], "A real title")
         finished.set()
 
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", _slow_title)

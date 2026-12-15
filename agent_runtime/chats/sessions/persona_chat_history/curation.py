@@ -11,6 +11,9 @@ memo (``curation_memo``).
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.messages import TranscriptRead, TranscriptView
+
 import base64
 import hashlib
 import json
@@ -161,7 +164,6 @@ def _read_raw_messages(session_db: Any, session_id: str) -> Any:
 
     from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
 
-    lineage_loader = getattr(session_db, "get_messages_as_conversation", None)
     from agent_runtime.upstream_doors import session_store
 
     try:
@@ -171,12 +173,10 @@ def _read_raw_messages(session_db: Any, session_id: str) -> Any:
     if is_canonical_session_persistence(session_db):
         # Display history includes archived compression rows and exact stored
         # bodies. Model replay deliberately omits/normalizes those records.
-        return session_db.get_messages(native_tip, include_compacted=True, include_ancestors=True)
-    return (
-        lineage_loader(native_tip, include_ancestors=True)
-        if callable(lineage_loader)
-        else session_db.get_messages(session_id)
-    )
+        return transcript_rows(
+            session_db, native_tip, TranscriptRead(view=TranscriptView.DISPLAY, include_lineage=True)
+        )
+    return transcript_rows(session_db, session_id)
 
 
 def _history_revision(

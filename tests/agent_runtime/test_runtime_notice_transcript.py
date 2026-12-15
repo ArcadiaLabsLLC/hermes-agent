@@ -9,6 +9,8 @@ role-user row the transcript served as the operator's own message.
 
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import message_repository
+
 from types import SimpleNamespace
 
 from agent_runtime.upstream_doors import RUNTIME_NOTE_ENVELOPE, PendingSteer
@@ -21,7 +23,7 @@ NOTE = "[harness] Wall budget nearly exhausted: 12s left. Wrap up."
 
 
 def _project(rows):
-    db = SimpleNamespace(get_messages=lambda _: rows)
+    db = SimpleNamespace(messages=message_repository(lambda _: rows))
     history, _, error = _safe_curated_messages(db, session_id="chat")
     assert error is None
     return [_conversation_history_message(row, channel_id="channel", index=index,

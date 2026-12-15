@@ -21,6 +21,9 @@ while the model call waits.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+
 import pytest
 
 from agent.agent_runtime_helpers_placeholders import _INTERRUPTED_PLACEHOLDER
@@ -34,12 +37,12 @@ from agent.turn_failure_copy import (
 
 def _stopped_turn(tmp_path, monkeypatch, result: dict, *, tool_ran: bool = False):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
     from run_agent import AIAgent
 
-    db = SessionDB(db_path=tmp_path / "state.db")
-    db.create_session("s", source="test")
-    agent = AIAgent(session_db=db, session_id="s", model="test-model", provider="openai-compat", api_key="test",
+    db = open_test_store(db_path=tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id="s", source="test"))
+    agent = AIAgent(persistence=db, session_id="s", model="test-model", provider="openai-compat", api_key="test",
                     base_url="http://127.0.0.1:1/v1", quiet_mode=True, skip_context_files=True, skip_memory=True)
     messages = [{"role": "user", "content": "please work"}]
     if tool_ran:
@@ -52,7 +55,7 @@ def _stopped_turn(tmp_path, monkeypatch, result: dict, *, tool_ran: bool = False
     result = {"final_response": None, "completed": False, "messages": messages, **result}
     _close_durable_failed_turn(agent, result)
     _close_durable_failed_turn(agent, result)  # redelivery: the tail is closed, nothing is added
-    return db, db.get_messages("s")
+    return db, transcript_rows(db, "s")
 
 
 @pytest.mark.parametrize("tool_ran", [False, True], ids=["nothing_written", "a_tool_had_run"])
@@ -96,17 +99,17 @@ def _run_and_stop(tmp_path, monkeypatch, stop):
     from agent.interrupt_scope import InterruptScope, bind_interrupt_scope
     from agent_runtime.chats import persona_chat_native_history
     from hermes_cli.harness_parts.serve.operator_interrupt import interrupt_operator_turn
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
     from run_agent import AIAgent
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    db = SessionDB(db_path=tmp_path / "state.db")
-    db.create_session("s", source="test")
+    db = open_test_store(db_path=tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id="s", source="test"))
     with (
-        patch("model_tools.get_tool_definitions", return_value=[]),
-        patch("model_tools.check_toolset_requirements", return_value={}),
+        patch("tools.schemas.get_tool_definitions", return_value=[]),
+        patch("tools.schemas.check_toolset_requirements", return_value={}),
     ):
-        agent = AIAgent(session_db=db, session_id="s", model="test-model", provider="openai-compat", api_key="test",
+        agent = AIAgent(persistence=db, session_id="s", model="test-model", provider="openai-compat", api_key="test",
                         base_url="http://127.0.0.1:1/v1", quiet_mode=True, skip_context_files=True, skip_memory=True)
     agent._cached_system_prompt = "You are helpful."
     agent.compression_enabled = False
@@ -127,7 +130,7 @@ def _run_and_stop(tmp_path, monkeypatch, stop):
         patch.object(agent, "_interruptible_streaming_api_call", side_effect=_waiting_model_call),
     ):
         result = agent.run_conversation("please work")
-    rows = db.get_messages("s")
+    rows = transcript_rows(db, "s")
     # The NEXT message of the chat, on the stored history: what does the model get to read?
     sent: list[list[dict]] = []
 

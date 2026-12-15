@@ -41,7 +41,7 @@ from tests._downstream.store_pnpm_on_path import (  # id-marked fixture + hook r
     _store_pnpm_on_path,
     pytest_configure_store_pnpm_on_path,
 )
-from tests._downstream.state_db_scope import _state_db_resolves_through_scope  # id-marked
+from tests._downstream.state_db_scope import _state_db_resolves_through_scope, _test_store_lifetime
 from tests._downstream.state_db_no_fsync import _state_db_no_fsync  # autouse (suite speed, r-state)
 from tests._downstream.session_db_template import session_db_from_template  # autouse (D3.11, h1-setup)
 from tests._downstream.home_config import _home_carries_a_config  # autouse (h1-setup)
@@ -838,7 +838,7 @@ _home_io_guard_covers_recorded_root()
 def _deny_recorded_root_on_state_db_guard(hs, recorded_root: str, monkeypatch) -> bool:
     """Add ``recorded_root`` to ``hs``'s state.db deny roots; True when it now denies it.
 
-    Runs only where upstream's ``_state_db_write_guard`` ran: a ``hermes_state``
+    Runs only where upstream's ``_state_db_write_guard`` ran: a SQLite holder module
     still executing its body (seen in ``sys.modules`` before line 209 binds the
     deny roots) has no guard to extend, and ``monkeypatch.setattr`` on the missing
     name raised a setup error instead (office-subscribe fixture, ``c5acdd0f7e``).
@@ -858,7 +858,7 @@ def _deny_recorded_root_on_state_db_guard(hs, recorded_root: str, monkeypatch) -
 def _state_db_guard_denies_recorded_root(_state_db_write_guard, monkeypatch):
     """Extend the state.db guard's deny roots with the recorded real root, after upstream sets them."""
     _deny_recorded_root_on_state_db_guard(
-        sys.modules.get("hermes_state"), _RECORDED_REAL_ROOT, monkeypatch
+        sys.modules.get("persistence.sqlite._holder"), _RECORDED_REAL_ROOT, monkeypatch
     )
 
 
@@ -1043,8 +1043,8 @@ def pytest_configure(config):  # pytest hook
     )
     config.addinivalue_line(
         "markers",
-        f"{_STATE_DB_RESOLVES_THROUGH_SCOPE_MARK}: hermes_state.DEFAULT_DB_PATH is unpinned, "
-        "so an argless SessionDB() resolves through the active profile scope (applied by id "
+        f"{_STATE_DB_RESOLVES_THROUGH_SCOPE_MARK}: the active profile store is verified, "
+        "including its default store location (applied by id "
         "from tests/_downstream/id_markers/; tests/_downstream/state_db_scope.py).",
     )
     config.addinivalue_line(

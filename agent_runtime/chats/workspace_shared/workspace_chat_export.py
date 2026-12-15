@@ -29,6 +29,9 @@ workspace's realm.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row, transcript_rows
+from persistence.conversation.messages import TranscriptRead
+
 import json
 import threading
 from dataclasses import dataclass
@@ -190,7 +193,7 @@ def _author(session_db: Any, session_id: str, persona_instance_id: str | None) -
 
     config: Any = {}
     if persona_instance_id is None:
-        session = session_db.get_session(session_id) or {}
+        session = session_record_row(session_db, session_id) or {}
         config = session.get("model_config") or {}
         if isinstance(config, str):
             try:
@@ -258,7 +261,7 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
 
     from agent_runtime.vocabulary import scrub_secret_value_tree, scrub_secret_values
 
-    messages = session_db.get_messages(_tip(session_db, session_id), include_ancestors=True)
+    messages = transcript_rows(session_db, _tip(session_db, session_id), TranscriptRead(include_lineage=True))
     last_id = int(cursor.get("last_id") or 0)
     seen = set(cursor.get("seen_uids") or [])
     author = _author(session_db, session_id, persona_instance_id)
@@ -351,7 +354,7 @@ def export_session(home: ChatHome | str, session_id: str, session_db: Any, *,
     body = "".join(json.dumps(line, sort_keys=True, ensure_ascii=False) + "\n" for line in lines)
     payload: dict[str, Any] = {"appends": {f"{paths.safe_path_token(session_id)}/{writer_file_name()}": body}}
     if not cursor.get("chat_written"):
-        session = session_db.get_session(session_id) or {}
+        session = session_record_row(session_db, session_id) or {}
         payload["files"] = {f"{paths.safe_path_token(session_id)}/chat.json": json.dumps({
             "format": EXPORT_FORMAT, "session_id": session_id, "title": session.get("title"),
             "persona_instance_id": lines[0]["author"].get("persona_instance_id"),
@@ -378,7 +381,7 @@ def share_workspace_chat(home: ChatHome | str, session_id: str, shared: Any, *, 
     if not shared:
         return _unshare(home, session_id)
     chats_writer(home)  # refuses before anything is recorded when the chats folder cannot publish
-    if session_db is None or not session_db.get_session(session_id):
+    if session_db is None or not session_record_row(session_db, session_id):
         raise _refused(REASON_SESSION_NOT_FOUND, session_id)
     if load_cursor(home, session_id) is None:
         _write_cursor(home, session_id, {**home.tag(), "session_id": session_id, "shared": True,

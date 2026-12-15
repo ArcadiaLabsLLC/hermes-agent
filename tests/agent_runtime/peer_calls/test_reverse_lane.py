@@ -338,12 +338,14 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
     logs = tmp_path / "phone-home" / chat_live_log.CHAT_LIVE_LOG_DIRNAME
     logs.mkdir(parents=True, exist_ok=True)
     from contextlib import closing
-    from hermes_state import SessionDB
+    from persistence.conversation.sessions import NewSession
+    from tests._downstream.state_db_scope import open_test_store
     from agent_runtime.chats import chat_session_db_path
 
     session = "persona_chat_personainst_phone_0123456789ab"
-    with closing(SessionDB(chat_session_db_path())) as db:
-        db.create_session(session, source="mission_chat", model_config={"client_scope": "d" * 64})
+    with closing(open_test_store(db_path=chat_session_db_path())) as db:
+        db.sessions.create(NewSession(session_id=session, source="mission_chat",
+                                      model_config={"client_scope": "d" * 64}))
     (logs / f"{session}.jsonl").write_text(json.dumps(
         {"ts": "2026-11-22T00:00:00Z", "kind": "message", "role": "agent", "text": f"here\n\nMEDIA:{shot}"}) + "\n",
         encoding="utf-8")

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession, SessionQuery, SessionWindow
+
 from agent_runtime.chats import persona_chat_mint_receipt_path
 from agent_runtime.upstream_doors import session_store
 import json
@@ -27,7 +30,7 @@ from agent_runtime.chats import (
 )
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chat_turn.engine.resident_chat_agent import _finish_resident_persona_chat_agent
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from hermes_cli.harness_parts.persona import chat_history_writes
 
 
@@ -54,7 +57,7 @@ def test_03_multiple_roots_repoint_only_the_default(isolate_agent_runtime_root):
 
 
 def test_04_mint_same_key_replays_same_root(isolate_agent_runtime_root, tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = PersonaInstanceStore()
     one = mint_chat_root(instance_store=store, session_db=db, persona_id="dev", persona_instance_id="personainst_dev_agent_1", idempotency_key="same")
     two = mint_chat_root(instance_store=store, session_db=db, persona_id="dev", persona_instance_id="personainst_dev_agent_1", idempotency_key="same")
@@ -62,7 +65,7 @@ def test_04_mint_same_key_replays_same_root(isolate_agent_runtime_root, tmp_path
 
 
 def test_05_mint_different_keys_create_different_roots(isolate_agent_runtime_root, tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = PersonaInstanceStore()
     one = mint_chat_root(instance_store=store, session_db=db, persona_id="dev", persona_instance_id="personainst_dev_agent_1", idempotency_key="one", title="Dev chat")
     two = mint_chat_root(instance_store=store, session_db=db, persona_id="dev", persona_instance_id="personainst_dev_agent_1", idempotency_key="two", title="Dev chat")
@@ -82,7 +85,7 @@ def test_06_a_legacy_reserved_receipt_seeds_the_retry(isolate_agent_runtime_root
     """A send reserved under the RETIRED second store resumes its root after the upgrade."""
     from agent_runtime.chats import legacy_mint_receipt_path
 
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = PersonaInstanceStore()
     path = legacy_mint_receipt_path("personainst_dev_agent_1", "reserved")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -101,7 +104,7 @@ def test_06b_send_and_open_chat_mints_share_one_receipt_store(isolate_agent_runt
     different selection policy as the scope conflict it is."""
     from agent_runtime.chats import PersonaChatMintError
 
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = PersonaInstanceStore()
     sent = mint_chat_root(instance_store=store, session_db=db, persona_id="dev",
                           persona_instance_id="personainst_dev_agent_1", idempotency_key="shared",
@@ -122,7 +125,7 @@ def test_06b_send_and_open_chat_mints_share_one_receipt_store(isolate_agent_runt
 
 
 def test_06c_a_bound_replay_never_moves_the_pointer_back(isolate_agent_runtime_root, tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = PersonaInstanceStore()
     first = mint_chat_root(instance_store=store, session_db=db, persona_id="dev",
                            persona_instance_id="personainst_dev_agent_1", idempotency_key="first")
@@ -135,9 +138,9 @@ def test_06c_a_bound_replay_never_moves_the_pointer_back(isolate_agent_runtime_r
 
 
 def test_07_mint_stamps_exact_owner_metadata(isolate_agent_runtime_root, tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     receipt = mint_chat_root(instance_store=PersonaInstanceStore(), session_db=db, persona_id="dev", persona_instance_id="personainst_dev_agent_1", idempotency_key="owner")
-    meta = json.loads(db.get_session(receipt.session_id)["model_config"])
+    meta = json.loads(session_record_row(db, receipt.session_id)["model_config"])
     assert meta["persona_instance_id"] == "personainst_dev_agent_1"
 
 
@@ -322,34 +325,62 @@ def test_25_tool_scope_is_root_stable_and_restored():
 
 
 def test_26_delete_root_removes_compression_lineage_but_preserves_branch(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
-    db.create_session("root", "agent_runtime_persona_chat")
-    db.end_session("root", "compression")
-    db.create_session("tip", "agent_runtime_persona_chat", parent_session_id="root")
-    db.create_session("branch", "agent_runtime_persona_chat", parent_session_id="root", model_config={"_branched_from": "root"})
+    db = open_test_store(tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id="root", source="agent_runtime_persona_chat"))
+    db.sessions.end("root", "compression")
+    db.sessions.create(NewSession(session_id="tip", source="agent_runtime_persona_chat", parent_session_id="root"))
+    db.sessions.create(
+        NewSession(
+            session_id="branch",
+            source="agent_runtime_persona_chat",
+            parent_session_id="root",
+            model_config={"_branched_from": "root"},
+        )
+    )
     from agent_runtime.chats import delete_compression_lineage
 
     assert delete_compression_lineage(db, "root") == ["root", "tip"]
-    assert db.get_session("branch")["parent_session_id"] is None
+    assert session_record_row(db, "branch")["parent_session_id"] is None
 
 
 def test_26b_delete_root_keeps_reset_and_tool_children_and_follows_inherited_markers(tmp_path):
     """The lineage edge is upstream's non-continuation predicate: a reset fork and a
     ``source='tool'`` child of a compression-ended root survive, while a continuation
     whose inherited marker names ANOTHER row is still lineage, two links deep."""
-    db = SessionDB(tmp_path / "state.db")
-    db.create_session("root", "agent_runtime_persona_chat")
-    db.end_session("root", "compression")
-    db.create_session("reset", "agent_runtime_persona_chat", parent_session_id="root", model_config={"_reset_from": "root"})
-    db.create_session("tool", "tool", parent_session_id="root")
-    db.create_session("tip", "agent_runtime_persona_chat", parent_session_id="root", model_config={"_branched_from": "elsewhere"})
-    db.end_session("tip", "compression")
-    db.create_session("tip2", "agent_runtime_persona_chat", parent_session_id="tip", model_config={"_branched_from": "elsewhere"})
+    db = open_test_store(tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id="root", source="agent_runtime_persona_chat"))
+    db.sessions.end("root", "compression")
+    db.sessions.create(
+        NewSession(
+            session_id="reset",
+            source="agent_runtime_persona_chat",
+            parent_session_id="root",
+            model_config={"_reset_from": "root"},
+        )
+    )
+    db.sessions.create(NewSession(session_id="tool", source="tool", parent_session_id="root"))
+    db.sessions.create(
+        NewSession(
+            session_id="tip",
+            source="agent_runtime_persona_chat",
+            parent_session_id="root",
+            model_config={"_branched_from": "elsewhere"},
+        )
+    )
+    db.sessions.end("tip", "compression")
+    db.sessions.create(
+        NewSession(
+            session_id="tip2",
+            source="agent_runtime_persona_chat",
+            parent_session_id="tip",
+            model_config={"_branched_from": "elsewhere"},
+        )
+    )
     from agent_runtime.chats import delete_compression_lineage
 
     assert delete_compression_lineage(db, "root") == ["root", "tip", "tip2"]
-    assert db.get_session("reset")["parent_session_id"] is None
-    assert db.get_session("tool")["parent_session_id"] is None
+    assert session_record_row(db, "reset")["parent_session_id"] is None
+    assert session_record_row(db, "tool")["parent_session_id"] is None
 
 
 def test_27_json_shaped_tool_secret_is_redacted():
@@ -391,10 +422,10 @@ def test_28_safe_history_drops_unpaired_assistant_tool_call():
 
 
 def test_29_lineage_depth_is_compression_depth_not_turn_count(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
-    db.create_session("root", "agent_runtime_persona_chat")
-    db.end_session("root", "compression")
-    db.create_session("tip", "agent_runtime_persona_chat", parent_session_id="root")
+    db = open_test_store(tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id="root", source="agent_runtime_persona_chat"))
+    db.sessions.end("root", "compression")
+    db.sessions.create(NewSession(session_id="tip", source="agent_runtime_persona_chat", parent_session_id="root"))
     assert native_lineage_summary(db, "root") == {
         "active_session_id": "tip",
         "continuation_depth": 1,
@@ -1192,7 +1223,7 @@ def test_mint_refuses_a_retired_target_before_its_first_durable_write(
     from agent_runtime.agents import RetiredPersonaInstanceError
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = PersonaInstanceStore()
     placement, archived = _retired_placement(store)
 
@@ -1211,7 +1242,12 @@ def test_mint_refuses_a_retired_target_before_its_first_durable_write(
     assert str(excinfo.value.archive_path) == archived["archive_path"]
     # Nothing durable survives the refusal: no session row, and not even the
     # receipt directory the reserve step would have created.
-    assert db.list_sessions_rich(source=PERSONA_CHAT_SESSION_SOURCE, limit=50) == []
+    assert [
+        entry.as_list_row()
+        for entry in db.sessions.list_sessions(
+            SessionQuery(sources=(PERSONA_CHAT_SESSION_SOURCE,)), SessionWindow(limit=50, offset=0)
+        )
+    ] == []
     assert not (paths.store_root() / "persona_chat_mint_receipts").exists()
     # And the tombstone is still a tombstone — the refusal never revives the row.
     assert placement.id not in {row.id for row in store.list_all()}
@@ -1226,7 +1262,7 @@ def test_mint_for_a_live_target_is_untouched_by_the_retirement_precondition(
     PLUS a tombstone — so a predicate that keyed on absence alone would refuse
     every first mint in the product."""
 
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = PersonaInstanceStore()
     _retired_placement(store)  # a tombstone exists, for a DIFFERENT id
 
@@ -1241,7 +1277,7 @@ def test_mint_for_a_live_target_is_untouched_by_the_retirement_precondition(
 
     root = receipt.session_id
     assert receipt.state == "bound"
-    assert db.get_session(root) is not None
+    assert session_record_row(db, root) is not None
     assert store.get("personainst_dev_agent_1").default_chat_session_id == root
 
 
@@ -1268,7 +1304,7 @@ def test_a_flaky_tombstone_probe_cannot_escape_the_mint_lane_untyped(
     from agent_runtime.agents import persona_assignments
     from agent_runtime.agents.identity.persona_assignments import retired_ids
 
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = PersonaInstanceStore()
 
     def _flaky(_instance_id):
@@ -1295,7 +1331,7 @@ def test_a_flaky_tombstone_probe_cannot_escape_the_mint_lane_untyped(
         title="Dev chat",
     )
 
-    assert db.get_session(receipt.session_id) is not None
+    assert session_record_row(db, receipt.session_id) is not None
 
 
 def test_a_retire_that_lands_mid_mint_still_leaves_no_titled_thread(
@@ -1330,7 +1366,7 @@ def test_a_retire_that_lands_mid_mint_still_leaves_no_titled_thread(
                 super().retire(resolved, reason="placement deleted mid-dispatch")
             return resolved
 
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = _RetiringMidLaneStore()
     placement = store.add_instance(
         persona_id="dev", placement_id="dev_agent_2", display_name="Dev (2)"
@@ -1347,7 +1383,12 @@ def test_a_retire_that_lands_mid_mint_still_leaves_no_titled_thread(
             title="triage the flaky login test",
         )
 
-    assert db.list_sessions_rich(source=PERSONA_CHAT_SESSION_SOURCE, limit=50) == []
+    assert [
+        entry.as_list_row()
+        for entry in db.sessions.list_sessions(
+            SessionQuery(sources=(PERSONA_CHAT_SESSION_SOURCE,)), SessionWindow(limit=50, offset=0)
+        )
+    ] == []
     assert placement.id not in {row.id for row in PersonaInstanceStore().list_all()}
 
 
@@ -1364,18 +1405,25 @@ def test_the_mint_binds_before_it_creates_the_session_row(
             order.append("bind")
             return super().open_chat(**kwargs)
 
-    class _OrderedDB(SessionDB):
-        def create_session(self, *args, **kwargs):
-            order.append("create_session")
-            return super().create_session(*args, **kwargs)
+    db = open_test_store(tmp_path / "state.db")
+    original_create = db.sessions.create
 
-        def set_session_title(self, *args, **kwargs):
-            order.append("title")
-            return super().set_session_title(*args, **kwargs)
+    def create(*args, **kwargs):
+        order.append("create_session")
+        return original_create(*args, **kwargs)
+
+    db.sessions.create = create
+    original_set_title = db.sessions.set_title
+
+    def set_title(*args, **kwargs):
+        order.append("title")
+        return original_set_title(*args, **kwargs)
+
+    db.sessions.set_title = set_title
 
     mint_chat_root(
         instance_store=_OrderedStore(),
-        session_db=_OrderedDB(tmp_path / "state.db"),
+        session_db=db,
         persona_id="dev",
         persona_instance_id="personainst_dev_agent_1",
         idempotency_key="ordering",
@@ -1400,7 +1448,7 @@ def test_the_mint_refusal_names_its_target_the_way_every_other_refusal_does(
 
     from agent_runtime.agents import RetiredPersonaInstanceError
 
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     store = PersonaInstanceStore()
     placement, archived = _retired_placement(store)
 
@@ -1457,13 +1505,15 @@ def test_a_transcript_write_that_fails_retracts_the_bind_it_was_ordered_behind(
             bound.append(kwargs["session_id"])
             return super().open_chat(**kwargs)
 
-    class _RefusingDB(SessionDB):
-        def create_session(self, *args, **kwargs):
-            attempted.append(kwargs.get("session_id"))
-            raise sqlite3.OperationalError("disk I/O error")
+    db = open_test_store(tmp_path / "state.db")
+
+    def create(*args, **kwargs):
+        attempted.append(args[0].session_id)
+        raise sqlite3.OperationalError("disk I/O error")
+
+    db.sessions.create = create
 
     store = _BindRecordingStore()
-    db = _RefusingDB(tmp_path / "state.db")
 
     with pytest.raises(PersonaChatPersistenceError) as excinfo:
         mint_chat_root(
@@ -1509,15 +1559,17 @@ def test_a_retraction_restores_the_pointer_the_instance_already_had(
 
     from agent_runtime.chats import PersonaChatPersistenceError
 
-    class _SecondWriteFailsDB(SessionDB):
-        fail = False
+    db = open_test_store(tmp_path / "state.db")
+    db.fail = False
+    original_create = db.sessions.create
 
-        def create_session(self, *args, **kwargs):
-            if self.fail:
-                raise RuntimeError("transcript store went away")
-            return super().create_session(*args, **kwargs)
+    def create(*args, **kwargs):
+        if db.fail:
+            raise RuntimeError("transcript store went away")
+        return original_create(*args, **kwargs)
 
-    db = _SecondWriteFailsDB(tmp_path / "state.db")
+    db.sessions.create = create
+
     store = PersonaInstanceStore()
 
     first = mint_chat_root(
@@ -1544,7 +1596,7 @@ def test_a_retraction_restores_the_pointer_the_instance_already_had(
 
     pointer = PersonaInstanceStore().get("personainst_dev_agent_1").default_chat_session_id
     assert pointer == good_root
-    assert db.get_session(pointer) is not None, "the restored pointer must resolve"
+    assert session_record_row(db, pointer) is not None, "the restored pointer must resolve"
 
 
 def test_a_same_key_retry_after_a_failed_mint_still_resolves_the_same_root(
@@ -1560,16 +1612,18 @@ def test_a_same_key_retry_after_a_failed_mint_still_resolves_the_same_root(
 
     from agent_runtime.chats import PersonaChatPersistenceError
 
-    class _FirstWriteFailsDB(SessionDB):
-        fail = True
+    db = open_test_store(tmp_path / "state.db")
+    db.fail = True
+    original_create = db.sessions.create
 
-        def create_session(self, *args, **kwargs):
-            if self.fail:
-                self.fail = False
-                raise RuntimeError("transcript store went away")
-            return super().create_session(*args, **kwargs)
+    def create(*args, **kwargs):
+        if db.fail:
+            db.fail = False
+            raise RuntimeError("transcript store went away")
+        return original_create(*args, **kwargs)
 
-    db = _FirstWriteFailsDB(tmp_path / "state.db")
+    db.sessions.create = create
+
     store = PersonaInstanceStore()
 
     with pytest.raises(PersonaChatPersistenceError):
@@ -1596,7 +1650,7 @@ def test_a_same_key_retry_after_a_failed_mint_still_resolves_the_same_root(
 
     assert replay.session_id == reserved["session_id"]
     assert replay.state == "bound"
-    assert db.get_session(replay.session_id) is not None
+    assert session_record_row(db, replay.session_id) is not None
     assert (
         PersonaInstanceStore().get("personainst_dev_agent_1").default_chat_session_id
         == replay.session_id
@@ -1620,18 +1674,20 @@ def test_a_retraction_never_reverts_a_pointer_another_lane_moved(
 
     other_root = persona_chat_session_id_for("personainst_dev_agent_1")
 
-    class _HijackingDB(SessionDB):
-        hijack = False
+    db = open_test_store(tmp_path / "state.db")
+    db.hijack = False
+    original_create = db.sessions.create
 
-        def create_session(self, *args, **kwargs):
-            if not self.hijack:
-                return super().create_session(*args, **kwargs)
-            # The concurrent lane lands INSIDE our window and rebinds the
-            # instance to a root of its own — durable, written just below.
-            PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=other_root)
-            raise RuntimeError("transcript store went away")
+    def create(*args, **kwargs):
+        if not db.hijack:
+            return original_create(*args, **kwargs)
+        # The concurrent lane lands INSIDE our window and rebinds the
+        # instance to a root of its own — durable, written just below.
+        PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=other_root)
+        raise RuntimeError("transcript store went away")
 
-    db = _HijackingDB(tmp_path / "state.db")
+    db.sessions.create = create
+
     store = PersonaInstanceStore()
 
     mint_chat_root(
@@ -1642,11 +1698,13 @@ def test_a_retraction_never_reverts_a_pointer_another_lane_moved(
         idempotency_key="first",
         title="Dev chat",
     )
-    db.create_session(
-        session_id=other_root,
-        source=PERSONA_CHAT_SESSION_SOURCE,
-        model=None,
-        system_prompt="Mission Control persona chat for dev",
+    db.sessions.create(
+        NewSession(
+            session_id=other_root,
+            source=PERSONA_CHAT_SESSION_SOURCE,
+            model=None,
+            system_prompt="Mission Control persona chat for dev",
+        )
     )
     db.hijack = True
 
@@ -1665,7 +1723,7 @@ def test_a_retraction_never_reverts_a_pointer_another_lane_moved(
         "the retraction reverted a binding it did not make — it must key on the "
         "root it bound, not on whatever pointer happens to be there"
     )
-    assert db.get_session(pointer) is not None
+    assert session_record_row(db, pointer) is not None
 
 
 # ── the half of the bind the retraction used to forget ──────────────────────
@@ -1701,12 +1759,14 @@ def test_a_retracted_fresh_mint_does_not_leave_a_chat_mode_with_no_chat(
     from agent_runtime.agents import persona_instance_summary
     from agent_runtime.chats import PersonaChatPersistenceError
 
-    class _RefusingDB(SessionDB):
-        def create_session(self, *args, **kwargs):
-            raise sqlite3.OperationalError("disk I/O error")
+    db = open_test_store(tmp_path / "state.db")
+
+    def create(*args, **kwargs):
+        raise sqlite3.OperationalError("disk I/O error")
+
+    db.sessions.create = create
 
     store = PersonaInstanceStore()
-    db = _RefusingDB(tmp_path / "state.db")
 
     with pytest.raises(PersonaChatPersistenceError):
         mint_chat_root(
@@ -1742,15 +1802,17 @@ def test_a_retracted_rebind_restores_the_mode_it_found_not_a_flat_demotion(
 
     from agent_runtime.chats import PersonaChatPersistenceError
 
-    class _SecondWriteFailsDB(SessionDB):
-        fail = False
+    db = open_test_store(tmp_path / "state.db")
+    db.fail = False
+    original_create = db.sessions.create
 
-        def create_session(self, *args, **kwargs):
-            if self.fail:
-                raise RuntimeError("transcript store went away")
-            return super().create_session(*args, **kwargs)
+    def create(*args, **kwargs):
+        if db.fail:
+            raise RuntimeError("transcript store went away")
+        return original_create(*args, **kwargs)
 
-    db = _SecondWriteFailsDB(tmp_path / "state.db")
+    db.sessions.create = create
+
     store = PersonaInstanceStore()
 
     first = mint_chat_root(

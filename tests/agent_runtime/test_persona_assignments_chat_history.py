@@ -7,6 +7,14 @@ Split from one 5,169-line file so the per-file runner parallelises it
 
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import message_repository, session_record, list_entries
+
+from agent_runtime.upstream_doors import session_record_row, transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
+from tests._downstream.state_db_scope import session_ids
+
 import json
 from types import SimpleNamespace
 
@@ -36,23 +44,34 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 class _FakeSessionDB:
     def __init__(self, sessions, messages=None):
-        self.sessions = sessions
-        self.messages = messages or {}
+        self._session_rows = sessions
+        self._message_rows = messages or {}
 
     def close(self):
         return None
 
-    def list_sessions_rich(self, **kwargs):
-        return list(self.sessions)
+    @property
+    def sessions(self):
+        return self
 
-    def get_session(self, session_id):
-        for session in self.sessions:
+    def list_sessions(self, query, window):
+        return list_entries(self._session_rows[window.offset:][:window.limit])
+
+    def get(self, session_id):
+        return session_record(self._row(session_id))
+
+    def _row(self, session_id):
+        for session in self._session_rows:
             if session.get("id") == session_id:
                 return dict(session)
         return None
 
-    def get_messages(self, session_id):
-        return list(self.messages.get(session_id, []))
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
+        return list(self._message_rows.get(session_id, []))
 
 
 def test_persona_chat_history_summary_projects_bound_sessions_redaction_safe(isolate_agent_runtime_root):
@@ -602,8 +621,8 @@ def test_mission_chat_session_db_acquisition_failure_is_typed_and_skips_provider
 
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
     # The turn's writer lease opens its own SessionDB on the profile's shared store (chat_session_writer).
-    import hermes_state
-    monkeypatch.setattr(hermes_state, "SessionDB", _fail_session_db)
+    import persistence_assembly
+    monkeypatch.setattr(persistence_assembly, "open_persistence", _fail_session_db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     code = chat_turn_message._cmd_mission_chat_message(
@@ -700,7 +719,7 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
     capsys.readouterr()
 
     assert first_session_id != second_session_id
-    assert sorted(db.session_ids()) == sorted([first_session_id, second_session_id])
+    assert sorted(session_ids(db)) == sorted([first_session_id, second_session_id])
 
     rows = persona_chat_history_summary(
         persona_instances=PersonaInstanceStore().list_all(),
@@ -736,8 +755,10 @@ def test_persona_chat_delete_removes_session_and_clears_binding(
         persona_id="profile_reviewer",
         display_name="Reviewer",
     )
-    db.create_session(instance.default_chat_session_id, "agent_runtime_persona_chat")
-    db.append_message(instance.default_chat_session_id, "user", "delete this")
+    db.sessions.create(
+        NewSession(session_id=instance.default_chat_session_id, source="agent_runtime_persona_chat")
+    )
+    db.messages.append(instance.default_chat_session_id, NewMessage(role="user", content="delete this"))
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
@@ -754,7 +775,7 @@ def test_persona_chat_delete_removes_session_and_clears_binding(
     assert payload["ok"] is True
     assert payload["deleted_session"] is True
     assert payload["cleared_bindings"] == [instance.id]
-    assert instance.default_chat_session_id not in db.session_ids()
+    assert instance.default_chat_session_id not in session_ids(db)
     updated = PersonaInstanceStore().get(instance.id)
     assert updated.default_chat_session_id is None
     assert updated.mode == "configured"
@@ -813,7 +834,7 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
 
     store = PersonaInstanceStore()
     owner = store.create_operator_chat(persona_id="profile_reviewer", display_name="Reviewer")
-    db.create_session(owner.default_chat_session_id, "agent_runtime_persona_chat")
+    db.sessions.create(NewSession(session_id=owner.default_chat_session_id, source="agent_runtime_persona_chat"))
 
     sibling = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id="persona_chat_sibling_seed")
     sibling.default_chat_session_id = owner.default_chat_session_id
@@ -890,8 +911,8 @@ def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
     foreign = store.add_instance(
         persona_id="qa", placement_id="foreign-delete_agent_2", display_name="Foreign"
     )
-    db.create_session(owner.default_chat_session_id, "agent_runtime_persona_chat")
-    db.append_message(owner.default_chat_session_id, "user", "must survive")
+    db.sessions.create(NewSession(session_id=owner.default_chat_session_id, source="agent_runtime_persona_chat"))
+    db.messages.append(owner.default_chat_session_id, NewMessage(role="user", content="must survive"))
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
@@ -906,7 +927,7 @@ def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
     assert code == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload["error_kind"] == "foreign_chat_session"
-    assert db.get_session(owner.default_chat_session_id) is not None
+    assert session_record_row(db, owner.default_chat_session_id) is not None
     assert PersonaInstanceStore().get(owner.id).default_chat_session_id == owner.default_chat_session_id
 
 
@@ -914,7 +935,7 @@ def test_persona_chat_transcript_records_operator_and_assistant_turn(isolate_age
 
     db = _TranscriptDB()
     session_id = "persona_chat_personainst_dev_agent_1"
-    db.create_session(session_id, "agent_runtime_persona_chat")
+    db.sessions.create(NewSession(session_id=session_id, source="agent_runtime_persona_chat"))
     chat_history_writes._append_persona_operator_turn(
         session_db=db,
         session_id=session_id,
@@ -926,12 +947,12 @@ def test_persona_chat_transcript_records_operator_and_assistant_turn(isolate_age
         text="Hey — what are we working on?\n\n- Scope\n- Proof",
     )
 
-    assert [item["role"] for item in db.transcript(session_id)] == [
+    assert [item["role"] for item in transcript_rows(db, session_id)] == [
         "user",
         "assistant",
     ]
-    assert db.transcript(session_id)[0]["content"] == "hi"
+    assert transcript_rows(db, session_id)[0]["content"] == "hi"
     assert (
-        db.transcript(session_id)[1]["content"]
+        transcript_rows(db, session_id)[1]["content"]
         == "Hey — what are we working on?\n\n- Scope\n- Proof"
     )

@@ -8,7 +8,9 @@ chat (cross-agent recall). CH2 flips the last assertions: the turn searches its 
 """
 from __future__ import annotations
 
-from agent.agent_init_session import stand_in_interface
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 from agent_runtime.upstream_doors import session_store_path
 import json
 from types import SimpleNamespace
@@ -43,8 +45,8 @@ def test_a_mission_control_turn_recalls_from_the_chat_head_so_it_reaches_every_a
     try:
         assert session_store_path(turn_db).resolve() == (base / "state.db").resolve()
         # Agent bob's chat lives in the same head store qa's turn writes.
-        turn_db.create_session("bob_chat", "agent_runtime_persona_chat")
-        turn_db.append_message("bob_chat", role="user", content="the pineapple ledger is bob's")
+        turn_db.sessions.create(NewSession(session_id="bob_chat", source="agent_runtime_persona_chat"))
+        turn_db.messages.append("bob_chat", NewMessage(role="user", content="the pineapple ledger is bob's"))
 
         FakeAIAgent.instances.clear()
         qa = next(persona for persona in sample_personas() if persona.id == "qa")
@@ -56,7 +58,7 @@ def test_a_mission_control_turn_recalls_from_the_chat_head_so_it_reaches_every_a
 
         # An upstream agent given a stand-in writes and recalls through the handle it keeps
         # (``agent.agent_init_session.stand_in_interface``).
-        agent = SimpleNamespace(_persist_disabled=False, _session_db=handed, persistence=stand_in_interface(handed),
+        agent = SimpleNamespace(_persist_disabled=False, _session_db=handed, persistence=handed,
                                 session_id="qa_chat")
         agent._get_session_db_for_recall = AIAgent._get_session_db_for_recall.__get__(agent)
         found = json.loads(_session_search(agent, {"query": "pineapple"}, None))

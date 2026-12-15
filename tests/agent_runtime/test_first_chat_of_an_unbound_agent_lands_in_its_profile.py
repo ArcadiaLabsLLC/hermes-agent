@@ -14,6 +14,8 @@ A never-bound row now asks ``first_bind_chat_head`` as a missing row does, so bo
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+
 from types import SimpleNamespace
 
 import pytest
@@ -58,11 +60,11 @@ def heads(tmp_path, monkeypatch):
 
 
 def _session_ids(home) -> set[str]:
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     if not (home / "state.db").is_file():
         return set()
-    db = SessionDB(db_path=home / "state.db", read_only=True)
+    db = open_test_store(db_path=home / "state.db", read_only=True)
     try:
         return {row["id"] for row in session_db_read_all(db, "SELECT id FROM sessions", [])}
     finally:
@@ -78,7 +80,7 @@ def _first_turn(store: PersonaInstanceStore, instance_id: str) -> str:
     db = open_chat_session_db(scope, access=SessionDbAccess.WRITE)
     try:
         store.open_chat(persona_id="neko", persona_instance_id=instance_id, session_id=root)
-        db.create_session(root, source="persona_chat")
+        db.sessions.create(NewSession(session_id=root, source="persona_chat"))
     finally:
         db.close()
     return root
@@ -107,14 +109,20 @@ def test_positive_control_a_never_bound_agent_with_a_legacy_chat_in_base_stays_o
     """Same turn, one variable changed: base holds a session naming the instance, so the first bind
     stays ``process`` and the turn writes base too."""
 
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     store = PersonaInstanceStore()
     instance = mint_hidden_copy(store=store, persona=heads.persona)
-    db = SessionDB(db_path=heads.base / "state.db")
+    db = open_test_store(db_path=heads.base / "state.db")
     try:
-        db.create_session(session_id="legacy_opaque_chat", source="mission_control", model=None,
-                          model_config={"persona_instance_id": instance.id})
+        db.sessions.create(
+            NewSession(
+                session_id="legacy_opaque_chat",
+                source="mission_control",
+                model=None,
+                model_config={"persona_instance_id": instance.id},
+            )
+        )
     finally:
         db.close()
 

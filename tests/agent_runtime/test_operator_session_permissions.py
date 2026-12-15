@@ -1,4 +1,6 @@
 """Permission inspection belongs to the exact native chat, without consuming grants."""
+
+from agent_runtime.upstream_doors import session_record_row
 from contextlib import closing
 
 from agent_runtime.agents import PersonaInstanceStore
@@ -21,7 +23,7 @@ def test_permissions_read_exact_chat_and_preserve_grant_and_default(placed_agent
     before = store.path.read_bytes()
     instance = PersonaInstanceStore().get(first["persona_instance_id"])
     with closing(default_persona_session_db()) as db:
-        session_before = db.get_session(other["session_id"])
+        session_before = session_record_row(db, other["session_id"])
     for params, mode, terminal in ((first, "read_only", False), (other, "unbounded", True)):
         reply = inspect("permissions", params)
         assert "result" in reply, reply
@@ -39,4 +41,4 @@ def test_permissions_read_exact_chat_and_preserve_grant_and_default(placed_agent
     assert store.path.read_bytes() == before
     assert PersonaInstanceStore().get(first["persona_instance_id"]) == instance
     with closing(default_persona_session_db()) as db:
-        assert db.get_session(other["session_id"]) == session_before
+        assert session_record_row(db, other["session_id"]) == session_before

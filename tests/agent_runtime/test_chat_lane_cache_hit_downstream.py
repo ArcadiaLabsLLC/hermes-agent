@@ -86,7 +86,7 @@ def chat(lane, monkeypatch):  # the imported fixture
     chat lane builds them, one turn's wire -- ``(responses tools, persona cache routing
     observability)`` -- and the writer ledger (publishes of ``agent.tools``, session pin writes
     with the pinned names, ``get_tool_definitions`` reads)."""
-    import model_tools
+    from tools import schemas
     import run_agent
     import tools.mcp.client  # upstream's refresh slot is import-gated on it
     from agent import tool_snapshot as mcp_tool_agent
@@ -115,7 +115,7 @@ def chat(lane, monkeypatch):  # the imported fixture
             return defs
         return ts.assemble_tool_defs(defs, context_length=272_000, config=config).tool_defs
 
-    monkeypatch.setattr(model_tools, "get_tool_definitions", definitions)
+    monkeypatch.setattr(schemas, "get_tool_definitions", definitions)
     monkeypatch.setattr("tools.mcp.discovery.has_registered_mcp_tools", lambda: True)
     monkeypatch.setattr(mcp_tool_agent, "persist_agent_tool_names", lambda agent: ledger["pins"].append(
         {"version": mcp_tool_agent.tool_pin_version(), "tools": json.loads(json.dumps(agent.tools))}))
@@ -126,7 +126,7 @@ def chat(lane, monkeypatch):  # the imported fixture
 
     def upstream_constructor(**kwargs):
         """``run_agent.AIAgent`` as the factory calls it: the profile-wide form at build time."""
-        tools = model_tools.get_tool_definitions(enabled_toolsets=list(ENABLED))
+        tools = schemas.get_tool_definitions(enabled_toolsets=list(ENABLED))
         return _LedgerActor(
             ledger, tools, valid_tool_names=_names(tools), enabled_toolsets=list(ENABLED),
             disabled_toolsets=None, context_compressor=SimpleNamespace(context_length=272_000),

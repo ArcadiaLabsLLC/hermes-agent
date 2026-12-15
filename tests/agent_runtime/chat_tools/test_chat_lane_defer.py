@@ -62,14 +62,14 @@ def lane(monkeypatch):
     """The recorded lane's raw definitions, the launcher_qa server registered through the real
     MCP path, the profile's tool-search config at its defaults; yields ``(raw, build_agent)``."""
 
-    import model_tools
+    import tools.schemas
     import tools.deferral as ts
 
     with _launcher_qa_registration() as (_registry, registered):
         mcp = [_td(name, f"launcher_qa {name}.") for name in registered
                if any(name.endswith(f"__{verb}") for verb in _MCP_VERBS)]
         raw = [_td(name, f"{name} does its job.") for name in _BUILTINS] + mcp
-        monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **_kw: list(raw))
+        monkeypatch.setattr(tools.schemas, "get_tool_definitions", lambda **_kw: list(raw))
         monkeypatch.setattr(ts, "load_config", lambda: ts.ToolSearchConfig.from_raw(None))
         monkeypatch.setattr(ts, "_profile_config_readonly", lambda: ts.ToolSearchConfig.from_raw(None))
 

@@ -54,7 +54,7 @@ def _tokens(chars: int) -> int:
 
 
 def _tool_wire_tokens() -> tuple[int, dict[str, int]]:
-    import model_tools  # registers the built-in tools
+    import tools.schemas  # registers the built-in tools
     from agent_runtime.chat_tools.downstream_schema import wire_tool_chars
     from tools.registry import registry
     from agent_runtime.chat_tools.tool_describe import tool_describe_schema

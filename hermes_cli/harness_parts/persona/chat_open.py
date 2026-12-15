@@ -6,8 +6,11 @@ it never runs a turn.
 
 from __future__ import annotations
 
+from agent_runtime.chats import with_chat_session_writer_owner
+
+from agent_runtime.upstream_doors import session_record_row
+
 from dataclasses import asdict
-from contextlib import closing
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.chats import ConversationOwnerError, require_session_owner
 from agent_runtime.chats import is_canonical_session_persistence
@@ -54,6 +57,7 @@ def _conversation_session_db(args):
     )
 
 
+@with_chat_session_writer_owner
 def _cmd_persona_instance_open_chat(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
@@ -116,7 +120,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
         session_db = _conversation_session_db(args)
         if (
             is_canonical_session_persistence(session_db)
-            and session_db.get_session(args.session_id) is None
+            and session_record_row(session_db, args.session_id) is None
         ):
             data = {
                 "ok": False,
@@ -130,7 +134,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
         ) or None
         if is_canonical_session_persistence(session_db):
             try:
-                require_session_owner(session_db.get_session(args.session_id),
+                require_session_owner(session_record_row(session_db, args.session_id),
                                       getattr(args, "client_scope", None))
             except ConversationOwnerError as exc:
                 return _emit_persona_open_chat_error(args, error_kind=exc.reason,
@@ -513,21 +517,21 @@ def _cmd_persona_instance_open_new_chat(args, *, persona_id: str, coordinator_sc
         )
 
     try:
-        with closing(_instance_session_db(current)) as session_db:
-            receipt = mint_chat_root(
-                instance_store=store,
-                session_db=session_db,
-                persona_id=persona_id,
-                persona_instance_id=target_instance_id,
-                idempotency_key=getattr(args, "idempotency_key", None),
-                # A caller that needs the root BEFORE its turn (the Lens forge)
-                # names it here, at the mint, rather than re-titling after.
-                title=(safe_assignment_text(getattr(args, "title", None), limit=120)
-                       or f"{current.display_name} chat"),
-                select=getattr(args, "select_session", True),
-                client_scope=getattr(args, "client_scope", None),
-                lens_monitor_id=getattr(args, "lens_monitor_id", None),
-            )
+        session_db = _instance_session_db(current)
+        receipt = mint_chat_root(
+            instance_store=store,
+            session_db=session_db,
+            persona_id=persona_id,
+            persona_instance_id=target_instance_id,
+            idempotency_key=getattr(args, "idempotency_key", None),
+            # A caller that needs the root BEFORE its turn (the Lens forge)
+            # names it here, at the mint, rather than re-titling after.
+            title=(safe_assignment_text(getattr(args, "title", None), limit=120)
+                   or f"{current.display_name} chat"),
+            select=getattr(args, "select_session", True),
+            client_scope=getattr(args, "client_scope", None),
+            lens_monitor_id=getattr(args, "lens_monitor_id", None),
+        )
     except ConversationOwnerError as exc:
         return _emit_persona_open_chat_error(
             args, error_kind=exc.reason, error="This conversation could not be reopened.",

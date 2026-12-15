@@ -388,7 +388,7 @@ def all_registered_toolsets() -> list[str]:
     agent create paid four seconds of machine-capability probing to learn a list
     of strings the registry already had.
 
-    ``import model_tools`` first on purpose: importing it is what POPULATES
+    ``import tools.schemas`` first on purpose: importing it is what POPULATES
     the registry, and a reader that reached the singleton without it would read
     an EMPTY one and answer "there are no toolsets" — a silent wrong answer,
     exactly the trap ``chat_tools.registry_population.ensure_tool_registry_populated``
@@ -396,7 +396,7 @@ def all_registered_toolsets() -> list[str]:
     ``ToolRegistry.get_registered_toolset_names``.
     """
 
-    import model_tools  # populates the registry
+    import tools.schemas  # noqa: F401 - populates the registry
     from tools.registry import registry
 
     return [str(name) for name in registry.get_registered_toolset_names()]

@@ -6,6 +6,9 @@ Separate because every chat message persists through ``_persist_persona_chat_row
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.messages import NewMessage, TranscriptRead
+
 import json
 import logging
 import os
@@ -141,7 +144,7 @@ def stored_step_row_id(session_db, session_id: str | None, tool_call_id: str | N
     if session_db is None or not session_id or not tool_call_id:
         return None
     try:
-        rows = session_db.get_messages(session_id, limit=_STEP_ROW_WINDOW, latest=True)
+        rows = transcript_rows(session_db, session_id, TranscriptRead(limit=_STEP_ROW_WINDOW, latest=True))
     except Exception:
         logger.debug("step row lookup failed for %s", session_id, exc_info=True)
         return None
@@ -436,12 +439,11 @@ def _persist_persona_chat_row(
             client_message_id=client_message_id,
             relay_marker=relay_marker,
         ):
-            session_db.append_message(
-                session_id=session_id,
-                role=role,
-                content=text,
-                finish_reason=relay_marker,
-                platform_message_id=client_message_id,
+            session_db.messages.append(
+                session_id,
+                NewMessage(
+                    role=role, content=text, finish_reason=relay_marker, platform_message_id=client_message_id
+                ),
             )
     except Exception as exc:
         return _persona_chat_persistence_failed(step, exc, required=required)

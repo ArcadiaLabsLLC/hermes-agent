@@ -1,7 +1,11 @@
 """Real RPC + SQLite + native Git snapshots, including interruption windows."""
+
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
 from contextlib import closing
 import pytest
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from persistence_assembly import open_persistence, profile_scope
 from agent.checkpoints.manager import CheckpointManager
 from agent_runtime.chats import TurnCheckpointRecorder
@@ -21,11 +25,16 @@ def setup_turn(tmp_path, monkeypatch):
     (work / "two.txt").write_text("before two\n")
     with closing(open_persistence(profile_scope(home=tmp_path / "home"))) as store:
         store.sessions.update_cwd(target["session_id"], str(work))
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        db.clear_messages(target["session_id"])
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        db.messages.clear_transcript(target["session_id"])
         for turn in ("first", "second"):
-            db.append_message(target["session_id"], "user", turn, platform_message_id=turn)
-            db.append_message(target["session_id"], "assistant", "Done " + turn, platform_message_id=turn)
+            db.messages.append(
+                target["session_id"], NewMessage(platform_message_id=turn, role="user", content=turn)
+            )
+            db.messages.append(
+                target["session_id"],
+                NewMessage(platform_message_id=turn, role="assistant", content="Done " + turn),
+            )
     manager = CheckpointManager(enabled=True)
     manager.history_observer = TurnCheckpointRecorder(target["session_id"], "first", manager)
     assert manager.ensure_checkpoint(str(work))
@@ -41,8 +50,8 @@ def setup_turn(tmp_path, monkeypatch):
 
 
 def messages(tmp_path, target):
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        return db.get_messages(target["session_id"])
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        return transcript_rows(db, target["session_id"])
 
 
 def test_checkpoint_contention_before_first_write_settles_without_a_send_fence(tmp_path, monkeypatch):
@@ -87,8 +96,8 @@ def test_branch_here_includes_selected_reply_and_links_origin(tmp_path, monkeypa
     result = call("history.apply", {**params, "preview_token": preview["preview_token"], "operation_id": "branch-after-reply"})
     assert "result" in result, result
     child = result["result"]["result_session_id"]
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        assert [row["content"] for row in db.get_messages(child)] == ["first", "Done first"]
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        assert [row["content"] for row in transcript_rows(db, child)] == ["first", "Done first"]
     assert len(messages(tmp_path, target)) == 4
     assert call("history.origin", {**target, "session_id": child})["result"]["origin"]["session_id"] == target["session_id"]
     inherited = call("turn.changes", {**target, "session_id": child, "client_message_id": "first"})
@@ -103,10 +112,10 @@ def test_branch_here_includes_selected_reply_and_links_origin(tmp_path, monkeypa
 def test_rotated_reply_keeps_its_turn_file_attribution(tmp_path, monkeypatch):
     target, _, _, _, _ = setup_turn(tmp_path, monkeypatch)
     root = target["session_id"]
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        original = db.get_messages(root)
-        db.end_session(root, "compression")
-        db.create_session("rotated", source="mission_chat", parent_session_id=root)
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        original = transcript_rows(db, root)
+        db.sessions.end(root, "compression")
+        db.sessions.create(NewSession(session_id="rotated", source="mission_chat", parent_session_id=root))
         with closing(open_persistence(profile_scope(home=tmp_path / "home"))) as store:
             store.sessions.update_cwd("rotated", str(tmp_path / "work"))
         # The carried rows have the originals' bodies and timestamps but
@@ -114,8 +123,15 @@ def test_rotated_reply_keeps_its_turn_file_attribution(tmp_path, monkeypatch):
         for row in original:
             turn = row["platform_message_id"]
             reply_id = turn + ":assistant:7" if row["role"] == "assistant" else None
-            db.append_message("rotated", row["role"], row["content"], timestamp=row["timestamp"],
-                              platform_message_id=reply_id)
+            db.messages.append(
+                "rotated",
+                NewMessage(
+                    timestamp=row["timestamp"],
+                    platform_message_id=reply_id,
+                    role=row["role"],
+                    content=row["content"],
+                ),
+            )
 
     def changes(turn):
         return call("turn.changes", {**target, "client_message_id": turn})
@@ -132,11 +148,12 @@ def test_rotated_reply_keeps_its_turn_file_attribution(tmp_path, monkeypatch):
 ])
 def test_reply_boundary_refusals(tmp_path, monkeypatch, prompts, ending, reason):
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
         for number, prompt in enumerate(prompts):
-            db.append_message(target["session_id"], "user", "same words", platform_message_id=prompt)
-            db.append_message(target["session_id"], "assistant", "part",
-                              platform_message_id=f"requested:assistant:{number}", **ending)
+            db.messages.append(
+                target["session_id"], NewMessage(platform_message_id=prompt, role="user", content="same words")
+            )
+            db.messages.append(target['session_id'], NewMessage.from_live(dict(platform_message_id=f'requested:assistant:{number}', **ending, role='assistant', content='part')))
     result = call("turn.changes", {**target, "client_message_id": "requested"})
     assert result["error"]["data"]["reason"] == reason
 

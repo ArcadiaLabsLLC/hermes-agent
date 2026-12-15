@@ -9,6 +9,8 @@ are stated in that file's docstring.
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+
 from pathlib import Path
 
 import pytest
@@ -70,62 +72,31 @@ def dispatch_home(tmp_path, monkeypatch):
     return home
 
 
-class _DispatchTranscriptDB:
-    """The profile's real session store behind the handler, under this test's own name.
+from tests._downstream.state_db_scope import open_test_store, stored_config
 
-    v0.23.6: the handler reaches the store through upstream's storage interface
-    (``agent_runtime.upstream_doors.session_store``), which an in-memory double cannot
-    answer, so this wraps a real ``hermes_state.SessionDB`` on the test home's ``state.db``
-    (the ``dispatch_home`` fixture) and keeps the double's own name: the canonical-persistence
-    predicate reads it as a double unless a subclass opts in. The readers below are the
-    assertions' view of the store."""
 
-    def __init__(self):
-        from hermes_state import SessionDB
+def _dispatch_store(*, strict=False):
+    db = open_test_store(canonical=strict)
+    db.baseline = set(_stored_rows(db))
+    return db
 
-        self._db = SessionDB()
-        self._store = self._db._store  # the handle ``session_store`` hands the handler
-        self._before = set(self._rows())  # the double started empty: rows already stored are not its
 
-    def _rows(self) -> dict[str, dict]:
-        from agent_runtime.upstream_doors import session_db_read_all
+def _stored_rows(db):
+    from agent_runtime.upstream_doors import session_db_read_all
 
-        rows = session_db_read_all(self, "SELECT id, source FROM sessions ORDER BY started_at, rowid")
-        return {row[0]: {"source": row[1]} for row in rows}
+    rows = session_db_read_all(db, "SELECT id, source FROM sessions ORDER BY started_at, rowid")
+    return {row[0]: {"source": row[1]} for row in rows}
 
-    def __getattr__(self, name):
-        return getattr(self._db, name)
 
-    def create_session(self, session_id, source, **kwargs):
-        return self._db.create_session(session_id, source, **kwargs)
+def _new_rows(db):
+    return {key: row for key, row in _stored_rows(db).items() if key not in db.baseline}
 
-    def rebaseline(self) -> None:
-        """Rows stored so far are the setup's (a placement mints its own root), not the handler's."""
-        self._before = set(self._rows())
 
-    @property
-    def sessions(self) -> dict[str, dict]:
-        return {sid: row for sid, row in self._rows().items() if sid not in self._before}
+def _update_meta(db, session_id, model_config_json):
+    import json
+    from persistence.conversation.sessions import ReplaceSessionConfig
 
-    def get_session_title(self, session_id):
-        from agent_runtime.upstream_doors import session_store
-
-        return session_store(self).sessions.get_title(session_id)
-
-    def update_session_meta(self, session_id, model_config_json, model=None):
-        import json as _json
-
-        from persistence.conversation.sessions import ReplaceSessionConfig
-        from agent_runtime.upstream_doors import session_store
-
-        session_store(self).sessions.replace_session_config(
-            session_id, ReplaceSessionConfig(model_config=_json.loads(model_config_json)))
-
-    def session_meta(self, session_id) -> dict:
-        import json as _json
-
-        raw = (self._db.get_session(session_id) or {}).get("model_config")
-        return _json.loads(raw) if isinstance(raw, str) and raw else dict(raw or {})
+    db.sessions.replace_session_config(session_id, ReplaceSessionConfig(model_config=json.loads(model_config_json)))
 
 
 def _dispatch_args(message: str, client_message_id: str, **overrides):
@@ -165,7 +136,7 @@ def _install_dispatch_handler_doubles(monkeypatch, *, clarify_request=None):
 
     from agent_runtime.store import AgentRuntimeConfig
 
-    db = _DispatchTranscriptDB()
+    db = _dispatch_store()
     monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
@@ -231,7 +202,7 @@ def _refused(capsys, args) -> dict:
 
 def _dev_chat_sessions(db) -> list[str]:
     prefix = f"persona_chat_{_DEV_INSTANCE}_"
-    return [session_id for session_id in db.sessions if session_id.startswith(prefix)]
+    return [session_id for session_id in _new_rows(db) if session_id.startswith(prefix)]
 
 
 def test_dispatch_default_opens_a_fresh_thread_per_task(
@@ -285,13 +256,13 @@ def test_fresh_dispatch_records_the_thread_it_superseded(
     )
 
     assert second["session_established"]["predecessor_session_id"] == first["session_id"]
-    lineage = db.session_meta(second["session_id"])["_dispatched_from"]
+    lineage = stored_config(db, second["session_id"])["_dispatched_from"]
     assert lineage["predecessor_chat_session_id"] == first["session_id"]
     assert lineage["requested_by_session"] == "worker_session_lead"
     # The very first dispatch had nothing to supersede — honest null, not a
     # self-reference.
     assert first["session_established"]["predecessor_session_id"] is None
-    assert "_dispatched_from" not in db.session_meta(first["session_id"])
+    assert "_dispatched_from" not in stored_config(db, first["session_id"])
 
 
 def test_dispatch_lineage_never_borrows_parent_session_id(
@@ -305,7 +276,7 @@ def test_dispatch_lineage_never_borrows_parent_session_id(
     _send(capsys, _dispatch_args("task one", "cm-parent-1"))
     second = _send(capsys, _dispatch_args("task two", "cm-parent-2"))
 
-    meta = db.session_meta(second["session_id"])
+    meta = stored_config(db, second["session_id"])
     assert "_dispatched_from" in meta
     assert "parent_session_id" not in meta
 
@@ -452,7 +423,7 @@ def test_a_replayed_dispatch_reports_the_same_thread_lineage(
     assert replay["session_established"]["predecessor_session_id"] == earlier["session_id"]
     # …and the retry did not rewrite the session's own lineage into a loop: by
     # the time it ran, the default-thread pointer WAS this thread.
-    lineage = db.session_meta(second["session_id"])["_dispatched_from"]
+    lineage = stored_config(db, second["session_id"])["_dispatched_from"]
     assert lineage["predecessor_chat_session_id"] == earlier["session_id"]
 
 
@@ -494,7 +465,7 @@ def test_a_replayed_relay_dispatch_keeps_the_provenance_it_was_born_with(
     assert replay["session_id"] == dispatched["session_id"]
     assert replay["session_established"] == dispatched["session_established"]
     assert replay["session_established"]["predecessor_session_id"] == earlier["session_id"]
-    lineage = db.session_meta(dispatched["session_id"])["_dispatched_from"]
+    lineage = stored_config(db, dispatched["session_id"])["_dispatched_from"]
     assert lineage["predecessor_chat_session_id"] == earlier["session_id"]
     assert lineage["requested_by_session"] == "worker_lead"
 
@@ -517,9 +488,9 @@ def test_an_interleaved_retry_never_claims_the_thread_that_followed_it(
 
     assert replay["session_id"] == first["session_id"]
     assert replay["session_established"]["predecessor_session_id"] is None
-    assert "_dispatched_from" not in db.session_meta(first["session_id"])
+    assert "_dispatched_from" not in stored_config(db, first["session_id"])
     # …and B's lineage is untouched by A's retry: it still names A.
-    assert db.session_meta(second["session_id"])["_dispatched_from"] == {
+    assert stored_config(db, second["session_id"])["_dispatched_from"] == {
         "predecessor_chat_session_id": first["session_id"]
     }
 
@@ -592,7 +563,7 @@ def test_clarify_round_trip_stays_in_one_session_under_the_new_default(
     # One thread for the whole exchange — the question and its answer are in it.
     chat_sessions = [
         session_id
-        for session_id in db.sessions
+        for session_id in _new_rows(db)
         if session_id.startswith(f"persona_chat_{_DEV_INSTANCE}_")
     ]
     assert chat_sessions == [dispatched["session_id"]]
@@ -602,23 +573,6 @@ def test_clarify_round_trip_stays_in_one_session_under_the_new_default(
     assert resolve_default_chat_session_id_for_instance(
         PersonaInstanceStore(), persona_id="dev", persona_instance_id=_DEV_INSTANCE
     ) == dispatched["session_id"]
-
-
-class _StrictDispatchTranscriptDB(_DispatchTranscriptDB):
-    """The same double, but seen as real persistence by the handler's guards.
-
-    ``unknown_chat_session`` / ``foreign_chat_session`` may only refuse against a
-    store where "no row" MEANS "no such session", so they ask
-    ``is_canonical_session_persistence``. The clarify design's load-bearing claim
-    is that a token gets BOTH guards for free by resolving before them, and
-    proving that requires a double those guards actually look at.
-
-    It declares itself under its OWN name. This class used to spoof
-    ``__module__ = "hermes_state"`` — a double claiming to be a module it is not,
-    purely in order to be believed — which is what forced the predicate to exist:
-    a guard reachable only by a lying test asset is not honestly tested."""
-
-    __hermes_canonical_session_persistence__ = True
 
 
 def _mint_clarify_ticket(session_id: str, **overrides) -> str:
@@ -730,7 +684,7 @@ def test_a_clarify_token_cannot_smuggle_in_a_foreign_session(
 
     import json as _json
 
-    db = _StrictDispatchTranscriptDB()
+    db = _dispatch_store(strict=True)
     _install_dispatch_handler_doubles(monkeypatch)
     monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
@@ -739,8 +693,8 @@ def test_a_clarify_token_cannot_smuggle_in_a_foreign_session(
     monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
 
     foreign = f"persona_chat_{persona_instance_id_for('qa')}_abcdef123456"
-    db.create_session(foreign, "agent_runtime_persona_chat")
-    db.update_session_meta(
+    db.sessions.create(NewSession(session_id=foreign, source="agent_runtime_persona_chat"))
+    _update_meta(db,
         foreign,
         _json.dumps(
             {
@@ -931,8 +885,8 @@ def test_fresh_dispatch_threads_are_named_after_the_task(
         _dispatch_args("anything", "cm-title-2", title="Download resume audit"),
     )
 
-    assert db.get_session_title(derived["session_id"]) == "Triage the flaky login test on Windows"
-    assert db.get_session_title(explicit["session_id"]) == "Download resume audit"
+    assert db.sessions.get_title(derived["session_id"]) == "Triage the flaky login test on Windows"
+    assert db.sessions.get_title(explicit["session_id"]) == "Download resume audit"
 
 
 def test_the_durable_thread_keeps_its_persona_title(
@@ -948,7 +902,7 @@ def test_the_durable_thread_keeps_its_persona_title(
         _dispatch_args("hello there", "cm-console-1", new_session=False, title="Operator message"),
     )
 
-    title = db.get_session_title(opened["session_id"])
+    title = db.sessions.get_title(opened["session_id"])
     assert title.endswith(" chat"), title  # "<display name> chat", the durable name
     assert title not in ("Operator message", "hello there")
 
@@ -984,7 +938,7 @@ def test_a_dispatch_to_a_retired_placement_mints_nothing(
     # from outside this call site's typed handler, i.e. as a traceback.
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, archive_path = _retire_a_placement()
-    db.rebaseline()  # the retired placement's own root is the placement's, not a dispatch's
+    db.baseline = set(_stored_rows(db))  # the retired placement's own root is the placement's, not a dispatch's
 
     refusal = _refused(
         capsys,
@@ -1001,7 +955,7 @@ def test_a_dispatch_to_a_retired_placement_mints_nothing(
     assert refusal["archive_path"] == archive_path
     assert refusal["history_preserved"] is True
     # (a) no session row, (b) no mint receipt, (c) no default-thread pointer.
-    assert db.sessions == {}, "a dispatch at a retired placement must not create a thread"
+    assert _new_rows(db) == {}, "a dispatch at a retired placement must not create a thread"
     assert _mint_receipt_files() == []
     store = PersonaInstanceStore()
     assert (
@@ -1037,7 +991,7 @@ def test_a_dispatch_whose_transcript_write_fails_refuses_instead_of_binding_a_ph
     def _refuse_to_persist(self, *args, **kwargs):
         raise RuntimeError("transcript store went away")
 
-    monkeypatch.setattr(type(db), "create_session", _refuse_to_persist)
+    monkeypatch.setattr(type(db.sessions), "create", _refuse_to_persist)
 
     refusal = _refused(
         capsys, _dispatch_args("triage the flaky login test", "cm-persist-fail")
@@ -1046,7 +1000,7 @@ def test_a_dispatch_whose_transcript_write_fails_refuses_instead_of_binding_a_ph
     assert refusal["error_kind"] == "chat_session_persist_failed"
     assert refusal["persistence_operation"] == "session_create"
     # Nothing session-visible landed…
-    assert db.sessions == {}
+    assert _new_rows(db) == {}
     # …and no phantom pointer survives to poison every later send.
     assert (
         resolve_default_chat_session_id_for_instance(
@@ -1066,7 +1020,7 @@ def test_a_dispatch_to_a_retired_placement_leaves_live_threads_alone(
     # refused dispatch at the corpse untouched — pointer and all.
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, _ = _retire_a_placement()
-    db.rebaseline()  # the retired placement's own root is the placement's, not a dispatch's
+    db.baseline = set(_stored_rows(db))  # the retired placement's own root is the placement's, not a dispatch's
 
     established = _send(capsys, _dispatch_args("task one", "cm-retired-live-1"))
     receipts_before = _mint_receipt_files()
@@ -1077,7 +1031,7 @@ def test_a_dispatch_to_a_retired_placement_leaves_live_threads_alone(
     )
 
     assert _dev_chat_sessions(db) == [established["session_id"]]
-    assert list(db.sessions) == [established["session_id"]]
+    assert list(_new_rows(db)) == [established["session_id"]]
     assert _mint_receipt_files() == receipts_before
     assert resolve_default_chat_session_id_for_instance(
         PersonaInstanceStore(), persona_id="dev", persona_instance_id=_DEV_INSTANCE
@@ -1093,7 +1047,7 @@ def test_a_streamed_dispatch_to_a_retired_placement_refuses_the_same_way(
 
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, archive_path = _retire_a_placement()
-    db.rebaseline()  # the retired placement's own root is the placement's, not a dispatch's
+    db.baseline = set(_stored_rows(db))  # the retired placement's own root is the placement's, not a dispatch's
 
     code = chat_turn_message._cmd_mission_chat_message(
         _dispatch_args(
@@ -1117,7 +1071,7 @@ def test_a_streamed_dispatch_to_a_retired_placement_refuses_the_same_way(
     assert final["error_kind"] == "retired_persona_instance"
     assert final["persona_instance_id"] == retired_id
     assert final["archive_path"] == archive_path
-    assert db.sessions == {}
+    assert _new_rows(db) == {}
     assert _mint_receipt_files() == []
 
 
@@ -1140,7 +1094,7 @@ def test_a_retired_target_is_refused_before_the_mint_lane_is_ever_entered(
 
     db = _install_dispatch_handler_doubles(monkeypatch)
     retired_id, archive_path = _retire_a_placement()
-    db.rebaseline()  # the retired placement's own root is the placement's, not a dispatch's
+    db.baseline = set(_stored_rows(db))  # the retired placement's own root is the placement's, not a dispatch's
 
     def _never_reached(self, *args, **kwargs):
         raise AssertionError(
@@ -1166,7 +1120,7 @@ def test_a_retired_target_is_refused_before_the_mint_lane_is_ever_entered(
     assert refusal["persona_instance_id"] == retired_id
     assert refusal["archive_path"] == archive_path
     assert refusal["history_preserved"] is True
-    assert db.sessions == {}
+    assert _new_rows(db) == {}
     assert _mint_receipt_files() == []
 
 
@@ -1226,8 +1180,8 @@ def _seed_chat_root(db, instance) -> str:
     import json as _json
 
     root = f"persona_chat_{instance.id}_abcdef123456"
-    db.create_session(root, PERSONA_CHAT_SESSION_SOURCE)
-    db.update_session_meta(
+    db.sessions.create(NewSession(session_id=root, source=PERSONA_CHAT_SESSION_SOURCE))
+    _update_meta(db,
         root,
         _json.dumps(
             {
@@ -1244,7 +1198,7 @@ def _install_strict_db(monkeypatch):
     """The dispatch doubles, but with a store the ownership guards may refuse on."""
 
     _install_dispatch_handler_doubles(monkeypatch)
-    db = _StrictDispatchTranscriptDB()
+    db = _dispatch_store(strict=True)
     monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)

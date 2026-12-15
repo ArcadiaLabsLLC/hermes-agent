@@ -5,6 +5,9 @@ Plan ``EterniaLauncher/docs/mission_control/planned/WORKSPACE_ABSORBS_PROJECTS_2
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 import subprocess
 
@@ -185,11 +188,11 @@ def shared_workspace(tmp_path):
 
 @pytest.fixture
 def chat(tmp_path):
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    db = SessionDB(db_path=tmp_path / "state.db")
-    db.create_session("chat_1", "harness")
-    db.append_message("chat_1", "user", "hello there")
+    db = open_test_store(db_path=tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id="chat_1", source="harness"))
+    db.messages.append("chat_1", NewMessage(role="user", content="hello there"))
     yield db
     db.close()
 

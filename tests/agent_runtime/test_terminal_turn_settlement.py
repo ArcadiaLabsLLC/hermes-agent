@@ -15,6 +15,8 @@ quietly changes the shape of the state everybody already renders is a
 regression wearing a fix's clothes.
 """
 
+from tests._downstream.state_db_scope import message_repository
+
 from agent_runtime.chat_turn import TERMINAL_TURN_STATES, MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import (
@@ -39,7 +41,11 @@ class FakeSessionDB:
     def __init__(self, messages):
         self._messages = messages
 
-    def get_messages(self, session_id, include_inactive=False):
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
         return list(self._messages)
 
 

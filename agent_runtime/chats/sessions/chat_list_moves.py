@@ -18,6 +18,8 @@ At the stores layer, beside the mint that calls it.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import logging
 from collections.abc import Callable, Collection
 from typing import Any
@@ -88,7 +90,7 @@ def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str
     if not (instance_id := persona_chat_session_owner(session_db, session_id)):
         return None
     try:
-        owner = session_client_scope(session_db.get_session(session_id))
+        owner = session_client_scope(session_record_row(session_db, session_id))
     except ConversationOwnerError:
         return None
     persona_id = chat_session_model_config(session_db, session_id).get("persona_id")
@@ -102,17 +104,13 @@ def listed_chat_owner(session_id: str) -> tuple[str, str | None] | None:
     listed chat, an owner that does not read, or no store)."""
 
     from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
-    from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats.sessions.chat_session_db import chat_session_db_read_scope
 
-    # MUTATION: open the process store (no scope) here and test_a_placed_agents_own_store_chat_tells_its_owner
-    # hears nothing.
-    opened = open_chat_session_db(resolve_conversation_chat_scope(session_id=session_id), access=SessionDbAccess.READ)
-    if opened is None:
-        return None
-    try:
+    scope = resolve_conversation_chat_scope(session_id=session_id)
+    with chat_session_db_read_scope(scope) as opened:
+        if opened is None:
+            return None
         chat = _listed_chat(opened, session_id)
-    finally:
-        opened.close()
     return None if chat is None else (chat[0], chat[2])
 
 
@@ -126,29 +124,18 @@ def announce_saved_chat_move(session_db: Any, session_id: str, change_kind: str)
                                    change_kind=change_kind, client_scope=owner)
 
 
-class _StoreRows:
-    """A session store (``persistence_assembly``'s, as the command line opens it) read as stored rows."""
-
-    def __init__(self, store: Any) -> None:
-        self._store = store
-
-    def get_session(self, session_id: str) -> dict[str, Any] | None:
-        record = self._store.sessions.get(session_id)
-        return None if record is None else record.as_session_row()
-
-
 def announce_stored_chat_renamed(store: Any, session_id: str) -> bool:
     """``hermes sessions rename``'s notice, after the title is written: ``renamed`` for a listed chat."""
 
     # MUTATION: return False here and test_a_chat_renamed_from_the_command_line_is_heard_as_renamed reddens.
-    return announce_saved_chat_move(_StoreRows(store), session_id, "renamed")
+    return announce_saved_chat_move(store, session_id, "renamed")
 
 
 def stored_chat_delete_notice(store: Any, session_id: str) -> Callable[[Collection[str]], bool]:
     """``hermes sessions delete``'s notice, read BEFORE the delete (the row and its owner are gone after it): a call
     taking the ids the delete removed, announcing ``deleted`` when *session_id* is among them and was a listed chat."""
 
-    chat = _listed_chat(_StoreRows(store), session_id)
+    chat = _listed_chat(store, session_id)
 
     def heard(removed: Collection[str]) -> bool:
         # MUTATION: return False here and test_a_chat_deleted_from_the_command_line_is_heard_as_deleted reddens.

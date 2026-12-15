@@ -24,7 +24,7 @@ import pytest
 from hermes_cli import plugins  # imported here so the chain installs the discovery cache
 import hermes_cli.config  # imported here so the chain's home-config fixture finds it at setup
 import hermes_constants
-import hermes_state  # imported here so the chain's state-db fixture finds it at setup
+import persistence.sqlite._holder  # imported here so the chain's state-db fixture finds it at setup
 import persistence.sqlite._holder  # imported here so the chain's store template finds it at setup
 import sqlite_support  # the WAL door (MOVES folds hermes_state_wal into it)
 import pm.shell  # imported here so the chain's bash-probe memo finds it at setup

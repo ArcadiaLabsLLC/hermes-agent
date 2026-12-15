@@ -1,11 +1,11 @@
 """Fork half (h10b-fix, owner 2026-09-29): the FIRST tool list of a home carries plugin tools.
 
 The conftest gives every test a fresh HERMES_HOME and resets the per-home plugin managers, which is
-the shape of a process serving a second profile: ``model_tools``' import-time discovery ran for
+the shape of a process serving a second profile: ``tools.schemas``' import-time discovery ran for
 another home. ``skill_search`` is registered by the eternia-harness plugin into ``skills``.
 """
 
-from model_tools import get_tool_definitions
+from tools.schemas import get_tool_definitions
 
 
 def _names(**kw):
@@ -33,7 +33,7 @@ def _misses():
 def test_the_first_tool_list_of_a_home_is_built_once():
     """The discovery that a first list triggers bumps the registry generation; the memo is keyed
     after it, so the SAME request a second time is a hit, not a second build."""
-    from model_tools import _clear_tool_defs_cache
+    from tools.schemas import _clear_tool_defs_cache
 
     _clear_tool_defs_cache()
     before = _misses()
@@ -44,7 +44,7 @@ def test_the_first_tool_list_of_a_home_is_built_once():
 
 def test_a_different_request_is_still_a_miss():
     """Positive control for the counter above: a second, different request builds again."""
-    from model_tools import _clear_tool_defs_cache
+    from tools.schemas import _clear_tool_defs_cache
 
     _clear_tool_defs_cache()
     before = _misses()

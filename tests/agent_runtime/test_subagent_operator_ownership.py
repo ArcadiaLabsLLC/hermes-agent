@@ -22,9 +22,8 @@ def test_operator_children_remain_private_to_exact_conversation(placed_agent, tm
     params = target(placed_agent["persona_instance_id"])
     child = Child("owned-child")
     with closing(default_persona_session_db()) as db:
-        from pathlib import Path
         child._session_db = db
-        child.logs_dir = Path(db.db_path).parent / "sessions"
+        child.logs_dir = db.scope.profile_dir / "sessions"
         parent = SimpleNamespace(session_id=params["session_id"])
         _register_child(child, parent, "owned work", owner_session_id=None,
                         owner_transport=None, owner_session_record=None)

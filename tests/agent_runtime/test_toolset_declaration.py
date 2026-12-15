@@ -16,7 +16,7 @@ What is at stake, so a future reader does not "tidy" one of these away:
   list — including a stale explicit one — is honored verbatim, which is what
   keeps an operator's choice an operator's choice.
 * Resolution failures fall to the NARROW known set, never to the wide registry.
-* The read must not import ``model_tools``: the toolset-NAME half of an agent
+* The read must not import ``tools.schemas``: the toolset-NAME half of an agent
   create is import-free because of that (A6a), and the subprocess case below is
   what says so.
 """
@@ -282,7 +282,7 @@ def test_the_wire_row_carries_the_declaration_and_no_legacy_list(profile_config)
 def test_the_declaration_read_never_imports_model_tools(tmp_path):
     """The A6a gate, in a subprocess so the assertion is about a COLD process.
 
-    ``import model_tools`` runs ``discover_builtin_tools()`` over every module
+    ``import tools.schemas`` runs ``discover_builtin_tools()`` over every module
     under ``tools/`` (1.6-2.6 s cold on the 2026-09-03 box). The create path's
     toolset NAMES no longer need it; its tool NAMES still do. Same shape as
     ``tests/agent_runtime/test_tool_visibility_import_deferral.py``.
@@ -299,7 +299,7 @@ def test_the_declaration_read_never_imports_model_tools(tmp_path):
         "    system_prompt_path='', hermes_profile='gpt-launcher')\n"
         "declaration = declared_lane_toolsets(persona)\n"
         "assert len(declaration.toolsets) == 17, declaration\n"
-        "print('model_tools' in sys.modules)\n"
+        "print('tools.schemas' in sys.modules)\n"
     )
     env = {
         **{k: v for k, v in __import__("os").environ.items()},

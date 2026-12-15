@@ -10,9 +10,14 @@ operator got silence.
 
 from __future__ import annotations
 
+from persistence_assembly import Persistence
+
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from hermes_cli.harness_parts.persona.chat_history_writes import _persona_chat_existing_turn
 
 _SESSION = "persona_chat_personainst_dev_agent_test"
@@ -24,21 +29,35 @@ def _tool_call(call_id: str) -> list[dict]:
     return [{"id": call_id, "type": "function", "function": {"name": "tool_call", "arguments": json.dumps({"calls": [{"name": _TOOL, "arguments": {"tab": "news"}}]})}}]
 
 
-def _evidence_turn(db: SessionDB) -> None:
-    db.create_session(_SESSION, source="cli")
-    db.append_message(_SESSION, "user", content="screnshot news", platform_message_id=_CMID)
-    db.append_message(_SESSION, "assistant", tool_calls=_tool_call("call_1"), finish_reason="tool_calls",
-                      platform_message_id=f"{_CMID}:assistant:3")
-    db.append_message(_SESSION, "tool", content='{"error": "tool_call takes exactly one entry"}', tool_name="tool_call",
-                      tool_call_id="call_1", platform_message_id=f"{_CMID}:tool:4")
-    db.append_message(_SESSION, "assistant", tool_calls=_tool_call("call_2"), finish_reason="tool_calls",
-                      platform_message_id=f"{_CMID}:assistant:5")
-    db.append_message(_SESSION, "tool", content='{"error": "auth_required"}', tool_name=_TOOL,
-                      tool_call_id="call_2", platform_message_id=f"{_CMID}:tool:6")
+def _evidence_turn(db: Persistence) -> None:
+    db.sessions.create(NewSession(session_id=_SESSION, source="cli"))
+    db.messages.append(_SESSION, NewMessage(content="screnshot news", platform_message_id=_CMID, role="user"))
+    db.messages.append(_SESSION, NewMessage.from_live(dict(tool_calls=_tool_call('call_1'), finish_reason='tool_calls', platform_message_id=f'{_CMID}:assistant:3', role='assistant')))
+    db.messages.append(
+        _SESSION,
+        NewMessage(
+            content='{"error": "tool_call takes exactly one entry"}',
+            tool_name="tool_call",
+            tool_call_id="call_1",
+            platform_message_id=f"{_CMID}:tool:4",
+            role="tool",
+        ),
+    )
+    db.messages.append(_SESSION, NewMessage.from_live(dict(tool_calls=_tool_call('call_2'), finish_reason='tool_calls', platform_message_id=f'{_CMID}:assistant:5', role='assistant')))
+    db.messages.append(
+        _SESSION,
+        NewMessage(
+            content='{"error": "auth_required"}',
+            tool_name=_TOOL,
+            tool_call_id="call_2",
+            platform_message_id=f"{_CMID}:tool:6",
+            role="tool",
+        ),
+    )
 
 
 def test_a_turn_that_ended_on_a_tool_result_has_no_reply(tmp_path):
-    with SessionDB(db_path=tmp_path / "state.db") as db:
+    with open_test_store(db_path=tmp_path / "state.db") as db:
         _evidence_turn(db)
         found = _persona_chat_existing_turn(session_db=db, session_id=_SESSION, client_message_id=_CMID)
 
@@ -50,10 +69,17 @@ def test_the_final_answer_after_the_tool_steps_is_the_reply(tmp_path):
     """Positive control: the same turn, finished. The reply is found, and it is
     the final row, not a tool-call step."""
 
-    with SessionDB(db_path=tmp_path / "state.db") as db:
+    with open_test_store(db_path=tmp_path / "state.db") as db:
         _evidence_turn(db)
-        db.append_message(_SESSION, "assistant", content="News is behind sign-in; run dev_login first.",
-                          finish_reason="stop", platform_message_id=f"{_CMID}:assistant:7")
+        db.messages.append(
+            _SESSION,
+            NewMessage(
+                content="News is behind sign-in; run dev_login first.",
+                finish_reason="stop",
+                platform_message_id=f"{_CMID}:assistant:7",
+                role="assistant",
+            ),
+        )
         found = _persona_chat_existing_turn(session_db=db, session_id=_SESSION, client_message_id=_CMID)
 
     assert found["assistant"]["content"] == "News is behind sign-in; run dev_login first."

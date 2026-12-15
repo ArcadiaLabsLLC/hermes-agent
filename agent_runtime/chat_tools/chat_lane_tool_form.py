@@ -155,9 +155,9 @@ def _form_key(agent: Any, names: frozenset[str], base: Any) -> tuple:
 
 
 def _read_raw(agent: Any) -> list:
-    import model_tools
+    import tools.schemas
 
-    return list(model_tools.get_tool_definitions(
+    return list(tools.schemas.get_tool_definitions(
         enabled_toolsets=getattr(agent, "enabled_toolsets", None),
         disabled_toolsets=getattr(agent, "disabled_toolsets", None),
         quiet_mode=True,

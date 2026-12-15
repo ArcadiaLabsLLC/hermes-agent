@@ -26,7 +26,8 @@ from agent_runtime.skills import review_changes
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller, bind_persona_turn_agent
-from hermes_state import SessionDB
+from persistence.conversation.sessions import NewSession
+from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime import test_agent_files as project
 from tests.agent_runtime.test_operator_conversation_attachment import fixture
 from tests.agent_runtime.test_review_skill_changes import _agent, _patch_skill
@@ -56,9 +57,9 @@ def shared(tmp_path, monkeypatch):
     monkeypatch.delenv("HERMES_REALM_SYNC_CREDENTIAL", raising=False)
     ids = [target["session_id"], target["session_id"][:-12] + "bbbbbbbbbbbb",
            target["session_id"][:-12] + "cccccccccccc"]
-    with closing(SessionDB(home / "state.db")) as db:
+    with closing(open_test_store(home / "state.db")) as db:
         for i in ids[1:]:
-            db.create_session(i, source="mission_chat")
+            db.sessions.create(NewSession(session_id=i, source="mission_chat"))
         for session, account in zip(ids, [A, B]):
             session_store(db).sessions.patch_model_config(session, {"client_scope": account})
     digests.MEMO.clear()
@@ -136,7 +137,7 @@ def test_missing_untagged_corrupt_and_reassigned_evidence(shared, tmp_path):
     live = patch(a, "revocable")
     [row] = rows(A)
     assert row["reference"] == str(live)
-    with closing(SessionDB(tmp_path / "home/state.db")) as db:
+    with closing(open_test_store(tmp_path / "home/state.db")) as db:
         session_store(db).sessions.patch_model_config(a, {"client_scope": B})
     assert "error" in call(A, GET, **address(row))
     assert rows(B) == [row]

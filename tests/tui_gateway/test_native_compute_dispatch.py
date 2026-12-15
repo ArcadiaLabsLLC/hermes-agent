@@ -5,7 +5,7 @@ import threading
 
 import pytest
 
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tui_gateway import server
 from agent_runtime.chat_turn import session_execution
 from tui_gateway.host_supervisor import HostSupervisor
@@ -58,7 +58,7 @@ def test_failed_write_preserves_only_native_completion_waiter(tmp_path, monkeypa
 
 
 def test_uncertain_bridge_keeps_child_observation_and_original_completion(tmp_path, monkeypatch):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     session = server._deferred_session_record("stored", cols=80, cwd=str(tmp_path), history=[], lease=None, lazy=True)
     monkeypatch.setattr(server, "_session_db", lambda _: nullcontext(db))
     session_execution.admit(session, "execution")

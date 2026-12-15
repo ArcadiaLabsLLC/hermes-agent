@@ -1,6 +1,8 @@
 """Retain journal evidence while projecting only a chat's native membership."""
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import json
 
 from agent_runtime.chats.history import history_controls
@@ -13,7 +15,7 @@ __layer__ = "stores"
 def history_turn_records(db, session_id, raw_messages):
     visible = {_logical(row) for row in raw_messages if isinstance(row, dict)} - {None}
     records = mission_chat_turn_records(session_id=session_id)
-    if not history_controls.is_store(db) or not callable(getattr(db, "get_session", None)):
+    if not history_controls.is_store(db):
         return records
     tip = history_controls.resume_tip(db, session_id)
     archived = {logical_persona_chat_client_message_id(value)
@@ -37,7 +39,7 @@ def history_source_sessions(db, session_id):
     # ambient default chat. Read retained source journals even if the source
     # was subsequently rewound; the copied native prefix is the membership pin.
     while True:
-        row = db.get_session(current) or {}
+        row = session_record_row(db, current) or {}
         config = row.get("model_config") or {}
         config = json.loads(config) if isinstance(config, str) else config
         source = config.get("history_source_session")

@@ -172,7 +172,7 @@ def test_the_reader_answers_a_toolset_without_importing_a_registrar_module():
         "registrars = [m for m in sys.modules if m.startswith('tools.') and m not in "
         "{'tools.registry', 'agent_runtime.chat_tools.toolset_manifest'}]\n"
         "print(json.dumps({'answer': answer, 'count': len(builtin_tool_names()), "
-        "'model_tools': 'model_tools' in sys.modules, 'registrars': sorted(registrars)}))\n"
+        "'model_tools': 'tools.schemas' in sys.modules, 'registrars': sorted(registrars)}))\n"
     )
     result = subprocess.run(
         [sys.executable, "-c", program],

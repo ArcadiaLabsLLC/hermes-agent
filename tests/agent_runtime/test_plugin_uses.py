@@ -273,12 +273,12 @@ def test_the_serve_keeps_every_platform_plugin():
 
 
 def test_the_serves_warm_up_loads_only_home_agents_plugins(monkeypatch):
-    import model_tools
+    import tools.schemas
 
     from hermes_cli.harness_parts.serve import boot
 
     asked: list = []
-    monkeypatch.setattr(model_tools, "get_tool_definitions", lambda **kw: asked.append(kw))
+    monkeypatch.setattr(tools.schemas, "get_tool_definitions", lambda **kw: asked.append(kw))
     monkeypatch.setattr(boot, "_home_agent_toolsets", lambda: ["skills", "file"])
     monkeypatch.setattr("agent_runtime.upstream_doors.load_openai_cls", lambda: None)
     monkeypatch.setattr("agent_runtime.chat_turn.warmup.first_turn_warmup.warm_process_once_costs", dict)

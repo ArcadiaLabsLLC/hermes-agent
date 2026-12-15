@@ -1,7 +1,7 @@
 """D1.02 — admission no longer drops upstream's tool-definitions memo; D1.01 S3 receipts.
 
 Before D1.01 every admitting run registered N tools and tore N down, so
-``registry.generation`` (part of ``model_tools._tool_defs_cache_key``) moved 2N per run and a
+``registry.generation`` (part of ``tools.schemas._tool_defs_cache_key``) moved 2N per run and a
 reused actor's ``get_tool_definitions`` was a full rebuild every turn (202-215 ms measured on a
 44-tool home). With the resident scope the second admitting turn hits the memo, and the runner
 says so: ``profile_timing.mcp_admission_reused`` = 1, kept by the durable record.
@@ -60,24 +60,24 @@ def warm_probe(monkeypatch):
 
 
 def _admitting_turn():
-    import model_tools
+    import tools.schemas
     from agent_runtime.mcp.admission.transport import _default_registrar
 
     outcome = admit_mcp_servers(_admission(), register=_default_registrar)
     assert outcome.admitted == (_SERVER,)
-    definitions = model_tools.get_tool_definitions(enabled_toolsets=[_TOOLSET], quiet_mode=True)
+    definitions = tools.schemas.get_tool_definitions(enabled_toolsets=[_TOOLSET], quiet_mode=True)
     release_mcp_admission(outcome.admitted)
     return outcome, definitions
 
 
 def test_the_second_admitting_turn_hits_the_tool_definitions_memo(warm_probe):
-    import model_tools
+    import tools.schemas
     from agent_runtime.chat_tools.tool_defs_observability import (
         tool_defs_cache_hits_this_thread,
         tool_defs_cache_misses_this_thread,
     )
 
-    model_tools._clear_tool_defs_cache()
+    tools.schemas._clear_tool_defs_cache()
     first, first_defs = _admitting_turn()
     hits, misses = tool_defs_cache_hits_this_thread(), tool_defs_cache_misses_this_thread()
 

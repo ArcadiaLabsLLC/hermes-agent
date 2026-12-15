@@ -1,4 +1,7 @@
 """Native catalog isolation and stable paging through the actual RPC dispatcher."""
+
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
 from contextlib import closing
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
@@ -60,7 +63,7 @@ def test_filter_precedes_page_bound_and_cursor_survives_new_conversations(placed
     assert {row["session_id"] for row in rows} == seeded | own | others | {legacy, newest}
     assert {row.get("client_scope") for row in rows} == {OWNER, OTHER, None}
     with closing(default_persona_session_db()) as db:
-        db.append_message(first["session_id"], role="user", content="Keep this history")
+        db.messages.append(first["session_id"], NewMessage(role="user", content="Keep this history"))
     refreshed = read_history()["result"]["conversations"]
     assert next(row for row in refreshed if row["session_id"] == first["session_id"])["message_count"] == 1
     assert all("messages" not in row for row in refreshed)
@@ -246,10 +249,12 @@ def test_a_search_finds_a_chat_on_a_page_never_loaded(placed_agent):
     rest = [create(placed_agent, str(i)) for i in range(4)]
     with closing(default_persona_session_db()) as db:
         # The chat was compressed: its title lives on the session the compression rotated it into.
-        db.end_session(target, "compression")
-        db.create_session("w1122h-tip", source="tool_compression_tip", parent_session_id=target)
-        db.set_session_title("w1122h-tip", "Quarterly AN-94 review")
-        db.set_session_title(rest[0], "Grocery list")
+        db.sessions.end(target, "compression")
+        db.sessions.create(
+            NewSession(session_id="w1122h-tip", source="tool_compression_tip", parent_session_id=target)
+        )
+        db.sessions.set_title("w1122h-tip", "Quarterly AN-94 review")
+        db.sessions.set_title(rest[0], "Grocery list")
     # Unsearched, the target is the oldest: a one-row first page never shows it.
     assert read_history(limit=1)["result"]["conversations"][0]["session_id"] != target
     found, cursor, params = [], None, {"limit": 1, "query": "an94"}

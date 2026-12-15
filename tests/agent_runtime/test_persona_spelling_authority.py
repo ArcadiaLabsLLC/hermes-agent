@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 from types import SimpleNamespace
 
@@ -84,10 +88,9 @@ def _canonical_db():
 
     from tests.agent_runtime.test_persona_assignments import _TranscriptDB
 
-    class _CanonicalTranscriptDB(_TranscriptDB):
-        __hermes_canonical_session_persistence__ = True
-
-    return _CanonicalTranscriptDB()
+    db = _TranscriptDB()
+    db.__hermes_canonical_session_persistence__ = True
+    return db
 
 
 def test_the_double_actually_reaches_the_guards(isolate_agent_runtime_root):
@@ -146,15 +149,12 @@ def _owned_root(db, *, persona_id="profile_alice", display_name="Alice", persona
     instance = PersonaInstanceStore().create_operator_chat(
         persona_id=persona_id, persona_instance_id=persona_instance_id, display_name=display_name
     )
-    db.create_session(
-        instance.default_chat_session_id,
-        "agent_runtime_persona_chat",
-        model_config=(
-            {
-                "source": "agent_runtime_persona_chat",
-                "persona_instance_id": instance.id,
-            }
-        ),
+    db.sessions.create(
+        NewSession(
+            session_id=instance.default_chat_session_id,
+            source="agent_runtime_persona_chat",
+            model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": instance.id},
+        )
     )
     return instance
 
@@ -493,7 +493,7 @@ def test_chat_delete_accepts_the_colon_token_cross(
     db = _canonical_db()
     _chat_lane(monkeypatch, db)
     owner = _owned_root(db)
-    db.append_message(owner.default_chat_session_id, "user", "hello")
+    db.messages.append(owner.default_chat_session_id, NewMessage(role="user", content="hello"))
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
@@ -519,7 +519,7 @@ def test_chat_delete_still_refuses_a_foreign_instance(
     _chat_lane(monkeypatch, db)
     owner = _owned_root(db)
     foreign = _owned_root(db, persona_id="profile_bob", display_name="Bob")
-    db.append_message(owner.default_chat_session_id, "user", "must survive")
+    db.messages.append(owner.default_chat_session_id, NewMessage(role="user", content="must survive"))
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
@@ -533,7 +533,7 @@ def test_chat_delete_still_refuses_a_foreign_instance(
 
     assert code == 2
     assert _envelopes(capsys)[-1]["error_kind"] == "foreign_chat_session"
-    assert db.get_session(owner.default_chat_session_id) is not None
+    assert session_record_row(db, owner.default_chat_session_id) is not None
 
 
 # --------------------------------------------------------------------------- #
@@ -735,15 +735,12 @@ def _retired_root(db, *, persona_id="dev", placement_id="dev_agent_retired_agent
 
     store = PersonaInstanceStore()
     instance = store.add_instance(persona_id=persona_id, placement_id=placement_id)
-    db.create_session(
-        instance.default_chat_session_id,
-        "agent_runtime_persona_chat",
-        model_config=(
-            {
-                "source": "agent_runtime_persona_chat",
-                "persona_instance_id": instance.id,
-            }
-        ),
+    db.sessions.create(
+        NewSession(
+            session_id=instance.default_chat_session_id,
+            source="agent_runtime_persona_chat",
+            model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": instance.id},
+        )
     )
     store.retire(instance.id, reason="placement deleted")
     assert instance.id not in {row.id for row in store.list_all()}
@@ -776,7 +773,7 @@ def test_chat_delete_deletes_a_retired_owners_chat_unpinned(
     code = chat_delete._cmd_persona_chat_delete(_delete_args(retired.default_chat_session_id))
 
     assert code == 0, _envelopes(capsys)
-    assert db.get_session(retired.default_chat_session_id) is None
+    assert session_record_row(db, retired.default_chat_session_id) is None
 
 
 def test_chat_delete_accepts_a_pin_to_the_personas_live_instance_for_a_retired_owner(
@@ -794,7 +791,7 @@ def test_chat_delete_accepts_a_pin_to_the_personas_live_instance_for_a_retired_o
     )
 
     assert code == 0, _envelopes(capsys)
-    assert db.get_session(retired.default_chat_session_id) is None
+    assert session_record_row(db, retired.default_chat_session_id) is None
 
 
 def test_chat_delete_refuses_a_retired_owners_chat_to_another_persona(
@@ -811,4 +808,4 @@ def test_chat_delete_refuses_a_retired_owners_chat_to_another_persona(
 
     assert code == 2
     assert _envelopes(capsys)[-1]["error_kind"] == "foreign_chat_session"
-    assert db.get_session(retired.default_chat_session_id) is not None
+    assert session_record_row(db, retired.default_chat_session_id) is not None

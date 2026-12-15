@@ -32,12 +32,12 @@ _CFG = ToolSearchConfig.from_raw({"enabled": "on", "listing": "full"})
 
 @pytest.fixture(autouse=True)
 def clean():
-    import model_tools
+    import tools.schemas
     app._reset_for_tests()
-    model_tools._clear_tool_defs_cache()
+    tools.schemas._clear_tool_defs_cache()
     yield
     app._reset_for_tests()
-    model_tools._clear_tool_defs_cache()
+    tools.schemas._clear_tool_defs_cache()
 
 
 @contextmanager
@@ -103,18 +103,18 @@ def test_promotion_is_owned_by_the_bound_connection_and_origin_and_forgotten_on_
 
 
 def test_memo_keeps_linked_unlinked_and_other_connection_definitions_separate(monkeypatch):
-    import model_tools
+    import tools.schemas
     from tools import schemas as tool_schemas  # v0.23.6 moved the definitions memo here
     monkeypatch.setattr('tools.deferral.load_config', lambda: _CFG)
-    # All unrelated plugin discovery is already done by model_tools' import.
+    # All unrelated plugin discovery is already done by tools.schemas' import.
     eager = _Launcher(_CATALOG)
     with linked(eager):
-        first = model_tools.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
+        first = tools.schemas.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
         cache = dict(tool_schemas._tool_defs_cache)
         assert {'launcher_generated_list', 'launcher_generated_create'} <= names(first)
-        assert model_tools.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True) == first
+        assert tools.schemas.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True) == first
         assert tool_schemas._tool_defs_cache == cache  # warm hit, no new key or wire read
-    unlinked = model_tools.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
+    unlinked = tools.schemas.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
     assert not (names(unlinked) & {t['name'] for t in _CATALOG})
     # Same catalog/generation: proves the connection key, not registry invalidation.
     other = _Launcher(_CATALOG)
@@ -124,7 +124,7 @@ def test_memo_keeps_linked_unlinked_and_other_connection_definitions_separate(mo
 
 
 def test_redeclaration_changes_the_memo_scope_even_when_the_registry_is_unchanged(monkeypatch):
-    import model_tools
+    import tools.schemas
     from tools import schemas as tool_schemas  # v0.23.6 moved the definitions memo here
     monkeypatch.setattr('tools.deferral.load_config', lambda: _CFG)
     first = _Launcher(_CATALOG)
@@ -132,7 +132,7 @@ def test_redeclaration_changes_the_memo_scope_even_when_the_registry_is_unchange
     # Another link's prewarm may sync its catalog before our constructor runs.
     with linked(first) as link:
         app.refresh_app_function_tools(app.LauncherLink(_Launcher(legacy), app.ORIGIN_LOCAL))
-        eager = model_tools.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
+        eager = tools.schemas.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
         assert 'launcher_generated_create' in names(eager)
         old_key = tool_schemas._tool_defs_cache_key([app.APP_FUNCTIONS_TOOLSET], None, False)
         app.forget_launcher_connection(first)
@@ -140,7 +140,7 @@ def test_redeclaration_changes_the_memo_scope_even_when_the_registry_is_unchange
         app.refresh_app_function_tools(link)
         new_key = tool_schemas._tool_defs_cache_key([app.APP_FUNCTIONS_TOOLSET], None, False)
         assert new_key != old_key, 'a retired catalog must not lend its discovery policy to its replacement'
-        current = model_tools.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
+        current = tools.schemas.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
         assert 'launcher_generated_create' not in names(current)
 
 

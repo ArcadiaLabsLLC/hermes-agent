@@ -7,6 +7,8 @@ Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
 
 from __future__ import annotations
 
+from persistence.conversation.messages import NewMessage
+
 from contextlib import closing
 
 import pytest
@@ -41,12 +43,12 @@ def heads(tmp_path, monkeypatch):
 
 
 def _chat(home, persona_id: str, session_id: str, text: str) -> None:
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    with closing(SessionDB(db_path=home / "state.db")) as db:
+    with closing(open_test_store(db_path=home / "state.db")) as db:
         ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id=persona_id,
                                     title=f"{persona_id} chat", required=True)
-        db.append_message(session_id=session_id, role="user", content=text)
+        db.messages.append(session_id, NewMessage(role="user", content=text))
 
 
 def _agents(heads, alice_kind: str):
@@ -73,10 +75,10 @@ def opens(monkeypatch):
     seen: list[str] = []
     real = chat_session_db.open_chat_session_db
 
-    def counted(scope=None, *, access):
+    def counted(scope=None, *, access, **kwargs):
         if SessionDbAccess(access) is SessionDbAccess.READ:
             seen.append(str((scope or resolve_process_chat_scope()).db_path))
-        return real(scope, access=access)
+        return real(scope, access=access, **kwargs)
 
     monkeypatch.setattr(chat_session_db, "open_chat_session_db", counted)
     return seen
@@ -84,7 +86,7 @@ def opens(monkeypatch):
 
 def _summary(instances):
     accountant = ProjectionAccountant("persona_chat_history")
-    with closing(chat_session_db.open_chat_session_db(access=SessionDbAccess.READ)) as db:
+    with chat_session_db.chat_session_db_read_scope() as db:
         rows = persona_chat_history_summary(persona_instances=instances, session_db=db, accountant=accountant)
     return {row["session_id"]: row for row in rows}, accountant
 

@@ -19,6 +19,9 @@ Killing mutations (each applied, red recorded, reverted — see the commit):
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import argparse
 import json
 
@@ -59,13 +62,18 @@ def resident_registry(monkeypatch):
 
 
 def _session(session_id: str, text: str = "hello") -> None:
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    db = SessionDB()
-    db.create_session(
-        session_id=session_id, source="agent_runtime_persona_chat", model=None, system_prompt="test persona chat"
+    db = open_test_store()
+    db.sessions.create(
+        NewSession(
+            session_id=session_id,
+            source="agent_runtime_persona_chat",
+            model=None,
+            system_prompt="test persona chat",
+        )
     )
-    db.append_message(session_id=session_id, role="assistant", content=text)
+    db.messages.append(session_id, NewMessage(role="assistant", content=text))
 
 
 def _qa_and_dev():

@@ -311,7 +311,7 @@ def _probe_reads() -> dict:
     with (
         patch("agent.process_bootstrap.OpenAI"),
         patch("agent.model_metadata_http.get") as metadata_get,
-        patch("model_tools.get_tool_definitions", return_value=[]),
+        patch("tools.schemas.get_tool_definitions", return_value=[]),
         patch("agent.environment_probe.warm_environment_probe_async") as warm,
     ):
         metadata_get.return_value.json.return_value = {"data": [{"id": "test-model", "context_length": 204_800}]}

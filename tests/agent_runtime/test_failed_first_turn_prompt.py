@@ -9,11 +9,16 @@ none, a chat still holding the placeholder is cleared at its next actor open, ow
 
 from __future__ import annotations
 
+from persistence_assembly import Persistence
+
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from agent.agent_init_session import stand_in_interface
 from agent.conversation_loop import _restore_or_build_system_prompt
 from agent_runtime.chat_turn import operator_gateway_session
 from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
@@ -24,14 +29,14 @@ from agent_runtime.prompt_observability.turn_results import (
     NOT_IN_REUSED_PROMPT,
     attach_prompt_observability_turn_results,
 )
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 
 BUILT = "BUILT AGENT PROMPT\n\n## app — CLAUDE.md\nrepo rules"
 STUB = "Mission Control persona chat for profile_neko"
 CHAT = "chat_3f2a"  # an id that names no persona: ownership must come from model_config
 
 
-def _agent(db: SessionDB, session_id: str) -> MagicMock:
+def _agent(db: Persistence, session_id: str) -> MagicMock:
     """The minimal agent the upstream restore-or-build needs (``tests/agent/test_system_prompt_restore.py``)."""
 
     agent = MagicMock()
@@ -39,7 +44,7 @@ def _agent(db: SessionDB, session_id: str) -> MagicMock:
     agent.session_id = session_id
     agent.model, agent.provider, agent.platform = "test-model", "openrouter", "desktop"
     agent._session_db = db
-    agent.persistence = stand_in_interface(db)  # AIAgent init's own derivation from a SessionDB
+    agent.persistence = db  # AIAgent init's own derivation from a SessionDB
     agent._use_prompt_caching = False
     agent._persist_disabled = False
     agent._build_system_prompt = MagicMock(return_value=BUILT)
@@ -47,24 +52,24 @@ def _agent(db: SessionDB, session_id: str) -> MagicMock:
     return agent
 
 
-def _failed_first_turn(db: SessionDB, session_id: str) -> list[dict]:
+def _failed_first_turn(db: Persistence, session_id: str) -> list[dict]:
     """The first turn stored its user row, then failed before any prompt persisted."""
 
-    db.append_message(session_id, role="user", content="hello")
+    db.messages.append(session_id, NewMessage(role="user", content="hello"))
     return [{"role": "user", "content": "hello"}]
 
 
-def _mint(db: SessionDB, session_id: str = CHAT) -> None:
+def _mint(db: Persistence, session_id: str = CHAT) -> None:
     assert ensure_persona_chat_session(
         session_db=db, session_id=session_id, persona_id="profile_neko", required=True
     )
 
 
 def test_a_minted_chat_stores_no_prompt_and_its_owner_still_reads(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _mint(db)
 
-    row = db.get_session(CHAT)
+    row = session_record_row(db, CHAT)
 
     # MUTATION: the placeholder back at the mint → the stored prompt is that one line.
     assert row["system_prompt"] is None
@@ -72,7 +77,7 @@ def test_a_minted_chat_stores_no_prompt_and_its_owner_still_reads(tmp_path):
 
 
 def test_a_chat_whose_first_turn_failed_sends_its_agents_prompt_on_its_next_turn(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _mint(db)
     history = _failed_first_turn(db, CHAT)
     agent = _agent(db, CHAT)
@@ -82,13 +87,19 @@ def test_a_chat_whose_first_turn_failed_sends_its_agents_prompt_on_its_next_turn
     # MUTATION: the placeholder back at the mint → the turn replays it (cached == STUB, built never called).
     assert agent._cached_system_prompt == BUILT
     assert agent._system_prompt_restored_from_session is False
-    assert db.get_session(CHAT)["system_prompt"] == BUILT
+    assert session_record_row(db, CHAT)["system_prompt"] == BUILT
 
 
 def test_a_chat_already_holding_the_placeholder_heals_at_its_next_actor_open(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
-    db.create_session(CHAT, source=PERSONA_CHAT_SESSION_SOURCE, system_prompt=STUB,
-                      model_config={"source": PERSONA_CHAT_SESSION_SOURCE, "persona_id": "profile_neko"})
+    db = open_test_store(tmp_path / "state.db")
+    db.sessions.create(
+        NewSession(
+            session_id=CHAT,
+            source=PERSONA_CHAT_SESSION_SOURCE,
+            system_prompt=STUB,
+            model_config={"source": PERSONA_CHAT_SESSION_SOURCE, "persona_id": "profile_neko"},
+        )
+    )
     history = _failed_first_turn(db, CHAT)
     execution = SimpleNamespace(runner=SimpleNamespace(_session_db=db))
 
@@ -98,19 +109,19 @@ def test_a_chat_already_holding_the_placeholder_heals_at_its_next_actor_open(tmp
 
     # MUTATION: drop the heal in ``_ensure_session_row`` → the turn replays STUB.
     assert agent._cached_system_prompt == BUILT
-    assert db.get_session(CHAT)["system_prompt"] == BUILT
-    assert _infer_persona_id(dict(db.get_session(CHAT)), session_id=CHAT) == "profile_neko"
+    assert session_record_row(db, CHAT)["system_prompt"] == BUILT
+    assert _infer_persona_id(dict(session_record_row(db, CHAT)), session_id=CHAT) == "profile_neko"
 
 
 def test_a_built_prompt_is_never_cleared_at_actor_open(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
-    db.create_session(CHAT, source=PERSONA_CHAT_SESSION_SOURCE, system_prompt=BUILT)
+    db = open_test_store(tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id=CHAT, source=PERSONA_CHAT_SESSION_SOURCE, system_prompt=BUILT))
 
     operator_gateway_session._ensure_session_row(
         SimpleNamespace(runner=SimpleNamespace(_session_db=db)), Path(tmp_path), CHAT
     )
 
-    assert db.get_session(CHAT)["system_prompt"] == BUILT
+    assert session_record_row(db, CHAT)["system_prompt"] == BUILT
 
 
 def test_ownership_reads_from_model_config_then_the_id_then_a_legacy_placeholder():

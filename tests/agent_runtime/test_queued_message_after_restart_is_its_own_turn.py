@@ -13,6 +13,10 @@ transcript with upstream's own hidden interrupt row; upstream's alternation repa
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage, TranscriptRead
+
 from agent_runtime.chats import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
 from agent_runtime.chat_turn import mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.chats import repair_orphaned_chat_turns
@@ -32,12 +36,12 @@ def _cut_off_turn(*, tail: list[dict] | None = None) -> None:
 
     db = _db()
     try:
-        db.create_session(ROOT, source="persona_chat")
-        db.append_message(ROOT, "user", "hello")
-        db.append_message(ROOT, "assistant", "hi")
-        db.append_message(ROOT, "user", CUT_OFF, platform_message_id="cm-cut")
+        db.sessions.create(NewSession(session_id=ROOT, source="persona_chat"))
+        db.messages.append(ROOT, NewMessage(role="user", content="hello"))
+        db.messages.append(ROOT, NewMessage(role="assistant", content="hi"))
+        db.messages.append(ROOT, NewMessage(platform_message_id="cm-cut", role="user", content=CUT_OFF))
         for row in tail or []:
-            db.append_message(ROOT, **row)
+            db.messages.append(ROOT, NewMessage.from_live(dict(**row)))
     finally:
         db.close()
     for state in ("pending", "executing"):
@@ -51,7 +55,7 @@ def _next_turn_history() -> list[dict]:
     db = _db()
     try:
         tip = persona_chat_native_tip(db, ROOT)
-        db.append_message(tip, "user", QUEUED)
+        db.messages.append(tip, NewMessage(role="user", content=QUEUED))
         return persona_chat_native_history(db, tip)
     finally:
         db.close()
@@ -94,7 +98,7 @@ def test_the_closing_row_is_upstreams_hidden_interrupt_row():
 
     db = _db()
     try:
-        last = db.get_messages(persona_chat_native_tip(db, ROOT), limit=1, latest=True)[-1]
+        last = transcript_rows(db, persona_chat_native_tip(db, ROOT), TranscriptRead(limit=1, latest=True))[-1]
     finally:
         db.close()
     expected = hidden_interrupt_placeholder_row()
@@ -110,7 +114,7 @@ def test_a_transcript_that_already_ends_on_a_reply_gets_nothing_added():
 
     db = _db()
     try:
-        last = db.get_messages(persona_chat_native_tip(db, ROOT), limit=1, latest=True)[-1]
+        last = transcript_rows(db, persona_chat_native_tip(db, ROOT), TranscriptRead(limit=1, latest=True))[-1]
     finally:
         db.close()
     assert (last["role"], last["content"]) == ("assistant", "the reply")

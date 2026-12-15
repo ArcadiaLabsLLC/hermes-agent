@@ -20,6 +20,8 @@ test per kind, mirroring the evidence shape ``test_chat_lease_finalization_tail
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+
 import json
 from types import SimpleNamespace
 
@@ -52,10 +54,9 @@ def _canonical_db():
 
     from tests.agent_runtime.test_persona_assignments import _TranscriptDB
 
-    class _CanonicalTranscriptDB(_TranscriptDB):
-        __hermes_canonical_session_persistence__ = True
-
-    return _CanonicalTranscriptDB()
+    db = _TranscriptDB()
+    db.__hermes_canonical_session_persistence__ = True
+    return db
 
 
 def _chat_lane(monkeypatch, db):
@@ -97,15 +98,12 @@ def _owned_root(db, *, persona_id="dev", display_name="Dev"):
         persona_instance_id=f"personainst_{persona_id}_agent_1",
         display_name=display_name,
     )
-    db.create_session(
-        instance.default_chat_session_id,
-        "agent_runtime_persona_chat",
-        model_config=(
-            {
-                "source": "agent_runtime_persona_chat",
-                "persona_instance_id": instance.id,
-            }
-        ),
+    db.sessions.create(
+        NewSession(
+            session_id=instance.default_chat_session_id,
+            source="agent_runtime_persona_chat",
+            model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": instance.id},
+        )
     )
     return instance
 
@@ -230,15 +228,12 @@ def test_retired_persona_instance_send_refusal_is_durably_recorded(
     _chat_lane(monkeypatch, db)
     store = PersonaInstanceStore()
     instance = store.add_instance(persona_id="dev", placement_id="dev_agent_retired_agent_1")
-    db.create_session(
-        instance.default_chat_session_id,
-        "agent_runtime_persona_chat",
-        model_config=(
-            {
-                "source": "agent_runtime_persona_chat",
-                "persona_instance_id": instance.id,
-            }
-        ),
+    db.sessions.create(
+        NewSession(
+            session_id=instance.default_chat_session_id,
+            source="agent_runtime_persona_chat",
+            model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": instance.id},
+        )
     )
     store.retire(instance.id, reason="placement deleted")
     assert instance.id not in {row.id for row in store.list_all()}

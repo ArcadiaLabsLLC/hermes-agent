@@ -1,8 +1,12 @@
 """A resident actor hands its stamped history to the next turn only while the stamp holds (lineage-stamp S3)."""
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 from agent_runtime.upstream_doors import session_store
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 
 from agent_runtime.chats import PersonaChatRuntimeRegistry
 from agent_runtime.chats import persona_chat_native_history, persona_chat_native_read
@@ -15,13 +19,13 @@ class _Actor:
 
 
 def _chain(db):
-    db.create_session("root", source="tui")
-    db.append_message("root", "user", "the start")
-    db.append_message("root", "assistant", "first answer")
-    db.end_session("root", "compression")
-    db.create_session("tip", source="tui", parent_session_id="root")
-    db.append_message("tip", "user", "continued")
-    db.append_message("tip", "assistant", "second answer")
+    db.sessions.create(NewSession(session_id="root", source="tui"))
+    db.messages.append("root", NewMessage(role="user", content="the start"))
+    db.messages.append("root", NewMessage(role="assistant", content="first answer"))
+    db.sessions.end("root", "compression")
+    db.sessions.create(NewSession(session_id="tip", source="tui", parent_session_id="root"))
+    db.messages.append("tip", NewMessage(role="user", content="continued"))
+    db.messages.append("tip", NewMessage(role="assistant", content="second answer"))
 
 
 def _resident(db):
@@ -34,7 +38,7 @@ def _resident(db):
 
 
 def test_an_unchanged_lineage_hands_over_exactly_what_a_fresh_read_returns(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     registry = _resident(db)
     reused = registry.resident_native_history("root", stamp=lineage_stamp(db, "root"))
@@ -48,10 +52,10 @@ def test_an_unchanged_lineage_hands_over_exactly_what_a_fresh_read_returns(tmp_p
 
 def test_a_repaired_ancestor_between_turns_forces_a_fresh_read(tmp_path):
     """Killing mutation: compare only ``stamp.tip`` -> the stale ancestor text is handed over."""
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     registry = _resident(db)
-    root_user = next(m["id"] for m in db.get_messages("root") if m["role"] == "user")
+    root_user = next(m["id"] for m in transcript_rows(db, "root") if m["role"] == "user")
     assert session_store(db).messages.set_user_message_content("root", root_user, "repaired start") is True
     assert registry.resident_native_history("root", stamp=lineage_stamp(db, "root")) is None
     db.close()
@@ -59,19 +63,19 @@ def test_a_repaired_ancestor_between_turns_forces_a_fresh_read(tmp_path):
 
 def test_a_write_racing_the_read_can_never_be_vouched_for(tmp_path):
     """The stamp is taken BEFORE the read: a write landing after the read leaves the stored stamp older."""
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     lineage_stamp(db, "root")  # install first, so the race below is the only write
-    original = db.get_messages_as_conversation
+    original = db.messages.read_conversation
 
     def read_then_race(*args, **kwargs):
         result = original(*args, **kwargs)
-        db.append_message("tip", "user", "landed after the read")
+        db.messages.append("tip", NewMessage(role="user", content="landed after the read"))
         return result
 
-    db.get_messages_as_conversation = read_then_race
+    db.messages.read_conversation = read_then_race
     stamp, _, history = persona_chat_native_read(db, "root")
-    db.get_messages_as_conversation = original
+    db.messages.read_conversation = original
     assert all(m.get("content") != "landed after the read" for m in history)
     assert stamp != lineage_stamp(db, "root")
     db.close()

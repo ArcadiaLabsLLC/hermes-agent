@@ -41,7 +41,7 @@ def _write_title(chat, session_id: str, title: str) -> dict:
     if cleaned is None:
         return {"ok": False, "error_kind": "invalid_request", "error": "Enter a chat title."}
     try:
-        if db.set_session_title(session_id, cleaned):
+        if db.sessions.set_title(session_id, cleaned):
             _announce_rename(chat, session_id)
             return {"ok": True, "session_id": session_id, "title": cleaned}
     except ValueError:

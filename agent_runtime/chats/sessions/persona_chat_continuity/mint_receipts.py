@@ -17,6 +17,8 @@ ordered behind.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import hashlib
 import json
 from dataclasses import dataclass, field
@@ -250,7 +252,7 @@ class ChatRootMint:
         instance may have selected a newer chat since this mint completed.
         """
 
-        persisted = self.session_db.get_session(self.root)
+        persisted = session_record_row(self.session_db, self.root)
         if persisted is None:
             raise ConversationOwnerError("session_not_found")
         if self.peer_install_id is not None:
@@ -373,11 +375,11 @@ class ChatRootMint:
         if not title or session_store(self.session_db).sessions.get_title(self.root):
             return
         try:
-            self.session_db.set_session_title(self.root, title)
+            self.session_db.sessions.set_title(self.root, title)
         except Exception as exc:
             if "already in use" not in str(exc).lower():
                 raise
-            self.session_db.set_session_title(self.root, f"{title} · {self.root[-8:]}")
+            self.session_db.sessions.set_title(self.root, f"{title} · {self.root[-8:]}")
 
     def commit(self, lineage: dict[str, str]) -> MintedChatRoot:
         assert self.transaction is not None
@@ -412,7 +414,7 @@ def _stored_dispatch_lineage(session_db: Any, root: str) -> dict[str, str]:
     """The ``_dispatched_from`` already recorded for *root*, if any."""
 
     try:
-        row = session_db.get_session(root)
+        row = session_record_row(session_db, root)
     except Exception:
         return {}
     raw = (row if isinstance(row, dict) else {}).get("model_config")

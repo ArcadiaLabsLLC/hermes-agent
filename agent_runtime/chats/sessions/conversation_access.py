@@ -39,9 +39,8 @@ def require_peer_chat(session_id: str, peer_install_id: str) -> None:
 
 def peer_chat_selection(target: str, peer_install_id: str) -> str | None:
     """The newest independent root this peer created on this target. Never consult the shared pointer."""
-    from contextlib import closing
     from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
-    from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats.sessions.chat_session_db import chat_session_db_read_scope
     from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
     from agent_runtime.upstream_doors import session_db_read_all
     from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX
@@ -50,10 +49,9 @@ def peer_chat_selection(target: str, peer_install_id: str) -> str | None:
     scope = resolve_conversation_chat_scope(persona_instance_id=instance)
     if scope.db_path is None or not scope.db_path.is_file():
         return None
-    db = open_chat_session_db(scope, access=SessionDbAccess.READ)
-    if db is None:
-        raise ConversationOwnerError("conversation_owner_unreadable")
-    with closing(db):
+    with chat_session_db_read_scope(scope) as db:
+        if db is None:
+            raise ConversationOwnerError("conversation_owner_unreadable")
         rows = session_db_read_all(db, """
             SELECT id, model_config FROM sessions
             WHERE source=? AND hidden=0 AND json_valid(model_config)

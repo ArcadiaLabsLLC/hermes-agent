@@ -6,6 +6,9 @@ as its own message. The sends below run on a lane that can take that answer back
 turn is run to its end before the send returns, so a test reads what the target's turn was given.
 """
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 
 from agent_runtime.devices.hello_address import install_address
 import json
@@ -793,10 +796,10 @@ def _seed_persona_chat(persona_id: str, turns, *, persona_instance_id=None):
     Mirrors test_relay_session_lifecycle's end-to-end helper."""
     from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_chat_session_id_for, resolve_default_chat_session_id_for_instance
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     store = PersonaInstanceStore()
-    db = SessionDB()
+    db = open_test_store()
     session_id = resolve_default_chat_session_id_for_instance(
         store, persona_id=persona_id, persona_instance_id=persona_instance_id
     ) or persona_chat_session_id_for(canonical_chat_instance_id(persona_id, persona_instance_id))
@@ -806,15 +809,17 @@ def _seed_persona_chat(persona_id: str, turns, *, persona_instance_id=None):
         session_id=session_id,
         display_name=persona_id.upper(),
     )
-    db.create_session(
-        session_id=session_id,
-        source=PERSONA_CHAT_SESSION_SOURCE,
-        model=None,
-        system_prompt=f"Mission Control persona chat for {persona_id}",
+    db.sessions.create(
+        NewSession(
+            session_id=session_id,
+            source=PERSONA_CHAT_SESSION_SOURCE,
+            model=None,
+            system_prompt=f"Mission Control persona chat for {persona_id}",
+        )
     )
     for message, reply in turns:
-        db.append_message(session_id=session_id, role="user", content=message)
-        db.append_message(session_id=session_id, role="assistant", content=reply)
+        db.messages.append(session_id, NewMessage(role="user", content=message))
+        db.messages.append(session_id, NewMessage(role="assistant", content=reply))
     return session_id
 
 

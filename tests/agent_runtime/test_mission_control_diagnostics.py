@@ -1,3 +1,5 @@
+
+from tests._downstream.state_db_scope import message_repository, session_record, list_entries
 from types import SimpleNamespace
 
 from agent_runtime.vocabulary import PersonaInstance
@@ -10,18 +12,29 @@ from agent_runtime.vocabulary import WorkerSessionState
 
 class _SessionDB:
     def __init__(self, sessions):
-        self.sessions = list(sessions)
+        self._session_rows = list(sessions)
 
-    def list_sessions_rich(self, **kwargs):
-        return list(self.sessions)
+    @property
+    def sessions(self):
+        return self
 
-    def get_session(self, session_id):
+    def list_sessions(self, query, window):
+        return list_entries(self._session_rows[window.offset:][:window.limit])
+
+    def get(self, session_id):
+        return session_record(self._row(session_id))
+
+    def _row(self, session_id):
         return next(
-            (dict(row) for row in self.sessions if row.get("id") == session_id),
+            (dict(row) for row in self._session_rows if row.get("id") == session_id),
             None,
         )
 
-    def get_messages(self, session_id):
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
         return []
 
 

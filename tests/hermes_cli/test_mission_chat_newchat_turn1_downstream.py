@@ -36,7 +36,7 @@ def _prewarm_the_bundle(monkeypatch) -> None:
     """What ``persona_chat_actor_prewarm._prepare`` does for the opened root: resolve the
     lane bundle on its own thread, before the operator's first message."""
 
-    import model_tools  # registers the builtins, as the serve's boot does
+    import tools.schemas  # registers the builtins, as the serve's boot does
     from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
     from agent_runtime.chat_tools.registry_population import ensure_plugin_tools_registered
 

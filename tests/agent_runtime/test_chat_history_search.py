@@ -1,9 +1,11 @@
 """``runtime.persona.chat.history.search``: hits in unloaded history open through the history read (L5.05)."""
+
+from persistence.conversation.messages import NewMessage
 from contextlib import closing
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import ERR_INVALID_PARAMS
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_operator_conversation_attachment import fixture
 
 
@@ -17,10 +19,9 @@ def _search(params):
 
 def _seed(tmp_path, monkeypatch, rows):
     target = fixture(tmp_path / "home", monkeypatch, "Test")
-    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
         for role, text in rows:
-            db.append_message(target["session_id"], role, text, **({"tool_call_id": "c1", "tool_name": "x"}
-                                                                     if role == "tool" else {}))
+            db.messages.append(target['session_id'], NewMessage.from_live(dict(**{'tool_call_id': 'c1', 'tool_name': 'x'} if role == 'tool' else {}, role=role, content=text)))
     return target
 
 

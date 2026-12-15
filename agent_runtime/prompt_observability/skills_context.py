@@ -6,6 +6,8 @@ the resolver's reach answer.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -446,7 +448,7 @@ def _chat_metadata(
         except Exception:
             title = None
         try:
-            raw = session_db.get_session(safe_id)
+            raw = session_record_row(session_db, safe_id)
         except Exception:
             raw = None
         if isinstance(raw, dict):

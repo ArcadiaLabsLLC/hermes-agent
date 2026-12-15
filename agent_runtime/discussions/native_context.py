@@ -1,6 +1,8 @@
 """Host-selected runtime and Mission Control participant resolution."""
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping
@@ -146,7 +148,7 @@ class NativeContext:
         same resolution picks the store; a process record keeps the head home. The
         writer is this call's own (never a request owner's lease), so it closes here.
         """
-        from hermes_state import SessionDB
+        from agent_runtime.chats import ChatHeadSource, ChatSessionScope
         from agent_runtime.chats import resolve_conversation_chat_scope
         from agent_runtime.chats import SessionDbAccess, open_chat_session_db
         from agent_runtime.upstream_doors import session_store
@@ -156,11 +158,12 @@ class NativeContext:
                                                    persona_instance_id=member["instance_id"],
                                                    persona_id=member["persona_id"])
             if not chat.per_profile:
-                db = SessionDB(db_path=self.home / "state.db")
-            elif chat.refusal is not None or (db := open_chat_session_db(chat, access=SessionDbAccess.WRITE)) is None:
+                chat = ChatSessionScope(self.home, ChatHeadSource.RELAY_CONTEXT)
+            db = open_chat_session_db(chat, access=SessionDbAccess.WRITE)
+            if db is None:
                 raise DiscussionError("profile_unavailable", instance_id=member["instance_id"])
             try:
-                existing = db.get_session(member["session_id"])
+                existing = session_record_row(db, member["session_id"])
                 if existing is not None:
                     import json
                     config = existing.get("model_config") or {}

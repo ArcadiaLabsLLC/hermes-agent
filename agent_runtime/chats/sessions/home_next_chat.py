@@ -25,6 +25,8 @@ The record is one small JSON file per account under the runtime store: ``session
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import logging
 import re
 import threading
@@ -110,7 +112,7 @@ def _still_ready(record: dict) -> bool:
     """The chat exists, is still hidden and has no message (else it is no longer Home's ready chat)."""
 
     with _chat_db(record["session_id"], record.get("persona_instance_id")) as db:
-        row = db.get_session(record["session_id"])
+        row = session_record_row(db, record["session_id"])
     return bool(row) and bool(row.get("hidden")) and not int(row.get("message_count") or 0)
 
 
@@ -190,14 +192,14 @@ def _retire(record: dict) -> str:
         store = session_store(db)
         title, source = store.sessions.get_title(session_id), store.sessions.get_title_source(session_id)
         if title is not None:
-            db.set_session_title(session_id, "")
+            db.sessions.set_title(session_id, "")
         # MUTATION: skip this delete and test_switching_agent_deletes_the_empty_old_chat reddens.
         removed = store.sessions.delete_if_empty(session_id, media_root=str(native_inputs_root()))
         after_sessions_removed(store, store.scope.profile_dir, removed, reason="empty_sweep")
         if removed:
             return "deleted"
         if title is not None:
-            db.set_session_title(session_id, title)
+            db.sessions.set_title(session_id, title)
             if source is not None:
                 store.sessions.set_title_source(session_id, source)
     return "kept_hidden"

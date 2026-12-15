@@ -12,6 +12,10 @@ part that would construct an agent and call a provider) is a stand-in that must 
 
 from __future__ import annotations
 
+from persistence.conversation.messages import NewMessage
+
+from tests._downstream.state_db_scope import all_messages
+
 import json
 
 from hermes_cli.harness_parts.persona import chat_turn_message
@@ -123,7 +127,7 @@ def _send_on_one_db(monkeypatch, capsys, model, client_message_id="no_model_turn
 
 
 def _operator_rows(db, client_message_id="no_model_turn"):
-    return [row for row in db.all_messages()
+    return [row for row in all_messages(db)
             if row["role"] == "user" and row.get("platform_message_id") == client_message_id]
 
 
@@ -148,8 +152,10 @@ class _RunnerWritesItsRowThenFails:
     db = None
 
     def run(self, request, **kwargs):
-        type(self).db.append_message("persona_chat_personainst_dev_agent_1", "user", "please answer",
-                                     platform_message_id="native_turn")
+        type(self).db.messages.append(
+            "persona_chat_personainst_dev_agent_1",
+            NewMessage(platform_message_id="native_turn", role="user", content="please answer"),
+        )
         raise RuntimeError("the agent never sent a request")
 
 

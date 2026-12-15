@@ -199,11 +199,11 @@ def test_the_attribute_arm_sees_an_alias_a_package_member_and_a_class_but_not_a_
     source = (
         "import tools.skills_tool as st\n"
         "from hermes_cli import auth\n"
-        "from hermes_state import SessionDB\n"
+        "from persistence_assembly import Persistence\n"
         "import agent_runtime.agents.identity.persona_assignments as fork_mod\n"
         "st._find_all_skills\n"
         "auth._auth_file_path()\n"
-        "SessionDB._read_all = None\n"
+        "Persistence._bound_store = None\n"
         "st.__name__\n"
         "fork_mod._private\n"
     )
@@ -211,7 +211,7 @@ def test_the_attribute_arm_sees_an_alias_a_package_member_and_a_class_but_not_a_
     assert rows == {
         "x/fork.py|tools.skills_tool|_find_all_skills",
         "x/fork.py|hermes_cli.auth|_auth_file_path",
-        "x/fork.py|hermes_state.SessionDB|_read_all",
+        "x/fork.py|persistence_assembly.Persistence|_bound_store",
     }
 
 
@@ -412,3 +412,40 @@ def test_packages_under_scripts_and_downstream_are_walked_and_flat_files_are_not
     } <= roots
     flat = ("scripts/changed_line_mutation_check.py", "tests/_downstream/conftest_plugin.py")
     assert not [path for path in flat if path.startswith(tuple(roots))]
+
+
+def test_fork_uses_current_storage_and_tool_modules():
+    """No fork code, including tests, may depend on upstream's temporary forwarders."""
+    import ast
+    import subprocess
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    names = subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.py"],
+        cwd=root,
+    ).decode().split("\0")
+    retired = {"hermes_state", "hermes_state_registry", "model_tools", "toolsets"}
+    violations = []
+    for name in filter(None, names):
+        path = root / name
+        if not path.is_file():
+            continue
+        source = path.read_bytes()
+        if not any(module.encode() in source for module in retired):
+            continue
+        for node in ast.walk(ast.parse(source, filename=name)):
+            if isinstance(node, ast.Import):
+                targets = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and not node.level:
+                targets = [node.module or ""]
+            elif (isinstance(node, ast.Call) and node.args
+                  and getattr(node.func, "id", getattr(node.func, "attr", "")) in {"import_module", "__import__"}
+                  and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+                targets = [node.args[0].value]
+            else:
+                continue
+            for target in targets:
+                if target.partition(".")[0] in retired and is_fork_authored(name, node.lineno):
+                    violations.append(f"{name} imports {target}")
+    assert not violations, "\n".join(violations)

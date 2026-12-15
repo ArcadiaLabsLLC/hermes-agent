@@ -16,6 +16,10 @@ history is exactly that list whenever the journal's abandoned filter drops nothi
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import conversation_messages
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import ConversationRequest
+
 import types
 
 import pytest
@@ -44,52 +48,26 @@ HISTORY = [
 ]
 
 
-class _CountingLineage:
-    """The store's real lineage repository, its tip resolutions counted."""
+def _counting_store(history, home):
+    from tests._downstream.state_db_scope import open_test_store
 
-    def __init__(self, real, owner):
-        self._real = real
-        self._owner = owner
+    db = open_test_store(home / "state.db")
+    db.lineage_reads = db.tip_resolves = 0
+    resolve = db.lineage.resolve_resume_target
+    resolve(ROOT)
 
-    def resolve_resume_target(self, session_id):
-        self._owner.tip_resolves += 1
-        return self._real.resolve_resume_target(session_id)
+    def count_tip(session_id):
+        db.tip_resolves += 1
+        return resolve(session_id)
 
-    def __getattr__(self, name):
-        return getattr(self._real, name)
+    def read(session_id, request):
+        assert session_id == TIP and request.include_lineage
+        db.lineage_reads += 1
+        return [types.SimpleNamespace(as_openai_message=row.copy) for row in history]
 
-
-class _CountingSessionDB:
-    """A SessionDB stand-in over a REAL store whose lineage holds ROOT -> TIP (compression).
-
-    Since v0.23.6 the fork resolves the tip through upstream's storage interface
-    (``session_store(db).lineage.resolve_resume_target``), which reaches only a real store
-    handle; this stand-in keeps one as ``_store`` (as ``hermes_state.SessionDB`` does) and
-    serves the transcript itself, so the reads stay countable and the rows stay HISTORY.
-    """
-
-    def __init__(self, history, home):
-        from persistence_assembly import open_persistence, profile_scope
-
-        self._history = history
-        self.lineage_reads = 0
-        self.tip_resolves = 0
-        self._store = open_persistence(profile_scope(home=home))
-        # Warm the read path once, uncounted: a chat's store is open long before its turn, and the
-        # first read's connection setup would otherwise land in the turn's timed history read.
-        self._store.lineage.resolve_resume_target(ROOT)
-        self._store.lineage = _CountingLineage(self._store.lineage, self)
-
-    def get_messages_as_conversation(self, session_id, include_ancestors=False, repair_alternation=False):
-        assert session_id == TIP and include_ancestors
-        self.lineage_reads += 1
-        return [dict(row) for row in self._history]
-
-    def get_session(self, session_id):
-        return {}
-
-    def close(self):
-        self._store.close()
+    db.lineage.resolve_resume_target = count_tip
+    db.messages.read_conversation = read
+    return db
 
 
 @pytest.fixture
@@ -97,33 +75,38 @@ def lineage_home(tmp_path):
     """A store whose ROOT ended in compression and continues in TIP."""
     from contextlib import closing
 
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    with closing(SessionDB(db_path=tmp_path / "state.db")) as db:
-        db.create_session(ROOT, "agent_runtime_persona_chat")
-        db.end_session(ROOT, "compression")
-        db.create_session(TIP, "agent_runtime_persona_chat", parent_session_id=ROOT)
+    with closing(open_test_store(db_path=tmp_path / "state.db")) as db:
+        db.sessions.create(NewSession(session_id=ROOT, source="agent_runtime_persona_chat"))
+        db.sessions.end(ROOT, "compression")
+        db.sessions.create(NewSession(session_id=TIP, source="agent_runtime_persona_chat", parent_session_id=ROOT))
     return tmp_path
 
 
 def test_revision_of_a_read_equals_the_fresh_read_revision(lineage_home):
-    db = _CountingSessionDB(HISTORY, lineage_home)
+    db = _counting_store(HISTORY, lineage_home)
     fresh = native_history_revision(db, ROOT)
-    assert native_history_revision_of(TIP, db.get_messages_as_conversation(TIP, True)) == fresh
-    assert native_history_revision_of(TIP, None) == native_history_revision(_CountingSessionDB([], lineage_home), ROOT)
+    assert (
+        native_history_revision_of(TIP, conversation_messages(db, TIP, ConversationRequest(include_lineage=True)))
+        == fresh
+    )
+    assert native_history_revision_of(TIP, None) == native_history_revision(_counting_store([], lineage_home), ROOT)
 
 
 def test_session_helper_hashes_the_read_without_reading_again(lineage_home):
-    db = _CountingSessionDB(HISTORY, lineage_home)
-    expected = persona_chat_native_revision(_CountingSessionDB(HISTORY, lineage_home), ROOT)
-    history = db.get_messages_as_conversation(TIP, include_ancestors=True)
+    db = _counting_store(HISTORY, lineage_home)
+    expected = persona_chat_native_revision(_counting_store(HISTORY, lineage_home), ROOT)
+    history = conversation_messages(db, TIP, ConversationRequest(include_lineage=True))
     reads = db.lineage_reads
     assert persona_chat_native_revision_of_read(db, ROOT, TIP, history) == expected
     assert db.lineage_reads == reads and db.tip_resolves == 0
 
 
 def test_a_store_without_the_native_readers_takes_the_fresh_read_path():
-    legacy = types.SimpleNamespace(get_messages=lambda session_id: [dict(row) for row in HISTORY])
+    legacy = types.SimpleNamespace(messages=types.SimpleNamespace(
+        read_conversation=lambda sid, request: [types.SimpleNamespace(as_openai_message=row.copy) for row in HISTORY]
+    ))
     assert persona_chat_native_revision_of_read(legacy, ROOT, ROOT, list(HISTORY)) == (
         persona_chat_native_revision(legacy, ROOT)
     )
@@ -150,7 +133,7 @@ def test_build_context_reads_the_lineage_once_and_keeps_the_revision(
     monkeypatch.setattr(run_module, "_resolve_relay_sender_marker", lambda *a, **k: None)
     monkeypatch.setattr(run_module, "chat_session_model_config", lambda db, sid: {})
     monkeypatch.setattr(run_module, "resolve_mission_chat_turn_seconds", lambda value, **_kw: 240)
-    expected = native_history_revision(_CountingSessionDB(HISTORY, lineage_home), ROOT)
+    expected = native_history_revision(_counting_store(HISTORY, lineage_home), ROOT)
     passes = []
     real_safe = wire_module.safe_native_history
 
@@ -169,7 +152,7 @@ def test_build_context_reads_the_lineage_once_and_keeps_the_revision(
     monkeypatch.setattr(turn_context_module, "build_mission_chat_turn_context", _fake_builder)
 
     marks = []
-    db = _CountingSessionDB(HISTORY, lineage_home)
+    db = _counting_store(HISTORY, lineage_home)
     commit = types.SimpleNamespace(
         args=types.SimpleNamespace(),
         session_db=db,

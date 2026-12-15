@@ -8,6 +8,9 @@ the same home, one variable changed, and the writers MUST appear (the bootstrap'
 when the child reads a checkout identity: RT-WRITING-COMMAND-HOME-SKELETON).
 """
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import os
 import subprocess
 import sys
@@ -59,13 +62,13 @@ def test_the_default_argv_is_the_process_argv(monkeypatch):
 
 @pytest.fixture
 def seeded_home(tmp_path):
-    import hermes_state
+    from tests._downstream.state_db_scope import open_test_store
 
     home = tmp_path / "home"
     home.mkdir()
-    with hermes_state.SessionDB(db_path=home / "state.db") as seed:
-        seed.create_session("sess-home", source="cli")
-        seed.append_message("sess-home", "user", "hello from the owner's home")
+    with open_test_store(db_path=home / "state.db") as seed:
+        seed.sessions.create(NewSession(session_id="sess-home", source="cli"))
+        seed.messages.append("sess-home", NewMessage(role="user", content="hello from the owner's home"))
     for leftover in list(home.iterdir()):  # the bare checkpointed store, nothing else
         if leftover.name != "state.db":
             if leftover.is_dir():

@@ -5,6 +5,10 @@ Separate because it is the one verb that retires a chat's history and bindings.
 
 from __future__ import annotations
 
+from agent_runtime.chats import with_chat_session_writer_owner
+
+from agent_runtime.upstream_doors import session_record_row
+
 import json
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import from_jsonable
@@ -23,7 +27,6 @@ from agent_runtime.chats import (
 from agent_runtime.chats import announce_chat_deleted, resolve_conversation_chat_scope
 from agent_runtime.chats import ConversationOwnerError, require_session_owner
 from hermes_constants import get_hermes_home
-from agent_runtime.upstream_doors import is_session_store
 from .chat_request import _emit_persona_verb_payload
 from agent_runtime.chats import persona_chat_bound_owner, persona_chat_session_owner
 
@@ -79,6 +82,7 @@ def _pin_names_owner(owner_instance: PersonaInstance, requested_instance: str | 
     return personas_equal(owner_instance.persona_id, pinned.persona_id)
 
 
+@with_chat_session_writer_owner
 def _cmd_persona_chat_delete(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
@@ -120,7 +124,7 @@ def _cmd_persona_chat_delete(args) -> int:
         owner_instance_id = persona_chat_bound_owner(session_id)
     owner_instance, owner_retired = _resolve_delete_owner(owner_instance_id)
     try:
-        session_row = session_db.get_session(session_id)
+        session_row = session_record_row(session_db, session_id)
     except Exception:
         session_row = None
     if owner_instance is None and session_row is None:
@@ -218,14 +222,9 @@ def _cmd_persona_chat_delete(args) -> int:
 
         erase_suggestion_session(suggestions_db(get_hermes_head_home()), session_id)
 
-        if is_session_store(session_db):  # a real session store
-            deleted_session = bool(
-                delete_compression_lineage(session_db, session_id, sessions_dir=get_hermes_home() / "sessions")
-            )
-        else:
-            deleted_session = bool(session_db.delete_session(session_id, sessions_dir=get_hermes_home() / "sessions"))
-    except TypeError:
-        deleted_session = bool(session_db.delete_session(session_id))
+        deleted_session = bool(
+            delete_compression_lineage(session_db, session_id, sessions_dir=get_hermes_home() / "sessions")
+        )
     except Exception as exc:
         data = {
             "ok": False,

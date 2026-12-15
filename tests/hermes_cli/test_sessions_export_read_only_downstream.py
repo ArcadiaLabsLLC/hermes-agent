@@ -5,6 +5,9 @@ so a writable open (schema migration, WAL churn) on that store is the defect. Fo
 fork line in the upstream ``hermes_cli/sessions_cmd.py``.
 """
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 from argparse import Namespace
 
@@ -22,22 +25,23 @@ def _export_args(**over):
 
 
 def test_export_opens_the_store_read_only_and_still_exports(monkeypatch, tmp_path, capsys):
-    import hermes_state
+    from tests._downstream.state_db_scope import open_test_store
 
     db_path = tmp_path / "state.db"
-    with hermes_state.SessionDB(db_path=db_path) as seed:
-        seed.create_session("sess-export-ro", source="cli")
-        seed.append_message("sess-export-ro", "user", "hello export")
+    with open_test_store(db_path=db_path) as seed:
+        seed.sessions.create(NewSession(session_id="sess-export-ro", source="cli"))
+        seed.messages.append("sess-export-ro", NewMessage(role="user", content="hello export"))
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))  # cmd_sessions opens <home>/state.db by path
 
     opened: list[bool] = []
-    real = hermes_state.SessionDB
+    from persistence_assembly import Persistence
+    real = Persistence.__init__
 
-    def _spy(*args, **kwargs):
-        opened.append(bool(kwargs.get("read_only", False)))
-        return real(*args, **kwargs)
+    def _spy(self, *args, **kwargs):
+        real(self, *args, **kwargs)
+        opened.append(self.read_only)
 
-    monkeypatch.setattr(hermes_state, "SessionDB", _spy)
+    monkeypatch.setattr(Persistence, "__init__", _spy)
     sessions_cmd.cmd_sessions(_export_args(session_id="sess-export-ro"))
 
     assert opened == [True]
@@ -46,7 +50,7 @@ def test_export_opens_the_store_read_only_and_still_exports(monkeypatch, tmp_pat
 
 
 def test_export_on_a_fresh_profile_creates_no_store(monkeypatch, tmp_path, capsys):
-    import hermes_state
+    from tests._downstream.state_db_scope import open_test_store
 
     db_path = tmp_path / "state.db"
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))  # cmd_sessions opens <home>/state.db by path

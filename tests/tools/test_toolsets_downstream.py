@@ -20,7 +20,7 @@ def _session_tool_names(platform: str) -> set[str]:
     the schema snapshot, with the eternia-harness plugin discovered as agent init does."""
     from hermes_cli.plugins import discover_plugins
     from hermes_cli.tools_config import _get_platform_tools
-    from model_tools import _clear_tool_defs_cache, get_tool_definitions
+    from tools.schemas import _clear_tool_defs_cache, get_tool_definitions
 
     discover_plugins()
     _clear_tool_defs_cache()
@@ -148,7 +148,7 @@ class TestHarnessCoreToolset:
         assert expand_toolset_names(["debugging"]) == ["debugging"]
 
     def test_a_process_that_resolves_tools_has_harness_core_through_the_plugin(self, tmp_path):
-        """No fork module is imported first: ``model_tools`` discovers the eternia-harness plugin, whose
+        """No fork module is imported first: ``tools.schemas`` discovers the eternia-harness plugin, whose
         ``register`` defines the composite. Positive control: ``toolsets`` alone does not carry it."""
 
         import os
@@ -158,7 +158,7 @@ class TestHarnessCoreToolset:
         code = (
             "import sys, toolsets\n"
             "before = 'harness_core' in toolsets.TOOLSETS\n"
-            "import model_tools\n"
+            "import tools.schemas\n"
             "print(before, 'harness_core' in toolsets.TOOLSETS, 'agent_runtime.chat_tools.toolset_names' in sys.modules)\n"
         )
         out = subprocess.run(
@@ -180,7 +180,7 @@ class TestHarnessCoreToolset:
             "from agent_runtime.chat_tools.toolset_names import expand_toolset_names\n"
             "names = expand_toolset_names(['harness_core'])\n"
             "assert len(names) == 17, names\n"
-            "print('model_tools' in sys.modules)\n"
+            "print('tools.schemas' in sys.modules)\n"
         )
         out = subprocess.run(
             [sys.executable, "-c", code], capture_output=True, text=True, check=True

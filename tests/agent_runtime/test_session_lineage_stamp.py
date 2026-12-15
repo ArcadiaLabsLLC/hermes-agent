@@ -1,28 +1,32 @@
 """The SessionDB lineage stamp moves on every message write and on nothing else (plan S1)."""
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all, session_store
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 
 from agent_runtime.chats import TRIGGER_NAMES, lineage_stamp
 
 
 def _chain(db):
     """root --compression--> tip (live)."""
-    db.create_session("root", source="tui")
-    db.append_message("root", role="user", content="the start")
-    db.append_message("root", role="assistant", content="first answer")
-    db.end_session("root", "compression")
-    db.create_session("tip", source="tui", parent_session_id="root")
-    db.append_message("tip", role="user", content="continued")
+    db.sessions.create(NewSession(session_id="root", source="tui"))
+    db.messages.append("root", NewMessage(role="user", content="the start"))
+    db.messages.append("root", NewMessage(role="assistant", content="first answer"))
+    db.sessions.end("root", "compression")
+    db.sessions.create(NewSession(session_id="tip", source="tui", parent_session_id="root"))
+    db.messages.append("tip", NewMessage(role="user", content="continued"))
 
 
 def _user_row(db, session_id):
-    return next(m["id"] for m in db.get_messages(session_id) if m["role"] == "user")
+    return next(m["id"] for m in transcript_rows(db, session_id) if m["role"] == "user")
 
 
 def test_stamp_spans_the_compression_lineage_and_is_stable_without_writes(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     first = lineage_stamp(db, "root")
     assert first.tip == "tip"
@@ -34,17 +38,17 @@ def test_stamp_spans_the_compression_lineage_and_is_stable_without_writes(tmp_pa
 
 def test_an_insert_moves_the_stamp(tmp_path):
     """Positive control: the INSERT trigger is wired at all."""
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     before = lineage_stamp(db, "root")
-    db.append_message("tip", role="assistant", content="reply")
+    db.messages.append("tip", NewMessage(role="assistant", content="reply"))
     assert lineage_stamp(db, "root") != before
     db.close()
 
 
 def test_an_in_place_content_update_moves_the_stamp(tmp_path):
     """Killing mutation: drop the UPDATE trigger -> an in-place repair leaves the stamp equal."""
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     before = lineage_stamp(db, "root")
     assert session_store(db).messages.set_user_message_content("tip", _user_row(db, "tip"), "rewritten prompt") is True
@@ -56,7 +60,7 @@ def test_an_in_place_content_update_moves_the_stamp(tmp_path):
 
 def test_an_ancestor_flip_moves_the_stamp(tmp_path):
     """A write to a compressed ancestor, not the tip, still moves the lineage stamp."""
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     before = lineage_stamp(db, "root")
     assert session_store(db).messages.deactivate_message("root", _user_row(db, "root")) is True
@@ -66,7 +70,7 @@ def test_an_ancestor_flip_moves_the_stamp(tmp_path):
 
 
 def test_a_delete_moves_the_stamp(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     before = lineage_stamp(db, "root")
     row_id = _user_row(db, "tip")
@@ -77,7 +81,7 @@ def test_a_delete_moves_the_stamp(tmp_path):
 
 def test_a_dropped_trigger_reinstalls_under_a_new_epoch(tmp_path):
     """A table rebuild drops triggers; writes in the gap are invisible, so no old stamp may match."""
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     before = lineage_stamp(db, "root")
     session_db_execute_write(db, lambda conn: conn.execute(f"DROP TRIGGER {TRIGGER_NAMES[1]}"))
@@ -90,10 +94,10 @@ def test_a_dropped_trigger_reinstalls_under_a_new_epoch(tmp_path):
 
 
 def test_a_read_only_store_without_the_schema_has_no_stamp(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     db.close()
-    reader = SessionDB(tmp_path / "state.db", read_only=True)
+    reader = open_test_store(tmp_path / "state.db", read_only=True)
     assert lineage_stamp(reader, "root") is None
     reader.close()
 
@@ -106,7 +110,7 @@ def test_every_messages_column_is_classified(tmp_path):
     """Read from the live schema: a column upstream adds must be classified before the stamp trusts it."""
     from agent_runtime.chats import DERIVED_COLUMNS, PAYLOAD_COLUMNS
 
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     columns = {row[1] for row in session_db_read_all(db, "PRAGMA table_info(messages)")}
     db.close()
     assert columns == set(PAYLOAD_COLUMNS) | set(DERIVED_COLUMNS)
@@ -115,7 +119,7 @@ def test_every_messages_column_is_classified(tmp_path):
 
 def test_a_derived_only_update_does_not_move_the_stamp(tmp_path):
     """The write-budget skip, positive-controlled: the same row's payload write does move it."""
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _chain(db)
     before = lineage_stamp(db, "root")
     row_id = _user_row(db, "tip")

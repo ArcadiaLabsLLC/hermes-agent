@@ -1,8 +1,8 @@
 """BW-H3: no hermes process pays a tool/plugin discovery walk it did not ask for.
 
 ``agent_runtime/chat_tools/tool_visibility.py`` used to carry a module-scope
-``from model_tools import get_toolset_for_tool``, and that one line was the most
-expensive statement in a hermes boot. ``model_tools`` is not a passive module: its
+``from tools.schemas import get_toolset_for_tool``, and that one line was the most
+expensive statement in a hermes boot. ``tools.schemas`` is not a passive module: its
 module scope runs ``discover_builtin_tools()`` (importing every module under
 ``tools/``) and then ``discover_plugins()`` (a walk over 54 plugin manifests). And
 this module is reachable at import time from ``hermes_cli.harness``, which
@@ -12,12 +12,12 @@ EVERY ``hermes`` invocation paid the whole walk before parsing its own argv.
 **The plan's own phrasing for this test would have been vacuous.** It said to
 assert that "importing ``hermes_cli.main`` does not run plugin discovery" — but
 measured, ``import hermes_cli.main`` takes 0.33 s and imports neither
-``model_tools`` nor ``hermes_cli.plugins``. That assertion passes on the
+``tools.schemas`` nor ``hermes_cli.plugins``. That assertion passes on the
 UNMODIFIED code. The real chain is inside ``main()``, via the harness parser
 build, so that is what these tests drive.
 
 **Why subprocesses.** The property under test is about what a FRESH interpreter
-imports. This test session has ``model_tools`` in ``sys.modules`` many times over
+imports. This test session has ``tools.schemas`` in ``sys.modules`` many times over
 (five test modules import it at module scope), so an in-process ``sys.modules``
 check would be meaningless — it would report the session's history, not the boot
 path's behaviour.
@@ -37,9 +37,9 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 #: Every module whose presence in a fresh interpreter's ``sys.modules`` proves the
-#: discovery walk ran. ``model_tools`` is the module whose SCOPE performs it;
+#: discovery walk ran. ``tools.schemas`` is the module whose SCOPE performs it;
 #: ``hermes_cli.plugins`` is what it reaches for on line 214.
-_DISCOVERY_MODULES = ("model_tools", "hermes_cli.plugins")
+_DISCOVERY_MODULES = ("tools.schemas", "hermes_cli.plugins")
 
 
 def _run_probe(body: str, tmp_path: Path) -> dict:
@@ -85,9 +85,9 @@ def _run_probe(body: str, tmp_path: Path) -> dict:
 def test_registering_the_harness_parser_does_not_run_tool_discovery(tmp_path):
     """The chain that actually cost the boot, broken.
 
-    Anti-vacuity. *Mutation:* restore the module-scope ``from model_tools import
+    Anti-vacuity. *Mutation:* restore the module-scope ``from tools.schemas import
     get_toolset_for_tool`` in ``agent_runtime/chat_tools/tool_visibility.py``. *Probed
-    field:* ``model_tools`` and ``hermes_cli.plugins`` absent from a FRESH
+    field:* ``tools.schemas`` and ``hermes_cli.plugins`` absent from a FRESH
     interpreter's ``sys.modules`` after the harness parser has been built. *Why
     the mutation cannot also satisfy it:* the module cannot be in ``sys.modules``
     without having executed, and executing it is what runs the walk — there is no
@@ -96,7 +96,7 @@ def test_registering_the_harness_parser_does_not_run_tool_discovery(tmp_path):
     machine.
 
     This also covers the whole chain rather than one edge: any FUTURE module-scope
-    ``model_tools`` import anywhere reachable from ``hermes_cli.harness`` reddens
+    ``tools.schemas`` import anywhere reachable from ``hermes_cli.harness`` reddens
     this test, which the structural gate below cannot do.
     """
 
@@ -107,7 +107,7 @@ def test_registering_the_harness_parser_does_not_run_tool_discovery(tmp_path):
         "parser = argparse.ArgumentParser()\n"
         "build_parser(parser.add_subparsers(dest='command'))\n"
         "print(json.dumps({'probe': 'import_path',\n"
-        "  'loaded': [m for m in ('model_tools', 'hermes_cli.plugins')\n"
+        "  'loaded': [m for m in ('tools.schemas', 'hermes_cli.plugins')\n"
         "             if m in sys.modules]}))\n",
         tmp_path,
     )
@@ -138,15 +138,15 @@ def test_tool_visibility_has_no_module_scope_model_tools_import():
         if isinstance(node, (ast.Import, ast.ImportFrom))
         for _ in [0]
         if (
-            (isinstance(node, ast.ImportFrom) and (node.module or "") == "model_tools")
+            (isinstance(node, ast.ImportFrom) and (node.module or "") == "tools.schemas")
             or (
                 isinstance(node, ast.Import)
-                and any(alias.name == "model_tools" for alias in node.names)
+                and any(alias.name == "tools.schemas" for alias in node.names)
             )
         )
     ]
     assert offenders == [], (
-        "a tool-visibility module imports model_tools at module scope; "
+        "a tool-visibility module imports tools.schemas at module scope; "
         "that import runs discover_builtin_tools() + discover_plugins() and is "
         "reachable from hermes_cli.main's parser build (BW-H3)"
     )
@@ -163,14 +163,14 @@ def test_the_first_visibility_resolve_answers_real_tools_without_the_import(
     """Deferral must not silently answer "this persona has no tools".
 
     This is the bug the first draft of BW-H3 had, and it is worth the subprocess.
-    Importing ``model_tools`` is what REGISTERS the builtin tools into the
+    Importing ``tools.schemas`` is what REGISTERS the builtin tools into the
     ``tools.registry`` singleton ``tool_visibility`` holds, so a reader that
     touched ``registry.get_all_tool_names()`` before that import read an EMPTY
     registry, memoised the empty answer for the process's lifetime, and raised
     nothing — a wrong answer, not a failure.
 
     **The witness changed hands on 2026-09-04 and the danger did not.** Until
-    R135.4 this case pinned the repair as "``model_tools`` IS in ``sys.modules``
+    R135.4 this case pinned the repair as "``tools.schemas`` IS in ``sys.modules``
     afterwards". The ruling took the NAME question off that import entirely —
     the builtins now come from the committed manifest — so the import is exactly
     what must NOT happen, while "answers a real, non-empty set" is the property
@@ -179,7 +179,7 @@ def test_the_first_visibility_resolve_answers_real_tools_without_the_import(
     Anti-vacuity. *Mutation:* have ``cached_tool_names_for_toolsets`` read
     ``registry.get_all_tool_names()`` alone, dropping the manifest half.
     *Probed field:* the LENGTH of the returned tool tuple in a fresh interpreter
-    where ``model_tools`` was never imported. Under the mutation the registry
+    where ``tools.schemas`` was never imported. Under the mutation the registry
     holds only whatever plugin discovery registered, the ``file`` toolset's
     builtins are absent, and the count collapses — the mutant is killed by the
     tools it fails to return, not by any flag it could also set.
@@ -187,25 +187,25 @@ def test_the_first_visibility_resolve_answers_real_tools_without_the_import(
 
     result = _run_probe(
         "from agent_runtime.chat_tools import registry_population, tool_names, tool_visibility\n"
-        "before = [m for m in ('model_tools',) if m in sys.modules]\n"
+        "before = [m for m in ('tools.schemas',) if m in sys.modules]\n"
         "names = tool_names.cached_tool_names_for_toolsets(\n"
         "    ('file',), ()\n"
         ")\n"
         "print(json.dumps({'probe': 'first_use',\n"
         "  'before': before,\n"
-        "  'after': [m for m in ('model_tools',) if m in sys.modules],\n"
+        "  'after': [m for m in ('tools.schemas',) if m in sys.modules],\n"
         "  'count': len(names),\n"
         "  'sample': sorted(names)[:5]}))\n",
         tmp_path,
     )
 
-    assert result["before"] == [], "importing tool_visibility already loaded model_tools"
+    assert result["before"] == [], "importing tool_visibility already loaded tools.schemas"
     assert result["count"] > 0, (
         "the visibility read returned no tools for the 'file' toolset — "
         f"sample={result['sample']}"
     )
     assert result["after"] == [], (
-        "the first visibility resolve imported model_tools — the 3.1 s registrar "
+        "the first visibility resolve imported tools.schemas — the 3.1 s registrar "
         "walk is back on the name path (R135.4)"
     )
 
@@ -213,7 +213,7 @@ def test_the_first_visibility_resolve_answers_real_tools_without_the_import(
 def test_the_name_answer_never_imports_a_registrar_module(tmp_path):
     """R135.4: the NAME question is answered from the manifest, not the imports.
 
-    Deferring the ``model_tools`` import (BW-H3) moved the 3.1 s off the boot
+    Deferring the ``tools.schemas`` import (BW-H3) moved the 3.1 s off the boot
     path; it did not remove it, because the first visibility resolve still paid
     it in full. Ruled 2026-09-04: ``cached_tool_names_for_toolsets`` and
     ``get_toolset_for_tool`` read ``manifest`` UNION ``registry after an
@@ -222,9 +222,9 @@ def test_the_name_answer_never_imports_a_registrar_module(tmp_path):
 
     Anti-vacuity. *Mutation:* restore ``ensure_tool_registry_populated()`` at
     the top of ``cached_tool_names_for_toolsets``. *Probed field:*
-    ``model_tools`` absent from a fresh interpreter's ``sys.modules`` AFTER a
+    ``tools.schemas`` absent from a fresh interpreter's ``sys.modules`` AFTER a
     resolve that returned tools. Both halves are load-bearing: an
-    implementation that answers nothing would also leave ``model_tools``
+    implementation that answers nothing would also leave ``tools.schemas``
     unimported, so the count is asserted in the same case, and an
     implementation that imports it fails the absence check even though its
     count is right.
@@ -236,7 +236,7 @@ def test_the_name_answer_never_imports_a_registrar_module(tmp_path):
         "probe_name = sorted(names)[0]\n"
         "toolset = registry_population.get_toolset_for_tool(probe_name)\n"
         "print(json.dumps({'probe': 'manifest_names',\n"
-        "  'loaded': [m for m in ('model_tools',) if m in sys.modules],\n"
+        "  'loaded': [m for m in ('tools.schemas',) if m in sys.modules],\n"
         "  'count': len(names),\n"
         "  'toolset': toolset}))\n",
         tmp_path,
@@ -245,7 +245,7 @@ def test_the_name_answer_never_imports_a_registrar_module(tmp_path):
     assert result["count"] > 0, "the manifest-backed resolve returned no tools"
     assert result["toolset"] == "file"
     assert result["loaded"] == [], (
-        "resolving the 'file' toolset's NAMES imported model_tools - the 3.1 s "
+        "resolving the 'file' toolset's NAMES imported tools.schemas - the 3.1 s "
         "registrar walk is back on the visibility path"
     )
 
@@ -255,9 +255,9 @@ def test_a_plugin_tool_is_still_in_the_union_the_manifest_cannot_see(tmp_path):
 
     Plugin tools register into the SAME ``tools.registry`` singleton and were
     reachable before this stage only as a side effect of importing
-    ``model_tools``. The ruling made that discovery an explicit, idempotent call
+    ``tools.schemas``. The ruling made that discovery an explicit, idempotent call
     this reader makes. The probe stands in a fresh interpreter where
-    ``model_tools`` is never imported and a stubbed ``discover_plugins`` is the
+    ``tools.schemas`` is never imported and a stubbed ``discover_plugins`` is the
     only thing that registers the probe tool.
 
     Anti-vacuity. *Mutation:* drop the ``ensure_plugin_tools_registered()``
@@ -280,7 +280,7 @@ def test_a_plugin_tool_is_still_in_the_union_the_manifest_cannot_see(tmp_path):
         "from agent_runtime.chat_tools import registry_population, tool_names, tool_visibility\n"
         "names = tool_names.cached_tool_names_for_toolsets(('file',), ())\n"
         "print(json.dumps({'probe': 'plugin_union',\n"
-        "  'loaded': [m for m in ('model_tools',) if m in sys.modules],\n"
+        "  'loaded': [m for m in ('tools.schemas',) if m in sys.modules],\n"
         "  'has_plugin': 'zz_probe_plugin_tool' in names,\n"
         "  'count': len(names)}))\n",
         tmp_path,
@@ -305,7 +305,7 @@ def test_the_toolset_lookup_shim_keeps_its_module_attribute_name(tmp_path):
 
     result = _run_probe(
         "from agent_runtime.chat_tools import registry_population, tool_names, tool_visibility\n"
-        "from model_tools import get_toolset_for_tool as direct\n"
+        "from tools.schemas import get_toolset_for_tool as direct\n"
         "names = tool_names.cached_tool_names_for_toolsets(('file',), ())\n"
         "probe_name = sorted(names)[0]\n"
         "print(json.dumps({'probe': 'shim',\n"
@@ -326,7 +326,7 @@ def test_neither_boot_entry_module_loads_model_tools_at_import(entry, tmp_path):
     result = _run_probe(
         f"__import__({entry!r})\n"
         "print(json.dumps({'probe': 'entry',\n"
-        "  'loaded': [m for m in ('model_tools', 'hermes_cli.plugins')\n"
+        "  'loaded': [m for m in ('tools.schemas', 'hermes_cli.plugins')\n"
         "             if m in sys.modules]}))\n",
         tmp_path,
     )
@@ -346,7 +346,7 @@ def test_the_registered_toolset_names_cost_no_availability_probe(tmp_path):
     boolean per toolset, and the boolean is the whole cost: it runs every
     toolset's ``check_fn`` — binaries probed, env read, external clients built.
     Measured on this checkout, first call, warm cache: **3.96 s**, on top of the
-    4.92 s ``import model_tools`` itself. ``personas.all_registered_toolsets``
+    4.92 s ``import tools.schemas`` itself. ``personas.all_registered_toolsets``
     paid all of it, and every ``perform_agent_create`` pays that function through
     the permission preview on the wire row it projects
     (``persona_instance_summary`` → ``apply_chat_lane_tool_scope``), which is why

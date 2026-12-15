@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from persistence.conversation.messages import NewMessage
+
 import pytest
 
 import agent_runtime.running_work as running_work_door
@@ -51,7 +53,9 @@ def _seed_chat(root: str = ROOT, *, messages: int = 2):
         session_db=db, session_id=root, persona_id=PERSONA, title="turn section", required=True
     )
     for index in range(messages):
-        db.append_message(root, "user" if index % 2 == 0 else "assistant", f"message {index}")
+        db.messages.append(
+            root, NewMessage(role="user" if index % 2 == 0 else "assistant", content=f"message {index}")
+        )
     # Closed here, not left to the collector: a SessionDB collected unclosed is released on hermes_state's reaper
     # thread, whose late WAL write moves the chat database between a reading's two stats and voids its digests.
     db.close()

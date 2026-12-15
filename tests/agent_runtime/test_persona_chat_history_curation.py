@@ -7,6 +7,8 @@ noise. Regression guard for the live-smoke breakage (raw JSON + tick context
 leaking into the Agent Console).
 """
 
+from tests._downstream.state_db_scope import message_repository, session_record, list_entries
+
 import json
 from datetime import datetime, timezone, UTC
 
@@ -29,7 +31,11 @@ class FakeSessionDB:
     def __init__(self, messages):
         self._messages = messages
 
-    def get_messages(self, session_id, include_inactive=False):
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
         return list(self._messages)
 
 
@@ -38,17 +44,28 @@ class FakeHistorySessionDB(FakeSessionDB):
         super().__init__(messages or [])
         self._sessions = list(sessions)
 
-    def list_sessions_rich(self, **kwargs):
-        source = kwargs.get("source")
-        exclude_sources = set(kwargs.get("exclude_sources") or [])
+    @property
+    def sessions(self):
+        return self
+
+    def list_sessions(self, query, window):
+        rows = self._ordered_rows(query)
+        return list_entries(rows[window.offset:][:window.limit])
+
+    def _ordered_rows(self, query):
+        source = query.sources[0] if query.sources else None
+        exclude_sources = set(query.exclude_sources or [])
         rows = list(self._sessions)
         if source is not None:
             rows = [row for row in rows if row.get("source") == source]
         if exclude_sources:
             rows = [row for row in rows if row.get("source") not in exclude_sources]
-        return rows[kwargs.get("offset", 0):][: kwargs.get("limit", len(rows))]
+        return rows
 
-    def get_session(self, session_id):
+    def get(self, session_id):
+        return session_record(self._row(session_id))
+
+    def _row(self, session_id):
         for row in self._sessions:
             if row.get("id") == session_id:
                 return dict(row)
@@ -60,9 +77,13 @@ class CountingHistorySessionDB(FakeHistorySessionDB):
         super().__init__(sessions, messages=messages)
         self.message_hydrations = 0
 
-    def get_messages(self, session_id, include_inactive=False):
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
         self.message_hydrations += 1
-        return super().get_messages(session_id, include_inactive=include_inactive)
+        return super()._rows_for(session_id)
 
 
 _DECISION = json.dumps(
@@ -343,8 +364,8 @@ def test_history_row_timestamps_are_iso_utc_at_projection_boundary():
 
 def test_history_row_activity_uses_latest_message_when_raw_session_has_no_last_active():
     class RawSessionDB(FakeHistorySessionDB):
-        def get_session(self, session_id):
-            row = super().get_session(session_id)
+        def _row(self, session_id):
+            row = super()._row(session_id)
             if row is not None:
                 row.pop("last_active", None)
             return row
@@ -1751,7 +1772,11 @@ def test_safe_recent_messages_tags_relay_marker_on_operator_row():
 class ExplodingSessionDB:
     """A SessionDB whose read raises, the way a locked/corrupt file does."""
 
-    def get_messages(self, session_id, include_inactive=False):
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
         raise RuntimeError("database is locked")
 
     def resolve_resume_session_id(self, session_id):
@@ -2011,11 +2036,13 @@ def test_only_session_ids_narrows_after_the_bound_so_an_omitted_root_stays_omitt
 class ActivityOrderedHistorySessionDB(FakeHistorySessionDB):
     """Honours ``order_by_last_active`` the way SessionDB does: it picks the page."""
 
-    def list_sessions_rich(self, **kwargs):
-        rows = super().list_sessions_rich(**{**kwargs, "limit": len(self._sessions)})
-        key = "last_active" if kwargs.get("order_by_last_active") else "started_at"
+    def _ordered_rows(self, query):
+        from persistence.conversation.sessions import SessionOrder
+
+        rows = super()._ordered_rows(query)
+        key = "last_active" if query.order == SessionOrder.LAST_ACTIVE else "started_at"
         rows.sort(key=lambda row: (row.get(key) or "", row.get("id") or ""), reverse=True)
-        return rows[kwargs.get("offset", 0):][: kwargs.get("limit", len(rows))]
+        return rows
 
 
 def _activity_sessions(instance_id: str) -> list[dict]:

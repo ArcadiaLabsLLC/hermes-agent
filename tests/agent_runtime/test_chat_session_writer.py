@@ -1,21 +1,21 @@
 """R011: real temp writers, request ownership and deferred generation transfer.
 
-v0.23.6 retired upstream's shared ``SessionDB`` registry: a lease's writer is its own
-``hermes_state.SessionDB`` stand-in over an ``open_persistence`` handle, and the physical
-writer every handle on one profile shares is the storage layer's holder generation
-(``persistence.sqlite._registry``). "Closed" is the stand-in's handle released; "one physical
-writer" is one holder generation behind every turn's handle.
+Each turn holds a native handle on a shared holder generation. A closed handle refuses use.
 """
 from __future__ import annotations
+
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from hermes_state import SessionDB
+from persistence_assembly import Persistence
+from tests._downstream.state_db_scope import open_test_store
 from persistence.sqlite import _registry as holders
-from agent_runtime.upstream_doors import is_session_store, session_store_holder
+from agent_runtime.upstream_doors import session_store_holder
 from agent_runtime.chats import (
     ChatHeadSource, ChatSessionScope, SessionDbAccess, open_chat_session_db,
 )
@@ -33,12 +33,13 @@ def scope_at(path):
 
 
 def assert_closed(db):
-    """The writer's store handle is released (a read through it would have to reopen)."""
-    assert not is_session_store(db)
+    """The writer's store handle is released (a read through it must fail)."""
+    with pytest.raises(RuntimeError, match="after close"):
+        db.ready()
 
 
 def assert_open(db):
-    assert is_session_store(db)
+    db.ready()
 
 
 def live_writers_at(path):
@@ -49,13 +50,13 @@ def live_writers_at(path):
 
 @pytest.fixture
 def closes(monkeypatch):
-    """Every writer stand-in close, in order (the old registry release census)."""
+    """Every native writer close, in order."""
     seen = []
-    original = SessionDB.close
+    original = Persistence.close
     def counted(self):
         seen.append(self)
         return original(self)
-    monkeypatch.setattr(SessionDB, "close", counted)
+    monkeypatch.setattr(Persistence, "close", counted)
     return seen
 
 
@@ -73,18 +74,18 @@ def test_old_overlapping_opens_three_new_turn_owners_one(canonical_scope, monkey
     """Three overlapping turns: one writer per turn owner (a second acquire in a turn reuses it), and the
     three share ONE physical writer generation, gone once the last turn ends."""
     opens = []
-    original = SessionDB.__init__
+    original = Persistence.__init__
     def counted(self, *args, **kwargs):
         original(self, *args, **kwargs)
         opens.append(self)
-    monkeypatch.setattr(SessionDB, "__init__", counted)
+    monkeypatch.setattr(Persistence, "__init__", counted)
     barrier = threading.Barrier(3)
     def turn(index):
         with chat_session_writer_owner():
             db = default_persona_session_db()
             assert default_persona_session_db() is db
             barrier.wait(timeout=10)
-            db.create_session(f"turn-{index}", "test")
+            db.sessions.create(NewSession(session_id=f"turn-{index}", source="test"))
             holder = session_store_holder(db)
             barrier.wait(timeout=10)
             return db, holder
@@ -110,18 +111,18 @@ def test_sequential_turns_have_no_assumed_serve_owner(canonical_scope):
 
 def test_two_roots_and_existing_registry_owner_are_independent(tmp_path):
     first_scope, second_scope = scope_at(tmp_path / "one"), scope_at(tmp_path / "two")
-    existing = SessionDB(db_path=first_scope.db_path)
+    existing = open_test_store(db_path=first_scope.db_path)
     try:
         with chat_session_writer_owner() as owner:
             first, second = owner.acquire(first_scope), owner.acquire(second_scope)
             assert first is not existing and second is not first
             assert session_store_holder(first) is session_store_holder(existing)
             assert session_store_holder(second) is not session_store_holder(first)
-            first.create_session("one", "test")
-            second.create_session("two", "test")
-            assert second.get_session("one") is None
+            first.sessions.create(NewSession(session_id="one", source="test"))
+            second.sessions.create(NewSession(session_id="two", source="test"))
+            assert session_record_row(second, "one") is None
         assert_closed(first)
-        assert existing.get_session("one") is not None
+        assert session_record_row(existing, "one") is not None
         assert_closed(second)
     finally:
         existing.close()
@@ -168,7 +169,7 @@ def test_unresolved_override_still_refuses_before_registry(canonical_scope, monk
     import hermes_constants
     monkeypatch.setattr(scopes, "resolve_process_chat_scope", lambda: ChatSessionScope(canonical_scope.head_home, ChatHeadSource.AMBIENT_HOME))
     monkeypatch.setattr(hermes_constants, "get_hermes_home_override", lambda: canonical_scope.head_home)
-    monkeypatch.setattr(SessionDB, "__init__", lambda *a, **k: pytest.fail("unauthorized acquire"))
+    monkeypatch.setattr(Persistence, "__init__", lambda *a, **k: pytest.fail("unauthorized acquire"))
     with chat_session_writer_owner():
         with pytest.raises(PersonaChatPersistenceError):
             default_persona_session_db()
@@ -189,12 +190,12 @@ def test_async_tail_owns_writer_after_real_dispatch_and_turn_exit(canonical_scop
             def tail():
                 entered.set()
                 assert finish.wait(10)
-                db.create_session("tail-write", "test")
+                db.sessions.create(NewSession(session_id="tail-write", source="test"))
                 done.set()
             deferred.defer(tail)
             _run_deferred_tail(deferred, session_db=db)
             assert entered.wait(10)
-        assert is_session_store(db) and releases == []
+        db.ready() and releases == []
         assert deferred.cancel() is False  # running child still owns it
     finally:
         finish.set()
@@ -213,7 +214,7 @@ def test_tail_cancel_failure_or_rejected_launch_releases(canonical_scope, monkey
     with chat_session_writer_owner() as owner:
         db = default_persona_session_db()
         def tail():
-            calls.append(db.get_session("missing"))
+            calls.append(session_record_row(db, "missing"))
             if mode == "raise":
                 raise RuntimeError("title failed")
         deferred.defer(tail)
@@ -262,7 +263,7 @@ def test_replacement_generation_does_not_steal_transferred_reference(canonical_s
     deferred = MissionChatDeferredFinalization()
     with chat_session_writer_owner() as first:
         old = default_persona_session_db()
-        deferred.defer(lambda: old.create_session("old-tail", "test"))
+        deferred.defer(lambda: old.sessions.create(NewSession(session_id="old-tail", source="test")))
         assert first.transfer_to(deferred, old)
     changed = True
     with chat_session_writer_owner():
@@ -273,7 +274,7 @@ def test_replacement_generation_does_not_steal_transferred_reference(canonical_s
         assert deferred.run_once()
         assert_closed(old)
         assert_open(new)
-        new.create_session("new-turn", "test")
+        new.sessions.create(NewSession(session_id="new-turn", source="test"))
     assert_closed(new)
 
 
@@ -302,7 +303,7 @@ def test_concurrent_tail_consumers_release_once(canonical_scope, closes, boundar
     released, called = closes, []
     with chat_session_writer_owner() as owner:
         db = default_persona_session_db()
-        deferred.defer(lambda: called.append(db.get_session("missing")))
+        deferred.defer(lambda: called.append(session_record_row(db, "missing")))
         assert owner.transfer_to(deferred, db)
         barrier = threading.Barrier(4)
         def consume(_):
@@ -369,6 +370,49 @@ def test_writer_close_must_not_leave_resident_actor_with_closed_generation(canon
             second_db = default_persona_session_db()
             second = owned_execution(actors, second_db, lambda execution: SimpleNamespace(_session_db=execution.resident_writer, close=Mock()))
             assert second.agent is first.agent  # actual fork reuse path
-            assert is_session_store(second.agent._session_db), "resident actor retained a closed turn writer"
+            second.agent._session_db.ready()
     finally:
         actors.evict("root")
+
+
+def test_nested_mint_borrows_the_turn_writer_until_owner_exit(canonical_scope, monkeypatch):
+    from agent_runtime.chats.sessions import chat_heads
+    from agent_runtime.chats.sessions.persona_chat_durability import _acquired_persona_session_db
+    from agent_runtime.chats import is_canonical_session_persistence
+
+    monkeypatch.setattr(chat_heads, "resolve_conversation_chat_scope", lambda **kw: canonical_scope)
+    with chat_session_writer_owner() as owner:
+        db = owner.acquire(canonical_scope)
+        assert is_canonical_session_persistence(db)
+        with _acquired_persona_session_db("root") as borrowed:
+            assert borrowed is db
+        owner.acquire(canonical_scope).ready()
+        assert len(live_writers_at(canonical_scope.db_path)) == 1
+    assert_closed(db)
+    assert not live_writers_at(canonical_scope.db_path)
+
+
+def test_reader_and_independent_writer_release_the_last_sqlite_reference(canonical_scope):
+    from agent_runtime.chats import chat_session_db_read_scope
+
+    with chat_session_writer_owner() as owner:
+        writer = owner.acquire(canonical_scope)
+        writer.sessions.create(NewSession(session_id="overlap", source="cli"))
+        with chat_session_db_read_scope(canonical_scope) as reader:
+            assert reader.sessions.get("overlap")
+            pin = owner.resident_pin(writer)
+            try:
+                # A completed read must not retain a transaction blocking this write.
+                pin.db.sessions.set_title("overlap", "visible")
+                assert reader.sessions.get_title("overlap") == "visible"
+            finally:
+                pin.close()
+        assert len(live_writers_at(canonical_scope.db_path)) == 1
+        writer.ready()
+
+    assert not live_writers_at(canonical_scope.db_path)
+    assert_closed(reader)
+    assert_closed(pin.db)
+    assert_closed(writer)
+    # On Windows any remaining open SQLite file handle prevents this rename.
+    canonical_scope.db_path.rename(canonical_scope.db_path.with_suffix(".released"))

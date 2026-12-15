@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.messages import NewMessage, TranscriptRead
+
 import hashlib
 import json
 import logging
@@ -328,10 +331,10 @@ def close_cut_off_transcript(root_session_id: str, *, tool_result: str | None = 
         return False
     try:
         tip = persona_chat_native_tip(db, root_session_id)
-        rows = _closing_rows(db.get_messages(tip, limit=CUT_OFF_TAIL_ROWS, latest=True), hidden_interrupt_placeholder_row(),
+        rows = _closing_rows(transcript_rows(db, tip, TranscriptRead(limit=CUT_OFF_TAIL_ROWS, latest=True)), hidden_interrupt_placeholder_row(),
                              tool_result=tool_result or CUT_OFF_TOOL_RESULT)
         for row in rows:
-            db.append_message(tip, row.pop("role"), row.pop("content"), **row)
+            db.messages.append(tip, NewMessage.from_live(row))
         return bool(rows)
     except Exception:
         logger.warning("cut-off turn on %s: transcript not closed", root_session_id, exc_info=True)

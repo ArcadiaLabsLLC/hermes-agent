@@ -1,4 +1,6 @@
 """Real mint, transcript and RPC boundaries; no provider or serve process."""
+
+from agent_runtime.upstream_doors import session_record_row
 from contextlib import closing
 
 import pytest
@@ -41,8 +43,8 @@ def test_account_mints_are_distinct_retry_stable_and_cannot_rebind_another_owner
     assert replay["idempotent_replay"] and replay["superseded"]
     assert replay["client_scope"] == OWNER
     with closing(default_persona_session_db()) as db:
-        assert session_client_scope(db.get_session(first["session_id"])) == OWNER
-        assert session_client_scope(db.get_session(second["session_id"])) == OTHER
+        assert session_client_scope(session_record_row(db, first["session_id"])) == OWNER
+        assert session_client_scope(session_record_row(db, second["session_id"])) == OTHER
         history = persona_chat_history_summary(persona_instances=PersonaInstanceStore().list_all(), session_db=db)
         owners = {row["session_id"]: row.get("client_scope") for row in history}
         assert owners[first["session_id"]] == OWNER
@@ -57,11 +59,11 @@ def test_account_mints_are_distinct_retry_stable_and_cannot_rebind_another_owner
     assert resumed["result"]["client_scope"] == OWNER
     # The mint receipt does not authorize recreating a deleted conversation.
     with closing(default_persona_session_db()) as db:
-        db.delete_session(first["session_id"])
+        db.sessions.delete(first['session_id'], media_root=str(db.scope.profile_dir / 'media'))
     lost = _call(params)
     assert lost["error"]["data"]["reason"] == "session_not_found"
     with closing(default_persona_session_db()) as db:
-        assert db.get_session(first["session_id"]) is None
+        assert session_record_row(db, first["session_id"]) is None
 
 
 def test_scoped_read_send_and_stop_refuse_before_side_effects(placed_agent):

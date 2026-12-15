@@ -104,7 +104,7 @@ def test_search_names_grep_for_content_and_tree_for_files():
 def test_the_plugin_hook_teaches_on_the_model_dispatch_path(monkeypatch):
     """End to end: the real ``read_file`` misses on the host, and the plugin's registered
     ``transform_tool_result`` callback sees the bound link inside ``handle_function_call``."""
-    import model_tools
+    import tools.calls
     from tests.agent_runtime.test_codex_stream_receipt import _plugin_hooks
 
     _plugin, hooks = _plugin_hooks()
@@ -114,7 +114,7 @@ def test_the_plugin_hook_teaches_on_the_model_dispatch_path(monkeypatch):
     path = f"/doc/{uuid.uuid4().hex}/main.luau"  # a miss even on a host with a real /doc
 
     def _read(task):
-        return json.loads(model_tools.handle_function_call(
+        return json.loads(tools.calls.handle_function_call(
             "read_file", {"path": path}, task_id=task, session_id="s-teach", tool_call_id="tc1",
             skip_pre_tool_call_hook=True))
 

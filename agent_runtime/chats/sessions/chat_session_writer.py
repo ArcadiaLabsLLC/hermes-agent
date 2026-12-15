@@ -7,21 +7,19 @@ from functools import wraps
 from threading import Lock
 
 from agent_runtime.chats.sessions.chat_scope_model import ChatSessionScope
-from agent_runtime.chats.sessions.chat_session_db import prepare_chat_session_writer
+from agent_runtime.chats.sessions.chat_session_db import open_head_writer, prepare_chat_session_writer
 
 __layer__ = "stores"
 
 
 class ChatSessionWriterLease:
-    """One writer on the scope's store: a ``hermes_state.SessionDB`` whose ``open_persistence`` handle shares the
+    """One writer on the scope's store: a native handle sharing the
     profile's refcounted backend, released once. ``expected_db`` pins the generation that writer serves."""
 
     def __init__(self, scope: ChatSessionScope, *, expected_db=None):
-        from hermes_state import SessionDB
-
         self.scope = scope
         self._lock = Lock()
-        self.db = SessionDB(db_path=scope.db_path)
+        self.db = open_head_writer(scope)
         try:
             if expected_db is not None and not self.serves(expected_db):
                 raise RuntimeError("canonical chat writer generation changed before resident pin")
@@ -105,6 +103,22 @@ _writer_owner: ContextVar[ChatSessionWriterOwner | None] = ContextVar(
 def current_chat_session_writer_owner() -> ChatSessionWriterOwner | None:
     owner = _writer_owner.get()
     return owner if owner is not None and not owner.closed else None
+
+
+@contextmanager
+def acquired_writer(db, *, suppress_close_error=False):
+    """Release a standalone acquisition. Only the request owner can release a leased writer."""
+    owner = current_chat_session_writer_owner()
+    borrowed = owner is not None and owner.owns(db)
+    try:
+        yield db
+    finally:
+        if not borrowed:
+            try:
+                db.close()
+            except Exception:
+                if not suppress_close_error:
+                    raise
 
 
 @contextmanager

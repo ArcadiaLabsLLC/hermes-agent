@@ -1,4 +1,7 @@
 """Real profile stores and the RPC dispatcher; no serve or provider process."""
+
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
 from contextlib import closing
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
@@ -10,7 +13,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import PersonaChatClarifyTicketStore
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import WorkerSessionState
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 
 
 def fixture(home, monkeypatch, name, *, persona_id="builder"):
@@ -25,10 +28,12 @@ def fixture(home, monkeypatch, name, *, persona_id="builder"):
     store._write(PersonaInstance(id=instance, persona_id=persona_id, role="builder",
         display_name=name, profile_id=None, runtime_root=str(paths.store_root()),
         state=WorkerSessionState.IDLE, workspace_id="ws", default_chat_session_id=session))
-    with closing(SessionDB(db_path=home / "state.db")) as db:
-        db.create_session(session, source="mission_chat")
+    with closing(open_test_store(db_path=home / "state.db")) as db:
+        db.sessions.create(NewSession(session_id=session, source="mission_chat"))
         for i in range(44):
-            db.append_message(session, "user" if i % 2 == 0 else "assistant", f"{name} message {i}")
+            db.messages.append(
+                session, NewMessage(role="user" if i % 2 == 0 else "assistant", content=f"{name} message {i}")
+            )
     # The row stands in "ws": nothing decodes a hidden copy global any more
     # (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT), so its identity names its workspace.
     return dict(install_id=install, workspace_id="ws", persona_id=persona_id,
