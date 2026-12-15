@@ -15,6 +15,7 @@ from agent_runtime.serve.rpc.serve_rpc import channel
 from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from agent_runtime.serve import _METHODS, ensure_lazy_families
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
+from tests._downstream.state_db_scope import session_ids
 from tests.agent_runtime.test_chat_verbs_rpc import OTHER_SCOPE, OWNER_SCOPE, _scoped_chat, chat_db  # noqa: F401
 from tests.agent_runtime.test_serve_gateway_lane import gateway_on  # noqa: F401
 
@@ -55,12 +56,12 @@ def test_a_device_naming_another_account_is_refused_before_the_verb_runs(monkeyp
 
 
 def test_a_device_naming_no_account_acts_as_its_bound_one(chat_db, monkeypatch):
-    """Kill-mutation: drop the dispatcher's ``_device_scoped_params`` step -> the device deletes another
+    """Kill-mutation: drop the dispatcher's ``_authenticated_request`` step -> the device deletes another
     account's chat as the unscoped operator, red."""
     others = _scoped_chat(chat_db, OTHER_SCOPE)
     error = _delete(others, _device(monkeypatch, OWNER_SCOPE))["error"]
     assert error["data"]["reason"] == "conversation_owner_changed"
-    assert others.default_chat_session_id in chat_db.session_ids()
+    assert others.default_chat_session_id in session_ids(chat_db)
     own = _scoped_chat(chat_db, OWNER_SCOPE)
     assert _delete(own, _device(monkeypatch, OWNER_SCOPE))["result"]["deleted_session"] is True
 
@@ -72,7 +73,7 @@ def test_a_device_whose_pairing_bound_no_account_is_refused_every_call(chat_db, 
     others = _scoped_chat(chat_db, OTHER_SCOPE)
     error = _delete(others, _device(monkeypatch, None), **named)["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "device_account_unbound"
-    assert others.default_chat_session_id in chat_db.session_ids()
+    assert others.default_chat_session_id in session_ids(chat_db)
 
 
 def test_a_same_install_caller_acts_as_the_account_it_names(chat_db):
