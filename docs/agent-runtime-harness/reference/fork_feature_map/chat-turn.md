@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 139 / 29,939; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 139 / 29,960; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.session
@@ -33,8 +33,8 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 
 - Waits on: install-roots, mcp, observability, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, running-work, serve, work, workspaces.
-- Uses (links): vocabulary (236), providers (30), install-roots (28), store (18), upstream-doors (16), skills (14), observability (10), running-work (8), work (7), mcp (6).
-- Used by (links): harness-cli (222), chats (106), running-work (62), serve (42), agents (35), work (26), chat-tools (9), realms (8), prompt-observability (7), devices (6), lens (6), providers (5), discussions (3), messaging (2), workspaces (2).
+- Uses (links): vocabulary (238), providers (30), install-roots (28), store (18), upstream-doors (16), skills (14), observability (10), running-work (8), work (7), mcp (6).
+- Used by (links): harness-cli (222), chats (106), running-work (62), serve (42), agents (35), work (26), chat-tools (9), realms (8), lens (7), prompt-observability (7), devices (6), providers (5), discussions (3), messaging (2), workspaces (2).
 
 ### Upward edges it owns
 
@@ -44,7 +44,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` | engine | 601 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, other, prompt-observability, providers, realms, running-work, serve, upstream, work, workspaces | agent/ (4), terminal_backends/ (1), tui_gateway/ (11) |
+| `agent_runtime/chat_turn/__init__.py` | engine | 602 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, other, prompt-observability, providers, realms, running-work, serve, upstream, work, workspaces | agent/ (4), terminal_backends/ (1), tui_gateway/ (11) |
 | `agent_runtime/chat_turn/engine/__init__.py` | engine | 134 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
@@ -74,7 +74,7 @@ None.
 | `agent_runtime/chat_turn/engine/gateway/session_recovery.py` | engine | 96 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/chat_turn/engine/gateway/session_retirement.py` | engine | 69 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/chat_turn/engine/gateway/ssh_remote_cwd.py` | engine | 29 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
-| `agent_runtime/chat_turn/engine/live_turns.py` | engine | 522 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the per-chat turns, stop handles and pending stops live in one _LiveTurnRegistry owner with one registered reset | chat-tools |  |
+| `agent_runtime/chat_turn/engine/live_turns.py` | engine | 541 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the per-chat turns, stop handles and pending stops live in one _LiveTurnRegistry owner with one registered reset | chat-tools |  |
 | `agent_runtime/chat_turn/engine/mission_chat_actor_reuse_key.py` | engine | 204 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_clarify.py` | engine | 145 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_door.py` | engine | 156 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the bound turn, open-chat and verb handlers live in one _DoorSlots owner with one registered reset |  |  |
@@ -128,7 +128,7 @@ None.
 | `agent_runtime/chat_turn/engine/profile_runner/errors.py` | engine | 54 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/mcp_lane.py` | engine | 121 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py` | engine | 282 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |
-| `agent_runtime/chat_turn/engine/profile_runner/models.py` | engine | 197 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/engine/profile_runner/models.py` | engine | 198 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/operator_redaction.py` | engine | 470 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/progress.py` | engine | 288 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/prompt_surface_accounting.py` | engine | 218 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |

@@ -32,7 +32,7 @@ Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLD
 - Waits on: chat-turn, install-roots, providers, store, upstream-doors, vocabulary.
 - Waited on by: chat-tools, chats, console, devices, discussions, harness-cli, peer-calls, realms, serve, workspaces.
 - Uses (links): vocabulary (141), chat-turn (62), install-roots (17), store (15), upstream-doors (10), providers (2).
-- Used by (links): harness-cli (35), chats (17), serve (16), chat-turn (8), devices (6), workspaces (4), chat-tools (2), realms (2), console (1), discussions (1), peer-calls (1).
+- Used by (links): harness-cli (35), chats (18), serve (16), chat-turn (8), devices (6), workspaces (4), chat-tools (2), realms (2), console (1), discussions (1), peer-calls (1).
 
 ### Upward edges it owns
 

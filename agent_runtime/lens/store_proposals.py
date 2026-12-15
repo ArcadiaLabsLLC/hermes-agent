@@ -74,10 +74,16 @@ def draft_digest(manifest: dict[str, Any]) -> str:
 def record_evidence(store: LensStore, monitor_id: str, digest: str, evidence: dict[str, Any]) -> None:
     require(bool(evidence), "equivalence")
     with store.connection() as conn:
-        conn.execute(_SCHEMA)
-        conn.execute("INSERT OR REPLACE INTO proposal_evidence (monitor_id, draft_digest, body, updated_ms) "
-                     "VALUES (?, ?, ?, ?)", (monitor_id, digest, json.dumps(evidence, sort_keys=True),
-                                                         to_ms(datetime.now(UTC))))
+        store.require_parent(conn, monitor_id)
+        write_evidence(conn, monitor_id, digest, evidence)
+
+
+def write_evidence(conn, monitor_id: str, digest: str, evidence: dict[str, Any]) -> None:
+    """Write the justification in the same transaction as the proposed draft."""
+    conn.execute(_SCHEMA)
+    conn.execute("INSERT OR REPLACE INTO proposal_evidence (monitor_id, draft_digest, body, updated_ms) "
+                 "VALUES (?, ?, ?, ?)", (monitor_id, digest, json.dumps(evidence, sort_keys=True),
+                                                     to_ms(datetime.now(UTC))))
 
 
 def equivalence_evidence(store: LensStore, monitor: dict[str, Any]) -> dict[str, Any] | None:
@@ -87,6 +93,7 @@ def equivalence_evidence(store: LensStore, monitor: dict[str, Any]) -> dict[str,
         return None
     with store.connection() as conn:
         conn.execute(_SCHEMA)
+        store.require_parent(conn, monitor["monitor_id"])
         row = conn.execute("SELECT draft_digest, body FROM proposal_evidence WHERE monitor_id = ?",
                            (monitor["monitor_id"],)).fetchone()
     if row is None:

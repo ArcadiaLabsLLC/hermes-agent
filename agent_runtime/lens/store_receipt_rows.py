@@ -36,8 +36,8 @@ BUDGET_COLUMNS = ("tokens_used", "token_limit", "calls_used", "call_limit", "sto
 RECEIPT_READ = (f"SELECT {', '.join(f'r.{column}' for column in RECEIPT_COLUMNS)}, e.rule_id, "
                 f"s.episode_id, {', '.join(f's.{column}' for column in BUDGET_COLUMNS)} "
                 "FROM receipts r "
-                "LEFT JOIN episodes e ON e.id = r.episode_id "
-                "LEFT JOIN episode_spend s ON s.episode_id = r.episode_id")
+                "LEFT JOIN episodes e ON e.id = r.episode_id AND e.monitor_id = r.monitor_id "
+                "LEFT JOIN episode_spend s ON s.episode_id = r.episode_id AND s.monitor_id = r.monitor_id")
 #: The log receipt a fence refusal leaves (observability is a log receipt, never a wire key).
 RECEIPTS_FULL_RECEIPT = "[LensReceiptsFull] monitor=%s episode=%s"
 

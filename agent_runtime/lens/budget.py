@@ -81,7 +81,11 @@ def _stored_limits(store: LensStore, scope: str, ident: str | None) -> dict[str,
     if not store.exists() or (scope != BudgetScope.LENS and ident is None):
         return {}
     with store.connection() as conn:
-        row = conn.execute("SELECT body FROM budget_limits WHERE scope = ?", (_scope_key(scope, ident),)).fetchone()
+        return _limits_on_connection(conn, _scope_key(scope, ident))
+
+
+def _limits_on_connection(conn: sqlite3.Connection, key: str) -> dict[str, int]:
+    row = conn.execute("SELECT body FROM budget_limits WHERE scope = ?", (key,)).fetchone()
     return {} if row is None else dict(json.loads(row[0]))
 
 
@@ -130,8 +134,10 @@ def spend_today(store: LensStore, now: datetime, *, monitor_id: str | None = Non
     if not store.exists():
         return 0
     start, end = _day_bounds(now)
-    sql, args = "SELECT COALESCE(SUM(tokens_used), 0) FROM episode_spend WHERE started_ms >= ? AND started_ms < ?", [
-        start, end]
+    visible, owners = store.principal.predicate("monitor_id")
+    sql = (f"SELECT COALESCE(SUM(tokens_used), 0) FROM episode_spend WHERE {visible} "
+           "AND started_ms >= ? AND started_ms < ?")
+    args = [*owners, start, end]
     if monitor_id is not None:
         sql, args = sql + " AND monitor_id = ?", [*args, monitor_id]
     with store.connection() as conn:
@@ -141,6 +147,7 @@ def spend_today(store: LensStore, now: datetime, *, monitor_id: str | None = Non
 def over_daily_tokens(store: LensStore, monitor_id: str, now: datetime) -> bool:
     """True when the monitor's or all Lens's tokens today already fill their daily limit."""
 
+    store.principal.require_operator()  # Admission uses the whole home's spend.
     monitor_cap = monitor_limits(store, monitor_id)["daily_tokens"]["value"]
     lens_cap = lens_limits(store)["daily_tokens"]["value"]
     return (spend_today(store, now, monitor_id=monitor_id) >= monitor_cap
@@ -151,6 +158,7 @@ def episode_limits(store: LensStore, monitor_id: str, now: datetime) -> tuple[in
     """``(token_limit, call_limit)`` the next Episode's turn is armed with: the Episode's own limit,
     never more than what the monitor and all Lens have left today."""
 
+    store.principal.require_operator()
     limits = monitor_limits(store, monitor_id)
     left_monitor = limits["daily_tokens"]["value"] - spend_today(store, now, monitor_id=monitor_id)
     left_lens = lens_limits(store)["daily_tokens"]["value"] - spend_today(store, now)
@@ -162,6 +170,7 @@ def record_spend(store: LensStore, *, episode_id: str, monitor_id: str, started_
                  summary: dict[str, Any]) -> None:
     """The turn's spend (``TurnTokenBudget.summary``), once per Episode."""
 
+    store.principal.require_operator()
     with store.connection() as conn:
         conn.execute("INSERT OR REPLACE INTO episode_spend (episode_id, monitor_id, started_ms, tokens_used, "
                      "token_limit, calls_used, call_limit, stopped_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -173,6 +182,7 @@ def record_spend(store: LensStore, *, episode_id: str, monitor_id: str, started_
 def add_spend(store: LensStore, *, episode_id: str, monitor_id: str, started_ms: int, summary: dict[str, Any]) -> None:
     """A later turn of the same Episode (an approved proposal's follow-up): its spend ADDS to the Episode's."""
 
+    store.principal.require_operator()
     with store.connection() as conn:
         conn.execute("INSERT INTO episode_spend (episode_id, monitor_id, started_ms, tokens_used, calls_used) "
                      "VALUES (?, ?, ?, ?, ?) ON CONFLICT(episode_id) DO UPDATE SET "
@@ -227,20 +237,24 @@ def set_limits(store: LensStore, params: dict[str, Any]) -> dict[str, Any]:
     m = checked_object(params, {"scope", "limits"}, {"monitor_id", "workspace_id"})
     scope, ident = _scope_param(m)
     values = _limit_values(scope, m["limits"])
-    if scope == BudgetScope.MONITOR:
-        store.get(ident)  # monitor_not_found before anything is written
-    stored = _stored_limits(store, scope, ident)
-    for wire, value in values.items():
-        if value is None:
-            stored.pop(wire, None)
-        else:
-            stored[wire] = value
+    key = _scope_key(scope, ident)
     with store.connection() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if scope == BudgetScope.MONITOR:
+            store.owner_of(ident, conn=conn)
+        else:
+            store.principal.require_operator()  # A workspace default affects other accounts too.
+        stored = _limits_on_connection(conn, key)
+        for wire, value in values.items():
+            if value is None:
+                stored.pop(wire, None)
+            else:
+                stored[wire] = value
         if stored:
             conn.execute("INSERT OR REPLACE INTO budget_limits (scope, body, updated_ms) VALUES (?, ?, ?)",
-                         (_scope_key(scope, ident), json.dumps(stored, sort_keys=True), to_ms(datetime.now(UTC))))
+                         (key, json.dumps(stored, sort_keys=True), to_ms(datetime.now(UTC))))
         else:
-            conn.execute("DELETE FROM budget_limits WHERE scope = ?", (_scope_key(scope, ident),))
+            conn.execute("DELETE FROM budget_limits WHERE scope = ?", (key,))
     view = {BudgetScope.MONITOR: {"monitor_id": ident}, BudgetScope.WORKSPACE: {"workspace_id": ident},
             BudgetScope.LENS: {}}[scope]
     return budget_view(store, view, datetime.now(UTC))

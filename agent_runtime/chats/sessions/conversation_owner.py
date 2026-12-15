@@ -23,7 +23,13 @@ def client_scope(value: Any) -> str | None:
     return value
 
 
-def session_client_scope(row: Mapping[str, Any]) -> str | None:
+# Only the internal change log and subscription filters carry this audience.
+# It is deliberately outside the client digest alphabet. The mint records
+# lens_monitor_id separately, never as a synthetic account in model_config.
+_OPERATOR_ONLY = "operator-only"
+
+
+def _owner_config_from_row(row: Mapping[str, Any]) -> Mapping[str, Any]:
     if not isinstance(row, Mapping):
         raise ConversationOwnerError("conversation_owner_unreadable")
     config = row.get("model_config") or {}
@@ -32,9 +38,37 @@ def session_client_scope(row: Mapping[str, Any]) -> str | None:
             config = json.loads(config)
         if not isinstance(config, Mapping):
             raise ValueError()
-        return client_scope(config.get("client_scope"))
+        return config
     except (ValueError, TypeError) as exc:
         raise ConversationOwnerError("conversation_owner_unreadable") from exc
+
+
+def _chat_owner_digest(config: Mapping[str, Any]) -> str | None:
+    try:
+        return client_scope(config.get("client_scope"))
+    except ConversationOwnerError as exc:
+        raise ConversationOwnerError("conversation_owner_unreadable") from exc
+
+
+def recorded_client_scope(row: Mapping[str, Any]) -> str | None:
+    """The real digest for a wire projection, without the private change-log audience."""
+    return _chat_owner_digest(_owner_config_from_row(row))
+
+
+def session_client_scope(row: Mapping[str, Any]) -> str | None:
+    """The chat audience. An unattributed episode is never an ordinary shared CLI chat."""
+    config = _owner_config_from_row(row)
+    owner = _chat_owner_digest(config)
+    if "lens_monitor_id" in config and owner is None:
+        return _OPERATOR_ONLY
+    return owner
+
+
+def require_episode_owner(row: Mapping[str, Any], monitor_id: str, expected: str | None) -> None:
+    """Replays and follow-ups need the original monitor AND its exact owner, even for an operator."""
+    config = _owner_config_from_row(row)
+    if not monitor_id or config.get("lens_monitor_id") != monitor_id or _chat_owner_digest(config) != expected:
+        raise ConversationOwnerError("conversation_owner_changed")
 
 
 def require_session_owner(row: Mapping[str, Any], expected: str | None) -> str | None:
@@ -44,8 +78,9 @@ def require_session_owner(row: Mapping[str, Any], expected: str | None) -> str |
     operator call keeps its authority; a scoped client may use a chat its account owns or an untagged
     one (made from the command line), and is refused another account's. Using an untagged chat never
     tags it: the owner returned is the recorded one (``None``), and only a send that MINTS a chat
-    stamps it (row ``RT-PKG-A-MESSAGE-SENT-FROM-ETERNIA-INTO-A-CHAT-MADE-FROM-THE-COMMAND-LINE-GOES-THROUGH``,
-    owner 2026-12-12)."""
+    stamps it. Operator-only episodes are private even when no account is recorded.
+    See row ``RT-PKG-A-MESSAGE-SENT-FROM-ETERNIA-INTO-A-CHAT-MADE-FROM-THE-COMMAND-LINE-GOES-THROUGH``,
+    owner 2026-12-12."""
 
     owner = session_client_scope(row)
     if not owner_admits(owner, expected):
@@ -56,8 +91,10 @@ def require_session_owner(row: Mapping[str, Any], expected: str | None) -> str |
 def owner_admits(owner: str | None, expected: str | None) -> bool:
     """Whether a chat whose recorded owner is *owner* is open to a caller acting as *expected*: the rule
     :func:`require_session_owner` enforces, for a list that leaves out what it would refuse (an unscoped
-    caller sees every chat; a scoped one its account's and the untagged ones)."""
+    caller sees every chat; a scoped one its own and ordinary untagged chats)."""
 
+    if owner == _OPERATOR_ONLY:
+        return client_scope(expected) is None
     return client_scope(expected) is None or client_scope(owner) is None or expected == owner
 
 

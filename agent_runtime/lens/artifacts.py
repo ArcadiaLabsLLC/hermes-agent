@@ -27,6 +27,8 @@ from enum import Enum
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .store import LensStore
+from .store_values import LensStoreError
 from .wire_value import LensRefusal, bounded_string, digest_value
 
 __layer__ = "stores"
@@ -159,8 +161,17 @@ def resolve_inside(folder: Path, name: str) -> Path:
     return resolved
 
 
-def read_artifact(episode_id: str, name: str) -> dict[str, Any]:
-    folder = episode_folder(episode_id)
+def read_artifact(episode_id: str, name: str, *, store: LensStore | None = None) -> dict[str, Any]:
+    """Authorize before even checking the folder. Only the operator may inspect orphaned files."""
+    store = store or LensStore()
+    if store.principal.scope is not None:
+        try:
+            store.episode_by_id(episode_id)
+        except LensStoreError:
+            raise LensArtifactError(ArtifactRefusal.NOT_FOUND) from None
+    folder = episode_folder(episode_id).resolve()
+    if folder != episodes_root().resolve() / episode_id:
+        raise LensArtifactError(ArtifactRefusal.OUTSIDE_FOLDER)
     path = resolve_inside(folder, name)
     if not path.is_file():
         raise LensArtifactError(ArtifactRefusal.NOT_FOUND)

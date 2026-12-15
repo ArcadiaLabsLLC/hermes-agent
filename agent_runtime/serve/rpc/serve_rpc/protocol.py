@@ -190,7 +190,9 @@ RPC_CONTRACT_VERSION = 1
 #       runtime.local_llama.config.get publishes the validating field constraints.
 #   6 — the desktop gateway reports listener snapshots and applies saved settings live.
 #   7 — runtime.realm.agent_rekeys.resolve answers private install-local agent transitions.
-RPC_REVISION = 7
+#   8 — every Lens verb and subscription accepts client_scope. Drafts are
+#       owned at creation and account reads carry a private revision.
+RPC_REVISION = 8
 
 
 JSONRPC_VERSION = "2.0"

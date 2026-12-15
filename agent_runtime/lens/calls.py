@@ -51,74 +51,85 @@ def _feed_kinds() -> dict[str, str]:
     return {kind.value: ("available" if kind in AVAILABLE_FEED_KINDS else "unavailable") for kind in FeedKind}
 
 
-def monitor_list(workspace_id: str | None) -> dict[str, Any]:
+def monitor_list(store: LensStore, workspace_id: str | None) -> dict[str, Any]:
     """``runtime.lens.list``: every monitor (of ``workspace_id``, else all) as a row, and the feed kinds."""
 
     monitors = [{key: row[key] for key in ("monitor_id", "state", "updated_at_ms", "workspace_id")}
                 | {"revision": None if row["sealed"] is None else row["sealed"]["revision"],
                    "has_draft": row["draft"] is not None}
-                for row in LensStore().monitors()
+                for row in store.monitors()
                 if workspace_id is None or row["workspace_id"] == workspace_id]
     return {"monitors": monitors, "feed_kinds": _feed_kinds()}
 
 
-def _credentials_of(manifest: dict) -> list[dict]:
+def _credentials_of(owner: str | None, manifest: dict) -> list[dict]:
     """One row per feed of ``manifest`` that names a credential: would it be sent to that feed's address."""
 
-    return [{"feed_id": feed["id"], **credential_status(feed["credential_ref"], host=feed_host(feed))}
+    return [{"feed_id": feed["id"], **credential_status(feed["credential_ref"], host=feed_host(feed), owner=owner)}
             for feed in manifest["feeds"] if feed.get("credential_ref")]
 
 
-def monitor_detail(monitor_id: str) -> dict[str, Any]:
+def monitor_detail(store: LensStore, monitor_id: str) -> dict[str, Any]:
     """``runtime.lens.get``'s answer for one monitor (also what ``runtime.lens.recipe.add`` returns)."""
 
-    store = LensStore()
     monitor = store.get(monitor_id)
+    owner = store.owner_of(monitor_id)
     sealed, draft = (monitor["sealed"] or {}).get("manifest"), monitor["draft"]
     manifest = sealed or draft
-    return {**monitor, "credentials": _credentials_of(manifest or {"feeds": []}),
-            "draft_credentials": None if sealed is None or draft is None else _credentials_of(draft),
+    return {**monitor, "credentials": _credentials_of(owner, manifest or {"feeds": []}),
+            "draft_credentials": None if sealed is None or draft is None else _credentials_of(owner, draft),
             "equivalence_evidence": equivalence_evidence(store, monitor),
             "guidance": monitor_guidance(store, monitor), "act_tools": act_tools(manifest)}
 
 
-def preview_monitor(manifest: Any) -> dict[str, Any]:
+def preview_monitor(store: LensStore, manifest: Any) -> dict[str, Any]:
     """``runtime.lens.preview``: the value the poller would store per feed, not the raw read (W2: a refused read
     is a gap; W5: a total)."""
 
     doc = read_manifest(manifest)
+    owner = store.preview_owner(doc["monitor_id"])
     return {"monitor_id": doc["monitor_id"],
-            "feeds": [{"feed_id": feed_id, **result.to_json()} for feed_id, result in preview_reads(doc).items()]}
+            "feeds": [{"feed_id": feed_id, **result.to_json()} for feed_id, result in preview_reads(doc, owner=owner).items()]}
 
 
-def sign_in(ref: str, *, scheme: CredentialScheme, secret: str, username: str | None,
+def sign_in(store: LensStore, ref: str, *, scheme: CredentialScheme, secret: str, username: str | None,
             target: tuple[str, SignInRevision] | None) -> dict[str, Any]:
     """``runtime.lens.credential.set``. The address is the store's word, never the request's: every live
     monitor's sealed revision and waiting draft that names the ref — or the ONE manifest ``target`` (a monitor
     and which of its two manifests) points at."""
 
-    store = LensStore()
-    live = [manifest for row in store.monitors() if row["state"] != MonitorState.RETIRED.value
-            for manifest in ((row["sealed"] or {}).get("manifest"), row["draft"]) if manifest is not None]
-    chosen = live if target is None else [revision_manifest(store.get(target[0]), target[1])]
-    return set_credential(ref, scheme=scheme.value, secret=secret, username=username,
-                          host=sign_in_host(ref, chosen), live_hosts=named_hosts(ref, live))
+    with store.locked():
+        owner = store.owner_of(target[0]) if target else store.principal.scope
+        live_by_owner: dict[str | None, list[dict]] = {}
+        for recorded, row in store.owned_monitors():
+            if row["state"] == MonitorState.RETIRED.value:
+                continue
+            manifests = ((row["sealed"] or {}).get("manifest"), row["draft"])
+            used = [doc for doc in manifests if doc and named_hosts(ref, [doc])]
+            if used:
+                live_by_owner.setdefault(recorded, []).extend(used)
+        if target is None and store.principal.scope is None and live_by_owner:
+            if len(live_by_owner) != 1:
+                raise LensStoreError(StoreRefusal.CREDENTIAL_HOST_AMBIGUOUS)
+            owner = next(iter(live_by_owner))
+        live = live_by_owner.get(owner, [])
+        chosen = live if target is None else [revision_manifest(store.get(target[0]), target[1])]
+        return set_credential(ref, owner=owner, scheme=scheme.value, secret=secret, username=username,
+                              host=sign_in_host(ref, chosen), live_hosts=named_hosts(ref, live))
 
 
-def episode_page(monitor_id: str | None, state: EpisodeState | None, workspace_id: str | None) -> dict[str, Any]:
+def episode_page(store: LensStore, monitor_id: str | None, state: EpisodeState | None, workspace_id: str | None) -> dict[str, Any]:
     """``runtime.lens.episodes``: the Episodes asked for, each with its scope."""
 
-    store = LensStore()
     rows = store.episodes(monitor_id=monitor_id, states=None if state is None else (state.value,),
                           workspace_id=workspace_id)
     return {"episodes": with_scope(store, rows)}
 
 
-def receipt_page(monitor_id: str | None, limit: int, workspace_id: str | None) -> dict[str, Any]:
+def receipt_page(store: LensStore, monitor_id: str | None, limit: int, workspace_id: str | None) -> dict[str, Any]:
     """``runtime.lens.receipts``: the newest receipts, and for one monitor the days retention folded
     (RT-LENS-RECEIPT-RETENTION L3)."""
 
-    store = LensStore()
     rows = store.receipts(monitor_id=monitor_id, limit=limit, workspace_id=workspace_id)
     reply: dict[str, Any] = {"receipts": with_scope(store, rows, episodes=False)}
     if monitor_id is not None:
@@ -126,15 +137,16 @@ def receipt_page(monitor_id: str | None, limit: int, workspace_id: str | None) -
     return reply
 
 
-def answer_action(action_id: str, *, approve: bool) -> dict[str, Any]:
+def answer_action(store: LensStore, action_id: str, *, approve: bool) -> dict[str, Any]:
     """``runtime.lens.proposal.answer``. An approval of a proposal whose Episode ran no chat to follow up in is
     refused ``episode_has_no_chat``."""
 
-    store = LensStore()
     if approve:
         found = action(store, action_id)
         try:
-            has_chat = found is not None and bool(store.receipt(found["episode_id"]).get("session_id"))
+            receipt = store.receipt(found["episode_id"]) if found is not None else None
+            has_chat = (receipt is not None and receipt["monitor_id"] == found["monitor_id"]
+                        and bool(receipt.get("session_id")))
         except LensStoreError:
             has_chat = False
         # MUTATION: drop this refusal and test_an_approval_with_no_chat_to_follow_up_in_is_refused reddens.
@@ -154,8 +166,8 @@ def recipe_workspace(workspace_id: str | None) -> str:
     return workspace_id
 
 
-def _monitors() -> dict[str, dict]:
-    return {row["monitor_id"]: row for row in LensStore().monitors()}
+def _monitors(store) -> dict[str, dict]:
+    return {row["monitor_id"]: row for row in store.monitors()}
 
 
 def _row(recipe, monitors: dict[str, dict]) -> dict[str, Any]:
@@ -184,42 +196,47 @@ def _parked_recipes(workspace_id: str) -> list[str]:
     return held_recipe_ids(realm_id, workspace_id) if realm_id else []
 
 
-def recipe_shelf_page(workspace_id: str | None) -> dict[str, Any]:
+def recipe_shelf_page(store: LensStore, workspace_id: str | None) -> dict[str, Any]:
     """``runtime.lens.recipe.list``: the workspace's shelf, each recipe's state here, the parked and the refused."""
 
     workspace_id = recipe_workspace(workspace_id)
     recipes, refused = read_shelf(workspace_id)
-    monitors = _monitors()
+    monitors = _monitors(store)
     return {"workspace_id": workspace_id, "recipes": [_row(recipe, monitors) for recipe in recipes],
             "held": _parked_recipes(workspace_id), "refused": refused}
 
 
-def share_recipe(monitor_id: str) -> dict[str, Any]:
+def share_recipe(store: LensStore, monitor_id: str) -> dict[str, Any]:
     """``runtime.lens.recipe.share``: the sealed revision goes on its workspace's shelf, marked as shared."""
 
-    store = LensStore()
     monitor = store.get(monitor_id)
     if monitor["sealed"] is None:
         raise LensStoreError(StoreRefusal.NOT_SEALED)
     if monitor["workspace_id"] is None:
         raise RecipeDocumentError(RecipeRefusal.NEEDS_WORKSPACE)
-    recipe = write_recipe(recipe_document(monitor["workspace_id"], monitor["sealed"]["manifest"]))
-    store.mark_shared(recipe.monitor_id, recipe.hash)
+    with store.locked():
+        raw = recipe_document(monitor["workspace_id"], monitor["sealed"]["manifest"])
+        recipe = write_recipe(raw, authorize=store.require_publisher if store.principal.scope else None)
+        store.mark_shared(recipe.monitor_id, recipe.hash)
     announce(recipe, RecipeChange.SHARED)
-    return _row(recipe, _monitors())
+    return _row(recipe, _monitors(store))
 
 
-def withdraw_recipe(workspace_id: str | None, recipe_id: str) -> dict[str, Any]:
+def withdraw_recipe(store: LensStore, workspace_id: str | None, recipe_id: str) -> dict[str, Any]:
     """``runtime.lens.recipe.withdraw``: the shelf keeps a withdrawn document in the recipe's place."""
 
     workspace_id = recipe_workspace(workspace_id)
-    held = read_recipe(workspace_id, recipe_id)
-    recipe = write_recipe(withdrawn_document(workspace_id, held.monitor_id))
+    with store.locked():
+        held = read_recipe(workspace_id, recipe_id)
+        raw = withdrawn_document(workspace_id, held.monitor_id)
+        recipe = write_recipe(raw, authorize=store.require_publisher if store.principal.scope else None)
+        if store.principal.scope is not None:
+            store.mark_shared(recipe.monitor_id, recipe.hash, withdrawn=True)
     announce(recipe, RecipeChange.WITHDRAWN)
-    return _row(recipe, _monitors())
+    return _row(recipe, _monitors(store))
 
 
-def add_recipe(workspace_id: str | None, recipe_id: str) -> dict[str, Any]:
+def add_recipe(store: LensStore, workspace_id: str | None, recipe_id: str) -> dict[str, Any]:
     """``runtime.lens.recipe.add``: the recipe becomes a DRAFT through ``LensStore.create`` — the one door, and
     the only write this call makes: it seals nothing and enables nothing."""
 
@@ -227,6 +244,6 @@ def add_recipe(workspace_id: str | None, recipe_id: str) -> dict[str, Any]:
     recipe = read_recipe(workspace_id, recipe_id)
     if recipe.withdrawn:
         raise RecipeDocumentError(RecipeRefusal.WITHDRAWN)
-    LensStore().create(localize(recipe.manifest), workspace_id=workspace_id, recipe_hash=recipe.hash)
-    announce(recipe, RecipeChange.ADDED)
-    return monitor_detail(recipe.monitor_id)
+    store.create(localize(recipe.manifest), workspace_id=workspace_id, recipe_hash=recipe.hash)
+    announce(recipe, RecipeChange.ADDED, store=store)
+    return monitor_detail(store, recipe.monitor_id)

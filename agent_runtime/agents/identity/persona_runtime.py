@@ -268,6 +268,7 @@ def _session_fields(turn: MissionChatTurn) -> dict:
         "user_image_paths": tuple(turn.user_image_paths or ()),
         "persona_chat_user_finish_reason": turn.relay_sender_marker,
         "root_chat_session_id": turn.chat_root,
+        "turn_account": turn.turn_account,
         "requested_by_session": turn.requested_by_session or None,
         "client_message_id": turn.client_message_id,
         "turn_id": turn.turn_id,

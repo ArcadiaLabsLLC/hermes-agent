@@ -275,18 +275,26 @@ class _OpenChat:
         self.roots: dict[str, str] = {}
 
     def __call__(self, args) -> int:
-        from agent_runtime.chats import ensure_durable_persona_chat_root
+        from contextlib import closing
+
+        from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
 
         self.calls.append(args)
         root = self.roots.setdefault(args.idempotency_key, f"persona_chat_qa_{len(self.roots) + 1}")
-        ensure_durable_persona_chat_root(root, persona_id=args.persona_id, title=args.title or "QA chat")
+        with closing(default_persona_session_db()) as db:
+            ensure_persona_chat_session(session_db=db, session_id=root, persona_id=args.persona_id, required=True,
+                                        title=args.title or "QA chat", client_scope=args.client_scope,
+                                        lens_monitor_id=args.lens_monitor_id)
         args.payload_sink({"ok": True, "session_id": root, "persona_instance_id": "qa"})
         return 0
 
 
 @pytest.fixture
-def door():
+def door(monkeypatch):
     from agent_runtime.chat_turn import mission_chat_door
+    from hermes_constants import get_hermes_home
+
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
 
     bound, opener = _Door(), _OpenChat()
     bound.opener = opener

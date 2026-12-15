@@ -8,6 +8,8 @@ hears: A and the operator hear A's chat and monitor, B hears neither, and everyo
 
 from __future__ import annotations
 
+import threading
+
 import pytest
 
 from agent_runtime.serve import serve_rpc
@@ -23,7 +25,21 @@ ACCOUNT_A, ACCOUNT_B = "a" * 64, "b" * 64
 class _Connection:
     def __init__(self, key: str, caller: RpcCaller) -> None:
         self.frames: list[dict] = []
-        self.context = RpcContext(connection_key=key, transport="socket", emit=self.frames.append, caller=caller)
+        self.changed = threading.Condition()
+        self.context = RpcContext(connection_key=key, transport="socket", emit=self._emit, caller=caller)
+
+    def _emit(self, frame):
+        with self.changed:
+            self.frames.append(frame)
+            self.changed.notify_all()
+
+    def wait_for_chat(self, session_id: str) -> None:
+        # List moves are read asynchronously by the event-log follower.
+        with self.changed:
+            assert self.changed.wait_for(
+                lambda: any(item.get("session_id") == session_id for item in self.heard(LISTS_CHANGED_METHOD)),
+                timeout=5,
+            ), self.frames
 
     def call(self, method: str, params: dict) -> dict:
         return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
@@ -35,6 +51,9 @@ class _Connection:
 
 @pytest.fixture
 def connections(monkeypatch, isolate_agent_runtime_root):
+    from tests.agent_runtime.test_chat_list_moves_push import _quiet_follower
+
+    _quiet_follower()
     bound = {"dev_a": ACCOUNT_A, "dev_b": ACCOUNT_B}
     monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", bound[device_id]))
 
@@ -87,6 +106,7 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
     def monitors(who: str) -> list[str | None]:
         return [notice["monitor_id"] for notice in connections[who].heard(LENS_CHANGED_METHOD)]
 
+    connections["operator"].wait_for_chat(untagged)
     assert chats("a") == [owned, untagged]
     assert chats("operator") == [owned, untagged]
     assert chats("b") == [untagged]

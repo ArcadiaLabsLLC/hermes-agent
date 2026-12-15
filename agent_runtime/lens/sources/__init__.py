@@ -3,7 +3,7 @@
 :func:`read_feed_source` is the one door a poll or a preview reads through. It
 resolves the feed's ``credential_ref`` from the home's Lens credential file FOR THIS
 READ (``lens.credentials``) and hands the source only the request headers; a
-reference this home does not hold is a ``credential_missing`` read and one saved for
+reference this monitor owner does not hold is a ``credential_missing`` read and one saved for
 another address a ``credential_host_mismatch`` read — never an unauthenticated one,
 and never a secret sent to an address its owner did not save it for.
 
@@ -21,6 +21,7 @@ from typing import Any, Callable, Sequence
 from ..feed import (
     SEALED_ONLY_FEED_KINDS, FeedKind, ReadingRefusal, fx_feed_id, outlier_refused, total_cost, typed_reading,
 )
+from ..host_budget import is_private_reader
 from . import command, http_json, prometheus, sql_readonly
 from .transport import ReadReason, ReadResult, Validators, unavailable
 
@@ -36,8 +37,15 @@ SOURCE_READERS: dict[FeedKind, Callable[..., ReadResult]] = {
 #: conditional).
 CONDITIONAL_KINDS = frozenset({FeedKind.HTTP_JSON})
 
+# A caller-provided allow list or file path cannot confer local operator
+# privileges. A read-only SQLite connection could still read the Lens store.
+_LOCAL_ONLY = {
+    FeedKind.SQL_READONLY: ReadReason.STATEMENT_REFUSED,
+    FeedKind.COMMAND_ALLOWLISTED: ReadReason.COMMAND_REFUSED,
+}
 
-def read_feed_source(feed: dict[str, Any], *, client: Any = None, resolver: Any = None,
+
+def read_feed_source(feed: dict[str, Any], *, owner: str | None, client: Any = None, resolver: Any = None,
                      sealed: bool = False, validators: Validators | None = None) -> ReadResult:
     """``sealed`` is True only for a read of a SEALED manifest (the poller): a command feed
     runs from nothing else, so a draft's preview never executes a proposed argv.
@@ -50,6 +58,11 @@ def read_feed_source(feed: dict[str, Any], *, client: Any = None, resolver: Any 
     kind = FeedKind(feed["kind"])
     if kind is FeedKind.PUSH:
         return unavailable(ReadReason.PUSH_ONLY)
+    if owner is not None:
+        if kind in _LOCAL_ONLY:
+            return unavailable(_LOCAL_ONLY[kind])
+        if is_private_reader(feed):
+            return unavailable(ReadReason.PRIVATE_ADDRESS_REFUSED)
     if kind in SEALED_ONLY_FEED_KINDS and not sealed:
         return unavailable(ReadReason.NOT_SEALED)
     reader = SOURCE_READERS.get(kind)
@@ -58,7 +71,7 @@ def read_feed_source(feed: dict[str, Any], *, client: Any = None, resolver: Any 
     headers = {"Accept": "application/json"}
     ref = feed.get("credential_ref")
     if ref is not None:
-        credential = resolve_credential(ref, host=feed_host(feed))
+        credential = resolve_credential(ref, owner=owner, host=feed_host(feed))
         if isinstance(credential, CredentialRefusal):
             return unavailable(ReadReason(credential.value))
         headers.update(credential.headers())
@@ -87,14 +100,16 @@ def typed_result(feed: dict[str, Any], result: ReadResult, *, history: Sequence[
     return replace(result, value=None, reason=ReadReason(refusal.value))
 
 
-def preview_reads(manifest: dict[str, Any], *, client: Any = None, resolver: Any = None) -> dict[str, ReadResult]:
+def preview_reads(manifest: dict[str, Any], *, owner: str | None, client: Any = None,
+                  resolver: Any = None) -> dict[str, ReadResult]:
     """One read per feed, typed as the poller would store it, in manifest order. A preview
     is of a manifest that is not sealed, so a command feed answers ``not_sealed``.
 
     A converting feed's rate is this preview's own read of its rate feed (W5); the
     outlier guard has no history in a preview, so it abstains."""
 
-    raw = {feed["id"]: read_feed_source(feed, client=client, resolver=resolver) for feed in manifest["feeds"]}
+    raw = {feed["id"]: read_feed_source(feed, owner=owner, client=client, resolver=resolver)
+           for feed in manifest["feeds"]}
     feeds = {feed["id"]: feed for feed in manifest["feeds"]}
     out: dict[str, ReadResult] = {}
     for feed_id, feed in feeds.items():

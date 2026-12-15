@@ -19,11 +19,29 @@ from .wire_value import LensRefusal, RefusalKind
 __layer__ = "stores"
 
 __all__ = [
-    "CAPPED_OUTCOMES", "FORGE_FAILED_PREFIX", "IN_WORKSPACE", "LensStoreError", "MAXIMUM_MONITORS",
-    "MAXIMUM_PROPOSALS", "MAXIMUM_PROPOSALS_PER_PERSONA", "MAXIMUM_RANGE_MS", "MAXIMUM_RANGE_ROWS",
-    "MAXIMUM_RECEIPTS", "MAXIMUM_ROUTES", "MonitorState", "NOT_FOUND_REFUSALS", "PROPOSALS_EXPIRED_RECEIPT",
-    "PROPOSAL_TTL_MS", "ReceiptOutcome", "SERIES_SCHEMA", "StoreRefusal", "default_path", "from_ms",
-    "lens_root", "now_ms", "to_ms",
+    "CAPPED_OUTCOMES",
+    "FORGE_FAILED_PREFIX",
+    "IN_WORKSPACE",
+    "MAXIMUM_MONITORS",
+    "MAXIMUM_PROPOSALS",
+    "MAXIMUM_PROPOSALS_PER_PERSONA",
+    "MAXIMUM_RANGE_MS",
+    "MAXIMUM_RANGE_ROWS",
+    "MAXIMUM_RECEIPTS",
+    "MAXIMUM_ROUTES",
+    "NOT_FOUND_REFUSALS",
+    "PROPOSALS_EXPIRED_RECEIPT",
+    "PROPOSAL_TTL_MS",
+    "SERIES_SCHEMA",
+    "LensStoreError",
+    "MonitorState",
+    "ReceiptOutcome",
+    "StoreRefusal",
+    "default_path",
+    "from_ms",
+    "lens_root",
+    "now_ms",
+    "to_ms",
 ]
 
 #: The served rows' workspace filter: a monitor's own ``workspace_id`` (``store_scope``).
@@ -93,8 +111,6 @@ class StoreRefusal(str, Enum):
     PROPOSAL_SETTLED = "proposal_settled"
     #: An approval whose Episode ran no chat to follow up in.
     EPISODE_HAS_NO_CHAT = "episode_has_no_chat"
-    #: ``runtime.lens.seal`` by a scoped client of a monitor another account sealed (``store_owner``).
-    OWNER_CHANGED = "conversation_owner_changed"
     #: ``runtime.lens.undo`` on an id no action receipt carries.
     ACTION_NOT_FOUND = "action_not_found"
     #: ``runtime.lens.undo`` on an action with no before image, or one that never ran.
@@ -102,6 +118,7 @@ class StoreRefusal(str, Enum):
     #: ``runtime.lens.undo`` on an action already undone.
     ACTION_ALREADY_UNDONE = "action_already_undone"
     #: ``credential.set``: no monitor names the ref / monitors name it at several addresses.
+    CREDENTIAL_STORE_UNREADABLE = "credential_store_unreadable"
     CREDENTIAL_HOST_UNKNOWN = "credential_host_unknown"
     CREDENTIAL_HOST_AMBIGUOUS = "credential_host_ambiguous"
 

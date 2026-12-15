@@ -27,8 +27,8 @@ Gates and their killing mutations (each red was recorded in the stage's commit):
   name's feed — killed by always writing the default feed; a paused monitor takes
   a push — killed by dropping the ENABLED check in ``ingest``.
 * listener: a POST with a wrong signature creates an observation — killed by
-  skipping ``hmac.compare_digest`` (202 == 401); a refusal leaves no gap — killed
-  by dropping ``_refusal_gap``; a replayed ``svix-id`` within the window is
+  skipping ``hmac.compare_digest`` (202 == 401); a refusal never writes even a
+  gap; a replayed ``svix-id`` within the window is
   accepted — killed by dropping the nonce ring check (202 == 409); a stale
   timestamp is accepted — killed by dropping ``_in_window``; a body over the cap is
   read — killed by dropping the ``Content-Length`` cap (the listener waits on a
@@ -107,7 +107,7 @@ def test_a_route_registers_lists_and_revokes_on_the_method_lane():
     assert secret.startswith("whsec_")
     assert registered["url"] == f"http://127.0.0.1:47652/lens/{route_id}"
     assert registered["mapping"] == {"feed_id": "alert", "alerts": {}}
-    assert resolve_credential(f"ingress:{route_id}", host=None).secret == secret
+    assert resolve_credential(f"ingress:{route_id}", owner=None, host=None).secret == secret
 
     listed = _rpc("runtime.lens.ingress.list", {"monitor_id": "pager"})["result"]["routes"]
     assert [row["route_id"] for row in listed] == [route_id]
@@ -115,7 +115,7 @@ def test_a_route_registers_lists_and_revokes_on_the_method_lane():
 
     revoked = _rpc("runtime.lens.ingress.revoke", {"route_id": route_id})["result"]
     assert revoked["revoked"] is True
-    assert credential_status(f"ingress:{route_id}", host=None)["set"] is False
+    assert credential_status(f"ingress:{route_id}", owner=None, host=None)["set"] is False
     assert _rpc("runtime.lens.ingress.list", {})["result"]["routes"] == []
     missing = _rpc("runtime.lens.ingress.revoke", {"route_id": route_id})
     assert missing["error"]["data"]["reason"] == "route_not_found"
@@ -183,7 +183,7 @@ def _alertmanager(*alerts: tuple[str, str], ends: str = "2026-10-19T11:58:00.123
 def _route(kind: str = "alertmanager", mapping: dict | None = None) -> dict:
     from agent_runtime.lens.ingress_routes import register_route
 
-    registered = register_route("pager", kind, mapping)
+    registered = register_route("pager", kind, mapping, store=LensStore())
     return LensStore().route(registered["route_id"])
 
 
@@ -321,7 +321,7 @@ def _svix_signed(secret: str, body: bytes, msg_id: str, *, at=T0) -> dict:
 def _registered(kind: str = "alertmanager") -> tuple[str, str]:
     from agent_runtime.lens.ingress_routes import register_route
 
-    route = register_route("pager", kind)
+    route = register_route("pager", kind, store=LensStore())
     return f"/lens/{route['route_id']}", route["secret"]
 
 
@@ -332,8 +332,7 @@ def test_a_wrong_signature_creates_no_observation_and_a_right_one_opens_an_episo
 
     assert _post(listener, path, body, _lens_signed("whsec_not-the-secret", body)) == 401
     assert store.latest_episode("pager", "firing") is None
-    refused = store.latest("pager", "alert")
-    assert (refused["gap"], refused["reason"]) == (True, "ingress_refused")
+    assert store.latest("pager", "alert") is None
 
     assert _post(listener, path, body, _lens_signed(secret, body)) == 202
     assert store.latest("pager", "alert")["value"] == 1.0
@@ -447,7 +446,7 @@ def test_the_serve_door_binds_only_while_a_route_exists(monkeypatch):
         assert listener is not None and listener.address == ("127.0.0.1", free)
         assert _post(listener, "/lens/" + "0" * 24, b"{}", {}) == 404, "positive control: the door answers"
         assert _rpc("runtime.lens.ingress.list", {})["result"]["listener"]["listening"] is True
-        revoke_route(path.rsplit("/", 1)[1])
+        revoke_route(path.rsplit("/", 1)[1], store=LensStore())
         assert ingress.active_listener() is None and listener._server is None
         assert _rpc("runtime.lens.ingress.list", {})["result"]["listener"]["listening"] is False
     finally:
@@ -492,7 +491,7 @@ def test_a_held_port_reads_as_bind_error_and_a_move_off_it_recovers(monkeypatch)
 
             _rpc("runtime.lens.ingress.bind", {"host": "127.0.0.1", "port": held})
             assert ingress.ingress_state()["bind_error"]["port"] == held, "a move onto a held port says so"
-            revoke_route(path.rsplit("/", 1)[1])
+            revoke_route(path.rsplit("/", 1)[1], store=LensStore())
             assert ingress.ingress_state()["bind_error"] is None, "no route: the door is off, not failed"
         finally:
             _stopped(stop)
@@ -510,7 +509,7 @@ def _bearer(secret: str) -> dict:
 def _registered_bearer() -> tuple[str, str]:
     from agent_runtime.lens.ingress_routes import register_route
 
-    route = register_route("pager", "alertmanager", auth="bearer")
+    route = register_route("pager", "alertmanager", store=LensStore(), auth="bearer")
     assert (route["auth"], route["weaker"]) == ("bearer", True)
     return f"/lens/{route['route_id']}", route["secret"]
 
@@ -582,7 +581,7 @@ def test_a_bearer_route_needs_an_alertmanager_kind_and_a_local_bind():
     exposed = IngressListener("0.0.0.0", 0, store_factory=lambda: store, clock=lambda: T0)  # never started
     assert _handle(exposed, path, _alertmanager(("HighCpu", "firing")), _bearer(secret)) == 403
     assert store.latest_episode("pager", "firing") is None
-    assert (store.latest("pager", "alert")["reason"]) == "ingress_refused"
+    assert store.latest("pager", "alert") is None
 
 
 def test_a_bearer_secret_never_reaches_the_list_the_receipts_or_the_log(door, caplog):
@@ -654,3 +653,106 @@ def test_auth_choices_match_registration_for_every_kind_and_listener(host, monke
             else:
                 refused[mode.value] = reply["error"]["data"]
         assert choices[kind.value] == {"allowed": allowed, "refused": refused}
+
+
+def test_account_routes_and_their_secrets_follow_the_monitor_owner():
+    from agent_runtime.lens.credentials import CredentialRefusal, credentials_path, resolve_credential
+    from agent_runtime.lens.ingress import IngressListener
+    from agent_runtime.lens.ingress_routes import ingress_config_path
+
+    store = LensStore()
+    alice, bob = "a" * 64, "b" * 64
+    owned = {"monitor_id": "pager", "client_scope": alice}
+    assert "result" in _rpc("runtime.lens.create", {"manifest": _monitor(), "client_scope": alice})
+    assert "result" in _rpc("runtime.lens.seal", owned)
+    assert "result" in _rpc("runtime.lens.enable", owned)
+    request = {**owned, "kind": "alertmanager"}
+    registered = _rpc("runtime.lens.ingress.register", request)["result"]
+    route_id, secret = registered["route_id"], registered["secret"]
+    ref, path = f"ingress:{route_id}", f"/lens/{route_id}"
+    listing = _rpc("runtime.lens.ingress.list", owned)["result"]
+    assert [row["route_id"] for row in listing["routes"]] == [route_id]
+    assert secret not in repr(listing)
+    assert resolve_credential(ref, owner=alice, host=None).secret == secret
+    for owner in (None, bob):
+        assert resolve_credential(ref, owner=owner, host=None) is CredentialRefusal.MISSING
+
+    before = credentials_path().read_bytes()
+    routes, revision = store.routes(), store.store_revision()
+    for filters in ({}, {"monitor_id": "pager"}):
+        listed = _rpc("runtime.lens.ingress.list", {**filters, "client_scope": bob})["result"]
+        assert listed["routes"] == []
+        assert route_id not in repr(listed) and secret not in repr(listed)
+    refused = _rpc("runtime.lens.ingress.register", {**request, "client_scope": bob})
+    assert refused["error"]["data"]["reason"] == "monitor_not_found"
+    refused = _rpc("runtime.lens.ingress.revoke", {"route_id": route_id, "client_scope": bob})
+    assert refused["error"]["data"]["reason"] == "route_not_found"
+    refused = _rpc("runtime.lens.ingress.bind", {"host": "127.0.0.1", "port": 47653, "client_scope": bob})
+    assert refused["error"]["data"]["reason"] == "lens_operator_required"
+    assert not ingress_config_path().exists()
+    assert credentials_path().read_bytes() == before
+    assert store.routes() == routes and store.store_revision() == revision
+
+    listener = IngressListener(clock=lambda: T0)
+    body = _alertmanager(("HighCpu", "firing"))
+    assert _handle(listener, path, body, _lens_signed("wrong-secret", body)) == 401
+    assert store.latest("pager", "alert") is None and store.store_revision() == revision
+    signed = _lens_signed(secret, body)
+    assert _handle(listener, path, body, signed) == 202
+    assert store.latest("pager", "alert")["value"] == 1.0
+    recorded = store.store_revision()
+    assert _handle(listener, path, body, signed) == 409
+    assert store.store_revision() == recorded
+    revoked = _rpc("runtime.lens.ingress.revoke", {"route_id": route_id, "client_scope": alice})
+    assert revoked["result"]["revoked"] is True
+    assert not store.routes() and secret.encode() not in credentials_path().read_bytes()
+    assert _handle(listener, path, body, signed) == 404
+
+
+def test_revoking_one_accounts_last_route_keeps_the_other_accounts_listener(monkeypatch):
+    from agent_runtime.lens import ingress
+
+    stop, _, _ = _armed_door(monkeypatch)
+    try:
+        routes = {}
+        for owner, monitor_id in (("a" * 64, "pager"), ("b" * 64, "other")):
+            fields = {"monitor_id": monitor_id, "client_scope": owner}
+            manifest = {**_monitor(), "monitor_id": monitor_id}
+            assert "result" in _rpc("runtime.lens.create", {"manifest": manifest, "client_scope": owner})
+            assert "result" in _rpc("runtime.lens.seal", fields)
+            result = _rpc("runtime.lens.ingress.register", {**fields, "kind": "alertmanager"})["result"]
+            routes[owner] = result["route_id"]
+
+        listener = ingress.active_listener()
+        assert listener is not None
+        bob = "b" * 64
+        assert "result" in _rpc("runtime.lens.ingress.revoke", {"route_id": routes[bob], "client_scope": bob})
+        assert ingress.active_listener() is listener
+        hidden = _rpc("runtime.lens.ingress.list", {"client_scope": bob})["result"]
+        assert hidden["routes"] == [] and hidden["listener"]["listening"] is False
+        assert hidden["listener"]["bound_since_ms"] is None
+        visible = _rpc("runtime.lens.ingress.list", {"client_scope": "a" * 64})["result"]
+        assert visible["listener"]["listening"] is True
+        assert [row["route_id"] for row in visible["routes"]] == [routes["a" * 64]]
+    finally:
+        _stopped(stop)
+
+
+def test_revocation_during_verification_prevents_an_in_flight_observation(monkeypatch):
+    from agent_runtime.lens.ingress import AUTH_VERIFIERS, IngressListener
+    from agent_runtime.lens.ingress_routes import IngressAuth, revoke_route
+
+    store = _enabled()
+    listener = IngressListener(clock=lambda: T0)
+    path, secret = _registered()
+    body = _alertmanager(("HighCpu", "firing"))
+    verify = AUTH_VERIFIERS[IngressAuth.HMAC]
+
+    def verify_then_revoke(*args):
+        result = verify(*args)
+        revoke_route(path.rsplit("/", 1)[1], store=store)
+        return result
+
+    monkeypatch.setitem(AUTH_VERIFIERS, IngressAuth.HMAC, verify_then_revoke)
+    assert _handle(listener, path, body, _lens_signed(secret, body)) == 404
+    assert store.latest("pager", "alert") is None and not store.routes()

@@ -11,7 +11,7 @@ from typing import Any
 
 from .episode import Episode
 from .store_episode_rows import canonical_body, episode_body, episode_state_moves, write_episode
-from .store_values import IN_WORKSPACE
+from .store_values import IN_WORKSPACE, LensStoreError, StoreRefusal
 
 __layer__ = "stores"
 
@@ -21,8 +21,21 @@ __all__ = ["EpisodeRows"]
 class EpisodeRows:
     """The episodes table (mixed into ``LensStore``, uses its ``_db`` and ``_changed``)."""
 
+    def episode_by_id(self, episode_id: str) -> Episode:
+        """One authorized episode. A foreign id and an unknown one give the same refusal."""
+        row = None
+        if self.exists():
+            visible, owners = self.principal.predicate("monitor_id")
+            with self._db() as conn:
+                row = conn.execute(f"SELECT body FROM episodes WHERE id = ? AND {visible}",
+                                   (episode_id, *owners)).fetchone()
+        if row is None:
+            raise LensStoreError(StoreRefusal.EPISODE_NOT_FOUND)
+        return Episode.from_json(json.loads(row[0]))
+
     def latest_episode(self, monitor_id: str, rule_id: str) -> Episode | None:
         with self._db() as conn:
+            self.require_parent(conn, monitor_id)
             row = conn.execute("SELECT body FROM episodes WHERE monitor_id = ? AND rule_id = ? "
                                "ORDER BY ordinal DESC LIMIT 1", (monitor_id, rule_id)).fetchone()
         return None if row is None else Episode.from_json(json.loads(row[0]))
@@ -40,6 +53,10 @@ class EpisodeRows:
         means another writer moved the row first (the door's ``turn_id``, the operator's decision): re-read."""
 
         with self._db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            self.require_parent(conn, episode.monitor_id)
+            if expected is not None and expected.monitor_id != episode.monitor_id:
+                raise LensStoreError(StoreRefusal.EPISODE_NOT_FOUND)
             fresh = expected is None or expected.id != episode.id
             if checked and (expected is not None and episode_body(conn, expected.id) != canonical_body(expected)
                             or fresh and episode_body(conn, episode.id) is not None):
@@ -58,8 +75,8 @@ class EpisodeRows:
                  limit: int = 256, workspace_id: str | None = None) -> list[dict[str, Any]]:
         if not self.exists():
             return []
-        sql, args = "SELECT body FROM episodes", []
-        clauses = []
+        visible, owners = self.principal.predicate("monitor_id")
+        clauses, args = [visible], list(owners)
         if monitor_id is not None:
             clauses.append("monitor_id = ?")
             args.append(monitor_id)
@@ -69,8 +86,7 @@ class EpisodeRows:
         if workspace_id is not None:
             clauses.append(IN_WORKSPACE)
             args.append(workspace_id)
-        if clauses:
-            sql += " WHERE " + " AND ".join(clauses)
+        sql = "SELECT body FROM episodes WHERE " + " AND ".join(clauses)
         sql += " ORDER BY monitor_id, rule_id, ordinal DESC LIMIT ?"
         args.append(int(limit))
         with self._db() as conn:

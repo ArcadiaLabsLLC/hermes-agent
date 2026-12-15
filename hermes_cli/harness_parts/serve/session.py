@@ -307,6 +307,10 @@ class ServeSession(
 
         bind_mission_chat_door()  # ruling Q10: bound before any request can run a turn
         self._boot_store_and_identity()
+        # Reconcile historical Lens chats before any connection can list them.
+        from agent_runtime.lens import migrate_episode_chat_owners
+
+        migrate_episode_chat_owners()
         exit_code = self._boot_socket_lane()
         if exit_code is not None:
             return exit_code

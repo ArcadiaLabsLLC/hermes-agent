@@ -221,8 +221,8 @@ class LensPoller:
     def _read(self, store: LensStore, monitor_id: str, manifest: dict[str, Any], feed: dict[str, Any],
               now: datetime) -> None:
         clock = self._clocks.setdefault((monitor_id, feed["id"]), _FeedClock())
-        result = read_feed_source(feed, client=self.client, resolver=self.resolver, sealed=True,
-                                  validators=clock.validators)
+        result = read_feed_source(feed, owner=store.owner_of(monitor_id), client=self.client,
+                                  resolver=self.resolver, sealed=True, validators=clock.validators)
         received = self.clock()
         key = host_key(feed)
         if result.retry_after_ms is not None and key is not None:
@@ -251,7 +251,7 @@ class LensPoller:
         return nearest
 
     def _enabled(self, store: LensStore) -> list[tuple[str, dict[str, Any]]]:
-        """The monitors this PC runs: ENABLED in its own store, which only the operator's
+        """The monitors this PC runs: ENABLED in its own store, which an admitted caller's
         ``runtime.lens.enable`` sets. A recipe that reaches the store any other way (a shared
         workspace's, a persona's proposal) is a DRAFT until then (RT-LENS-SHARED-RECIPES-OPT-IN)."""
 

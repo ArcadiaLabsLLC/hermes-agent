@@ -24,7 +24,7 @@ def _homes(tmp_path, monkeypatch):
     return head, turn
 
 
-def test_a_turn_under_a_profile_home_reads_the_head_store(tmp_path, monkeypatch):
+def test_a_turn_under_a_profile_home_reads_the_head_store(tmp_path, monkeypatch, operator_turn):
     head, turn = _homes(tmp_path, monkeypatch)
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
 

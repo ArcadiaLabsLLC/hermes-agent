@@ -50,11 +50,14 @@ def _call(method: str, params: dict, context: RpcContext) -> dict:
     return _spawn.last if reply == {"deferred": True} else reply
 
 
-def _chat(tmp_path, monkeypatch, owner: str | None) -> dict:
+def _chat(tmp_path, monkeypatch, owner: str | None, *, episode: bool = False) -> dict:
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    if owner is not None:
+    metadata = {"client_scope": owner} if owner is not None else {}
+    if episode:
+        metadata["lens_monitor_id"] = "status"
+    if metadata:
         with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
-            session_store(db).sessions.patch_model_config(target["session_id"], {"client_scope": owner})
+            session_store(db).sessions.patch_model_config(target["session_id"], metadata)
     return target
 
 
@@ -68,7 +71,7 @@ def _refused(reply: dict) -> bool:
 
 @pytest.fixture
 def queued(monkeypatch) -> list:
-    import agent_runtime.skills as skills
+    from agent_runtime import skills
     from agent_runtime.chats import queue_skill
 
     seen: list = []
@@ -167,6 +170,14 @@ def test_a_compressed_chats_continuation_is_refused_to_another_account(tmp_path,
     assert "result" in _call("runtime.persona.chat.history", {"session_id": child}, _device(monkeypatch, ACCOUNT_A))
 
 
+def test_an_operator_only_episode_stays_private_after_compression(tmp_path, monkeypatch):
+    target = _chat(tmp_path, monkeypatch, None, episode=True)
+    child = _compress(tmp_path / "home", target["session_id"])
+    params = {"session_id": child}
+    assert "result" in _call("runtime.persona.chat.history", params, _console())
+    assert _refused(_call("runtime.persona.chat.history", params, _device(monkeypatch, ACCOUNT_B)))
+
+
 # ── a remembered chat's presence ─────────────────────────────────────────
 
 
@@ -196,8 +207,8 @@ def pictured(tmp_path, monkeypatch):
     from agent_runtime.chats import chat_live_log
     from agent_runtime.devices.media_handles import digests
 
-    def seed(owner: str | None) -> str:
-        target = _chat(tmp_path, monkeypatch, owner)
+    def seed(owner: str | None, *, episode: bool = False) -> str:
+        target = _chat(tmp_path, monkeypatch, owner, episode=episode)
         chat_live_log.reset_chat_live_log_state()
         digests.MEMO.clear()
         chat_live_log.capture_chat_live_log_root(head_home=tmp_path / "home")
@@ -219,6 +230,14 @@ def pictured(tmp_path, monkeypatch):
 def _pictures(context: RpcContext) -> dict[str, str]:
     rows = _call("runtime.media.index", {}, context)["result"]["artifacts"]
     return {row["reference"]: row["handle"] for row in rows if row["kind"] == "image"}
+
+
+def test_an_operator_only_episodes_picture_is_private(monkeypatch, pictured):
+    shot = pictured(None, episode=True)
+    handle = _pictures(_console())[shot]
+    device = _device(monkeypatch, ACCOUNT_B)
+    assert shot not in _pictures(device)
+    assert _refused(_call("runtime.media.get", {"handle": handle}, device))
 
 
 def test_a_device_of_another_account_neither_lists_nor_fetches_the_chats_picture(tmp_path, monkeypatch, pictured):

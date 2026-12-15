@@ -19,7 +19,9 @@ from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions import chat_session_policy
 from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.vocabulary import safe_assignment_text
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import (
+    ConversationOwnerError, recorded_client_scope, require_episode_owner, require_session_owner,
+)
 from agent_runtime.chats.sessions.persona_chat_history.curation import (
     _decode_history_cursor,
     _encode_history_cursor,
@@ -37,11 +39,13 @@ __all__ = [
     "ChatSessionReadRefused",
     "ExistingChatSession",
     "chat_owner_refusal",
+    "episode_chat_matches",
     "existing_chat_session",
     "existing_persona_chat_messages",
     "persona_chat_session_messages",
     "read_owned_persona_chat_trace",
     "share_owned_chat",
+    "verified_turn_account",
 ]
 
 
@@ -74,10 +78,47 @@ def existing_chat_session(*, session_id: str, client_scope: str | None = None) -
         if row is None:
             raise ChatSessionReadRefused({"ok": False, "error_kind": "session_not_found"})
         try:
-            owner = require_session_owner(row, client_scope)
+            require_session_owner(row, client_scope)
+            owner = recorded_client_scope(row)
         except ConversationOwnerError as exc:
             raise ChatSessionReadRefused({"ok": False, "error_kind": exc.reason}) from exc
         yield ExistingChatSession(db, scope, row, owner)
+
+
+def verified_turn_account(session_db: Any, session_id: str, args: Any) -> tuple[str | None] | None:
+    """Admit private tools only where the transcript belongs to the sender.
+
+    The CLI constructs the request after authority checks. Neither requested_by nor a session id
+    from the wire is evidence of the sender. A forge additionally binds a private monitor id to
+    the minted session. Missing evidence never implies operator authority.
+    """
+    sender = getattr(args, "client_scope", None)
+    monitor = getattr(args, "_lens_monitor_id", None)
+    if not session_id or session_db is None or (sender is None and monitor is None):
+        return None
+    try:
+        row = session_record_row(session_db, session_id)
+        require_session_owner(row, sender)
+        owner = recorded_client_scope(row)
+        if sender is not None:
+            # An ordinary untagged CLI chat is shared. Even a legitimate sender
+            # must not write private tool results into that transcript.
+            return (sender,) if owner == sender else None
+        require_episode_owner(row, monitor, owner)
+        return (owner,)
+    except Exception:
+        # A missing or unreadable root cannot confer authority on tools.
+        return None
+
+
+def episode_chat_matches(session_id: str, monitor_id: str, owner: str | None) -> bool:
+    """A follow-up may never reconfigure permissions on a different chat."""
+    try:
+        with existing_chat_session(session_id=session_id, client_scope=owner) as session:
+            require_episode_owner(session.row, monitor_id, owner)
+    except (ChatSessionReadRefused, ConversationOwnerError):
+        return False
+    return True
 
 
 def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db: Any | None = None,

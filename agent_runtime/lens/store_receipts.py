@@ -45,6 +45,7 @@ class ReceiptRows:
         transaction with their Episodes and ``also(conn)`` (a digest closes its window there).
         A stored Episode no longer owed settles ``skipped_decided`` alone, and False: no turn."""
 
+        self.principal.require_operator()  # Only the forge writes receipts and runs retention.
         rows, owed = [_receipt_row(receipt) for receipt, _ in pairs], True
         for folded in (False, True):
             inserted, moved = False, []
@@ -77,6 +78,7 @@ class ReceiptRows:
                        artifact_handles: list[dict[str, Any]] = (), files: list[dict[str, Any]] = ()) -> dict[str, Any]:
         """Settle a ``forging`` receipt with what the turn left."""
 
+        self.principal.require_operator()
         with self._db() as conn:
             updated = conn.execute(
                 "UPDATE receipts SET outcome = ?, finished_ms = ?, session_id = ?, artifact_handles = ?, files = ? "
@@ -94,8 +96,10 @@ class ReceiptRows:
                       outcome=receipt["outcome"])
 
     def receipt(self, episode_id: str) -> dict[str, Any]:
+        visible, owners = self.principal.predicate("r.monitor_id")
         with self._db() as conn:
-            row = conn.execute(f"{_RECEIPT_READ} WHERE r.episode_id = ?", (episode_id,)).fetchone()
+            row = conn.execute(f"{_RECEIPT_READ} WHERE r.episode_id = ? AND {visible}",
+                               (episode_id, *owners)).fetchone()
         if row is None:
             raise LensStoreError(StoreRefusal.RECEIPT_NOT_FOUND)
         return _receipt_json(row)
@@ -103,8 +107,10 @@ class ReceiptRows:
     def has_receipt(self, episode_id: str) -> bool:
         if not self.exists():
             return False
+        visible, owners = self.principal.predicate("monitor_id")
         with self._db() as conn:
-            return conn.execute("SELECT 1 FROM receipts WHERE episode_id = ?", (episode_id,)).fetchone() is not None
+            return conn.execute(f"SELECT 1 FROM receipts WHERE episode_id = ? AND {visible}",
+                                (episode_id, *owners)).fetchone() is not None
 
     def receipts(self, *, monitor_id: str | None = None, limit: int = 32,
                  workspace_id: str | None = None) -> list[dict[str, Any]]:
@@ -112,13 +118,15 @@ class ReceiptRows:
 
         if not self.exists():
             return []
-        clauses, args = [], []
+        visible, owners = self.principal.predicate("r.monitor_id")
+        clauses, args = [visible], list(owners)
         if monitor_id is not None:
-            clauses, args = ["r.monitor_id = ?"], [monitor_id]
+            clauses.append("r.monitor_id = ?")
+            args.append(monitor_id)
         if workspace_id is not None:
             clauses.append("r." + IN_WORKSPACE)
             args.append(workspace_id)
-        sql = _RECEIPT_READ + (" WHERE " + " AND ".join(clauses) if clauses else "")
+        sql = _RECEIPT_READ + " WHERE " + " AND ".join(clauses)
         with self._db() as conn:
             rows = conn.execute(sql + " ORDER BY r.started_ms DESC, r.episode_id LIMIT ?",
                                 [*args, int(limit)]).fetchall()
@@ -129,9 +137,10 @@ class ReceiptRows:
 
         if not self.exists():
             return []
+        visible, owners = self.principal.predicate("monitor_id")
         with self._db() as conn:
-            rows = conn.execute("SELECT day_ms, outcome, count FROM receipt_rollups WHERE monitor_id = ? "
-                                "ORDER BY day_ms DESC, outcome", (monitor_id,)).fetchall()
+            rows = conn.execute(f"SELECT day_ms, outcome, count FROM receipt_rollups WHERE monitor_id = ? AND {visible} "
+                                "ORDER BY day_ms DESC, outcome", (monitor_id, *owners)).fetchall()
         return [{"day": day, "outcome": outcome, "count": count} for day, outcome, count in rows]
 
     def receipts_today(self, monitor_id: str, now: datetime) -> int:
@@ -142,6 +151,7 @@ class ReceiptRows:
         day = now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
         start, end = to_ms(day), to_ms(day + timedelta(days=1))
         with self._db() as conn:
+            self.require_parent(conn, monitor_id)
             return int(conn.execute(
                 f"SELECT COUNT(*) FROM receipts WHERE monitor_id = ? AND started_ms >= ? AND started_ms < ? "
                 f"AND outcome IN ({', '.join('?' * len(CAPPED_OUTCOMES))})",

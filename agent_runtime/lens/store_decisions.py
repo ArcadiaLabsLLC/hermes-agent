@@ -26,7 +26,7 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
-from .episode import EPISODE_WRITE_ATTEMPTS, SNOOZE, Decision, Episode, EpisodeState
+from .episode import EPISODE_WRITE_ATTEMPTS, SNOOZE, Decision, EpisodeState
 from .store import LensStore
 from .store_values import LensStoreError, StoreRefusal
 from .store_scope import is_orphaned
@@ -43,7 +43,7 @@ def decide_episode(store: LensStore, episode_id: str, decision: Decision, now: d
     """Record the operator's ``decision`` on the Episode; returns it as stored."""
 
     for _ in range(EPISODE_WRITE_ATTEMPTS):
-        episode = _stored(store, episode_id)
+        episode = store.episode_by_id(episode_id)
         if episode.state in _SETTLED_STATES:
             raise LensStoreError(StoreRefusal.EPISODE_SETTLED)
         decided = replace(episode, decision=decision, decided_at=max(now, episode.first_seen))
@@ -59,16 +59,6 @@ def decide_episode(store: LensStore, episode_id: str, decision: Decision, now: d
     raise LensStoreError(StoreRefusal.EPISODE_CONTENDED)
 
 
-def _stored(store: LensStore, episode_id: str) -> Episode:
-    row = None
-    if store.exists():
-        with store.connection() as conn:
-            row = conn.execute("SELECT body FROM episodes WHERE id = ?", (episode_id,)).fetchone()
-    if row is None:
-        raise LensStoreError(StoreRefusal.EPISODE_NOT_FOUND)
-    return Episode.from_json(json.loads(row[0]))
-
-
 def open_episodes(store: LensStore, *, limit: int, workspace_id: str | None = None) -> list[dict[str, Any]]:
     """The fold's open Episodes, newest ordinal first per rule, at most ``limit`` (see the module);
     only ``workspace_id``'s when it is given."""
@@ -77,13 +67,14 @@ def open_episodes(store: LensStore, *, limit: int, workspace_id: str | None = No
         return []
     marks = ",".join("?" * len(_OPEN))
     settling = ",".join("?" * len(_SETTLING))
+    visible, owners = store.principal.predicate("monitor_id")
     scope, scoped = ("", ()) if workspace_id is None else (
         "AND monitor_id IN (SELECT monitor_id FROM monitors WHERE workspace_id = ?) ", (workspace_id,))
     with store.connection() as conn:
         rows = conn.execute(
-            f"SELECT body FROM episodes WHERE state IN ({marks}) AND NOT (state IN (?, ?) AND "
+            f"SELECT body FROM episodes WHERE {visible} AND state IN ({marks}) AND NOT (state IN (?, ?) AND "
             f"COALESCE(json_extract(body, '$.decision'), '') IN ({settling})) {scope}"
             "ORDER BY monitor_id, rule_id, ordinal DESC LIMIT ?",
-            (*_OPEN, EpisodeState.RECOVERED.value, EpisodeState.MISSED.value, *_SETTLING, *scoped,
+            (*owners, *_OPEN, EpisodeState.RECOVERED.value, EpisodeState.MISSED.value, *_SETTLING, *scoped,
              int(limit))).fetchall()
     return [json.loads(row[0]) for row in rows]

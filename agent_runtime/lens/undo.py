@@ -108,6 +108,7 @@ def capture(arguments: Any, task_id: str | None) -> BeforeImage | None:
 
 
 def keep_image(store: LensStore, action_id: str, image: BeforeImage) -> None:
+    store.principal.require_operator()
     with store.connection() as conn:
         conn.execute("INSERT OR REPLACE INTO lens_action_undo (action_id, path, existed, content) VALUES (?, ?, ?, ?)",
                      (action_id, image.path, 1 if image.existed else 0, image.content))
@@ -116,14 +117,15 @@ def keep_image(store: LensStore, action_id: str, image: BeforeImage) -> None:
 def undo(store: LensStore, action_id: str, *, now_ms: int) -> dict[str, Any]:
     """Restore ``action_id``'s before image once; ``{action, receipt}``."""
 
-    found = action(store, action_id)
-    if found is None:
-        raise LensStoreError(StoreRefusal.ACTION_NOT_FOUND)
     receipt_id = new_action_id()
     with store.connection() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        found = action(store, action_id, conn=conn)
+        if found is None:
+            raise LensStoreError(StoreRefusal.ACTION_NOT_FOUND)
         claimed = conn.execute(
-            "UPDATE lens_actions SET undone_by = ? WHERE action_id = ? AND undone_by IS NULL",
-            (receipt_id, action_id)).rowcount
+            "UPDATE lens_actions SET undone_by = ? WHERE action_id = ? AND monitor_id = ? AND undone_by IS NULL",
+            (receipt_id, action_id, found["monitor_id"])).rowcount
         if not claimed:
             raise LensStoreError(StoreRefusal.ACTION_ALREADY_UNDONE)
         image = conn.execute("SELECT path, existed, content FROM lens_action_undo WHERE action_id = ?",

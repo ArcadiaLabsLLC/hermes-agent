@@ -530,6 +530,7 @@ def _cmd_persona_instance_open_new_chat(args, *, persona_id: str, coordinator_sc
                    or f"{current.display_name} chat"),
             select=getattr(args, "select_session", True),
             client_scope=getattr(args, "client_scope", None),
+            lens_monitor_id=getattr(args, "lens_monitor_id", None),
         )
     except ConversationOwnerError as exc:
         return _emit_persona_open_chat_error(

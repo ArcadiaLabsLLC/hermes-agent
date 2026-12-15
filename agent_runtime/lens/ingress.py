@@ -35,9 +35,7 @@ Exposure (W11 a+b):
   otherwise), and it is the WEAKER mode: the secret travels on every request.
 
 A refusal (``IngressRefusal``) is an HTTP 4xx with an EMPTY body — the status is
-the only detail — and, for a route that exists, a gap row ``ingress_refused`` on
-the route's feeds (at most one per route per :data:`REFUSAL_GAP_EVERY`, so an
-unsigned flood cannot grow the store; W13). A refused POST never moves a rule.
+the only detail. Rejected requests never write observations or move rules.
 """
 
 from __future__ import annotations
@@ -60,7 +58,6 @@ from typing import Any, Callable
 from .ingress_mappings import IngressError, IngressRefusal, ingest
 from .ingress_routes import (MAXIMUM_PORT, MINIMUM_PORT, ROUTE_PATH_PREFIX, SECRET_PREFIX, IngressAuth,
                              ingress_address, ingress_config_path, is_local_bind, route_url)
-from .sources.transport import ReadReason
 from .store import LensStore
 from .store_values import LensStoreError
 from .wire_value import WireError, WireRefusal, bounded_int
@@ -74,7 +71,6 @@ TIMESTAMP_WINDOW = timedelta(minutes=5)
 NONCE_RING = 1024
 #: How long a bearer route remembers a body's digest (the replay ring has no timestamp to read).
 BEARER_REPLAY_WINDOW = timedelta(minutes=5)
-REFUSAL_GAP_EVERY = timedelta(minutes=1)
 #: A slow sender holds one thread at most this long.
 SOCKET_TIMEOUT_SECONDS = 10
 
@@ -90,9 +86,6 @@ REFUSAL_STATUS: dict[IngressRefusal, int] = {
     IngressRefusal.NOT_ENABLED: 409,
     IngressRefusal.BEARER_PUBLIC_BIND: 403,
 }
-#: The refusals that leave a gap on the route's feeds (a route exists and was addressed).
-_GAP_REFUSALS = frozenset({IngressRefusal.OVERSIZE, IngressRefusal.BAD_SIGNATURE, IngressRefusal.REPLAY,
-                           IngressRefusal.BAD_BODY, IngressRefusal.BEARER_PUBLIC_BIND})
 
 
 class _NonceRing:
@@ -182,13 +175,6 @@ AUTH_VERIFIERS: dict[IngressAuth, Callable[[Any, bytes, str, datetime], tuple[In
 }
 
 
-def _route_feed_ids(route: dict[str, Any]) -> list[str]:
-    mapping = route["mapping"]
-    feeds = {mapping["feed_id"], *mapping["alerts"].values()} if "feed_id" in mapping else set(
-        mapping["values"].values())
-    return sorted(feeds)
-
-
 class IngressListener:
     """The push door's HTTP server. ``start`` binds and serves on a daemon thread; ``stop`` closes it."""
 
@@ -201,8 +187,6 @@ class IngressListener:
         self.store_factory, self.clock = store_factory, clock
         self.nonces = _NonceRing()
         self.bodies = _NonceRing(window=BEARER_REPLAY_WINDOW)
-        self._last_gap: dict[str, datetime] = {}
-        self._gap_lock = threading.Lock()
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
         #: When this listener bound (None until ``start``): a push feed is watched only since then.
@@ -271,8 +255,6 @@ class IngressListener:
             return 202
         logger.info("lens ingress refused: route=%s auth=%s reason=%s", None if route is None else route["route_id"],
                     None if route is None else route["auth"], refusal.value)
-        if route is not None and refusal in _GAP_REFUSALS:
-            self._refusal_gap(route)
         return REFUSAL_STATUS[refusal]
 
     def _refusal(self, path: str, headers: Any, stream: Any) -> tuple[IngressRefusal | None, dict | None]:
@@ -295,7 +277,11 @@ class IngressListener:
         if int(length) > MAXIMUM_BODY_BYTES:
             return IngressRefusal.OVERSIZE, route
         body = stream.read(int(length))
-        credential = resolve_credential(route["secret_ref"], host=None)
+        try:
+            owner = store.owner_of(route["monitor_id"])
+        except LensStoreError:
+            return IngressRefusal.UNKNOWN_ROUTE, route
+        credential = resolve_credential(route["secret_ref"], owner=owner, host=None)
         if isinstance(credential, CredentialRefusal):
             return IngressRefusal.UNKNOWN_ROUTE, route
         now = self.clock()
@@ -305,7 +291,12 @@ class IngressListener:
         if not self._ring(auth).admit((route["route_id"], nonce), now):
             return IngressRefusal.REPLAY, route
         try:
-            ingest(route, body, received=now, store=store)
+            # A revoke can complete while the sender is uploading. Recheck under
+            # the store lock before the first write, never holding it over I/O.
+            with store.locked():
+                if store.route(route["route_id"]) != route:
+                    return IngressRefusal.UNKNOWN_ROUTE, route
+                ingest(route, body, received=now, store=store)
         except IngressError as exc:
             return exc.code, route
         except LensStoreError:
@@ -314,18 +305,6 @@ class IngressListener:
 
     def _ring(self, auth: IngressAuth) -> _NonceRing:
         return self.bodies if auth is IngressAuth.BEARER else self.nonces
-
-    def _refusal_gap(self, route: dict[str, Any]) -> None:
-        now = self.clock()
-        with self._gap_lock:
-            last = self._last_gap.get(route["route_id"])
-            if last is not None and now - last < REFUSAL_GAP_EVERY:
-                return
-            self._last_gap[route["route_id"]] = now
-        store = self.store_factory()
-        for feed_id in _route_feed_ids(route):
-            store.record(route["monitor_id"], feed_id, observed_at=now, received_at=now, value=None,
-                         reason=ReadReason.INGRESS_REFUSED.value)
 
 
 # --- the serve's one listener ------------------------------------------------------
@@ -460,7 +439,11 @@ def sync_ingress(store: LensStore | None = None) -> IngressListener | None:
 
     if _DOOR.status.state is DoorState.OFF:
         return None
-    return _DOOR.sync(bool((store or LensStore()).routes())).listener
+    # The listener is per home. Revoking one account's last route cannot
+    # close the port while another account still has a route.
+    home = LensStore(None if store is None else store.path)
+    with home.locked():
+        return _DOOR.sync(bool(home.routes())).listener
 
 
 def start_lens_ingress(*, stop_event: threading.Event) -> IngressListener | None:
@@ -494,19 +477,20 @@ def read_bind_host(value: Any) -> str:
     return str(address)
 
 
-def bind_ingress(host: Any, port: Any) -> dict[str, Any]:
+def bind_ingress(host: Any, port: Any, *, store: LensStore) -> dict[str, Any]:
     """Write the home's bind and move a running listener to it. Returns the listener state."""
 
     from .revision import bump_lens_revision
     from utils import atomic_json_write
 
+    store.principal.require_operator()
     address = (read_bind_host(host), bounded_int(port, minimum=MINIMUM_PORT, maximum=MAXIMUM_PORT))
     path = ingress_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(path, {"host": address[0], "port": address[1]}, indent=2, sort_keys=True)
     _DOOR.move(address)
     bump_lens_revision()
-    LensStore().announce_change("ingress", None)
+    store.announce_change("ingress", None)
     return ingress_state()
 
 

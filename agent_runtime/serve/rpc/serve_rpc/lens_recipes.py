@@ -57,8 +57,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve.rpc.serve_rpc.lens import _lens_call, _monitor_id
-from agent_runtime.serve.rpc.serve_rpc.protocol import RpcContext
+from agent_runtime.serve.rpc.serve_rpc.lens import _scoped, _monitor_id
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 
 __layer__ = "lanes"
@@ -73,37 +72,35 @@ def _recipe_request(params: dict) -> tuple[str | None, str]:
     return workspace_param(m), opaque_id(m["recipe_id"])
 
 
-@method("runtime.lens.recipe.list", tier=TIER_CONSOLE, takes_client_scope=False)
-def _runtime_lens_recipe_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    def body() -> dict:
-        from agent_runtime.lens import checked_object, recipe_shelf_page, workspace_param
+@method("runtime.lens.recipe.list", tier=TIER_CONSOLE)
+@_scoped
+def _runtime_lens_recipe_list(store, params: dict) -> dict:
+    from agent_runtime.lens import checked_object, recipe_shelf_page, workspace_param
 
-        return recipe_shelf_page(workspace_param(checked_object(params or {}, set(), {"workspace_id"})))
-
-    return _lens_call(rid, body)
+    return recipe_shelf_page(store, workspace_param(checked_object(params or {}, set(), {"workspace_id"})))
 
 
-@method("runtime.lens.recipe.share", tier=TIER_CONSOLE, takes_client_scope=False)
-def _runtime_lens_recipe_share(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    def body() -> dict:
-        from agent_runtime.lens import checked_object, share_recipe
+@method("runtime.lens.recipe.share", tier=TIER_CONSOLE)
+@_scoped
+def _runtime_lens_recipe_share(store, params: dict) -> dict:
+    from agent_runtime.lens import checked_object, share_recipe
 
-        return share_recipe(_monitor_id(checked_object(params or {}, {"monitor_id"})))
-
-    return _lens_call(rid, body)
+    return share_recipe(store, _monitor_id(checked_object(params or {}, {"monitor_id"})))
 
 
-@method("runtime.lens.recipe.withdraw", tier=TIER_CONSOLE, takes_client_scope=False)
-def _runtime_lens_recipe_withdraw(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+@method("runtime.lens.recipe.withdraw", tier=TIER_CONSOLE)
+@_scoped
+def _runtime_lens_recipe_withdraw(store, params: dict) -> dict:
     from agent_runtime.lens import withdraw_recipe
 
-    return _lens_call(rid, lambda: withdraw_recipe(*_recipe_request(params)))
+    return withdraw_recipe(store, *_recipe_request(params))
 
 
-@method("runtime.lens.recipe.add", tier=TIER_CONSOLE, takes_client_scope=False)
-def _runtime_lens_recipe_add(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+@method("runtime.lens.recipe.add", tier=TIER_CONSOLE)
+@_scoped
+def _runtime_lens_recipe_add(store, params: dict) -> dict:
     """The recipe becomes a DRAFT (``lens.calls.add_recipe``): it seals nothing and enables nothing."""
 
     from agent_runtime.lens import add_recipe
 
-    return _lens_call(rid, lambda: add_recipe(*_recipe_request(params)))
+    return add_recipe(store, *_recipe_request(params))
