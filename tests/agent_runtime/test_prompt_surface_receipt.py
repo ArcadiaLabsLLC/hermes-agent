@@ -12,6 +12,8 @@ import logging
 import math
 from types import SimpleNamespace
 
+import pytest
+
 from agent_runtime.chat_turn.engine.profile_runner.model_input_observability import _model_input_observability
 from agent_runtime.chat_turn.engine.profile_runner.system_prompt_sections import _prompt_block_receipts
 from agent_runtime.chat_turn import AgentRunRequest
@@ -23,6 +25,7 @@ _SYSTEM = (
     "<available_skills>\n  creative:\n    - comic: draw\n    - cozy: paint\n"
     "  ops [names only]: a, b\n</available_skills>\n\n<missing_context>\nAsk.\n</missing_context>\n"
 )
+_SKILL_COUNT = 4  # Two described skills (comic, cozy) plus two names-only skills (a, b).
 _HUD = "<runtime_context>\nboard: 3 cards\n</runtime_context>"
 
 
@@ -80,9 +83,20 @@ def test_the_surface_sums_the_parts():
     assert surface["tool_chars"] == sum(_record(_agent(_tools()))["tool_schema"]["per_tool_chars"].values())
     assert surface["listing_chars"] == len("Every deferred capability is listed below.\n\n- memory\n- patch")
     assert surface["system_chars"] == len(_SYSTEM)
-    assert surface["skills_entries"] == 2
+    assert surface["skills_entries"] == _SKILL_COUNT
     assert surface["hud_chars"] == len(_HUD)
     assert surface["chars_per_token"] == 4
+
+
+@pytest.mark.parametrize(("prompt", "count"), [
+    ("No index here.\n    - comic: draw", 0),
+    ("<available_skills>\n  ops [names only]: a, b\n</available_skills>", 2),
+    ("<available_skills>\n    - comic: draw\n  ops [names only]: comic, a, b\n</available_skills>", 3),
+], ids=["no-index", "names-only", "overlapping-names"])
+def test_receipt_counts_distinct_skills_in_the_rendered_index(prompt, count):
+    agent = _agent(_tools())
+    agent._cached_system_prompt = prompt
+    assert _record(agent)["prompt_surface"]["skills_entries"] == count
 
 
 def test_the_log_line_fires_on_the_first_turn_only(caplog):
@@ -90,7 +104,9 @@ def test_the_log_line_fires_on_the_first_turn_only(caplog):
     with caplog.at_level(logging.INFO, logger=logger):
         _record(_agent(_tools()))
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("prompt_surface ")]
-    assert len(lines) == 1 and " tools=4 " in lines[0] and " skills_entries=2 " in lines[0], lines
+    assert len(lines) == 1, lines
+    assert " tools=4 " in lines[0]
+    assert f" skills_entries={_SKILL_COUNT} " in lines[0]
 
     caplog.clear()
     with caplog.at_level(logging.INFO, logger=logger):
@@ -116,7 +132,7 @@ def test_the_safe_view_keeps_names_and_counts():
     safe = _safe_final_model_input(record)
 
     assert safe["tool_schema"]["per_tool_chars"] == record["tool_schema"]["per_tool_chars"]
-    assert safe["prompt_surface"]["skills_entries"] == 2
+    assert safe["prompt_surface"]["skills_entries"] == _SKILL_COUNT
     assert safe["system_prompt_sections"][0]["blocks"] == [{"heading": "# Finishing the job", "chars": 10}]
 
 
