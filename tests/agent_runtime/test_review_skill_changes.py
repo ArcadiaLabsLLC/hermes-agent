@@ -18,6 +18,8 @@ from agent_runtime.skills import review_changes as changes
 from agent_runtime.vocabulary import bind_persona_turn_agent, current_turn_origin
 from agent_runtime.install_roots import process_home_scope
 from agent_runtime.skills import list_staged, reject_staged
+from agent_runtime.chats import ArtifactReader
+from agent_runtime.serve import RpcContext
 from agent_runtime.serve.rpc.serve_rpc import skills_pending as rpc
 from tools.skill_provenance import BACKGROUND_REVIEW, reset_current_write_origin, set_current_write_origin
 
@@ -76,27 +78,27 @@ def test_the_turn_is_copied_at_bind_so_a_later_turn_cannot_relabel_the_review():
 def test_a_review_change_lists_with_its_turn_and_diff(home):
     with bind_persona_turn_agent(_agent(**TURN)):
         _review_call(home)
-    history = changes.list_changes(skill="git")
+    history = changes.list_changes(reader=ArtifactReader(None, True), skill="git")
     [row] = history["changes"]
     assert (row["skill"], row["action"], row["review"], row["turn"]) == ("git", "patch", True, TURN)
     assert "-old step" in row["diff"] and "+new step" in row["diff"] and row["files"] == ["git/SKILL.md"]
-    assert [r["entry_id"] for r in changes.list_changes(turn_id=TURN["turn_id"])["changes"]] == [row["entry_id"]]
-    assert changes.list_changes(chat_session_id="chat-root-1")["changes"][0]["turn"] == TURN
-    assert changes.list_changes(turn_id="agent-chat-send-other")["changes"] == []
+    assert [r["entry_id"] for r in changes.list_changes(reader=ArtifactReader(None, True), turn_id=TURN["turn_id"])["changes"]] == [row["entry_id"]]
+    assert changes.list_changes(reader=ArtifactReader(None, True), chat_session_id="chat-root-1")["changes"][0]["turn"] == TURN
+    assert changes.list_changes(reader=ArtifactReader(None, True), turn_id="agent-chat-send-other")["changes"] == []
 
 
 def test_a_foreground_write_is_history_but_no_review_change(home):
     """Positive control: the same write without the review origin is in the skill's history, unattributed."""
     with bind_persona_turn_agent(_agent(**TURN)):
         _review_call(home, review=False)
-    [row] = changes.list_changes(skill="git")["changes"]
+    [row] = changes.list_changes(reader=ArtifactReader(None, True), skill="git")["changes"]
     assert row["review"] is False and row["turn"] is None
-    assert changes.list_changes(turn_id=TURN["turn_id"])["changes"] == []
+    assert changes.list_changes(reader=ArtifactReader(None, True), turn_id=TURN["turn_id"])["changes"] == []
 
 
 def test_a_review_outside_a_bound_turn_records_no_turn(home):
     _review_call(home)
-    [row] = changes.list_changes(skill="git")["changes"]
+    [row] = changes.list_changes(reader=ArtifactReader(None, True), skill="git")["changes"]
     assert row["review"] is True and row["turn"] is None
 
 
@@ -108,22 +110,22 @@ def test_a_staged_write_carries_its_turn_and_status(home):
                                 summary="[shared] demo", origin="background_review")
         with bind_persona_turn_agent(_agent(**TURN)):
             changes.record_staged(record["id"], ["git"], "patch")
-    [pending] = list_staged()["pending"]
+    [pending] = list_staged(reader=ArtifactReader(None, True))["pending"]
     assert pending["origin"] == "background_review" and pending["turn"] == TURN
-    [staged] = changes.list_changes(turn_id=TURN["turn_id"])["staged"]
+    [staged] = changes.list_changes(reader=ArtifactReader(None, True), turn_id=TURN["turn_id"])["staged"]
     assert (staged["pending_id"], staged["status"], staged["turn"]) == (record["id"], "pending", TURN)
-    reject_staged(profile="default", pending_id=record["id"])
-    assert changes.list_changes(skill="git")["staged"][0]["status"] == "rejected"
+    reject_staged(admin=True, profile="default", pending_id=record["id"])
+    assert changes.list_changes(reader=ArtifactReader(None, True), skill="git")["staged"][0]["status"] == "rejected"
 
 
 def test_the_method_lane_reads_and_refuses_typed(home):
     with bind_persona_turn_agent(_agent(**TURN)):
         _review_call(home)
-    answer = rpc._runtime_skills_changes_list(1, {"skill": "git", "limit": 5})
+    answer = rpc._runtime_skills_changes_list(1, {"skill": "git", "limit": 5}, context=RpcContext())
     assert answer["result"]["changes"][0]["turn"] == TURN, answer
-    assert rpc._runtime_skills_changes_list(1, {"limit": 0})["error"]["data"]["reason"] == "invalid_params"
-    assert rpc._runtime_skills_changes_list(1, {"skill": 3})["error"]["data"]["reason"] == "invalid_params"
-    assert rpc._runtime_skills_changes_list(1, {"profile": "nobody"})["error"]["data"]["reason"] == "unknown_profile"
+    assert rpc._runtime_skills_changes_list(1, {"limit": 0}, context=RpcContext())["error"]["data"]["reason"] == "invalid_params"
+    assert rpc._runtime_skills_changes_list(1, {"skill": 3}, context=RpcContext())["error"]["data"]["reason"] == "invalid_params"
+    assert rpc._runtime_skills_changes_list(1, {"profile": "nobody"}, context=RpcContext())["error"]["data"]["reason"] == "unknown_profile"
 
 
 # ── RT-SKILL-CHANGE-EVENT: the change is announced on the stream ─────────────
@@ -146,7 +148,7 @@ def test_an_applied_review_change_is_announced_with_its_profile_skill_action_and
                              "turn": TURN}
     assert (event.session_id, event.turn_id) == (TURN["chat_session_id"], TURN["turn_id"])
     # The announced profile is the one the read takes back.
-    assert changes.list_changes(profile=event.payload["profile"], skill="git")["changes"]
+    assert changes.list_changes(reader=ArtifactReader(None, True), profile=event.payload["profile"], skill="git")["changes"]
 
 
 def test_a_foreground_write_announces_nothing(events):

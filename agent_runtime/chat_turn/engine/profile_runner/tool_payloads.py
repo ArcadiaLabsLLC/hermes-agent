@@ -92,7 +92,7 @@ def _tool_started_payload(event_type: str, tool_name: str | None, *, invocation:
 
 def _tool_finished_payload(
     event_type: str, tool_name: str | None, *, duration: Any, is_error: bool, result: Any,
-    invocation: Any = None, verdict_result: Any = None,
+    invocation: Any = None, verdict_result: Any = None, root_session_id: str | None = None,
 ) -> dict[str, Any]:
     """``verdict_result`` is the decoded envelope the exit code, output and
     timeout are read from when ``result`` is the tool's raw result string (the
@@ -113,7 +113,9 @@ def _tool_finished_payload(
     skill_name = _safe_skill_tool_name(tool_name, invocation) or _safe_skill_tool_name(tool_name, result)
     if skill_name:
         payload["skill_name"] = skill_name
-    dev_work_payload = _dev_work_payload(tool_name, status=status, result=result, invocation=invocation)
+    dev_work_payload = _dev_work_payload(
+        tool_name, status=status, result=result, invocation=invocation, root_session_id=root_session_id,
+    )
     if dev_work_payload:
         # No target echo and NO generic tool_input/tool_result for dev-work
         # tools: changed_paths/changed_files ARE the record, and the raw
@@ -207,7 +209,9 @@ def _terminal_timeout_seconds(tool_name: str | None, invocation: Any) -> int | N
     return default
 
 
-def _dev_work_payload(tool_name: str | None, *, status: str, result: Any, invocation: Any) -> dict[str, Any] | None:
+def _dev_work_payload(
+    tool_name: str | None, *, status: str, result: Any, invocation: Any, root_session_id: str | None = None,
+) -> dict[str, Any] | None:
     normalized_tool = (tool_name or "").lower()
     if normalized_tool in {"patch", "apply_patch"}:
         # The tool RESULT often returns no file list; the diff headers in the
@@ -241,7 +245,7 @@ def _dev_work_payload(tool_name: str | None, *, status: str, result: Any, invoca
             # (it pins THIS payload's exact shape). The observability-lane test
             # guards the other half — the task lane's allowlist — but it builds
             # its own payload, so it cannot see a producer regression.
-            payload.update(_patch_diff_fields(result))
+            payload.update(_patch_diff_fields(result, root_session_id))
         return payload
     if normalized_tool in {"write_file", "edit_file", "file.write", "file.edit"}:
         candidates = _candidate_file_values(result, invocation)
@@ -294,7 +298,7 @@ def _patch_mode_token(normalized_tool: str, invocation: Any) -> str:
     return "patch" if normalized_tool == "apply_patch" else "replace"
 
 
-def _patch_diff_fields(result: Any) -> dict[str, Any]:
+def _patch_diff_fields(result: Any, root_session_id: str | None = None) -> dict[str, Any]:
     """Write the call's diff to the local artifact store and name it.
 
     Lazy import: the artifact module touches the store root, and this module is
@@ -307,7 +311,7 @@ def _patch_diff_fields(result: Any) -> dict[str, Any]:
     try:
         from agent_runtime.chat_turn.record.patch_diff_artifacts import record_patch_diff
 
-        fields = record_patch_diff(result)
+        fields = record_patch_diff(result, root_session_id=root_session_id)
     except Exception:
         return {}
     return fields if isinstance(fields, dict) else {}

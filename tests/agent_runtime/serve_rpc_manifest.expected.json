@@ -513,6 +513,7 @@
       "source_instance_id"
     ],
     "runtime.agent.files.grep": [
+      "client_scope",
       "persona_instance_id",
       "pattern",
       "path",
@@ -521,12 +522,14 @@
       "offset"
     ],
     "runtime.agent.files.read": [
+      "client_scope",
       "persona_instance_id",
       "path",
       "offset",
       "expected_revision"
     ],
     "runtime.agent.files.tree": [
+      "client_scope",
       "persona_instance_id",
       "path",
       "depth",
@@ -534,10 +537,12 @@
       "offset"
     ],
     "runtime.agent.files.virtual": [
+      "client_scope",
       "verb",
       "args"
     ],
     "runtime.agent.files.virtual.write": [
+      "client_scope",
       "verb",
       "args"
     ],
@@ -878,6 +883,23 @@
       "model_id",
       "request_id"
     ],
+    "runtime.media.context_file.write": [
+      "client_scope",
+      "correlation_id",
+      "handle",
+      "resource_id",
+      "text"
+    ],
+    "runtime.media.get": [
+      "client_scope",
+      "correlation_id",
+      "handle",
+      "resource_id"
+    ],
+    "runtime.media.index": [
+      "client_scope",
+      "correlation_id"
+    ],
     "runtime.operator.channel.deliveries.subscribe": [
       "watch"
     ],
@@ -1177,7 +1199,8 @@
       "profile"
     ],
     "runtime.prompt_observability.revision": [
-      "instance_id"
+      "instance_id",
+      "client_scope"
     ],
     "runtime.realm.adopt": [
       "credential",
@@ -1237,6 +1260,7 @@
       "realm_id"
     ],
     "runtime.skills.changes.list": [
+      "client_scope",
       "chat_session_id",
       "limit",
       "profile",
@@ -1247,13 +1271,16 @@
       "skill"
     ],
     "runtime.skills.pending.approve": [
+      "client_scope",
       "id",
       "profile"
     ],
     "runtime.skills.pending.list": [
+      "client_scope",
       "profile"
     ],
     "runtime.skills.pending.reject": [
+      "client_scope",
       "id",
       "profile"
     ],
@@ -1329,7 +1356,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 8,
+  "revision": 9,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",

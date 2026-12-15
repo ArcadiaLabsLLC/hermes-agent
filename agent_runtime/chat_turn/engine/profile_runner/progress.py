@@ -84,6 +84,7 @@ def _progress_adapter(
     observe: Callable[[tuple[Any, ...], dict[str, Any]], None] | None = None,
     join: ToolFinishJoin | None = None,
     echo: ReplyEcho | None = None,
+    root_session_id: str | None = None,
 ):
     """The agent-callback adapter for one event label.
 
@@ -119,8 +120,10 @@ def _progress_adapter(
                 return  # a summary that is the reply again: no Thinking row that repeats the reply
             if starts_response is not None:
                 starts_response()
-            if join is not None and event_type == "run.tool.finished":
-                kwargs = {**join.claim(_safe_label(args[1]) if len(args) > 1 else None), **kwargs}
+            if event_type == "run.tool.finished":
+                if join is not None:
+                    kwargs = {**join.claim(_safe_label(args[1]) if len(args) > 1 else None), **kwargs}
+                kwargs["root_session_id"] = root_session_id  # captured by the runner, never the tool
             payload = _progress_payload_from_callback(event_type, args, kwargs)
             if observe is not None:
                 try:
@@ -220,7 +223,7 @@ def _run_tool_finished(event_type: str, args: tuple[Any, ...], kwargs: dict[str,
     return _with_call_id(
         _tool_finished_payload(
             event_type, tool_name, duration=kwargs.get("duration"), is_error=is_error,
-            result=result, invocation=invocation, verdict_result=verdict,
+            result=result, invocation=invocation, verdict_result=verdict, root_session_id=kwargs.get("root_session_id"),
         ),
         args,
     )

@@ -195,7 +195,9 @@ RPC_CONTRACT_VERSION = 1
 #   7 — runtime.realm.agent_rekeys.resolve answers private install-local agent transitions.
 #   8 — every Lens verb and subscription accepts client_scope. Drafts are
 #       owned at creation and account reads carry a private revision.
-RPC_REVISION = 8
+#   9 — Scoped project files, prompt revisions and skill reviews. Media
+#       writes require the indexed resource_id and the SHA-256 handle.
+RPC_REVISION = 9
 
 
 JSONRPC_VERSION = "2.0"

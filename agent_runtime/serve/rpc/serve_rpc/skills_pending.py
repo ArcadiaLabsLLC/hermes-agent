@@ -30,6 +30,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
@@ -70,7 +71,8 @@ def _runtime_skills_pending_list(rid: Any, params: dict, context: RpcContext | N
     from agent_runtime.skills import list_staged
 
     profile = (params or {}).get("profile")
-    return _pending_call(rid, lambda: list_staged(profile=str(profile) if profile else None))
+    reader = artifact_reader(params or {}, context)
+    return _pending_call(rid, lambda: list_staged(reader=reader, profile=str(profile) if profile else None))
 
 
 @method("runtime.skills.pending.approve", tier=TIER_CONSOLE)
@@ -78,7 +80,10 @@ def _runtime_skills_pending_approve(rid: Any, params: dict, context: RpcContext 
     from agent_runtime.skills import approve_staged
 
     params = params or {}
-    return _pending_call(rid, lambda: approve_staged(profile=params.get("profile"), pending_id=params.get("id")))
+    admin = artifact_reader(params, context).operator
+    return _pending_call(rid, lambda: approve_staged(
+        admin=admin, profile=params.get("profile"), pending_id=params.get("id"),
+    ))
 
 
 @method("runtime.skills.pending.reject", tier=TIER_CONSOLE)
@@ -86,7 +91,10 @@ def _runtime_skills_pending_reject(rid: Any, params: dict, context: RpcContext |
     from agent_runtime.skills import reject_staged
 
     params = params or {}
-    return _pending_call(rid, lambda: reject_staged(profile=params.get("profile"), pending_id=params.get("id")))
+    admin = artifact_reader(params, context).operator
+    return _pending_call(rid, lambda: reject_staged(
+        admin=admin, profile=params.get("profile"), pending_id=params.get("id"),
+    ))
 
 
 @method("runtime.skills.changes.list", tier=TIER_CONSOLE)
@@ -106,8 +114,10 @@ def _runtime_skills_changes_list(rid: Any, params: dict, context: RpcContext | N
         return err(rid, ERR_INVALID_PARAMS, "The skill change read was refused.",
                    {"reason": "invalid_params", "detail": "profile, skill, chat_session_id and turn_id are strings"})
     try:
-        return _pending_call(rid, lambda: list_changes(**{key: params.get(key) for key in keys},
-                                                       limit=params.get("limit")))
+        reader = artifact_reader(params, context)
+        return _pending_call(rid, lambda: list_changes(
+            reader=reader, limit=params.get("limit"), **{key: params.get(key) for key in keys},
+        ))
     except ValueError as exc:
         return err(rid, ERR_INVALID_PARAMS, "The skill change read was refused.",
                    {"reason": "invalid_params", "detail": str(exc)})

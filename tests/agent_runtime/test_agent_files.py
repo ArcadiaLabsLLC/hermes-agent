@@ -249,8 +249,13 @@ def _computer(grant: str | None) -> vocabulary.RpcCaller:
 
 
 @pytest.mark.parametrize("verb", VERBS)
-def test_a_computer_on_the_phones_account_reaches_the_verbs(two_roots, verb):
-    assert "result" in _call(verb, _params(verb), caller=_computer(vocabulary.COMPUTER_GRANT_ACCOUNT))
+def test_console_access_does_not_establish_project_membership(two_roots, verb):
+    for caller in (_computer(vocabulary.COMPUTER_GRANT_ACCOUNT), _device(vocabulary.TIER_CONSOLE)):
+        reply = _call(verb, _params(verb), caller=caller)
+        if verb.endswith(".grep"):
+            assert reply["result"]["matches"] == []
+        else:
+            assert _reason(reply) == "not_found"
 
 
 @pytest.mark.parametrize("verb", VERBS)
@@ -264,13 +269,6 @@ def test_a_computer_with_no_grant_or_a_retired_level_and_a_peer_are_refused(two_
 def _device(tier: str) -> vocabulary.RpcCaller:
     return vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, connection_key="d", transport="gateway",
                         device_id="phone-1", device_tier=tier, device_kind=vocabulary.DEVICE_KIND_DEVICE)
-
-
-@pytest.mark.parametrize("verb", VERBS)
-def test_a_console_device_driving_the_computer_still_reads_the_files(two_roots, verb):
-    """MUTATION (``call_authorization.LOCAL_CONSOLE_METHODS``: add the verbs, owner-only): the default phone is refused."""
-
-    assert "result" in _call(verb, _params(verb), caller=_device(vocabulary.TIER_CONSOLE))
 
 
 # ---- The one regular-file opener (row RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY) ----

@@ -80,6 +80,7 @@ def skills_catalog_by_hash(
     content_hash: str,
     *,
     materialize: Callable[..., Any] | None = None,
+    admits: Callable[[str], bool] | None = None,
 ) -> list[dict[str, Any]] | None:
     """On-demand resolve of one content-addressed skills catalog by its hash.
 
@@ -106,6 +107,13 @@ def skills_catalog_by_hash(
 
     token = str(content_hash or "").strip()
     if not token:
+        return None
+    if admits is not None:
+        # A digest alone cannot open a private catalog. Never materialize
+        # the global roster or search another account's inline rows here.
+        for row in load_latest_prompt_observability_contexts(admits=admits):
+            if token in (row.get("accessible_skills_ref"), row.get("available_skills_ref")):
+                return load_skills_catalog_from_store(token)
         return None
     stored = load_skills_catalog_from_store(token)
     if stored is not None:

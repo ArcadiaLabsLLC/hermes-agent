@@ -97,9 +97,9 @@ REALM_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 #: ``runtime.skills.pending.*`` (``serve_rpc/skills_pending.py``), twins of
 #: ``harness skills pending list|approve|reject``.
 SKILLS_PENDING_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.skills.pending.approve": ("id", "profile"),
-    "runtime.skills.pending.list": ("profile",),
-    "runtime.skills.pending.reject": ("id", "profile"),
+    "runtime.skills.pending.approve": ("client_scope", "id", "profile"),
+    "runtime.skills.pending.list": ("client_scope", "profile"),
+    "runtime.skills.pending.reject": ("client_scope", "id", "profile"),
 }
 
 #: ``runtime.course.*`` (``serve_rpc/course.py``) — method-lane-only, no argv twin; listed
@@ -112,7 +112,7 @@ COURSE_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 
 #: ``runtime.skills.changes.list`` (``serve_rpc/skills_pending.py``) — method-lane-only, no argv twin.
 SKILL_CHANGES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.skills.changes.list": ("chat_session_id", "limit", "profile", "skill", "turn_id"),
+    "runtime.skills.changes.list": ("client_scope", "chat_session_id", "limit", "profile", "skill", "turn_id"),
 }
 
 #: ``runtime.persona.toolset.*`` (``serve_rpc/console_operations.py``) — method-lane-only, no argv twin.

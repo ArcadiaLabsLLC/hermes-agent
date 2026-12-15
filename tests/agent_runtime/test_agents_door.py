@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 
+from agent_runtime.chats import ArtifactReader
 from agent_runtime import agents, prompt_observability
 from agent_runtime.prompt_observability import prompt_observability_dir
 
@@ -40,5 +41,7 @@ def test_agent_files_offer_only_the_frames_the_caller_passes_down(tmp_path):
         {"path": str(soul), "name": soul.name, "included": True}]}), encoding="utf-8")
     frames = prompt_observability.load_latest_prompt_observability_contexts()
 
-    assert str(soul) in [ref for _kind, ref, _type in agents.agent_written_files(limit=10, context_frames=frames)]
-    assert [row for row in agents.agent_written_files(limit=10) if row[0] == "context_file"] == []
+    reader = ArtifactReader(None, True)
+    files = agents.agent_written_files(limit=10, reader=reader, context_frames=frames)
+    assert str(soul) in [item.reference for item in files]
+    assert [row for row in agents.agent_written_files(limit=10, reader=reader) if row.kind == "context_file"] == []

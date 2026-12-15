@@ -415,7 +415,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.operator.channel.get": ("channel_id",),
     "runtime.operator.channel.deliveries.subscribe": ("watch",),
     "runtime.lists.subscribe": ("watch", "client_scope"),
-    "runtime.prompt_observability.revision": ("instance_id",),
+    "runtime.prompt_observability.revision": ("instance_id", "client_scope"),
     "runtime.persona.instance.resolve": ("persona_instance_ids",),
     "runtime.skills.installed.get": ("skill",),
 }
@@ -728,7 +728,9 @@ def _runtime_prompt_observability_revision(rid: Any, params: dict, context: RpcC
     def read(instance_id: str) -> dict | None:
         from agent_runtime.prompt_observability import read_prompt_revision
 
-        return read_prompt_revision(instance_id)
+        from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
+
+        return read_prompt_revision(instance_id, reader=artifact_reader(params, context))
 
     return _one_item(rid, params, context, "runtime.prompt_observability.revision", "revision", "instance_id", read)
 

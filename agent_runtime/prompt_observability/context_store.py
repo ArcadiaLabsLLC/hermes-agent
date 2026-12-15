@@ -444,7 +444,7 @@ def chat_context_fill(persona_instance_id: str, session_id: str) -> dict[str, in
     return {"context_used": used, "context_max": window}
 
 
-def load_latest_prompt_observability_contexts() -> list[dict[str, Any]]:
+def load_latest_prompt_observability_contexts(*, admits=None) -> list[dict[str, Any]]:
     root = prompt_observability_dir()
     if not root.exists():
         return []
@@ -461,6 +461,8 @@ def load_latest_prompt_observability_contexts() -> list[dict[str, Any]]:
         except Exception:
             continue
         if isinstance(data, dict) and safe_assignment_token(data.get("context_id")):
+            if admits is not None and not admits(data.get("session_id")):
+                continue
             rows.append(data)
         if len(rows) >= 50:
             break

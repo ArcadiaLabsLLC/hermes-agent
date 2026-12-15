@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
@@ -54,6 +57,7 @@ def build_media_scope(
     remote_completions: Iterable[Any] | None = None,
     max_remote_artifacts: int = MAX_REMOTE_ARTIFACTS,
     agent_files: bool = False,
+    reader=None,
     context_frames: Sequence[Any] = (),
     chat_admits: Callable[[str], bool] | None = None,
     track_withheld: bool = True,
@@ -92,8 +96,7 @@ def build_media_scope(
     handle carries the account of the chats that declare it: each mirror is one chat's (its file stem
     is the session token), so a picture only refused chats declare is ``withheld``, and one an
     admitted chat also declares stays in scope. A paired install's picture is the chat its reply was
-    forged into (the completion's ``sender_session_id``). The diffs and context files are the
-    agent's, with no chat on record, and are not narrowed here.
+    forged into (the completion's ``sender_session_id``). Sensitive artifacts use the stricter chat reader separately.
     """
 
     remote_source = (
@@ -103,10 +106,13 @@ def build_media_scope(
     if chat_admits is not None:
         # A paired install's picture belongs to the chat its reply was forged into (the dispatch's
         # ``sender_session_id``); a completion naming none is no chat's, and refused to an account.
-        source = [c for c in remote_source if isinstance(c, dict)]
-        admitted_source = [c for c in source if chat_admits(str(c.get("sender_session_id") or ""))]
+        admitted_source, excluded_source = [], []
+        for completion in remote_source:
+            if isinstance(completion, dict):
+                admitted = chat_admits(str(completion.get("sender_session_id") or ""))
+                (admitted_source if admitted else excluded_source).append(completion)
         refused_remote, _ = remote_artifacts_from_completions(
-            [c for c in source if c not in admitted_source], max_artifacts=max_remote_artifacts)
+            excluded_source, max_artifacts=max_remote_artifacts)
         # MUTATION: keep every completion here and test_chat_owner_reach's far picture reaches account B, red.
         remote_source = admitted_source
     remote_rows, remote_truncated = remote_artifacts_from_completions(
@@ -120,6 +126,13 @@ def build_media_scope(
     except OSError:
         logs = []
     logs.sort(key=paths.safe_mtime, reverse=True)
+    excluded = []
+    if chat_admits is not None:
+        allowed = {log for log in logs if chat_admits(log.stem)}
+        # Peers receive unknown_handle for foreign media. Do not even open those logs.
+        if track_withheld:
+            excluded = [log for log in logs if log not in allowed][:max_logs]
+        logs = [log for log in logs if log in allowed]
     truncated = remote_truncated or len(logs) > max_logs
     logs = logs[:max_logs]
 
@@ -128,15 +141,12 @@ def build_media_scope(
     refused: dict[str, str] = {}  # reference -> handle ("" when not on this disk), refused chats only
     declarations = 0
     scanned = 0
-    for log in logs:
-        scanned += 1
+    for log in logs + excluded:
         # MUTATION: admit every log here and test_chat_owner_reach's other-account picture is listed, red.
-        admitted = chat_admits is None or chat_admits(log.stem)
-        # A peer may learn nothing about the existence of a foreign artifact.
-        if not admitted and not track_withheld:
-            continue
+        admitted = log not in excluded
+        scanned += int(admitted)
         for reference in declarations_in_log(log, tail_bytes=tail_bytes):
-            declarations += 1
+            declarations += int(admitted)
             if not admitted:
                 if reference not in refused and len(refused) < max_artifacts:
                     withheld_artifact = artifact_for(reference)
@@ -157,16 +167,18 @@ def build_media_scope(
             by_reference[reference] = artifact.handle
             artifacts[artifact.handle] = artifact
     withheld = {handle for handle in refused.values() if handle} | set(refused_remote)
-    if agent_files:
-        truncated = _fold_agent_files(artifacts, max_artifacts, context_frames) or truncated
+    resources = {}
+    if agent_files and reader is not None:
+        resources, cut = _fold_agent_files(max(0, max_artifacts - len(artifacts)), context_frames, reader)
+        truncated = cut or truncated
     return MediaScope(
         artifacts, scanned, declarations, truncated, remote_rows, completions_scanned,
-        frozenset(withheld - artifacts.keys() - remote_rows.keys()),
+        frozenset(withheld - artifacts.keys() - remote_rows.keys()), resources,
     )
 
 
 def resolve_handle(
-    handle: Any, scope: MediaScope
+    handle: Any, scope: MediaScope, *, resource_id: Any = None
 ) -> MediaArtifact | RemoteMediaArtifact | MediaRefusal:
     """Turn a caller's argument into an artifact, or into a typed refusal.
 
@@ -189,7 +201,12 @@ def resolve_handle(
     token = handle.strip()
     if not HANDLE_RE.match(token):
         return MediaRefusal(REASON_HANDLE_INVALID)
-    artifact = scope.get(token)
+    if resource_id is not None:
+        artifact = scope.resources.get(resource_id) if isinstance(resource_id, str) else None
+        if artifact is None or artifact.handle != token:
+            return MediaRefusal(REASON_UNKNOWN_HANDLE)
+    else:
+        artifact = scope.get(token)
     if artifact is None:
         # MUTATION: answer unknown_handle here and test_chat_owner_reach's other-account fetch is not 4090, red.
         return MediaRefusal(REASON_CONVERSATION_OWNER_CHANGED if token in scope.withheld else REASON_UNKNOWN_HANDLE)
@@ -234,7 +251,7 @@ def read_artifact_bytes(artifact: MediaArtifact) -> bytes | MediaRefusal:
 
 
 def resolve_media_handle(
-    raw: Any, *, for_peer: bool = False, context_frames: Sequence[Any] = (),
+    raw: Any, *, for_peer: bool = False, reader=None, resource_id: Any = None, context_frames: Sequence[Any] = (),
     chat_admits: Callable[[str], bool] | None = None,
 ) -> MediaArtifact | RemoteMediaArtifact | MediaRefusal:
     """A caller's handle argument to an artifact of this install's scope, or a refusal.
@@ -254,8 +271,8 @@ def resolve_media_handle(
     if for_peer and chat_admits is None:
         return MediaRefusal(REASON_UNKNOWN_HANDLE)
     scope = (build_media_scope(remote_completions=(), chat_admits=chat_admits, track_withheld=False) if for_peer
-             else build_media_scope(agent_files=True, context_frames=context_frames, chat_admits=chat_admits))
-    return resolve_handle(raw, scope)
+             else build_media_scope(agent_files=True, reader=reader, context_frames=context_frames, chat_admits=chat_admits))
+    return resolve_handle(raw, scope, resource_id=resource_id)
 
 
 def read_peer_media(raw: Any, *, chat_admits: Callable[[str], bool]) -> tuple[MediaArtifact, bytes] | MediaRefusal:
@@ -281,15 +298,16 @@ def _live_log_root() -> Path | None:
         return None
 
 
-def _fold_agent_files(artifacts: dict[str, MediaArtifact], max_artifacts: int, context_frames: Sequence[Any]) -> bool:
-    """Add each enumerated agent-written file under its kind; ``True`` when the cap cut the list."""
-
+def _fold_agent_files(room: int, context_frames: Sequence[Any], reader) -> tuple[dict[str, MediaArtifact], bool]:
+    """References are addressed independently of their SHA-256 byte revision."""
     from agent_runtime.agents import agent_written_files
 
-    room = max(0, max_artifacts - len(artifacts))
-    rows = agent_written_files(limit=room + 1, context_frames=context_frames)
-    for kind, reference, media_type in rows[:room]:
-        artifact = artifact_for(reference, kind=kind, media_type=media_type)
-        if artifact is not None:
-            artifacts.setdefault(artifact.handle, artifact)
-    return len(rows) > room
+    rows = agent_written_files(limit=room + 1, reader=reader, context_frames=context_frames)
+    resources = {}
+    for row in rows[:room]:
+        artifact = artifact_for(row.reference, kind=row.kind, media_type=row.media_type)
+        if artifact is None or artifact.path != Path(row.reference):
+            continue
+        key = hashlib.sha256(f"{row.kind}\0{os.path.normcase(artifact.path)}".encode()).hexdigest()
+        resources[key] = replace(artifact, resource_id=key, writable=row.writable)
+    return resources, len(rows) > room

@@ -28,17 +28,19 @@ The caller never sends a path: what it names is a handle, looked up in this deri
 
 from __future__ import annotations
 
-import re
+from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Any, Sequence
 
-from agent_runtime.chat_turn import patch_diffs_dir
+from agent_runtime.chat_turn import live_patch_diffs
 
 __layer__ = "stores"
 
 __all__ = [
     "AGENT_FILE_KIND_CONTEXT_FILE",
     "AGENT_FILE_KIND_DIFF",
+    "AgentFile",
     "REASON_CONTEXT_FILE_IS_SYMLINK",
     "REASON_CONTEXT_FILE_NOT_WRITABLE",
     "REASON_CONTEXT_FILE_TEXT_INVALID",
@@ -68,7 +70,6 @@ SERVED_CONTEXT_FILE_NAMES: dict[str, str] = {
 WRITABLE_CONTEXT_FILE_NAMES: tuple[str, ...] = ("SOUL.md", "AGENTS.md")
 
 
-
 def context_file_writable(kind: str, reference: str) -> bool:
     """May a person save this served row back from another device? ONE owner of the answer.
 
@@ -76,7 +77,7 @@ def context_file_writable(kind: str, reference: str) -> bool:
     :data:`WRITABLE_CONTEXT_FILE_NAMES`. Read by ``runtime.media.context_file.write``'s refusal and by
     ``runtime.media.index``'s per-row ``writable`` (row
     RT-FU-THE-FILE-LIST-SAYS-WHICH-CONTEXT-FILES-THE-CALLER-CAN-SAVE-BACK), so the list never offers
-    a save the write refuses. Says nothing about the CALLER: that is the dispatcher's gate.
+    a save the write refuses. Caller authority is checked separately for each resource.
     """
 
     # MUTATION: drop the file-name leg and test_serve_rpc_media's console index marks the skills
@@ -95,54 +96,76 @@ REASON_CONTEXT_FILE_TEXT_INVALID = "text_invalid"
 REASON_CONTEXT_FILE_WRITE_FAILED = "context_file_write_failed"
 
 DIFF_MEDIA_TYPE = "text/x-diff"
-#: ``patch_diff_artifacts._artifact_name``: a UTC stamp, a content hash, ``.diff``.
-_DIFF_NAME_RE = re.compile(r"^\d{8}T\d{6}Z_[0-9a-f]{12}\.diff$")
-#: How many prompt-context frames, newest first, the context-file half reads.
-_CONTEXT_FRAMES = 50
 
 
-def _diff_files(limit: int) -> list[tuple[str, str, str]]:
-    root = patch_diffs_dir()
+@dataclass(frozen=True, slots=True)
+class AgentFile:
+    kind: str
+    reference: str
+    media_type: str
+    writable: bool = False
+
+
+def _context_file(frame: dict, row: dict, reader, project_roots) -> AgentFile | None:
+    """Chat provenance authorizes the evidence. A project file also requires live root access."""
+    reference = row.get("path")
+    if row.get("included") is not True or not isinstance(reference, str):
+        return None
+    path = Path(reference)
+    media_type = SERVED_CONTEXT_FILE_NAMES.get(path.name)
+    if not media_type or not path.is_absolute():
+        return None
     try:
-        names = sorted((p.name for p in root.iterdir() if _DIFF_NAME_RE.match(p.name)), reverse=True)
-    except OSError:
-        return []
-    return [(AGENT_FILE_KIND_DIFF, str(root / name), DIFF_MEDIA_TYPE) for name in names[:limit]]
+        if not path.is_file() or path.resolve(strict=True) != path or path.is_symlink():
+            return None
+    except (OSError, ValueError, RuntimeError):
+        return None
+    writable = reader.operator
+    if not reader.operator and (path.name == "AGENTS.md" or row.get("kind") == "workspace_context"):
+        instance = frame.get("persona_instance_id")
+        if not isinstance(instance, str) or not any(
+            path.is_relative_to(root) for root in project_roots(instance, False)
+        ):
+            return None
+        writable = any(path.is_relative_to(root) for root in project_roots(instance, True))
+    elif not reader.operator:
+        from agent_runtime.agents.profiles.profile_context import profile_home_for_token
+
+        profile = frame.get("profile")
+        home = profile_home_for_token(profile) if isinstance(profile, str) else None
+        if home is None or path.parent != home:
+            return None
+    # A chat can show its loaded profile context. Only profile administration can change it.
+    return AgentFile(AGENT_FILE_KIND_CONTEXT_FILE, reference, media_type,
+                     writable and context_file_writable(AGENT_FILE_KIND_CONTEXT_FILE, reference))
 
 
-def _frame_context_paths(frame: Any) -> list[str]:
-    rows = frame.get("context_files") if isinstance(frame, dict) else None
-    found: list[str] = []
-    for row in rows if isinstance(rows, list) else []:
-        if isinstance(row, dict) and row.get("included") and isinstance(row.get("path"), str):
-            found.append(row["path"])
-    return found
+def agent_written_files(*, limit: int, reader, context_frames: Sequence[Any] = ()) -> list[AgentFile]:
+    """Enumerate admitted references, never deduplicating on their bytes."""
+    from agent_runtime.workspaces import agent_tree
 
+    # One membership check per instance and action in this enumeration only.
+    @cache
+    def project_roots(instance: str, write: bool):
+        return agent_tree.context_project_roots(instance, reader, write=write)
 
-def _context_files(frames: Sequence[Any], limit: int) -> list[tuple[str, str, str]]:
+    files: list[AgentFile] = []
+    for path, session in live_patch_diffs():
+        if reader.admits(session):
+            files.append(AgentFile(AGENT_FILE_KIND_DIFF, str(path), DIFF_MEDIA_TYPE))
+            if len(files) >= limit:
+                return files
     seen: set[str] = set()
-    found: list[tuple[str, str, str]] = []
-    for frame in list(frames)[:_CONTEXT_FRAMES]:
-        for reference in _frame_context_paths(frame):
-            # MUTATION: add config.yaml to SERVED_CONTEXT_FILE_NAMES and test_serve_rpc_agent_files'
-            # config.yaml test finds its handle in the index.
-            media_type = SERVED_CONTEXT_FILE_NAMES.get(Path(reference).name)
-            if reference in seen or media_type is None or not Path(reference).is_absolute():
+    for frame in context_frames:
+        if not isinstance(frame, dict) or not reader.admits(frame.get("session_id")):
+            continue
+        rows = frame.get("context_files")
+        for row in rows if isinstance(rows, list) else ():
+            item = _context_file(frame, row, reader, project_roots) if isinstance(row, dict) else None
+            if item is None or item.reference in seen:
                 continue
-            seen.add(reference)
-            found.append((AGENT_FILE_KIND_CONTEXT_FILE, reference, media_type))
-            if len(found) >= limit:
-                return found
-    return found
-
-
-def agent_written_files(*, limit: int, context_frames: Sequence[Any] = ()) -> list[tuple[str, str, str]]:
-    """``(kind, reference, media_type)`` for each diff and context file in scope, diffs first.
-
-    ``context_frames`` are the prompt-context frames, newest first, as the caller read them
-    (``runtime.media.*`` reads them off prompt observability and passes them down, so this feature
-    imports nothing above its layer). Never raises: a store that cannot be read contributes
-    nothing, so a broken projection reads as "no files", never as "any file"."""
-
-    diffs = _diff_files(limit)
-    return diffs + _context_files(context_frames, max(0, limit - len(diffs)))
+            seen.add(item.reference)
+            files.append(item)
+            if len(files) >= limit:
+                return files
+    return files
