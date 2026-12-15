@@ -36,7 +36,7 @@ def chatting_agent(isolate_agent_runtime_root, dev_persona):
     store = PersonaInstanceStore()
     agent = store.add_instance(persona_id="dev", placement_id="prompt_agent_1", display_name="Prompt Agent")
     session_id = persona_chat_session_id_for(agent.id)
-    store.patch_fields(agent.id, session_id=session_id)
+    store.patch_fields(agent.id, default_chat_session_id=session_id)
     db = open_chat_session_db(access=SessionDbAccess.WRITE)
     assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="dev", required=True)
     yield agent.id, session_id, db

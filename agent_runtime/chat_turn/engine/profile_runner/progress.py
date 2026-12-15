@@ -120,9 +120,9 @@ def _progress_adapter(
                 return  # a summary that is the reply again: no Thinking row that repeats the reply
             if starts_response is not None:
                 starts_response()
-            if join is not None and event_type == "run.tool.finished":
-                kwargs = {**join.claim(_safe_label(args[1]) if len(args) > 1 else None), **kwargs}
             if event_type == "run.tool.finished":
+                if join is not None:
+                    kwargs = {**join.claim(_safe_label(args[1]) if len(args) > 1 else None), **kwargs}
                 kwargs["root_session_id"] = root_session_id  # captured by the runner, never the tool
             payload = _progress_payload_from_callback(event_type, args, kwargs)
             if observe is not None:
