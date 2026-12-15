@@ -154,6 +154,7 @@ Rows are one line and a pointer; claim with `**TAKEN <date> <who>**` before star
 Rows below were moved verbatim from the launcher queue on 2026-09-22 (their provenance headings are kept as sub-headings). Fork-hygiene findings the launcher queue carried (CI, the suite, the mutation gate, upstream reds) went to [[fork-hygiene-queue]] in the same commit.
 
 ## Fork-owned
+- **`RT-FU-REFRESHING-SETTLED-DISPATCHES-DOES-NOT-REPEAT-THE-LAST-RESULT` — Refreshing completed requests does not repeat the last result** · group: runtime-followups · feature: running-work.running · kind: defect · from: `TASK-RUNTIME-FOLLOWUPS` · seen 2026-12-14 by w1214a-resource-scope on Windows at `f3973347484`. `test_an_agents_settled_dispatches_are_its_own_since_a_revision` returned dispatch_c again on an unchanged read and passed on retry. Reproduced in `agent_runtime/running_work/running/settled_dispatches.py` with completed_at 1700000000.0000002. The six-decimal revision parses back below the original cursor. · done when: A revision round trip skips a previously delivered dispatch and retains later results, including timestamps that round down and equal-time id ties. · READY 2026-12-14
 
 ### Owner request — 2026-11-25 (saved chat title)
 
