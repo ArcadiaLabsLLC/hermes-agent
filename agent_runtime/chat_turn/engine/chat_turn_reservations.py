@@ -125,6 +125,7 @@ class ChatTurnRecord:
     exit_code: int | None = None
     stop_requested: bool = False
     payload_fingerprint: str | None = None
+    peer_root: str | None = None
     owner_pid: int | None = None
     owner_started: float | None = None
 
@@ -145,7 +146,7 @@ class ChatTurnReservation:
     def state(self) -> str | None:
         return self.record.state
 
-    def mark_accepted(self, ack: dict[str, Any], *, request_id: str) -> ChatTurnRecord:
+    def mark_accepted(self, ack: dict[str, Any], *, request_id: str, peer_root: str | None = None) -> ChatTurnRecord:
         """Durable BEFORE the worker is submitted.
 
         The ordering is the whole design and it is the pessimistic direction on
@@ -168,6 +169,7 @@ class ChatTurnReservation:
             self.record,
             state=STATE_ACCEPTED,
             request_id=str(request_id),
+            peer_root=peer_root,
             ack=dict(ack),
             updated_at=_timestamp(),
             owner_pid=os.getpid(),
@@ -385,6 +387,17 @@ def reserve_chat_turn(
             )
 
 
+def bind_peer_turn_root(turn_request_id: str, peer_install_id: str, session_id: str) -> None:
+    """Pin a newly minted chat for retries while holding the same lock as accept and settle."""
+    digest = turn_request_digest(turn_request_id)
+    with chat_turn_reservation_lock(digest):
+        record = _read_turn_record(chat_turn_reservation_path(digest), digest=digest)
+        if (record.verb != "peer.agent_chat.execute" or not record.session_scope.startswith(f"peer:{peer_install_id}/")
+                or record.peer_root not in (None, session_id)):
+            raise ChatTurnReservationError("foreign_session", "The turn belongs to another conversation.")
+        _write(replace(record, peer_root=session_id))
+
+
 def settle_chat_turn(*, turn_request_id: str, exit_code: int) -> bool:
     """Record a worker's terminal exit against its accept receipt.
 
@@ -468,6 +481,7 @@ def _read_turn_record(path, *, digest: str) -> ChatTurnRecord:
             exit_code=int(exit_raw) if isinstance(exit_raw, int) else None,
             stop_requested=raw.get("stop_requested") is True,
             payload_fingerprint=raw.get("payload_fingerprint"),
+            peer_root=raw.get("peer_root"),
             owner_pid=raw.get("owner_pid"),
             owner_started=raw.get("owner_started"),
             created_at=str(raw["created_at"]),
@@ -503,6 +517,7 @@ def _write(record: ChatTurnRecord) -> None:
             "turn_request_id_sha256": record.key_digest,
             "verb": record.verb,
             "session_scope": record.session_scope,
+            "peer_root": record.peer_root,
             "state": record.state,
             "request_id": record.request_id,
             "ack": record.ack,

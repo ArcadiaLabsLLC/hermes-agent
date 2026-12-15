@@ -56,6 +56,7 @@ def build_media_scope(
     agent_files: bool = False,
     context_frames: Sequence[Any] = (),
     chat_admits: Callable[[str], bool] | None = None,
+    track_withheld: bool = True,
 ) -> MediaScope:
     """Derive, right now, the set of artifacts a chat-reading caller may fetch.
 
@@ -131,6 +132,9 @@ def build_media_scope(
         scanned += 1
         # MUTATION: admit every log here and test_chat_owner_reach's other-account picture is listed, red.
         admitted = chat_admits is None or chat_admits(log.stem)
+        # A peer may learn nothing about the existence of a foreign artifact.
+        if not admitted and not track_withheld:
+            continue
         for reference in declarations_in_log(log, tail_bytes=tail_bytes):
             declarations += 1
             if not admitted:
@@ -247,19 +251,25 @@ def resolve_media_handle(
 
     if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):
         return MediaRefusal(REASON_HANDLE_INVALID)
-    scope = (build_media_scope(remote_completions=()) if for_peer
+    if for_peer and chat_admits is None:
+        return MediaRefusal(REASON_UNKNOWN_HANDLE)
+    scope = (build_media_scope(remote_completions=(), chat_admits=chat_admits, track_withheld=False) if for_peer
              else build_media_scope(agent_files=True, context_frames=context_frames, chat_admits=chat_admits))
     return resolve_handle(raw, scope)
 
 
-def read_peer_media(raw: Any) -> tuple[MediaArtifact, bytes] | MediaRefusal:
+def read_peer_media(raw: Any, *, chat_admits: Callable[[str], bool]) -> tuple[MediaArtifact, bytes] | MediaRefusal:
     """The artifact and verified bytes a paired install named by handle, from the local rows only."""
 
-    resolved = resolve_media_handle(raw, for_peer=True)
+    resolved = resolve_media_handle(raw, for_peer=True, chat_admits=chat_admits)
     if isinstance(resolved, MediaRefusal):
         return resolved
     data = read_artifact_bytes(resolved)
-    return data if isinstance(data, MediaRefusal) else (resolved, data)
+    if isinstance(data, MediaRefusal):
+        return data
+    # Recheck the declaring chat after I/O and before releasing bytes.
+    checked = resolve_media_handle(raw, for_peer=True, chat_admits=chat_admits)
+    return checked if isinstance(checked, MediaRefusal) else (resolved, data)
 
 
 def _live_log_root() -> Path | None:

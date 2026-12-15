@@ -165,6 +165,21 @@ def _runtime_gateway_reverse_lanes(rid: Any, params: dict, context: RpcContext |
     return ok(rid, lanes.status())
 
 
+def _issuing_account(context: RpcContext | None):
+    """Pin the host account before deferral. Never grant to a different user on the worker."""
+    from agent_runtime.peer_calls import phone_account
+
+    source = getattr(context, "phone_account_scope", None)
+    expected = phone_account(source)
+    if expected is None:
+        return None
+
+    def still_signed_in():
+        return expected if phone_account(source) == expected else None
+
+    return still_signed_in
+
+
 def _grant_params(params: Any) -> tuple[dict, str]:
     """``grant``'s and ``reoffer``'s params: the way to the computer, its ``level`` and ``machine_id``."""
 
@@ -195,13 +210,17 @@ def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext |
         return refused.frame(rid)
     lanes = _lanes(context)
     root = _lane_store_root(context, lanes)
+    account = _issuing_account(context)
+    if account is None:
+        return err(rid, ERR_CONFLICT, "The phone account is unavailable.", {"reason": "device_account_unbound"})
     phone_install_id = read_install_identity(root).install_id
     if not phone_install_id:
         return err(rid, ERR_CONFLICT, "This phone has no install identity yet.", {"reason": "no_install_id"})
 
     def run() -> dict:
         answer = grant_and_offer(root, level=level, phone_install_id=phone_install_id,
-                                 computer_machine_id=machine_id, **texts)
+                                 computer_machine_id=machine_id,
+                                 phone_account_scope=account, **texts)
         if answer.get("ok") and lanes is not None:
             way = dict(texts)
             lanes.remember_way(way.pop("computer_install_id"), machine_id=machine_id, **way)
@@ -227,12 +246,16 @@ def _runtime_gateway_reverse_reoffer(rid: Any, params: dict, context: RpcContext
         return refused.frame(rid)
     lanes = _lanes(context)
     root = _lane_store_root(context, lanes)
+    account = _issuing_account(context)
+    if account is None:
+        return err(rid, ERR_CONFLICT, "The phone account is unavailable.", {"reason": "device_account_unbound"})
     phone_install_id = read_install_identity(root).install_id
     if not phone_install_id:
         return err(rid, ERR_CONFLICT, "This phone has no install identity yet.", {"reason": "no_install_id"})
 
     def run() -> dict:
-        answer = reoffer(root, phone_install_id=phone_install_id, computer_machine_id=machine_id, **texts)
+        answer = reoffer(root, phone_install_id=phone_install_id, computer_machine_id=machine_id,
+                         phone_account_scope=account, **texts)
         if not answer.get("ok"):
             reason = str(answer.get("reason") or "refused")
             return err(rid, ERR_CONFLICT, "The computer did not take this phone's offer.", {"reason": reason})

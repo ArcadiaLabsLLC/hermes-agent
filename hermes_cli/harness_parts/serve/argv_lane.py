@@ -43,6 +43,7 @@ class _ArgvRequest:
         "is_long_run",
         "key",
         "owner",
+        "principal",
         "progress_monotonic",
         "rid",
         "sink",
@@ -61,6 +62,7 @@ class _ArgvRequest:
         turn_request_id: str | None = None,
         from_gateway: bool = False,
     ):
+        self.principal = None
         self.rid = rid
         self.argv = argv
         tail = argv[1:] if argv and argv[0] == "harness" else argv

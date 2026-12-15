@@ -113,6 +113,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "decode_device": "agent_runtime.devices.serve_gateway_auth.store",
     "device_proof": "agent_runtime.devices.serve_gateway_auth",
     "device_store_path": "agent_runtime.devices.serve_gateway_auth",
+    "decode_client_scope": "agent_runtime.devices.serve_gateway_auth.store",
     "device_verifier": "agent_runtime.devices.serve_gateway_auth.proof",
     "dial_host": "agent_runtime.devices.gateway_endpoints",
     "drop_session_remote_callers": "agent_runtime.devices.gateway_access",

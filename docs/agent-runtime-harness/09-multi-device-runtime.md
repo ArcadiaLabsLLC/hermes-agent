@@ -238,6 +238,24 @@ through `agent_runtime/devices/media_proxy.py`, which re-hashes before serving (
 Known gap, unchanged: A→B→A across two installs is a fresh chain root on B and
 is not detected as a cycle.
 
+Chats records the creating install in the root’s `peer_install_id` when a peer
+starts a conversation. The authenticated install must match for a continuation,
+a replay, a thread read or a media fetch. Without a session ID, a peer continues
+its latest independent root on that target or starts one. The agent’s ordinary
+selection stays unchanged. See [conversation ownership](../../agent_runtime/chats/sessions/conversation_owner.py).
+
+### Computer access to a phone
+
+The phone host supplies `EmbeddedServe(phone_account_scope=...)` with a
+callable returning the verified signed-in chat account digest, or `None` after
+sign-out. [Reverse grants](../../agent_runtime/peer_calls/reverse_lane/grants.py)
+record that digest at issuance. Reoffer preserves it. An old grant without a
+binding requires a fresh grant. Every computer request checks the live grant
+and host account, including on a connection that has already authenticated.
+Omitting `client_scope` inherits the binding. A different digest returns
+`device_account_mismatch`. Without a verified host account Hermes refuses
+issuance and access.
+
 ### The operator's remote turn
 
 A launcher aimed at a remote install speaks to that runtime as a device at

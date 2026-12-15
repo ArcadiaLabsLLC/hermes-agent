@@ -128,7 +128,10 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, Protocol
+
+if TYPE_CHECKING:
+    from agent_runtime.chats import ChatPrincipal
 
 from agent_runtime.vocabulary import STDIO_OWNER, RpcCaller
 
@@ -295,9 +298,21 @@ def deferred_reply(
     thread it blew up on.
     """
 
+    from agent_runtime.chats import ConversationOwnerError, chat_principal_scope, current_chat_principal
+
+    principal = current_chat_principal()
+
     def _run() -> dict:
         try:
-            return build()
+            with chat_principal_scope(principal):
+                if principal is not None:
+                    principal.require_live()
+                answer = build()
+                if principal is not None:
+                    principal.require_live()
+                return answer
+        except ConversationOwnerError as exc:
+            return err(rid, ERR_CONFLICT, "Invalid conversation owner.", {"reason": exc.reason})
         except Exception as exc:  # the boundary is the point
             return err(
                 rid,
@@ -377,6 +392,14 @@ def defer_read(rid: Any, method_name: str, context: RpcContext | None, build: Ca
     return reply()
 
 
+class ComputerProof(Protocol):
+    """Only Peer Calls can validate the grant against the issuing phone's store."""
+
+    def scope_for(self, computer_id: str | None, level: str | None) -> str | None: ...
+
+    def current(self) -> bool: ...
+
+
 @dataclass(frozen=True)
 class RpcContext:
     """WHO is calling — the half of a request that is not in its ``params``.
@@ -449,6 +472,9 @@ class RpcContext:
     transport: str = "stdio"
     emit: Callable[[dict], None] | None = None
     caller: RpcCaller = STDIO_OWNER
+    phone_account_scope: Callable[[], str | None] | None = None
+    computer_binding: ComputerProof | None = None
+    principal: ChatPrincipal | None = None
     spawn_chat_turn: Callable[[str, list[str], str], None] | None = None
     spawn_reply: Callable[[Callable[[], dict]], bool] | None = None
     interrupt_operator: Callable[[str], bool] | None = None

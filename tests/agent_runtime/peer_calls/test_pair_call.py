@@ -103,10 +103,10 @@ class _Engine:
                 root, boot_id=f"{name}-lanes", dispatch_line=dispatch,
                 hello_payload=lambda message, c: {"event": "hello_ok", "transport": c.transport,
                                                   "install": install_address()},
-                token_provider=lambda: None, authenticator=call_lane_authenticator(root),
+                token_provider=lambda: None, authenticator=call_lane_authenticator(root, phone_account_scope=lambda: "d" * 64),
                 transport_name="gateway", reject_penalty_seconds=0.0)
 
-        self.lanes = ReverseLanes(root, call_admitter_factory=lane_admitter, log=self.events.append)
+        self.lanes = ReverseLanes(root, phone_account_scope=lambda: "d" * 64, call_admitter_factory=lane_admitter, log=self.events.append)
         self.calls = self.lanes.calls
         hook = lambda admitter, connection, reader, message: handoff(
             self.lanes, admitter, connection, reader, message)
@@ -432,7 +432,7 @@ def test_a_computers_eternia_uses_the_phones_engine_on_a_lane_of_the_call_the_ph
         code = mint_pairing_code(computer.root, name="phone", client_scope="d" * 64)
         device = redeem_pairing_code(computer.root, code.code, **hello_fields())
         machine = install_address()["machine_id"]
-        credential = grants.grant_computer(_phone_root(), computer_install_id=computer.install,
+        credential = grants.grant_computer(_phone_root(), phone_account_scope=lambda: "d" * 64, computer_install_id=computer.install,
                                            pairing_device_id=device.device_id, level=grants.GRANT_ACCOUNT,
                                            computer_machine_id=machine)
         answer = phone.rpc("runtime.gateway.call.dial", {

@@ -130,11 +130,13 @@ class _Phone:
 
 
 @pytest.fixture
-def phone():
+def phone(monkeypatch, tmp_path):
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "phone-home"))
     pipe, sink = _Pipe(), _Sink()
     thread = threading.Thread(
         target=serve_loop, args=(pipe, sink),
-        kwargs={"dispatch": lambda argv: 0, "liveness_pump_interval_seconds": 60.0},
+        kwargs={"dispatch": lambda argv: 0, "phone_account_scope": lambda: "d" * 64,
+                "liveness_pump_interval_seconds": 60.0},
         name="phone-serve-under-test", daemon=True,
     )
     thread.start()
@@ -234,7 +236,7 @@ def _rpc(client: ServeSocketClient, method: str, params: dict | None = None) -> 
 
 def _grant_and_dial(phone: _Phone, computer: _Computer, level: str = grants.GRANT_ACCOUNT):
     device = computer.pair_phone()
-    credential = grants.grant_computer(_phone_root(), computer_install_id="computer-install",
+    credential = grants.grant_computer(_phone_root(), phone_account_scope=lambda: "d" * 64, computer_install_id="computer-install",
                                        pairing_device_id=device.device_id, level=level,
                                        computer_machine_id=install_address()["machine_id"])
     answer = phone.rpc("runtime.gateway.reverse.dial", {
@@ -322,7 +324,14 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
     shot.write_bytes(payload)
     logs = tmp_path / "phone-home" / chat_live_log.CHAT_LIVE_LOG_DIRNAME
     logs.mkdir(parents=True, exist_ok=True)
-    (logs / "persona_chat_phone.jsonl").write_text(json.dumps(
+    from contextlib import closing
+    from hermes_state import SessionDB
+    from agent_runtime.chats import chat_session_db_path
+
+    session = "persona_chat_personainst_phone_0123456789ab"
+    with closing(SessionDB(chat_session_db_path())) as db:
+        db.create_session(session, source="mission_chat", model_config={"client_scope": "d" * 64})
+    (logs / f"{session}.jsonl").write_text(json.dumps(
         {"ts": "2026-11-22T00:00:00Z", "kind": "message", "role": "agent", "text": f"here\n\nMEDIA:{shot}"}) + "\n",
         encoding="utf-8")
     try:
@@ -485,7 +494,7 @@ def test_an_unpair_on_the_computer_refuses_the_next_dial_and_the_phone_drops_its
 
 def test_a_re_pair_starts_with_no_grant(phone, computer):
     old = computer.pair_phone()
-    grants.grant_computer(_phone_root(), computer_install_id="computer-install",
+    grants.grant_computer(_phone_root(), phone_account_scope=lambda: "d" * 64, computer_install_id="computer-install",
                           pairing_device_id=old.device_id, level=grants.GRANT_ACCOUNT,
                           computer_machine_id=install_address()["machine_id"])
     new = computer.pair_phone()

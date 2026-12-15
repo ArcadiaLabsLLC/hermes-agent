@@ -9,7 +9,9 @@ from typing import Any
 from agent_runtime.chats.sessions import chat_heads
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import (
+    ConversationOwnerError, current_chat_principal, request_client_scope, require_session_owner,
+)
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
 from agent_runtime.chats.sessions.instance_sessions import instance_session_clause
 from agent_runtime.agents import PersonaInstanceStore, chat_session_owner_instance_id
@@ -56,7 +58,13 @@ def list_instance_conversations(params: dict) -> dict:
         owner = request_client_scope(params)
     except (ConversationOwnerError, InstanceSelectionError) as exc:
         raise InstanceHistoryRefused(str(exc)) from exc
+
     all_accounts = params.get("all_accounts", False)
+    principal = current_chat_principal()
+    if principal is not None and principal.computer_grant_current is not None:
+        principal.require_live()
+        owner = principal.client_scope
+        all_accounts = False
     include_archived = params.get("include_archived", False)
     archived_only = params.get("archived_only", False)
     limit = params.get("limit", 50)
@@ -288,6 +296,8 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, lega
         # FROM-ETERNIA) leaves the default page; the idle sweep's own archive (``auto_archived``) does not.
         # MUTATION: drop this clause and test_an_archived_chat_leaves_the_history_and_unarchive_brings_it_back reddens.
         clauses.append("NOT " + _USER_ARCHIVED_SQL)
+    if owner is not None or asker is not None:
+        clauses.append("json_type(model_config,'$.peer_install_id') IS NULL")
     if owner is not None:
         clauses.append("json_extract(model_config,'$.client_scope')=?")
         args.append(owner)

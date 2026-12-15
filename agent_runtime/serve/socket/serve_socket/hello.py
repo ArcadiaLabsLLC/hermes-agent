@@ -246,6 +246,7 @@ class HelloAuthOutcome:
     #: (``look`` | ``chat``). Never set beside a device or a peer stamp.
     computer_id: str | None = None
     computer_grant: str | None = None
+    computer_binding: Any = None  # Internal proof, never included in the greeting.
     #: The machine id the CREDENTIAL ROW binds this caller to, set only when ``ok`` (row
     #: ``RT-ACCOUNT-ONLY-A-CONNECTION-FROM-ANOTHER-MACHINE-THAN-THE-ONE-YOUR-DEVICE-PAIRED-WITH-IS-DROPPED-FIRST``):
     #: the row's, never the frame's, and ``None`` for a caller that proves none (a channel).

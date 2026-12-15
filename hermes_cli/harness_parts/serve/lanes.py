@@ -72,7 +72,9 @@ def _run_with_turn_secrets(run: Any, turn_request_id: str, request: _ArgvRequest
 
     from agent_runtime.chat_turn import turn_secrets
 
-    with turn_secrets.bound(turn_request_id):
+    from agent_runtime.chats import chat_principal_scope
+
+    with turn_secrets.bound(turn_request_id), chat_principal_scope(request.principal):
         try:
             return run(request)
         finally:
@@ -158,6 +160,32 @@ def _tag_worker_session(request: Any) -> None:
         set_session_context(session)
     else:
         clear_session_context()
+
+
+class _AuthorizedTurnSink:
+    """Queued work may outlive its grant. Recheck the original root before releasing output."""
+
+    def __init__(self, sink, principal, turn_id):
+        self._sink = sink
+        self._principal = principal
+        self._turn_id = turn_id
+
+    def emit(self, frame):
+        from agent_runtime.chats import require_peer_chat
+        from agent_runtime.chat_turn import read_chat_turn_receipt
+
+        try:
+            self._principal.require_live()
+            peer = self._principal.peer_install_id
+            if peer:
+                record = read_chat_turn_receipt(self._turn_id)
+                if record is None or not record.session_scope.startswith(f"peer:{peer}/"):
+                    return
+                if record.peer_root:
+                    require_peer_chat(record.peer_root, peer)
+        except Exception:
+            return  # No delivery when the owning store cannot be read.
+        self._sink.emit(frame)
 
 
 class ArgvLanes:
@@ -289,6 +317,13 @@ class ArgvLanes:
         return None if owner is None else live[owner]
 
     def _execute_request(self, request: _ArgvRequest, state: _RunState) -> None:
+        if request.principal is not None:
+            from agent_runtime.chats import ConversationOwnerError
+            try:
+                request.principal.require_live()
+            except ConversationOwnerError:
+                state.code = 2
+                return
         cached = None
         if state.cache_key is not None:
             state.fingerprint = self.fingerprint()
@@ -545,6 +580,12 @@ class ArgvLanes:
             turn_request_id=turn_request_id,
             from_gateway=_is_gateway(connection),
         )
+        from agent_runtime.chats import current_chat_principal
+
+        chat_request.principal = current_chat_principal()
+        principal = chat_request.principal
+        if principal is not None and (principal.peer_install_id or principal.computer_grant_current):
+            chat_request.sink = _AuthorizedTurnSink(sink, principal, turn_request_id)
         chat_request.accepted = accept_chat_turn(chat_request)
         with self.inflight_lock:
             if self.drain_state is not None:

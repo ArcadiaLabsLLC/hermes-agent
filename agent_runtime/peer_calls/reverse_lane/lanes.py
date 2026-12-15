@@ -94,7 +94,9 @@ class _Parked:
     attached: bool = False
 
 
-def lane_authenticator(store_root: Path | str) -> Callable[[dict[str, Any], str, Any], HelloAuthOutcome]:
+def lane_authenticator(
+    store_root: Path | str, *, phone_account_scope: _grants.PhoneAccountScope | None = None,
+) -> Callable[[dict[str, Any], str, Any], HelloAuthOutcome]:
     """The phone's lane admitter's credential check: the grant's lane proof, nothing else."""
 
     def authenticate(message: dict[str, Any], nonce: str, binding: Any) -> HelloAuthOutcome:
@@ -113,9 +115,10 @@ def lane_authenticator(store_root: Path | str) -> Callable[[dict[str, Any], str,
         # for another lane.
         grant = _grants.verify_lane_proof(store_root, message.get("device_id"), message.get("proof"),
                                           nonce, lane_id=binding)
-        if grant is None:
+        proof = _grants.bind_computer(store_root, grant, phone_account_scope)
+        if proof is None:
             return HelloAuthOutcome(ok=False, reject_reason=REJECT_BAD_PROOF)
-        return HelloAuthOutcome(ok=True, computer_id=grant.computer_id, computer_grant=grant.level,
+        return HelloAuthOutcome(ok=True, computer_binding=proof, computer_id=grant.computer_id, computer_grant=grant.level,
                                 machine_id=grant.machine_id)
 
     return authenticate
@@ -125,12 +128,14 @@ class ReverseLanes:
     """One serve's reverse lanes: parked and spliced (computer), dialled and admitted (phone)."""
 
     def __init__(self, store_root: Path | str, *, admitter_factory: Callable[[], Any] | None = None,
+                 phone_account_scope: Callable[[], str | None] | None = None,
                  call_admitter_factory: Callable[[], Any] | None = None,
                  log: Callable[[dict[str, Any]], None] | None = None) -> None:
         self._store_root = Path(store_root)
         #: The calls between this engine and your other devices' (``agent_runtime.peer_calls.pair_call``): their
         #: hello arms ride this hook, and they close with these lanes.
-        self.calls = PairCalls(store_root, admitter_factory=call_admitter_factory, log=log)
+        self.calls = PairCalls(store_root, admitter_factory=call_admitter_factory, log=log,
+                               listener_options={"phone_account_scope": phone_account_scope})
         self._admitter_factory = admitter_factory
         self._log = log
         self._lock = threading.Lock()

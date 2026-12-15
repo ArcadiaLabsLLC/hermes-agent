@@ -51,7 +51,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, client_scope as validate_client_scope, recorded_client_scope, require_episode_owner,
-    require_session_owner, session_client_scope,
+    require_peer_owner, require_session_owner, session_client_scope,
 )
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.chats.sessions.chat_list_moves import announce_chat_list_move
@@ -171,7 +171,7 @@ def persona_session_db_for(scope, *, process=None):
 
 
 def persona_chat_ownership(
-    session_id: str, persona_id: str | None, *, client_scope: str | None = None,
+    session_id: str, persona_id: str | None, *, client_scope: str | None = None, peer_install_id: str | None = None,
     independent: bool = False,
     lens_monitor_id: str | None = None,
 ) -> dict:
@@ -183,6 +183,10 @@ def persona_chat_ownership(
     ownership = {"source": PERSONA_CHAT_SESSION_SOURCE, "persona_id": normalized_persona}
     if owner_instance_id := chat_session_owner_instance_id(session_id):
         ownership["persona_instance_id"] = owner_instance_id
+    if peer_install_id is not None:
+        if not peer_install_id or lens_monitor_id is not None or client_scope is not None:
+            raise ValueError("A peer root must have exactly one creator")
+        ownership["peer_install_id"] = peer_install_id
     if client_scope is not None:
         ownership["client_scope"] = validate_client_scope(client_scope)
     if lens_monitor_id is not None:
@@ -241,15 +245,19 @@ def ensure_persona_chat_session(
     client_scope: str | None = None,
     independent: bool = False,
     lens_monitor_id: str | None = None,
+    peer_install_id: str | None = None,
 ) -> bool:
     if session_db is None or not session_id:
         return persona_chat_persistence_failed(
             "session_create", None, required=required
         )
     ownership = persona_chat_ownership(session_id, persona_id, client_scope=client_scope,
-                                       independent=independent, lens_monitor_id=lens_monitor_id)
+                                       independent=independent, lens_monitor_id=lens_monitor_id,
+                                       peer_install_id=peer_install_id)
     try:
         existing = session_db.get_session(session_id)
+        if peer_install_id is not None and existing is not None:
+            require_peer_owner(existing, peer_install_id)
         if client_scope is not None and existing is not None:
             require_session_owner(existing, client_scope)
         session_db.create_session(
@@ -263,6 +271,8 @@ def ensure_persona_chat_session(
         )
         if lens_monitor_id is not None:
             require_episode_owner(session_db.get_session(session_id), lens_monitor_id, client_scope)
+        elif peer_install_id is not None:
+            require_peer_owner(session_db.get_session(session_id), peer_install_id)
         elif client_scope is not None:
             require_session_owner(session_db.get_session(session_id), client_scope)
     except Exception as exc:
@@ -375,6 +385,7 @@ def _historical_episodes(db, receipts):
                (SELECT finish_reason FROM messages WHERE session_id=s.id AND role='user' ORDER BY id LIMIT 1)
         FROM sessions s WHERE s.source=? AND json_valid(s.model_config)
           AND json_type(s.model_config,'$.lens_monitor_id') IS NULL
+          AND json_type(s.model_config,'$.peer_install_id') IS NULL
           AND json_extract(s.model_config,'$.independent_conversation')=1
           AND json_extract(s.model_config,'$.mission_chat_root_id')=s.id
         """, (PERSONA_CHAT_SESSION_SOURCE,))

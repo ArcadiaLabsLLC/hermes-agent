@@ -241,7 +241,7 @@ def test_the_dialer_stops_when_the_computer_answers_from_another_machine(phone, 
     waits parked on a computer whose machine is not its grant's, red."""
 
     device = computer.pair_phone()
-    grants.grant_computer(_phone_root(), computer_install_id="computer-install", pairing_device_id=device.device_id,
+    grants.grant_computer(_phone_root(), phone_account_scope=lambda: "d" * 64, computer_install_id="computer-install", pairing_device_id=device.device_id,
                           computer_machine_id=OTHER_MACHINE)
     answer = phone.rpc("runtime.gateway.reverse.dial", {
         "computer_install_id": "computer-install", "host": "127.0.0.1", "port": computer.gateway_port,
@@ -267,15 +267,15 @@ def test_a_lane_hello_from_another_machine_than_the_grants_is_refused(phone, com
     from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
 
     device = computer.pair_phone()
-    credential = grants.grant_computer(_phone_root(), computer_install_id="computer-install",
+    credential = grants.grant_computer(_phone_root(), phone_account_scope=lambda: "d" * 64, computer_install_id="computer-install",
                                        pairing_device_id=device.device_id, computer_machine_id=OTHER_MACHINE)
     lane_id, nonce = "a" * 32, "b" * 64
     hello = {"op": "hello", "device_id": credential.computer_id, **hello_fields(),
              "proof": reverse_lane_proof(credential.token, nonce, lane_id=lane_id, device_id=credential.computer_id)}
-    outcome = lane_authenticator(_phone_root())(hello, nonce, lane_id)
+    outcome = lane_authenticator(_phone_root(), phone_account_scope=lambda: "d" * 64)(hello, nonce, lane_id)
     assert (outcome.ok, outcome.refusal_detail) == (False, HELLO_MACHINE_MISMATCH)
     right = {**hello, "machine_id": OTHER_MACHINE}
-    admitted = lane_authenticator(_phone_root())(right, nonce, lane_id)
+    admitted = lane_authenticator(_phone_root(), phone_account_scope=lambda: "d" * 64)(right, nonce, lane_id)
     assert (admitted.ok, admitted.machine_id) == (True, OTHER_MACHINE)
 
 

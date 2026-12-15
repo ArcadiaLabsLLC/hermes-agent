@@ -99,7 +99,9 @@ def own_endpoint(store_root: Path | str) -> Endpoint:
     return Endpoint(str(machine), own_namespace(), ensure_install_identity(store_root).install_id)
 
 
-def call_lane_authenticator(store_root: Path | str) -> Callable[[dict[str, Any], str, Any], HelloAuthOutcome]:
+def call_lane_authenticator(
+    store_root: Path | str, *, phone_account_scope: Callable[[], str | None] | None = None,
+) -> Callable[[dict[str, Any], str, Any], HelloAuthOutcome]:
     """A lane's caller: a computer holding this phone's grant, or a device paired here, on the far machine."""
 
     root = Path(store_root)
@@ -123,9 +125,10 @@ def call_lane_authenticator(store_root: Path | str) -> Callable[[dict[str, Any],
                 return refused(address)
             proved = _grants.verify_lane_proof(root, device_id, message.get("proof"), nonce,
                                                lane_id=binding.lane_id)
-            if proved is None:
+            proof = _grants.bind_computer(root, proved, phone_account_scope)
+            if proof is None:
                 return refused()
-            return HelloAuthOutcome(ok=True, computer_id=proved.computer_id, computer_grant=proved.level,
+            return HelloAuthOutcome(ok=True, computer_binding=proof, computer_id=proved.computer_id, computer_grant=proved.level,
                                     machine_id=proved.machine_id)
         return _device_on_lane(root, message, nonce, binding, refused)
 

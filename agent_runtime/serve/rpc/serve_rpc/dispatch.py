@@ -6,12 +6,13 @@ runs the handler.
 from __future__ import annotations
 
 import functools
+from dataclasses import replace
 from typing import Any
 
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.messaging import channel_target_refusal
 from agent_runtime.install_roots import execution_identity
-from agent_runtime.vocabulary import CALLER_DEVICE
+from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER
 
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_CONFLICT,
@@ -171,19 +172,21 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
             decision.detail or f"{name} requires the {decision.tier} tier",
             decision.refusal_data(),
         )
-    if getattr(context.caller, "kind", None) == CALLER_DEVICE:
-        # The account a paired device may act as, checked once here for every verb, so each
-        # handler reads the checked scope in ``params`` and never the one the device named.
-        params, refusal = _device_scoped_params(rid, name, params, context.caller)
-        if refusal is not None:
-            return refusal
+    from agent_runtime.chats import ConversationOwnerError, chat_principal_scope
+
     try:
+        context, params = _authenticated_request(context, name, params)
         if "execution_id" in req and req["execution_id"] != execution_identity()["execution_id"]:
             return err(rid, 4090, "The connected service belongs to another Hermes installation.",
                        {"reason": "execution_identity_mismatch"})
         # The request's ``origin`` (ids only, on the envelope) for this handler and any reply it defers.
-        with origin_scope(origin_token(req)):
-            return fn(rid, params, context)
+        with origin_scope(origin_token(req)), chat_principal_scope(context.principal):
+            answer = fn(rid, params, context)
+            if context.principal is not None:
+                context.principal.require_live()
+            return answer
+    except ConversationOwnerError as exc:
+        return _owner_refusal(rid, exc.reason)
     except Exception as exc:  # the boundary is the point
         return err(
             rid,
@@ -193,22 +196,45 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
         )
 
 
-def _device_scoped_params(rid: Any, name: str, params: dict, caller: Any) -> tuple[dict, dict | None]:
-    """``params`` carrying the account the paired device may act as (``channel.caller_client_scope``),
-    or the refusal frame when it named another (row
-    ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``)."""
+def _owner_refusal(rid: Any, reason: str) -> dict:
+    code = ERR_INVALID_PARAMS if reason == "invalid_client_scope" else ERR_CONFLICT
+    return err(rid, code, "Invalid conversation owner.", {"reason": reason})
 
-    from agent_runtime.chats import ConversationOwnerError
+
+def _authenticated_request(context: RpcContext, name: str, params: dict) -> tuple[RpcContext, dict]:
+    """Resolve authority once, including for strict verbs. Wire scopes can only narrow a request."""
+    from agent_runtime.chats import ChatPrincipal, ConversationOwnerError, checked_client_scope
     from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
 
-    try:
+    caller = context.caller
+    kind = getattr(caller, "kind", None)
+    if kind == CALLER_PEER:
+        if not caller.peer_install_id:
+            raise ConversationOwnerError("peer_install_unknown")
+        return replace(context, principal=ChatPrincipal(peer_install_id=caller.peer_install_id)), params
+    if kind == CALLER_COMPUTER:
+        binding = context.computer_binding
+        if binding is None:
+            raise ConversationOwnerError("device_account_unbound")
+        bound = binding.scope_for(caller.computer_id, caller.computer_grant)
+        scope = checked_client_scope(params, bound, device=True)
+        principal = ChatPrincipal(client_scope=scope, computer_grant_current=binding.current)
+        emit = context.emit
+        if emit is not None:
+            def deliver(frame):
+                if binding.current():
+                    emit(frame)
+
+            context = replace(context, emit=deliver)
+    elif kind == CALLER_DEVICE:
         scope = caller_client_scope(params, caller)
-    except ConversationOwnerError as exc:
-        code = ERR_INVALID_PARAMS if exc.reason == "invalid_client_scope" else ERR_CONFLICT
-        return params, err(rid, code, "Invalid conversation owner.", {"reason": exc.reason})
-    if scope is None or "client_scope" in params or not _hears_client_scope(name):
-        return params, None
-    return {**params, "client_scope": scope}, None
+        principal = ChatPrincipal(client_scope=scope)
+    else:
+        return context, params
+    # Existing verbs which declare client_scope receive the checked projection too.
+    if scope is not None and _hears_client_scope(name):
+        params = {**params, "client_scope": scope}
+    return replace(context, principal=principal), params
 
 
 def _hears_client_scope(name: str) -> bool:

@@ -44,7 +44,7 @@ def _fast_redial(monkeypatch):
 
 def _grant(phone_root, computer: _Engine, *, machine_id: str | None = None) -> grants.ReverseGrantCredential:
     """The phone grants *computer* (its Eternia's offer and accept are the reverse lane's, not this row's)."""
-    return grants.grant_computer(phone_root, computer_install_id=computer.install, pairing_device_id="dev-phone",
+    return grants.grant_computer(phone_root, phone_account_scope=lambda: "d" * 64, computer_install_id=computer.install, pairing_device_id="dev-phone",
                                  computer_machine_id=machine_id or install_address()["machine_id"])
 
 
@@ -57,7 +57,7 @@ def _way(computer_id: str, token: str, *, install: str, port: int, fingerprint: 
 def door(tmp_path):
     """A phone engine listening, and a computer engine; the phone's listener charges no reject penalty."""
     phone_engine, computer = _Engine(tmp_path / "phone-root", "phone"), _Engine(tmp_path / "computer-root", "computer")
-    phone_engine.calls._listener_options = {"server_options": {"reject_penalty_seconds": 0.0}}
+    phone_engine.calls._listener_options["server_options"] = {"reject_penalty_seconds": 0.0}
     try:
         block = phone_engine.calls.listen(host=LOOPBACK)
         assert block["outcome"] == "listening", block
@@ -176,7 +176,7 @@ def test_a_hello_from_another_machine_is_refused_before_the_grants_proof_is_read
         real = grants.verify_dial_proof
         monkeypatch.setattr(grants, "verify_dial_proof", lambda *a, **k: read.append("proof") or real(*a, **k))
         nonce = "n" * 32
-        outcome = grant_listener_authenticator(root)(
+        outcome = grant_listener_authenticator(root, phone_account_scope=lambda: "d" * 64)(
             {"device_id": credential.computer_id, **hello_fields(), "pair_call": {"call": "c" * 32},
              "proof": grant_dial_proof(credential.token, nonce, port=4242, computer_id=credential.computer_id)},
             nonce, 4242)

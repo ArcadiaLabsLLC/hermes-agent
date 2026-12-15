@@ -1,6 +1,7 @@
 """Native catalog isolation and stable paging through the actual RPC dispatcher."""
 from contextlib import closing
 
+from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.agents import persona_instances_dir
@@ -33,7 +34,7 @@ def read_history(*, caller=LOCAL_CONSOLE, **params):
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "history",
         "method": "runtime.operator.conversation.list", "params": {
             "install_id": install, "client_scope": OWNER, **params}},
-        serve_rpc.RpcContext(caller=caller))
+        caller_context(caller))
 
 
 def test_filter_precedes_page_bound_and_cursor_survives_new_conversations(placed_agent):
@@ -211,16 +212,13 @@ def _computer(grant):
                      computer_id="cmp-1", computer_grant=grant)
 
 
-def test_an_account_computer_lists_like_the_phones_own_eternia_and_a_retired_level_lists_nothing(placed_agent):
-    """Hermes row RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN: the Look and Run chats
-    levels (RT-FU-A-LOOK-COMPUTER-LISTS-THE-PHONES-EXISTING-CHATS, review w1122d.1) left with their scope
-    stamping. A computer on the phone's account lists like the phone's own Eternia, every scope kept; a
-    computer stamped with a retired level is refused the list.
-    """
-
+def test_an_account_computer_cannot_list_another_account_even_on_all_accounts(placed_agent):
+    """Removing the principal override exposes the other account before paging."""
+    foreign = create(placed_agent, "other-phone", OTHER)
     phone_chat = create(placed_agent, "phone")
     for caller in (LOCAL_CONSOLE, _computer("account")):
         rows = {row["session_id"]: row for row in read_history(caller=caller, all_accounts=True)["result"]["conversations"]}
+        assert (foreign in rows) == (caller == LOCAL_CONSOLE)
         assert rows[phone_chat]["client_scope"] == OWNER and rows[phone_chat]["readable"], caller
     for retired in ("look", "chat"):
         page = read_history(caller=_computer(retired), all_accounts=True)

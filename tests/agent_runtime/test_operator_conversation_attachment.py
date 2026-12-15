@@ -1,6 +1,7 @@
 """Real profile stores and the RPC dispatcher; no serve or provider process."""
 from contextlib import closing
 
+from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.devices.gateway_identity import ensure_install_identity
@@ -94,12 +95,7 @@ def test_attachment_refuses_retargeting_or_missing_sessions_without_mint(tmp_pat
 
 
 def test_a_computer_reads_like_a_paired_console_device_and_a_retired_level_reads_nothing(tmp_path, monkeypatch):
-    """Hermes row RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN: no scope is stamped
-    on a computer any more. At the account level it reads the phone owner's chat like the desktop operator
-    (the unscoped path), and a ``client_scope`` it names is its own request's, answered by the owner check
-    like any scoped caller's; a computer stamped with a retired level (``look``, ``chat``) reads nothing.
-    """
-
+    """A bound account computer reads the same chats as its paired device."""
     from agent_runtime.vocabulary import CALLER_COMPUTER, TRANSPORT_GATEWAY, RpcCaller
 
     owners = fixture(tmp_path / "phone", monkeypatch, "Owner")
@@ -108,7 +104,7 @@ def test_a_computer_reads_like_a_paired_console_device_and_a_retired_level_reads
         caller = RpcCaller(kind=CALLER_COMPUTER, connection_key="c1", transport=TRANSPORT_GATEWAY,
                            computer_id="cmp_far", computer_grant=grant)
         return serve_rpc.handle_request(dict(jsonrpc="2.0", id="read",
-            method="runtime.operator.conversation.read", params=params), serve_rpc.RpcContext(caller=caller))
+            method="runtime.operator.conversation.read", params=params), caller_context(caller))
 
     assert as_computer("account", owners)["result"]["messages"][0]["text"].startswith("Owner")
     assert call("read", owners)["result"]["messages"][0]["text"].startswith("Owner")

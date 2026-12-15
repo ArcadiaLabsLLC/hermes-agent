@@ -191,6 +191,7 @@ class ServeSession(
         record_end_reason: bool = False,
         parent_pid: int | None = None,
         shell: ServeShell | None = None,
+        phone_account_scope: Callable[[], str | None] | None = None,
     ) -> None:
         #: The host-process concerns (registry row, sidecars, build stamp, token) —
         #: :mod:`hermes_cli.harness_parts.serve.shell`. Checked FIRST: a lever the
@@ -198,6 +199,7 @@ class ServeSession(
         self.shell: ServeShell = shell if shell is not None else default_shell()
         self.shell.refuse_levers(socket_lane=socket_lane, service=service,
                                  record_end_reason=record_end_reason, parent_pid=parent_pid)
+        self.phone_account_scope = phone_account_scope
         self.reader = reader
         self._suggestions = None
         self._provider_signins = None

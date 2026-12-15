@@ -62,7 +62,7 @@ length of it. Accept-and-hand-off is the only shape the lane admits.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 
 from agent_runtime.chat_turn.engine.operator_files import FILE_FLAG, OperatorFilesInvalid, normalize_files, store_files
@@ -280,6 +280,7 @@ class ChatTurnRequest:
     #: refused ``turn_payload_conflict``.
     argv: list[str]
     correlation_id: str | None = None
+    peer_root: str | None = None
     client_scope: str | None = None
     #: How the reply comes BACK (``--stream``), never what was sent. Kept out of
     #: :attr:`argv` so it is out of the fingerprint: a client that re-sends the
@@ -780,6 +781,7 @@ def normalize_peer_chat_execute(
 
     return ChatTurnRequest(
         verb=PEER_CHAT_EXECUTE_METHOD,
+        peer_root=clarify_session or session_id or None,
         turn_request_id=turn_request_id,
         # The peer install rides the replay SCOPE, which the two local verbs
         # have no equivalent of and this one needs: ``turn_request_id`` is
@@ -948,7 +950,10 @@ def _perform_chat_turn(
     lose.
     """
 
-    from agent_runtime.chats import validate_conversation_access
+    from agent_runtime.chats import (
+        ChatPrincipal, chat_principal_scope, current_chat_principal, peer_chat_selection,
+        require_peer_chat, validate_conversation_access,
+    )
     from agent_runtime.chats import ConversationOwnerError
 
     try:
@@ -956,6 +961,23 @@ def _perform_chat_turn(
         if chat_verb is None:  # pragma: no cover - the registry is the only caller
             raise ChatTurnInvalid("unknown_chat_verb", f"unknown chat verb: {verb}")
         request = chat_verb.normalize(params, peer_install_id or "")
+        principal = current_chat_principal()
+        if principal is not None:
+            principal.require_live()
+        if verb == PEER_CHAT_EXECUTE_METHOD:
+            peer = peer_install_id or ""
+            if principal is None:
+                principal = ChatPrincipal(peer_install_id=peer)
+            if principal.peer_install_id != peer:
+                raise ConversationOwnerError("foreign_session")
+            if request.peer_root and params.get("session_id") and request.peer_root != params["session_id"]:
+                raise ConversationOwnerError("foreign_session")
+            root = request.peer_root
+            if not root and not params.get("new_session"):
+                root = peer_chat_selection(params["target"].strip(), peer)
+            if root:
+                require_peer_chat(root, peer)
+            principal = replace(principal, peer_session_id=root)
         if request.client_scope is not None:
             validate_conversation_access({"client_scope": request.client_scope,
                                          "session_id": params.get("session_id"),
@@ -994,10 +1016,20 @@ def _perform_chat_turn(
             turn_request_id=request.turn_request_id,
             verb=request.verb,
             session_scope=request.session_scope,
-            admission_scope=chat_verb.admission_scope(request.session_scope),
+            admission_scope=(principal.peer_session_id if principal else None)
+            or chat_verb.admission_scope(request.session_scope),
         ) as reservation:
             reservation.verify_payload(request.argv)
             if reservation.replayed and reservation.state is not None:
+                if verb == PEER_CHAT_EXECUTE_METHOD:
+                    original = reservation.record.peer_root
+                    if original:
+                        require_peer_chat(original, peer)
+                    # A failed first send (e.g. unknown teammate) never had a root. Only
+                    # its own peer-scoped failure receipt can be replayed.
+                    elif request.peer_root or (reservation.record.state != STATE_ACCEPTED
+                                               and not reservation.record.exit_code):
+                        raise ConversationOwnerError("foreign_session")
                 return ChatTurnOutcome(result=reservation.replay_ack())
             ack: dict[str, Any] = {
                 "turn_request_id": request.turn_request_id,
@@ -1015,12 +1047,16 @@ def _perform_chat_turn(
             # ordering ``mark_accepted`` exists to refuse.
             request_id = mint_chat_turn_request_id()
             ack["request_id"] = request_id
-            reservation.mark_accepted(ack, request_id=request_id)
+            if principal is not None:
+                principal.require_live()
+            reservation.mark_accepted(ack, request_id=request_id,
+                                      peer_root=principal.peer_session_id if principal else None)
             # RT-COURSE-TURN-SECRETS: held for the turn; the serve's turn wrapper binds and
             # drops them (``_spawn_chat_turn``). A refused or failed spawn drops them here.
             turn_secrets.put(request.turn_request_id, request.secrets)
             try:
-                spawn(request_id, request.spawn_argv, request.turn_request_id)
+                with chat_principal_scope(principal):
+                    spawn(request_id, request.spawn_argv, request.turn_request_id)
             except BaseException as exc:
                 turn_secrets.drop(request.turn_request_id)
                 if not isinstance(exc, ChatTurnSpawnRefused):
@@ -1042,6 +1078,9 @@ def _perform_chat_turn(
             ack["idempotent_replay"] = False
             ack["settled"] = False
             return ChatTurnOutcome(result=ack)
+    except ConversationOwnerError as exc:
+        return ChatTurnOutcome(refusal=ChatTurnRefusal(
+            kind=REFUSED_CONFLICT, message="Conversation unavailable.", data={"reason": exc.reason}))
     except ChatTurnReservationError as exc:
         return ChatTurnOutcome(
             refusal=ChatTurnRefusal(

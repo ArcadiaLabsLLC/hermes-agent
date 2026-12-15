@@ -455,7 +455,7 @@ def test_the_withdraw_is_a_device_verb_never_a_local_console_or_computer_one():
                             transport="gateway")
     frame = handle_request({"jsonrpc": "2.0", "id": "w", "method": "runtime.gateway.reverse.withdraw", "params": {}},
                            RpcContext(caller=computer))
-    assert frame["error"]["data"]["reason"] == "not_a_device", frame
+    assert frame["error"]["data"]["reason"] == "device_account_unbound", frame
 
 
 # ── the phone offers again when the computer lost its side (hermes row
@@ -537,7 +537,7 @@ def test_an_accept_naming_an_older_grant_gets_one_new_offer(phone, computer):
     device = _accepted(phone, computer)
     old_id = accepts.list_accepts(computer.root)[0].computer_id
     # The phone granted again and that offer never landed (e.g. the computer's serve restarted before its take).
-    grants.grant_computer(_phone_root(), computer_install_id=INSTALL, pairing_device_id=device.device_id,
+    grants.grant_computer(_phone_root(), phone_account_scope=lambda: "d" * 64, computer_install_id=INSTALL, pairing_device_id=device.device_id,
                           computer_machine_id=install_address()["machine_id"])
     current = grants.grant_for_install(_phone_root(), INSTALL).computer_id
     assert current != old_id
@@ -578,7 +578,10 @@ def test_held_answers_only_a_paired_device_and_only_its_own_rows(phone, computer
         frame = handle_request({"jsonrpc": "2.0", "id": "h", "method": "runtime.gateway.reverse.held", "params": {}},
                                RpcContext(caller=caller, reverse_lanes=lane))
         assert "result" not in frame, (name, frame)
-        assert frame["error"]["data"]["reason"] in ("not_a_device", "scope_denied"), (name, frame)
+        if name == "computer lane":
+            assert frame["error"]["data"]["reason"] == "device_account_unbound"
+        else:
+            assert frame["error"]["data"]["reason"] in ("not_a_device", "scope_denied"), (name, frame)
     assert handle_request({"jsonrpc": "2.0", "id": "h", "method": "runtime.gateway.reverse.held", "params": {}},
                           RpcContext(caller=vocabulary.STDIO_OWNER, reverse_lanes=lane))["error"]["data"]["reason"] \
         == "not_a_device"

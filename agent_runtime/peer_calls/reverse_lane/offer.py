@@ -114,16 +114,21 @@ def _one_shot(**way: Any) -> str | None:
 
 def grant_and_offer(store_root: Any, *, computer_install_id: str, computer_machine_id: str, host: str,
                     port: int, cert_fingerprint: str, device_id: str, token: str, level: str,
-                    phone_install_id: str) -> dict[str, Any]:
+                    phone_install_id: str, phone_account_scope: _grants.PhoneAccountScope | None,
+                    replacing: _grants.ReverseGrant | None = None) -> dict[str, Any]:
     """Grant *computer_install_id* at *level* and offer it its credential. ``ok`` or ``reason``.
 
     A new grant replaces any the computer held (``grants.grant_computer``): one level, so there is
     nothing to change in place, and the computer's Eternia takes the new offer by itself.
     """
 
-    credential = _grants.grant_computer(store_root, computer_install_id=computer_install_id,
-                                        pairing_device_id=device_id, computer_machine_id=computer_machine_id,
-                                        level=level)
+    try:
+        credential = _grants.grant_computer(
+            store_root, computer_install_id=computer_install_id, pairing_device_id=device_id,
+            computer_machine_id=computer_machine_id, level=level,
+            phone_account_scope=phone_account_scope, replacing=replacing)
+    except _grants.GrantUnavailable as exc:
+        return {"ok": False, "reason": str(exc)}
     reason = _one_shot(host=host, port=port, cert_fingerprint=cert_fingerprint, device_id=device_id,
                        token=token, machine_id=computer_machine_id, method=OFFER_METHOD, params={
                            "computer_id": credential.computer_id, "token": credential.token,
@@ -168,7 +173,8 @@ def ask_held(*, host: str, port: int, cert_fingerprint: str, device_id: str, tok
 
 
 def reoffer(store_root: Any, *, computer_install_id: str, computer_machine_id: str, host: str, port: int,
-            cert_fingerprint: str, device_id: str, token: str, phone_install_id: str) -> dict[str, Any]:
+            cert_fingerprint: str, device_id: str, token: str, phone_install_id: str,
+            phone_account_scope: _grants.PhoneAccountScope | None) -> dict[str, Any]:
     """Offer this computer its grant again, only when it no longer holds it. ``ok`` (``state``) or ``reason``.
 
     Re-sends a grant the phone already made: ``no_grant`` when the phone holds none for this computer
@@ -180,6 +186,8 @@ def reoffer(store_root: Any, *, computer_install_id: str, computer_machine_id: s
     current = _grants.grant_for_install(store_root, computer_install_id)
     if current is None or current.pairing_device_id != device_id or current.machine_id != computer_machine_id:
         return {"ok": False, "reason": "no_grant"}
+    if current.client_scope != _grants.phone_account(phone_account_scope):
+        return {"ok": False, "reason": "device_account_unbound"}
     held = ask_held(host=host, port=port, cert_fingerprint=cert_fingerprint, device_id=device_id, token=token,
                     machine_id=computer_machine_id)
     if not held.get("ok"):
@@ -189,9 +197,14 @@ def reoffer(store_root: Any, *, computer_install_id: str, computer_machine_id: s
             _grants.revoke_install_grants(store_root, computer_install_id)
         return {"ok": False, "reason": reason}
     # MUTATION: test only that an accept exists (not its id) and the older-accept test mints nothing.
+    if current.client_scope != _grants.phone_account(phone_account_scope):
+        return {"ok": False, "reason": "device_account_unbound"}
+    if _grants.grant_for_install(store_root, computer_install_id) != current:
+        return {"ok": False, "reason": "no_grant"}
     if current.computer_id in (held.get("accepted"), held.get("offered")):
         return {"ok": True, "computer_id": current.computer_id, "level": current.level, "state": "held"}
     return grant_and_offer(store_root, computer_install_id=computer_install_id,
                            computer_machine_id=computer_machine_id, host=host, port=port,
                            cert_fingerprint=cert_fingerprint, device_id=device_id, token=token,
-                           level=current.level, phone_install_id=phone_install_id)
+                           level=current.level, phone_install_id=phone_install_id,
+                           phone_account_scope=phone_account_scope, replacing=current)

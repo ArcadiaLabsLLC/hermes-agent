@@ -30,6 +30,7 @@ def open_reverse_lanes(session: Any) -> Any:
     store_root = getattr(session, "store_root_path", None)
     if store_root is None:
         return None
+    account = getattr(session, "phone_account_scope", None)
     from agent_runtime.peer_calls import ReverseLanes, lane_authenticator
 
     def admitter() -> Any:
@@ -42,7 +43,7 @@ def open_reverse_lanes(session: Any) -> Any:
             hello_payload=session._hello_ok_frame,
             # No root token on a lane: the grant's lane proof is the only credential.
             token_provider=lambda: None,
-            authenticator=lane_authenticator(store_root),
+            authenticator=lane_authenticator(store_root, phone_account_scope=account),
             transport_name=GATEWAY_TRANSPORT,
             frame_contract=SERVE_SCHEMA_VERSION,
             on_disconnect=session._on_connection_closed,
@@ -61,15 +62,15 @@ def open_reverse_lanes(session: Any) -> Any:
             dispatch_line=session._handle_socket_line,
             hello_payload=session._hello_ok_frame,
             token_provider=lambda: None,
-            authenticator=call_lane_authenticator(store_root),
+            authenticator=call_lane_authenticator(store_root, phone_account_scope=account),
             transport_name=GATEWAY_TRANSPORT,
             frame_contract=SERVE_SCHEMA_VERSION,
             on_disconnect=session._on_connection_closed,
             log=session._service_log,
         )
 
-    return ReverseLanes(store_root, admitter_factory=admitter, call_admitter_factory=call_admitter,
-                        log=session._service_log)
+    return ReverseLanes(store_root, phone_account_scope=account, admitter_factory=admitter,
+                        call_admitter_factory=call_admitter, log=session._service_log)
 
 
 def close_reverse_lanes(lanes: Any, reason: str) -> None:

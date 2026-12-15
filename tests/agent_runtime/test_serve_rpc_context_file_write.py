@@ -30,6 +30,7 @@ import json
 
 import pytest
 
+from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import chat_live_log
 from agent_runtime.agents import agent_file_handles
@@ -66,7 +67,7 @@ def _computer(grant: str) -> RpcCaller:
 
 def _call(method: str, params: dict | None = None, *, caller=STDIO_OWNER) -> dict:
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "w1", "method": method, "params": params or {}},
-                                    serve_rpc.RpcContext(caller=caller, transport=TRANSPORT_GATEWAY))
+                                    caller_context(caller, transport=TRANSPORT_GATEWAY))
 
 
 def _handle(data: bytes) -> str:

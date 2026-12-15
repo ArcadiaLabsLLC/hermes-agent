@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import chat_live_log
 
@@ -60,7 +61,7 @@ def _device(tier: str = TIER_CONSOLE) -> RpcCaller:
 def _call(method: str, params: dict | None = None, *, caller=STDIO_OWNER) -> dict:
     return serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "m1", "method": method, "params": params or {}},
-        serve_rpc.RpcContext(caller=caller),
+        caller_context(caller),
     )
 
 
@@ -400,7 +401,13 @@ def _far_completions(monkeypatch, handle: str, size: int) -> None:
     )
 
 
-def test_the_peer_keyhole_serves_a_local_artifact_to_a_paired_install(seeded):
+def test_the_peer_keyhole_serves_a_local_artifact_to_a_paired_install(seeded, tmp_path):
+    from contextlib import closing
+    from hermes_state import SessionDB
+
+    with closing(SessionDB(tmp_path / "state.db")) as db:
+        db.create_session("persona_chat_test", source="mission_chat",
+                          model_config={"peer_install_id": PEER.peer_install_id})
     reply = _peer_call({"handle": "sha256:" + hashlib.sha256(seeded[1]).hexdigest()})
 
     assert base64.b64decode(reply["result"]["data"]) == seeded[1]
@@ -778,7 +785,7 @@ def test_the_per_caller_answer_is_the_write_verbs_gate():
     from agent_runtime.serve.rpc.serve_rpc import media
 
     def may(caller) -> bool:
-        return media._caller_may_write_context_files(serve_rpc.RpcContext(caller=caller))
+        return media._caller_may_write_context_files(caller_context(caller))
 
     assert may(_device(TIER_CONSOLE)) and may(STDIO_OWNER) and may(_computer("account"))
     assert not may(_computer("look")) and not may(_computer("chat"))

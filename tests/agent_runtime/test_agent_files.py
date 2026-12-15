@@ -26,6 +26,7 @@ import time
 import pytest
 from hermes_time import now
 
+from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.chat_tools import call_authorization as ca
 from agent_runtime import vocabulary
 from agent_runtime.serve import serve_rpc
@@ -81,7 +82,7 @@ def _folder(tmp_path, name: str, files: dict[str, bytes | str]) -> str:
 def _call(method: str, params: dict, caller=vocabulary.LOCAL_CONSOLE) -> dict:
     frame = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "t", "method": method, "params": {"persona_instance_id": INSTANCE, **params}},
-        context=RpcContext(caller=caller))
+        context=caller_context(caller))
     return frame
 
 

@@ -139,6 +139,7 @@ def handshake(
     connection.peer_secret_expires_at = outcome.issued_peer_secret_expires_at
     connection.computer_id = outcome.computer_id
     connection.computer_grant = outcome.computer_grant
+    connection.computer_binding = outcome.computer_binding
     server._rate_limiter.record_success()
     # Symmetry the first pass missed: a completed handshake proves the lane
     # is reachable and answering, so the SILENCE throttle has nothing left

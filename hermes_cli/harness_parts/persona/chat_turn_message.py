@@ -97,9 +97,21 @@ def _cmd_mission_chat_message(args) -> int:
     # h-prereq-window: the send_prep_receipt's join key, the one chat_turn_accept_to_anchor carries.
     turn_phases.receipt_turn = getattr(args, "client_message_id", None)
     # Home's ready chat becomes a visible chat with its first message (RT-HOME-KEEPS-ONE-HIDDEN-CHAT-READY-...).
-    from agent_runtime.chats import promote_on_send
+    from agent_runtime.chats import current_chat_principal, promote_on_send, require_peer_chat
 
-    promote_on_send(getattr(args, "session_id", None))
+    principal = current_chat_principal()
+    peer = principal.peer_install_id if principal else None
+    if principal is not None:
+        principal.require_live()
+    if peer:
+        # The dispatcher resolved either an owned root or a fresh mint. Never run the
+        # ordinary default selection a second time on this side of the worker handoff.
+        args.session_id = principal.peer_session_id
+        args.new_session = not args.session_id
+        if args.session_id:
+            require_peer_chat(args.session_id, peer)
+    else:
+        promote_on_send(getattr(args, "session_id", None))
     # Baseline for Stage 4's ``registry_probe_rounds``. The registry's counter
     # is cumulative and thread-local (serve reuses pooled threads across turns),
     # so the turn's number is a DELTA and the near end of it has to be sampled
@@ -308,6 +320,12 @@ def _cmd_mission_chat_message(args) -> int:
         )
         _mission_chat_emit(args, data)
         return 2
+    if peer and session_id:
+        from agent_runtime.chats import require_peer_owner
+
+        if session_id != principal.peer_session_id:
+            raise ConversationOwnerError("foreign_session")
+        require_peer_owner(session_db.get_session(session_id), peer)
     if session_id and is_canonical_session_persistence(session_db):
         owner = persona_chat_session_owner(session_db, session_id)
         owner_instance = None
@@ -423,7 +441,7 @@ def _cmd_mission_chat_message(args) -> int:
         # this dispatch supersedes is the lineage a later reader follows back
         # (recorded as `_dispatched_from`, reported as `predecessor_session_id`).
         # Read-only — `resolve_…` never mints.
-        existing_root = resolve_default_chat_session_id_for_instance(
+        existing_root = None if peer else resolve_default_chat_session_id_for_instance(
             instance_store,
             persona_id=normalized_persona,
             persona_instance_id=persona_instance_id,
@@ -498,11 +516,15 @@ def _cmd_mission_chat_message(args) -> int:
                 args, instance_store=instance_store, session_db=session_db,
                 normalized_persona=normalized_persona, persona_instance_id=persona_instance_id,
                 client_message_id=client_message_id, session_id=session_id, mint_title=mint_title,
-                existing_root=existing_root, requested_by_session=requested_by_session,
+                existing_root=existing_root, requested_by_session=requested_by_session, peer=peer,
             )
             if refused is not None:
                 return refused
             session_id = minted.session_id
+            if peer:
+                from agent_runtime.chat_turn import bind_peer_turn_root, turn_secrets
+
+                bind_peer_turn_root(turn_secrets.current_turn_request_id(), peer, session_id)
             session_established = session_established_payload(
                 dispatch_decision,
                 fresh=True,
@@ -656,7 +678,7 @@ def _dispatching_chat_owner(session_db, requested_by_session) -> str | None:
 
 
 def _mint_send_root(args, *, instance_store, session_db, normalized_persona, persona_instance_id,
-                    client_message_id, session_id, mint_title, existing_root, requested_by_session):
+                    client_message_id, session_id, mint_title, existing_root, requested_by_session, peer=None):
     """The send lane's fresh-root mint through the ONE mint (``mint_chat_root``), its typed refusals
     emitted here: ``(minted, None)``, or ``(None, exit_code)`` once the refusal frame is out."""
     from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
@@ -672,6 +694,7 @@ def _mint_send_root(args, *, instance_store, session_db, normalized_persona, per
                 or f"send:{client_message_id}"
             ),
             title=mint_title,
+            peer_install_id=peer, select=peer is None,
             dispatched_from={
                 "predecessor_chat_session_id": existing_root,
                 "requested_by_session": requested_by_session,

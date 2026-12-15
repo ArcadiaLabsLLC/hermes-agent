@@ -571,6 +571,8 @@ class MessageHandling:
                 transport=getattr(connection, "transport", "stdio"),
                 emit=sink.emit,
                 caller=caller_for_connection(connection),
+                computer_binding=getattr(connection, "computer_binding", None),
+                phone_account_scope=getattr(self, "phone_account_scope", None) if connection is None else None,
                 spawn_chat_turn=partial(self._spawn_chat_turn, sink, connection),
                 spawn_reply=partial(self._spawn_reply, sink),
                 interrupt_operator=partial(interrupt_operator_turn, self),

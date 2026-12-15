@@ -117,8 +117,13 @@ def caller_client_scope(params: dict, caller: Any) -> str | None:
     own credential and acts as the scope it names. Raises ``ConversationOwnerError``."""
 
     from agent_runtime.chats import checked_client_scope
-    from agent_runtime.vocabulary import CALLER_DEVICE
+    from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE
 
+    if getattr(caller, "kind", None) == CALLER_COMPUTER:
+        from agent_runtime.chats import current_chat_principal
+
+        principal = current_chat_principal()
+        return checked_client_scope(params, principal.client_scope if principal else None, device=True)
     if getattr(caller, "kind", None) != CALLER_DEVICE:
         return checked_client_scope(params, None, device=False)
     return checked_client_scope(params, _device_identity(caller.device_id)[1], device=True)

@@ -304,9 +304,8 @@ def _peer_agent_chat_cancel(
 # This verb is the other end: A spends that handle, B answers with the bytes.
 #
 # It is deliberately the ONLY new door, and it is a keyhole rather than a door:
-# no index, no reference, no path, no enumeration. A peer can spend a name it
-# was given and can learn nothing else — which is the reference-out/handle-in
-# asymmetry of the whole family, applied across an install boundary.
+# no index, no reference, no path, no enumeration. A handle only resolves
+# through a log belonging to the authenticated peer's own conversation.
 
 
 @method("peer.media.get", tier=TIER_CONSOLE)
@@ -370,7 +369,16 @@ def _peer_media_get(
 
     # Local rows only: a handle this install holds as a REMOTE row is
     # ``unknown_handle`` here, never a second proxy hop (``read_peer_media``).
-    answer = read_peer_media(raw)
+    from agent_runtime.chats import ConversationOwnerError, require_peer_chat
+
+    def admits(session: str) -> bool:
+        try:
+            require_peer_chat(session, peer_install_id)
+            return True
+        except ConversationOwnerError:
+            return False
+
+    answer = read_peer_media(raw, chat_admits=admits)
     if isinstance(answer, MediaRefusal):
         return media_refused(rid, "peer.media.get", answer)
     artifact, data = answer
@@ -613,15 +621,9 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
 
     Result: ``agent_chat_open``'s dict plus ``contract`` and ``peer``.
 
-    **``target`` is required, and that is the security decision in this
-    handler.** With only a session id this would be a transcript reader: a
-    caller could spend any session id it ever saw against any thread on this
-    machine. With the target, the SAME lane guard the local ``agent_chat_open``
-    applies runs here — ``_session_belongs_to_chat_lane``, through the shared
-    ``peer_directory.read_chat_lane_tail`` — so a session that is not part of
-    that teammate's chat lane is ``foreign_session`` exactly as it is locally. A
-    paired install can spend a pointer it was handed and can discover nothing
-    else, which is ``peer.media.get``'s asymmetry applied to conversations.
+    The thread must belong to the named target and to the authenticated
+    install. ``peer_directory.read_chat_lane_tail`` checks the lane and asks
+    Chats to verify the creator on the same store before and after reading.
 
     **The tier is ``console``** because transcript text is the operator's own
     conversation: ``read`` is deliberately open to a caller the transport could
@@ -680,7 +682,8 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
             {"reason": PEER_UNSUPPORTED_PERSONA_REASON},
         )
 
-    data = read_chat_lane_tail(target, session_id=session_id, limit=limit or 20, peer=True)
+    data = read_chat_lane_tail(target, session_id=session_id, limit=limit or 20, peer=True,
+                               peer_install_id=peer_install_id)
     if data.get("ok") is False:
         kind = str(data.get("error_kind") or "")
         # An unknown teammate and a foreign session keep their own words; any

@@ -41,7 +41,9 @@ _FOREIGN = ("pairing_code", "peer_code", "peer_install_id", "reverse_lane", "rev
 DEFAULT_HOST = "0.0.0.0"
 
 
-def grant_listener_authenticator(store_root: Path | str) -> Callable[[dict[str, Any], str, Any], HelloAuthOutcome]:
+def grant_listener_authenticator(
+    store_root: Path | str, *, phone_account_scope: Callable[[], str | None] | None = None,
+) -> Callable[[dict[str, Any], str, Any], HelloAuthOutcome]:
     """The listener's one credential: a computer holding this phone's grant, on the grant's machine."""
 
     root = Path(store_root)
@@ -66,9 +68,10 @@ def grant_listener_authenticator(store_root: Path | str) -> Callable[[dict[str, 
         if address is not None:
             return refused(address)
         proved = _grants.verify_dial_proof(root, computer_id, message.get("proof"), nonce, port=port)
-        if proved is None:
+        proof = _grants.bind_computer(root, proved, phone_account_scope)
+        if proof is None:
             return refused()
-        return HelloAuthOutcome(ok=True, computer_id=proved.computer_id, computer_grant=proved.level,
+        return HelloAuthOutcome(ok=True, computer_binding=proof, computer_id=proved.computer_id, computer_grant=proved.level,
                                 machine_id=proved.machine_id)
 
     return authenticate
@@ -78,10 +81,12 @@ class GrantListener:
     """One serve's phone listener: opened and closed on its Eternia's word, never by itself."""
 
     def __init__(self, store_root: Path | str, *, accept: Callable[[Any, Any, Any], str | None],
+                 phone_account_scope: Callable[[], str | None] | None = None,
                  boot_id: str = "pair-call-listener", frame_contract: int = 1,
                  log: Callable[[dict[str, Any]], None] | None = None,
                  server_options: dict[str, Any] | None = None) -> None:
         self._store_root = Path(store_root)
+        self._phone_account_scope = phone_account_scope
         self._accept = accept
         self._boot_id = boot_id
         self._frame_contract = frame_contract
@@ -110,7 +115,8 @@ class GrantListener:
             server = ServeSocketServer(
                 self._store_root, boot_id=self._boot_id, dispatch_line=_never_served,
                 hello_payload=lambda message, connection: {"event": "hello_ok"},
-                token_provider=lambda: None, authenticator=grant_listener_authenticator(self._store_root),
+                token_provider=lambda: None, authenticator=grant_listener_authenticator(
+                    self._store_root, phone_account_scope=self._phone_account_scope),
                 ssl_context=server_ssl_context(self._store_root), host=host, port=port, transport_name="gateway",
                 frame_contract=self._frame_contract, log=self._log, handoff=self._hook, **self._server_options)
             bound = server.bind()

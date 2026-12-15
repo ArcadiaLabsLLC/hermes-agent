@@ -1,9 +1,12 @@
 """Opaque client ownership in native session metadata; no account directory."""
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 import json
 import re
-from typing import Any, Mapping
+from typing import Any, Callable, Iterator, Mapping
 
 __layer__ = "models"
 
@@ -15,7 +18,7 @@ class ConversationOwnerError(ValueError):
 
 
 def client_scope(value: Any) -> str | None:
-    """A Launcher digest is a namespace, never a credential or user ID."""
+    """An Eternia digest is a namespace, never a credential or user ID."""
     if value is None:
         return None
     if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
@@ -56,10 +59,10 @@ def recorded_client_scope(row: Mapping[str, Any]) -> str | None:
 
 
 def session_client_scope(row: Mapping[str, Any]) -> str | None:
-    """The chat audience. An unattributed episode is never an ordinary shared CLI chat."""
+    """The chat audience. Peer roots and unattributed episodes stay private to scoped clients."""
     config = _owner_config_from_row(row)
     owner = _chat_owner_digest(config)
-    if "lens_monitor_id" in config and owner is None:
+    if "peer_install_id" in config or ("lens_monitor_id" in config and owner is None):
         return _OPERATOR_ONLY
     return owner
 
@@ -69,6 +72,45 @@ def require_episode_owner(row: Mapping[str, Any], monitor_id: str, expected: str
     config = _owner_config_from_row(row)
     if not monitor_id or config.get("lens_monitor_id") != monitor_id or _chat_owner_digest(config) != expected:
         raise ConversationOwnerError("conversation_owner_changed")
+
+
+@dataclass(frozen=True, slots=True)
+class ChatPrincipal:
+    """Authenticated request facts. The worker receives this value separately from its argv."""
+
+    peer_install_id: str | None = None
+    client_scope: str | None = None
+    computer_grant_current: Callable[[], bool] | None = None
+    peer_session_id: str | None = None
+
+    def require_live(self) -> None:
+        if self.computer_grant_current is not None and not self.computer_grant_current():
+            raise ConversationOwnerError("device_account_unbound")
+
+
+_principal: ContextVar[ChatPrincipal | None] = ContextVar("chat_principal", default=None)
+
+
+def current_chat_principal() -> ChatPrincipal | None:
+    return _principal.get()
+
+
+@contextmanager
+def chat_principal_scope(principal: ChatPrincipal | None) -> Iterator[None]:
+    token = _principal.set(principal)
+    try:
+        yield
+    finally:
+        _principal.reset(token)
+
+
+def require_peer_owner(row: Mapping[str, Any], peer_install_id: str) -> None:
+    """A peer never adopts a local, account-owned, unreadable or another install's root."""
+    config = _owner_config_from_row(row)
+    creator = config.get("peer_install_id")
+    if (not peer_install_id or not creator or creator != peer_install_id
+            or "client_scope" in config or "lens_monitor_id" in config):
+        raise ConversationOwnerError("foreign_session")
 
 
 def require_session_owner(row: Mapping[str, Any], expected: str | None) -> str | None:

@@ -252,6 +252,7 @@ def read_chat_lane_tail(
     limit: Any = 20,
     requested_by_session: Any = None,
     peer: bool = False,
+    peer_install_id: str | None = None,
 ) -> dict[str, Any]:
     """The bounded tail of ONE chat lane, as a dict. ONE implementation, two doors.
 
@@ -340,7 +341,18 @@ def read_chat_lane_tail(
             "messages": [],
         }
 
-    data = persona_chat_session_messages(session_id=target_session, limit=bounded)
+    if peer:
+        from agent_runtime.chats import existing_chat_session, require_peer_owner
+
+        try:
+            with existing_chat_session(session_id=target_session) as chat:
+                require_peer_owner(chat.row, peer_install_id)
+                data = persona_chat_session_messages(session_id=target_session, limit=bounded, session_db=chat.db)
+                require_peer_owner(chat.db.get_session(target_session), peer_install_id)
+        except Exception:
+            return {"ok": False, "error_kind": "foreign_session", "error": "Thread unavailable."}
+    else:
+        data = persona_chat_session_messages(session_id=target_session, limit=bounded)
     if data.get("ok") is False:
         # Propagated, never flattened into the success envelope: ``count: 0``
         # over an UNREAD transcript is the single most misleading answer

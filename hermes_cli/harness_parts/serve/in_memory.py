@@ -344,10 +344,23 @@ class EmbeddedServe:
     its default model was seeded gets one at start (RT-FU-A-PHONE-SIGNED-IN-BEFORE-AN-UPGRADE-GETS-A-DEFAULT-MODEL-TOO).
     """
 
-    def __init__(self, on_frame: Callable[[str], None], **options: Any) -> None:
+    def __init__(self, on_frame: Callable[[str], None], *,
+                 phone_account_scope: Callable[[], str | None] | None = None, **options: Any) -> None:
+        """Read the signed-in account digest from a thread-safe host callback, never from a frame.
+
+        The host returns None during account changes and when signed out. Without the callback
+        this serve issues and honours no computer grants.
+        """
         self._pipe = InMemoryPipe()
         self._sink = _LineSink(on_frame)
-        self._options = {"shell": EmbeddedShell(), "default_model_reconcile": _reconcile_default_model, **options}
+        # Only the host can read the signed-in account. Keep the callback live across
+        # account changes and sign-out, including on connections already open.
+        self._options = {
+            "phone_account_scope": phone_account_scope,
+            "shell": EmbeddedShell(),
+            "default_model_reconcile": _reconcile_default_model,
+            **options,
+        }
         self._thread: threading.Thread | None = None
         self._exit_code: int | None = None
         self._error: BaseException | None = None

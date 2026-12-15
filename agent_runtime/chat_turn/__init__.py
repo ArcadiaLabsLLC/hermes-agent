@@ -353,6 +353,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "queued_request_id": "agent_runtime.chat_turn.engine.chat_root_send_runner",
     "QUEUED_SEND_PROBE_OWNER": "agent_runtime.chat_turn.engine.chat_root_send_runner",
     "QueuedSendRunner": "agent_runtime.chat_turn.engine.chat_root_send_runner",
+    "bind_peer_turn_root": "agent_runtime.chat_turn.engine.chat_turn_reservations",
     "read_chat_turn_receipt": "agent_runtime.chat_turn.engine.chat_turn_reservations",
     "read_settle": "agent_runtime.chat_turn.engine.chat_turn_settles",
     "readied_for_worker": "agent_runtime.chat_turn.warmup.readiness_demand",

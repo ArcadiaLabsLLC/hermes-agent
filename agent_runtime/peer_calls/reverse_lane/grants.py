@@ -1,6 +1,7 @@
 """The phone's grants: which paired computer may drive this phone's engine, and how much.
 
 ``<store_root>/gateway/reverse_grants.json``, one row per granted computer. A row holds
+the verified phone account digest at issuance (missing or invalid means no access),
 the grant LEVEL (one value, ``account``: the phone's own Eternia grants only a computer it proved is
 on the phone's account, answered by ``call_authorization.paired_device_answers``; a row still holding
 the retired ``look`` or ``chat`` reads as no grant, so its computer's next hello is refused, with no
@@ -25,7 +26,7 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import COMPUTER_GRANT_ACCOUNT, COMPUTER_GRANTS
 from agent_runtime.vocabulary import now_iso
-from agent_runtime.devices import clean_machine_id
+from agent_runtime.devices import clean_machine_id, decode_client_scope
 from agent_runtime.devices import gateway_dir
 from agent_runtime.devices import device_verifier, grant_dial_proof_from_verifier, reverse_proof_from_verifier
 from agent_runtime.store import read_json_object as _read_json
@@ -35,6 +36,11 @@ from agent_runtime.store import write_secure_json as _write_secure
 __layer__ = "stores"
 
 __all__ = [
+    "ComputerBinding",
+    "GrantUnavailable",
+    "PhoneAccountScope",
+    "bind_computer",
+    "phone_account",
     "GRANT_ACCOUNT",
     "GRANT_LEVELS",
     "REVERSE_GRANTS_FILENAME",
@@ -68,6 +74,7 @@ class ReverseGrant:
     level: str
     computer_install_id: str
     pairing_device_id: str
+    client_scope: str
     created_at: str
     #: The computer's machine id, from the phone's account record at the grant: the computer's lane
     #: hello must name it before its proof is read, and the phone's dials check the computer's answer
@@ -141,13 +148,16 @@ def _write(store_root: Path | str, rows: dict[str, dict[str, Any]]) -> None:
 
 
 def _grant_row(computer_id: str, row: dict[str, Any]) -> ReverseGrant | None:
+    scope = decode_client_scope(row.get("client_scope"))
+    if scope is None:
+        return None
     level = row.get("level")
     install = str(row.get("computer_install_id") or "").strip()
     pairing = str(row.get("pairing_device_id") or "").strip()
     machine = clean_machine_id(row.get("machine_id"))
     if level not in GRANT_LEVELS or not install or not pairing or not row.get("verifier") or machine is None:
         return None
-    return ReverseGrant(computer_id=computer_id, level=str(level), computer_install_id=install,
+    return ReverseGrant(computer_id=computer_id, client_scope=scope, level=str(level), computer_install_id=install,
                         pairing_device_id=pairing, created_at=str(row.get("created_at") or ""),
                         machine_id=machine)
 
@@ -159,8 +169,50 @@ def _grant_id_text(value: Any) -> str:
     return text
 
 
+PhoneAccountScope = Callable[[], str | None]
+
+
+def phone_account(source: PhoneAccountScope | None) -> str | None:
+    """Only the embedded host knows the phone's signed-in chat account. Never use a wire value."""
+    try:
+        return decode_client_scope(source()) if source is not None else None
+    except Exception:
+        # The native account bridge can disappear on sign-out or shutdown.
+        return None
+
+
+@dataclass(frozen=True, slots=True)
+class ComputerBinding:
+    """A proved grant, pinned to the issuing store and the host's live account."""
+
+    root: Path
+    grant: ReverseGrant
+    account: PhoneAccountScope
+
+    def scope_for(self, computer_id: str | None, level: str | None) -> str | None:
+        if self.grant.computer_id != computer_id or self.grant.level != level or not self.current():
+            return None
+        return self.grant.client_scope
+
+    def current(self) -> bool:
+        return (phone_account(self.account) == self.grant.client_scope
+                and lookup_grant(self.root, self.grant.computer_id) == self.grant)
+
+
+def bind_computer(root: Path | str, grant: ReverseGrant | None,
+                  account: PhoneAccountScope | None) -> ComputerBinding | None:
+    if account is None or grant is None or phone_account(account) != grant.client_scope:
+        return None
+    return ComputerBinding(Path(root), grant, account)
+
+
+class GrantUnavailable(ValueError):
+    """The signed-in account or the grant to replace changed before issuance."""
+
+
 def grant_computer(store_root: Path | str, *, computer_install_id: str, pairing_device_id: str,
-                   computer_machine_id: str, level: str = GRANT_ACCOUNT) -> ReverseGrantCredential:
+                   computer_machine_id: str, phone_account_scope: PhoneAccountScope | None,
+                   level: str = GRANT_ACCOUNT, replacing: ReverseGrant | None = None) -> ReverseGrantCredential:
     """Grant the computer this phone is paired with as ``pairing_device_id``; mint its credential.
 
     One grant per computer install: a new grant replaces the old one, whose credential stops
@@ -177,11 +229,19 @@ def grant_computer(store_root: Path | str, *, computer_install_id: str, pairing_
     computer_id = f"cmp-{secrets.token_hex(8)}"
     token = secrets.token_hex(32)
     with _lock(store_root):
+        # The host may sign out while this worker waits for another writer.
+        scope = phone_account(phone_account_scope)
+        if scope is None:
+            raise GrantUnavailable("device_account_unbound")
         rows = _rows(store_root)
+        if replacing is not None:
+            old = _grant_row(replacing.computer_id, rows.get(replacing.computer_id, {}))
+            if old != replacing or replacing.client_scope != scope:
+                raise GrantUnavailable("no_grant")
         replaced = [cid for cid, row in rows.items() if row.get("computer_install_id") == install]
         for cid in replaced:
             rows.pop(cid, None)
-        rows[computer_id] = {"level": level, "computer_install_id": install, "pairing_device_id": pairing,
+        rows[computer_id] = {"level": level, "client_scope": scope, "computer_install_id": install, "pairing_device_id": pairing,
                              "machine_id": machine, "verifier": device_verifier(token), "created_at": now_iso()}
         _write(store_root, rows)
     _notify(replaced)

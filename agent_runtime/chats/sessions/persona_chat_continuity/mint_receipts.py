@@ -25,7 +25,7 @@ from typing import Any
 
 from agent_runtime.chats.locations import persona_chat_mint_receipts_dir
 from agent_runtime.chats.sessions.conversation_owner import (
-    ConversationOwnerError, require_episode_owner, require_session_owner,
+    ConversationOwnerError, require_episode_owner, require_peer_owner, require_session_owner,
 )
 from agent_runtime.running_work import superseded_session_id
 from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
@@ -75,6 +75,7 @@ def mint_chat_root(
     dispatched_from: dict[str, Any] | None = None,
     client_scope: str | None = None,
     lens_monitor_id: str | None = None,
+    peer_install_id: str | None = None,
 ) -> MintedChatRoot:
     """Reserve-then-create one persona instance chat root, idempotently.
 
@@ -110,6 +111,12 @@ def mint_chat_root(
     will resolve.
     """
 
+    if peer_install_id is not None:
+        if not peer_install_id or lens_monitor_id is not None or client_scope is not None or select:
+            raise ConversationOwnerError("foreign_session")
+        # The mint ledger is shared with local opens. Give the peer a disjoint key per install.
+        idempotency_key = "peer:" + hashlib.sha256(
+            json.dumps([peer_install_id, idempotency_key]).encode()).hexdigest()
     return ChatRootMint(
         instance_store=instance_store,
         session_db=session_db,
@@ -121,6 +128,7 @@ def mint_chat_root(
         dispatched_from=dispatched_from,
         client_scope=client_scope,
         lens_monitor_id=lens_monitor_id,
+        peer_install_id=peer_install_id,
     ).run()
 
 
@@ -164,6 +172,7 @@ class ChatRootMint:
         dispatched_from: dict[str, Any] | None,
         client_scope: str | None,
         lens_monitor_id: str | None = None,
+        peer_install_id: str | None = None,
     ) -> None:
         self.instance_store = instance_store
         self.session_db = session_db
@@ -175,6 +184,7 @@ class ChatRootMint:
         self.dispatched_from = dispatched_from
         self.client_scope = client_scope
         self.lens_monitor_id = lens_monitor_id
+        self.peer_install_id = peer_install_id
         self.bind_target_id = ""
         self.transaction: PersonaChatMintTransaction | None = None
         self.root = ""
@@ -243,6 +253,8 @@ class ChatRootMint:
         persisted = self.session_db.get_session(self.root)
         if persisted is None:
             raise ConversationOwnerError("session_not_found")
+        if self.peer_install_id is not None:
+            require_peer_owner(persisted, self.peer_install_id)
         require_session_owner(persisted, self.client_scope)
         if self.lens_monitor_id is not None:
             require_episode_owner(persisted, self.lens_monitor_id, self.client_scope)
@@ -299,6 +311,7 @@ class ChatRootMint:
                 client_scope=self.client_scope,
                 lens_monitor_id=self.lens_monitor_id,
                 independent=not self.select,
+                peer_install_id=self.peer_install_id,
             )
         except Exception:
             self.retract()
@@ -325,6 +338,7 @@ class ChatRootMint:
                 client_scope=self.client_scope,
                 lens_monitor_id=self.lens_monitor_id,
                 independent=not self.select,
+                peer_install_id=self.peer_install_id,
             ),
             "mission_chat_root_id": self.root,
             "persona_instance_id": self.instance_id,

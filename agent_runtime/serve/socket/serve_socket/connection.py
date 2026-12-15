@@ -62,6 +62,7 @@ class SocketConnection:
     #: proof verified.
     computer_id: str | None = None
     computer_grant: str | None = None
+    computer_binding: Any = None  # Internal proof, never included in the greeting.
     #: The machine id the credential row bound this caller to (``HelloAuthOutcome.machine_id``),
     #: or this machine's own for the loopback token; ``None`` when nothing proved one. Set once,
     #: in ``_handshake``; ``RpcCaller.route_owner`` renders it as the route's first segment.
