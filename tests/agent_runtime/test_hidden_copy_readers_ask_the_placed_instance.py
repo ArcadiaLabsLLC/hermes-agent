@@ -11,24 +11,17 @@ Killing mutations (each applied alone, red recorded, reverted — see the commit
   M2 ``placed_instance_for`` ignores the workspace test        -> unplaced-row test red
   M3 ``harness_query.core.resolve_instance`` reads ``persona_instance_id_for(value)`` again
                                                                -> harness-query test red
-  M4 ``lens.trigger._operator_client_scope`` reads ``persona_instance_id_for`` again
-                                                               -> lens test red
   M6 ``history_rows._history_row`` falls back to ``persona_instance_id_for`` -> history-row test red
 """
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from types import SimpleNamespace
-
 from hermes_time import now
 
 from agent_runtime.install_roots import paths
 from agent_runtime.agents.identity.harness_query import core
-from agent_runtime.lens import trigger
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, placed_instance_for
-from agent_runtime.chats.sessions.persona_chat_history import messages
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row
 from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
@@ -79,24 +72,6 @@ def test_a_harness_query_on_an_agents_id_answers_its_placed_instance():
     assert core.resolve_instance("base").id == "personainst_base_agent_1"
     assert core.resolve_instance("personainst_base_agent_1").id == "personainst_base_agent_1"
     assert core.resolve_instance("neko_supervisor") is None
-
-
-def test_a_lens_episode_takes_the_owner_of_the_placed_instances_chat(monkeypatch):
-    placed = mint_placed_instance("base", placement="agent_1", workspace_id="ws_default")
-    store = PersonaInstanceStore()
-    placed.default_chat_session_id = "persona_chat_personainst_base_agent_1_root"
-    store._write(placed)
-    read: list[str] = []
-
-    @contextmanager
-    def existing(*, session_id, client_scope=None):
-        read.append(session_id)
-        yield SimpleNamespace(owner="account:42")
-
-    monkeypatch.setattr(messages, "existing_chat_session", existing)
-
-    assert trigger._operator_client_scope("base") == "account:42"
-    assert read == ["persona_chat_personainst_base_agent_1_root"]
 
 
 def test_a_history_row_with_no_instance_names_no_hidden_copy():

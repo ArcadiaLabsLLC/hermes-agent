@@ -72,12 +72,13 @@ def workspace_param(params: dict | None) -> str | None:
 
 
 def _monitors(store: LensStore) -> dict[str, tuple[str, str | None]]:
-    """``monitor_id -> (state, workspace_id)`` for every stored monitor."""
+    """``monitor_id -> (state, workspace_id)`` for the principal's visible monitors."""
 
     if not store.exists():
         return {}
+    visible, owners = store.principal.predicate("monitor_id")
     with store.connection() as conn:
-        rows = conn.execute("SELECT monitor_id, state, workspace_id FROM monitors").fetchall()
+        rows = conn.execute(f"SELECT monitor_id, state, workspace_id FROM monitors WHERE {visible}", owners).fetchall()
     return {monitor_id: (state, workspace) for monitor_id, state, workspace in rows}
 
 
@@ -114,9 +115,10 @@ def with_scope(store: LensStore, rows: Iterable[dict[str, Any]], *, workspace_id
 def workspace_monitor_ids(store: LensStore, workspace_id: str | None) -> set[str] | None:
     """The monitors of ``workspace_id``; None (no filter) when it is None."""
 
-    if workspace_id is None:
+    if workspace_id is None and store.principal.scope is None:
         return None
-    return {monitor_id for monitor_id, (_, workspace) in _monitors(store).items() if workspace == workspace_id}
+    return {monitor_id for monitor_id, (_, workspace) in _monitors(store).items()
+            if workspace_id is None or workspace == workspace_id}
 
 
 def is_orphaned(store: LensStore, episode: Episode) -> bool:
@@ -143,9 +145,11 @@ def close_orphans(store: LensStore, now: datetime, *, workspace_id: str | None =
     monitors = _monitors(store)
     only = None if monitor_ids is None else set(monitor_ids)
     marks = ",".join("?" * len(_OPEN))
+    visible, owners = store.principal.predicate("monitor_id")
     with store.connection() as conn:
         bodies = [json.loads(row[0]) for row in conn.execute(
-            f"SELECT body FROM episodes WHERE state IN ({marks}) ORDER BY monitor_id, rule_id, ordinal", _OPEN)]
+            f"SELECT body FROM episodes WHERE {visible} AND state IN ({marks}) ORDER BY monitor_id, rule_id, ordinal",
+            (*owners, *_OPEN))]
     closed = []
     for body in bodies:
         if only is not None and body["monitor_id"] not in only:
@@ -170,13 +174,8 @@ def close_orphan(store: LensStore, episode_id: str, now: datetime, *,
     ``episode_contended`` when every compare-and-set loses to another writer."""
 
     for _ in range(EPISODE_WRITE_ATTEMPTS):
-        row = None
-        if store.exists():
-            with store.connection() as conn:
-                row = conn.execute("SELECT body FROM episodes WHERE id = ?", (episode_id,)).fetchone()
-        if row is None:
-            raise LensStoreError(StoreRefusal.EPISODE_NOT_FOUND)
-        body = json.loads(row[0])
+        episode = store.episode_by_id(episode_id)
+        body = episode.to_json()
         monitors = _monitors(store)
         if workspace_id is not None and (monitors.get(body["monitor_id"]) or (None, None))[1] != workspace_id:
             raise LensStoreError(StoreRefusal.EPISODE_NOT_FOUND)
@@ -184,7 +183,6 @@ def close_orphan(store: LensStore, episode_id: str, now: datetime, *,
             raise LensStoreError(StoreRefusal.EPISODE_SETTLED)
         if orphan_reason(monitors, body) is None:
             raise LensStoreError(StoreRefusal.EPISODE_NOT_ORPHANED)
-        episode = Episode.from_json(body)
         settled = resolved(episode, now)
         # Compare-and-set: a writer that moved the row first is re-read, never overwritten.
         if store.move_episode(episode, settled, announce=True):

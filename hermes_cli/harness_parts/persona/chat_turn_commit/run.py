@@ -16,7 +16,7 @@ from agent_runtime.chat_turn import with_file_lines
 from agent_runtime.chat_turn import with_media_lines
 from agent_runtime.running_work import relay_policy
 from agent_runtime.install_roots import paths
-from agent_runtime.chats import is_auxiliary_chat
+from agent_runtime.chats import is_auxiliary_chat, verified_turn_account
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import resolve_mission_chat_turn_seconds
 from agent_runtime.observability import ContextBuildLaps
@@ -662,9 +662,7 @@ class _RunPhases:
                 session_db=self.session_db,
                 persist_agent_session=True,
             ).mission_chat_reply(
-                # Instance model-override tier folded in (api_mode included);
-                # the chat-session override still wins via the explicit
-                # provider_override/model_override args below.
+                # The chat-session override wins over the instance tier (including api_mode).
                 self.persona,
                 self.chat_message,
                 session_id=self.active_session_id,
@@ -678,6 +676,7 @@ class _RunPhases:
                 relay_sender_marker=self.relay_sender_marker,
                 attended=attended_for_requester(self.turn_record.requested_by),
                 root_chat_session_id=self.session_id,
+                turn_account=verified_turn_account(self.session_db, self.session_id, args),
                 client_message_id=self.client_message_id,
                 # Whose approval policy governs this turn (an agent request's target follows its lead's).
                 requested_by_session=self.requested_by_session,

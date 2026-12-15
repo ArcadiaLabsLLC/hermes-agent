@@ -61,7 +61,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 from .wire_value import (
     WireError,
@@ -118,12 +118,24 @@ def is_push_feed(feed: dict[str, Any]) -> bool:
     return feed.get("kind") == FeedKind.PUSH.value
 
 
+def _source_parts(url: str) -> SplitResult | None:
+    """Access the lazy port property before an invalid origin reaches a poll or sign-in."""
+    try:
+        parts = urlsplit(url)
+        if parts.scheme in ("http", "https") and parts.hostname and parts.port != 0:
+            return parts
+    except ValueError:
+        return None
+    return None
+
+
 def source_url(value: Any) -> str:
     """An absolute http(s) URL with a host, no userinfo and no fragment."""
 
     text = bounded_string(value, maximum=2048)
-    parts = urlsplit(text)
-    require(parts.scheme in ("http", "https") and bool(parts.hostname), "source url", WireRefusal.INVALID_STRING)
+    parts = _source_parts(text)
+    if parts is None:
+        raise WireError(WireRefusal.INVALID_STRING, "source url")
     require(parts.username is None and parts.password is None, "credential in url", WireRefusal.INVALID_STRING)
     require(not parts.fragment, "fragment in url", WireRefusal.INVALID_STRING)
     return text
@@ -212,9 +224,12 @@ def address_parts(url: str) -> tuple[str, str, int]:
     """``(scheme, lowercase name, effective port)`` of an http(s) address: the one normal form the
     host budget keys a host by and a credential is saved for."""
 
-    parts = urlsplit(url)
-    scheme = parts.scheme.lower()
-    return scheme, (parts.hostname or "").lower(), parts.port or _DEFAULT_PORTS.get(scheme, 0)
+    parts = _source_parts(url)
+    if parts is None:
+        # Legacy malformed manifests have no usable origin. One bad feed
+        # must not abort a whole polling pass or inherit a default port.
+        return "", "", 0
+    return parts.scheme, parts.hostname.lower(), parts.port or _DEFAULT_PORTS[parts.scheme]
 
 
 def read_only_statement(value: Any) -> str:

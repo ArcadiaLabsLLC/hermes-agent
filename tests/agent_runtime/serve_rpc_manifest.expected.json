@@ -1329,7 +1329,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 7,
+  "revision": 8,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",

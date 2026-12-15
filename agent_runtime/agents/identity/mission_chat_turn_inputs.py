@@ -77,6 +77,7 @@ class MissionChatTurn:
     #: from ``requested_by``; None leaves upstream's session-source rule in charge.
     attended: bool | None = None
     root_chat_session_id: str | None = None
+    turn_account: tuple[str | None] | None = None
     client_message_id: str | None = None
     #: The dispatching agent's chat root (``agent_chat_send``); None for a person's own send.
     requested_by_session: str | None = None

@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from .revision import bump_store_revision
+from .revision import bump_store_revision, install_visible_revisions
 
 __layer__ = "stores"
 
@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS monitors (
   digest TEXT, body BLOB, draft BLOB, updated_ms INTEGER NOT NULL,
   proposed INTEGER NOT NULL DEFAULT 0, proposed_by TEXT, workspace_id TEXT, client_scope TEXT,
   recipe_hash TEXT, draft_recipe_hash TEXT);
+CREATE TABLE IF NOT EXISTS lens_publications (monitor_id TEXT PRIMARY KEY, digest TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS observations (
   monitor_id TEXT NOT NULL, feed_id TEXT NOT NULL, sequence INTEGER NOT NULL,
   observed_ms INTEGER NOT NULL, received_ms INTEGER NOT NULL, value REAL, reason TEXT NOT NULL,
@@ -88,6 +89,7 @@ def open_store_db(path: Path) -> Iterator[sqlite3.Connection]:
             conn.executescript(_SCHEMA)
             add_budget_tables(conn)
             add_action_tables(conn)
+            install_visible_revisions(conn)
             with conn:
                 before = conn.total_changes
                 yield conn

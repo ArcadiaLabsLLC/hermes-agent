@@ -408,7 +408,8 @@ def test_a_conversion_with_no_current_rate_is_a_gap_fx_stale():
 def test_preview_shows_the_total_with_its_own_rate_read():
     from agent_runtime.lens.sources import preview_reads
 
-    reads = preview_reads(read_manifest(_total_cost_manifest()), client=_shop(1.25), resolver=lambda host: PUBLIC)
+    reads = preview_reads(read_manifest(_total_cost_manifest()), owner=None,
+                          client=_shop(1.25), resolver=lambda host: PUBLIC)
     assert {feed: result.value for feed, result in reads.items()} == {"us": 440.0, "uk": 375.0, "gbpusd": 1.25}
 
 

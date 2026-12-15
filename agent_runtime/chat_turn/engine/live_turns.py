@@ -48,6 +48,7 @@ __all__ = [
     "call_on_thread",
     "interrupt_tool_call",
     "interrupt_turn",
+    "lens_turn_scope",
     "live_turn",
     "live_turn_view",
     "persona_instance_of",
@@ -128,6 +129,7 @@ class _Turn:
     calls: dict[str, _Call] = field(default_factory=dict)
     workdir: str = ""
     asked_by_marker: str = ""
+    turn_account: tuple[str | None] | None = None
 
 
 @dataclass(eq=False)
@@ -245,6 +247,7 @@ def live_turn(
         session_id=str(session_id or ""),
         persona_instance_id=str(persona_instance_id or ""),
         agent=agent,
+        turn_account=getattr(request, "turn_account", None),
         workdir=str(getattr(request, "workdir", "") or ""),
         asked_by_marker=str(getattr(request, "persona_chat_user_finish_reason", "") or ""),
     )
@@ -315,6 +318,22 @@ def set_call_worker(turn_id: str | None, call_id: Any, tid: int) -> None:
         call = turn.calls.get(str(call_id or "").strip()) if turn is not None else None
         if call is not None:
             call.exec_tid = tid
+
+
+def lens_turn_scope() -> tuple[str | None] | None:
+    """The verified sender of exactly this live agent turn, never a tool argument or a cached actor."""
+    from agent_runtime.vocabulary import current_persona_turn_agent, current_turn_origin
+
+    agent, origin = current_persona_turn_agent(), current_turn_origin()
+    if agent is None or not origin or not origin["chat_session_id"]:
+        return None
+    # The context captured both ids when this call began. A cached agent may now
+    # be running a different account's turn while an old tool thread winds down.
+    with _LIVE.lock:
+        turn = _LIVE.turns.get(origin["turn_id"])
+        if turn is None or turn.agent is not agent or turn.session_id != origin["chat_session_id"]:
+            return None
+        return turn.turn_account
 
 
 def persona_instance_of(agent: Any) -> str | None:

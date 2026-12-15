@@ -125,14 +125,40 @@ def _runtime_events_after(rid: Any, params: dict, context: RpcContext | None = N
         cursor, types, limit = _cursor_param(params), _types_param(params), _limit_param(params)
     except _Refused as refused:
         return err(rid, ERR_INVALID_PARAMS, str(refused), {"reason": refused.reason})
-    page = read_after(cursor, lambda event: event.type in types, limit=limit)
+    from agent_runtime.lens import LensRefusal
+    from agent_runtime.serve.rpc.serve_rpc.lens import _caller_store, _REFUSAL_CODES
+
+    try:
+        store = _caller_store(params, context)
+    except LensRefusal as exc:
+        return err(rid, _REFUSAL_CODES[exc.kind.value], exc.summary, {"reason": exc.reason.value})
+
+    def visible(event):
+        if event.type not in types:
+            return False
+        if store.principal.scope is None:
+            return True
+        if event.type == "persona_chat.turn_ended":
+            from agent_runtime.chats import readable_chat_ids
+
+            return bool(readable_chat_ids([event.payload.get("root_chat_session_id")],
+                                          client_scope=store.principal.scope))
+        return store.admits_event(event.payload)
+
+    def projected(event):
+        payload = project_payload(event.type, event.payload)
+        if store.principal.scope is not None:
+            payload.pop("store_revision", None)
+        return payload
+
+    page = read_after(cursor, visible, limit=limit)
     reply: dict[str, Any] = {
         "events": [
             {
                 "event_id": format_cursor(page.journal, end),
                 "type": event.type,
                 "at": to_jsonable(event.ts),
-                "payload": project_payload(event.type, event.payload),
+                "payload": projected(event),
             }
             for end, event in page.events
         ],

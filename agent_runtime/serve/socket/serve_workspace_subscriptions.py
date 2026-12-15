@@ -71,10 +71,10 @@ __all__ = [
     "OFFICE_PATCH_METHOD",
     "OFFICE_SUBSCRIPTIONS",
     "OWNER_FACT",
-    "publish_lens_change",
-    "publish_office_change",
     "PERSONA_INSTANCE_CHANGED_METHOD",
     "PERSONA_INSTANCE_SUBSCRIPTIONS",
+    "publish_lens_change",
+    "publish_office_change",
     "release_all",
     "watch_as_account",
 ]
@@ -107,8 +107,8 @@ def release_all(key: Any) -> None:
 
 def publish_lens_change(kind: str, store_revision: int, monitor_id: str | None, owner: str | None) -> int:
     """Push one Lens change (``runtime.lens.changed`` ``{store_revision, kind, monitor_id}``, no Lens data) to the
-    Lens subscribers whose account may read the monitor it names (``owner``, its sealing account); a change naming
-    no monitor reaches every subscriber; with no subscriber nothing is built. The Lens's change listener: the serve
+    Lens subscribers whose account may read the monitor it names (``owner``, its original creator). Only shared shelf changes
+    reach all subscribers. The Lens's change listener: the serve
     registers it on the Lens store's listener list (``runtime.lens.subscribe``), so the Lens imports nothing above
     it."""
 
@@ -116,9 +116,9 @@ def publish_lens_change(kind: str, store_revision: int, monitor_id: str | None, 
         return 0
     # MUTATION: return 0 here and test_a_lens_write_pushes_one_notice_to_a_subscriber reddens.
     params = {"store_revision": store_revision, "kind": kind, "monitor_id": monitor_id}
-    owned = {OWNER_FACT: owner} if monitor_id else None
-    # MUTATION: publish with no facts here and test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor
-    # reddens (account B's device hears account A's monitor).
+    # Only an explicit shelf change is shared. Private adoption carries a monitor id.
+    owned = {"shared_recipe": True} if kind == "recipe" and not monitor_id else {OWNER_FACT: owner}
+    # Missing facts fail closed even on an authenticated connection.
     return LENS_SUBSCRIPTIONS.publish(LENS_WATCH_KEY, params, owned)
 
 

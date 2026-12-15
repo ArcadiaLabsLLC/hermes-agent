@@ -24,6 +24,7 @@ def last_rule_receipt_ms(store: LensStore, monitor_id: str, rule_id: str) -> int
 
     if not store.exists():
         return None
+    store.principal.require_operator()
     with store.connection() as conn:
         row = conn.execute(
             "SELECT MAX(r.started_ms) FROM receipts r JOIN episodes e ON e.id = r.episode_id "
@@ -37,14 +38,16 @@ TURN_ADMISSION = "read_only"
 
 
 def turns_today(store: LensStore, now: datetime) -> int:
-    """Turns every monitor began on ``now``'s UTC day: receipts that held a read-only turn.
+    """Turns visible monitors began on ``now``'s UTC day: receipts that held a read-only turn.
     A digest is ONE turn: its members' receipts (``digested``) share the leader's."""
 
     if not store.exists():
         return 0
     day = now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    visible, owners = store.principal.predicate("monitor_id")
     with store.connection() as conn:
         return int(conn.execute(
-            "SELECT COUNT(*) FROM receipts WHERE started_ms >= ? AND started_ms < ? AND tool_admission = ? "
-            "AND outcome != ?",
-            (to_ms(day), to_ms(day + timedelta(days=1)), TURN_ADMISSION, ReceiptOutcome.DIGESTED.value)).fetchone()[0])
+            f"SELECT COUNT(*) FROM receipts WHERE {visible} AND started_ms >= ? AND started_ms < ? "
+            "AND tool_admission = ? AND outcome != ?",
+            (*owners, to_ms(day), to_ms(day + timedelta(days=1)), TURN_ADMISSION,
+             ReceiptOutcome.DIGESTED.value)).fetchone()[0])

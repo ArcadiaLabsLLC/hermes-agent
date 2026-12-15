@@ -1,4 +1,8 @@
-"""The Lens store revision: ONE number that moves whenever the Lens store changes.
+"""The Lens store revision moves with changes visible to the reader.
+
+Operators read the transaction counter. Accounts see their own committed row
+changes plus shared shelf edits. The two counters are independent and must
+never be compared across accounts.
 
 ``RT-LENS-STORE-HAS-ONE-REVISION`` (Eternia ``TASK-LENS-READS-FROM-ONE-STORE``). Eternia's Lens
 panels used to refresh on a dozen different cues and missed changes made elsewhere; now every Lens
@@ -30,6 +34,52 @@ __layer__ = "stores"
 
 #: Seconds a shelf bump waits for the store's write lock (the poller holds it for one poll).
 _BUMP_WAIT_SECONDS = 5.0
+
+
+# Account watermarks count only visible writes. The operator keeps the single
+# home-wide transaction counter. Shared shelf edits advance every reader by one.
+_VISIBLE = """CREATE TABLE IF NOT EXISTS lens_visible_revision (
+    audience TEXT PRIMARY KEY, revision INTEGER NOT NULL)"""
+_MONITOR_TABLES = ("monitors", "observations", "rollups", "episodes", "receipts",
+                   "receipt_rollups", "ingress_routes", "lens_actions", "episode_spend")
+
+
+def install_visible_revisions(conn: sqlite3.Connection) -> None:
+    """Install once per file. Triggers cover background jobs and external realm rekeys too."""
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'lens_visible_monitors_insert'").fetchone():
+        return
+    conn.execute(_VISIBLE)
+    # Create atomically, including the marker trigger. No trigger gets an owner
+    # from a caller or a workspace, only the current monitor row.
+    statements = []
+    for table in (*_MONITOR_TABLES, "budget_limits"):
+        for op in ("insert", "update", "delete"):
+            row = "old" if op == "delete" else "new"
+            match = (f"{row}.scope = 'monitor:' || monitor_id" if table == "budget_limits"
+                     else f"monitor_id = {row}.monitor_id")
+            statements.append(f"""
+                CREATE TRIGGER IF NOT EXISTS lens_visible_{table}_{op} AFTER {op} ON {table}
+                BEGIN
+                    INSERT INTO lens_visible_revision (audience, revision)
+                    SELECT client_scope, 1 FROM monitors WHERE {match} AND client_scope IS NOT NULL
+                    ON CONFLICT(audience) DO UPDATE SET revision = revision + 1;
+                END;""")
+    conn.executescript("BEGIN IMMEDIATE;\n" + "\n".join(statements) + "\nCOMMIT;")
+
+
+def read_visible_revision(path: Path, owner: str | None) -> int:
+    """Never substitute the global revision for an account, even on a failed read."""
+    if owner is None:
+        return read_store_revision(path)
+    if not path.is_file():
+        return 0
+    try:
+        with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=1.0)) as conn:
+            row = conn.execute("SELECT SUM(revision) FROM lens_visible_revision WHERE audience IN (?, '')",
+                               (owner,)).fetchone()
+    except sqlite3.Error:
+        return 0
+    return int(row[0] or 0)
 
 
 def bump_store_revision(conn: sqlite3.Connection) -> None:
@@ -75,3 +125,6 @@ def bump_lens_revision() -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path, timeout=_BUMP_WAIT_SECONDS)) as conn, conn:
         bump_store_revision(conn)
+        conn.execute(_VISIBLE)
+        conn.execute("INSERT INTO lens_visible_revision VALUES ('', 1) "
+                     "ON CONFLICT(audience) DO UPDATE SET revision = revision + 1")

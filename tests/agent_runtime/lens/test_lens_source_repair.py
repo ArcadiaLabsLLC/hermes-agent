@@ -100,7 +100,7 @@ def test_only_an_open_source_broken_episode_admits_a_repair():
     assert store.get("status")["draft"] is not None
 
 
-def test_a_repair_cannot_carry_rules_or_write_over_a_pending_draft_or_store_a_dead_source():
+def test_a_repair_cannot_carry_rules_or_write_over_a_pending_draft_or_store_a_dead_source(operator_turn):
     store = _sealed()
     _broken(store)
     with pytest.raises(WireError):

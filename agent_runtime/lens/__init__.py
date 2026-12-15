@@ -79,6 +79,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "lens_recipes_root": "agent_runtime.lens.locations",
     "lens_revision": "agent_runtime.lens.revision",
     "LENS_TOOLSET": "agent_runtime.lens.tool",
+    "migrate_episode_chat_owners": "agent_runtime.lens.store_owner",
+    "LensPrincipal": "agent_runtime.lens.store_owner",
     "LensOwnerError": "agent_runtime.lens.store_owner",
     "LensRefusal": "agent_runtime.lens.wire_value",
     "LensStore": "agent_runtime.lens.store",

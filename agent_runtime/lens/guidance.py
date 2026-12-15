@@ -75,6 +75,7 @@ def workspace_guidance(store: LensStore, workspace_id: str | None) -> dict[str, 
 def set_workspace_guidance(store: LensStore, workspace_id: str | None, text: Any) -> dict[str, Any]:
     """Write the workspace default (``text``), or forget it (``None``: back to the shipped text)."""
 
+    store.principal.require_operator()
     with store.connection() as conn:
         conn.execute(_SCHEMA)
         if text is None:

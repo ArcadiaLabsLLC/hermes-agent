@@ -63,7 +63,7 @@ from .manifest import money_best_of_members, read_manifest
 from .rules import is_source_broken, manifest_rule, source_broken_rule_id
 from .store import LensStore
 from .store_values import LensStoreError, StoreRefusal, to_ms
-from .store_proposals import draft_digest, read_equivalence, record_evidence
+from .store_proposals import read_equivalence
 from .wire_value import LensRefusal, bounded_int, canonical_json, checked_object, opaque_id, require
 
 __layer__ = "lanes"
@@ -310,8 +310,19 @@ def _tool_answer(body: Any) -> str:
         return json.dumps({"error": exc.reason.value} | ({"detail": exc.detail} if exc.detail else {}))
 
 
+def _turn_store() -> LensStore:
+    """Only the verified executing turn supplies authority. A persona is not an account."""
+    from agent_runtime.chat_turn import lens_turn_scope
+    from .store_owner import LensOwnerError, LensPrincipal, OwnerRefusal
+
+    identity = lens_turn_scope()
+    if identity is None:
+        raise LensOwnerError(OwnerRefusal.TURN_UNBOUND)
+    return LensStore(principal=LensPrincipal(identity[0]))
+
+
 def handle_lens_read(args: dict[str, Any], **kwargs: Any) -> str:
-    return _tool_answer(lambda: read_lens(args))
+    return _tool_answer(lambda: read_lens(args, store=_turn_store()))
 
 
 LENS_PROPOSE_SCHEMA: dict[str, Any] = {
@@ -386,19 +397,12 @@ def propose_monitor(args: Any, *, store: LensStore | None = None, client: Any = 
                               "persona_id": m.get("persona_id"), **optional_keys})
     evidence = _equivalence_evidence(manifest, m.get("equivalence"))
     store = store or LensStore()
-    try:
-        store.get(monitor_id)
-    except LensStoreError as exc:
-        if exc.reason is not StoreRefusal.NOT_FOUND:
-            raise
-    else:
-        raise LensStoreError(StoreRefusal.EXISTS)
-    preview = preview_reads(manifest, client=client, resolver=resolver)
+    owner = store.preview_owner(monitor_id, new_only=True)
+    preview = preview_reads(manifest, owner=owner, client=client, resolver=resolver)
     from .store_scope import active_workspace_id
 
-    monitor = store.create(manifest, proposal=True, proposer=_calling_persona(), workspace_id=active_workspace_id())
-    if evidence:
-        record_evidence(store, monitor_id, draft_digest(manifest), evidence)
+    monitor = store.create(manifest, proposal=True, proposer=_calling_persona(),
+                           workspace_id=active_workspace_id(), evidence=evidence)
     return {"monitor_id": monitor_id, "state": monitor["state"], "sealed": False,
             "preview": [{"feed_id": feed_id, **result.to_json()} for feed_id, result in preview.items()],
             "confirm": "The operator seals this draft in Mission Control (runtime.lens.seal); nothing polls "
@@ -406,7 +410,7 @@ def propose_monitor(args: Any, *, store: LensStore | None = None, client: Any = 
 
 
 def handle_lens_propose(args: dict[str, Any], **kwargs: Any) -> str:
-    return _tool_answer(lambda: propose_monitor(args))
+    return _tool_answer(lambda: propose_monitor(args, store=_turn_store()))
 
 
 LENS_PROPOSE_REPAIR_SCHEMA: dict[str, Any] = {
@@ -449,13 +453,13 @@ def propose_repair(args: Any, *, store: LensStore | None = None, client: Any = N
         raise LensStoreError(StoreRefusal.SOURCE_NOT_BROKEN)
     draft = read_manifest({**sealed, "feeds": [{**feed, "source": m["source"]} if feed["id"] == feed_id else feed
                                                for feed in sealed["feeds"]]})
-    preview = preview_reads(draft, client=client, resolver=resolver)[feed_id]
+    preview = preview_reads(draft, owner=store.owner_of(monitor_id), client=client, resolver=resolver)[feed_id]
     require(preview.value is not None, "the repaired source answered no value")
-    store.create(draft, proposal=True)
+    store.create(draft, proposal=True, repair_digest=monitor["sealed"]["digest"])
     return {"monitor_id": monitor_id, "feed_id": feed_id, "sealed": False, "preview": preview.to_json(),
             "confirm": "The operator seals this next-revision draft in Mission Control (runtime.lens.seal) or "
                        "drops it (runtime.lens.draft.drop); the sealed revision keeps polling until then."}
 
 
 def handle_lens_propose_repair(args: dict[str, Any], **kwargs: Any) -> str:
-    return _tool_answer(lambda: propose_repair(args))
+    return _tool_answer(lambda: propose_repair(args, store=_turn_store()))

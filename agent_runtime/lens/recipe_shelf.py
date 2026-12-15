@@ -49,7 +49,7 @@ from __future__ import annotations
 
 import json
 from enum import Enum
-from typing import Any, NamedTuple
+from typing import Any, Callable, NamedTuple
 
 from agent_runtime.install_roots import paths
 from agent_runtime.realms import lens_recipe_baseline_path, lens_recipe_conflicts_root, lens_recipe_conflict_path
@@ -294,7 +294,7 @@ def read_shelf(workspace_id: str) -> tuple[list[ShelfRecipe], list[dict[str, str
     return recipes, refused
 
 
-def write_recipe(raw: bytes) -> ShelfRecipe:
+def write_recipe(raw: bytes, *, authorize: Callable[[str, str], None] | None = None) -> ShelfRecipe:
     """Store one recipe document through the family's door, under the token it names itself.
     Refused ``recipe_id_taken`` when that file holds another monitor's recipe."""
 
@@ -304,11 +304,18 @@ def write_recipe(raw: bytes) -> ShelfRecipe:
     held = store.read(token)
     if held is not None:
         try:
-            other = _shelf_recipe(token, held).monitor_id
+            previous = _shelf_recipe(token, held)
+            other = previous.monitor_id
+            if authorize is not None:
+                authorize(other, previous.hash)
         except RecipeDocumentError:
+            if authorize is not None:
+                raise
             other = entry.monitor_id  # an unreadable file is replaced, not protected
         if other != entry.monitor_id:
             raise RecipeDocumentError(RecipeRefusal.ID_TAKEN)
+    elif entry.withdrawn and authorize is not None:
+        raise RecipeDocumentError(RecipeRefusal.NOT_FOUND)
     store.write(token, raw)
     return entry
 
@@ -514,7 +521,7 @@ class RecipeChange(str, Enum):
     ADDED = "added"
 
 
-def announce(recipe: ShelfRecipe, change: RecipeChange) -> None:
+def announce(recipe: ShelfRecipe, change: RecipeChange, *, store=None) -> None:
     """Append ``lens.recipe.changed`` for one shelf write or one Add, and push it; never raises."""
 
     from agent_runtime.store import emit_store_event, EventLog
@@ -522,7 +529,10 @@ def announce(recipe: ShelfRecipe, change: RecipeChange) -> None:
                      {"workspace_id": recipe.workspace_id, "recipe_id": recipe.recipe_id, "change": change.value,
                       "store_revision": lens_revision()},
                      domain="lens")
-    _push_recipe_change()
+    if change is RecipeChange.ADDED:
+        store.announce_change("recipe", recipe.monitor_id)
+    else:
+        _push_recipe_change()
 
 
 def _push_recipe_change() -> None:

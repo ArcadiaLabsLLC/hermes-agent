@@ -199,6 +199,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "launcher_link_prewarm_scope": "agent_runtime.chat_turn.warmup.launcher_link_prewarm",
     "LEAN_OPERATIVE_RULES": "agent_runtime.chat_turn.engine.mission_chat_prompts",
     "legacy_harness_worktree_base_dir": "agent_runtime.chat_turn.engine.repo_context",
+    "lens_turn_scope": "agent_runtime.chat_turn.engine.live_turns",
     "live_turn": "agent_runtime.chat_turn.engine.live_turns",
     "live_turn_view": "agent_runtime.chat_turn.engine.live_turns",
     "live_turns": "agent_runtime.chat_turn.engine.live_turns",

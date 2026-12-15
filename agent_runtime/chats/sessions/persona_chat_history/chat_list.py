@@ -140,6 +140,7 @@ def read_persona_chat_list(
                 persona_instances=list(persona_instances),
                 session_db=db,
                 message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
+                client_scope=client_scope,
                 **narrow,
             )
             # MUTATION: drop the owner_admits arm and test_a_device_lists_none_of_another_accounts_chats reddens.
@@ -191,7 +192,7 @@ def _one_chat(session_id: str, *, persona_instances: Iterable[PersonaInstance] |
         # MUTATION: pin nothing here and test_a_chat_is_found_by_its_id_alone's old chat is not found.
         rows = persona_chat_frame_history(
             persona_instances=instances, session_db=db, message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-            also_pinned=frozenset({session_id}), only_session_ids=frozenset({session_id}))
+            client_scope=client_scope, also_pinned=frozenset({session_id}), only_session_ids=frozenset({session_id}))
     row = next((row for row in rows if isinstance(row, dict) and row.get("session_id") == session_id), None)
     # MUTATION: drop the owner_admits arm and test_a_chat_is_found_by_its_id_alone's other-account read answers its row.
     if row is None or not owner_admits(row.get("client_scope"), client_scope):

@@ -12,6 +12,14 @@ from __future__ import annotations
 import pytest
 
 
+@pytest.fixture
+def operator_turn(monkeypatch):
+    """An authenticated local turn for tests that call the public tool handlers."""
+    from agent_runtime import chat_turn
+
+    monkeypatch.setattr(chat_turn, "lens_turn_scope", lambda: (None,))
+
+
 class GuardianFake:
     """A guardian that answers ``answer`` (a list: one answer per call, in order) and keeps every ``(system_prompt, user_prompt)`` it was asked."""
 

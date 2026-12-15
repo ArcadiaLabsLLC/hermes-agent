@@ -2693,12 +2693,36 @@ the reply; an exec approval on any bound root becomes a platform card answered t
 refused | bound | lane | approval_card | approval_answered`. Plan and remaining stages:
 [p10-messaging](planned/p10-messaging-2026-10-19.md).
 
+### Lens accounts and subscriptions
+
+Every `runtime.lens.*` call, including recipe calls and `subscribe`, accepts
+`client_scope`. A paired device acts for its bound account. An unscoped local operator
+can administer all monitors. Send the signed-in scope on every read and write, including
+draft creation, series reads and subscriptions. Replace the watch and discard cached
+data and revisions on account change. The Eternia release pin depends on
+`MC-FU-LENS-USES-THE-SIGNED-IN-ACCOUNT-ON-EVERY-CALL-AND-SUBSCRIPTION`.
+
+The first durable draft records its creator. Edits and seals preserve that account.
+An unattributed monitor and its episode chats remain operator-only. Workspace selection
+narrows the result. Child ids resolve through their monitor before reads and effects.
+Scoped revisions count only visible writes and shared shelf edits. Shelf publication
+shares the portable manifest. Adoption, local state, credentials and changes to the
+adopted copy stay private. Only a local publisher or the operator may replace or
+withdraw a publication. Workspace defaults and listener binding require the operator.
+
+A sign-in belongs to one owner, reference and destination. A targeted operator write uses
+the monitor's owner. Specify a monitor and revision when several owners use a reference.
+Legacy unscoped sign-ins remain operator-only. Re-enter account credentials and replace
+legacy routes for attributed monitors after upgrade. Stop older writers before upgrading
+a shared home. Scoped previews and polls refuse local commands, local SQL, private network
+exceptions and Kubernetes proxy access.
+
 ### Lens ingress — the push door
 
 `runtime.lens.ingress.*` (`agent_runtime/serve/rpc/serve_rpc/lens.py`, tier console) owns the Lens L3 push door, an
 in-serve stdlib listener (`agent_runtime/lens/ingress.py::IngressListener`) bound loopback by default, a
 private address only through `ingress.bind`, and only while a route exists. `POST /lens/<route_id>`; a
-refusal is a bodiless 4xx (`REFUSAL_STATUS`) plus, for a route that exists, an `ingress_refused` gap row.
+refusal is a bodiless 4xx (`REFUSAL_STATUS`). A refused request cannot write a reading or a gap.
 
 A route records its **auth mode** (`ingress_routes.IngressAuth`), chosen at `ingress.register {monitor_id,
 kind, mapping?, auth?}`:

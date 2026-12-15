@@ -82,8 +82,7 @@ def reserve_persona_chat_mint(
     """
     key = validated_chat_mint_key(idempotency_key)
     owner = validate_client_scope(client_scope)
-    scoped_key = key if owner is None else json.dumps([owner, key], separators=(",", ":"))
-    digest = hashlib.sha256(scoped_key.encode("utf-8")).hexdigest()
+    digest = _key_digest(key, owner)
     try:
         # Instance first, key second is the global lock order. The instance
         # lock makes distinct-key concurrent creates deterministic instead of
@@ -137,6 +136,21 @@ def validated_chat_mint_key(value: str) -> str:
             "idempotency_key must be 240 characters or fewer",
         )
     return key
+
+
+def _key_digest(key: str, owner: str | None) -> str:
+    scoped_key = key if owner is None else json.dumps([owner, key], separators=(",", ":"))
+    return hashlib.sha256(scoped_key.encode("utf-8")).hexdigest()
+
+
+def independent_mint_matches(session_id: str, key: str, owner: str | None) -> bool:
+    """Corroborate a historical episode without reserving a key or minting anything."""
+    digest = _key_digest(key, owner)
+    path = persona_chat_mint_receipt_path(digest)
+    if not path.is_file():
+        return False
+    receipt = _read_receipt(path, digest=digest)
+    return not receipt.select_session and receipt.session_id == session_id and receipt.client_scope == owner
 
 
 def _read_receipt(path, *, digest: str) -> PersonaChatMintReceipt:

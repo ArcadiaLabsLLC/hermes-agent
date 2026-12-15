@@ -17,6 +17,7 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.conversation_owner import owner_admits, session_client_scope
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import (
     _get_session_row,
     _history_row,
@@ -135,6 +136,7 @@ def persona_chat_history_summary(
     message_tail: int = DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     accountant: ProjectionAccountant | None = None,
     omitted_session_ids: set[str] | None = None,
+    client_scope: str | None = None,
     only_instance_ids: frozenset[str] | None = None,
     only_session_ids: frozenset[str] | None = None,
     omitted_ranked: list[str] | None = None,
@@ -190,6 +192,7 @@ def persona_chat_history_summary(
         message_tail=message_tail,
         accountant=accountant,
         omitted_session_ids=omitted_session_ids,
+        client_scope=client_scope,
         only_instance_ids=only_instance_ids,
         only_session_ids=only_session_ids,
         omitted_ranked=omitted_ranked,
@@ -235,6 +238,7 @@ class HistorySummary:
     message_tail: int
     accountant: ProjectionAccountant | None
     omitted_session_ids: set[str] | None
+    client_scope: str | None = None
     only_instance_ids: frozenset[str] | None = None
     only_session_ids: frozenset[str] | None = None
     omitted_ranked: list[str] | None = None
@@ -569,6 +573,9 @@ class HistorySummary:
 
     def rows(self, db: Any) -> list[dict[str, Any]]:
         candidates = self.candidates
+        if self.client_scope is not None:
+            # Decide admission on the original metadata before either the bound or the wire projection.
+            candidates = [item for item in candidates if owner_admits(session_client_scope(item[0]), self.client_scope)]
         if self.only_instance_ids is not None:
             candidates = [
                 candidate

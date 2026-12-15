@@ -139,7 +139,7 @@ def _account_page(install_id, *, asker, limit, persona_id=None, **page):
         with chat_heads.holder_read_heads(scan.instances, retired=retired, process_db=db) as heads:
             sources = [read.db for read in {id(r): r for r in heads.values()}.values()
                        if read.db is not None] + [db]
-            raw = _merged_pages([(source, _history_page(source, persona=persona, limit=limit, **page))
+            raw = _merged_pages([(source, _history_page(source, asker=asker, persona=persona, limit=limit, **page))
                                  for source in sources], limit)
             visible = raw[:limit]
             # The chat list's own read of the open clarify tickets, once per page: a chat waiting on
@@ -270,7 +270,7 @@ def _history_position(value, scope):
         raise InstanceHistoryRefused("invalid_history_cursor") from exc
 
 
-def _history_page(db, *, owner, instance_id=None, persona=None, legacy_route=None, before=None, limit,
+def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, legacy_route=None, before=None, limit,
                   include_archived=False, archived_only=False, search=None, session_id=None):
     # SessionDB has no metadata predicate on list_sessions_rich. Use its pooled
     # read boundary; owner, instance AND persona filtering must precede the page
@@ -291,6 +291,11 @@ def _history_page(db, *, owner, instance_id=None, persona=None, legacy_route=Non
     if owner is not None:
         clauses.append("json_extract(model_config,'$.client_scope')=?")
         args.append(owner)
+    elif asker is not None:
+        # all_accounts can show other ordinary chats as closed rows. Episodes are private.
+        clauses.append("(json_type(model_config,'$.lens_monitor_id') IS NULL "
+                       "OR json_extract(model_config,'$.client_scope')=?)")
+        args.append(asker)
     if session_id is not None:
         clauses.append("id=?")
         args.append(session_id)

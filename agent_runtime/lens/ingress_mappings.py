@@ -159,7 +159,7 @@ BODY_READERS: dict[IngressKind, Callable[[Any, dict[str, Any], datetime], list[I
 }
 
 
-def ingest(route: dict[str, Any], raw: bytes, *, received: datetime, store: LensStore | None = None,
+def ingest(route: dict[str, Any], raw: bytes, *, received: datetime, store: LensStore,
            poller: Any = None) -> list[IngressReading]:
     """Map ``raw`` through ``route`` and record every reading (rules evaluated). Returns them.
 
@@ -169,7 +169,6 @@ def ingest(route: dict[str, Any], raw: bytes, *, received: datetime, store: Lens
 
     from .poller import LensPoller
 
-    store = store or LensStore()
     try:
         body = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):

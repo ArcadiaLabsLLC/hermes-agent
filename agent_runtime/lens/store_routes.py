@@ -25,6 +25,7 @@ class RouteRows:
 
     def save_route(self, route: dict[str, Any]) -> None:
         with self._db() as conn:
+            self.owner_of(route["monitor_id"], conn=conn)
             if conn.execute("SELECT COUNT(*) FROM ingress_routes").fetchone()[0] >= MAXIMUM_ROUTES:
                 raise LensStoreError(StoreRefusal.ROUTES_FULL)
             conn.execute(f"INSERT INTO ingress_routes ({', '.join(_ROUTE_COLUMNS)}) VALUES "
@@ -33,9 +34,10 @@ class RouteRows:
                                for c in _ROUTE_COLUMNS))
 
     def route(self, route_id: str) -> dict[str, Any]:
+        admitted, params = self.principal.predicate("monitor_id")
         with self._db() as conn:
-            row = conn.execute(f"SELECT {', '.join(_ROUTE_COLUMNS)} FROM ingress_routes WHERE route_id = ?",
-                               (route_id,)).fetchone()
+            row = conn.execute(f"SELECT {', '.join(_ROUTE_COLUMNS)} FROM ingress_routes "
+                               f"WHERE route_id = ? AND {admitted}", (route_id, *params)).fetchone()
         if row is None:
             raise LensStoreError(StoreRefusal.ROUTE_NOT_FOUND)
         return _route_json(row)
@@ -43,18 +45,20 @@ class RouteRows:
     def routes(self, *, monitor_id: str | None = None) -> list[dict[str, Any]]:
         if not self.exists():
             return []
-        sql, args = f"SELECT {', '.join(_ROUTE_COLUMNS)} FROM ingress_routes", []
+        visible, args = self.principal.predicate("monitor_id")
+        sql = f"SELECT {', '.join(_ROUTE_COLUMNS)} FROM ingress_routes WHERE {visible}"
         if monitor_id is not None:
-            sql, args = sql + " WHERE monitor_id = ?", [monitor_id]
+            sql, args = sql + " AND monitor_id = ?", (*args, monitor_id)
         with self._db() as conn:
             rows = conn.execute(sql + " ORDER BY created_ms, route_id", args).fetchall()
         return [_route_json(row) for row in rows]
 
     def delete_route(self, route_id: str) -> dict[str, Any]:
-        route = self.route(route_id)
-        with self._db() as conn:
-            conn.execute("DELETE FROM ingress_routes WHERE route_id = ?", (route_id,))
-        return route
+        with self.locked():
+            route = self.route(route_id)
+            with self._db() as conn:
+                conn.execute("DELETE FROM ingress_routes WHERE route_id = ?", (route_id,))
+            return route
 
 
 def _route_json(row: tuple[Any, ...]) -> dict[str, Any]:

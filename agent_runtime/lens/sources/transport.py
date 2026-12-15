@@ -5,7 +5,7 @@ Plan ``eternia-lens-in-hermes.md`` W10 (stage L1), ported in spirit from Compani
 
 * the host is RESOLVED and every address classified before a byte is sent;
   loopback, private, link-local, multicast, reserved and unspecified addresses are
-  refused unless the feed opted in (``allow_private_network``);
+  refused unless an operator-only feed opted in (``allow_private_network``);
 * a redirect is never followed (a 3xx is an ``unavailable`` read, so a redirect
   cannot walk a classified URL onto an unclassified one);
 * the body is capped at :data:`MAXIMUM_BODY_BYTES` and the read at
@@ -39,6 +39,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from ... import __version__
+from ..feed import address_parts
 
 __layer__ = "lanes"
 
@@ -80,7 +81,7 @@ class ReadReason(str, Enum):
     FX_STALE = "fx_stale"
     #: A ``push`` feed is written by its ingress route only; nothing reads it (L3).
     PUSH_ONLY = "push_only"
-    #: A POST to the feed's ingress route was refused (signature, replay, size, body; L3).
+    #: Historical refused-POST gaps remain readable. Refusals no longer write observations.
     INGRESS_REFUSED = "ingress_refused"
     #: A ``sql_readonly`` statement that does not begin with SELECT / WITH (L4).
     STATEMENT_REFUSED = "statement_refused"
@@ -216,6 +217,16 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
 
     import httpx
 
+    # A credential and DNS classification are bound to the manifest origin.
+    # Refuse disagreement with the HTTP transport before sending any headers.
+    try:
+        target = httpx.URL(url)
+        scheme, host, port = address_parts(url)
+    except (ValueError, httpx.InvalidURL):
+        return None, unavailable(ReadReason.NETWORK)
+    if (target.scheme != scheme or host not in (target.host, target.raw_host.decode("ascii"))
+            or target.userinfo or (target.port is not None and target.port != port)):
+        return None, unavailable(ReadReason.NETWORK)
     refusal = address_allowed(url, allow_private=allow_private, resolver=resolver or system_resolver)
     if refusal is not None:
         return None, unavailable(refusal)
@@ -223,8 +234,8 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
     client = client or httpx.Client(timeout=TIMEOUT_SECONDS, follow_redirects=False)
     conditional = {} if validators is None else validators.request_headers()
     try:
-        with client.stream("GET", url, headers={**headers, **conditional, "User-Agent": USER_AGENT},
-                           params=params) as response:
+        with client.stream("GET", target, headers={**headers, **conditional, "User-Agent": USER_AGENT},
+                           params=params, follow_redirects=False) as response:
             if conditional and response.status_code == 304:
                 return None, unavailable(ReadReason.NOT_MODIFIED, 304)
             if 300 <= response.status_code < 400:
